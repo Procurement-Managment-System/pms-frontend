@@ -1,11 +1,19 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import heroImg from './assets/hero.png'
 import reactLogo from './assets/react.svg'
 import viteLogo from './assets/vite.svg'
 import './App.css'
+import { getHealth } from './lib/api'
 
 function App() {
   const [count, setCount] = useState(0)
+  const [backendStatus, setBackendStatus] = useState('Checking...')
+
+  useEffect(() => {
+    getHealth()
+      .then((data) => setBackendStatus(`Backend: ${data.status}`))
+      .catch(() => setBackendStatus('Backend: unavailable'))
+  }, [])
 
   return (
     <>
@@ -20,6 +28,7 @@ function App() {
           <p>
             Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
           </p>
+          <p>{backendStatus}</p>
         </div>
         <button
           type="button"
