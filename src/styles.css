@@ -1,0 +1,366 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import 'tailwindcss';
+
+/* Semantic colors keep light and dark themes consistent across components. */
+@theme inline {
+  --font-sans: Inter, Arial, sans-serif;
+  --color-surface: var(--surface);
+  --color-panel: var(--panel);
+  --color-shell: var(--shell);
+  --color-content: var(--content);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-line: var(--line);
+  --color-table: var(--table);
+  --color-accent: #8980ff;
+  --color-success: #46c77d;
+  --color-warning: #f1c744;
+}
+@layer base {
+  :root {
+    @apply font-sans antialiased;
+  }
+  button,
+  select {
+    @apply cursor-pointer;
+  }
+  button,
+  a,
+  select,
+  input {
+    @apply focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent;
+  }
+  h1 {
+    @apply mb-2 text-[22px] font-semibold tracking-tight lg:text-2xl;
+  }
+  h2 {
+    @apply text-base font-bold tracking-tight;
+  }
+  p {
+    @apply text-[13px] leading-relaxed text-muted;
+  }
+  select {
+    @apply rounded bg-transparent p-1 text-muted;
+  }
+  option {
+    @apply bg-panel text-content;
+  }
+}
+@layer components {
+  .app {
+    --surface: #191e2e;
+    --shell: #202638;
+    --panel: #23293b;
+    --table: #2c3349;
+    --content: #f3f3fb;
+    --muted: #aab1c5;
+    --subtle: #8c98b4;
+    --line: #343b50;
+    color-scheme: dark;
+    @apply min-h-screen bg-surface text-content;
+  }
+  .app.light {
+    --surface: #f2f4fa;
+    --shell: #fff;
+    --panel: #fff;
+    --table: #edf0f8;
+    --content: #222a40;
+    --muted: #616b82;
+    --subtle: #737e94;
+    --line: #e2e6ef;
+    color-scheme: light;
+  }
+  .brand {
+    @apply mx-1.5 mb-9 flex items-center gap-2;
+  }
+  .brand b,
+  .brand strong {
+    @apply block text-[15px] leading-[21px];
+  }
+  .brand b {
+    @apply text-yellow-300;
+  }
+  .crest {
+    @apply relative flex h-[38px] w-8 items-center justify-center rounded-t-full rounded-b-xl border border-content;
+  }
+  .crest span {
+    @apply absolute -bottom-1 bg-shell px-1 text-[7px];
+  }
+  .nav-item {
+    @apply flex min-h-11 w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-[13px] whitespace-nowrap hover:bg-table;
+  }
+  .nav-item svg {
+    @apply shrink-0 stroke-[1.75] text-muted;
+  }
+  .nav-item.selected {
+    @apply bg-accent text-white;
+  }
+  .nav-item.selected svg {
+    @apply text-white;
+  }
+  .nav-item:last-child {
+    @apply mt-2;
+  }
+  .nav-label {
+    @apply mx-3 my-5 text-[10px] font-bold tracking-wide text-muted;
+  }
+  .sidebar-bottom {
+    @apply mx-1 mt-8 border-t border-line pt-3;
+  }
+  .sidebar-bottom button {
+    @apply flex w-full items-center justify-between p-3 text-left text-[13px];
+  }
+  .toggle {
+    @apply h-3 w-5 rounded-full bg-subtle p-0.5;
+  }
+  .toggle.on {
+    @apply bg-accent;
+  }
+  .toggle i {
+    @apply block size-2 rounded-full bg-white;
+  }
+  .toggle.on i {
+    @apply ml-2;
+  }
+  .topbar {
+    @apply relative flex h-[68px] items-center gap-3 bg-shell px-4 text-xs text-muted;
+  }
+  .topbar > select {
+    @apply mx-auto hidden text-[10px] sm:block;
+  }
+  .top-actions {
+    @apply ml-auto flex items-center gap-5 sm:gap-8;
+  }
+  .icon-button {
+    @apply inline-flex items-center justify-center p-1;
+  }
+  .notification-button {
+    @apply relative text-content;
+  }
+  .notification-button i {
+    @apply absolute top-0.5 right-1 size-[7px] rounded-full bg-rose-400;
+  }
+  .profile {
+    @apply size-7 rounded-full bg-[#46445e] text-[9px] text-white;
+  }
+  .primary-button {
+    @apply rounded-lg bg-accent px-5 py-2.5 text-xs font-semibold text-white hover:brightness-110;
+  }
+  .stat {
+    @apply relative flex min-h-36 flex-col justify-center gap-2 rounded-xl bg-panel px-5 py-5 before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:rounded before:bg-accent;
+  }
+  .stat.green {
+    @apply before:bg-success;
+  }
+  .stat.yellow {
+    @apply before:bg-warning;
+  }
+  .stat.lavender {
+    @apply before:bg-[#b69bdd];
+  }
+  .stat > span {
+    @apply text-[13px] text-muted;
+  }
+  .stat strong {
+    @apply text-[31px] leading-tight font-bold;
+  }
+  .stat small {
+    @apply text-xs leading-relaxed text-subtle;
+  }
+  .card {
+    @apply min-w-0 rounded-xl bg-panel p-5 lg:p-6;
+  }
+  .card-heading {
+    @apply mb-5 flex items-center justify-between gap-3;
+  }
+  .card-heading select {
+    @apply text-xs;
+  }
+  .activity-summary {
+    @apply flex min-w-[88px] flex-col lg:min-w-[102px];
+  }
+  .activity-summary > strong {
+    @apply text-[32px] leading-tight font-bold;
+  }
+  .activity-summary > span {
+    @apply mt-1 text-xs text-muted;
+  }
+  .activity-summary > b {
+    @apply mt-4 text-[13px] text-success;
+  }
+  .activity-summary > small {
+    @apply mt-2 text-[11px] text-muted;
+  }
+  .chart svg {
+    @apply h-52 w-full overflow-visible;
+  }
+  .grid-lines line {
+    @apply stroke-line stroke-1;
+  }
+  .axis-text {
+    @apply fill-subtle text-[10px];
+  }
+  .chart-area {
+    @apply fill-accent opacity-10;
+  }
+  .chart-line {
+    @apply fill-none stroke-accent stroke-[2.4];
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  .chart-labels {
+    @apply mt-1 flex justify-between gap-1 pl-6 text-[10px] text-subtle;
+  }
+  .calendar-controls {
+    @apply flex gap-2;
+  }
+  .calendar-controls button {
+    @apply px-1 text-muted;
+  }
+  .calendar-grid {
+    @apply mt-3 grid grid-cols-7 gap-y-1 text-center;
+  }
+  .calendar-grid > span,
+  .calendar-grid > button {
+    @apply flex h-8 items-center justify-center text-xs;
+  }
+  .calendar-grid button {
+    @apply mx-auto w-8 rounded-full text-muted hover:bg-table;
+  }
+  .calendar-grid .weekday {
+    @apply text-[11px] text-subtle;
+  }
+  .calendar-grid .chosen-day {
+    @apply bg-accent font-semibold text-white;
+  }
+  .text-button {
+    @apply inline-flex items-center gap-1 py-0.5 text-xs text-[#afa9ff] hover:underline;
+  }
+  .user-row {
+    @apply flex min-h-14 min-w-0 items-center gap-3 border-b border-line/50 py-2 last:border-0;
+  }
+  .avatar {
+    @apply flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-bold text-[#172334];
+  }
+  .avatar.green {
+    @apply bg-success;
+  }
+  .avatar.yellow {
+    @apply bg-warning;
+  }
+  .avatar.purple {
+    @apply bg-accent;
+  }
+  .user-info {
+    @apply min-w-0 flex-1;
+  }
+  .user-info strong {
+    @apply mb-1 block text-[13px] font-semibold;
+  }
+  .user-info > span {
+    @apply block truncate text-[11px] leading-relaxed text-subtle;
+  }
+  .badge {
+    @apply min-w-16 shrink-0 rounded-full bg-table px-3 py-1 text-center text-[11px] font-medium;
+  }
+  .badge.active,
+  .success {
+    @apply text-success;
+  }
+  .badge.pending {
+    @apply text-warning;
+  }
+  .badge.inactive {
+    @apply text-[#bba3e6];
+  }
+  .time {
+    @apply hidden w-14 shrink-0 text-right text-[11px] text-subtle md:block;
+  }
+  .config-card h2 {
+    @apply mb-5;
+  }
+  .config-row {
+    @apply flex min-h-11 items-center justify-between gap-3 border-b border-line/50 py-2 text-xs text-muted last:border-0;
+  }
+  .config-row > span:last-child {
+    @apply flex min-w-[102px] shrink-0 items-center gap-2 text-[11px];
+  }
+  .config-row .green {
+    @apply text-success;
+  }
+  .config-row .yellow {
+    @apply text-warning;
+  }
+  .config-row i {
+    @apply size-[5px] rounded-full bg-current;
+  }
+  table {
+    @apply w-full border-collapse text-left text-[11px] whitespace-nowrap;
+  }
+  th {
+    @apply bg-table px-3 py-3 font-medium text-muted first:rounded-l last:rounded-r;
+  }
+  td {
+    @apply border-b border-line/40 px-3 py-3 text-muted;
+  }
+  td.success {
+    @apply text-success;
+  }
+  tbody tr:first-child td {
+    @apply pt-3;
+  }
+  footer {
+    @apply mt-4 flex justify-between text-[9px] text-subtle opacity-65;
+  }
+  .notification-panel {
+    @apply absolute top-[53px] right-3 z-40 w-[290px] rounded-xl border border-line bg-panel p-5 shadow-xl sm:right-6;
+  }
+  .notification-panel p {
+    @apply my-3 text-xs;
+  }
+  .detail-card {
+    @apply min-h-[230px];
+  }
+  .detail-card p {
+    @apply mt-3 mb-5;
+  }
+  .detail-card .user-list {
+    @apply mt-6 gap-5;
+  }
+  .search-box {
+    @apply flex max-w-sm items-center gap-2.5 rounded-lg border border-line bg-surface p-2.5 text-muted;
+  }
+  .search-box input {
+    @apply w-full bg-transparent text-content;
+  }
+  .detail-row {
+    @apply flex items-center gap-3 border-b border-line py-5 text-[13px];
+  }
+  .detail-row .text-button {
+    @apply ml-auto;
+  }
+  .modal {
+    @apply fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-[430px] rounded-2xl border border-line bg-panel p-6 text-content shadow-2xl backdrop:bg-[#090d1cb3] backdrop:backdrop-blur-sm;
+  }
+  .modal p {
+    @apply mb-5 text-xs;
+  }
+  .modal label {
+    @apply my-4 flex flex-col gap-2 text-xs;
+  }
+  .modal label select {
+    @apply rounded-lg border border-line bg-surface p-3 text-content;
+  }
+  .modal-actions {
+    @apply mt-6 flex justify-end gap-2.5;
+  }
+  .secondary-button {
+    @apply rounded-lg border border-line px-4 py-2.5 text-xs;
+  }
+  .toast {
+    @apply fixed right-4 bottom-4 left-4 z-80 flex items-center gap-2.5 rounded-xl border border-success bg-panel px-5 py-4 text-[13px] shadow-lg sm:right-6 sm:bottom-6 sm:left-auto;
+  }
+  .toast svg {
+    @apply text-success;
+  }
+}

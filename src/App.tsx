@@ -1,19 +1,118 @@
-import DashboardLayout from "./components/layout/dashboardLayout";
+import { useState } from 'react';
+import { Check, UserRoundPlus } from 'lucide-react';
+import { Sidebar } from './components/layout/Sidebar';
+import { Header } from './components/layout/Header';
+import { AssignRoleDialog } from './components/users/AssignRoleDialog';
+import { DashboardPage } from './pages/DashboardPage';
+import { ModulePage } from './pages/ModulePage';
+import { useDashboard } from './hooks/useDashboard';
+import { useToast } from './hooks/useToast';
 
-function App() {
+export default function App() {
+  const [page, setPage] = useState('Dashboard');
+  const [dark, setDark] = useState(true);
+  const [sidebar, setSidebar] = useState(false);
+  const [modal, setModal] = useState(false);
+  const { data, loading, error, days, setDays, workspaceId, setWorkspaceId, assignRole, reload } =
+    useDashboard();
+  const { toast, notify } = useToast();
+  const toggleTheme = () => setDark((current) => !current);
+
+  function navigate(name: string) {
+    setPage(name);
+    setSidebar(false);
+  }
+
   return (
-    <DashboardLayout>
-      <div className="p-8">
-        <h1 className="text-3xl font-bold text-[#062d63]">
-          System Dashboard
-        </h1>
-
-        <p className="mt-2 text-slate-500">
-          GreenHill Schools Procurement Management System
-        </p>
+    <div
+      className={`app grid grid-cols-1 sm:grid-cols-[max-content_minmax(0,1fr)] ${dark ? 'dark' : 'light'}`}
+    >
+      <Sidebar
+        page={page}
+        dark={dark}
+        sidebar={sidebar}
+        navigate={navigate}
+        setSidebar={setSidebar}
+        toggleTheme={toggleTheme}
+      />
+      <div className="min-w-0">
+        <Header
+          data={data}
+          workspaceId={workspaceId}
+          onWorkspaceChange={setWorkspaceId}
+          navigate={navigate}
+          openSidebar={() => setSidebar(true)}
+        />
+        <main className="w-full px-4 pt-7 pb-6">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h1>{page === 'Dashboard' ? 'Administrator dashboard' : page}</h1>
+              <p>
+                {page === 'Dashboard'
+                  ? 'Manage access, monitor activity and keep procurement workflows running.'
+                  : 'Manage your school administration workspace.'}
+              </p>
+            </div>
+            <button
+              className="primary-button inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              disabled={!data || loading || !data.users.length || !data.roles.length}
+              onClick={() => setModal(true)}
+            >
+              <UserRoundPlus size={17} aria-hidden="true" />
+              Assign a role
+            </button>
+          </div>
+          {loading ? (
+            <section className="card" role="status" aria-live="polite">
+              <p>Loading workspace data...</p>
+            </section>
+          ) : error ? (
+            <section className="card" role="alert">
+              <h2>Unable to load workspace data</h2>
+              <p className="my-4">{error}</p>
+              <button className="primary-button" onClick={reload}>
+                Try again
+              </button>
+            </section>
+          ) : (
+            data &&
+            (page === 'Dashboard' ? (
+              <DashboardPage data={data} days={days} onPeriodChange={setDays} navigate={navigate} />
+            ) : (
+              <ModulePage
+                key={page}
+                page={page}
+                data={data}
+                dark={dark}
+                navigate={navigate}
+                toggleTheme={toggleTheme}
+                openAssignRole={() => setModal(true)}
+              />
+            ))
+          )}
+          <footer>
+            Greenhill Schools <span>Procurement Management System</span>
+          </footer>
+        </main>
       </div>
-    </DashboardLayout>
+      {modal && data && (
+        <AssignRoleDialog
+          users={data.users}
+          roles={data.roles}
+          onClose={() => setModal(false)}
+          onAssign={async (userId, roleId) => {
+            await assignRole(userId, roleId);
+            setModal(false);
+            notify('Role assigned successfully');
+          }}
+        />
+      )}
+      {toast && (
+        <div role="status" className="toast">
+          <Check size={18} />
+          {toast}
+        </div>
+      )}
+    </div>
   );
 }
-
-export default App;
