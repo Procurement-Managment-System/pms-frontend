@@ -5,8 +5,10 @@ import { Header } from './components/layout/Header';
 import { AssignRoleDialog } from './components/users/AssignRoleDialog';
 import { DashboardPage } from './pages/DashboardPage';
 import { ModulePage } from './pages/ModulePage';
+import { UsersAccessPage } from './pages/Users&AccessPage';
 import { useDashboard } from './hooks/useDashboard';
 import { useToast } from './hooks/useToast';
+
 
 export default function App() {
   const [page, setPage] = useState('Dashboard');
@@ -44,24 +46,25 @@ export default function App() {
           openSidebar={() => setSidebar(true)}
         />
         <main className="w-full px-4 pt-7 pb-6">
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <h1>{page === 'Dashboard' ? 'Administrator dashboard' : page}</h1>
-              <p>
-                {page === 'Dashboard'
-                  ? 'Manage access, monitor activity and keep procurement workflows running.'
-                  : 'Manage your school administration workspace.'}
-              </p>
-            </div>
-            <button
-              className="primary-button inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-              disabled={!data || loading || !data.users.length || !data.roles.length}
-              onClick={() => setModal(true)}
-            >
-              <UserRoundPlus size={17} aria-hidden="true" />
-              Assign a role
-            </button>
-          </div>
+          {page === 'Dashboard' && (
+  <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h1>Administrator dashboard</h1>
+      <p>
+        Manage access, monitor activity and keep procurement workflows running.
+      </p>
+    </div>
+
+    <button
+      className="primary-button inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+      disabled={!data || loading || !data.users.length || !data.roles.length}
+      onClick={() => setModal(true)}
+    >
+      <UserRoundPlus size={17} aria-hidden="true" />
+      Assign a role
+    </button>
+  </div>
+)}
           {loading ? (
             <section className="card" role="status" aria-live="polite">
               <p>Loading workspace data...</p>
@@ -78,6 +81,8 @@ export default function App() {
             data &&
             (page === 'Dashboard' ? (
               <DashboardPage data={data} days={days} onPeriodChange={setDays} navigate={navigate} />
+            ) : page === 'Users & Access' ? (
+              <UsersAccessPage/>
             ) : (
               <ModulePage
                 key={page}

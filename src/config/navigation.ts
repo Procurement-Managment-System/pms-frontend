@@ -5,6 +5,7 @@ import {
   SlidersHorizontal,
   UserRoundCog,
   Workflow,
+  Users,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -15,7 +16,8 @@ interface NavigationItem {
 
 // Explicit mappings keep icons correct when navigation items are reordered.
 export const navigation: NavigationItem[] = [
-  { label: 'Users & permissions', icon: UserRoundCog },
+  { label: 'Users & Access', icon: Users },
+  { label: 'Roles & permissions', icon: UserRoundCog },
   { label: 'Organisations', icon: Building2 },
   { label: 'Procurement configuration', icon: SlidersHorizontal },
   { label: 'Workflow configuration', icon: Workflow },
