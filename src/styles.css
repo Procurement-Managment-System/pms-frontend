@@ -365,6 +365,60 @@
   .department-empty span {
     @apply text-xs;
   }
+  .organisations-page {
+    @apply min-w-0;
+  }
+  .organisation-toolbar {
+    @apply mb-3 flex justify-end;
+  }
+  .organisation-toolbar label {
+    @apply flex items-center gap-3 text-xs text-muted;
+  }
+  .organisation-toolbar select {
+    @apply min-w-48 rounded-lg border border-line bg-table px-3 py-2 text-xs text-content;
+  }
+  .campus-add-form {
+    @apply grid gap-3 sm:grid-cols-[auto_minmax(200px,1fr)_auto] sm:items-center;
+  }
+  .campus-add-form label {
+    @apply text-xs text-muted;
+  }
+  .campus-add-form input {
+    @apply rounded-lg border border-line bg-surface px-3 py-2.5 text-xs text-content;
+  }
+  .organisation-tabs {
+    @apply mb-5 flex border-b border-line;
+  }
+  .organisation-tabs button {
+    @apply min-w-40 border-b-2 border-transparent px-4 py-3 text-left text-xs text-muted;
+  }
+  .organisation-tabs button[aria-selected='true'] {
+    @apply border-accent font-semibold text-[#afa9ff];
+  }
+  .organisation-tabs span {
+    @apply ml-1 text-subtle;
+  }
+  .cost-center-filters {
+    @apply grid gap-2 sm:grid-cols-[minmax(200px,1fr)_repeat(3,minmax(130px,190px))];
+  }
+  .cost-center-filters .search-box {
+    @apply max-w-none;
+  }
+  .cost-center-filters .search-box input {
+    @apply text-xs;
+  }
+  .cost-center-filters select {
+    @apply rounded-lg border border-line bg-table px-3 py-2 text-xs text-muted;
+  }
+  .cost-center-detail {
+    @apply flex flex-wrap items-center justify-between gap-4 rounded-xl bg-surface/50 p-4;
+  }
+  .cost-center-detail p {
+    @apply mt-2;
+  }
+  .selected-row td {
+    @apply bg-surface/30;
+  }
   .detail-row {
     @apply flex items-center gap-3 border-b border-line py-5 text-[13px];
   }

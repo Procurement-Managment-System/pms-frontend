@@ -3,8 +3,8 @@ import { Search, Shield, ArrowRight } from 'lucide-react';
 import type { DashboardData, Navigate } from '../types';
 import { UserList } from '../components/users/UserList';
 import { ActivityTable } from '../components/activity/ActivityTable';
-import { DepartmentManagement } from '../components/departments/DepartmentManagement';
-import type { Department } from '../types';
+import { OrganisationsPage } from './OrganisationsPage';
+import type { CostCenter, Department } from '../types';
 
 interface ModulePageProps {
   page: string;
@@ -15,6 +15,10 @@ interface ModulePageProps {
   openAssignRole: () => void;
   departments: Department[];
   saveDepartment: (department: Department) => void;
+  costCenters: CostCenter[];
+  saveCostCenter: (costCenter: CostCenter) => void;
+  campuses: string[];
+  addCampus: (campus: string) => void;
 }
 
 export function ModulePage({
@@ -26,12 +30,16 @@ export function ModulePage({
   openAssignRole,
   departments,
   saveDepartment,
+  costCenters,
+  saveCostCenter,
+  campuses,
+  addCampus,
 }: ModulePageProps) {
   const [query, setQuery] = useState('');
   return (
     <section className="card detail-card">
       {page === 'Organisations' ? (
-        <DepartmentManagement departments={departments} users={data.users} onSave={saveDepartment} />
+        <OrganisationsPage data={data} departments={departments} costCenters={costCenters} campuses={campuses} saveDepartment={saveDepartment} saveCostCenter={saveCostCenter} addCampus={addCampus} />
       ) : page === 'Users & permissions' ? (
         <>
           <div className="search-box">

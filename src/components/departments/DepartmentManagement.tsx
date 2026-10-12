@@ -7,13 +7,14 @@ import { buildDepartment, filterDepartments } from './departmentUtils';
 interface DepartmentManagementProps {
   departments: Department[];
   users: User[];
+  campuses: string[];
   onSave: (department: Department) => void;
 }
 
 type DepartmentForm = Omit<Department, 'id' | 'headName'>;
-const emptyDepartment: DepartmentForm = { name: '', description: '', headId: '', status: 'Active' };
+const emptyDepartment: DepartmentForm = { name: '', description: '', headId: '', campus: '', status: 'Active' };
 
-export function DepartmentManagement({ departments, users, onSave }: DepartmentManagementProps) {
+export function DepartmentManagement({ departments, users, campuses, onSave }: DepartmentManagementProps) {
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState<Department | null>(null);
   const [form, setForm] = useState<DepartmentForm>(emptyDepartment);
@@ -31,7 +32,7 @@ export function DepartmentManagement({ departments, users, onSave }: DepartmentM
   function openForm(department?: Department) {
     setEditing(department ?? null);
     setForm(department
-      ? { name: department.name, description: department.description, headId: department.headId, status: department.status }
+      ? { name: department.name, description: department.description, headId: department.headId, campus: department.campus, status: department.status }
       : { ...emptyDepartment });
     setError('');
     setDialogOpen(true);
@@ -39,7 +40,7 @@ export function DepartmentManagement({ departments, users, onSave }: DepartmentM
 
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const result = buildDepartment(form, editing, users, crypto.randomUUID());
+    const result = buildDepartment(form, editing, users, campuses, crypto.randomUUID());
     if (!result.department) {
       setError(result.error);
       return;
@@ -83,6 +84,13 @@ export function DepartmentManagement({ departments, users, onSave }: DepartmentM
               {availableUsers.map((user) => <option key={user.id} value={user.id}>{user.name} · {user.email}</option>)}
             </select>
           </label>
+          <label>
+            Campus
+            <select required value={form.campus} onChange={(event) => setForm({ ...form, campus: event.target.value })}>
+              <option value="">Select a campus</option>
+              {campuses.map((campus) => <option key={campus} value={campus}>{campus}</option>)}
+            </select>
+          </label>
           <label className="department-description">
             Description
             <textarea maxLength={500} rows={2} value={form.description}
@@ -111,9 +119,10 @@ export function DepartmentManagement({ departments, users, onSave }: DepartmentM
       {visibleDepartments.length ? (
         <div className="mt-5 overflow-x-auto">
           <table>
-            <thead><tr><th>Department</th><th>Department head</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
+          <thead><tr><th>Department</th><th>Campus</th><th>Department head</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>{visibleDepartments.map((department) => <tr key={department.id}>
               <td><strong className="text-content">{department.name}</strong>{department.description && <span className="mt-1 block max-w-md whitespace-normal text-subtle">{department.description}</span>}</td>
+              <td>{department.campus}</td>
               <td>{department.headName}</td>
               <td><span className={`badge ${department.status.toLowerCase()}`}>{department.status}</span></td>
               <td><button className="text-button" onClick={() => openForm(department)}><Pencil size={14} aria-hidden="true" /> Edit</button></td>

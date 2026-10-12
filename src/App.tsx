@@ -7,7 +7,7 @@ import { DashboardPage } from './pages/DashboardPage';
 import { ModulePage } from './pages/ModulePage';
 import { useDashboard } from './hooks/useDashboard';
 import { useToast } from './hooks/useToast';
-import type { Department } from './types';
+import type { CostCenter, Department } from './types';
 
 export default function App() {
   const [page, setPage] = useState('Dashboard');
@@ -15,6 +15,8 @@ export default function App() {
   const [sidebar, setSidebar] = useState(false);
   const [modal, setModal] = useState(false);
   const [departments, setDepartments] = useState<Department[]>([]);
+  const [costCenters, setCostCenters] = useState<CostCenter[]>([]);
+  const [addedCampuses, setAddedCampuses] = useState<string[]>([]);
   const { data, loading, error, days, setDays, workspaceId, setWorkspaceId, assignRole, reload } =
     useDashboard();
   const { toast, notify } = useToast();
@@ -53,7 +55,7 @@ export default function App() {
                 {page === 'Dashboard'
                   ? 'Manage access, monitor activity and keep procurement workflows running.'
                   : page === 'Organisations'
-                    ? 'Manage departments and their responsible users.'
+                    ? 'Manage campuses, departments, cost centre codes and accountable owners.'
                     : 'Manage your school administration workspace.'}
               </p>
             </div>
@@ -92,6 +94,18 @@ export default function App() {
                 toggleTheme={toggleTheme}
                 openAssignRole={() => setModal(true)}
                 departments={departments}
+                campuses={[...new Set([...data.workspaces.map((workspace) => workspace.name), ...addedCampuses])]}
+                costCenters={costCenters}
+                saveCostCenter={(costCenter) => {
+                  setCostCenters((current) => {
+                    const exists = current.some((item) => item.id === costCenter.id);
+                    return exists
+                      ? current.map((item) => item.id === costCenter.id ? costCenter : item)
+                      : [...current, costCenter];
+                  });
+                  notify('Cost centre saved successfully');
+                }}
+                addCampus={(campus) => setAddedCampuses((current) => [...current, campus])}
                 saveDepartment={(department) => {
                   setDepartments((current) => {
                     const exists = current.some((item) => item.id === department.id);
