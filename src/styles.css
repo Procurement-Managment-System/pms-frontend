@@ -333,6 +333,38 @@
   .search-box input {
     @apply w-full bg-transparent text-content;
   }
+  .department-form {
+    @apply rounded-xl border border-line bg-surface/40 p-4;
+  }
+  .department-fields {
+    @apply grid gap-3 sm:grid-cols-2;
+  }
+  .department-fields label {
+    @apply flex flex-col gap-1.5 text-xs text-muted;
+  }
+  .department-fields input,
+  .department-fields select,
+  .department-fields textarea {
+    @apply w-full rounded-lg border border-line bg-panel px-3 py-2.5 text-xs text-content;
+  }
+  .department-fields textarea {
+    @apply resize-y;
+  }
+  .department-description {
+    @apply sm:col-span-2;
+  }
+  .department-empty {
+    @apply flex min-h-40 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line text-center text-muted;
+  }
+  .department-empty svg {
+    @apply text-subtle;
+  }
+  .department-empty strong {
+    @apply text-sm text-content;
+  }
+  .department-empty span {
+    @apply text-xs;
+  }
   .detail-row {
     @apply flex items-center gap-3 border-b border-line py-5 text-[13px];
   }

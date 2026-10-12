@@ -3,6 +3,8 @@ import { Search, Shield, ArrowRight } from 'lucide-react';
 import type { DashboardData, Navigate } from '../types';
 import { UserList } from '../components/users/UserList';
 import { ActivityTable } from '../components/activity/ActivityTable';
+import { DepartmentManagement } from '../components/departments/DepartmentManagement';
+import type { Department } from '../types';
 
 interface ModulePageProps {
   page: string;
@@ -11,6 +13,8 @@ interface ModulePageProps {
   navigate: Navigate;
   toggleTheme: () => void;
   openAssignRole: () => void;
+  departments: Department[];
+  saveDepartment: (department: Department) => void;
 }
 
 export function ModulePage({
@@ -20,11 +24,15 @@ export function ModulePage({
   navigate,
   toggleTheme,
   openAssignRole,
+  departments,
+  saveDepartment,
 }: ModulePageProps) {
   const [query, setQuery] = useState('');
   return (
     <section className="card detail-card">
-      {page === 'Users & permissions' ? (
+      {page === 'Organisations' ? (
+        <DepartmentManagement departments={departments} users={data.users} onSave={saveDepartment} />
+      ) : page === 'Users & permissions' ? (
         <>
           <div className="search-box">
             <Search size={17} />

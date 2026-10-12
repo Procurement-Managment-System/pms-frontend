@@ -13,6 +13,15 @@ export interface Role {
   id: string;
   name: string;
 }
+
+export interface Department {
+  id: string;
+  name: string;
+  description: string;
+  headId: string;
+  headName: string;
+  status: 'Active' | 'Inactive';
+}
 export interface ActivityRecord {
   id: string;
   date: string;

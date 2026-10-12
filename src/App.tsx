@@ -7,12 +7,14 @@ import { DashboardPage } from './pages/DashboardPage';
 import { ModulePage } from './pages/ModulePage';
 import { useDashboard } from './hooks/useDashboard';
 import { useToast } from './hooks/useToast';
+import type { Department } from './types';
 
 export default function App() {
   const [page, setPage] = useState('Dashboard');
   const [dark, setDark] = useState(true);
   const [sidebar, setSidebar] = useState(false);
   const [modal, setModal] = useState(false);
+  const [departments, setDepartments] = useState<Department[]>([]);
   const { data, loading, error, days, setDays, workspaceId, setWorkspaceId, assignRole, reload } =
     useDashboard();
   const { toast, notify } = useToast();
@@ -50,17 +52,19 @@ export default function App() {
               <p>
                 {page === 'Dashboard'
                   ? 'Manage access, monitor activity and keep procurement workflows running.'
-                  : 'Manage your school administration workspace.'}
+                  : page === 'Organisations'
+                    ? 'Manage departments and their responsible users.'
+                    : 'Manage your school administration workspace.'}
               </p>
             </div>
-            <button
+            {page !== 'Organisations' && <button
               className="primary-button inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
               disabled={!data || loading || !data.users.length || !data.roles.length}
               onClick={() => setModal(true)}
             >
               <UserRoundPlus size={17} aria-hidden="true" />
               Assign a role
-            </button>
+            </button>}
           </div>
           {loading ? (
             <section className="card" role="status" aria-live="polite">
@@ -87,6 +91,16 @@ export default function App() {
                 navigate={navigate}
                 toggleTheme={toggleTheme}
                 openAssignRole={() => setModal(true)}
+                departments={departments}
+                saveDepartment={(department) => {
+                  setDepartments((current) => {
+                    const exists = current.some((item) => item.id === department.id);
+                    return exists
+                      ? current.map((item) => item.id === department.id ? department : item)
+                      : [...current, department];
+                  });
+                  notify('Department saved successfully');
+                }}
               />
             ))
           )}
