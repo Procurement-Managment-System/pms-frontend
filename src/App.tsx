@@ -1,10 +1,15 @@
+
 import { useState } from 'react';
 import { Check, UserRoundPlus } from 'lucide-react';
+
 import { Sidebar } from './components/layout/Sidebar';
 import { Header } from './components/layout/Header';
 import { AssignRoleDialog } from './components/users/AssignRoleDialog';
+
 import { DashboardPage } from './pages/DashboardPage';
 import { ModulePage } from './pages/ModulePage';
+import UsersAccessPage from './pages/Users&Access';
+
 import { useDashboard } from './hooks/useDashboard';
 import { useToast } from './hooks/useToast';
 
@@ -13,9 +18,21 @@ export default function App() {
   const [dark, setDark] = useState(true);
   const [sidebar, setSidebar] = useState(false);
   const [modal, setModal] = useState(false);
-  const { data, loading, error, days, setDays, workspaceId, setWorkspaceId, assignRole, reload } =
-    useDashboard();
+
+  const {
+    data,
+    loading,
+    error,
+    days,
+    setDays,
+    workspaceId,
+    setWorkspaceId,
+    assignRole,
+    reload,
+  } = useDashboard();
+
   const { toast, notify } = useToast();
+
   const toggleTheme = () => setDark((current) => !current);
 
   function navigate(name: string) {
@@ -25,7 +42,9 @@ export default function App() {
 
   return (
     <div
-      className={`app grid grid-cols-1 sm:grid-cols-[max-content_minmax(0,1fr)] ${dark ? 'dark' : 'light'}`}
+      className={`app grid grid-cols-1 sm:grid-cols-[max-content_minmax(0,1fr)] ${
+        dark ? 'dark' : 'light'
+      }`}
     >
       <Sidebar
         page={page}
@@ -35,6 +54,7 @@ export default function App() {
         setSidebar={setSidebar}
         toggleTheme={toggleTheme}
       />
+
       <div className="min-w-0">
         <Header
           data={data}
@@ -43,41 +63,40 @@ export default function App() {
           navigate={navigate}
           openSidebar={() => setSidebar(true)}
         />
-        <main className="w-full px-4 pt-7 pb-6">
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <h1>{page === 'Dashboard' ? 'Administrator dashboard' : page}</h1>
-              <p>
-                {page === 'Dashboard'
-                  ? 'Manage access, monitor activity and keep procurement workflows running.'
-                  : 'Manage your school administration workspace.'}
-              </p>
-            </div>
-            <button
-              className="primary-button inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-              disabled={!data || loading || !data.users.length || !data.roles.length}
-              onClick={() => setModal(true)}
-            >
-              <UserRoundPlus size={17} aria-hidden="true" />
-              Assign a role
-            </button>
-          </div>
+
+        <main className="w-full px-4 pb-6 pt-7">
           {loading ? (
-            <section className="card" role="status" aria-live="polite">
+            <section
+              className="card"
+              role="status"
+              aria-live="polite"
+            >
               <p>Loading workspace data...</p>
             </section>
           ) : error ? (
             <section className="card" role="alert">
               <h2>Unable to load workspace data</h2>
+
               <p className="my-4">{error}</p>
-              <button className="primary-button" onClick={reload}>
+
+              <button
+                type="button"
+                className="primary-button"
+                onClick={reload}
+              >
                 Try again
               </button>
             </section>
-          ) : (
-            data &&
-            (page === 'Dashboard' ? (
-              <DashboardPage data={data} days={days} onPeriodChange={setDays} navigate={navigate} />
+          ) : data ? (
+            page === 'Dashboard' ? (
+              <DashboardPage
+                data={data}
+                days={days}
+                onPeriodChange={setDays}
+                navigate={navigate}
+              />
+            ) : page === 'Users & Access' ? (
+              <UsersAccessPage />
             ) : (
               <ModulePage
                 key={page}
@@ -88,13 +107,16 @@ export default function App() {
                 toggleTheme={toggleTheme}
                 openAssignRole={() => setModal(true)}
               />
-            ))
-          )}
+            )
+          ) : null}
+
           <footer>
-            Greenhill Schools <span>Procurement Management System</span>
+            Greenhill Schools{' '}
+            <span>Procurement Management System</span>
           </footer>
         </main>
       </div>
+
       {modal && data && (
         <AssignRoleDialog
           users={data.users}
@@ -107,6 +129,7 @@ export default function App() {
           }}
         />
       )}
+
       {toast && (
         <div role="status" className="toast">
           <Check size={18} />

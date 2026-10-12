@@ -95,6 +95,7 @@
   .nav-item.selected {
     @apply bg-accent text-white;
   }
+  .nav-item.selected span,
   .nav-item.selected svg {
     @apply text-white;
   }

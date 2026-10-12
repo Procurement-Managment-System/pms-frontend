@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Search, Shield, ArrowRight } from 'lucide-react';
 import type { DashboardData, Navigate } from '../types';
-import { UserList } from '../components/users/UserList';
+// import { UserList } from '../components/users/UserList';
 import { ActivityTable } from '../components/activity/ActivityTable';
 
 interface ModulePageProps {
@@ -24,6 +24,7 @@ export function ModulePage({
   const [query, setQuery] = useState('');
   return (
     <section className="card detail-card">
+      
       {page === 'Users & permissions' ? (
         <>
           <div className="search-box">
@@ -34,8 +35,39 @@ export function ModulePage({
               onChange={(e) => setQuery(e.target.value)}
             />
           </div>
-          <UserList users={data.users} query={query} />
+
+          <div className="mt-5 space-y-3">
+            {data.users
+              .filter((user) => {
+                const search = query.trim().toLowerCase();
+
+                return (
+                  user.name.toLowerCase().includes(search) ||
+                  user.email.toLowerCase().includes(search) ||
+                  user.role.toLowerCase().includes(search)
+                );
+              })
+              .map((user) => (
+                <div
+                  key={user.id}
+                  className="detail-row flex flex-wrap items-center justify-between gap-3"
+                >
+                  <div>
+                    <p className="font-medium">{user.name}</p>
+                    <p className="text-sm text-slate-400">{user.email}</p>
+                  </div>
+
+                  <span>{user.role}</span>
+                </div>
+              ))}
+
+            {data.users.length === 0 && (
+              <p className="text-sm text-slate-400">No users available.</p>
+            )}
+          </div>
+
           <h2 className="mt-8">Configured roles</h2>
+
           {data.roles.map((role) => (
             <div className="detail-row" key={role.id}>
               <Shield size={18} aria-hidden="true" />
@@ -47,6 +79,7 @@ export function ModulePage({
           ))}
         </>
       ) : page === 'Support & activity' ? (
+
         <>
           <h2 className="mb-5">Recent system activity</h2>
           <ActivityTable records={data.activity.records} />

@@ -19,7 +19,7 @@ export function Header({
 }: HeaderProps) {
   const [notifications, setNotifications] = useState(false);
   return (
-    <header className="topbar">
+    <header className="topbar sticky top-0 z-20">
       <button
         className="icon-button sm:hidden"
         aria-label="Open navigation"

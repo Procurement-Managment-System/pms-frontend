@@ -22,7 +22,7 @@ export function Sidebar({ page, dark, sidebar, navigate, setSidebar, toggleTheme
         />
       )}
       <aside
-        className={`fixed inset-y-0 left-0 z-30 w-max min-w-[240px] overflow-y-auto bg-shell px-3.5 py-4 transition-transform sm:sticky sm:top-0 sm:h-screen sm:translate-x-0 ${sidebar ? 'translate-x-0' : '-translate-x-full'}`}
+        className={`fixed inset-y-0 left-0 z-30 w-max min-w-[240px] overflow-hidden bg-shell px-3.5 py-4 transition-transform sm:sticky sm:top-0 sm:h-screen sm:translate-x-0 ${sidebar ? 'translate-x-0' : '-translate-x-full'}`}
       >
         <a className="brand" href="#" onClick={() => navigate('Dashboard')}>
           <div className="crest">
@@ -42,12 +42,12 @@ export function Sidebar({ page, dark, sidebar, navigate, setSidebar, toggleTheme
             <LayoutDashboard size={19} aria-hidden="true" />
             Dashboard
           </button>
-          <p className="nav-label">ADMINISTRATION</p>
+          <p className="nav-label my-3 px-3 text-xs font-semibold tracking-wider">ADMINISTRATION</p>
           {navigation.map(({ label: name, icon: Icon }) => {
             return (
               <button
                 key={name}
-                className={`nav-item ${page === name ? 'selected' : ''}`}
+                className={`nav-item  min-h-10 w-full px-3 py2 text-sm${page === name ? 'selected' : ''}`}
                 onClick={() => navigate(name)}
               >
                 <Icon size={19} aria-hidden="true" />
@@ -56,7 +56,7 @@ export function Sidebar({ page, dark, sidebar, navigate, setSidebar, toggleTheme
             );
           })}
         </nav>
-        <div className="sidebar-bottom">
+        <div className="sidebar-bottom mt-auto shrink-0 pt-3">
           <button onClick={() => toggleTheme()} aria-pressed={dark}>
             <span className="flex items-center gap-3">
               <Moon size={19} aria-hidden="true" />
