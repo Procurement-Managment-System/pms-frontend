@@ -390,6 +390,271 @@
   .department-empty span {
     @apply text-xs;
   }
+  .department-workspace {
+    @apply grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_290px];
+  }
+  .department-directory {
+    @apply min-w-0;
+  }
+  .department-directory .card-heading {
+    @apply mb-4;
+  }
+  .department-directory .card-heading h2,
+  .department-overview > h2 {
+    @apply text-[17px];
+  }
+  .department-directory .card-heading p,
+  .department-overview > p {
+    @apply mt-1;
+  }
+  .department-filters {
+    @apply mb-3 grid gap-2 sm:grid-cols-[minmax(180px,1fr)_minmax(125px,.42fr)_minmax(125px,.42fr)];
+  }
+  .department-filters > select,
+  .department-search {
+    @apply min-w-0 rounded-lg border border-line bg-table px-3 py-2.5 text-xs text-muted;
+  }
+  .department-search {
+    @apply flex items-center gap-2.5;
+  }
+  .department-search input {
+    @apply w-full min-w-0 bg-transparent text-content outline-none;
+  }
+  .department-table {
+    @apply min-w-[680px];
+  }
+  .department-table th {
+    @apply py-2.5;
+  }
+  .department-table td {
+    @apply border-b border-line px-3 py-2;
+  }
+  .department-table tbody tr {
+    @apply cursor-pointer hover:bg-table/70;
+  }
+  .department-table td:first-child strong,
+  .department-table td:first-child small {
+    @apply block;
+  }
+  .department-table td:first-child strong {
+    @apply text-content;
+  }
+  .department-table td:first-child small {
+    @apply mt-0.5 text-[10px] text-subtle;
+  }
+  .department-overview {
+    @apply min-w-0;
+  }
+  .department-pie {
+    @apply mx-auto my-5 size-40 rounded-full;
+  }
+  .department-chart-empty {
+    @apply mx-auto my-5 flex size-40 items-center justify-center rounded-full border border-dashed border-line text-center text-[10px] text-subtle;
+  }
+  .department-campus-legend {
+    @apply grid gap-2 border-b border-line pb-4 text-xs text-muted;
+  }
+  .department-campus-legend > div,
+  .department-campus-legend span {
+    @apply flex items-center justify-between gap-2;
+  }
+  .department-campus-legend i {
+    @apply mr-2 inline-block size-2 shrink-0 rounded-full;
+  }
+  .department-campus-legend b {
+    @apply text-sm text-content;
+  }
+  .department-attention {
+    @apply relative mt-4;
+  }
+  .department-attention h3 {
+    @apply text-xs;
+  }
+  .department-attention p {
+    @apply mt-2;
+  }
+  .department-attention .secondary-button {
+    @apply mt-3 w-full;
+  }
+  .department-attention > strong {
+    @apply absolute top-0 right-0 text-lg text-warning;
+  }
+  .department-selected-detail {
+    @apply mt-4 grid gap-5 lg:grid-cols-[1.2fr_.8fr_.7fr];
+  }
+  .department-selected-detail > div {
+    @apply flex min-w-0 flex-col items-start gap-2 border-line lg:border-l lg:pl-5;
+  }
+  .department-selected-detail > div:first-child {
+    @apply border-l-0 pl-0;
+  }
+  .department-selected-detail > div:first-child > small {
+    @apply text-[10px] font-semibold text-subtle;
+  }
+  .department-selected-detail h2 {
+    @apply text-xl;
+  }
+  .department-selected-detail > div:nth-child(2) > span {
+    @apply text-sm text-subtle;
+  }
+  .department-selected-detail > div:nth-child(2) > p {
+    @apply mt-auto;
+  }
+  .department-selected-detail > div:last-child {
+    @apply justify-center;
+  }
+  .department-selected-detail > div:last-child button {
+    @apply w-full;
+  }
+  .department-selected-description {
+    @apply max-w-2xl;
+  }
+  .department-details-page {
+    @apply grid gap-4;
+  }
+  .department-detail-toolbar {
+    @apply flex flex-wrap items-center justify-between gap-3;
+  }
+  .department-detail-toolbar > span {
+    @apply text-xs text-subtle;
+  }
+  .department-detail-hero {
+    @apply flex flex-wrap items-center justify-between gap-4 p-6;
+  }
+  .department-detail-hero small,
+  .department-detail-grid small {
+    @apply text-[10px] font-semibold tracking-wide text-subtle;
+  }
+  .department-detail-hero h2 {
+    @apply mt-1 text-2xl;
+  }
+  .department-detail-hero p {
+    @apply mt-1;
+  }
+  .department-detail-card {
+    @apply p-6;
+  }
+  .department-detail-card .card-heading h2 {
+    @apply text-base;
+  }
+  .department-detail-grid {
+    @apply grid gap-4 sm:grid-cols-2 lg:grid-cols-3;
+  }
+  .department-detail-grid > div {
+    @apply flex min-h-20 flex-col gap-1.5 rounded-lg bg-surface/50 p-4;
+  }
+  .department-detail-grid strong {
+    @apply break-words text-sm font-medium text-content;
+  }
+  .department-detail-grid .department-description-detail {
+    @apply sm:col-span-2 lg:col-span-3;
+  }
+  .department-detail-actions {
+    @apply mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-4;
+  }
+  .department-detail-actions p {
+    @apply my-0;
+  }
+  .cost-centre-workspace {
+    @apply grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_290px];
+  }
+  .cost-centre-directory,
+  .cost-centre-overview {
+    @apply min-w-0;
+  }
+  .cost-centre-directory .card-heading {
+    @apply mb-4;
+  }
+  .cost-centre-directory .card-heading h2,
+  .cost-centre-overview > h2 {
+    @apply text-[17px];
+  }
+  .cost-centre-directory .card-heading p,
+  .cost-centre-overview > p {
+    @apply mt-1;
+  }
+  .cost-centre-filters {
+    @apply mb-3 grid gap-2 sm:grid-cols-[minmax(180px,1fr)_minmax(125px,.42fr)_minmax(125px,.42fr)];
+  }
+  .cost-centre-filters > select {
+    @apply min-w-0 rounded-lg border border-line bg-table px-3 py-2.5 text-xs text-muted;
+  }
+  .cost-centre-filters .department-search {
+    @apply min-w-0;
+  }
+  .cost-centre-table {
+    @apply min-w-[680px];
+  }
+  .cost-centre-table td:nth-child(2) small {
+    @apply mt-0.5 block text-[10px] text-subtle;
+  }
+  .cost-centre-pie {
+    @apply mx-auto my-5 size-40 rounded-full;
+  }
+  .cost-centre-chart-empty {
+    @apply mx-auto my-5 flex size-40 items-center justify-center rounded-full border border-dashed border-line text-center text-[10px] text-subtle;
+  }
+  .cost-centre-legend {
+    @apply grid gap-2 border-b border-line pb-4 text-xs text-muted;
+  }
+  .cost-centre-legend > div,
+  .cost-centre-legend span {
+    @apply flex items-center justify-between gap-2;
+  }
+  .cost-centre-legend i {
+    @apply mr-2 inline-block size-2 rounded-full;
+  }
+  .cost-active-dot {
+    @apply bg-accent;
+  }
+  .cost-inactive-dot {
+    @apply bg-[#54b7e6];
+  }
+  .cost-centre-legend b {
+    @apply text-sm text-content;
+  }
+  .cost-centre-attention {
+    @apply relative mt-4;
+  }
+  .cost-centre-attention h3 {
+    @apply text-xs;
+  }
+  .cost-centre-attention > strong {
+    @apply absolute top-0 right-0 text-lg text-warning;
+  }
+  .cost-centre-attention > p {
+    @apply mt-2;
+  }
+  .cost-centre-attention > button {
+    @apply mt-3 w-full;
+  }
+  .cost-centre-selected-detail {
+    @apply mt-4 grid gap-5 lg:grid-cols-[1.2fr_.8fr_.7fr];
+  }
+  .cost-centre-selected-detail > div {
+    @apply flex min-w-0 flex-col items-start gap-2 border-line lg:border-l lg:pl-5;
+  }
+  .cost-centre-selected-detail > div:first-child {
+    @apply border-l-0 pl-0;
+  }
+  .cost-centre-selected-detail > div:first-child > small {
+    @apply text-[10px] font-semibold text-subtle;
+  }
+  .cost-centre-selected-detail h2 {
+    @apply text-xl;
+  }
+  .cost-centre-selected-detail > div:nth-child(2) > span {
+    @apply text-sm text-subtle;
+  }
+  .cost-centre-selected-detail > div:nth-child(2) > p {
+    @apply mt-auto;
+  }
+  .cost-centre-selected-detail > div:last-child {
+    @apply justify-center;
+  }
+  .cost-centre-selected-detail > div:last-child button {
+    @apply w-full;
+  }
   .organisations-page {
     @apply min-w-0;
   }
@@ -422,6 +687,253 @@
   }
   .organisation-tabs span {
     @apply ml-1 text-subtle;
+  }
+  .organisation-heading {
+    @apply mb-4 flex flex-wrap items-center justify-between gap-4;
+  }
+  .organisation-heading h2 {
+    @apply text-[24px] font-bold;
+  }
+  .organisation-heading p {
+    @apply mt-1;
+  }
+  .campus-add-inline {
+    @apply mb-4 rounded-xl border border-line bg-panel p-4;
+  }
+  .campus-add-inline p {
+    @apply sm:col-span-4;
+  }
+  .campus-create-form {
+    @apply grid-cols-1 sm:grid-cols-2 lg:grid-cols-3;
+  }
+  .campus-form-heading,
+  .campus-create-actions {
+    @apply sm:col-span-2 lg:col-span-3;
+  }
+  .campus-form-heading {
+    @apply border-b border-line pb-3;
+  }
+  .campus-form-heading h2 {
+    @apply text-base;
+  }
+  .campus-form-heading p {
+    @apply mt-1 mb-0;
+  }
+  .campus-create-form label {
+    @apply flex flex-col gap-1.5;
+  }
+  .campus-create-form input,
+  .campus-create-form select {
+    @apply w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-xs text-content;
+  }
+  .campus-create-actions {
+    @apply flex justify-end gap-2 border-t border-line pt-3;
+  }
+  .campus-layout {
+    @apply grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_290px];
+  }
+  .campus-directory {
+    @apply min-w-0;
+  }
+  .campus-directory .card-heading {
+    @apply mb-4;
+  }
+  .campus-directory .card-heading h2,
+  .campus-overview > h2 {
+    @apply text-[17px];
+  }
+  .campus-directory .card-heading p,
+  .campus-overview > p {
+    @apply mt-1;
+  }
+  .campus-filters {
+    @apply mb-3 grid gap-2 sm:grid-cols-[minmax(180px,1fr)_minmax(120px,.42fr)_minmax(120px,.42fr)];
+  }
+  .campus-filters input,
+  .campus-filters select {
+    @apply min-w-0 rounded-lg border border-line bg-table px-3 py-2.5 text-xs text-muted;
+  }
+  .campus-filters input {
+    @apply text-content;
+  }
+  .campus-table-wrap {
+    @apply overflow-x-auto;
+  }
+  .campus-table {
+    @apply min-w-[650px] text-xs;
+  }
+  .campus-table th {
+    @apply px-3 py-2.5 text-left;
+  }
+  .campus-table td {
+    @apply border-b border-line px-3 py-2;
+  }
+  .campus-table tbody tr {
+    @apply cursor-pointer hover:bg-table/70;
+  }
+  .campus-table td:first-child strong,
+  .campus-table td:first-child small {
+    @apply block;
+  }
+  .campus-table td:first-child strong {
+    @apply text-content;
+  }
+  .campus-table td:first-child small {
+    @apply mt-0.5 text-[10px] text-subtle;
+  }
+  .campus-table .campus-selected-row td {
+    @apply bg-table;
+  }
+  .campus-table .campus-selected-row td:first-child {
+    box-shadow: inset 3px 0 #8980ff;
+  }
+  .campus-unassigned {
+    @apply text-warning;
+  }
+  .campus-status {
+    @apply whitespace-nowrap;
+  }
+  .campus-status.is-active {
+    @apply text-success;
+  }
+  .campus-status.is-inactive {
+    @apply text-warning;
+  }
+  .campus-no-results {
+    @apply py-8 text-center text-muted;
+  }
+  .campus-pagination {
+    @apply flex flex-wrap items-center justify-between gap-3 pt-3 text-xs text-subtle;
+  }
+  .campus-pagination label,
+  .campus-pagination > div {
+    @apply flex items-center gap-2;
+  }
+  .campus-pagination select {
+    @apply rounded bg-table px-2 py-1 text-xs;
+  }
+  .campus-pagination button {
+    @apply rounded px-2 py-1 text-content hover:bg-table disabled:opacity-40;
+  }
+  .campus-overview {
+    @apply min-w-0;
+  }
+  .campus-pie {
+    background: conic-gradient(#8980ff 0 var(--active-share), #f1c744 var(--active-share) 100%);
+    @apply mx-auto my-5 size-40 rounded-full;
+  }
+  .campus-legend {
+    @apply grid grid-cols-[1fr_auto] gap-x-3 gap-y-2 border-b border-line pb-4 text-xs text-muted;
+  }
+  .campus-legend span {
+    @apply flex items-center gap-2;
+  }
+  .campus-legend i {
+    @apply size-2 rounded-full;
+  }
+  .campus-legend .active-dot {
+    @apply bg-accent;
+  }
+  .campus-legend .inactive-dot {
+    @apply bg-warning;
+  }
+  .campus-legend b {
+    @apply text-sm text-content;
+  }
+  .campus-attention {
+    @apply py-4;
+  }
+  .campus-attention h3 {
+    @apply text-xs;
+  }
+  .campus-attention strong {
+    @apply mr-2 text-2xl text-warning;
+  }
+  .campus-attention span {
+    @apply text-[10px] text-subtle;
+  }
+  .secondary-button {
+    @apply rounded-lg bg-table px-3 py-2.5 text-left text-xs font-semibold text-[#afa9ff] hover:brightness-110;
+  }
+  .campus-overview > .secondary-button {
+    @apply w-full;
+  }
+  .campus-selected-detail {
+    @apply mt-4 grid gap-5 lg:grid-cols-[1.15fr_1fr_1fr_.8fr];
+  }
+  .campus-selected-detail > div {
+    @apply flex min-w-0 flex-col items-start gap-2 border-line lg:border-l lg:pl-5;
+  }
+  .campus-selected-detail > div:first-child {
+    @apply border-l-0 pl-0;
+  }
+  .campus-selected-detail h2 {
+    @apply text-xl;
+  }
+  .campus-selected-detail h3 {
+    @apply text-sm;
+  }
+  .campus-selected-detail p {
+    @apply my-0;
+  }
+  .campus-selected-detail span {
+    @apply text-xs text-subtle;
+  }
+  .campus-selected-detail .secondary-button {
+    @apply mt-auto w-full;
+  }
+  .campus-summary > small {
+    @apply text-[10px] text-subtle;
+  }
+  .campus-summary > strong {
+    @apply text-sm;
+  }
+  .campus-summary .text-button {
+    @apply mt-2;
+  }
+  .deactivate-button {
+    @apply text-[#f07f89];
+  }
+  .campus-modal-backdrop {
+    @apply fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/60 p-4;
+  }
+  .campus-modal {
+    @apply my-auto w-full max-w-2xl border border-line p-5 shadow-2xl sm:p-7;
+  }
+  .campus-modal-heading {
+    @apply mb-5 flex items-start justify-between gap-4 border-b border-line pb-4;
+  }
+  .campus-modal-heading small,
+  .campus-detail-grid small {
+    @apply text-[10px] font-semibold tracking-wide text-subtle;
+  }
+  .campus-modal-heading h2 {
+    @apply mt-1 text-xl;
+  }
+  .campus-modal-heading > button {
+    @apply rounded-md px-2 text-xl text-muted hover:bg-table;
+  }
+  .campus-detail-grid {
+    @apply grid gap-4 sm:grid-cols-2;
+  }
+  .campus-detail-grid > div {
+    @apply flex min-h-16 flex-col gap-1 rounded-lg bg-surface/50 p-3;
+  }
+  .campus-detail-grid strong {
+    @apply break-words text-sm font-medium text-content;
+  }
+  .campus-edit-form {
+    @apply grid gap-4 sm:grid-cols-2;
+  }
+  .campus-edit-form label {
+    @apply flex flex-col gap-1.5 text-xs text-muted;
+  }
+  .campus-edit-form input,
+  .campus-edit-form select {
+    @apply w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-xs text-content;
+  }
+  .campus-modal-actions {
+    @apply mt-6 flex justify-end gap-2 border-t border-line pt-4 sm:col-span-2;
   }
   .cost-center-filters {
     @apply grid gap-2 sm:grid-cols-[minmax(200px,1fr)_repeat(3,minmax(130px,190px))];
@@ -469,9 +981,9 @@
     @apply rounded-lg border border-line px-4 py-2.5 text-xs;
   }
   .toast {
-    @apply fixed right-4 bottom-4 left-4 z-80 flex items-center gap-2.5 rounded-xl border border-success bg-panel px-5 py-4 text-[13px] shadow-lg sm:right-6 sm:bottom-6 sm:left-auto;
+    @apply fixed right-4 bottom-4 left-auto z-80 inline-flex h-auto max-h-11 min-h-0 w-max max-w-[min(80vw,320px)] items-center gap-2 overflow-hidden whitespace-nowrap rounded-lg border border-success bg-panel px-3 py-1.5 text-[11px] leading-tight text-ellipsis shadow-lg sm:right-6 sm:bottom-6;
   }
   .toast svg {
-    @apply text-success;
+    @apply shrink-0 text-success;
   }
 }

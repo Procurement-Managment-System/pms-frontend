@@ -19,12 +19,12 @@ export function buildDepartment(
   campuses: string[],
   id: string,
 ): { department: Department; error: '' } | { department: null; error: string } {
-  const head = users.find((user) => user.id === form.headId && user.status === 'Active');
-  if (!head) return { department: null, error: 'Select an active department head.' };
+  const head = form.headId ? users.find((user) => user.id === form.headId && user.status === 'Active') : undefined;
+  if (form.headId && !head) return { department: null, error: 'Select an active department head.' };
   if (!form.name.trim()) return { department: null, error: 'Enter a department name.' };
   if (!campuses.includes(form.campus)) return { department: null, error: 'Select a campus.' };
   return {
-    department: { ...form, name: form.name.trim(), id: editing?.id ?? id, headName: head.name },
+    department: { ...form, name: form.name.trim(), id: editing?.id ?? id, headName: head?.name ?? '' },
     error: '',
   };
 }
