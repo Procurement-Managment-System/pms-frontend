@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Icon } from '@iconify/react';
+import { LuCircleCheck, LuUserRoundPlus } from 'react-icons/lu';
 import { Sidebar } from './components/layout/Sidebar';
 import { Header } from './components/layout/Header';
 import { AssignRoleDialog } from './components/users/AssignRoleDialog';
@@ -64,7 +64,7 @@ export default function App() {
               disabled={!data || loading || !data.users.length || !data.roles.length}
               onClick={() => setModal(true)}
             >
-              <Icon icon="solar:user-plus-outline" width={18} aria-hidden="true" />
+              <LuUserRoundPlus size={18} aria-hidden="true" />
               Assign a role
             </button>}
           </div>
@@ -134,7 +134,7 @@ export default function App() {
       )}
       {toast && (
         <div role="status" className="toast">
-          <Icon icon="solar:check-circle-outline" width={19} />
+          <LuCircleCheck size={19} />
           {toast}
         </div>
       )}

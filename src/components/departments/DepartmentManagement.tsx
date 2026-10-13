@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Icon } from '@iconify/react';
+import { LuBuilding2, LuCirclePlus, LuPencil, LuSearch } from 'react-icons/lu';
 import type { Department, User } from '../../types';
 import { buildDepartment, filterDepartments } from './departmentUtils';
 
@@ -60,7 +60,7 @@ export function DepartmentManagement({ departments, users, campuses, onSave }: D
           <p className="mt-2">Create departments and assign an active user as department head.</p>
         </div>
         <button className="primary-button inline-flex items-center gap-2" onClick={() => openForm()}>
-          <Icon icon="solar:add-circle-outline" width={17} aria-hidden="true" /> Add department
+          <LuCirclePlus size={17} aria-hidden="true" /> Add department
         </button>
       </div>
 
@@ -113,7 +113,7 @@ export function DepartmentManagement({ departments, users, campuses, onSave }: D
       </dialog>
 
       <div className="search-box mt-6">
-        <Icon icon="solar:magnifer-outline" width={18} aria-hidden="true" />
+        <LuSearch size={18} aria-hidden="true" />
         <input aria-label="Search departments" placeholder="Search departments or department heads..." value={query} onChange={(event) => setQuery(event.target.value)} />
       </div>
       {visibleDepartments.length ? (
@@ -125,13 +125,13 @@ export function DepartmentManagement({ departments, users, campuses, onSave }: D
               <td>{department.campus}</td>
               <td>{department.headName}</td>
               <td><span className={`badge ${department.status.toLowerCase()}`}>{department.status}</span></td>
-              <td><button className="text-button" onClick={() => openForm(department)}><Icon icon="solar:pen-outline" width={15} aria-hidden="true" /> Edit</button></td>
+              <td><button className="text-button" onClick={() => openForm(department)}><LuPencil size={15} aria-hidden="true" /> Edit</button></td>
             </tr>)}</tbody>
           </table>
         </div>
       ) : (
         <div className="department-empty mt-6">
-          <Icon icon="solar:buildings-2-outline" width={27} aria-hidden="true" />
+          <LuBuilding2 size={27} aria-hidden="true" />
           <strong>{query ? 'No matching departments' : 'No departments yet'}</strong>
           <span>{query ? 'Try a different search.' : 'Add a department and assign its responsible user.'}</span>
         </div>
