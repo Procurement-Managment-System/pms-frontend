@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Pencil, Plus, Search } from 'lucide-react';
+import { Icon } from '@iconify/react';
 import type { CostCenter, Department, User } from '../../types';
 import { buildCostCenter, filterCostCenters, type CostCenterForm } from './costCenterUtils';
 
@@ -75,13 +75,13 @@ export function CostCenterManagement({ costCenters, departments, users, campuses
           <p className="mt-2">Manage cost centre codes, department links and accountable owners.</p>
         </div>
         <button className="primary-button inline-flex items-center gap-2" onClick={() => openForm()}>
-          <Plus size={16} aria-hidden="true" /> Add cost centre
+          <Icon icon="solar:add-circle-outline" width={17} aria-hidden="true" /> Add cost centre
         </button>
       </div>
 
       <div className="cost-center-filters">
         <div className="search-box">
-          <Search size={17} aria-hidden="true" />
+          <Icon icon="solar:magnifer-outline" width={18} aria-hidden="true" />
           <input aria-label="Search cost centres" placeholder="Search name, code or owner" value={query} onChange={(event) => setQuery(event.target.value)} />
         </div>
         <select aria-label="Filter by department" value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)}>
@@ -115,11 +115,11 @@ export function CostCenterManagement({ costCenters, departments, users, campuses
       {selected && <div className="cost-center-detail mt-6">
         <div><h3 className="font-semibold">{selected.name}</h3><p>{selected.code} · {selected.departmentName} · {selected.campus} · Owner: {selected.ownerName}</p></div>
         <div className="flex flex-wrap gap-2">
-          <button className="secondary-button inline-flex items-center gap-2" onClick={() => openForm(selected)}><Pencil size={14} /> Edit cost centre</button>
+          <button className="secondary-button inline-flex items-center gap-2" onClick={() => openForm(selected)}><Icon icon="solar:pen-outline" width={15} /> Edit cost centre</button>
           <button className="secondary-button" onClick={() => toggleStatus(selected)}>{selected.status === 'Active' ? 'Deactivate' : 'Activate'}</button>
         </div>
       </div>}
-      <p className="mt-4 text-[11px]">Frontend preview: changes are held in memory until the cost centre API is connected.</p>
+      <p className="mt-4 text-[12px]">Frontend preview: changes are held in memory until the cost centre API is connected.</p>
 
       <dialog ref={dialogRef} className="modal department-modal" aria-labelledby="cost-center-form-title" onCancel={(event) => { event.preventDefault(); setDialogOpen(false); }}>
         <form className="department-form" onSubmit={save}>

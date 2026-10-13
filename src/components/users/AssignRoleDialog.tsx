@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { X } from 'lucide-react';
+import { Icon } from '@iconify/react';
 import type { User, Role } from '../../types';
 
 interface AssignRoleDialogProps {
@@ -40,7 +40,7 @@ export function AssignRoleDialog({ users, roles, onClose, onAssign }: AssignRole
           disabled={saving}
           onClick={onClose}
         >
-          <X size={20} />
+          <Icon icon="solar:close-circle-outline" width={21} />
         </button>
       </div>
       <p>Update a user's role in your workspace.</p>

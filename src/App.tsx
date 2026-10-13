@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { Check, UserRoundPlus } from 'lucide-react';
+import { UserRoundPlus, CircleCheck } from 'lucide-react';
 import { Sidebar } from './components/layout/Sidebar';
 import { Header } from './components/layout/Header';
 import { AssignRoleDialog } from './components/users/AssignRoleDialog';
 import { DashboardPage } from './pages/DashboardPage';
 import { ModulePage } from './pages/ModulePage';
-import { UsersAccessPage } from './pages/Users&AccessPage';
+import { UsersAccessPage } from './pages/Users & Permissions';
 import { useDashboard } from './hooks/useDashboard';
 import { useToast } from './hooks/useToast';
 import type { CostCenter, Department } from './types';
@@ -63,7 +63,6 @@ export default function App() {
           navigate={navigate}
           openSidebar={() => setSidebar(true)}
         />
-
         <main className="w-full px-4 pt-7 pb-6">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
             <div>
@@ -79,23 +78,14 @@ export default function App() {
                     : 'Manage your school administration workspace.'}
               </p>
             </div>
-
-            {page !== 'Organisations' && (
-              <button
-                type="button"
-                className="primary-button inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                disabled={
-                  !data ||
-                  loading ||
-                  !data.users.length ||
-                  !data.roles.length
-                }
-                onClick={() => setModal(true)}
-              >
-                <UserRoundPlus size={17} aria-hidden="true" />
-                Assign a role
-              </button>
-            )}
+            {page !== 'Organisations' && <button
+              className="primary-button inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              disabled={!data || loading || !data.users.length || !data.roles.length}
+              onClick={() => setModal(true)}
+            >
+              <UserRoundPlus size={17} aria-hidden="true" />
+              Assign a role
+            </button>}
           </div>
 
           {loading ? (
@@ -178,10 +168,8 @@ export default function App() {
               />
             ))
           )}
-
           <footer>
-            Greenhill Schools{' '}
-            <span>Procurement Management System</span>
+            Greenhill Schools <span>Procurement Management System</span>
           </footer>
         </main>
       </div>
@@ -200,10 +188,10 @@ export default function App() {
       )}
 
       {toast && (
-        <div role="status" className="toast">
-          <Check size={18} />
-          {toast}
-        </div>
+  <div role="status" className="toast">
+    <CircleCheck size={19} aria-hidden="true" />
+    {toast}
+  </div>
       )}
     </div>
   );

@@ -1,6 +1,8 @@
-import { GraduationCap, LayoutDashboard, LogOut, Moon, Settings } from 'lucide-react';
+import { Icon } from '@iconify/react';
 import { navigation } from '../../config/navigation';
 import type { Navigate } from '../../types';
+import whiteLogo from '../../assets/White Greenhill Schools Crest Logo.png';
+import blueLogo from '../../assets/Blue GreenHill logo.png';
 
 interface SidebarProps {
   page: string;
@@ -22,13 +24,14 @@ export function Sidebar({ page, dark, sidebar, navigate, setSidebar, toggleTheme
         />
       )}
       <aside
-        className={`fixed inset-y-0 left-0 z-30 w-max min-w-[240px] bg-shell px-3.5 py-4 transition-transform sm:sticky sm:top-0 sm:h-screen sm:translate-x-0 ${sidebar ? 'translate-x-0' : '-translate-x-full'}`}
+        className={`fixed inset-y-0 left-0 z-30 w-[210px] overflow-hidden bg-shell px-3 py-3 transition-transform sm:sticky sm:top-0 sm:h-screen sm:translate-x-0 ${sidebar ? 'translate-x-0' : '-translate-x-full'}`}
       >
         <a className="brand" href="#" onClick={() => navigate('Dashboard')}>
-          <div className="crest">
-            <GraduationCap size={29} />
-            <span>GHS</span>
-          </div>
+          <img
+            className="brand-logo"
+            src={dark ? whiteLogo : blueLogo}
+            alt="Greenhill Schools"
+          />
           <div>
             <b>GREENHILL</b>
             <strong>SCHOOLS</strong>
@@ -39,18 +42,18 @@ export function Sidebar({ page, dark, sidebar, navigate, setSidebar, toggleTheme
             className={`nav-item ${page === 'Dashboard' ? 'selected' : ''}`}
             onClick={() => navigate('Dashboard')}
           >
-            <LayoutDashboard size={19} aria-hidden="true" />
+            <Icon icon="solar:widget-5-outline" width={20} aria-hidden="true" />
             Dashboard
           </button>
           <p className="nav-label">ADMINISTRATION</p>
-          {navigation.map(({ label: name, icon: Icon }) => {
+          {navigation.map(({ label: name, icon }) => {
             return (
               <button
                 key={name}
                 className={`nav-item ${page === name ? 'selected' : ''}`}
                 onClick={() => navigate(name)}
               >
-                <Icon size={19} aria-hidden="true" />
+                <Icon icon={icon} width={20} aria-hidden="true" />
                 <span className="whitespace-nowrap leading-5">{name}</span>
               </button>
             );
@@ -59,7 +62,7 @@ export function Sidebar({ page, dark, sidebar, navigate, setSidebar, toggleTheme
         <div className="sidebar-bottom">
           <button onClick={() => toggleTheme()} aria-pressed={dark}>
             <span className="flex items-center gap-3">
-              <Moon size={19} aria-hidden="true" />
+              <Icon icon="solar:moon-outline" width={20} aria-hidden="true" />
               Dark Mode
             </span>
             <span className={`toggle ${dark ? 'on' : ''}`}>
@@ -68,13 +71,13 @@ export function Sidebar({ page, dark, sidebar, navigate, setSidebar, toggleTheme
           </button>
           <button onClick={() => navigate('Personal settings')}>
             <span className="flex items-center gap-3">
-              <Settings size={19} aria-hidden="true" />
+              <Icon icon="solar:settings-outline" width={20} aria-hidden="true" />
               Personal settings
             </span>
           </button>
           <button onClick={() => navigate('Log out')}>
             <span className="flex items-center gap-3">
-              <LogOut size={19} aria-hidden="true" />
+              <Icon icon="solar:logout-2-outline" width={20} aria-hidden="true" />
               Log out
             </span>
           </button>

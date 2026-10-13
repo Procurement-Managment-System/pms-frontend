@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Menu, Bell, ArrowRight } from 'lucide-react';
+import { Icon } from '@iconify/react';
 import type { DashboardData, Navigate } from '../../types';
 
 interface HeaderProps {
@@ -25,7 +25,7 @@ export function Header({
         aria-label="Open navigation"
         onClick={() => openSidebar()}
       >
-        <Menu size={21} />
+        <Icon icon="solar:hamburger-menu-outline" width={22} />
       </button>
       <span>
         {data?.workspaces.find((item) => item.id === (workspaceId || data.currentWorkspaceId))
@@ -53,7 +53,7 @@ export function Header({
           aria-label="Notifications"
           onClick={() => setNotifications(!notifications)}
         >
-          <Bell size={21} />
+          <Icon icon="solar:bell-outline" width={22} />
           {!!data?.notifications.length && <i />}
         </button>
         <button
@@ -81,7 +81,7 @@ export function Header({
               setNotifications(false);
             }}
           >
-            View notifications <ArrowRight size={13} />
+            View notifications <Icon icon="solar:arrow-right-outline" width={14} />
           </button>
         </div>
       )}
