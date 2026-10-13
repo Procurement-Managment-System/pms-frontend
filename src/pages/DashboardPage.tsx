@@ -1,4 +1,4 @@
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, UserRoundPlus } from 'lucide-react';
 import type { DashboardData, Navigate } from '../types';
 import { StatsGrid } from '../components/dashboard/StatsGrid';
 import { Card } from '../components/ui/Card';

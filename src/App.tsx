@@ -8,7 +8,7 @@ import { AssignRoleDialog } from './components/users/AssignRoleDialog';
 
 import { DashboardPage } from './pages/DashboardPage';
 import { ModulePage } from './pages/ModulePage';
-import UsersAccessPage from './pages/Users&Access';
+import UsersPermissionPage from './pages/Users&Permissions';
 
 import { useDashboard } from './hooks/useDashboard';
 import { useToast } from './hooks/useToast';
@@ -95,8 +95,8 @@ export default function App() {
                 onPeriodChange={setDays}
                 navigate={navigate}
               />
-            ) : page === 'Users & Access' ? (
-              <UsersAccessPage />
+            ) : page === 'Users & permissions' ? (
+              <UsersPermissionPage />
             ) : (
               <ModulePage
                 key={page}
