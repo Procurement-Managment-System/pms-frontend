@@ -64,7 +64,7 @@ export default function App() {
           openSidebar={() => setSidebar(true)}
         />
 
-        <main className="w-full px-4 pb-6 pt-7">
+        <main className="page-content min-h-screen w-full bg-surface  px-4 pb-6 pt-7 text-content">
           {loading ? (
             <section
               className="card"

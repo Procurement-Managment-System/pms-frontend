@@ -77,7 +77,7 @@ export function UserFormDialog({
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
-      className="w-[calc(100%-2rem)] max-w-lg rounded-2xl border border-slate-700 bg-[#20263A] p-0 text-white shadow-2xl backdrop:bg-black/60"
+      className="fixed left-1/2 top-1/2 m-0 max-h-[90vh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-slate-700 bg-[#20263A] p-0 text-white shadow-2xl backdrop:bg-black/60"
     >
       <div className="flex items-center justify-between border-b border-slate-700 px-6 py-5">
         <div>
