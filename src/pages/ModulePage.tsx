@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Icon } from '@iconify/react';
+import { LuArrowRight, LuSearch, LuShieldCheck } from 'react-icons/lu';
 import type { DashboardData, Navigate } from '../types';
 import { UserList } from '../components/users/UserList';
 import { ActivityTable } from '../components/activity/ActivityTable';
@@ -54,7 +54,7 @@ export function ModulePage({
       ) : page === 'Users & permissions' ? (
         <>
           <div className="search-box">
-            <Icon icon="solar:magnifer-outline" width={18} />
+            <LuSearch size={18} />
             <input
               placeholder="Search users or roles…"
               value={query}
@@ -65,10 +65,10 @@ export function ModulePage({
           <h2 className="mt-8">Configured roles</h2>
           {data.roles.map((role) => (
             <div className="detail-row" key={role.id}>
-              <Icon icon="solar:shield-user-outline" width={19} aria-hidden="true" />
+              <LuShieldCheck size={19} aria-hidden="true" />
               <span>{role.name}</span>
               <button className="text-button" onClick={openAssignRole}>
-                Assign role <Icon icon="solar:arrow-right-outline" width={14} aria-hidden="true" />
+                Assign role <LuArrowRight size={14} aria-hidden="true" />
               </button>
             </div>
           ))}
@@ -105,7 +105,7 @@ export function ModulePage({
               : 'This module is ready for your school’s data. Connect the backend to manage records here.'}
           </p>
           <button className="text-button" onClick={() => navigate('Dashboard')}>
-            Return to dashboard <Icon icon="solar:arrow-right-outline" width={14} />
+            Return to dashboard <LuArrowRight size={14} />
           </button>
         </>
       )}

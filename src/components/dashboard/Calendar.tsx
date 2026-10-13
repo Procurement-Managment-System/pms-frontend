@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Icon } from '@iconify/react';
+import { LuChevronLeft, LuChevronRight } from 'react-icons/lu';
 
 export function Calendar() {
   const [monthOffset, setMonthOffset] = useState(0);
@@ -18,11 +18,11 @@ export function Calendar() {
         <h2>{calendarDate.toLocaleDateString('en', { month: 'long', year: 'numeric' })}</h2>
         <div className="calendar-controls">
           <button aria-label="Previous month" onClick={() => setMonthOffset(monthOffset - 1)}>
-            <Icon icon="solar:alt-arrow-left-outline" width={16} />
+            <LuChevronLeft size={16} />
           </button>
           {
             <button aria-label="Next month" onClick={() => setMonthOffset(monthOffset + 1)}>
-              <Icon icon="solar:alt-arrow-right-outline" width={16} />
+              <LuChevronRight size={16} />
             </button>
           }
         </div>
