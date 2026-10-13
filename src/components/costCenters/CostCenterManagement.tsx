@@ -10,16 +10,17 @@ interface Props {
   users: User[];
   campuses: string[];
   onSave: (costCenter: CostCenter) => void;
+  initialCampusFilter?: string;
 }
 
 const emptyForm: CostCenterForm = {
   name: '', code: '', departmentId: '', campus: '', ownerId: '', status: 'Active',
 };
 
-export function CostCenterManagement({ costCenters, departments, users, campuses, onSave }: Props) {
+export function CostCenterManagement({ costCenters, departments, users, campuses, onSave, initialCampusFilter = '' }: Props) {
   const [query, setQuery] = useState('');
   const [departmentFilter, setDepartmentFilter] = useState('');
-  const [campusFilter, setCampusFilter] = useState('');
+  const [campusFilter, setCampusFilter] = useState(initialCampusFilter.toLowerCase());
   const [statusFilter, setStatusFilter] = useState('');
   const [editing, setEditing] = useState<CostCenter | null>(null);
   const [selected, setSelected] = useState<CostCenter | null>(null);

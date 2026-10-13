@@ -8,6 +8,7 @@ import { ModulePage } from './pages/ModulePage';
 import { useDashboard } from './hooks/useDashboard';
 import { useToast } from './hooks/useToast';
 import type { CostCenter, Department } from './types';
+import type { CampusDetails } from './pages/OrganisationsPage';
 
 export default function App() {
   const [page, setPage] = useState('Dashboard');
@@ -17,6 +18,7 @@ export default function App() {
   const [departments, setDepartments] = useState<Department[]>([]);
   const [costCenters, setCostCenters] = useState<CostCenter[]>([]);
   const [addedCampuses, setAddedCampuses] = useState<string[]>([]);
+  const [campusDetails, setCampusDetails] = useState<Record<string, CampusDetails>>({});
   const { data, loading, error, days, setDays, workspaceId, setWorkspaceId, assignRole, reload } =
     useDashboard();
   const { toast, notify } = useToast();
@@ -95,6 +97,8 @@ export default function App() {
                 openAssignRole={() => setModal(true)}
                 departments={departments}
                 campuses={[...new Set([...data.workspaces.map((workspace) => workspace.name), ...addedCampuses])]}
+                campusDetails={campusDetails}
+                saveCampusDetails={(name, details) => setCampusDetails((current) => ({ ...current, [name]: details }))}
                 costCenters={costCenters}
                 saveCostCenter={(costCenter) => {
                   setCostCenters((current) => {

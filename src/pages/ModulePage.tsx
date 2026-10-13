@@ -4,6 +4,7 @@ import type { DashboardData, Navigate } from '../types';
 import { UserList } from '../components/users/UserList';
 import { ActivityTable } from '../components/activity/ActivityTable';
 import { OrganisationsPage } from './OrganisationsPage';
+import type { CampusDetails } from './OrganisationsPage';
 import type { CostCenter, Department } from '../types';
 
 interface ModulePageProps {
@@ -19,6 +20,8 @@ interface ModulePageProps {
   saveCostCenter: (costCenter: CostCenter) => void;
   campuses: string[];
   addCampus: (campus: string) => void;
+  campusDetails: Record<string, CampusDetails>;
+  saveCampusDetails: (name: string, details: CampusDetails) => void;
 }
 
 export function ModulePage({
@@ -34,12 +37,14 @@ export function ModulePage({
   saveCostCenter,
   campuses,
   addCampus,
+  campusDetails,
+  saveCampusDetails,
 }: ModulePageProps) {
   const [query, setQuery] = useState('');
   return (
     <section className="card detail-card">
       {page === 'Organisations' ? (
-        <OrganisationsPage data={data} departments={departments} costCenters={costCenters} campuses={campuses} saveDepartment={saveDepartment} saveCostCenter={saveCostCenter} addCampus={addCampus} />
+        <OrganisationsPage data={data} departments={departments} costCenters={costCenters} campuses={campuses} saveDepartment={saveDepartment} saveCostCenter={saveCostCenter} addCampus={addCampus} campusDetails={campusDetails} saveCampusDetails={saveCampusDetails} />
       ) : page === 'Users & permissions' ? (
         <>
           <div className="search-box">
