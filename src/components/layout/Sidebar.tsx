@@ -1,8 +1,7 @@
 import { LuLayoutDashboard, LuLogOut, LuMoon, LuSettings } from 'react-icons/lu';
 import { navigation } from '../../config/navigation';
 import type { Navigate } from '../../types';
-import whiteLogo from '../../assets/White Greenhill Schools Crest Logo.png';
-import blueLogo from '../../assets/Blue GreenHill logo.png';
+import greenhillLogo from '../../assets/greenhill-mark.svg';
 
 interface SidebarProps {
   page: string;
@@ -29,7 +28,7 @@ export function Sidebar({ page, dark, sidebar, navigate, setSidebar, toggleTheme
         <a className="brand" href="#" onClick={() => navigate('Dashboard')}>
           <img
             className="brand-logo"
-            src={dark ? whiteLogo : blueLogo}
+            src={greenhillLogo}
             alt="Greenhill Schools"
           />
           <div>

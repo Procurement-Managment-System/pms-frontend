@@ -127,7 +127,7 @@ export default function App() {
           className="w-full px-4 pt-7 pb-6"
           data-procurement-section={procurementSection}
         >
-          {page !== 'Support & activity' && <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
+          {page !== 'Support & activity' && page !== 'Users & Permissions' && <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
             <div>
               <h1>{page === 'Dashboard' ? 'Administrator dashboard' : page}</h1>
               <p>
@@ -178,7 +178,7 @@ export default function App() {
               navigate={navigate}
             />
           ) : data && page === 'Users & Permissions' ? (
-            <UsersPermissionsPage />
+            <UsersPermissionsPage onAssignRole={() => setModal(true)} />
           ) : (
             data && (
               <ModulePage

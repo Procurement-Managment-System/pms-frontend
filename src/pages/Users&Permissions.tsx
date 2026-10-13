@@ -214,7 +214,11 @@ function SectionHeading({
   );
 }
 
-export default function UsersPermissionsPage() {
+export default function UsersPermissionsPage({
+  onAssignRole,
+}: {
+  onAssignRole: () => void;
+}) {
   const [staff, setStaff] = useState<StaffMember[]>(initialStaff);
   const [selectedId, setSelectedId] = useState<number | null>(3);
   const [search, setSearch] = useState('');
@@ -292,13 +296,6 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
     setDraftScope(member.scope);
     setDraftStatus(member.status);
     setShowManageModal(true);
-  }
-
-  function openAssign() {
-    setDraftRoles([]);
-    setDraftScope('');
-    setDraftStatus('Active');
-    setShowAssignModal(true);
   }
 
   function saveAccess() {
@@ -396,14 +393,12 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
         <div>
           <div className="mb-2 flex items-center gap-2 text-xs text-muted">
             <span>Administration</span>
-            <ChevronRight size={13} />
+            <ChevronRight size={13} aria-hidden="true" />
             <span className="text-content">Users &amp; Permissions</span>
           </div>
-
           <h1 className="text-2xl font-bold tracking-tight text-content">
             Users &amp; Permissions
           </h1>
-
           <p className="mt-2 text-sm text-muted">
             Manage staff roles, scope and effective permissions.
           </p>
@@ -419,21 +414,21 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
           </button>
 
           <button
-            onClick={openAssign}
+            onClick={onAssignRole}
             className="inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90"
           >
             <Plus size={17} />
-            Assign roles
+            Assign a role
           </button>
         </div>
       </div>
 
       {/* Summary cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-xl border border-line bg-panel p-5">
+        <div className="rounded-xl border-l-4 border-[#7C4DFF] bg-panel p-5">
           <div className="flex items-center justify-between">
             <p className="text-sm text-muted">Total staff</p>
-            <Users size={19} className="text-accent" />
+            <Users size={19} className="text-[#7C4DFF]" aria-hidden="true" />
           </div>
          <p className="mt-3 text-3xl font-bold text-content">{staff.length}</p>
           <p className="mt-2 text-xs text-muted">
@@ -441,10 +436,10 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
           </p>
         </div>
 
-        <div className="rounded-xl border border-line bg-panel p-5">
+        <div className="rounded-xl border-l-4 border-[#4CAF50] bg-panel p-5">
           <div className="flex items-center justify-between">
             <p className="text-sm text-muted">Active access</p>
-            <ShieldCheck size={19} className="text-emerald-500" />
+            <ShieldCheck size={19} className="text-[#4CAF50]" aria-hidden="true" />
           </div>
           <p className="mt-3 text-3xl font-bold text-content">{activeCount}</p>
           <p className="mt-2 text-xs text-muted">
@@ -452,10 +447,10 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
           </p>
         </div>
 
-        <div className="rounded-xl border border-line bg-panel p-5">
+        <div className="rounded-xl border-l-4 border-[#FFB300] bg-panel p-5">
           <div className="flex items-center justify-between">
             <p className="text-sm text-muted">Pending access</p>
-            <CircleUserRound size={19} className="text-amber-500" />
+            <CircleUserRound size={19} className="text-[#FFB300]" aria-hidden="true" />
           </div>
           <p className="mt-3 text-3xl font-bold text-content">{pendingCount}</p>
           <p className="mt-2 text-xs text-muted">
@@ -463,10 +458,10 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
           </p>
         </div>
 
-        <div className="rounded-xl border border-line bg-panel p-5">
+        <div className="rounded-xl border-l-4 border-[#EC5F7A] bg-panel p-5">
           <div className="flex items-center justify-between">
             <p className="text-sm text-muted">Suspended access</p>
-            <KeyRound size={19} className="text-rose-500" />
+            <KeyRound size={19} className="text-[#EC5F7A]" aria-hidden="true" />
           </div>
           <p className="mt-3 text-3xl font-bold text-content">
             {suspendedCount}
@@ -649,13 +644,6 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
                 </p>
               </div>
 
-              <button
-                onClick={exportCsv}
-                className="inline-flex items-center gap-2 self-start rounded-lg border border-line px-3 py-2 text-xs font-medium text-content hover:bg-table sm:self-auto"
-              >
-                <Download size={14} />
-                Export list
-              </button>
             </div>
 
             <div className="overflow-x-auto">
@@ -1128,4 +1116,3 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
     </div>
   );
 }
-
