@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Icon } from '@iconify/react';
+import { LuCircleCheck, LuPlus, LuUserRoundPlus } from 'react-icons/lu';
 import { Sidebar } from './components/layout/Sidebar';
 import { Header } from './components/layout/Header';
 import { AssignRoleDialog } from './components/users/AssignRoleDialog';
@@ -14,6 +14,7 @@ export default function App() {
   const [dark, setDark] = useState(true);
   const [sidebar, setSidebar] = useState(false);
   const [modal, setModal] = useState(false);
+  const [procurementCreateRequest, setProcurementCreateRequest] = useState(0);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [costCenters, setCostCenters] = useState<CostCenter[]>([]);
   const [addedCampuses, setAddedCampuses] = useState<string[]>([]);
@@ -54,6 +55,8 @@ export default function App() {
               <p>
                 {page === 'Dashboard'
                   ? 'Manage access, monitor activity and keep procurement workflows running.'
+                  : page === 'Procurement configuration'
+                    ? 'Maintain catalogue records, categories and registered suppliers.'
                   : page === 'Organisations'
                     ? 'Manage campuses, departments, cost centre codes and accountable owners.'
                     : 'Manage your school administration workspace.'}
@@ -61,11 +64,15 @@ export default function App() {
             </div>
             {page !== 'Organisations' && <button
               className="primary-button inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-              disabled={!data || loading || !data.users.length || !data.roles.length}
-              onClick={() => setModal(true)}
+              disabled={page !== 'Procurement configuration' && (!data || loading || !data.users.length || !data.roles.length)}
+              onClick={() => page === 'Procurement configuration'
+                ? setProcurementCreateRequest((request) => request + 1)
+                : setModal(true)}
             >
-              <Icon icon="solar:user-plus-outline" width={18} aria-hidden="true" />
-              Assign a role
+              {page === 'Procurement configuration'
+                ? <LuPlus size={18} aria-hidden="true" />
+                : <LuUserRoundPlus size={18} aria-hidden="true" />}
+              {page === 'Procurement configuration' ? 'Add item' : 'Assign a role'}
             </button>}
           </div>
           {loading ? (
@@ -106,6 +113,7 @@ export default function App() {
                   notify('Cost centre saved successfully');
                 }}
                 addCampus={(campus) => setAddedCampuses((current) => [...current, campus])}
+                procurementCreateRequest={procurementCreateRequest}
                 saveDepartment={(department) => {
                   setDepartments((current) => {
                     const exists = current.some((item) => item.id === department.id);
@@ -134,7 +142,7 @@ export default function App() {
       )}
       {toast && (
         <div role="status" className="toast">
-          <Icon icon="solar:check-circle-outline" width={19} />
+          <LuCircleCheck size={19} />
           {toast}
         </div>
       )}

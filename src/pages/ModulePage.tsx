@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Icon } from '@iconify/react';
+import { LuArrowRight, LuSearch, LuShieldCheck } from 'react-icons/lu';
 import type { DashboardData, Navigate } from '../types';
 import { UserList } from '../components/users/UserList';
 import { ActivityTable } from '../components/activity/ActivityTable';
 import { OrganisationsPage } from './OrganisationsPage';
+import { ProcurementConfigurationPage } from './ProcurementConfigurationPage';
 import type { CostCenter, Department } from '../types';
 
 interface ModulePageProps {
@@ -19,6 +20,7 @@ interface ModulePageProps {
   saveCostCenter: (costCenter: CostCenter) => void;
   campuses: string[];
   addCampus: (campus: string) => void;
+  procurementCreateRequest: number;
 }
 
 export function ModulePage({
@@ -34,16 +36,19 @@ export function ModulePage({
   saveCostCenter,
   campuses,
   addCampus,
+  procurementCreateRequest,
 }: ModulePageProps) {
   const [query, setQuery] = useState('');
   return (
-    <section className="card detail-card">
-      {page === 'Organisations' ? (
+    <section className={page === 'Procurement configuration' ? 'procurement-module' : 'card detail-card'}>
+      {page === 'Procurement configuration' ? (
+        <ProcurementConfigurationPage createRequest={procurementCreateRequest} />
+      ) : page === 'Organisations' ? (
         <OrganisationsPage data={data} departments={departments} costCenters={costCenters} campuses={campuses} saveDepartment={saveDepartment} saveCostCenter={saveCostCenter} addCampus={addCampus} />
       ) : page === 'Users & permissions' ? (
         <>
           <div className="search-box">
-            <Icon icon="solar:magnifer-outline" width={18} />
+            <LuSearch size={18} />
             <input
               placeholder="Search users or roles…"
               value={query}
@@ -54,10 +59,10 @@ export function ModulePage({
           <h2 className="mt-8">Configured roles</h2>
           {data.roles.map((role) => (
             <div className="detail-row" key={role.id}>
-              <Icon icon="solar:shield-user-outline" width={19} aria-hidden="true" />
+              <LuShieldCheck size={19} aria-hidden="true" />
               <span>{role.name}</span>
               <button className="text-button" onClick={openAssignRole}>
-                Assign role <Icon icon="solar:arrow-right-outline" width={14} aria-hidden="true" />
+                Assign role <LuArrowRight size={14} aria-hidden="true" />
               </button>
             </div>
           ))}
@@ -94,7 +99,7 @@ export function ModulePage({
               : 'This module is ready for your school’s data. Connect the backend to manage records here.'}
           </p>
           <button className="text-button" onClick={() => navigate('Dashboard')}>
-            Return to dashboard <Icon icon="solar:arrow-right-outline" width={14} />
+            Return to dashboard <LuArrowRight size={14} />
           </button>
         </>
       )}

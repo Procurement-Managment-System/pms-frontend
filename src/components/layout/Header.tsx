@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Icon } from '@iconify/react';
+import { LuArrowRight, LuBell, LuMenu } from 'react-icons/lu';
 import type { DashboardData, Navigate } from '../../types';
 
 interface HeaderProps {
@@ -25,7 +25,7 @@ export function Header({
         aria-label="Open navigation"
         onClick={() => openSidebar()}
       >
-        <Icon icon="solar:hamburger-menu-outline" width={22} />
+        <LuMenu size={22} />
       </button>
       <span>
         {data?.workspaces.find((item) => item.id === (workspaceId || data.currentWorkspaceId))
@@ -53,7 +53,7 @@ export function Header({
           aria-label="Notifications"
           onClick={() => setNotifications(!notifications)}
         >
-          <Icon icon="solar:bell-outline" width={22} />
+          <LuBell size={22} />
           {!!data?.notifications.length && <i />}
         </button>
         <button
@@ -81,7 +81,7 @@ export function Header({
               setNotifications(false);
             }}
           >
-            View notifications <Icon icon="solar:arrow-right-outline" width={14} />
+            View notifications <LuArrowRight size={14} />
           </button>
         </div>
       )}

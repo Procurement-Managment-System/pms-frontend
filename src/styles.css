@@ -474,4 +474,125 @@
   .toast svg {
     @apply text-success;
   }
+  .procurement-module,
+  .procurement-page {
+    @apply min-w-0;
+  }
+  .procurement-tabs {
+    @apply mb-4 flex border-b border-line;
+  }
+  .procurement-tabs button {
+    @apply min-w-36 border-b-2 border-transparent px-3 py-3 text-left text-[11px] text-muted;
+  }
+  .procurement-tabs button:last-child {
+    @apply min-w-60;
+  }
+  .procurement-tabs button[aria-selected='true'] {
+    @apply border-accent font-semibold text-[#afa9ff];
+  }
+  .catalogue-filters {
+    @apply mb-3 grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(260px,1fr)_170px_170px_180px];
+  }
+  .catalogue-filters .search-box {
+    @apply max-w-none border-0 bg-table;
+  }
+  .catalogue-filters input {
+    @apply text-[11px];
+  }
+  .catalogue-filters select {
+    @apply w-full rounded-md border-0 bg-table px-3 py-2 text-[11px] text-muted;
+  }
+  .catalogue-card {
+    @apply rounded-lg px-5 py-4;
+  }
+  .catalogue-card > h2 {
+    @apply mb-4;
+  }
+  .catalogue-table tbody tr {
+    @apply cursor-pointer border-b border-line/80 hover:bg-surface/20;
+  }
+  .catalogue-table tbody tr:first-child td {
+    @apply pt-2;
+  }
+  .catalogue-table td {
+    @apply h-12 py-2;
+  }
+  .catalogue-table td strong,
+  .catalogue-table td small {
+    @apply block;
+  }
+  .catalogue-table td strong {
+    @apply mb-1 text-[11px] font-semibold text-content;
+  }
+  .catalogue-table td small {
+    @apply text-[9px] text-subtle;
+  }
+  .catalogue-table td.review-status {
+    @apply text-warning;
+  }
+  .catalogue-table td.rejected-status {
+    @apply text-red-400;
+  }
+  .catalogue-pagination {
+    @apply mt-4 flex items-center justify-between text-[9px] text-subtle;
+  }
+  .catalogue-detail {
+    @apply mt-4 flex flex-wrap items-center justify-between gap-5 rounded-lg px-5 py-4;
+  }
+  .catalogue-detail h2 {
+    @apply mb-2;
+  }
+  .catalogue-detail p {
+    @apply mb-3 text-[10px];
+  }
+  .catalogue-detail span {
+    @apply text-[10px] text-subtle;
+  }
+  .catalogue-edit-button {
+    @apply inline-flex min-w-44 items-center justify-between gap-3 rounded-md bg-table px-4 py-3 text-[11px] font-semibold text-[#afa9ff];
+  }
+  .procurement-placeholder {
+    @apply min-h-44;
+  }
+  .dialog-backdrop {
+    @apply fixed inset-0 z-70 flex items-center justify-center bg-[#090d1cb3] p-4 backdrop-blur-sm;
+  }
+  .item-dialog {
+    @apply w-full max-w-[560px] rounded-xl border border-line bg-panel p-6 text-content shadow-2xl;
+  }
+  .item-dialog .card-heading {
+    @apply mb-5 items-start;
+  }
+  .item-dialog .card-heading p {
+    @apply mt-2 text-[11px];
+  }
+  .item-form-grid {
+    @apply grid gap-4 sm:grid-cols-2;
+  }
+  .item-form-grid label {
+    @apply flex flex-col gap-2 text-[11px] font-semibold text-muted;
+  }
+  .item-form-grid input,
+  .item-form-grid select,
+  .item-form-grid textarea {
+    @apply w-full rounded-md border border-line bg-surface px-3 py-2.5 text-[11px] font-normal text-content;
+  }
+  .item-form-grid textarea {
+    @apply resize-y;
+  }
+  .item-description {
+    @apply sm:col-span-2;
+  }
+  .approval-notice {
+    @apply mt-4 rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-[10px] text-warning;
+  }
+  .rejection-notice {
+    @apply mb-5 flex flex-col gap-1 rounded-md border border-red-400/40 bg-red-400/10 px-4 py-3 text-[11px] text-red-300;
+  }
+  .rejection-notice strong {
+    @apply font-bold;
+  }
+  .item-form-grid :disabled {
+    @apply cursor-not-allowed opacity-65;
+  }
 }

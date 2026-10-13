@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Icon } from '@iconify/react';
+import { LuCirclePlus, LuPencil, LuSearch } from 'react-icons/lu';
 import type { CostCenter, Department, User } from '../../types';
 import { buildCostCenter, filterCostCenters, type CostCenterForm } from './costCenterUtils';
 
@@ -75,13 +75,13 @@ export function CostCenterManagement({ costCenters, departments, users, campuses
           <p className="mt-2">Manage cost centre codes, department links and accountable owners.</p>
         </div>
         <button className="primary-button inline-flex items-center gap-2" onClick={() => openForm()}>
-          <Icon icon="solar:add-circle-outline" width={17} aria-hidden="true" /> Add cost centre
+          <LuCirclePlus size={17} aria-hidden="true" /> Add cost centre
         </button>
       </div>
 
       <div className="cost-center-filters">
         <div className="search-box">
-          <Icon icon="solar:magnifer-outline" width={18} aria-hidden="true" />
+          <LuSearch size={18} aria-hidden="true" />
           <input aria-label="Search cost centres" placeholder="Search name, code or owner" value={query} onChange={(event) => setQuery(event.target.value)} />
         </div>
         <select aria-label="Filter by department" value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)}>
@@ -115,7 +115,7 @@ export function CostCenterManagement({ costCenters, departments, users, campuses
       {selected && <div className="cost-center-detail mt-6">
         <div><h3 className="font-semibold">{selected.name}</h3><p>{selected.code} · {selected.departmentName} · {selected.campus} · Owner: {selected.ownerName}</p></div>
         <div className="flex flex-wrap gap-2">
-          <button className="secondary-button inline-flex items-center gap-2" onClick={() => openForm(selected)}><Icon icon="solar:pen-outline" width={15} /> Edit cost centre</button>
+          <button className="secondary-button inline-flex items-center gap-2" onClick={() => openForm(selected)}><LuPencil size={15} /> Edit cost centre</button>
           <button className="secondary-button" onClick={() => toggleStatus(selected)}>{selected.status === 'Active' ? 'Deactivate' : 'Activate'}</button>
         </div>
       </div>}
