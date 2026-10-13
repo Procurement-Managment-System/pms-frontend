@@ -25,6 +25,7 @@ interface ModulePageProps {
   addCampus: (campus: string) => void;
   campusDetails: Record<string, CampusDetails>;
   saveCampusDetails: (name: string, details: CampusDetails) => void;
+  onSupportReplySent: () => void;
 }
 
 export function ModulePage({
@@ -45,6 +46,7 @@ export function ModulePage({
   addCampus,
   campusDetails,
   saveCampusDetails,
+  onSupportReplySent,
 }: ModulePageProps) {
   const [query, setQuery] = useState('');
   return (
@@ -74,7 +76,7 @@ export function ModulePage({
           ))}
         </>
       ) : page === 'Support & activity' ? (
-        <SupportActivity records={data.activity.records} campuses={data.workspaces.map((workspace) => workspace.name)} />
+        <SupportActivity records={data.activity.records} campuses={data.workspaces.map((workspace) => workspace.name)} onReplySent={onSupportReplySent} />
       ) : page === 'Personal settings' ? (
         <>
           <h2>Appearance</h2>

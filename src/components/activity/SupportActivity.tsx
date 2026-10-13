@@ -20,7 +20,7 @@ function csvCell(value: string) {
   return `"${value.replaceAll('"', '""')}"`;
 }
 
-export function SupportActivity({ records, campuses }: { records: ActivityRecord[]; campuses: string[] }) {
+export function SupportActivity({ records, campuses, onReplySent }: { records: ActivityRecord[]; campuses: string[]; onReplySent: () => void }) {
   const [tab, setTab] = useState<Tab>('Support inbox');
   const [messages, setMessages] = useState(() => initialMessages.map((message, index) => ({
     ...message,
@@ -62,6 +62,9 @@ export function SupportActivity({ records, campuses }: { records: ActivityRecord
     setReplies((current) => ({ ...current, [selected.id]: [...(current[selected.id] ?? []), reply.trim()] }));
     setMessages((current) => current.map((item) => item.id === selected.id && item.status === 'Open' ? { ...item, status: 'In progress' } : item));
     setReply('');
+    setTab('Support inbox');
+    setSelectedId(null);
+    onReplySent();
   }
 
   return (

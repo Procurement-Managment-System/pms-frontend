@@ -190,6 +190,10 @@ export default function App() {
                 saveDepartment={saveDepartment}
                 campusDetails={campusDetails}
                 saveCampusDetails={(name, details) => setCampusDetails((current) => ({ ...current, [name]: details }))}
+                onSupportReplySent={() => {
+                  setPage('Support & activity');
+                  notify('Response sent successfully');
+                }}
               />
             ))
           )}
