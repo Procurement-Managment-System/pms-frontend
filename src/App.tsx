@@ -15,6 +15,7 @@ export default function App() {
   const [sidebar, setSidebar] = useState(false);
   const [modal, setModal] = useState(false);
   const [procurementCreateRequest, setProcurementCreateRequest] = useState(0);
+  const [procurementSection, setProcurementSection] = useState('Catalogue');
   const [departments, setDepartments] = useState<Department[]>([]);
   const [costCenters, setCostCenters] = useState<CostCenter[]>([]);
   const [addedCampuses, setAddedCampuses] = useState<string[]>([]);
@@ -24,6 +25,7 @@ export default function App() {
   const toggleTheme = () => setDark((current) => !current);
 
   function navigate(name: string) {
+    if (name === 'Procurement configuration') setProcurementSection('Catalogue');
     setPage(name);
     setSidebar(false);
   }
@@ -72,7 +74,9 @@ export default function App() {
               {page === 'Procurement configuration'
                 ? <LuPlus size={18} aria-hidden="true" />
                 : <LuUserRoundPlus size={18} aria-hidden="true" />}
-              {page === 'Procurement configuration' ? 'Add item' : 'Assign a role'}
+              {page === 'Procurement configuration'
+                ? procurementSection === 'Categories' ? 'Add category' : 'Add item'
+                : 'Assign a role'}
             </button>}
           </div>
           {loading ? (
@@ -114,6 +118,7 @@ export default function App() {
                 }}
                 addCampus={(campus) => setAddedCampuses((current) => [...current, campus])}
                 procurementCreateRequest={procurementCreateRequest}
+                onProcurementSectionChange={setProcurementSection}
                 saveDepartment={(department) => {
                   setDepartments((current) => {
                     const exists = current.some((item) => item.id === department.id);

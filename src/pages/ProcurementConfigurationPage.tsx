@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { LuArrowRight, LuSearch, LuX } from 'react-icons/lu';
+import { LuArrowRight, LuSearch, LuTrash2, LuX } from 'react-icons/lu';
+import { ProcurementCategoriesSection } from './ProcurementCategoriesSection';
 
 type ItemType = 'Goods' | 'Service';
 type ItemStatus = 'Approved' | 'Submitted to Finance' | 'Under review' | 'Rejected';
@@ -33,7 +34,7 @@ const emptyItem: CatalogueItem = {
   code: '',
 };
 
-export function ProcurementConfigurationPage({ createRequest }: { createRequest: number }) {
+export function ProcurementConfigurationPage({ createRequest, onSectionChange }: { createRequest: number; onSectionChange: (section: string) => void }) {
   const lastCreateRequest = useRef(createRequest);
   const [tab, setTab] = useState('Catalogue');
   const [items, setItems] = useState(initialItems);
@@ -43,11 +44,13 @@ export function ProcurementConfigurationPage({ createRequest }: { createRequest:
   const [status, setStatus] = useState('All statuses');
   const [selectedId, setSelectedId] = useState(initialItems[0].id);
   const [editing, setEditing] = useState<CatalogueItem | null>(null);
+  const [deleting, setDeleting] = useState<CatalogueItem | null>(null);
   const [draft, setDraft] = useState<CatalogueItem>(emptyItem);
   const editingReadOnly = editing?.status === 'Rejected' || editing?.status === 'Under review';
 
   const selected = items.find((item) => item.id === selectedId) ?? null;
   const categories = [...new Set(items.map((item) => item.category))];
+  const formCategories = [...new Set([...categories, draft.category].filter(Boolean))];
   const visibleItems = useMemo(() => {
     const term = query.trim().toLowerCase();
     return items.filter((item) =>
@@ -58,8 +61,8 @@ export function ProcurementConfigurationPage({ createRequest }: { createRequest:
     );
   }, [items, query, category, type, status]);
 
-  function openEditor(item?: CatalogueItem) {
-    const next = item ?? { ...emptyItem, id: crypto.randomUUID() };
+  function openEditor(item?: CatalogueItem, preselectedCategory = '') {
+    const next = item ?? { ...emptyItem, id: crypto.randomUUID(), category: preselectedCategory };
     if (item) setSelectedId(item.id);
     setDraft(next);
     setEditing(next);
@@ -68,7 +71,7 @@ export function ProcurementConfigurationPage({ createRequest }: { createRequest:
   useEffect(() => {
     if (createRequest !== lastCreateRequest.current) {
       lastCreateRequest.current = createRequest;
-      openEditor();
+      if (tab === 'Catalogue') openEditor();
     }
   }, [createRequest]);
 
@@ -89,11 +92,29 @@ export function ProcurementConfigurationPage({ createRequest }: { createRequest:
     setEditing(null);
   }
 
+  function deleteItem() {
+    if (!deleting) return;
+    const remaining = items.filter((item) => item.id !== deleting.id);
+    setItems(remaining);
+    if (selectedId === deleting.id) setSelectedId(remaining[0]?.id ?? '');
+    setDeleting(null);
+  }
+
+  function addItemForCategory(categoryName: string) {
+    openEditor(undefined, categoryName);
+  }
+
+  function deleteItemById(id: string) {
+    const remaining = items.filter((item) => item.id !== id);
+    setItems(remaining);
+    if (selectedId === id) setSelectedId(remaining[0]?.id ?? '');
+  }
+
   return (
     <section className="procurement-page">
       <div className="procurement-tabs" role="tablist" aria-label="Procurement configuration sections">
         {['Catalogue', 'Categories', 'Supplier management & registry'].map((name) => (
-          <button key={name} role="tab" aria-selected={tab === name} onClick={() => setTab(name)}>
+          <button key={name} role="tab" aria-selected={tab === name} onClick={() => { setTab(name); onSectionChange(name); }}>
             {name}
           </button>
         ))}
@@ -147,10 +168,17 @@ export function ProcurementConfigurationPage({ createRequest }: { createRequest:
           {selected && (
             <section className="card catalogue-detail" aria-live="polite">
               <div><h2>{selected.name}</h2><p>{selected.status} catalogue specification · {selected.category}</p><span>Edit the item name, category, specification and status.</span></div>
-              <button className="catalogue-edit-button" onClick={() => openEditor(selected)}>{selected.status === 'Rejected' ? 'View rejection' : selected.status === 'Under review' ? 'Review item' : 'Edit item'} <LuArrowRight size={14} /></button>
+              <div className="catalogue-detail-actions"><button className="catalogue-edit-button" onClick={() => openEditor(selected)}>{selected.status === 'Rejected' ? 'View rejection' : selected.status === 'Under review' ? 'Review item' : 'Edit item'} <LuArrowRight size={14} /></button><button className="danger-button" onClick={() => setDeleting(selected)}>Delete item <LuTrash2 size={14} /></button></div>
             </section>
           )}
         </>
+      ) : tab === 'Categories' ? (
+        <ProcurementCategoriesSection
+          createRequest={createRequest}
+          catalogueItems={items.map(({ id, name, code, status: itemStatus, category: itemCategory }) => ({ id, name, code, status: itemStatus, category: itemCategory }))}
+          onDeleteItem={deleteItemById}
+          onAddItem={addItemForCategory}
+        />
       ) : (
         <section className="card procurement-placeholder"><h2>{tab}</h2><p>This section will be configured next.</p></section>
       )}
@@ -164,7 +192,7 @@ export function ProcurementConfigurationPage({ createRequest }: { createRequest:
               <div className="item-form-grid">
                 <label>Item name<input disabled={editingReadOnly} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} required /></label>
                 <label>Catalogue code<input disabled={editingReadOnly} value={draft.code} onChange={(event) => setDraft({ ...draft, code: event.target.value })} required /></label>
-                <label>Category<select disabled={editingReadOnly} value={draft.category} onChange={(event) => setDraft({ ...draft, category: event.target.value })} required><option value="" disabled>Select a category</option>{categories.map((name) => <option key={name} value={name}>{name}</option>)}</select></label>
+                <label>Category<select disabled={editingReadOnly} value={draft.category} onChange={(event) => setDraft({ ...draft, category: event.target.value })} required><option value="" disabled>Select a category</option>{formCategories.map((name) => <option key={name} value={name}>{name}</option>)}</select></label>
                 <label>Type<select disabled={editingReadOnly} value={draft.type} onChange={(event) => setDraft({ ...draft, type: event.target.value as ItemType })} required><option value="" disabled>Select a type</option><option>Goods</option><option>Service</option></select></label>
                 <label className="item-description">Specification<textarea disabled={editingReadOnly} rows={3} value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} /></label>
               </div>
@@ -174,6 +202,7 @@ export function ProcurementConfigurationPage({ createRequest }: { createRequest:
           </section>
         </div>
       )}
+      {deleting && <div className="dialog-backdrop" role="presentation" onMouseDown={() => setDeleting(null)}><section className="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="delete-item-title" onMouseDown={(event) => event.stopPropagation()}><div className="danger-icon"><LuTrash2 size={20} /></div><h2 id="delete-item-title">Delete {deleting.name}?</h2><p>This removes the item from the catalogue. This action cannot be undone.</p><div className="modal-actions"><button className="secondary-button" onClick={() => setDeleting(null)}>Cancel</button><button className="danger-confirm-button" onClick={deleteItem}>Delete item</button></div></section></div>}
     </section>
   );
 }

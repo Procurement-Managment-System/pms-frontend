@@ -21,6 +21,7 @@ interface ModulePageProps {
   campuses: string[];
   addCampus: (campus: string) => void;
   procurementCreateRequest: number;
+  onProcurementSectionChange: (section: string) => void;
 }
 
 export function ModulePage({
@@ -37,12 +38,13 @@ export function ModulePage({
   campuses,
   addCampus,
   procurementCreateRequest,
+  onProcurementSectionChange,
 }: ModulePageProps) {
   const [query, setQuery] = useState('');
   return (
     <section className={page === 'Procurement configuration' ? 'procurement-module' : 'card detail-card'}>
       {page === 'Procurement configuration' ? (
-        <ProcurementConfigurationPage createRequest={procurementCreateRequest} />
+        <ProcurementConfigurationPage createRequest={procurementCreateRequest} onSectionChange={onProcurementSectionChange} />
       ) : page === 'Organisations' ? (
         <OrganisationsPage data={data} departments={departments} costCenters={costCenters} campuses={campuses} saveDepartment={saveDepartment} saveCostCenter={saveCostCenter} addCampus={addCampus} />
       ) : page === 'Users & permissions' ? (
