@@ -8,7 +8,6 @@ import {
   UserCheck,
   Mail,
   ShieldAlert,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   MoreHorizontal,
@@ -18,18 +17,14 @@ import {
   CheckCircle2,
   AlertCircle,
 } from "lucide-react";
-
-type UserStatus = "Active" | "Pending" | "Suspended";
-
-interface UserRecord {
-  id: number;
-  name: string;
-  email: string;
-  role: string;
-  organization: string;
-  lastActive: string;
-  status: UserStatus;
-}
+import {
+  buildUsersCsv,
+  changeUserStatus as updateUserStatus,
+  createInvitedUser,
+  filterUsers,
+  paginateUsers,
+} from "./usersAccessUtils";
+import type { UserRecord, UserStatus } from "./usersAccessUtils";
 
 const initialUsers: UserRecord[] = [
   {
@@ -190,60 +185,19 @@ export function UsersAccessPage() {
     };
   }, [users]);
 
-  const filteredUsers = useMemo(() => {
-    const query = search.trim().toLowerCase();
-
-    return users.filter((user) => {
-      const matchesSearch =
-        !query ||
-        user.name.toLowerCase().includes(query) ||
-        user.email.toLowerCase().includes(query);
-
-      const matchesTab =
-        activeTab === "All Users" ||
-        (activeTab === "Active Users" && user.status === "Active") ||
-        (activeTab === "Pending" && user.status === "Pending") ||
-        (activeTab === "Suspended" && user.status === "Suspended");
-
-      const matchesRole =
-        roleFilter === "All Roles" || user.role === roleFilter;
-
-      const matchesStatus =
-        statusFilter === "All Statuses" ||
-        user.status === statusFilter;
-
-      const matchesOrganization =
-        organizationFilter === "All Organizations" ||
-        user.organization === organizationFilter;
-
-      return (
-        matchesSearch &&
-        matchesTab &&
-        matchesRole &&
-        matchesStatus &&
-        matchesOrganization
-      );
-    });
-  }, [
-    users,
-    search,
-    activeTab,
-    roleFilter,
-    statusFilter,
-    organizationFilter,
-  ]);
-
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredUsers.length / pageSize)
+  const filteredUsers = useMemo(
+    () =>
+      filterUsers(users, {
+        search,
+        activeTab,
+        roleFilter,
+        statusFilter,
+        organizationFilter,
+      }),
+    [users, search, activeTab, roleFilter, statusFilter, organizationFilter],
   );
-
-  const currentPage = Math.min(page, totalPages);
-  const startIndex = (currentPage - 1) * pageSize;
-  const pageUsers = filteredUsers.slice(
-    startIndex,
-    startIndex + pageSize
-  );
+  const { currentPage, startIndex, totalPages, items: pageUsers } =
+    paginateUsers(filteredUsers, page, pageSize);
 
   const allPageSelected =
     pageUsers.length > 0 &&
@@ -278,32 +232,7 @@ export function UsersAccessPage() {
   }
 
   function exportUsers() {
-    const headers = [
-      "Name",
-      "Email",
-      "Role",
-      "Organization",
-      "Last Active",
-      "Status",
-    ];
-
-    const rows = filteredUsers.map((user) => [
-      user.name,
-      user.email,
-      user.role,
-      user.organization,
-      user.lastActive,
-      user.status,
-    ]);
-
-    const csvCell = (value: string) =>
-      `"${value.replace(/"/g, '""')}"`;
-
-    const csv = [headers, ...rows]
-      .map((row) => row.map(csvCell).join(","))
-      .join("\r\n");
-
-    const blob = new Blob(["\uFEFF" + csv], {
+    const blob = new Blob(["\uFEFF" + buildUsersCsv(filteredUsers)], {
       type: "text/csv;charset=utf-8;",
     });
 
@@ -319,26 +248,18 @@ export function UsersAccessPage() {
     event.preventDefault();
     setFormError("");
 
-    const emailExists = users.some(
-      (user) => user.email.toLowerCase() === newEmail.trim().toLowerCase()
-    );
-
-    if (emailExists) {
-      setFormError("A user with this email already exists.");
+    const result = createInvitedUser(users, {
+      name: newName,
+      email: newEmail,
+      role: newRole,
+      organization: newOrganization,
+    });
+    if (!result.user) {
+      setFormError(result.error);
       return;
     }
 
-    const user: UserRecord = {
-      id: Math.max(0, ...users.map((item) => item.id)) + 1,
-      name: newName.trim(),
-      email: newEmail.trim(),
-      role: newRole,
-      organization: newOrganization,
-      lastActive: "Invitation sent",
-      status: "Pending",
-    };
-
-    setUsers((current) => [user, ...current]);
+    setUsers((current) => [result.user, ...current]);
     setActiveTab("All Users");
     setSearch("");
     setRoleFilter("All Roles");
@@ -352,11 +273,7 @@ export function UsersAccessPage() {
   }
 
   function changeUserStatus(id: number, status: UserStatus) {
-    setUsers((current) =>
-      current.map((user) =>
-        user.id === id ? { ...user, status } : user
-      )
-    );
+    setUsers((current) => updateUserStatus(current, id, status));
     setMenuUserId(null);
   }
 

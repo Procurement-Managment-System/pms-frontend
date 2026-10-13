@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { UserRoundPlus, CircleCheck } from 'lucide-react';
+import { LuCircleCheck, LuUserRoundPlus } from 'react-icons/lu';
 import { Sidebar } from './components/layout/Sidebar';
 import { Header } from './components/layout/Header';
 import { AssignRoleDialog } from './components/users/AssignRoleDialog';
@@ -78,14 +78,16 @@ export default function App() {
                     : 'Manage your school administration workspace.'}
               </p>
             </div>
-            {page !== 'Organisations' && <button
-              className="primary-button inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-              disabled={!data || loading || !data.users.length || !data.roles.length}
-              onClick={() => setModal(true)}
-            >
-              <UserRoundPlus size={17} aria-hidden="true" />
-              Assign a role
-            </button>}
+            {page !== 'Organisations' && (
+              <button
+                className="primary-button inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                disabled={!data || loading || !data.users.length || !data.roles.length}
+                onClick={() => setModal(true)}
+              >
+                <LuUserRoundPlus size={18} aria-hidden="true" />
+                Assign a role
+              </button>
+            )}
           </div>
 
           {loading ? (
@@ -113,7 +115,7 @@ export default function App() {
                 onPeriodChange={setDays}
                 navigate={navigate}
               />
-            ) : page === 'Users & Access' ? (
+            ) : page === 'Users & permissions' ? (
               <UsersAccessPage />
             ) : (
               <ModulePage
@@ -188,10 +190,10 @@ export default function App() {
       )}
 
       {toast && (
-  <div role="status" className="toast">
-    <CircleCheck size={19} aria-hidden="true" />
-    {toast}
-  </div>
+        <div role="status" className="toast">
+          <LuCircleCheck size={19} aria-hidden="true" />
+          {toast}
+        </div>
       )}
     </div>
   );
