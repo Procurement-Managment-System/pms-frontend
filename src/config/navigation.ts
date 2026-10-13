@@ -1,24 +1,14 @@
-import {
-  Building2,
-  LifeBuoy,
-  Settings,
-  SlidersHorizontal,
-  UserRoundCog,
-  Workflow,
-} from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
-
 interface NavigationItem {
   label: string;
-  icon: LucideIcon;
+  icon: string;
 }
 
 // Explicit mappings keep icons correct when navigation items are reordered.
 export const navigation: NavigationItem[] = [
-  { label: 'Users & permissions', icon: UserRoundCog },
-  { label: 'Organisations', icon: Building2 },
-  { label: 'Procurement configuration', icon: SlidersHorizontal },
-  { label: 'Workflow configuration', icon: Workflow },
-  { label: 'System settings', icon: Settings },
-  { label: 'Support & activity', icon: LifeBuoy },
+  { label: 'Users & permissions', icon: 'solar:user-id-outline' },
+  { label: 'Organisations', icon: 'solar:buildings-2-outline' },
+  { label: 'Procurement configuration', icon: 'solar:tuning-2-outline' },
+  { label: 'Workflow configuration', icon: 'solar:routing-2-outline' },
+  { label: 'System settings', icon: 'solar:settings-outline' },
+  { label: 'Support & activity', icon: 'solar:help-outline' },
 ];

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, UserRoundPlus } from 'lucide-react';
+import { Icon } from '@iconify/react';
 import { Sidebar } from './components/layout/Sidebar';
 import { Header } from './components/layout/Header';
 import { AssignRoleDialog } from './components/users/AssignRoleDialog';
@@ -47,7 +47,7 @@ export default function App() {
           navigate={navigate}
           openSidebar={() => setSidebar(true)}
         />
-        <main className="w-full px-4 pt-7 pb-6">
+        <main className="w-full px-5 pt-8 pb-4">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
             <div>
               <h1>{page === 'Dashboard' ? 'Administrator dashboard' : page}</h1>
@@ -64,7 +64,7 @@ export default function App() {
               disabled={!data || loading || !data.users.length || !data.roles.length}
               onClick={() => setModal(true)}
             >
-              <UserRoundPlus size={17} aria-hidden="true" />
+              <Icon icon="solar:user-plus-outline" width={18} aria-hidden="true" />
               Assign a role
             </button>}
           </div>
@@ -118,9 +118,6 @@ export default function App() {
               />
             ))
           )}
-          <footer>
-            Greenhill Schools <span>Procurement Management System</span>
-          </footer>
         </main>
       </div>
       {modal && data && (
@@ -137,7 +134,7 @@ export default function App() {
       )}
       {toast && (
         <div role="status" className="toast">
-          <Check size={18} />
+          <Icon icon="solar:check-circle-outline" width={19} />
           {toast}
         </div>
       )}

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Icon } from '@iconify/react';
 
 export function Calendar() {
   const [monthOffset, setMonthOffset] = useState(0);
@@ -13,16 +13,16 @@ export function Calendar() {
   const blankDays = (calendarDate.getDay() + 6) % 7;
 
   return (
-    <section className="card min-h-[320px]">
+    <section className="card calendar-card">
       <div className="card-heading">
         <h2>{calendarDate.toLocaleDateString('en', { month: 'long', year: 'numeric' })}</h2>
         <div className="calendar-controls">
           <button aria-label="Previous month" onClick={() => setMonthOffset(monthOffset - 1)}>
-            <ChevronLeft size={15} />
+            <Icon icon="solar:alt-arrow-left-outline" width={16} />
           </button>
           {
             <button aria-label="Next month" onClick={() => setMonthOffset(monthOffset + 1)}>
-              <ChevronRight size={15} />
+              <Icon icon="solar:alt-arrow-right-outline" width={16} />
             </button>
           }
         </div>

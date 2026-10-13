@@ -20,7 +20,7 @@ export function ActivityChart({ activity, days, onPeriodChange }: ActivityChartP
   const first = coordinates[0];
   const last = coordinates.at(-1);
   return (
-    <section className="card min-h-[320px]">
+    <section className="card activity-card">
       <div className="card-heading">
         <h2>System activity</h2>
         <select

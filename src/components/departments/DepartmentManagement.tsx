@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Building2, Pencil, Plus, Search } from 'lucide-react';
+import { Icon } from '@iconify/react';
 import type { Department, User } from '../../types';
 import { buildDepartment, filterDepartments } from './departmentUtils';
 
@@ -60,7 +60,7 @@ export function DepartmentManagement({ departments, users, campuses, onSave }: D
           <p className="mt-2">Create departments and assign an active user as department head.</p>
         </div>
         <button className="primary-button inline-flex items-center gap-2" onClick={() => openForm()}>
-          <Plus size={16} aria-hidden="true" /> Add department
+          <Icon icon="solar:add-circle-outline" width={17} aria-hidden="true" /> Add department
         </button>
       </div>
 
@@ -113,7 +113,7 @@ export function DepartmentManagement({ departments, users, campuses, onSave }: D
       </dialog>
 
       <div className="search-box mt-6">
-        <Search size={17} aria-hidden="true" />
+        <Icon icon="solar:magnifer-outline" width={18} aria-hidden="true" />
         <input aria-label="Search departments" placeholder="Search departments or department heads..." value={query} onChange={(event) => setQuery(event.target.value)} />
       </div>
       {visibleDepartments.length ? (
@@ -125,18 +125,18 @@ export function DepartmentManagement({ departments, users, campuses, onSave }: D
               <td>{department.campus}</td>
               <td>{department.headName}</td>
               <td><span className={`badge ${department.status.toLowerCase()}`}>{department.status}</span></td>
-              <td><button className="text-button" onClick={() => openForm(department)}><Pencil size={14} aria-hidden="true" /> Edit</button></td>
+              <td><button className="text-button" onClick={() => openForm(department)}><Icon icon="solar:pen-outline" width={15} aria-hidden="true" /> Edit</button></td>
             </tr>)}</tbody>
           </table>
         </div>
       ) : (
         <div className="department-empty mt-6">
-          <Building2 size={26} aria-hidden="true" />
+          <Icon icon="solar:buildings-2-outline" width={27} aria-hidden="true" />
           <strong>{query ? 'No matching departments' : 'No departments yet'}</strong>
           <span>{query ? 'Try a different search.' : 'Add a department and assign its responsible user.'}</span>
         </div>
       )}
-      <p className="mt-4 text-[11px]">Frontend preview: changes are held in memory until the department API is connected.</p>
+      <p className="mt-4 text-[12px]">Frontend preview: changes are held in memory until the department API is connected.</p>
     </section>
   );
 }

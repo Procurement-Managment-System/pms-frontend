@@ -1,4 +1,4 @@
-import { ArrowRight } from 'lucide-react';
+import { Icon } from '@iconify/react';
 import type { DashboardData, Navigate } from '../types';
 import { StatsGrid } from '../components/dashboard/StatsGrid';
 import { Card } from '../components/ui/Card';
@@ -24,7 +24,7 @@ export function DashboardPage({ data, days, onPeriodChange, navigate }: Dashboar
           title="User activity"
           action={
             <button className="text-button" onClick={() => navigate('Users & permissions')}>
-              View all <ArrowRight size={13} />
+              View all <Icon icon="solar:arrow-right-outline" width={14} />
             </button>
           }
         >
@@ -58,7 +58,7 @@ export function DashboardPage({ data, days, onPeriodChange, navigate }: Dashboar
           className="xl:col-span-2"
           action={
             <button className="text-button" onClick={() => navigate('Support & activity')}>
-              View activity <ArrowRight size={13} />
+              View activity <Icon icon="solar:arrow-right-outline" width={14} />
             </button>
           }
         >
