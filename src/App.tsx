@@ -75,7 +75,11 @@ export default function App() {
                 ? <LuPlus size={18} aria-hidden="true" />
                 : <LuUserRoundPlus size={18} aria-hidden="true" />}
               {page === 'Procurement configuration'
-                ? procurementSection === 'Categories' ? 'Add category' : 'Add item'
+                ? procurementSection === 'Categories'
+                  ? 'Add category'
+                  : procurementSection === 'Supplier management & registry'
+                    ? 'Invite supplier'
+                    : 'Add item'
                 : 'Assign a role'}
             </button>}
           </div>

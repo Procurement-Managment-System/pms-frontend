@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { LuArrowRight, LuSearch, LuTrash2, LuX } from 'react-icons/lu';
 import { ProcurementCategoriesSection } from './ProcurementCategoriesSection';
+import { ProcurementSuppliersSection } from './ProcurementSuppliersSection';
 
 type ItemType = 'Goods' | 'Service';
 type ItemStatus = 'Approved' | 'Submitted to Finance' | 'Under review' | 'Rejected';
@@ -180,7 +181,7 @@ export function ProcurementConfigurationPage({ createRequest, onSectionChange }:
           onAddItem={addItemForCategory}
         />
       ) : (
-        <section className="card procurement-placeholder"><h2>{tab}</h2><p>This section will be configured next.</p></section>
+        <ProcurementSuppliersSection createRequest={createRequest} />
       )}
 
       {editing && (
