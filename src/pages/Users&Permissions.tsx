@@ -37,94 +37,94 @@ interface StaffMember {
 }
 
 const initialStaff: StaffMember[] = [
-  {
-    id: 1,
-    name: 'Robert Kato',
-    email: 'robert.kato@greenhill.sch.ug',
-    roles: ['Procurement Officer'],
-    scope: 'Central School',
-    status: 'Active',
-    initials: 'RK',
-    color: 'bg-sky-500/15 text-sky-500',
-    identityProvider: 'Google Workspace',
-  },
-  {
-    id: 2,
-    name: 'Joan Mbabazi',
-    email: 'joan.mbabazi@greenhill.sch.ug',
-    roles: ['Finance'],
-    scope: 'Finance',
-    status: 'Active',
-    initials: 'JM',
-    color: 'bg-violet-500/15 text-violet-500',
-    identityProvider: 'Google Workspace',
-  },
-  {
-    id: 3,
-    name: 'Peter Kizito',
-    email: 'peter.kizito@greenhill.sch.ug',
-    roles: ['Department Head', 'Budget Holder'],
-    scope: 'Central School / Academics',
-    status: 'Active',
-    initials: 'PK',
-    color: 'bg-emerald-500/15 text-emerald-500',
-    identityProvider: 'Google Workspace',
-  },
-  {
-    id: 4,
-    name: 'Agnes Nakato',
-    email: 'agnes.nakato@greenhill.sch.ug',
-    roles: [],
-    scope: 'North Campus',
-    status: 'Pending',
-    initials: 'AN',
-    color: 'bg-amber-500/15 text-amber-500',
-    identityProvider: 'Google Workspace',
-  },
-  {
-    id: 5,
-    name: 'David Nsubuga',
-    email: 'david.nsubuga@greenhill.sch.ug',
-    roles: ['Procurement Officer'],
-    scope: 'Eastern Region',
-    status: 'Suspended',
-    initials: 'DN',
-    color: 'bg-rose-500/15 text-rose-500',
-    identityProvider: 'Google Workspace',
-  },
-  {
-    id: 6,
-    name: 'Sarah Namusoke',
-    email: 'sarah.namusoke@greenhill.sch.ug',
-    roles: ['Department Head'],
-    scope: 'Junior High',
-    status: 'Active',
-    initials: 'SN',
-    color: 'bg-pink-500/15 text-pink-500',
-    identityProvider: 'Google Workspace',
-  },
-  {
-    id: 7,
-    name: 'Michael Okello',
-    email: 'michael.okello@greenhill.sch.ug',
-    roles: ['Store Manager'],
-    scope: 'Main Store',
-    status: 'Active',
-    initials: 'MO',
-    color: 'bg-indigo-500/15 text-indigo-500',
-    identityProvider: 'Google Workspace',
-  },
-  {
-    id: 8,
-    name: 'Grace Atim',
-    email: 'grace.atim@greenhill.sch.ug',
-    roles: ['User'],
-    scope: 'Secondary School',
-    status: 'Pending',
-    initials: 'GA',
-    color: 'bg-cyan-500/15 text-cyan-500',
-    identityProvider: 'Google Workspace',
-  },
+  // {
+  //   id: 1,
+  //   name: 'Robert Kato',
+  //   email: 'robert.kato@greenhill.sch.ug',
+  //   roles: ['Procurement Officer'],
+  //   scope: 'Central School',
+  //   status: 'Active',
+  //   initials: 'RK',
+  //   color: 'bg-sky-500/15 text-sky-500',
+  //   identityProvider: 'Google Workspace',
+  // },
+  // {
+  //   id: 2,
+  //   name: 'Joan Mbabazi',
+  //   email: 'joan.mbabazi@greenhill.sch.ug',
+  //   roles: ['Finance'],
+  //   scope: 'Finance',
+  //   status: 'Active',
+  //   initials: 'JM',
+  //   color: 'bg-violet-500/15 text-violet-500',
+  //   identityProvider: 'Google Workspace',
+  // },
+  // {
+  //   id: 3,
+  //   name: 'Peter Kizito',
+  //   email: 'peter.kizito@greenhill.sch.ug',
+  //   roles: ['Department Head', 'Budget Holder'],
+  //   scope: 'Central School / Academics',
+  //   status: 'Active',
+  //   initials: 'PK',
+  //   color: 'bg-emerald-500/15 text-emerald-500',
+  //   identityProvider: 'Google Workspace',
+  // },
+  // {
+  //   id: 4,
+  //   name: 'Agnes Nakato',
+  //   email: 'agnes.nakato@greenhill.sch.ug',
+  //   roles: [],
+  //   scope: 'North Campus',
+  //   status: 'Pending',
+  //   initials: 'AN',
+  //   color: 'bg-amber-500/15 text-amber-500',
+  //   identityProvider: 'Google Workspace',
+  // },
+  // {
+  //   id: 5,
+  //   name: 'David Nsubuga',
+  //   email: 'david.nsubuga@greenhill.sch.ug',
+  //   roles: ['Procurement Officer'],
+  //   scope: 'Eastern Region',
+  //   status: 'Suspended',
+  //   initials: 'DN',
+  //   color: 'bg-rose-500/15 text-rose-500',
+  //   identityProvider: 'Google Workspace',
+  // },
+  // {
+  //   id: 6,
+  //   name: 'Sarah Namusoke',
+  //   email: 'sarah.namusoke@greenhill.sch.ug',
+  //   roles: ['Department Head'],
+  //   scope: 'Junior High',
+  //   status: 'Active',
+  //   initials: 'SN',
+  //   color: 'bg-pink-500/15 text-pink-500',
+  //   identityProvider: 'Google Workspace',
+  // },
+  // {
+  //   id: 7,
+  //   name: 'Michael Okello',
+  //   email: 'michael.okello@greenhill.sch.ug',
+  //   roles: ['Store Manager'],
+  //   scope: 'Main Store',
+  //   status: 'Active',
+  //   initials: 'MO',
+  //   color: 'bg-indigo-500/15 text-indigo-500',
+  //   identityProvider: 'Google Workspace',
+  // },
+  // {
+  //   id: 8,
+  //   name: 'Grace Atim',
+  //   email: 'grace.atim@greenhill.sch.ug',
+  //   roles: ['User'],
+  //   scope: 'Secondary School',
+  //   status: 'Pending',
+  //   initials: 'GA',
+  //   color: 'bg-cyan-500/15 text-cyan-500',
+  //   identityProvider: 'Google Workspace',
+  // },
 ];
 
 const availableRoles = [
@@ -436,9 +436,9 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
             <p className="text-sm text-muted">Total staff</p>
             <Users size={19} className="text-accent" />
           </div>
-          <p className="mt-3 text-3xl font-bold text-content">148</p>
+         <p className="mt-3 text-3xl font-bold text-content">{staff.length}</p>
           <p className="mt-2 text-xs text-muted">
-            Staff accounts in the organisation
+            Staff accounts in the school
           </p>
         </div>
 
@@ -449,7 +449,7 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
           </div>
           <p className="mt-3 text-3xl font-bold text-content">{activeCount}</p>
           <p className="mt-2 text-xs text-muted">
-            Active in the displayed demo records
+            Active users
           </p>
         </div>
 
