@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { LuCircleCheck, LuUserRoundPlus } from 'react-icons/lu';
+import { LuCircleCheck, LuPlus, LuUserRoundPlus } from 'react-icons/lu';
 import { Sidebar } from './components/layout/Sidebar';
 import { Header } from './components/layout/Header';
 import { AssignRoleDialog } from './components/users/AssignRoleDialog';
@@ -14,6 +14,8 @@ export default function App() {
   const [dark, setDark] = useState(true);
   const [sidebar, setSidebar] = useState(false);
   const [modal, setModal] = useState(false);
+  const [procurementCreateRequest, setProcurementCreateRequest] = useState(0);
+  const [procurementSection, setProcurementSection] = useState('Catalogue');
   const [departments, setDepartments] = useState<Department[]>([]);
   const [costCenters, setCostCenters] = useState<CostCenter[]>([]);
   const [addedCampuses, setAddedCampuses] = useState<string[]>([]);
@@ -23,6 +25,7 @@ export default function App() {
   const toggleTheme = () => setDark((current) => !current);
 
   function navigate(name: string) {
+    if (name === 'Procurement configuration') setProcurementSection('Catalogue');
     setPage(name);
     setSidebar(false);
   }
@@ -54,6 +57,8 @@ export default function App() {
               <p>
                 {page === 'Dashboard'
                   ? 'Manage access, monitor activity and keep procurement workflows running.'
+                  : page === 'Procurement configuration'
+                    ? 'Maintain catalogue records, categories and registered suppliers.'
                   : page === 'Organisations'
                     ? 'Manage campuses, departments, cost centre codes and accountable owners.'
                     : 'Manage your school administration workspace.'}
@@ -61,11 +66,21 @@ export default function App() {
             </div>
             {page !== 'Organisations' && <button
               className="primary-button inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-              disabled={!data || loading || !data.users.length || !data.roles.length}
-              onClick={() => setModal(true)}
+              disabled={page !== 'Procurement configuration' && (!data || loading || !data.users.length || !data.roles.length)}
+              onClick={() => page === 'Procurement configuration'
+                ? setProcurementCreateRequest((request) => request + 1)
+                : setModal(true)}
             >
-              <LuUserRoundPlus size={18} aria-hidden="true" />
-              Assign a role
+              {page === 'Procurement configuration'
+                ? <LuPlus size={18} aria-hidden="true" />
+                : <LuUserRoundPlus size={18} aria-hidden="true" />}
+              {page === 'Procurement configuration'
+                ? procurementSection === 'Categories'
+                  ? 'Add category'
+                  : procurementSection === 'Supplier management & registry'
+                    ? 'Invite supplier'
+                    : 'Add item'
+                : 'Assign a role'}
             </button>}
           </div>
           {loading ? (
@@ -106,6 +121,8 @@ export default function App() {
                   notify('Cost centre saved successfully');
                 }}
                 addCampus={(campus) => setAddedCampuses((current) => [...current, campus])}
+                procurementCreateRequest={procurementCreateRequest}
+                onProcurementSectionChange={setProcurementSection}
                 saveDepartment={(department) => {
                   setDepartments((current) => {
                     const exists = current.some((item) => item.id === department.id);
