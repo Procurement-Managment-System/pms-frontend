@@ -1,4 +1,4 @@
-export type UserStatus = "Active" | "Pending" | "Suspended";
+export type UserStatus = 'Active' | 'Pending' | 'Suspended';
 
 export interface UserRecord {
   id: number;

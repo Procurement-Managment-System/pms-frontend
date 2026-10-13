@@ -1,6 +1,6 @@
 
 import { useEffect, useRef } from 'react';
-import { X } from 'lucide-react';
+import { LuX } from 'react-icons/lu';
 import type { PMSUser, UserFormData } from '../../types/user';
 
 interface UserFormDialogProps {
@@ -97,7 +97,7 @@ export function UserFormDialog({
           aria-label="Close dialog"
           className="rounded-lg p-2 text-slate-400 hover:bg-slate-700 hover:text-white"
         >
-          <X size={20} />
+          <LuX size={20} />
         </button>
       </div>
 
@@ -211,6 +211,7 @@ export function UserFormDialog({
         </div>
       </form>
     </dialog>
+    
   );
 }
 

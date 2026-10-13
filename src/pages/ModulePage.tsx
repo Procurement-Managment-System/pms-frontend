@@ -51,7 +51,7 @@ export function ModulePage({
     <section className="card detail-card">
       {page === 'Organisations' ? (
         <OrganisationsPage data={data} departments={departments} departmentUsers={departmentUsers} departmentApiLoading={departmentApiLoading} departmentApiError={departmentApiError} costCenters={costCenters} campuses={campuses} saveDepartment={saveDepartment} saveCostCenter={saveCostCenter} addCampus={addCampus} campusDetails={campusDetails} saveCampusDetails={saveCampusDetails} />
-      ) : page === 'Users & permissions' ? (
+      ) : page === 'Users & Permissions' ? (
         <>
           <div className="search-box">
             <LuSearch size={18} />

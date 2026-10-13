@@ -14,7 +14,7 @@ interface NavigationItem {
 }
 
 export const navigation: NavigationItem[] = [
-  { label: 'Users & permissions', icon: LuUserRoundCog },
+  { label: 'Users & Permissions', icon: LuUserRoundCog },
   { label: 'Organisations', icon: LuBuilding2 },
   { label: 'Procurement configuration', icon: LuSlidersHorizontal },
   { label: 'Workflow configuration', icon: LuWorkflow },

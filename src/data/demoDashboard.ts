@@ -64,7 +64,7 @@ export const demoDashboard: DashboardData = {
         date: '06 Oct 2026',
         performedBy: 'Admin',
         action: 'User activated',
-        module: 'Users & permissions',
+        module: 'Users & Permissions',
         details: 'Sarah Wanyama',
         status: 'Completed',
       },

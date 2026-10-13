@@ -1,25 +1,23 @@
-
 import { useMemo, useState } from 'react';
 import {
-  ArrowRight,
-  Building2,
-  Check,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  CircleUserRound,
-  Download,
-  Eye,
-  Filter,
-  KeyRound,
-  MoreHorizontal,
-  Plus,
-  Search,
-  ShieldCheck,
-  Users,
-  X,
-} from 'lucide-react';
-
+  LuArrowRight as ArrowRight,
+  LuBuilding2 as Building2,
+  LuCheck as Check,
+  LuChevronDown as ChevronDown,
+  LuChevronLeft as ChevronLeft,
+  LuChevronRight as ChevronRight,
+  LuCircleUserRound as CircleUserRound,
+  LuDownload as Download,
+  LuEye as Eye,
+  LuFilter as Filter,
+  LuKeyRound as KeyRound,
+  LuEllipsis as MoreHorizontal,
+  LuPlus as Plus,
+  LuSearch as Search,
+  LuShieldCheck as ShieldCheck,
+  LuUsers as Users,
+  LuX as X,
+} from 'react-icons/lu';
 import UserFormDialog from '../components/users/UserFormDialog';
 import type { PMSUser, UserFormData } from '../types/user';
 type AccessStatus = 'Active' | 'Pending' | 'Suspended';
@@ -137,43 +135,44 @@ const availableRoles = [
   'System Administrator',
 ];
 
-const roleDescriptions = [
-  {
-    role: 'User',
-    description: 'Submits and tracks own requests',
-    scope: 'Own requests',
-  },
-  {
-    role: 'Department Head',
-    description: 'Reviews department requests',
-    scope: 'Assigned department',
-  },
-  {
-    role: 'Budget Holder',
-    description: 'Manages budget approvals',
-    scope: 'Assigned budget scope',
-  },
-  {
-    role: 'Procurement Officer',
-    description: 'Manages sourcing and purchase orders',
-    scope: 'Procurement operations',
-  },
-  {
-    role: 'Store Manager',
-    description: 'Receives, inspects and issues goods',
-    scope: 'Assigned store',
-  },
-];
+  const roleDescriptions: {
+  role: string;
+  description: string;
+  scope: string;
+}[] = [];
+  // {
+  //   role: 'User',
+  //   description: 'Submits and tracks own requests',
+  //   scope: 'Own requests',
+  // },
+  // {
+  //   role: 'Department Head',
+  //   description: 'Reviews department requests',
+  //   scope: 'Assigned department',
+  // },
+  // {
+  //   role: 'Budget Holder',
+  //   description: 'Manages budget approvals',
+  //   scope: 'Assigned budget scope',
+  // },
+  // {
+  //   role: 'Procurement Officer',
+  //   description: 'Manages sourcing and purchase orders',
+  //   scope: 'Procurement operations',
+  // },
+  // {
+  //   role: 'Store Manager',
+  //   description: 'Receives, inspects and issues goods',
+  //   scope: 'Assigned store',
+  // },
+// ];
 
 const campuses = [
   'All campuses',
-  'Central School',
-  'North Campus',
-  'Eastern Region',
+  ' Kibuli campus',
+  'Buwaate Campus',
   'Junior High',
   'Secondary School',
-  'Main Store',
-  'Finance',
 ];
 
 function StatusBadge({ status }: { status: AccessStatus }) {
@@ -215,7 +214,7 @@ function SectionHeading({
   );
 }
 
-export default function UsersAccessPage() {
+export default function UsersPermissionsPage() {
   const [staff, setStaff] = useState<StaffMember[]>(initialStaff);
   const [selectedId, setSelectedId] = useState<number | null>(3);
   const [search, setSearch] = useState('');
@@ -1129,3 +1128,4 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
     </div>
   );
 }
+

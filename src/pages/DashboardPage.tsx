@@ -22,7 +22,7 @@ export function DashboardPage({ data, days, onPeriodChange, navigate }: Dashboar
         <Card
           title="User activity"
           action={
-            <button className="text-button" onClick={() => navigate('Users & permissions')}>
+            <button className="text-button" onClick={() => navigate('Users & Permissions')}>
               View all <LuArrowRight size={14} />
             </button>
           }

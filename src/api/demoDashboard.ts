@@ -55,7 +55,7 @@ export const demoDashboardApi = {
       }),
       performedBy: data.profile.name,
       action: 'Role assigned',
-      module: 'Users & permissions',
+      module: 'Users & Permissions',
       details: `${user.name} — ${role.name}`,
       status: 'Completed',
     });

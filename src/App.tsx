@@ -7,7 +7,7 @@ import { AssignRoleDialog } from './components/users/AssignRoleDialog';
 import { DashboardPage } from './pages/DashboardPage';
 import { ModulePage } from './pages/ModulePage';
 import type { CampusDetails } from './pages/OrganisationsPage';
-import UsersAccessPage from './pages/Users & Permissions';
+import UsersPermissionsPage from './pages/Users&Permissions';
 import { useDashboard } from './hooks/useDashboard';
 import { useToast } from './hooks/useToast';
 import type { CostCenter, Department } from './types';
@@ -181,8 +181,8 @@ export default function App() {
               onPeriodChange={setDays}
               navigate={navigate}
             />
-          ) : data && page === 'Users & permissions' ? (
-            <UsersAccessPage />
+          ) : data && page === 'Users & Permissions' ? (
+            <UsersPermissionsPage />
           ) : (
             data && (
               <ModulePage
