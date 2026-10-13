@@ -1,18 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { LuArrowRight, LuDownload, LuSearch, LuX } from 'react-icons/lu';
 import type { ActivityRecord } from '../../types';
-
-type SupportStatus = 'Open' | 'In progress' | 'Resolved';
-interface SupportMessage {
-  id: string;
-  title: string;
-  category: string;
-  reportedBy: string;
-  campus: string;
-  received: string;
-  message: string;
-  status: SupportStatus;
-}
+import { filterSupportMessages, type SupportMessage, type SupportMessageFilter, type SupportStatus } from './supportUtils';
 
 const initialMessages: SupportMessage[] = [
   { id: 'SUP-028', title: 'Unable to access department requests', category: 'Access', reportedBy: 'Peter Kizito', campus: 'Central School', received: 'Today, 09:35', message: 'I cannot see requests submitted by my department.', status: 'Open' },
@@ -40,19 +29,13 @@ export function SupportActivity({ records, campuses }: { records: ActivityRecord
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [campus, setCampus] = useState('All campuses');
-  const [statusFilter, setStatusFilter] = useState('Open messages');
+  const [statusFilter, setStatusFilter] = useState<SupportMessageFilter>('Open messages');
   const [reply, setReply] = useState('');
   const [replies, setReplies] = useState<Record<string, string[]>>({});
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   const campusOptions = useMemo(() => ['All campuses', ...campuses], [campuses]);
-  const filteredMessages = useMemo(() => messages.filter((message) => {
-    const searchText = `${message.id} ${message.title} ${message.reportedBy} ${message.message}`.toLowerCase();
-    const matchesQuery = searchText.includes(query.trim().toLowerCase());
-    const matchesCampus = campus === 'All campuses' || message.campus === campus;
-    const matchesStatus = statusFilter === 'All messages' || (statusFilter === 'Open messages' ? message.status === 'Open' : statusFilter === 'In progress messages' ? message.status === 'In progress' : message.status === 'Resolved');
-    return matchesQuery && matchesCampus && matchesStatus;
-  }), [messages, query, campus, statusFilter]);
+  const filteredMessages = useMemo(() => filterSupportMessages(messages, query, campus, statusFilter), [messages, query, campus, statusFilter]);
   const selected = messages.find((message) => message.id === selectedId);
 
   useEffect(() => {
@@ -97,7 +80,7 @@ export function SupportActivity({ records, campuses }: { records: ActivityRecord
         <div className="support-filters">
           <label className="support-search"><LuSearch size={18} aria-hidden="true" /><input aria-label="Search messages" placeholder="Search message, staff member or ticket" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
           <select aria-label="Filter by campus" value={campus} onChange={(event) => setCampus(event.target.value)}>{campusOptions.map((item) => <option key={item}>{item}</option>)}</select>
-          <select aria-label="Filter by status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option>Open messages</option><option>In progress messages</option><option>Resolved messages</option><option>All messages</option></select>
+          <select aria-label="Filter by status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as SupportMessageFilter)}><option>Open messages</option><option>In progress messages</option><option>Resolved messages</option><option>All messages</option></select>
         </div>
         <section className="support-panel">
           <h2>Reported challenges</h2>
