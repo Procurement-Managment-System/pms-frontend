@@ -44,6 +44,7 @@ export function ProcurementConfigurationPage({ createRequest }: { createRequest:
   const [selectedId, setSelectedId] = useState(initialItems[0].id);
   const [editing, setEditing] = useState<CatalogueItem | null>(null);
   const [draft, setDraft] = useState<CatalogueItem>(emptyItem);
+  const editingReadOnly = editing?.status === 'Rejected' || editing?.status === 'Under review';
 
   const selected = items.find((item) => item.id === selectedId) ?? null;
   const categories = [...new Set(items.map((item) => item.category))];
@@ -129,12 +130,12 @@ export function ProcurementConfigurationPage({ createRequest }: { createRequest:
                 <thead><tr><th>Item</th><th>Type</th><th>Status</th><th>Code</th><th>Action</th></tr></thead>
                 <tbody>
                   {visibleItems.map((item) => (
-                    <tr key={item.id} className={selectedId === item.id ? 'selected-row' : ''} onClick={() => setSelectedId(item.id)}>
+                    <tr key={item.id} className={selectedId === item.id ? 'selected-row' : ''}>
                       <td><strong>{item.name}</strong><small>{item.description}</small></td>
                       <td>{item.type}</td>
                       <td className={item.status === 'Approved' ? 'success' : item.status === 'Rejected' ? 'rejected-status' : 'review-status'}>{item.status}</td>
                       <td>{item.code}</td>
-                      <td><button className="text-button" onClick={(event) => { event.stopPropagation(); openEditor(item); }}>{item.status === 'Rejected' ? 'View' : 'Edit'} <LuArrowRight size={13} /></button></td>
+                      <td><button className="text-button" onClick={(event) => { event.stopPropagation(); openEditor(item); }}>{item.status === 'Rejected' ? 'View' : item.status === 'Under review' ? 'Review' : 'Edit'} <LuArrowRight size={13} /></button></td>
                     </tr>
                   ))}
                 </tbody>
@@ -146,7 +147,7 @@ export function ProcurementConfigurationPage({ createRequest }: { createRequest:
           {selected && (
             <section className="card catalogue-detail" aria-live="polite">
               <div><h2>{selected.name}</h2><p>{selected.status} catalogue specification · {selected.category}</p><span>Edit the item name, category, specification and status.</span></div>
-              <button className="catalogue-edit-button" onClick={() => openEditor(selected)}>{selected.status === 'Rejected' ? 'View rejection' : 'Edit item'} <LuArrowRight size={14} /></button>
+              <button className="catalogue-edit-button" onClick={() => openEditor(selected)}>{selected.status === 'Rejected' ? 'View rejection' : selected.status === 'Under review' ? 'Review item' : 'Edit item'} <LuArrowRight size={14} /></button>
             </section>
           )}
         </>
@@ -157,18 +158,18 @@ export function ProcurementConfigurationPage({ createRequest }: { createRequest:
       {editing && (
         <div className="dialog-backdrop" role="presentation" onMouseDown={() => setEditing(null)}>
           <section className="item-dialog" role="dialog" aria-modal="true" aria-labelledby="item-dialog-title" onMouseDown={(event) => event.stopPropagation()}>
-            <div className="card-heading"><div><h2 id="item-dialog-title">{editing.status === 'Rejected' ? 'Rejected item' : items.some((item) => item.id === editing.id) ? 'Edit item' : 'Add item'}</h2><p>{editing.status === 'Rejected' ? 'Finance rejected this catalogue item. Its submitted record is read-only.' : 'Complete the catalogue record. It will be submitted to Finance for approval.'}</p></div><button className="icon-button" aria-label="Close" onClick={() => setEditing(null)}><LuX size={19} /></button></div>
+            <div className="card-heading"><div><h2 id="item-dialog-title">{editing.status === 'Rejected' ? 'Rejected item' : editing.status === 'Under review' ? 'Review item' : items.some((item) => item.id === editing.id) ? 'Edit item' : 'Add item'}</h2><p>{editing.status === 'Rejected' ? 'Finance rejected this catalogue item. Its submitted record is read-only.' : editing.status === 'Under review' ? 'This catalogue item is locked while Finance reviews it.' : 'Complete the catalogue record. It will be submitted to Finance for approval.'}</p></div><button className="icon-button" aria-label="Close" onClick={() => setEditing(null)}><LuX size={19} /></button></div>
             {editing.status === 'Rejected' && <div className="rejection-notice"><strong>Rejected by Finance</strong><span>{editing.rejectionReason}</span></div>}
             <form onSubmit={saveItem}>
               <div className="item-form-grid">
-                <label>Item name<input disabled={editing.status === 'Rejected'} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} required /></label>
-                <label>Catalogue code<input disabled={editing.status === 'Rejected'} value={draft.code} onChange={(event) => setDraft({ ...draft, code: event.target.value })} required /></label>
-                <label>Category<select disabled={editing.status === 'Rejected'} value={draft.category} onChange={(event) => setDraft({ ...draft, category: event.target.value })} required><option value="" disabled>Select a category</option>{categories.map((name) => <option key={name} value={name}>{name}</option>)}</select></label>
-                <label>Type<select disabled={editing.status === 'Rejected'} value={draft.type} onChange={(event) => setDraft({ ...draft, type: event.target.value as ItemType })} required><option value="" disabled>Select a type</option><option>Goods</option><option>Service</option></select></label>
-                <label className="item-description">Specification<textarea disabled={editing.status === 'Rejected'} rows={3} value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} /></label>
+                <label>Item name<input disabled={editingReadOnly} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} required /></label>
+                <label>Catalogue code<input disabled={editingReadOnly} value={draft.code} onChange={(event) => setDraft({ ...draft, code: event.target.value })} required /></label>
+                <label>Category<select disabled={editingReadOnly} value={draft.category} onChange={(event) => setDraft({ ...draft, category: event.target.value })} required><option value="" disabled>Select a category</option>{categories.map((name) => <option key={name} value={name}>{name}</option>)}</select></label>
+                <label>Type<select disabled={editingReadOnly} value={draft.type} onChange={(event) => setDraft({ ...draft, type: event.target.value as ItemType })} required><option value="" disabled>Select a type</option><option>Goods</option><option>Service</option></select></label>
+                <label className="item-description">Specification<textarea disabled={editingReadOnly} rows={3} value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} /></label>
               </div>
-              {editing.status !== 'Rejected' && <p className="approval-notice">Under Finance Review</p>}
-              <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setEditing(null)}>{editing.status === 'Rejected' ? 'Close' : 'Cancel'}</button>{editing.status !== 'Rejected' && <button className="primary-button" type="submit">Submit to Finance</button>}</div>
+              {editing.status === 'Under review' && <p className="approval-notice">Under Finance Review</p>}
+              <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setEditing(null)}>{editingReadOnly ? 'Close' : 'Cancel'}</button>{!editingReadOnly && <button className="primary-button" type="submit">Submit to Finance</button>}</div>
             </form>
           </section>
         </div>
