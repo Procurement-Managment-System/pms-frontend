@@ -13,7 +13,6 @@ import {
   ClipboardCheck,
   AlertTriangle,
   X,
-  LeafyGreen,
 } from 'lucide-react';
 
 type AccessStatus = 'Active' | 'Pending' | 'Suspended';

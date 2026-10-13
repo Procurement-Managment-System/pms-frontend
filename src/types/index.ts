@@ -13,6 +13,28 @@ export interface Role {
   id: string;
   name: string;
 }
+
+export interface Department {
+  id: string;
+  name: string;
+  description: string;
+  headId: string;
+  headName: string;
+  campus: string;
+  status: 'Active' | 'Inactive';
+}
+
+export interface CostCenter {
+  id: string;
+  name: string;
+  code: string;
+  departmentId: string;
+  departmentName: string;
+  campus: string;
+  ownerId: string;
+  ownerName: string;
+  status: 'Active' | 'Inactive';
+}
 export interface ActivityRecord {
   id: string;
   date: string;

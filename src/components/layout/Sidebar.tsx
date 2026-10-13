@@ -22,7 +22,7 @@ export function Sidebar({ page, dark, sidebar, navigate, setSidebar, toggleTheme
         />
       )}
       <aside
-        className={`fixed inset-y-0 left-0 z-30 w-max min-w-[240px] overflow-y-auto bg-shell px-3.5 py-4 transition-transform sm:sticky sm:top-0 sm:h-screen sm:translate-x-0 ${sidebar ? 'translate-x-0' : '-translate-x-full'}`}
+        className={`fixed inset-y-0 left-0 z-30 w-max min-w-[240px] bg-shell px-3.5 py-4 transition-transform sm:sticky sm:top-0 sm:h-screen sm:translate-x-0 ${sidebar ? 'translate-x-0' : '-translate-x-full'}`}
       >
         <a className="brand" href="#" onClick={() => navigate('Dashboard')}>
           <div className="crest">
