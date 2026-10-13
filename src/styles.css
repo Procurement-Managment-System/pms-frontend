@@ -448,6 +448,9 @@
   .department-pie {
     @apply mx-auto my-5 size-40 rounded-full;
   }
+  .department-chart-empty {
+    @apply mx-auto my-5 flex size-40 items-center justify-center rounded-full border border-dashed border-line text-center text-[10px] text-subtle;
+  }
   .department-campus-legend {
     @apply grid gap-2 border-b border-line pb-4 text-xs text-muted;
   }
@@ -551,6 +554,106 @@
   }
   .department-detail-actions p {
     @apply my-0;
+  }
+  .cost-centre-workspace {
+    @apply grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_290px];
+  }
+  .cost-centre-directory,
+  .cost-centre-overview {
+    @apply min-w-0;
+  }
+  .cost-centre-directory .card-heading {
+    @apply mb-4;
+  }
+  .cost-centre-directory .card-heading h2,
+  .cost-centre-overview > h2 {
+    @apply text-[17px];
+  }
+  .cost-centre-directory .card-heading p,
+  .cost-centre-overview > p {
+    @apply mt-1;
+  }
+  .cost-centre-filters {
+    @apply mb-3 grid gap-2 sm:grid-cols-[minmax(180px,1fr)_minmax(125px,.42fr)_minmax(125px,.42fr)];
+  }
+  .cost-centre-filters > select {
+    @apply min-w-0 rounded-lg border border-line bg-table px-3 py-2.5 text-xs text-muted;
+  }
+  .cost-centre-filters .department-search {
+    @apply min-w-0;
+  }
+  .cost-centre-table {
+    @apply min-w-[680px];
+  }
+  .cost-centre-table td:nth-child(2) small {
+    @apply mt-0.5 block text-[10px] text-subtle;
+  }
+  .cost-centre-pie {
+    @apply mx-auto my-5 size-40 rounded-full;
+  }
+  .cost-centre-chart-empty {
+    @apply mx-auto my-5 flex size-40 items-center justify-center rounded-full border border-dashed border-line text-center text-[10px] text-subtle;
+  }
+  .cost-centre-legend {
+    @apply grid gap-2 border-b border-line pb-4 text-xs text-muted;
+  }
+  .cost-centre-legend > div,
+  .cost-centre-legend span {
+    @apply flex items-center justify-between gap-2;
+  }
+  .cost-centre-legend i {
+    @apply mr-2 inline-block size-2 rounded-full;
+  }
+  .cost-active-dot {
+    @apply bg-accent;
+  }
+  .cost-inactive-dot {
+    @apply bg-[#54b7e6];
+  }
+  .cost-centre-legend b {
+    @apply text-sm text-content;
+  }
+  .cost-centre-attention {
+    @apply relative mt-4;
+  }
+  .cost-centre-attention h3 {
+    @apply text-xs;
+  }
+  .cost-centre-attention > strong {
+    @apply absolute top-0 right-0 text-lg text-warning;
+  }
+  .cost-centre-attention > p {
+    @apply mt-2;
+  }
+  .cost-centre-attention > button {
+    @apply mt-3 w-full;
+  }
+  .cost-centre-selected-detail {
+    @apply mt-4 grid gap-5 lg:grid-cols-[1.2fr_.8fr_.7fr];
+  }
+  .cost-centre-selected-detail > div {
+    @apply flex min-w-0 flex-col items-start gap-2 border-line lg:border-l lg:pl-5;
+  }
+  .cost-centre-selected-detail > div:first-child {
+    @apply border-l-0 pl-0;
+  }
+  .cost-centre-selected-detail > div:first-child > small {
+    @apply text-[10px] font-semibold text-subtle;
+  }
+  .cost-centre-selected-detail h2 {
+    @apply text-xl;
+  }
+  .cost-centre-selected-detail > div:nth-child(2) > span {
+    @apply text-sm text-subtle;
+  }
+  .cost-centre-selected-detail > div:nth-child(2) > p {
+    @apply mt-auto;
+  }
+  .cost-centre-selected-detail > div:last-child {
+    @apply justify-center;
+  }
+  .cost-centre-selected-detail > div:last-child button {
+    @apply w-full;
   }
   .organisations-page {
     @apply min-w-0;
