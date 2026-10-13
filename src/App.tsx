@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Icon } from '@iconify/react';
 import { Sidebar } from './components/layout/Sidebar';
 import { Header } from './components/layout/Header';
@@ -9,6 +9,8 @@ import { useDashboard } from './hooks/useDashboard';
 import { useToast } from './hooks/useToast';
 import type { CostCenter, Department } from './types';
 import type { CampusDetails } from './pages/OrganisationsPage';
+import { organisationsApi } from './api/organisations';
+import type { User } from './types';
 
 export default function App() {
   const [page, setPage] = useState('Dashboard');
@@ -16,17 +18,60 @@ export default function App() {
   const [sidebar, setSidebar] = useState(false);
   const [modal, setModal] = useState(false);
   const [departments, setDepartments] = useState<Department[]>([]);
+  const [apiDepartments, setApiDepartments] = useState<Department[]>([]);
+  const [apiDepartmentUsers, setApiDepartmentUsers] = useState<User[]>([]);
+  const [departmentApiLoading, setDepartmentApiLoading] = useState(false);
+  const [departmentApiError, setDepartmentApiError] = useState('');
   const [costCenters, setCostCenters] = useState<CostCenter[]>([]);
   const [addedCampuses, setAddedCampuses] = useState<string[]>([]);
   const [campusDetails, setCampusDetails] = useState<Record<string, CampusDetails>>({});
   const { data, loading, error, days, setDays, workspaceId, setWorkspaceId, assignRole, reload } =
     useDashboard();
   const { toast, notify } = useToast();
+  const useDepartmentApi = import.meta.env.VITE_ORGANISATIONS_DATA_SOURCE === 'api';
   const toggleTheme = () => setDark((current) => !current);
+
+  useEffect(() => {
+    if (!useDepartmentApi) return;
+    const controller = new AbortController();
+    setDepartmentApiLoading(true);
+    Promise.all([
+      organisationsApi.loadDepartments(controller.signal),
+      organisationsApi.loadDepartmentHeadCandidates(controller.signal),
+    ]).then(([departmentRecords, candidates]) => {
+      if (controller.signal.aborted) return;
+      setApiDepartments(departmentRecords);
+      setApiDepartmentUsers(candidates);
+      setDepartmentApiError('');
+    }).catch((reason) => {
+      if (!controller.signal.aborted) setDepartmentApiError(reason instanceof Error ? reason.message : 'Unable to load departments from the API.');
+    }).finally(() => {
+      if (!controller.signal.aborted) setDepartmentApiLoading(false);
+    });
+    return () => controller.abort();
+  }, [useDepartmentApi]);
 
   function navigate(name: string) {
     setPage(name);
     setSidebar(false);
+  }
+
+  async function saveDepartment(department: Department) {
+    if (useDepartmentApi) {
+      const exists = apiDepartments.some((item) => item.id === department.id);
+      const saved = await organisationsApi.saveDepartment(department, exists);
+      setApiDepartments((current) => exists
+        ? current.map((item) => item.id === saved.id ? saved : item)
+        : [...current, saved].sort((left, right) => left.name.localeCompare(right.name)));
+    } else {
+      setDepartments((current) => {
+        const exists = current.some((item) => item.id === department.id);
+        return exists
+          ? current.map((item) => item.id === department.id ? department : item)
+          : [...current, department];
+      });
+    }
+    notify('Department saved successfully');
   }
 
   return (
@@ -95,7 +140,10 @@ export default function App() {
                 navigate={navigate}
                 toggleTheme={toggleTheme}
                 openAssignRole={() => setModal(true)}
-                departments={departments}
+                departments={useDepartmentApi ? apiDepartments : departments}
+                departmentUsers={useDepartmentApi ? apiDepartmentUsers : data.users}
+                departmentApiLoading={useDepartmentApi && departmentApiLoading}
+                departmentApiError={useDepartmentApi ? departmentApiError : ''}
                 campuses={[...new Set([...data.workspaces.map((workspace) => workspace.name), ...addedCampuses])]}
                 campusDetails={campusDetails}
                 saveCampusDetails={(name, details) => setCampusDetails((current) => ({ ...current, [name]: details }))}
@@ -110,15 +158,7 @@ export default function App() {
                   notify('Cost centre saved successfully');
                 }}
                 addCampus={(campus) => setAddedCampuses((current) => [...current, campus])}
-                saveDepartment={(department) => {
-                  setDepartments((current) => {
-                    const exists = current.some((item) => item.id === department.id);
-                    return exists
-                      ? current.map((item) => item.id === department.id ? department : item)
-                      : [...current, department];
-                  });
-                  notify('Department saved successfully');
-                }}
+                saveDepartment={saveDepartment}
               />
             ))
           )}

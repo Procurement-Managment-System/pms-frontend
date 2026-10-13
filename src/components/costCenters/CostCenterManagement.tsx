@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { Icon } from '@iconify/react';
 import type { CostCenter, Department, User } from '../../types';
 import { buildCostCenter, filterCostCenters, type CostCenterForm } from './costCenterUtils';
+import { nextRecordCode } from '../../utils/recordCodes';
 
 interface Props {
   costCenters: CostCenter[];
@@ -53,7 +54,7 @@ export function CostCenterManagement({ costCenters, departments, users, campuses
     setEditing(item ?? null);
     setForm(item
       ? { name: item.name, code: item.code, departmentId: item.departmentId, campus: item.campus, ownerId: item.ownerId, status: item.status }
-      : { ...emptyForm, campus: initialCampusFilter, departmentId: departments.find((department) => department.campus.toLowerCase() === initialCampusFilter.toLowerCase())?.id ?? '' });
+      : { ...emptyForm, code: nextRecordCode('CC', costCenters.map((costCenter) => costCenter.code), costCenters.length), campus: initialCampusFilter, departmentId: departments.find((department) => department.campus.toLowerCase() === initialCampusFilter.toLowerCase())?.id ?? '' });
     setError('');
     setDialogOpen(true);
   }
@@ -111,7 +112,7 @@ export function CostCenterManagement({ costCenters, departments, users, campuses
         <div className="card-heading"><h3 id="cost-center-form-title" className="text-sm font-semibold">{editing ? 'Edit cost centre' : 'Add cost centre'}</h3><button type="button" className="icon-button" aria-label="Close dialog" onClick={() => setDialogOpen(false)}>×</button></div>
         <div className="department-fields">
           <label>Cost centre name<input required maxLength={120} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} /></label>
-          <label>Code<input required maxLength={32} value={form.code} onChange={(event) => setForm({ ...form, code: event.target.value })} /></label>
+          <label>Code<input required maxLength={32} value={form.code} readOnly aria-describedby="cost-centre-code-hint" /><span id="cost-centre-code-hint" className="text-[10px] text-subtle">Assigned automatically in sequence.</span></label>
           <label>Department<select required value={form.departmentId} onChange={(event) => setForm({ ...form, departmentId: event.target.value })}><option value="">Select a department</option>{departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}</select></label>
           <label>Campus<select required value={form.campus} onChange={(event) => setForm({ ...form, campus: event.target.value })}><option value="">Select a campus</option>{campusOptions.map((campus) => <option key={campus} value={campus}>{campus}</option>)}</select></label>
           <label>Owner (optional)<select value={form.ownerId} onChange={(event) => setForm({ ...form, ownerId: event.target.value })}><option value="">Unassigned</option>{activeUsers.map((user) => <option key={user.id} value={user.id}>{user.name}</option>)}</select></label>

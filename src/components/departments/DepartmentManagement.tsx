@@ -3,20 +3,23 @@ import type { FormEvent } from 'react';
 import { Icon } from '@iconify/react';
 import type { Department, User } from '../../types';
 import { buildDepartment, filterDepartments } from './departmentUtils';
+import { nextRecordCode, sequentialRecordCode } from '../../utils/recordCodes';
 
 interface DepartmentManagementProps {
   departments: Department[];
   users: User[];
   campuses: string[];
-  onSave: (department: Department) => void;
+  onSave: (department: Department) => void | Promise<void>;
   initialCampusFilter?: string;
+  apiLoading?: boolean;
+  apiError?: string;
 }
 
 type DepartmentForm = Omit<Department, 'id' | 'headName'>;
-const emptyDepartment: DepartmentForm = { name: '', description: '', headId: '', campus: '', status: 'Active' };
+const emptyDepartment: DepartmentForm = { code: '', name: '', description: '', headId: '', campus: '', status: 'Active' };
 const pageSizes = [5, 10, 20];
 
-export function DepartmentManagement({ departments, users, campuses, onSave, initialCampusFilter = '' }: DepartmentManagementProps) {
+export function DepartmentManagement({ departments, users, campuses, onSave, initialCampusFilter = '', apiLoading = false, apiError = '' }: DepartmentManagementProps) {
   const [query, setQuery] = useState('');
   const [campusFilter, setCampusFilter] = useState(initialCampusFilter);
   const [statusFilter, setStatusFilter] = useState('');
@@ -26,6 +29,7 @@ export function DepartmentManagement({ departments, users, campuses, onSave, ini
   const [editing, setEditing] = useState<Department | null>(null);
   const [form, setForm] = useState<DepartmentForm>(emptyDepartment);
   const [error, setError] = useState('');
+  const [actionError, setActionError] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(5);
@@ -58,34 +62,47 @@ export function DepartmentManagement({ departments, users, campuses, onSave, ini
 
   function openForm(department?: Department) {
     setEditing(department ?? null);
+    const departmentIndex = department ? departments.findIndex((item) => item.id === department.id) : -1;
     setForm(department
-      ? { name: department.name, description: department.description, headId: department.headId, campus: department.campus, status: department.status }
-      : { ...emptyDepartment, campus: campuses[0] ?? '' });
+      ? { code: department.code ?? sequentialRecordCode('DEP', departmentIndex + 1), name: department.name, description: department.description, headId: department.headId, campus: department.campus, status: department.status }
+      : { ...emptyDepartment, code: nextRecordCode('DEP', departments.map((item) => item.code), departments.length), campus: campuses[0] ?? '' });
     setError('');
     setDialogOpen(true);
   }
 
-  function save(event: FormEvent<HTMLFormElement>) {
+  async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const result = buildDepartment(form, editing, users, campuses, crypto.randomUUID());
     if (!result.department) { setError(result.error); return; }
-    onSave(result.department);
-    setSelectedId(result.department.id);
-    setDialogOpen(false);
+    try {
+      await onSave(result.department);
+      setSelectedId(result.department.id);
+      setDialogOpen(false);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to save the department.');
+    }
   }
 
-  function changeStatus(department: Department) {
-    onSave({ ...department, status: department.status === 'Active' ? 'Inactive' : 'Active' });
+  async function changeStatus(department: Department) {
+    setActionError('');
+    try {
+      await onSave({ ...department, status: department.status === 'Active' ? 'Inactive' : 'Active' });
+    } catch (reason) {
+      setActionError(reason instanceof Error ? reason.message : 'Unable to update department status.');
+    }
   }
 
   const viewing = departments.find((department) => department.id === viewingId);
 
   return <div className="department-management">
+    {apiLoading && <p role="status" className="mb-3">Loading departments from the API...</p>}
+    {apiError && <p role="alert" className="mb-3">{apiError}</p>}
+    {actionError && <p role="alert" className="mb-3">{actionError}</p>}
     {viewing && <section className="department-details-page">
       <div className="department-detail-toolbar"><button className="text-button" onClick={() => setViewingId('')}>← Back to departments</button><span>Organisations / Departments / Details</span></div>
-      <div className="card department-detail-hero"><div><small>DEPARTMENT DETAILS</small><h2>{viewing.name}</h2><p>{viewing.id.toUpperCase()} · {viewing.campus}</p></div><span className={`campus-status ${viewing.status === 'Active' ? 'is-active' : 'is-inactive'}`}>● {viewing.status}</span></div>
+      <div className="card department-detail-hero"><div><small>DEPARTMENT DETAILS</small><h2>{viewing.name}</h2><p>{viewing.code || sequentialRecordCode('DEP', departments.indexOf(viewing) + 1)} · {viewing.campus}</p></div><span className={`campus-status ${viewing.status === 'Active' ? 'is-active' : 'is-inactive'}`}>● {viewing.status}</span></div>
       <section className="card department-detail-card"><div className="card-heading"><div><h2>Department information</h2><p>Review the department record, campus link and ownership.</p></div><button className="primary-button" onClick={() => openForm(viewing)}>Edit details &amp; owner</button></div>
-        <div className="department-detail-grid"><div><small>Department name</small><strong>{viewing.name}</strong></div><div><small>Department code</small><strong>{viewing.id.toUpperCase()}</strong></div><div><small>Campus</small><strong>{viewing.campus}</strong></div><div><small>Department head</small><strong>{viewing.headName || 'Unassigned'}</strong></div><div className="department-description-detail"><small>Description</small><strong>{viewing.description || 'No description provided.'}</strong></div><div><small>Record status</small><strong className={`campus-status ${viewing.status === 'Active' ? 'is-active' : 'is-inactive'}`}>● {viewing.status}</strong></div></div>
+        <div className="department-detail-grid"><div><small>Department name</small><strong>{viewing.name}</strong></div><div><small>Department code</small><strong>{viewing.code || sequentialRecordCode('DEP', departments.indexOf(viewing) + 1)}</strong></div><div><small>Campus</small><strong>{viewing.campus}</strong></div><div><small>Department head</small><strong>{viewing.headName || 'Unassigned'}</strong></div><div className="department-description-detail"><small>Description</small><strong>{viewing.description || 'No description provided.'}</strong></div><div><small>Record status</small><strong className={`campus-status ${viewing.status === 'Active' ? 'is-active' : 'is-inactive'}`}>● {viewing.status}</strong></div></div>
         <div className="department-detail-actions"><p>Existing records and history are retained when a department is deactivated.</p><button className="secondary-button" onClick={() => changeStatus(viewing)}>{viewing.status === 'Active' ? 'Deactivate department' : 'Reactivate department'}</button></div>
       </section>
     </section>}
@@ -102,7 +119,7 @@ export function DepartmentManagement({ departments, users, campuses, onSave, ini
         </div>
         <div className="campus-table-wrap"><table className="campus-table department-table"><thead><tr><th>Department</th><th>Campus</th><th>Head</th><th>Status</th><th>Action</th></tr></thead><tbody>
           {visibleDepartments.map((department) => <tr key={department.id} className={selected?.id === department.id ? 'campus-selected-row' : ''} onClick={() => setSelectedId(department.id)}>
-            <td><strong>{department.name}</strong><small>{department.id.toUpperCase()}</small></td><td>{department.campus}</td><td className={!department.headId ? 'campus-unassigned' : ''}>{department.headName || 'Unassigned'}</td>
+            <td><strong>{department.name}</strong><small>{department.code || sequentialRecordCode('DEP', departments.indexOf(department) + 1)}</small></td><td>{department.campus}</td><td className={!department.headId ? 'campus-unassigned' : ''}>{department.headName || 'Unassigned'}</td>
             <td><span className={`campus-status ${department.status === 'Active' ? 'is-active' : 'is-inactive'}`}>{department.status === 'Active' ? '● Active' : '● Inactive'}</span></td>
             <td><button className="text-button" onClick={(event) => { event.stopPropagation(); setSelectedId(department.id); setViewingId(department.id); }}>Manage →</button></td>
           </tr>)}
@@ -118,7 +135,7 @@ export function DepartmentManagement({ departments, users, campuses, onSave, ini
         <div className="department-attention"><h3>Clear department ownership</h3><p>Review departments without an assigned head.</p><button className="secondary-button" onClick={() => { setCampusFilter(''); setStatusFilter(''); setQuery(''); setUnassignedOnly(true); setPage(0); setSelectedId(departments.find((department) => !department.headId)?.id ?? selectedId); }}>View unassigned heads →</button><strong>{unassignedCount}</strong></div>
       </aside>
     </div>
-    {selected && <section className="card department-selected-detail"><div><small>SELECTED DEPARTMENT</small><h2>{selected.name}</h2><p>{selected.id.toUpperCase()} · {selected.campus}</p><small>Department head</small><strong>{selected.headName || 'Unassigned'}</strong>{selected.description && <p className="department-selected-description">{selected.description}</p>}</div>
+    {selected && <section className="card department-selected-detail"><div><small>SELECTED DEPARTMENT</small><h2>{selected.name}</h2><p>{selected.code || sequentialRecordCode('DEP', departments.indexOf(selected) + 1)} · {selected.campus}</p><small>Department head</small><strong>{selected.headName || 'Unassigned'}</strong>{selected.description && <p className="department-selected-description">{selected.description}</p>}</div>
       <div><span>Record status</span><strong className={`campus-status ${selected.status === 'Active' ? 'is-active' : 'is-inactive'}`}>● {selected.status}</strong><p>Existing records and history are retained.</p></div>
       <div><button className="primary-button" onClick={() => setViewingId(selected.id)}>View details →</button><button className="secondary-button" onClick={() => changeStatus(selected)}>{selected.status === 'Active' ? 'Deactivate department' : 'Reactivate department'}</button></div>
     </section>}
@@ -128,6 +145,7 @@ export function DepartmentManagement({ departments, users, campuses, onSave, ini
         <div className="card-heading"><h3 id="department-form-title" className="text-sm font-semibold">{editing ? 'Edit department' : 'Add department'}</h3><button type="button" className="icon-button" aria-label="Close dialog" onClick={() => setDialogOpen(false)}>×</button></div>
         <div className="department-fields">
           <label>Department name<input required maxLength={120} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} /></label>
+          <label>Department code<input maxLength={20} value={form.code ?? ''} readOnly aria-describedby="department-code-hint" /><span id="department-code-hint" className="text-[10px] text-subtle">Assigned automatically in sequence.</span></label>
           <label>Department head<select value={form.headId} onChange={(event) => setForm({ ...form, headId: event.target.value })}><option value="">Unassigned</option>{availableUsers.map((user) => <option key={user.id} value={user.id}>{user.name} · {user.email}</option>)}</select></label>
           <label>Campus<select required value={form.campus} onChange={(event) => setForm({ ...form, campus: event.target.value })}><option value="">Select a campus</option>{campuses.map((campus) => <option key={campus} value={campus}>{campus}</option>)}</select></label>
           <label className="department-description">Description<textarea maxLength={500} rows={2} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} /></label>

@@ -15,7 +15,10 @@ interface ModulePageProps {
   toggleTheme: () => void;
   openAssignRole: () => void;
   departments: Department[];
-  saveDepartment: (department: Department) => void;
+  saveDepartment: (department: Department) => void | Promise<void>;
+  departmentUsers: DashboardData['users'];
+  departmentApiLoading: boolean;
+  departmentApiError: string;
   costCenters: CostCenter[];
   saveCostCenter: (costCenter: CostCenter) => void;
   campuses: string[];
@@ -33,6 +36,9 @@ export function ModulePage({
   openAssignRole,
   departments,
   saveDepartment,
+  departmentUsers,
+  departmentApiLoading,
+  departmentApiError,
   costCenters,
   saveCostCenter,
   campuses,
@@ -44,7 +50,7 @@ export function ModulePage({
   return (
     <section className="card detail-card">
       {page === 'Organisations' ? (
-        <OrganisationsPage data={data} departments={departments} costCenters={costCenters} campuses={campuses} saveDepartment={saveDepartment} saveCostCenter={saveCostCenter} addCampus={addCampus} campusDetails={campusDetails} saveCampusDetails={saveCampusDetails} />
+        <OrganisationsPage data={data} departments={departments} departmentUsers={departmentUsers} departmentApiLoading={departmentApiLoading} departmentApiError={departmentApiError} costCenters={costCenters} campuses={campuses} saveDepartment={saveDepartment} saveCostCenter={saveCostCenter} addCampus={addCampus} campusDetails={campusDetails} saveCampusDetails={saveCampusDetails} />
       ) : page === 'Users & permissions' ? (
         <>
           <div className="search-box">
