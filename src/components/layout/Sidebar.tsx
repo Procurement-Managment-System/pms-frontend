@@ -24,7 +24,7 @@ export function Sidebar({ page, dark, sidebar, navigate, setSidebar, toggleTheme
         />
       )}
       <aside
-        className={`fixed inset-y-0 left-0 z-30 w-[210px] overflow-hidden bg-shell px-3 py-3 transition-transform sm:sticky sm:top-0 sm:h-screen sm:translate-x-0 ${sidebar ? 'translate-x-0' : '-translate-x-full'}`}
+        className={`fixed inset-y-0 left-0 z-30 w-max min-w-[210px] overflow-hidden bg-shell px-3.5 py-4 transition-transform sm:sticky sm:top-0 sm:h-screen sm:translate-x-0 ${sidebar ? 'translate-x-0' : '-translate-x-full'}`}
       >
         <a className="brand" href="#" onClick={() => navigate('Dashboard')}>
           <img
@@ -45,7 +45,7 @@ export function Sidebar({ page, dark, sidebar, navigate, setSidebar, toggleTheme
             <LuLayoutDashboard size={20} aria-hidden="true" />
             Dashboard
           </button>
-          <p className="nav-label">ADMINISTRATION</p>
+          <p className="nav-label my-3 px-3 text-xs font-semibold tracking-wider">ADMINISTRATION</p>
           {navigation.map(({ label: name, icon: NavIcon }) => {
             return (
               <button
@@ -59,7 +59,7 @@ export function Sidebar({ page, dark, sidebar, navigate, setSidebar, toggleTheme
             );
           })}
         </nav>
-        <div className="sidebar-bottom">
+        <div className="sidebar-bottom mt-auto shrink-0 pt-3">
           <button onClick={() => toggleTheme()} aria-pressed={dark}>
             <span className="flex items-center gap-3">
               <LuMoon size={20} aria-hidden="true" />

@@ -1,18 +1,20 @@
 import { useEffect, useState } from 'react';
 import { LuCircleCheck, LuUserRoundPlus } from 'react-icons/lu';
-
-import { Sidebar } from './components/layout/Sidebar';
+import { organisationsApi } from './api/organisations';
 import { Header } from './components/layout/Header';
+import { Sidebar } from './components/layout/Sidebar';
 import { AssignRoleDialog } from './components/users/AssignRoleDialog';
 import { DashboardPage } from './pages/DashboardPage';
 import { ModulePage } from './pages/ModulePage';
-import { UsersAccessPage } from './pages/Users & Permissions';
+import type { CampusDetails } from './pages/OrganisationsPage';
+import UsersAccessPage from './pages/Users & Permissions';
 import { useDashboard } from './hooks/useDashboard';
 import { useToast } from './hooks/useToast';
 import type { CostCenter, Department } from './types';
-import type { CampusDetails } from './pages/OrganisationsPage';
-import { organisationsApi } from './api/organisations';
-import type { User } from './types';
+
+const useDepartmentApi = Boolean(
+  import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL,
+);
 
 export default function App() {
   const [page, setPage] = useState('Dashboard');
@@ -21,35 +23,62 @@ export default function App() {
   const [modal, setModal] = useState(false);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [apiDepartments, setApiDepartments] = useState<Department[]>([]);
-  const [apiDepartmentUsers, setApiDepartmentUsers] = useState<User[]>([]);
+  const [apiDepartmentUsers, setApiDepartmentUsers] = useState<
+    Awaited<ReturnType<typeof organisationsApi.loadDepartmentHeadCandidates>>
+  >([]);
   const [departmentApiLoading, setDepartmentApiLoading] = useState(false);
   const [departmentApiError, setDepartmentApiError] = useState('');
   const [costCenters, setCostCenters] = useState<CostCenter[]>([]);
   const [addedCampuses, setAddedCampuses] = useState<string[]>([]);
-  const { data, loading, error, days, setDays, workspaceId, setWorkspaceId, assignRole, reload } =
-    useDashboard();
+  const [campusDetails, setCampusDetails] = useState<
+    Record<string, CampusDetails>
+  >({});
+
+  const {
+    data,
+    loading,
+    error,
+    days,
+    setDays,
+    workspaceId,
+    setWorkspaceId,
+    assignRole,
+    reload,
+  } = useDashboard();
   const { toast, notify } = useToast();
-  const toggleTheme = () => setDark((current) => !current);
 
   useEffect(() => {
     if (!useDepartmentApi) return;
+
     const controller = new AbortController();
     setDepartmentApiLoading(true);
     Promise.all([
       organisationsApi.loadDepartments(controller.signal),
       organisationsApi.loadDepartmentHeadCandidates(controller.signal),
-    ]).then(([departmentRecords, candidates]) => {
-      if (controller.signal.aborted) return;
-      setApiDepartments(departmentRecords);
-      setApiDepartmentUsers(candidates);
-      setDepartmentApiError('');
-    }).catch((reason) => {
-      if (!controller.signal.aborted) setDepartmentApiError(reason instanceof Error ? reason.message : 'Unable to load departments from the API.');
-    }).finally(() => {
-      if (!controller.signal.aborted) setDepartmentApiLoading(false);
-    });
+    ])
+      .then(([departmentRecords, candidates]) => {
+        if (controller.signal.aborted) return;
+        setApiDepartments(departmentRecords);
+        setApiDepartmentUsers(candidates);
+        setDepartmentApiError('');
+      })
+      .catch((reason: unknown) => {
+        if (!controller.signal.aborted) {
+          setDepartmentApiError(
+            reason instanceof Error
+              ? reason.message
+              : 'Unable to load departments from the API.',
+          );
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setDepartmentApiLoading(false);
+      });
+
     return () => controller.abort();
-  }, [useDepartmentApi]);
+  }, []);
+
+  const toggleTheme = () => setDark((current) => !current);
 
   function navigate(name: string) {
     setPage(name);
@@ -60,14 +89,20 @@ export default function App() {
     if (useDepartmentApi) {
       const exists = apiDepartments.some((item) => item.id === department.id);
       const saved = await organisationsApi.saveDepartment(department, exists);
-      setApiDepartments((current) => exists
-        ? current.map((item) => item.id === saved.id ? saved : item)
-        : [...current, saved].sort((left, right) => left.name.localeCompare(right.name)));
+      setApiDepartments((current) =>
+        exists
+          ? current.map((item) => (item.id === saved.id ? saved : item))
+          : [...current, saved].sort((left, right) =>
+              left.name.localeCompare(right.name),
+            ),
+      );
     } else {
       setDepartments((current) => {
         const exists = current.some((item) => item.id === department.id);
         return exists
-          ? current.map((item) => item.id === department.id ? department : item)
+          ? current.map((item) =>
+              item.id === department.id ? department : item,
+            )
           : [...current, department];
       });
     }
@@ -100,10 +135,7 @@ export default function App() {
         <main className="w-full px-4 pt-7 pb-6">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h1>
-                {page === 'Dashboard' ? 'Administrator dashboard' : page}
-              </h1>
-
+              <h1>{page === 'Dashboard' ? 'Administrator dashboard' : page}</h1>
               <p>
                 {page === 'Dashboard'
                   ? 'Manage access, monitor activity and keep procurement workflows running.'
@@ -114,8 +146,10 @@ export default function App() {
             </div>
             {page !== 'Organisations' && (
               <button
-                className="primary-button inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                disabled={!data || loading || !data.users.length || !data.roles.length}
+                className="primary-button inline-flex items-center gap-2 disabled:cursor-not-allowed disabled:opacity-50"
+                disabled={
+                  !data || loading || !data.users.length || !data.roles.length
+                }
                 onClick={() => setModal(true)}
               >
                 <LuUserRoundPlus size={18} aria-hidden="true" />
@@ -140,18 +174,17 @@ export default function App() {
                 Try again
               </button>
             </section>
+          ) : data && page === 'Dashboard' ? (
+            <DashboardPage
+              data={data}
+              days={days}
+              onPeriodChange={setDays}
+              navigate={navigate}
+            />
+          ) : data && page === 'Users & permissions' ? (
+            <UsersAccessPage />
           ) : (
-            data &&
-            (page === 'Dashboard' ? (
-              <DashboardPage
-                data={data}
-                days={days}
-                onPeriodChange={setDays}
-                navigate={navigate}
-              />
-            ) : page === 'Users & permissions' ? (
-              <UsersAccessPage />
-            ) : (
+            data && (
               <ModulePage
                 key={page}
                 page={page}
@@ -160,37 +193,47 @@ export default function App() {
                 navigate={navigate}
                 toggleTheme={toggleTheme}
                 openAssignRole={() => setModal(true)}
-                departments={departments}
-                campuses={[...new Set([...data.workspaces.map((workspace) => workspace.name), ...addedCampuses])]}
+                departments={useDepartmentApi ? apiDepartments : departments}
+                departmentUsers={
+                  useDepartmentApi ? apiDepartmentUsers : data.users
+                }
+                departmentApiLoading={departmentApiLoading}
+                departmentApiError={departmentApiError}
+                campuses={[
+                  ...new Set([
+                    ...data.workspaces.map((workspace) => workspace.name),
+                    ...addedCampuses,
+                  ]),
+                ]}
                 costCenters={costCenters}
                 saveCostCenter={(costCenter) => {
                   setCostCenters((current) => {
                     const exists = current.some(
                       (item) => item.id === costCenter.id,
                     );
-
                     return exists
                       ? current.map((item) =>
                           item.id === costCenter.id ? costCenter : item,
                         )
                       : [...current, costCenter];
                   });
-
                   notify('Cost centre saved successfully');
                 }}
-                addCampus={(campus) => setAddedCampuses((current) => [...current, campus])}
-                saveDepartment={(department) => {
-                  setDepartments((current) => {
-                    const exists = current.some((item) => item.id === department.id);
-                    return exists
-                      ? current.map((item) => item.id === department.id ? department : item)
-                      : [...current, department];
-                  });
-                  notify('Department saved successfully');
-                }}
+                addCampus={(campus) =>
+                  setAddedCampuses((current) => [...current, campus])
+                }
+                saveDepartment={saveDepartment}
+                campusDetails={campusDetails}
+                saveCampusDetails={(name, details) =>
+                  setCampusDetails((current) => ({
+                    ...current,
+                    [name]: details,
+                  }))
+                }
               />
-            ))
+            )
           )}
+
           <footer>
             Greenhill Schools <span>Procurement Management System</span>
           </footer>

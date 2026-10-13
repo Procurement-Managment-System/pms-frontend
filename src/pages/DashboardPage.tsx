@@ -2,7 +2,6 @@ import { LuArrowRight } from 'react-icons/lu';
 import type { DashboardData, Navigate } from '../types';
 import { StatsGrid } from '../components/dashboard/StatsGrid';
 import { Card } from '../components/ui/Card';
-import { UserList } from '../components/users/UserList';
 import { ActivityTable } from '../components/activity/ActivityTable';
 import { ActivityChart } from '../components/dashboard/ActivityChart';
 import { Calendar } from '../components/dashboard/Calendar';
@@ -28,7 +27,25 @@ export function DashboardPage({ data, days, onPeriodChange, navigate }: Dashboar
             </button>
           }
         >
-          <UserList users={data.users} />
+          <div className="space-y-3">
+            {data.users.slice(0, 5).map((user) => (
+              <div
+                key={user.id}
+                className="flex items-center justify-between gap-3 border-b border-slate-700/50 py-3 last:border-0"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium">{user.name}</p>
+                  <p className="truncate text-xs text-slate-400">
+                    {user.email}
+                  </p>
+                </div>
+                <span className="text-xs text-slate-400">{user.role}</span>
+              </div>
+            ))}
+            {data.users.length === 0 && (
+              <p className="text-sm text-slate-400">No users available.</p>
+            )}
+          </div>
         </Card>
         <Card title="System configuration">
           {data.configuration.length ? (

@@ -116,6 +116,7 @@
   .nav-item.selected {
     @apply bg-accent text-white;
   }
+  .nav-item.selected span,
   .nav-item.selected svg {
     @apply text-white;
   }
@@ -168,7 +169,7 @@
     @apply rounded-lg bg-accent px-5 py-2.5 text-[12px] font-semibold text-white hover:brightness-110;
   }
   .stat {
-    @apply flex min-h-[84px] flex-col justify-center gap-1 rounded-lg bg-accent px-4 py-3;
+    @apply relative flex min-h-36 flex-col justify-center gap-2 rounded-xl bg-panel px-5 py-5 text-content before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:rounded before:bg-accent;
   }
   .stat.green {
     @apply bg-success;
@@ -189,7 +190,7 @@
     @apply text-[10px] leading-relaxed font-normal text-white/75;
   }
   .card {
-    @apply min-w-0 rounded-xl bg-panel p-4;
+    @apply min-w-0 rounded-xl bg-panel p-5 text-content lg:p-6;
   }
   .card-heading {
     @apply mb-3 flex items-center justify-between gap-3;
@@ -301,6 +302,9 @@
   .time {
     @apply hidden w-14 shrink-0 text-right text-[10px] text-subtle md:block;
   }
+  .config-card {
+    @apply rounded-xl bg-panel text-content;
+  }
   .config-card h2 {
     @apply mb-5;
   }
@@ -320,13 +324,19 @@
     @apply size-[5px] rounded-full bg-current;
   }
   table {
-    @apply w-full border-collapse text-left text-[10px] whitespace-nowrap;
+    @apply w-full border-collapse text-left text-xs whitespace-nowrap;
+    background-color: var(--panel);
+    color: var(--content);
   }
   th {
-    @apply bg-table px-3 py-1.5 font-medium text-muted first:rounded-l last:rounded-r;
+    @apply px-3 py-3 font-medium first:rounded-l last:rounded-r;
+    background-color: var(--table);
+    color: var(--muted);
   }
   td {
-    @apply border-0 px-3 py-1 text-muted;
+    @apply px-3 py-3;
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
   }
   td.success {
     @apply text-success;
@@ -963,7 +973,7 @@
     @apply ml-auto;
   }
   .modal {
-    @apply fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-[430px] rounded-2xl border border-line bg-panel p-6 text-content shadow-2xl backdrop:bg-[#090d1cb3] backdrop:backdrop-blur-sm;
+    @apply fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-[430px] h-fit max-h-[90vh] overflow-y-auto rounded-2xl border border-line bg-panel p-6 text-content shadow-2xl backdrop:bg-[#090d1cb3] backdrop:backdrop-blur-sm;
   }
   .modal p {
     @apply mb-5 text-xs;
@@ -986,4 +996,11 @@
   .toast svg {
     @apply shrink-0 text-success;
   }
+}
+.page-content {
+  @apply min-w-0 text-content;
+}
+.page-content h1,
+.page-content h2 {
+  color: var(--content);
 }
