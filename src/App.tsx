@@ -12,6 +12,7 @@ import { useToast } from './hooks/useToast';
 import type { CostCenter, Department } from './types';
 import type { CampusDetails } from './pages/OrganisationsPage';
 import { organisationsApi } from './api/organisations';
+import { isApiConfigured } from './api/client';
 import type { User } from './types';
 
 export default function App() {
@@ -20,12 +21,14 @@ export default function App() {
   const [sidebar, setSidebar] = useState(false);
   const [modal, setModal] = useState(false);
   const [departments, setDepartments] = useState<Department[]>([]);
+  const useDepartmentApi = isApiConfigured;
   const [apiDepartments, setApiDepartments] = useState<Department[]>([]);
   const [apiDepartmentUsers, setApiDepartmentUsers] = useState<User[]>([]);
   const [departmentApiLoading, setDepartmentApiLoading] = useState(false);
   const [departmentApiError, setDepartmentApiError] = useState('');
   const [costCenters, setCostCenters] = useState<CostCenter[]>([]);
   const [addedCampuses, setAddedCampuses] = useState<string[]>([]);
+  const [campusDetails, setCampusDetails] = useState<Record<string, CampusDetails>>({});
   const { data, loading, error, days, setDays, workspaceId, setWorkspaceId, assignRole, reload } =
     useDashboard();
   const { toast, notify } = useToast();
@@ -98,7 +101,7 @@ export default function App() {
           openSidebar={() => setSidebar(true)}
         />
         <main className="w-full px-4 pt-7 pb-6">
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
+          {page !== 'Support & activity' && <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
             <div>
               <h1>
                 {page === 'Dashboard' ? 'Administrator dashboard' : page}
@@ -107,12 +110,14 @@ export default function App() {
               <p>
                 {page === 'Dashboard'
                   ? 'Manage access, monitor activity and keep procurement workflows running.'
-                  : page === 'Organisations'
+                  : page === 'Support & activity'
+                    ? 'Respond to staff challenges and review read-only system activity.'
+                    : page === 'Organisations'
                     ? 'Manage campuses, departments, cost centre codes and accountable owners.'
                     : 'Manage your school administration workspace.'}
               </p>
             </div>
-            {page !== 'Organisations' && (
+            {page !== 'Organisations' && page !== 'Support & activity' && (
               <button
                 className="primary-button inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                 disabled={!data || loading || !data.users.length || !data.roles.length}
@@ -122,7 +127,7 @@ export default function App() {
                 Assign a role
               </button>
             )}
-          </div>
+          </div>}
 
           {loading ? (
             <section className="card" role="status" aria-live="polite">
@@ -160,7 +165,10 @@ export default function App() {
                 navigate={navigate}
                 toggleTheme={toggleTheme}
                 openAssignRole={() => setModal(true)}
-                departments={departments}
+                departments={useDepartmentApi ? apiDepartments : departments}
+                departmentUsers={useDepartmentApi ? apiDepartmentUsers : data.users}
+                departmentApiLoading={departmentApiLoading}
+                departmentApiError={departmentApiError}
                 campuses={[...new Set([...data.workspaces.map((workspace) => workspace.name), ...addedCampuses])]}
                 costCenters={costCenters}
                 saveCostCenter={(costCenter) => {
@@ -179,15 +187,9 @@ export default function App() {
                   notify('Cost centre saved successfully');
                 }}
                 addCampus={(campus) => setAddedCampuses((current) => [...current, campus])}
-                saveDepartment={(department) => {
-                  setDepartments((current) => {
-                    const exists = current.some((item) => item.id === department.id);
-                    return exists
-                      ? current.map((item) => item.id === department.id ? department : item)
-                      : [...current, department];
-                  });
-                  notify('Department saved successfully');
-                }}
+                saveDepartment={saveDepartment}
+                campusDetails={campusDetails}
+                saveCampusDetails={(name, details) => setCampusDetails((current) => ({ ...current, [name]: details }))}
               />
             ))
           )}

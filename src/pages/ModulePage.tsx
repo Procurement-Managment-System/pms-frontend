@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { LuArrowRight, LuSearch, LuShieldCheck } from 'react-icons/lu';
 import type { DashboardData, Navigate } from '../types';
 import { UserList } from '../components/users/UserList';
-import { ActivityTable } from '../components/activity/ActivityTable';
+import { SupportActivity } from '../components/activity/SupportActivity';
 import { OrganisationsPage } from './OrganisationsPage';
 import type { CampusDetails } from './OrganisationsPage';
 import type { CostCenter, Department } from '../types';
@@ -48,7 +48,7 @@ export function ModulePage({
 }: ModulePageProps) {
   const [query, setQuery] = useState('');
   return (
-    <section className="card detail-card">
+    <section className={page === 'Support & activity' ? 'support-module' : 'card detail-card'}>
       {page === 'Organisations' ? (
         <OrganisationsPage data={data} departments={departments} departmentUsers={departmentUsers} departmentApiLoading={departmentApiLoading} departmentApiError={departmentApiError} costCenters={costCenters} campuses={campuses} saveDepartment={saveDepartment} saveCostCenter={saveCostCenter} addCampus={addCampus} campusDetails={campusDetails} saveCampusDetails={saveCampusDetails} />
       ) : page === 'Users & permissions' ? (
@@ -74,10 +74,7 @@ export function ModulePage({
           ))}
         </>
       ) : page === 'Support & activity' ? (
-        <>
-          <h2 className="mb-5">Recent system activity</h2>
-          <ActivityTable records={data.activity.records} />
-        </>
+        <SupportActivity records={data.activity.records} campuses={data.workspaces.map((workspace) => workspace.name)} />
       ) : page === 'Personal settings' ? (
         <>
           <h2>Appearance</h2>

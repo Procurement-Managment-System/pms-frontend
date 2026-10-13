@@ -1,5 +1,7 @@
 const configuredBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? import.meta.env.VITE_API_URL)?.trim();
 
+export const isApiConfigured = Boolean(configuredBaseUrl);
+
 function csrfToken() {
   if (typeof document === 'undefined') return '';
   const cookie = document.cookie.split('; ').find((item) => item.startsWith('csrftoken='));

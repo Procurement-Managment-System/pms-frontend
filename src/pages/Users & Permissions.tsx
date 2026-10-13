@@ -1,22 +1,22 @@
 
 import { useMemo, useState } from "react";
 import {
-  Search,
-  Download,
-  UserPlus,
-  Users,
-  UserCheck,
-  Mail,
-  ShieldAlert,
-  ChevronLeft,
-  ChevronRight,
-  MoreHorizontal,
-  X,
-  Building2,
-  Clock3,
-  CheckCircle2,
-  AlertCircle,
-} from "lucide-react";
+  LuSearch as Search,
+  LuDownload as Download,
+  LuUserPlus as UserPlus,
+  LuUsers as Users,
+  LuUserCheck as UserCheck,
+  LuMail as Mail,
+  LuShieldAlert as ShieldAlert,
+  LuChevronLeft as ChevronLeft,
+  LuChevronRight as ChevronRight,
+  LuEllipsis as MoreHorizontal,
+  LuX as X,
+  LuBuilding2 as Building2,
+  LuClock3 as Clock3,
+  LuCircleCheck as CheckCircle2,
+  LuCircleAlert as AlertCircle,
+} from "react-icons/lu";
 import {
   buildUsersCsv,
   changeUserStatus as updateUserStatus,
