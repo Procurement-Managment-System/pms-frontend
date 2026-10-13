@@ -29,9 +29,15 @@ test('creates a department with a trimmed name and the selected active head', ()
   });
 });
 
-test('rejects a missing or inactive department head', () => {
-  assert.equal(buildDepartment({ ...form, headId: '' }, null, users, ['Main Campus'], 'new-id').error, 'Select an active department head.');
-  assert.equal(buildDepartment({ ...form, headId: 'u2' }, null, users, ['Main Campus'], 'new-id').department, null);
+test('allows an unassigned department head and rejects an inactive department head', () => {
+  const unassigned = buildDepartment({ ...form, headId: '' }, null, users, ['Main Campus'], 'new-id');
+  assert.equal(unassigned.error, '');
+  assert.equal(unassigned.department?.headId, '');
+  assert.equal(unassigned.department?.headName, '');
+
+  const inactive = buildDepartment({ ...form, headId: 'u2' }, null, users, ['Main Campus'], 'new-id');
+  assert.equal(inactive.department, null);
+  assert.equal(inactive.error, 'Select an active department head.');
 });
 
 test('rejects an empty department name', () => {

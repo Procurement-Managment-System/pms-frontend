@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { LuCircleCheck, LuUserRoundPlus } from 'react-icons/lu';
+import { isApiConfigured } from './api/client';
 import { organisationsApi } from './api/organisations';
 import { Header } from './components/layout/Header';
 import { Sidebar } from './components/layout/Sidebar';
@@ -12,16 +13,15 @@ import { useDashboard } from './hooks/useDashboard';
 import { useToast } from './hooks/useToast';
 import type { CostCenter, Department } from './types';
 
-const useDepartmentApi = Boolean(
-  import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL,
-);
-
 export default function App() {
   const [page, setPage] = useState('Dashboard');
   const [dark, setDark] = useState(true);
   const [sidebar, setSidebar] = useState(false);
   const [modal, setModal] = useState(false);
+  const [procurementCreateRequest] = useState(0);
+  const [procurementSection, setProcurementSection] = useState('Catalogue');
   const [departments, setDepartments] = useState<Department[]>([]);
+  const useDepartmentApi = isApiConfigured;
   const [apiDepartments, setApiDepartments] = useState<Department[]>([]);
   const [apiDepartmentUsers, setApiDepartmentUsers] = useState<
     Awaited<ReturnType<typeof organisationsApi.loadDepartmentHeadCandidates>>
@@ -33,18 +33,8 @@ export default function App() {
   const [campusDetails, setCampusDetails] = useState<
     Record<string, CampusDetails>
   >({});
-
-  const {
-    data,
-    loading,
-    error,
-    days,
-    setDays,
-    workspaceId,
-    setWorkspaceId,
-    assignRole,
-    reload,
-  } = useDashboard();
+  const { data, loading, error, days, setDays, workspaceId, setWorkspaceId, assignRole, reload } =
+    useDashboard();
   const { toast, notify } = useToast();
 
   useEffect(() => {
@@ -81,6 +71,7 @@ export default function App() {
   const toggleTheme = () => setDark((current) => !current);
 
   function navigate(name: string) {
+    if (name === 'Procurement configuration') setProcurementSection('Catalogue');
     setPage(name);
     setSidebar(false);
   }
@@ -132,31 +123,36 @@ export default function App() {
           navigate={navigate}
           openSidebar={() => setSidebar(true)}
         />
-        <main className="w-full px-4 pt-7 pb-6">
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
+        <main
+          className="w-full px-4 pt-7 pb-6"
+          data-procurement-section={procurementSection}
+        >
+          {page !== 'Support & activity' && <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
             <div>
               <h1>{page === 'Dashboard' ? 'Administrator dashboard' : page}</h1>
               <p>
                 {page === 'Dashboard'
                   ? 'Manage access, monitor activity and keep procurement workflows running.'
-                  : page === 'Organisations'
+                  : page === 'Procurement configuration'
+                    ? 'Maintain catalogue records, categories and registered suppliers.'
+                    : page === 'Support & activity'
+                    ? 'Respond to staff challenges and review read-only system activity.'
+                    : page === 'Organisations'
                     ? 'Manage campuses, departments, cost centre codes and accountable owners.'
                     : 'Manage your school administration workspace.'}
               </p>
             </div>
             {page !== 'Organisations' && (
               <button
-                className="primary-button inline-flex items-center gap-2 disabled:cursor-not-allowed disabled:opacity-50"
-                disabled={
-                  !data || loading || !data.users.length || !data.roles.length
-                }
+                className="primary-button inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                disabled={!data || loading || !data.users.length || !data.roles.length}
                 onClick={() => setModal(true)}
               >
                 <LuUserRoundPlus size={18} aria-hidden="true" />
                 Assign a role
               </button>
             )}
-          </div>
+          </div>}
 
           {loading ? (
             <section className="card" role="status" aria-live="polite">
@@ -199,12 +195,7 @@ export default function App() {
                 }
                 departmentApiLoading={departmentApiLoading}
                 departmentApiError={departmentApiError}
-                campuses={[
-                  ...new Set([
-                    ...data.workspaces.map((workspace) => workspace.name),
-                    ...addedCampuses,
-                  ]),
-                ]}
+                campuses={[...new Set([...data.workspaces.map((workspace) => workspace.name), ...addedCampuses])]}
                 costCenters={costCenters}
                 saveCostCenter={(costCenter) => {
                   setCostCenters((current) => {
@@ -219,16 +210,13 @@ export default function App() {
                   });
                   notify('Cost centre saved successfully');
                 }}
-                addCampus={(campus) =>
-                  setAddedCampuses((current) => [...current, campus])
-                }
+                addCampus={(campus) => setAddedCampuses((current) => [...current, campus])}
                 saveDepartment={saveDepartment}
+                procurementCreateRequest={procurementCreateRequest}
+                onProcurementSectionChange={setProcurementSection}
                 campusDetails={campusDetails}
                 saveCampusDetails={(name, details) =>
-                  setCampusDetails((current) => ({
-                    ...current,
-                    [name]: details,
-                  }))
+                  setCampusDetails((current) => ({ ...current, [name]: details }))
                 }
               />
             )

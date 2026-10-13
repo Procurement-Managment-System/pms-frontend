@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { LuArrowRight, LuSearch, LuShieldCheck } from 'react-icons/lu';
 import type { DashboardData, Navigate } from '../types';
-// import { UserList } from '../components/users/UserList';
 import { ActivityTable } from '../components/activity/ActivityTable';
 import { OrganisationsPage } from './OrganisationsPage';
+import { ProcurementConfigurationPage } from './ProcurementConfigurationPage';
 import type { CampusDetails } from './OrganisationsPage';
 import type { CostCenter, Department } from '../types';
 
@@ -23,6 +23,8 @@ interface ModulePageProps {
   saveCostCenter: (costCenter: CostCenter) => void;
   campuses: string[];
   addCampus: (campus: string) => void;
+  procurementCreateRequest: number;
+  onProcurementSectionChange: (section: string) => void;
   campusDetails: Record<string, CampusDetails>;
   saveCampusDetails: (name: string, details: CampusDetails) => void;
 }
@@ -43,13 +45,17 @@ export function ModulePage({
   saveCostCenter,
   campuses,
   addCampus,
+  procurementCreateRequest,
+  onProcurementSectionChange,
   campusDetails,
   saveCampusDetails,
 }: ModulePageProps) {
   const [query, setQuery] = useState('');
   return (
-    <section className="card detail-card">
-      {page === 'Organisations' ? (
+    <section className={page === 'Procurement configuration' ? 'procurement-module' : page === 'Support & activity' ? 'support-module' : 'card detail-card'}>
+      {page === 'Procurement configuration' ? (
+        <ProcurementConfigurationPage createRequest={procurementCreateRequest} onSectionChange={onProcurementSectionChange} />
+      ) : page === 'Organisations' ? (
         <OrganisationsPage data={data} departments={departments} departmentUsers={departmentUsers} departmentApiLoading={departmentApiLoading} departmentApiError={departmentApiError} costCenters={costCenters} campuses={campuses} saveDepartment={saveDepartment} saveCostCenter={saveCostCenter} addCampus={addCampus} campusDetails={campusDetails} saveCampusDetails={saveCampusDetails} />
       ) : page === 'Users & Permissions' ? (
         <>
@@ -105,7 +111,6 @@ export function ModulePage({
           ))}
         </>
       ) : page === 'Support & activity' ? (
-
         <>
           <h2 className="mb-5">Recent system activity</h2>
           <ActivityTable records={data.activity.records} />
