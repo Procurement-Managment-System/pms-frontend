@@ -13,7 +13,6 @@ interface NavigationItem {
   icon: IconType;
 }
 
-// Explicit mappings keep icons correct when navigation items are reordered.
 export const navigation: NavigationItem[] = [
   { label: 'Users & permissions', icon: LuUserRoundCog },
   { label: 'Organisations', icon: LuBuilding2 },

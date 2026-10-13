@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { LuArrowRight, LuSearch, LuShieldCheck } from 'react-icons/lu';
 import type { DashboardData, Navigate } from '../types';
 import { UserList } from '../components/users/UserList';
-import { ActivityTable } from '../components/activity/ActivityTable';
+import { SupportActivity } from '../components/activity/SupportActivity';
 import { OrganisationsPage } from './OrganisationsPage';
 import { ProcurementConfigurationPage } from './ProcurementConfigurationPage';
+import type { CampusDetails } from './OrganisationsPage';
 import type { CostCenter, Department } from '../types';
 
 interface ModulePageProps {
@@ -15,13 +16,19 @@ interface ModulePageProps {
   toggleTheme: () => void;
   openAssignRole: () => void;
   departments: Department[];
-  saveDepartment: (department: Department) => void;
+  saveDepartment: (department: Department) => void | Promise<void>;
+  departmentUsers: DashboardData['users'];
+  departmentApiLoading: boolean;
+  departmentApiError: string;
   costCenters: CostCenter[];
   saveCostCenter: (costCenter: CostCenter) => void;
   campuses: string[];
   addCampus: (campus: string) => void;
   procurementCreateRequest: number;
   onProcurementSectionChange: (section: string) => void;
+  campusDetails: Record<string, CampusDetails>;
+  saveCampusDetails: (name: string, details: CampusDetails) => void;
+  onSupportReplySent: () => void;
 }
 
 export function ModulePage({
@@ -33,20 +40,26 @@ export function ModulePage({
   openAssignRole,
   departments,
   saveDepartment,
+  departmentUsers,
+  departmentApiLoading,
+  departmentApiError,
   costCenters,
   saveCostCenter,
   campuses,
   addCampus,
   procurementCreateRequest,
   onProcurementSectionChange,
+  campusDetails,
+  saveCampusDetails,
+  onSupportReplySent,
 }: ModulePageProps) {
   const [query, setQuery] = useState('');
   return (
-    <section className={page === 'Procurement configuration' ? 'procurement-module' : 'card detail-card'}>
+    <section className={page === 'Procurement configuration' ? 'procurement-module' : page === 'Support & activity' ? 'support-module' : 'card detail-card'}>
       {page === 'Procurement configuration' ? (
         <ProcurementConfigurationPage createRequest={procurementCreateRequest} onSectionChange={onProcurementSectionChange} />
       ) : page === 'Organisations' ? (
-        <OrganisationsPage data={data} departments={departments} costCenters={costCenters} campuses={campuses} saveDepartment={saveDepartment} saveCostCenter={saveCostCenter} addCampus={addCampus} />
+        <OrganisationsPage data={data} departments={departments} departmentUsers={departmentUsers} departmentApiLoading={departmentApiLoading} departmentApiError={departmentApiError} costCenters={costCenters} campuses={campuses} saveDepartment={saveDepartment} saveCostCenter={saveCostCenter} addCampus={addCampus} campusDetails={campusDetails} saveCampusDetails={saveCampusDetails} />
       ) : page === 'Users & permissions' ? (
         <>
           <div className="search-box">
@@ -70,10 +83,7 @@ export function ModulePage({
           ))}
         </>
       ) : page === 'Support & activity' ? (
-        <>
-          <h2 className="mb-5">Recent system activity</h2>
-          <ActivityTable records={data.activity.records} />
-        </>
+        <SupportActivity records={data.activity.records} campuses={data.workspaces.map((workspace) => workspace.name)} onReplySent={onSupportReplySent} />
       ) : page === 'Personal settings' ? (
         <>
           <h2>Appearance</h2>

@@ -16,6 +16,7 @@ export interface Role {
 
 export interface Department {
   id: string;
+  code?: string;
   name: string;
   description: string;
   headId: string;
