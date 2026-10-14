@@ -1,10 +1,9 @@
-import { useState } from 'react';
-import { LuArrowRight, LuSearch, LuShieldCheck } from 'react-icons/lu';
+import { LuArrowRight } from 'react-icons/lu';
 import type { DashboardData, Navigate } from '../types';
-import { UserList } from '../components/users/UserList';
 import { SupportActivity } from '../components/activity/SupportActivity';
 import { OrganisationsPage } from './OrganisationsPage';
 import { ProcurementConfigurationPage } from './ProcurementConfigurationPage';
+import { WorkflowConfigurationPage } from './WorkflowConfigurationPage';
 import type { CampusDetails } from './OrganisationsPage';
 import type { CostCenter, Department } from '../types';
 
@@ -14,7 +13,6 @@ interface ModulePageProps {
   dark: boolean;
   navigate: Navigate;
   toggleTheme: () => void;
-  openAssignRole: () => void;
   departments: Department[];
   saveDepartment: (department: Department) => void | Promise<void>;
   departmentUsers: DashboardData['users'];
@@ -26,6 +24,7 @@ interface ModulePageProps {
   addCampus: (campus: string) => void;
   procurementCreateRequest: number;
   onProcurementSectionChange: (section: string) => void;
+  workflowCreateRequest: number;
   campusDetails: Record<string, CampusDetails>;
   saveCampusDetails: (name: string, details: CampusDetails) => void;
   onSupportReplySent: () => void;
@@ -37,7 +36,6 @@ export function ModulePage({
   dark,
   navigate,
   toggleTheme,
-  openAssignRole,
   departments,
   saveDepartment,
   departmentUsers,
@@ -49,41 +47,49 @@ export function ModulePage({
   addCampus,
   procurementCreateRequest,
   onProcurementSectionChange,
+  workflowCreateRequest,
   campusDetails,
   saveCampusDetails,
   onSupportReplySent,
 }: ModulePageProps) {
-  const [query, setQuery] = useState('');
   return (
-    <section className={page === 'Procurement configuration' ? 'procurement-module' : page === 'Support & activity' ? 'support-module' : 'card detail-card'}>
+    <section
+      className={
+        page === 'Procurement configuration' || page === 'Workflow configuration'
+          ? 'configuration-module'
+          : page === 'Support & activity'
+            ? 'support-module'
+            : 'card detail-card'
+      }
+    >
       {page === 'Procurement configuration' ? (
-        <ProcurementConfigurationPage createRequest={procurementCreateRequest} onSectionChange={onProcurementSectionChange} />
+        <ProcurementConfigurationPage
+          createRequest={procurementCreateRequest}
+          onSectionChange={onProcurementSectionChange}
+        />
+      ) : page === 'Workflow configuration' ? (
+        <WorkflowConfigurationPage createRequest={workflowCreateRequest} />
       ) : page === 'Organisations' ? (
-        <OrganisationsPage data={data} departments={departments} departmentUsers={departmentUsers} departmentApiLoading={departmentApiLoading} departmentApiError={departmentApiError} costCenters={costCenters} campuses={campuses} saveDepartment={saveDepartment} saveCostCenter={saveCostCenter} addCampus={addCampus} campusDetails={campusDetails} saveCampusDetails={saveCampusDetails} />
-      ) : page === 'Users & permissions' ? (
-        <>
-          <div className="search-box">
-            <LuSearch size={18} />
-            <input
-              placeholder="Search users or roles…"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-          </div>
-          <UserList users={data.users} query={query} />
-          <h2 className="mt-8">Configured roles</h2>
-          {data.roles.map((role) => (
-            <div className="detail-row" key={role.id}>
-              <LuShieldCheck size={19} aria-hidden="true" />
-              <span>{role.name}</span>
-              <button className="text-button" onClick={openAssignRole}>
-                Assign role <LuArrowRight size={14} aria-hidden="true" />
-              </button>
-            </div>
-          ))}
-        </>
+        <OrganisationsPage
+          data={data}
+          departments={departments}
+          departmentUsers={departmentUsers}
+          departmentApiLoading={departmentApiLoading}
+          departmentApiError={departmentApiError}
+          costCenters={costCenters}
+          campuses={campuses}
+          saveDepartment={saveDepartment}
+          saveCostCenter={saveCostCenter}
+          addCampus={addCampus}
+          campusDetails={campusDetails}
+          saveCampusDetails={saveCampusDetails}
+        />
       ) : page === 'Support & activity' ? (
-        <SupportActivity records={data.activity.records} campuses={data.workspaces.map((workspace) => workspace.name)} onReplySent={onSupportReplySent} />
+        <SupportActivity
+          records={data.activity.records}
+          campuses={data.workspaces.map((workspace) => workspace.name)}
+          onReplySent={onSupportReplySent}
+        />
       ) : page === 'Personal settings' ? (
         <>
           <h2>Appearance</h2>

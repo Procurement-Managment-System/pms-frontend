@@ -2,7 +2,11 @@ export function sequentialRecordCode(prefix: string, sequence: number) {
   return `${prefix}-${String(sequence).padStart(3, '0')}`;
 }
 
-export function nextRecordCode(prefix: string, existingCodes: Array<string | undefined>, recordCount = existingCodes.length) {
+export function nextRecordCode(
+  prefix: string,
+  existingCodes: Array<string | undefined>,
+  recordCount = existingCodes.length,
+) {
   const pattern = new RegExp(`^${prefix}-(\\d+)$`, 'i');
   const highest = existingCodes.reduce((max, code) => {
     const match = code?.match(pattern);

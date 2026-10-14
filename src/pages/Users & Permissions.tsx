@@ -1,5 +1,4 @@
-
-import { useMemo, useState } from "react";
+import { useMemo, useState } from 'react';
 import {
   LuSearch as Search,
   LuDownload as Download,
@@ -16,112 +15,112 @@ import {
   LuClock3 as Clock3,
   LuCircleCheck as CheckCircle2,
   LuCircleAlert as AlertCircle,
-} from "react-icons/lu";
+} from 'react-icons/lu';
 import {
   buildUsersCsv,
   changeUserStatus as updateUserStatus,
   createInvitedUser,
   filterUsers,
   paginateUsers,
-} from "./usersAccessUtils";
-import type { UserRecord, UserStatus } from "./usersAccessUtils";
+} from './usersAccessUtils';
+import type { UserRecord, UserStatus } from './usersAccessUtils';
 
 const initialUsers: UserRecord[] = [
   {
     id: 1,
-    name: "Sarah Namusoke",
-    email: "sarah.namusoke@greenhill.ac.ug",
-    role: "System Administrator",
-    organization: "GreenHill Head Office",
-    lastActive: "2 minutes ago",
-    status: "Active",
+    name: 'Sarah Namusoke',
+    email: 'sarah.namusoke@greenhill.ac.ug',
+    role: 'System Administrator',
+    organization: 'GreenHill Head Office',
+    lastActive: '2 minutes ago',
+    status: 'Active',
   },
   {
     id: 2,
-    name: "David Okello",
-    email: "david.okello@greenhill.ac.ug",
-    role: "Procurement Officer",
-    organization: "GreenHill Secondary",
-    lastActive: "18 minutes ago",
-    status: "Active",
+    name: 'David Okello',
+    email: 'david.okello@greenhill.ac.ug',
+    role: 'Procurement Officer',
+    organization: 'GreenHill Secondary',
+    lastActive: '18 minutes ago',
+    status: 'Active',
   },
   {
     id: 3,
-    name: "Grace Akello",
-    email: "grace.akello@greenhill.ac.ug",
-    role: "Finance Officer",
-    organization: "GreenHill Primary",
-    lastActive: "1 hour ago",
-    status: "Active",
+    name: 'Grace Akello',
+    email: 'grace.akello@greenhill.ac.ug',
+    role: 'Finance Officer',
+    organization: 'GreenHill Primary',
+    lastActive: '1 hour ago',
+    status: 'Active',
   },
   {
     id: 4,
-    name: "Peter Mugisha",
-    email: "peter.mugisha@greenhill.ac.ug",
-    role: "Budget Holder",
-    organization: "GreenHill Junior High",
-    lastActive: "Yesterday",
-    status: "Active",
+    name: 'Peter Mugisha',
+    email: 'peter.mugisha@greenhill.ac.ug',
+    role: 'Budget Holder',
+    organization: 'GreenHill Junior High',
+    lastActive: 'Yesterday',
+    status: 'Active',
   },
   {
     id: 5,
-    name: "Esther Nakato",
-    email: "esther.nakato@example.com",
-    role: "Store Manager",
-    organization: "GreenHill Secondary",
-    lastActive: "Invitation sent",
-    status: "Pending",
+    name: 'Esther Nakato',
+    email: 'esther.nakato@example.com',
+    role: 'Store Manager',
+    organization: 'GreenHill Secondary',
+    lastActive: 'Invitation sent',
+    status: 'Pending',
   },
   {
     id: 6,
-    name: "Brian Ssekandi",
-    email: "brian.ssekandi@greenhill.ac.ug",
-    role: "Requester",
-    organization: "GreenHill Primary",
-    lastActive: "5 days ago",
-    status: "Suspended",
+    name: 'Brian Ssekandi',
+    email: 'brian.ssekandi@greenhill.ac.ug',
+    role: 'Requester',
+    organization: 'GreenHill Primary',
+    lastActive: '5 days ago',
+    status: 'Suspended',
   },
   {
     id: 7,
-    name: "Martha Nansubuga",
-    email: "martha.nansubuga@greenhill.ac.ug",
-    role: "Evaluation Committee",
-    organization: "GreenHill Head Office",
-    lastActive: "3 hours ago",
-    status: "Active",
+    name: 'Martha Nansubuga',
+    email: 'martha.nansubuga@greenhill.ac.ug',
+    role: 'Evaluation Committee',
+    organization: 'GreenHill Head Office',
+    lastActive: '3 hours ago',
+    status: 'Active',
   },
   {
     id: 8,
-    name: "John Kato",
-    email: "john.kato@example.com",
-    role: "Requester",
-    organization: "GreenHill Junior High",
-    lastActive: "Invitation sent",
-    status: "Pending",
+    name: 'John Kato',
+    email: 'john.kato@example.com',
+    role: 'Requester',
+    organization: 'GreenHill Junior High',
+    lastActive: 'Invitation sent',
+    status: 'Pending',
   },
 ];
 
 const roles = [
-  "System Administrator",
-  "Procurement Officer",
-  "Finance Officer",
-  "Budget Holder",
-  "Store Manager",
-  "Requester",
-  "Evaluation Committee",
+  'System Administrator',
+  'Procurement Officer',
+  'Finance Officer',
+  'Budget Holder',
+  'Store Manager',
+  'Requester',
+  'Evaluation Committee',
 ];
 
 const organizations = [
-  "GreenHill Head Office",
-  "GreenHill Primary",
-  "GreenHill Junior High",
-  "GreenHill Secondary",
+  'GreenHill Head Office',
+  'GreenHill Primary',
+  'GreenHill Junior High',
+  'GreenHill Secondary',
 ];
 
 const statusStyles: Record<UserStatus, string> = {
-  Active: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
-  Pending: "bg-amber-500/10 text-amber-400 border-amber-500/20",
-  Suspended: "bg-rose-500/10 text-rose-400 border-rose-500/20",
+  Active: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
+  Pending: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
+  Suspended: 'bg-rose-500/10 text-rose-400 border-rose-500/20',
 };
 
 function SummaryCard({
@@ -144,13 +143,9 @@ function SummaryCard({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="text-sm font-medium text-white/90">{title}</div>
-        <span className="rounded-lg bg-white/15 p-2">
-          {icon}
-        </span>
+        <span className="rounded-lg bg-white/15 p-2">{icon}</span>
       </div>
-      <div className="mt-4 text-3xl font-bold tracking-tight">
-        {value}
-      </div>
+      <div className="mt-4 text-3xl font-bold tracking-tight">{value}</div>
       <p className="mt-2 text-xs text-white/80">{note}</p>
     </article>
   );
@@ -158,30 +153,29 @@ function SummaryCard({
 
 export function UsersAccessPage() {
   const [users, setUsers] = useState<UserRecord[]>(initialUsers);
-  const [activeTab, setActiveTab] = useState("All Users");
-  const [search, setSearch] = useState("");
-  const [roleFilter, setRoleFilter] = useState("All Roles");
-  const [statusFilter, setStatusFilter] = useState("All Statuses");
-  const [organizationFilter, setOrganizationFilter] =
-    useState("All Organizations");
+  const [activeTab, setActiveTab] = useState('All Users');
+  const [search, setSearch] = useState('');
+  const [roleFilter, setRoleFilter] = useState('All Roles');
+  const [statusFilter, setStatusFilter] = useState('All Statuses');
+  const [organizationFilter, setOrganizationFilter] = useState('All Organizations');
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [page, setPage] = useState(1);
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [menuUserId, setMenuUserId] = useState<number | null>(null);
-  const [newName, setNewName] = useState("");
-  const [newEmail, setNewEmail] = useState("");
+  const [newName, setNewName] = useState('');
+  const [newEmail, setNewEmail] = useState('');
   const [newRole, setNewRole] = useState(roles[5]);
   const [newOrganization, setNewOrganization] = useState(organizations[0]);
-  const [formError, setFormError] = useState("");
+  const [formError, setFormError] = useState('');
 
   const pageSize = 5;
 
   const counts = useMemo(() => {
     return {
       total: users.length,
-      active: users.filter((u) => u.status === "Active").length,
-      pending: users.filter((u) => u.status === "Pending").length,
-      issues: users.filter((u) => u.status === "Suspended").length,
+      active: users.filter((u) => u.status === 'Active').length,
+      pending: users.filter((u) => u.status === 'Pending').length,
+      issues: users.filter((u) => u.status === 'Suspended').length,
     };
   }, [users]);
 
@@ -196,12 +190,15 @@ export function UsersAccessPage() {
       }),
     [users, search, activeTab, roleFilter, statusFilter, organizationFilter],
   );
-  const { currentPage, startIndex, totalPages, items: pageUsers } =
-    paginateUsers(filteredUsers, page, pageSize);
+  const {
+    currentPage,
+    startIndex,
+    totalPages,
+    items: pageUsers,
+  } = paginateUsers(filteredUsers, page, pageSize);
 
   const allPageSelected =
-    pageUsers.length > 0 &&
-    pageUsers.every((user) => selectedIds.includes(user.id));
+    pageUsers.length > 0 && pageUsers.every((user) => selectedIds.includes(user.id));
 
   function updateFilters() {
     setPage(1);
@@ -209,44 +206,38 @@ export function UsersAccessPage() {
 
   function toggleUser(id: number) {
     setSelectedIds((current) =>
-      current.includes(id)
-        ? current.filter((selectedId) => selectedId !== id)
-        : [...current, id]
+      current.includes(id) ? current.filter((selectedId) => selectedId !== id) : [...current, id],
     );
   }
 
   function togglePageSelection() {
     if (allPageSelected) {
       setSelectedIds((current) =>
-        current.filter(
-          (id) => !pageUsers.some((user) => user.id === id)
-        )
+        current.filter((id) => !pageUsers.some((user) => user.id === id)),
       );
     } else {
       setSelectedIds((current) =>
-        Array.from(
-          new Set([...current, ...pageUsers.map((user) => user.id)])
-        )
+        Array.from(new Set([...current, ...pageUsers.map((user) => user.id)])),
       );
     }
   }
 
   function exportUsers() {
-    const blob = new Blob(["\uFEFF" + buildUsersCsv(filteredUsers)], {
-      type: "text/csv;charset=utf-8;",
+    const blob = new Blob(['\uFEFF' + buildUsersCsv(filteredUsers)], {
+      type: 'text/csv;charset=utf-8;',
     });
 
     const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
+    const link = document.createElement('a');
     link.href = url;
-    link.download = "greenhill-users.csv";
+    link.download = 'greenhill-users.csv';
     link.click();
     URL.revokeObjectURL(url);
   }
 
   function createUser(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setFormError("");
+    setFormError('');
 
     const result = createInvitedUser(users, {
       name: newName,
@@ -260,16 +251,16 @@ export function UsersAccessPage() {
     }
 
     setUsers((current) => [result.user, ...current]);
-    setActiveTab("All Users");
-    setSearch("");
-    setRoleFilter("All Roles");
-    setStatusFilter("All Statuses");
-    setOrganizationFilter("All Organizations");
+    setActiveTab('All Users');
+    setSearch('');
+    setRoleFilter('All Roles');
+    setStatusFilter('All Statuses');
+    setOrganizationFilter('All Organizations');
     setPage(1);
     setSelectedIds([]);
     setShowCreateForm(false);
-    setNewName("");
-    setNewEmail("");
+    setNewName('');
+    setNewEmail('');
   }
 
   function changeUserStatus(id: number, status: UserStatus) {
@@ -277,7 +268,7 @@ export function UsersAccessPage() {
     setMenuUserId(null);
   }
 
-  const tabs = ["All Users", "Active Users", "Pending", "Suspended"];
+  const tabs = ['All Users', 'Active Users', 'Pending', 'Suspended'];
 
   return (
     <main className="min-h-screen bg-[#171B2B] p-4 text-slate-100 sm:p-6 lg:p-8">
@@ -290,9 +281,7 @@ export function UsersAccessPage() {
               <span>/</span>
               <span className="text-violet-400">Users &amp; Access</span>
             </div>
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-              Users &amp; Access
-            </h1>
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Users &amp; Access</h1>
             <p className="mt-2 text-sm text-slate-400">
               Manage PMS users and their access for optimal control.
             </p>
@@ -327,7 +316,7 @@ export function UsersAccessPage() {
           />
           <SummaryCard
             title="Active Users"
-            value={239 + users.filter((u) => u.status === "Active").length - 6}
+            value={239 + users.filter((u) => u.status === 'Active').length - 6}
             note="Accounts currently active"
             color="#52C876"
             icon={<UserCheck size={20} />}
@@ -364,8 +353,8 @@ export function UsersAccessPage() {
                   }}
                   className={`whitespace-nowrap border-b-2 px-3 py-3 text-sm font-medium transition ${
                     active
-                      ? "border-violet-500 text-violet-300"
-                      : "border-transparent text-slate-400 hover:text-slate-200"
+                      ? 'border-violet-500 text-violet-300'
+                      : 'border-transparent text-slate-400 hover:text-slate-200'
                   }`}
                 >
                   {tab}
@@ -469,10 +458,7 @@ export function UsersAccessPage() {
 
               <tbody className="divide-y divide-[#30374D]">
                 {pageUsers.map((user) => (
-                  <tr
-                    key={user.id}
-                    className="transition hover:bg-[#272E44]"
-                  >
+                  <tr key={user.id} className="transition hover:bg-[#272E44]">
                     <td className="px-5 py-4">
                       <input
                         type="checkbox"
@@ -487,27 +473,23 @@ export function UsersAccessPage() {
                       <div className="flex items-center gap-3">
                         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-violet-500/15 text-sm font-bold text-violet-300">
                           {user.name
-                            .split(" ")
+                            .split(' ')
                             .map((part) => part[0])
                             .slice(0, 2)
-                            .join("")
+                            .join('')
                             .toUpperCase()}
                         </div>
                         <div>
                           <p className="whitespace-nowrap text-sm font-semibold text-slate-100">
                             {user.name}
                           </p>
-                          <p className="mt-1 text-xs text-slate-400">
-                            {user.email}
-                          </p>
+                          <p className="mt-1 text-xs text-slate-400">{user.email}</p>
                         </div>
                       </div>
                     </td>
 
                     <td className="px-4 py-4">
-                      <span className="whitespace-nowrap text-sm text-slate-300">
-                        {user.role}
-                      </span>
+                      <span className="whitespace-nowrap text-sm text-slate-300">{user.role}</span>
                     </td>
 
                     <td className="px-4 py-4">
@@ -528,7 +510,7 @@ export function UsersAccessPage() {
                       <span
                         className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${statusStyles[user.status]}`}
                       >
-                        {user.status === "Active" ? (
+                        {user.status === 'Active' ? (
                           <CheckCircle2 size={13} />
                         ) : (
                           <AlertCircle size={13} />
@@ -540,11 +522,7 @@ export function UsersAccessPage() {
                     <td className="relative px-4 py-4">
                       <button
                         aria-label={`Manage ${user.name}`}
-                        onClick={() =>
-                          setMenuUserId(
-                            menuUserId === user.id ? null : user.id
-                          )
-                        }
+                        onClick={() => setMenuUserId(menuUserId === user.id ? null : user.id)}
                         className="rounded-lg p-2 text-slate-400 hover:bg-[#363D54] hover:text-white"
                       >
                         <MoreHorizontal size={19} />
@@ -552,22 +530,16 @@ export function UsersAccessPage() {
 
                       {menuUserId === user.id && (
                         <div className="absolute right-8 top-12 z-20 w-44 rounded-lg border border-[#414962] bg-[#171B2B] p-1 shadow-xl">
-                          <p className="px-3 py-2 text-xs text-slate-500">
-                            Change account status
-                          </p>
-                          {(["Active", "Pending", "Suspended"] as UserStatus[]).map(
-                            (status) => (
-                              <button
-                                key={status}
-                                onClick={() =>
-                                  changeUserStatus(user.id, status)
-                                }
-                                className="block w-full rounded-md px-3 py-2 text-left text-sm text-slate-300 hover:bg-[#30374D]"
-                              >
-                                Mark {status}
-                              </button>
-                            )
-                          )}
+                          <p className="px-3 py-2 text-xs text-slate-500">Change account status</p>
+                          {(['Active', 'Pending', 'Suspended'] as UserStatus[]).map((status) => (
+                            <button
+                              key={status}
+                              onClick={() => changeUserStatus(user.id, status)}
+                              className="block w-full rounded-md px-3 py-2 text-left text-sm text-slate-300 hover:bg-[#30374D]"
+                            >
+                              Mark {status}
+                            </button>
+                          ))}
                         </div>
                       )}
                     </td>
@@ -576,10 +548,7 @@ export function UsersAccessPage() {
 
                 {pageUsers.length === 0 && (
                   <tr>
-                    <td
-                      colSpan={7}
-                      className="px-6 py-12 text-center text-sm text-slate-400"
-                    >
+                    <td colSpan={7} className="px-6 py-12 text-center text-sm text-slate-400">
                       No users match your search or filters.
                     </td>
                   </tr>
@@ -591,20 +560,14 @@ export function UsersAccessPage() {
           {/* Pagination */}
           <footer className="flex flex-col gap-4 border-t border-[#343B51] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <p className="text-sm text-slate-400">
-              Showing{" "}
+              Showing{' '}
               <span className="font-medium text-slate-200">
                 {filteredUsers.length === 0 ? 0 : startIndex + 1}–
                 {Math.min(startIndex + pageSize, filteredUsers.length)}
-              </span>{" "}
-              of{" "}
-              <span className="font-medium text-slate-200">
-                {filteredUsers.length}
-              </span>{" "}
-              users
+              </span>{' '}
+              of <span className="font-medium text-slate-200">{filteredUsers.length}</span> users
               {selectedIds.length > 0 && (
-                <span className="ml-2 text-violet-300">
-                  · {selectedIds.length} selected
-                </span>
+                <span className="ml-2 text-violet-300">· {selectedIds.length} selected</span>
               )}
             </p>
 
@@ -618,30 +581,24 @@ export function UsersAccessPage() {
                 <ChevronLeft size={17} />
               </button>
 
-              {Array.from({ length: totalPages }, (_, index) => index + 1).map(
-                (pageNumber) => (
-                  <button
-                    key={pageNumber}
-                    onClick={() => setPage(pageNumber)}
-                    aria-label={`Page ${pageNumber}`}
-                    aria-current={
-                      currentPage === pageNumber ? "page" : undefined
-                    }
-                    className={`h-9 min-w-9 rounded-lg px-3 text-sm font-medium ${
-                      currentPage === pageNumber
-                        ? "bg-violet-600 text-white"
-                        : "text-slate-400 hover:bg-[#30374D] hover:text-white"
-                    }`}
-                  >
-                    {pageNumber}
-                  </button>
-                )
-              )}
+              {Array.from({ length: totalPages }, (_, index) => index + 1).map((pageNumber) => (
+                <button
+                  key={pageNumber}
+                  onClick={() => setPage(pageNumber)}
+                  aria-label={`Page ${pageNumber}`}
+                  aria-current={currentPage === pageNumber ? 'page' : undefined}
+                  className={`h-9 min-w-9 rounded-lg px-3 text-sm font-medium ${
+                    currentPage === pageNumber
+                      ? 'bg-violet-600 text-white'
+                      : 'text-slate-400 hover:bg-[#30374D] hover:text-white'
+                  }`}
+                >
+                  {pageNumber}
+                </button>
+              ))}
 
               <button
-                onClick={() =>
-                  setPage((p) => Math.min(totalPages, p + 1))
-                }
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 disabled={currentPage === totalPages}
                 aria-label="Next page"
                 className="rounded-lg border border-[#363D54] p-2 text-slate-300 hover:bg-[#30374D] disabled:cursor-not-allowed disabled:opacity-40"
@@ -664,10 +621,7 @@ export function UsersAccessPage() {
           >
             <div className="mb-6 flex items-start justify-between gap-4">
               <div>
-                <h2
-                  id="create-user-title"
-                  className="text-xl font-bold text-white"
-                >
+                <h2 id="create-user-title" className="text-xl font-bold text-white">
                   Create User
                 </h2>
                 <p className="mt-1 text-sm text-slate-400">
@@ -677,7 +631,7 @@ export function UsersAccessPage() {
               <button
                 onClick={() => {
                   setShowCreateForm(false);
-                  setFormError("");
+                  setFormError('');
                 }}
                 aria-label="Close create user form"
                 className="rounded-lg p-2 text-slate-400 hover:bg-[#363D54] hover:text-white"
@@ -688,10 +642,7 @@ export function UsersAccessPage() {
 
             <form onSubmit={createUser} className="space-y-4">
               <div>
-                <label
-                  htmlFor="user-name"
-                  className="mb-2 block text-sm text-slate-300"
-                >
+                <label htmlFor="user-name" className="mb-2 block text-sm text-slate-300">
                   Full name
                 </label>
                 <input
@@ -705,10 +656,7 @@ export function UsersAccessPage() {
               </div>
 
               <div>
-                <label
-                  htmlFor="user-email"
-                  className="mb-2 block text-sm text-slate-300"
-                >
+                <label htmlFor="user-email" className="mb-2 block text-sm text-slate-300">
                   Email address
                 </label>
                 <input
@@ -723,10 +671,7 @@ export function UsersAccessPage() {
               </div>
 
               <div>
-                <label
-                  htmlFor="user-role"
-                  className="mb-2 block text-sm text-slate-300"
-                >
+                <label htmlFor="user-role" className="mb-2 block text-sm text-slate-300">
                   System role
                 </label>
                 <select
@@ -742,18 +687,13 @@ export function UsersAccessPage() {
               </div>
 
               <div>
-                <label
-                  htmlFor="user-organization"
-                  className="mb-2 block text-sm text-slate-300"
-                >
+                <label htmlFor="user-organization" className="mb-2 block text-sm text-slate-300">
                   Organization
                 </label>
                 <select
                   id="user-organization"
                   value={newOrganization}
-                  onChange={(event) =>
-                    setNewOrganization(event.target.value)
-                  }
+                  onChange={(event) => setNewOrganization(event.target.value)}
                   className="w-full rounded-lg border border-[#363D54] bg-[#171B2B] px-3 py-2.5 text-sm text-white outline-none focus:border-violet-500"
                 >
                   {organizations.map((organization) => (

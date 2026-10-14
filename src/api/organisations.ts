@@ -28,7 +28,12 @@ interface Page<T> {
 
 function personName(person: ApiPerson | null) {
   if (!person) return '';
-  return person.full_name?.trim() || [person.first_name, person.last_name].filter(Boolean).join(' ') || person.username || '';
+  return (
+    person.full_name?.trim() ||
+    [person.first_name, person.last_name].filter(Boolean).join(' ') ||
+    person.username ||
+    ''
+  );
 }
 
 function mapDepartment(record: ApiDepartment, campus = ''): Department {
@@ -46,7 +51,12 @@ function mapDepartment(record: ApiDepartment, campus = ''): Department {
 
 function mapCandidate(person: ApiPerson): User {
   const name = personName(person);
-  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0].toUpperCase()).join('');
+  const initials = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join('');
   return {
     id: String(person.id),
     initials,
@@ -86,13 +96,20 @@ export const organisationsApi = {
   async saveDepartment(department: Department, exists: boolean) {
     const payload = {
       name: department.name.trim(),
-      code: (department.code || department.name).toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 20) || 'DEPT',
+      code:
+        (department.code || department.name)
+          .toUpperCase()
+          .replace(/[^A-Z0-9]+/g, '-')
+          .replace(/^-|-$/g, '')
+          .slice(0, 20) || 'DEPT',
       campus: department.campus,
       description: department.description,
       head_id: department.headId || null,
       is_active: department.status === 'Active',
     };
-    const path = exists ? `/api/departments/${encodeURIComponent(department.id)}/` : '/api/departments/';
+    const path = exists
+      ? `/api/departments/${encodeURIComponent(department.id)}/`
+      : '/api/departments/';
     const saved = await request<ApiDepartment>(path, {
       method: exists ? 'PATCH' : 'POST',
       headers: { 'Content-Type': 'application/json' },

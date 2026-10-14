@@ -3,7 +3,9 @@ import { LuChevronLeft, LuChevronRight } from 'react-icons/lu';
 
 export function Calendar() {
   const [monthOffset, setMonthOffset] = useState(0);
-  const today = new Date(new Date().toLocaleString('en-US', { timeZone: 'Africa/Kampala' }));
+  const [today] = useState(
+    () => new Date(new Date().toLocaleString('en-US', { timeZone: 'Africa/Kampala' })),
+  );
   const [selectedDate, setSelectedDate] = useState(
     () => `${today.getFullYear()}-${today.getMonth()}-${today.getDate()}`,
   );
