@@ -64,16 +64,35 @@ export function Header({
           {data?.profile.initials || '?'}
         </button>
       </div>
+
       {notifications && (
         <div className="notification-panel">
           <strong>Notifications</strong>
-          {!data ? (
-            <p>Notifications are unavailable.</p>
-          ) : data.notifications.length ? (
-            data.notifications.map((item) => <p key={item.id}>{item.message}</p>)
-          ) : (
-            <p>No notifications.</p>
-          )}
+
+          <div className="max-h-80 overflow-y-auto">
+            {!data ? (
+              <p>Notifications are unavailable.</p>
+            ) : data.notifications.length ? (
+              data.notifications.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="block w-full cursor-pointer border-b border-line px-3 py-3 text-left text-sm transition hover:bg-panel"
+                  onClick={() => {
+                    setNotifications(false);
+
+                    // Destination navigation will be added
+                    // after we confirm the notification data.
+                  }}
+                >
+                  {item.message}
+                </button>
+              ))
+            ) : (
+              <p>No notifications.</p>
+            )}
+          </div>
+
           <button
             className="text-button"
             onClick={() => {
