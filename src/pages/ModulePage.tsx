@@ -4,6 +4,7 @@ import type { DashboardData, Navigate } from '../types';
 import { UserList } from '../components/users/UserList';
 import { SupportActivity } from '../components/activity/SupportActivity';
 import { OrganisationsPage } from './OrganisationsPage';
+import { SystemSettingsPage } from './SystemSettingsPage';
 import type { CampusDetails } from './OrganisationsPage';
 import type { CostCenter, Department } from '../types';
 
@@ -26,6 +27,7 @@ interface ModulePageProps {
   campusDetails: Record<string, CampusDetails>;
   saveCampusDetails: (name: string, details: CampusDetails) => void;
   onSupportReplySent: () => void;
+  onSystemSettingsSaved: (message: string) => void;
 }
 
 export function ModulePage({
@@ -47,10 +49,11 @@ export function ModulePage({
   campusDetails,
   saveCampusDetails,
   onSupportReplySent,
+  onSystemSettingsSaved,
 }: ModulePageProps) {
   const [query, setQuery] = useState('');
   return (
-    <section className={page === 'Support & activity' ? 'support-module' : 'card detail-card'}>
+    <section className={page === 'Support & activity' || page === 'System settings' ? 'support-module' : 'card detail-card'}>
       {page === 'Organisations' ? (
         <OrganisationsPage data={data} departments={departments} departmentUsers={departmentUsers} departmentApiLoading={departmentApiLoading} departmentApiError={departmentApiError} costCenters={costCenters} campuses={campuses} saveDepartment={saveDepartment} saveCostCenter={saveCostCenter} addCampus={addCampus} campusDetails={campusDetails} saveCampusDetails={saveCampusDetails} />
       ) : page === 'Users & permissions' ? (
@@ -77,6 +80,8 @@ export function ModulePage({
         </>
       ) : page === 'Support & activity' ? (
         <SupportActivity records={data.activity.records} campuses={data.workspaces.map((workspace) => workspace.name)} onReplySent={onSupportReplySent} />
+      ) : page === 'System settings' ? (
+        <SystemSettingsPage onSaved={onSystemSettingsSaved} />
       ) : page === 'Personal settings' ? (
         <>
           <h2>Appearance</h2>

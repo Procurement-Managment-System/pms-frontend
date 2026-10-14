@@ -101,7 +101,7 @@ export default function App() {
           openSidebar={() => setSidebar(true)}
         />
         <main className="w-full px-4 pt-7 pb-6">
-          {page !== 'Support & activity' && <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
+          {page !== 'Support & activity' && page !== 'System settings' && <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
             <div>
               <h1>
                 {page === 'Dashboard' ? 'Administrator dashboard' : page}
@@ -117,7 +117,7 @@ export default function App() {
                     : 'Manage your school administration workspace.'}
               </p>
             </div>
-            {page !== 'Organisations' && page !== 'Support & activity' && (
+            {page !== 'Organisations' && page !== 'Support & activity' && page !== 'System settings' && (
               <button
                 className="primary-button inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                 disabled={!data || loading || !data.users.length || !data.roles.length}
@@ -194,6 +194,7 @@ export default function App() {
                   setPage('Support & activity');
                   notify('Response sent successfully');
                 }}
+                onSystemSettingsSaved={notify}
               />
             ))
           )}
