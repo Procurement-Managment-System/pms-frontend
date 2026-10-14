@@ -324,7 +324,7 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
       setStatusFilter('All statuses');
       setCurrentPage(Math.ceil((staff.length + 1) / pageSize));
       setNotice(
-        'Demo staff record created. Replace the placeholder identity with the actual staff details.',
+        'staff record created.',
       );
       return;
     }
@@ -901,7 +901,7 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
               <p className="max-w-xl text-xs leading-5 text-muted">
                 Role permissions, multiple-role rules, organisational
                 restrictions and prevention of self-approval should be enforced
-                by the system, not only displayed in the interface.
+                by the system.
               </p>
               <button
                 onClick={() =>
@@ -965,8 +965,7 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
 
             {showAssignModal && (
               <div className="mt-5 rounded-lg border border-amber-500/20 bg-amber-500/10 p-3 text-xs leading-5 text-content">
-                This demonstration creates a placeholder staff record. Connect
-                the staff directory before using this action for real accounts.
+                Staff records
               </div>
             )}
 
@@ -1069,7 +1068,7 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
         </div>
       )}
 
-      {/* Create User form */}
+      Create User form
       <UserFormDialog
         isOpen={showCreateUserForm}
         user={editingUser}
