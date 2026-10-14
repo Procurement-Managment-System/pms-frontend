@@ -3,6 +3,7 @@ import type { DashboardData, Navigate } from '../types';
 import { SupportActivity } from '../components/activity/SupportActivity';
 import { OrganisationsPage } from './OrganisationsPage';
 import { ProcurementConfigurationPage } from './ProcurementConfigurationPage';
+import { SystemSettingsPage } from './SystemSettingsPage';
 import { WorkflowConfigurationPage } from './WorkflowConfigurationPage';
 import type { CampusDetails } from './OrganisationsPage';
 import type { CostCenter, Department } from '../types';
@@ -28,6 +29,7 @@ interface ModulePageProps {
   campusDetails: Record<string, CampusDetails>;
   saveCampusDetails: (name: string, details: CampusDetails) => void;
   onSupportReplySent: () => void;
+  onSystemSettingsSaved: (message: string) => void;
 }
 
 export function ModulePage({
@@ -51,13 +53,14 @@ export function ModulePage({
   campusDetails,
   saveCampusDetails,
   onSupportReplySent,
+  onSystemSettingsSaved,
 }: ModulePageProps) {
   return (
     <section
       className={
         page === 'Procurement configuration' || page === 'Workflow configuration'
           ? 'configuration-module'
-          : page === 'Support & activity'
+          : page === 'Support & activity' || page === 'System settings'
             ? 'support-module'
             : 'card detail-card'
       }
@@ -90,6 +93,8 @@ export function ModulePage({
           campuses={data.workspaces.map((workspace) => workspace.name)}
           onReplySent={onSupportReplySent}
         />
+      ) : page === 'System settings' ? (
+        <SystemSettingsPage onSaved={onSystemSettingsSaved} />
       ) : page === 'Personal settings' ? (
         <>
           <h2>Appearance</h2>

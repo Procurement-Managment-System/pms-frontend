@@ -110,7 +110,7 @@ export default function App() {
           openSidebar={() => setSidebar(true)}
         />
         <main className="w-full px-4 pt-7 pb-6">
-          {page !== 'Support & activity' && page !== 'Users & Permissions' && (
+          {page !== 'Support & activity' && page !== 'Users & Permissions' && page !== 'System settings' && (
             <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
               <div>
                 <h1>{page === 'Dashboard' ? 'Administrator dashboard' : page}</h1>
@@ -224,6 +224,7 @@ export default function App() {
                   setPage('Support & activity');
                   notify('Response sent successfully');
                 }}
+                onSystemSettingsSaved={notify}
               />
             ))
           )}
