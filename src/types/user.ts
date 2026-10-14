@@ -10,7 +10,4 @@ export interface PMSUser {
   status: UserStatus;
 }
 
-export type UserFormData = Pick<
-  PMSUser,
-  'name' | 'email' | 'role' | 'organization' | 'status'
->;
+export type UserFormData = Pick<PMSUser, 'name' | 'email' | 'role' | 'organization' | 'status'>;

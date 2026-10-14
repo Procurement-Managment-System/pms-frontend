@@ -1,0 +1,230 @@
+/* Dashboard styles restored from the supplied pre-merge stylesheet. */
+@layer components {
+  .dashboard-page .stat {
+    @apply flex min-h-[84px] flex-col justify-center gap-1 rounded-lg bg-accent px-4 py-3;
+  }
+
+  .dashboard-page .stat.green {
+    @apply bg-success;
+  }
+
+  .dashboard-page .stat.yellow {
+    @apply bg-[#efc44f];
+  }
+
+  .dashboard-page .stat.lavender {
+    @apply bg-[#b29add];
+  }
+
+  .dashboard-page .stat > span {
+    @apply text-[12px] font-normal text-white/80;
+  }
+
+  .dashboard-page .stat strong {
+    @apply text-[26px] leading-tight font-bold text-white;
+  }
+
+  .dashboard-page .stat small {
+    @apply text-[10px] leading-relaxed font-normal text-white/75;
+  }
+
+  .dashboard-page .card {
+    @apply min-w-0 rounded-xl bg-panel p-4;
+  }
+
+  .dashboard-page .card-heading {
+    @apply mb-3 flex items-center justify-between gap-3;
+  }
+
+  .dashboard-page .card-heading select {
+    @apply text-[12px];
+  }
+
+  .dashboard-page .activity-summary {
+    @apply flex min-w-[88px] flex-col lg:min-w-[102px];
+  }
+
+  .dashboard-page .activity-summary > strong {
+    @apply text-[28px] leading-tight font-bold;
+  }
+
+  .dashboard-page .activity-summary > span {
+    @apply mt-1 text-[10px] text-muted;
+  }
+
+  .dashboard-page .activity-summary > b {
+    @apply mt-3 text-[12px] font-bold text-success;
+  }
+
+  .dashboard-page .activity-summary > small {
+    @apply mt-1 text-[10px] text-muted;
+  }
+
+  .dashboard-page .activity-card,
+  .dashboard-page .calendar-card {
+    @apply min-h-[187px];
+  }
+
+  .dashboard-page .chart svg {
+    @apply h-[112px] w-full overflow-visible;
+  }
+
+  .dashboard-page .grid-lines line {
+    @apply stroke-line stroke-1;
+  }
+
+  .dashboard-page .axis-text {
+    @apply fill-subtle text-[10px];
+  }
+
+  .dashboard-page .chart-area {
+    @apply fill-accent opacity-10;
+  }
+
+  .dashboard-page .chart-line {
+    @apply fill-none stroke-accent stroke-[2.4];
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+
+  .dashboard-page .chart-labels {
+    @apply mt-0 flex justify-between gap-1 pl-6 text-[10px] text-subtle;
+  }
+
+  .dashboard-page .calendar-controls {
+    @apply flex gap-2;
+  }
+
+  .dashboard-page .calendar-controls button {
+    @apply px-1 text-muted;
+  }
+
+  .dashboard-page .calendar-grid {
+    @apply mt-2 grid grid-cols-7 gap-y-0 text-center;
+  }
+
+  .dashboard-page .calendar-grid > span,
+  .dashboard-page .calendar-grid > button {
+    @apply flex h-6 items-center justify-center text-[10px];
+  }
+
+  .dashboard-page .calendar-grid button {
+    @apply mx-auto w-6 rounded-full text-muted hover:bg-table;
+  }
+
+  .dashboard-page .calendar-grid .weekday {
+    @apply text-[10px] font-semibold text-subtle;
+  }
+
+  .dashboard-page .calendar-grid .chosen-day {
+    @apply bg-accent font-semibold text-white;
+  }
+
+  .dashboard-page .text-button {
+    @apply inline-flex items-center gap-1 py-0.5 text-[11px] font-semibold text-[#afa9ff] hover:underline;
+  }
+
+  .dashboard-page .user-row {
+    @apply flex min-h-[29px] min-w-0 items-center gap-2 border-0 py-0.5;
+  }
+
+  .dashboard-page .avatar {
+    @apply flex size-8 shrink-0 items-center justify-center rounded-full text-[12px] font-bold text-[#172334];
+  }
+
+  .dashboard-page .avatar.green {
+    @apply bg-success;
+  }
+
+  .dashboard-page .avatar.yellow {
+    @apply bg-warning;
+  }
+
+  .dashboard-page .avatar.purple {
+    @apply bg-accent;
+  }
+
+  .dashboard-page .user-info {
+    @apply min-w-0 flex-1;
+  }
+
+  .dashboard-page .user-info strong {
+    @apply block text-[12px] leading-tight font-semibold;
+  }
+
+  .dashboard-page .user-info > span {
+    @apply block truncate text-[10px] leading-relaxed text-subtle;
+  }
+
+  .dashboard-page .badge {
+    @apply min-w-16 shrink-0 rounded-full bg-table px-2 py-1 text-center text-[10px] font-semibold;
+  }
+
+  .dashboard-page .badge.active,
+  .dashboard-page .success {
+    @apply text-success;
+  }
+
+  .dashboard-page .badge.pending {
+    @apply text-warning;
+  }
+
+  .dashboard-page .badge.inactive {
+    @apply text-[#bba3e6];
+  }
+
+  .dashboard-page .time {
+    @apply hidden w-14 shrink-0 text-right text-[10px] text-subtle md:block;
+  }
+
+  .dashboard-page .config-card h2 {
+    @apply mb-5;
+  }
+
+  .dashboard-page .config-row {
+    @apply flex min-h-7 items-center justify-between gap-3 border-0 py-1 text-[11px] text-muted;
+  }
+
+  .dashboard-page .config-row > span:last-child {
+    @apply flex min-w-[100px] shrink-0 items-center gap-2 text-[10px];
+  }
+
+  .dashboard-page .config-row .green {
+    @apply text-success;
+  }
+
+  .dashboard-page .config-row .yellow {
+    @apply text-warning;
+  }
+
+  .dashboard-page .config-row i {
+    @apply size-[5px] rounded-full bg-current;
+  }
+
+  .dashboard-page table {
+    @apply w-full border-collapse text-left text-[10px] whitespace-nowrap;
+  }
+
+  .dashboard-page th {
+    @apply bg-table px-3 py-1.5 font-medium text-muted first:rounded-l last:rounded-r;
+  }
+
+  .dashboard-page td {
+    @apply border-0 px-3 py-1 text-muted;
+  }
+
+  .dashboard-page td.success {
+    @apply text-success;
+  }
+
+  .dashboard-page tbody tr:first-child td {
+    @apply pt-3;
+  }
+
+  .dashboard-page .stat::before {
+    content: none;
+  }
+  .dashboard-page table {
+    background-color: transparent;
+  }
+}

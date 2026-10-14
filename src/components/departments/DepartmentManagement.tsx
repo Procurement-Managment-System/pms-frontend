@@ -16,7 +16,14 @@ interface DepartmentManagementProps {
 }
 
 type DepartmentForm = Omit<Department, 'id' | 'headName'>;
-const emptyDepartment: DepartmentForm = { code: '', name: '', description: '', headId: '', campus: '', status: 'Active' };
+const emptyDepartment: DepartmentForm = {
+  code: '',
+  name: '',
+  description: '',
+  headId: '',
+  campus: '',
+  status: 'Active',
+};
 const pageSizes = [5, 10, 20];
 
 export function DepartmentManagement({
@@ -65,7 +72,10 @@ export function DepartmentManagement({
   const selected = departments.find((department) => department.id === selectedId) ?? departments[0];
   const unassignedCount = departments.filter((department) => !department.headId).length;
   const campusCounts = campuses
-    .map((campus) => ({ campus, count: departments.filter((item) => item.campus === campus).length }))
+    .map((campus) => ({
+      campus,
+      count: departments.filter((item) => item.campus === campus).length,
+    }))
     .filter((item) => item.count > 0)
     .sort((a, b) => b.count - a.count);
   const totalLinked = campusCounts.reduce((total, item) => total + item.count, 0);
@@ -75,7 +85,9 @@ export function DepartmentManagement({
       ? `conic-gradient(${campusCounts
           .map((item, index) => {
             const start =
-              campusCounts.slice(0, index).reduce((total, entry) => total + entry.count, 0) / totalLinked * 100;
+              (campusCounts.slice(0, index).reduce((total, entry) => total + entry.count, 0) /
+                totalLinked) *
+              100;
             const end = start + (item.count / totalLinked) * 100;
             return `${campusColors[index % campusColors.length]} ${start}% ${end}%`;
           })
@@ -85,7 +97,9 @@ export function DepartmentManagement({
 
   function openForm(department?: Department) {
     setEditing(department ?? null);
-    const departmentIndex = department ? departments.findIndex((item) => item.id === department.id) : -1;
+    const departmentIndex = department
+      ? departments.findIndex((item) => item.id === department.id)
+      : -1;
     setForm(
       department
         ? {
@@ -98,7 +112,11 @@ export function DepartmentManagement({
           }
         : {
             ...emptyDepartment,
-            code: nextRecordCode('DEP', departments.map((item) => item.code), departments.length),
+            code: nextRecordCode(
+              'DEP',
+              departments.map((item) => item.code),
+              departments.length,
+            ),
             campus: campuses[0] ?? '',
           },
     );
@@ -126,9 +144,14 @@ export function DepartmentManagement({
   async function changeStatus(department: Department) {
     setActionError('');
     try {
-      await onSave({ ...department, status: department.status === 'Active' ? 'Inactive' : 'Active' });
+      await onSave({
+        ...department,
+        status: department.status === 'Active' ? 'Inactive' : 'Active',
+      });
     } catch (reason) {
-      setActionError(reason instanceof Error ? reason.message : 'Unable to update department status.');
+      setActionError(
+        reason instanceof Error ? reason.message : 'Unable to update department status.',
+      );
     }
   }
 
@@ -136,14 +159,28 @@ export function DepartmentManagement({
 
   return (
     <div className="department-management">
-      {apiLoading && <p role="status" className="mb-3">Loading departments from the API...</p>}
-      {apiError && <p role="alert" className="mb-3">{apiError}</p>}
-      {actionError && <p role="alert" className="mb-3">{actionError}</p>}
+      {apiLoading && (
+        <p role="status" className="mb-3">
+          Loading departments from the API...
+        </p>
+      )}
+      {apiError && (
+        <p role="alert" className="mb-3">
+          {apiError}
+        </p>
+      )}
+      {actionError && (
+        <p role="alert" className="mb-3">
+          {actionError}
+        </p>
+      )}
 
       {viewing ? (
         <section className="department-details-page">
           <div className="department-detail-toolbar">
-            <button className="text-button" onClick={() => setViewingId('')}>← Back to departments</button>
+            <button className="text-button" onClick={() => setViewingId('')}>
+              ← Back to departments
+            </button>
             <span>Organisations / Departments / Details</span>
           </div>
 
@@ -152,10 +189,13 @@ export function DepartmentManagement({
               <small>DEPARTMENT DETAILS</small>
               <h2>{viewing.name}</h2>
               <p>
-                {viewing.code || sequentialRecordCode('DEP', departments.indexOf(viewing) + 1)} · {viewing.campus}
+                {viewing.code || sequentialRecordCode('DEP', departments.indexOf(viewing) + 1)} ·{' '}
+                {viewing.campus}
               </p>
             </div>
-            <span className={`campus-status ${viewing.status === 'Active' ? 'is-active' : 'is-inactive'}`}>
+            <span
+              className={`campus-status ${viewing.status === 'Active' ? 'is-active' : 'is-inactive'}`}
+            >
               ● {viewing.status}
             </span>
           </div>
@@ -178,7 +218,9 @@ export function DepartmentManagement({
               </div>
               <div>
                 <small>Department code</small>
-                <strong>{viewing.code || sequentialRecordCode('DEP', departments.indexOf(viewing) + 1)}</strong>
+                <strong>
+                  {viewing.code || sequentialRecordCode('DEP', departments.indexOf(viewing) + 1)}
+                </strong>
               </div>
               <div>
                 <small>Campus</small>
@@ -194,7 +236,9 @@ export function DepartmentManagement({
               </div>
               <div>
                 <small>Record status</small>
-                <strong className={`campus-status ${viewing.status === 'Active' ? 'is-active' : 'is-inactive'}`}>
+                <strong
+                  className={`campus-status ${viewing.status === 'Active' ? 'is-active' : 'is-inactive'}`}
+                >
                   ● {viewing.status}
                 </strong>
               </div>
@@ -217,7 +261,10 @@ export function DepartmentManagement({
                   <h2 id="departments-title">Department directory</h2>
                   <p>Select a record to manage its links, ownership and status.</p>
                 </div>
-                <button className="primary-button inline-flex items-center gap-2" onClick={() => openForm()}>
+                <button
+                  className="primary-button inline-flex items-center gap-2"
+                  onClick={() => openForm()}
+                >
                   <LuCirclePlus size={17} aria-hidden="true" /> Add department
                 </button>
               </div>
@@ -286,14 +333,19 @@ export function DepartmentManagement({
                       >
                         <td>
                           <strong>{department.name}</strong>
-                          <small>{department.code || sequentialRecordCode('DEP', departments.indexOf(department) + 1)}</small>
+                          <small>
+                            {department.code ||
+                              sequentialRecordCode('DEP', departments.indexOf(department) + 1)}
+                          </small>
                         </td>
                         <td>{department.campus}</td>
                         <td className={!department.headId ? 'campus-unassigned' : ''}>
                           {department.headName || 'Unassigned'}
                         </td>
                         <td>
-                          <span className={`campus-status ${department.status === 'Active' ? 'is-active' : 'is-inactive'}`}>
+                          <span
+                            className={`campus-status ${department.status === 'Active' ? 'is-active' : 'is-inactive'}`}
+                          >
                             {department.status === 'Active' ? '● Active' : '● Inactive'}
                           </span>
                         </td>
@@ -347,11 +399,15 @@ export function DepartmentManagement({
                   </select>
                 </label>
                 <div>
-                  <button disabled={page === 0} onClick={() => setPage(page - 1)}>‹</button>
+                  <button disabled={page === 0} onClick={() => setPage(page - 1)}>
+                    ‹
+                  </button>
                   <span>
                     {page + 1} / {pageCount}
                   </span>
-                  <button disabled={page + 1 >= pageCount} onClick={() => setPage(page + 1)}>›</button>
+                  <button disabled={page + 1 >= pageCount} onClick={() => setPage(page + 1)}>
+                    ›
+                  </button>
                 </div>
               </div>
             </section>
@@ -360,7 +416,11 @@ export function DepartmentManagement({
               <h2>Departments by campus</h2>
               <p>{departments.length} departments · linked to campuses</p>
               {departments.length > 0 ? (
-                <div className="department-pie" style={pieStyle} aria-label="Department distribution by campus" />
+                <div
+                  className="department-pie"
+                  style={pieStyle}
+                  aria-label="Department distribution by campus"
+                />
               ) : (
                 <div className="department-chart-empty" aria-label="No department data yet">
                   No data yet
@@ -376,13 +436,17 @@ export function DepartmentManagement({
                     <b>{item.count}</b>
                   </div>
                 ))}
-                {departments.length > campusCounts.slice(0, 3).reduce((total, item) => total + item.count, 0) && (
+                {departments.length >
+                  campusCounts.slice(0, 3).reduce((total, item) => total + item.count, 0) && (
                   <div>
                     <span>
                       <i style={{ background: campusColors[3] }} />
                       Other campuses
                     </span>
-                    <b>{departments.length - campusCounts.slice(0, 3).reduce((total, item) => total + item.count, 0)}</b>
+                    <b>
+                      {departments.length -
+                        campusCounts.slice(0, 3).reduce((total, item) => total + item.count, 0)}
+                    </b>
                   </div>
                 )}
               </div>
@@ -397,7 +461,9 @@ export function DepartmentManagement({
                     setQuery('');
                     setUnassignedOnly(true);
                     setPage(0);
-                    setSelectedId(departments.find((department) => !department.headId)?.id ?? selectedId);
+                    setSelectedId(
+                      departments.find((department) => !department.headId)?.id ?? selectedId,
+                    );
                   }}
                 >
                   View unassigned heads →
@@ -413,15 +479,20 @@ export function DepartmentManagement({
                 <small>SELECTED DEPARTMENT</small>
                 <h2>{selected.name}</h2>
                 <p>
-                  {selected.code || sequentialRecordCode('DEP', departments.indexOf(selected) + 1)} · {selected.campus}
+                  {selected.code || sequentialRecordCode('DEP', departments.indexOf(selected) + 1)}{' '}
+                  · {selected.campus}
                 </p>
                 <small>Department head</small>
                 <strong>{selected.headName || 'Unassigned'}</strong>
-                {selected.description && <p className="department-selected-description">{selected.description}</p>}
+                {selected.description && (
+                  <p className="department-selected-description">{selected.description}</p>
+                )}
               </div>
               <div>
                 <span>Record status</span>
-                <strong className={`campus-status ${selected.status === 'Active' ? 'is-active' : 'is-inactive'}`}>
+                <strong
+                  className={`campus-status ${selected.status === 'Active' ? 'is-active' : 'is-inactive'}`}
+                >
                   ● {selected.status}
                 </strong>
                 <p>Existing records and history are retained.</p>
@@ -453,7 +524,12 @@ export function DepartmentManagement({
             <h3 id="department-form-title" className="text-sm font-semibold">
               {editing ? 'Edit department' : 'Add department'}
             </h3>
-            <button type="button" className="icon-button" aria-label="Close dialog" onClick={() => setDialogOpen(false)}>
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Close dialog"
+              onClick={() => setDialogOpen(false)}
+            >
               ×
             </button>
           </div>
@@ -470,14 +546,22 @@ export function DepartmentManagement({
             </label>
             <label>
               Department code
-              <input maxLength={20} value={form.code ?? ''} readOnly aria-describedby="department-code-hint" />
+              <input
+                maxLength={20}
+                value={form.code ?? ''}
+                readOnly
+                aria-describedby="department-code-hint"
+              />
               <span id="department-code-hint" className="text-[10px] text-subtle">
                 Assigned automatically in sequence.
               </span>
             </label>
             <label>
               Department head
-              <select value={form.headId} onChange={(event) => setForm({ ...form, headId: event.target.value })}>
+              <select
+                value={form.headId}
+                onChange={(event) => setForm({ ...form, headId: event.target.value })}
+              >
                 <option value="">Unassigned</option>
                 {availableUsers.map((user) => (
                   <option key={user.id} value={user.id}>
@@ -515,7 +599,9 @@ export function DepartmentManagement({
                 Status
                 <select
                   value={form.status}
-                  onChange={(event) => setForm({ ...form, status: event.target.value as Department['status'] })}
+                  onChange={(event) =>
+                    setForm({ ...form, status: event.target.value as Department['status'] })
+                  }
                 >
                   <option>Active</option>
                   <option>Inactive</option>
@@ -524,7 +610,11 @@ export function DepartmentManagement({
             )}
           </div>
 
-          {error && <p role="alert" className="mt-3">{error}</p>}
+          {error && (
+            <p role="alert" className="mt-3">
+              {error}
+            </p>
+          )}
           <div className="modal-actions">
             <button type="button" className="secondary-button" onClick={() => setDialogOpen(false)}>
               Cancel

@@ -1,4 +1,6 @@
-const configuredBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? import.meta.env.VITE_API_URL)?.trim();
+const configuredBaseUrl = (
+  import.meta.env.VITE_API_BASE_URL ?? import.meta.env.VITE_API_URL
+)?.trim();
 
 export const isApiConfigured = Boolean(configuredBaseUrl);
 
@@ -14,7 +16,7 @@ export class ApiError extends Error {
   constructor(message: string, status?: number) {
     super(message);
     this.status = status;
-    this.name = "ApiError";
+    this.name = 'ApiError';
   }
 }
 
@@ -27,7 +29,8 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
   const headers = new Headers({ Accept: 'application/json' });
   new Headers(options.headers).forEach((value, key) => headers.set(key, value));
   const csrf = csrfToken();
-  if (!['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(method) && csrf) headers.set('X-CSRFToken', csrf);
+  if (!['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(method) && csrf)
+    headers.set('X-CSRFToken', csrf);
   const response = await fetch(`${configuredBaseUrl.replace(/\/$/, '')}${path}`, {
     ...options,
     credentials: 'include',
@@ -36,12 +39,21 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
   if (!response.ok) {
     let detail = '';
     try {
-      const body = await response.clone().json() as { detail?: string; [key: string]: unknown };
-      detail = body.detail ?? Object.entries(body).map(([field, value]) => `${field}: ${Array.isArray(value) ? value.join(', ') : String(value)}`).join(' ');
+      const body = (await response.clone().json()) as { detail?: string; [key: string]: unknown };
+      detail =
+        body.detail ??
+        Object.entries(body)
+          .map(
+            ([field, value]) =>
+              `${field}: ${Array.isArray(value) ? value.join(', ') : String(value)}`,
+          )
+          .join(' ');
     } catch {
       // Use the standard status-specific message when the server response is not JSON.
     }
-    const message = detail || (response.status === 401
+    const message =
+      detail ||
+      (response.status === 401
         ? 'Please sign in to view your workspace.'
         : response.status === 403
           ? 'You do not have permission to access this data.'

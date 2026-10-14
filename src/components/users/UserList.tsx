@@ -1,10 +1,10 @@
 import {
-  MoreHorizontal,
-  Pencil,
-  ShieldCheck,
-  UserRound,
-  UserX,
-} from 'lucide-react';
+  LuEllipsis as MoreHorizontal,
+  LuPencil as Pencil,
+  LuShieldCheck as ShieldCheck,
+  LuUserRound as UserRound,
+  LuUserX as UserX,
+} from 'react-icons/lu';
 import { useState } from 'react';
 import type { PMSUser } from '../../types/user';
 
@@ -25,9 +25,7 @@ function StatusBadge({ status }: { status: PMSUser['status'] }) {
   };
 
   return (
-    <span
-      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${styles[status]}`}
-    >
+    <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${styles[status]}`}>
       <span className="mr-1.5">●</span>
       {status}
     </span>
@@ -44,8 +42,7 @@ export function UserList({
 }: UserListProps) {
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
 
-  const allSelected =
-    users.length > 0 && users.every((user) => selectedIds.includes(user.id));
+  const allSelected = users.length > 0 && users.every((user) => selectedIds.includes(user.id));
 
   return (
     <div className="overflow-x-auto">
@@ -80,10 +77,7 @@ export function UserList({
               .toUpperCase();
 
             return (
-              <tr
-                key={user.id}
-                className="transition hover:bg-white/[0.025]"
-              >
+              <tr key={user.id} className="transition hover:bg-white/[0.025]">
                 <td className="px-5 py-4">
                   <input
                     type="checkbox"
@@ -103,24 +97,16 @@ export function UserList({
                       <p className="whitespace-nowrap text-sm font-medium text-white">
                         {user.name}
                       </p>
-                      <p className="mt-1 text-xs text-slate-400">
-                        {user.email}
-                      </p>
+                      <p className="mt-1 text-xs text-slate-400">{user.email}</p>
                     </div>
                   </div>
                 </td>
 
-                <td className="px-4 py-4 text-sm text-slate-300">
-                  {user.role}
-                </td>
+                <td className="px-4 py-4 text-sm text-slate-300">{user.role}</td>
 
-                <td className="px-4 py-4 text-sm text-slate-300">
-                  {user.organization}
-                </td>
+                <td className="px-4 py-4 text-sm text-slate-300">{user.organization}</td>
 
-                <td className="px-4 py-4 text-sm text-slate-400">
-                  {user.lastActive}
-                </td>
+                <td className="px-4 py-4 text-sm text-slate-400">{user.lastActive}</td>
 
                 <td className="px-4 py-4">
                   <StatusBadge status={user.status} />
@@ -132,9 +118,7 @@ export function UserList({
                     aria-label={`Actions for ${user.name}`}
                     aria-expanded={openMenuId === user.id}
                     onClick={() =>
-                      setOpenMenuId((current) =>
-                        current === user.id ? null : user.id,
-                      )
+                      setOpenMenuId((current) => (current === user.id ? null : user.id))
                     }
                     className="rounded-lg p-2 text-slate-400 hover:bg-slate-700 hover:text-white"
                   >
@@ -168,9 +152,7 @@ export function UserList({
                         ) : (
                           <UserX size={15} />
                         )}
-                        {user.status === 'Suspended'
-                          ? 'Reactivate user'
-                          : 'Suspend user'}
+                        {user.status === 'Suspended' ? 'Reactivate user' : 'Suspend user'}
                       </button>
 
                       <div className="my-1 border-t border-slate-700" />
@@ -188,10 +170,7 @@ export function UserList({
 
           {users.length === 0 && (
             <tr>
-              <td
-                colSpan={7}
-                className="px-6 py-14 text-center text-sm text-slate-400"
-              >
+              <td colSpan={7} className="px-6 py-14 text-center text-sm text-slate-400">
                 No users match your search or filters.
               </td>
             </tr>

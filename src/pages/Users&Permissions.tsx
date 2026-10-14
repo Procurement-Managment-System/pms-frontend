@@ -423,57 +423,56 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
         </div>
       </div>
 
-      {/* Summary cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-xl border-l-4 border-[#7C4DFF] bg-panel p-5">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-muted">Total staff</p>
-            <Users size={19} className="text-[#7C4DFF]" aria-hidden="true" />
-          </div>
-         <p className="mt-3 text-3xl font-bold text-content">{staff.length}</p>
-          <p className="mt-2 text-xs text-muted">
-            Staff accounts in the school
-          </p>
-        </div>
+     {/* Summary cards */}
+<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+  {/* Total staff */}
+  <div className="rounded-lg bg-[#7153F4] p-3">
+    <div className="flex items-center justify-between">
+      <p className="text-xs font-medium text-white">Total staff</p>
+      <Users size={17} className="text-white" aria-hidden="true" />
+    </div>
+    <p className="mt-1 text-2xl font-bold text-white">{staff.length}</p>
+    <p className="mt-1 text-[10px] text-white/90">
+      Staff accounts in the school
+    </p>
+  </div>
 
-        <div className="rounded-xl border-l-4 border-[#4CAF50] bg-panel p-5">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-muted">Active access</p>
-            <ShieldCheck size={19} className="text-[#4CAF50]" aria-hidden="true" />
-          </div>
-          <p className="mt-3 text-3xl font-bold text-content">{activeCount}</p>
-          <p className="mt-2 text-xs text-muted">
-            Active users
-          </p>
-        </div>
+  {/* Active access */}
+  <div className="rounded-lg bg-[#4CC77A] p-3">
+    <div className="flex items-center justify-between">
+      <p className="text-xs font-medium text-white">Active access</p>
+      <ShieldCheck size={17} className="text-white" aria-hidden="true" />
+    </div>
+    <p className="mt-1 text-2xl font-bold text-white">{activeCount}</p>
+    <p className="mt-1 text-[10px] text-white/90">Active users</p>
+  </div>
 
-        <div className="rounded-xl border-l-4 border-[#FFB300] bg-panel p-5">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-muted">Pending access</p>
-            <CircleUserRound size={19} className="text-[#FFB300]" aria-hidden="true" />
-          </div>
-          <p className="mt-3 text-3xl font-bold text-content">{pendingCount}</p>
-          <p className="mt-2 text-xs text-muted">
-            Awaiting account or access setup
-          </p>
-        </div>
-
-        <div className="rounded-xl border-l-4 border-[#EC5F7A] bg-panel p-5">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-muted">Suspended access</p>
-            <KeyRound size={19} className="text-[#EC5F7A]" aria-hidden="true" />
-          </div>
-          <p className="mt-3 text-3xl font-bold text-content">
-            {suspendedCount}
-          </p>
-          <p className="mt-2 text-xs text-muted">
-            Accounts with access suspended
-          </p>
-        </div>
-      </div>
-
+  {/* Pending access */}
+  <div className="rounded-lg bg-[#C29336] p-3">
+    <div className="flex items-center justify-between">
+      <p className="text-xs font-medium text-white">Pending access</p>
+      <CircleUserRound size={17} className="text-white" aria-hidden="true" />
+    </div>
+    <p className="mt-1 text-2xl font-bold text-white">{pendingCount}</p>
+    <p className="mt-1 text-[10px] text-white/90">
+      Awaiting account or access setup
+    </p>
+  </div>
+{/* Suspended access */}
+  <div className="rounded-lg bg-[#E9617D] p-3">
+    <div className="flex items-center justify-between">
+      <p className="text-xs font-medium text-white">Suspended access</p>
+      <KeyRound size={17} className="text-white" aria-hidden="true" />
+    </div>
+    <p className="mt-1 text-2xl font-bold text-white">{suspendedCount}</p>
+    <p className="mt-1 text-[10px] text-white/90">
+      Accounts with access suspended
+    </p>
+  </div>
+</div>
+{/* 
       {/* Create User button — below KPI cards, aligned right */}
-      <div className="flex w-full justify-end">
+      {/* <div className="flex w-full justify-end">
         <button
           type="button"
           onClick={() => {
@@ -485,7 +484,7 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
           <Plus size={17} />
           Create User
         </button>
-      </div>
+      </div>  */}
 
       {/* Page tabs */}
       <div className="flex gap-6 border-b border-line">
