@@ -1,11 +1,11 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { LuCircleCheck, LuPlus, LuUserRoundPlus } from 'react-icons/lu';
 import { Sidebar } from './components/layout/Sidebar';
 import { Header } from './components/layout/Header';
 import { AssignRoleDialog } from './components/users/AssignRoleDialog';
 import { DashboardPage } from './pages/DashboardPage';
 import { ModulePage } from './pages/ModulePage';
-import { UsersAccessPage } from './pages/Users & Permissions';
+import UsersPermissionsPage from './pages/Users&Permissions';
 import { useDashboard } from './hooks/useDashboard';
 import { useToast } from './hooks/useToast';
 import type { CostCenter, Department, User } from './types';
@@ -110,7 +110,7 @@ export default function App() {
           openSidebar={() => setSidebar(true)}
         />
         <main className="w-full px-4 pt-7 pb-6">
-          {page !== 'Support & activity' && (
+          {page !== 'Support & activity' && page !== 'Users & Permissions' && (
             <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
               <div>
                 <h1>{page === 'Dashboard' ? 'Administrator dashboard' : page}</h1>
@@ -179,8 +179,8 @@ export default function App() {
             data &&
             (page === 'Dashboard' ? (
               <DashboardPage data={data} days={days} onPeriodChange={setDays} navigate={navigate} />
-            ) : page === 'Users & permissions' ? (
-              <UsersAccessPage />
+            ) : page === 'Users & Permissions' ? (
+              <UsersPermissionsPage onAssignRole={() => setModal(true)} />
             ) : (
               <ModulePage
                 key={page}
