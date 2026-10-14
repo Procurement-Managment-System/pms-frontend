@@ -5,6 +5,7 @@ import { Card } from '../components/ui/Card';
 import { ActivityTable } from '../components/activity/ActivityTable';
 import { ActivityChart } from '../components/dashboard/ActivityChart';
 import { Calendar } from '../components/dashboard/Calendar';
+import { DashboardUserActivity } from '../components/dashboard/DashboardUserActivity';
 
 interface DashboardPageProps {
   data: DashboardData;
@@ -14,7 +15,7 @@ interface DashboardPageProps {
 }
 export function DashboardPage({ data, days, onPeriodChange, navigate }: DashboardPageProps) {
   return (
-    <>
+    <div className="dashboard-page">
       <StatsGrid stats={data.stats} />
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.65fr)_minmax(320px,1fr)]">
         <ActivityChart activity={data.activity} days={days} onPeriodChange={onPeriodChange} />
@@ -27,23 +28,7 @@ export function DashboardPage({ data, days, onPeriodChange, navigate }: Dashboar
             </button>
           }
         >
-          <div className="space-y-3">
-            {data.users.slice(0, 5).map((user) => (
-              <div
-                key={user.id}
-                className="flex items-center justify-between gap-3 border-b border-slate-700/50 py-3 last:border-0"
-              >
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">{user.name}</p>
-                  <p className="truncate text-xs text-slate-400">{user.email}</p>
-                </div>
-                <span className="text-xs text-slate-400">{user.role}</span>
-              </div>
-            ))}
-            {data.users.length === 0 && (
-              <p className="text-sm text-slate-400">No users available.</p>
-            )}
-          </div>
+          <DashboardUserActivity users={data.users} />
         </Card>
         <Card title="System configuration">
           {data.configuration.length ? (
@@ -80,6 +65,6 @@ export function DashboardPage({ data, days, onPeriodChange, navigate }: Dashboar
           <ActivityTable records={data.activity.records} />
         </Card>
       </div>
-    </>
+    </div>
   );
 }
