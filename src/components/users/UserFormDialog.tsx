@@ -1,4 +1,3 @@
-
 import { useEffect, useRef } from 'react';
 import { LuX } from 'react-icons/lu';
 import type { PMSUser, UserFormData } from '../../types/user';
@@ -28,12 +27,7 @@ const organizations = [
   'GreenHill Secondary',
 ];
 
-export function UserFormDialog({
-  isOpen,
-  user,
-  onClose,
-  onSave,
-}: UserFormDialogProps) {
+export function UserFormDialog({ isOpen, user, onClose, onSave }: UserFormDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -155,10 +149,7 @@ export function UserFormDialog({
           </div>
 
           <div>
-            <label
-              htmlFor="user-organization"
-              className="mb-2 block text-sm text-slate-300"
-            >
+            <label htmlFor="user-organization" className="mb-2 block text-sm text-slate-300">
               Organization
             </label>
             <select
@@ -211,7 +202,6 @@ export function UserFormDialog({
         </div>
       </form>
     </dialog>
-    
   );
 }
 

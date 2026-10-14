@@ -14,7 +14,14 @@ interface Props {
   initialCampusFilter?: string;
 }
 
-const emptyForm: CostCenterForm = { name: '', code: '', departmentId: '', campus: '', ownerId: '', status: 'Active' };
+const emptyForm: CostCenterForm = {
+  name: '',
+  code: '',
+  departmentId: '',
+  campus: '',
+  ownerId: '',
+  status: 'Active',
+};
 const pageSizes = [5, 10, 20];
 
 export function CostCenterManagement({
@@ -38,7 +45,9 @@ export function CostCenterManagement({
   const [pageSize, setPageSize] = useState(5);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const activeUsers = users.filter((user) => user.status === 'Active');
-  const campusOptions = [...new Set([...campuses, ...costCenters.map((item) => item.campus)])].sort();
+  const campusOptions = [
+    ...new Set([...campuses, ...costCenters.map((item) => item.campus)]),
+  ].sort();
 
   const filtered = useMemo(
     () =>
@@ -80,10 +89,17 @@ export function CostCenterManagement({
           }
         : {
             ...emptyForm,
-            code: nextRecordCode('CC', costCenters.map((costCenter) => costCenter.code), costCenters.length),
+            code: nextRecordCode(
+              'CC',
+              costCenters.map((costCenter) => costCenter.code),
+              costCenters.length,
+            ),
             campus: initialCampusFilter,
             departmentId:
-              departments.find((department) => department.campus.toLowerCase() === initialCampusFilter.toLowerCase())?.id ?? '',
+              departments.find(
+                (department) =>
+                  department.campus.toLowerCase() === initialCampusFilter.toLowerCase(),
+              )?.id ?? '',
           },
     );
     setError('');
@@ -92,7 +108,14 @@ export function CostCenterManagement({
 
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const result = buildCostCenter(form, editing, departments, users, costCenters, crypto.randomUUID());
+    const result = buildCostCenter(
+      form,
+      editing,
+      departments,
+      users,
+      costCenters,
+      crypto.randomUUID(),
+    );
     if (!result.costCenter) {
       setError(result.error);
       return;
@@ -121,7 +144,10 @@ export function CostCenterManagement({
               <h2 id="cost-centers-title">Cost centre directory</h2>
               <p>Select a record to manage its links, ownership and status.</p>
             </div>
-            <button className="primary-button inline-flex items-center gap-2" onClick={() => openForm()}>
+            <button
+              className="primary-button inline-flex items-center gap-2"
+              onClick={() => openForm()}
+            >
               <LuCirclePlus size={17} aria-hidden="true" /> Add cost centre
             </button>
           </div>
@@ -196,11 +222,17 @@ export function CostCenterManagement({
                       {item.departmentName}
                       <small>{item.campus}</small>
                     </td>
-                    <td className={!item.ownerId || item.ownerName === 'Unassigned' ? 'campus-unassigned' : ''}>
+                    <td
+                      className={
+                        !item.ownerId || item.ownerName === 'Unassigned' ? 'campus-unassigned' : ''
+                      }
+                    >
                       {item.ownerName || 'Unassigned'}
                     </td>
                     <td>
-                      <span className={`campus-status ${item.status === 'Active' ? 'is-active' : 'is-inactive'}`}>
+                      <span
+                        className={`campus-status ${item.status === 'Active' ? 'is-active' : 'is-inactive'}`}
+                      >
                         {item.status === 'Active' ? '● Active' : '● Inactive'}
                       </span>
                     </td>
@@ -253,11 +285,15 @@ export function CostCenterManagement({
               </select>
             </label>
             <div>
-              <button disabled={page === 0} onClick={() => setPage(page - 1)}>‹</button>
+              <button disabled={page === 0} onClick={() => setPage(page - 1)}>
+                ‹
+              </button>
               <span>
                 {page + 1} / {pageCount}
               </span>
-              <button disabled={page + 1 >= pageCount} onClick={() => setPage(page + 1)}>›</button>
+              <button disabled={page + 1 >= pageCount} onClick={() => setPage(page + 1)}>
+                ›
+              </button>
             </div>
           </div>
         </section>
@@ -268,7 +304,9 @@ export function CostCenterManagement({
           {costCenters.length > 0 ? (
             <div
               className="cost-centre-pie"
-              style={{ background: `conic-gradient(#8980ff 0 ${activeShare}%, #54b7e6 ${activeShare}% 100%)` }}
+              style={{
+                background: `conic-gradient(#8980ff 0 ${activeShare}%, #54b7e6 ${activeShare}% 100%)`,
+              }}
               aria-label={`${activeCount} active and ${inactiveCount} inactive cost centres`}
             />
           ) : (
@@ -306,7 +344,9 @@ export function CostCenterManagement({
                 setPage(0);
                 setSelectedId(
                   costCenters.find(
-                    (item) => item.status === 'Active' && (!item.ownerId || item.ownerName === 'Unassigned'),
+                    (item) =>
+                      item.status === 'Active' &&
+                      (!item.ownerId || item.ownerName === 'Unassigned'),
                   )?.id ?? selectedId,
                 );
               }}
@@ -330,7 +370,9 @@ export function CostCenterManagement({
           </div>
           <div>
             <span>Record status</span>
-            <strong className={`campus-status ${selected.status === 'Active' ? 'is-active' : 'is-inactive'}`}>
+            <strong
+              className={`campus-status ${selected.status === 'Active' ? 'is-active' : 'is-inactive'}`}
+            >
               ● {selected.status}
             </strong>
             <p>Existing records and history are retained.</p>
@@ -360,7 +402,12 @@ export function CostCenterManagement({
             <h3 id="cost-center-form-title" className="text-sm font-semibold">
               {editing ? 'Edit cost centre' : 'Add cost centre'}
             </h3>
-            <button type="button" className="icon-button" aria-label="Close dialog" onClick={() => setDialogOpen(false)}>
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Close dialog"
+              onClick={() => setDialogOpen(false)}
+            >
               ×
             </button>
           </div>
@@ -377,7 +424,13 @@ export function CostCenterManagement({
             </label>
             <label>
               Code
-              <input required maxLength={32} value={form.code} readOnly aria-describedby="cost-centre-code-hint" />
+              <input
+                required
+                maxLength={32}
+                value={form.code}
+                readOnly
+                aria-describedby="cost-centre-code-hint"
+              />
               <span id="cost-centre-code-hint" className="text-[10px] text-subtle">
                 Assigned automatically in sequence.
               </span>
@@ -414,7 +467,10 @@ export function CostCenterManagement({
             </label>
             <label>
               Owner (optional)
-              <select value={form.ownerId} onChange={(event) => setForm({ ...form, ownerId: event.target.value })}>
+              <select
+                value={form.ownerId}
+                onChange={(event) => setForm({ ...form, ownerId: event.target.value })}
+              >
                 <option value="">Unassigned</option>
                 {activeUsers.map((user) => (
                   <option key={user.id} value={user.id}>
@@ -428,7 +484,9 @@ export function CostCenterManagement({
                 Status
                 <select
                   value={form.status}
-                  onChange={(event) => setForm({ ...form, status: event.target.value as CostCenter['status'] })}
+                  onChange={(event) =>
+                    setForm({ ...form, status: event.target.value as CostCenter['status'] })
+                  }
                 >
                   <option>Active</option>
                   <option>Inactive</option>
@@ -437,7 +495,11 @@ export function CostCenterManagement({
             )}
           </div>
 
-          {error && <p role="alert" className="mt-3">{error}</p>}
+          {error && (
+            <p role="alert" className="mt-3">
+              {error}
+            </p>
+          )}
           <div className="modal-actions">
             <button type="button" className="secondary-button" onClick={() => setDialogOpen(false)}>
               Cancel

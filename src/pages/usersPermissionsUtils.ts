@@ -30,24 +30,20 @@ export function filterUsers(users: UserRecord[], filters: UserFilters) {
 
   return users.filter((user) => {
     const matchesSearch =
-      !query ||
-      user.name.toLowerCase().includes(query) ||
-      user.email.toLowerCase().includes(query);
+      !query || user.name.toLowerCase().includes(query) || user.email.toLowerCase().includes(query);
 
     const matchesTab =
-      filters.activeTab === "All Users" ||
-      (filters.activeTab === "Active Users" && user.status === "Active") ||
-      (filters.activeTab === "Pending" && user.status === "Pending") ||
-      (filters.activeTab === "Suspended" && user.status === "Suspended");
+      filters.activeTab === 'All Users' ||
+      (filters.activeTab === 'Active Users' && user.status === 'Active') ||
+      (filters.activeTab === 'Pending' && user.status === 'Pending') ||
+      (filters.activeTab === 'Suspended' && user.status === 'Suspended');
 
     return (
       matchesSearch &&
       matchesTab &&
-      (filters.roleFilter === "All Roles" ||
-        user.role === filters.roleFilter) &&
-      (filters.statusFilter === "All Statuses" ||
-        user.status === filters.statusFilter) &&
-      (filters.organizationFilter === "All Organizations" ||
+      (filters.roleFilter === 'All Roles' || user.role === filters.roleFilter) &&
+      (filters.statusFilter === 'All Statuses' || user.status === filters.statusFilter) &&
+      (filters.organizationFilter === 'All Organizations' ||
         user.organization === filters.organizationFilter)
     );
   });
@@ -68,12 +64,10 @@ export function paginateUsers<T>(items: T[], page: number, pageSize: number) {
 
 export function createInvitedUser(users: UserRecord[], details: NewUserDetails) {
   const email = details.email.trim();
-  const emailExists = users.some(
-    (user) => user.email.toLowerCase() === email.toLowerCase(),
-  );
+  const emailExists = users.some((user) => user.email.toLowerCase() === email.toLowerCase());
 
   if (emailExists) {
-    return { user: null, error: "A user with this email already exists." };
+    return { user: null, error: 'A user with this email already exists.' };
   }
 
   const user: UserRecord = {
@@ -82,30 +76,19 @@ export function createInvitedUser(users: UserRecord[], details: NewUserDetails) 
     email,
     role: details.role,
     organization: details.organization,
-    lastActive: "Invitation sent",
-    status: "Pending",
+    lastActive: 'Invitation sent',
+    status: 'Pending',
   };
 
-  return { user, error: "" };
+  return { user, error: '' };
 }
 
-export function changeUserStatus(
-  users: UserRecord[],
-  id: number,
-  status: UserStatus,
-) {
+export function changeUserStatus(users: UserRecord[], id: number, status: UserStatus) {
   return users.map((user) => (user.id === id ? { ...user, status } : user));
 }
 
 export function buildUsersCsv(users: UserRecord[]) {
-  const headers = [
-    "Name",
-    "Email",
-    "Role",
-    "Organization",
-    "Last Active",
-    "Status",
-  ];
+  const headers = ['Name', 'Email', 'Role', 'Organization', 'Last Active', 'Status'];
   const rows = users.map((user) => [
     user.name,
     user.email,
@@ -116,7 +99,5 @@ export function buildUsersCsv(users: UserRecord[]) {
   ]);
   const csvCell = (value: string) => `"${value.replace(/"/g, '""')}"`;
 
-  return [headers, ...rows]
-    .map((row) => row.map(csvCell).join(","))
-    .join("\r\n");
+  return [headers, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n');
 }

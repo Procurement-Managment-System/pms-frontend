@@ -3,10 +3,20 @@ import test from 'node:test';
 import { parseDashboard } from '../src/api/schema.ts';
 
 const emptyDashboard = {
-  stats: { totalUsers: 0, activeUsers: 0, pendingActivation: 0, inactiveUsers: 0, configuredRoles: 0 },
-  users: [], roles: [],
+  stats: {
+    totalUsers: 0,
+    activeUsers: 0,
+    pendingActivation: 0,
+    inactiveUsers: 0,
+    configuredRoles: 0,
+  },
+  users: [],
+  roles: [],
   activity: { total: 0, changePercent: null, points: [], records: [] },
-  configuration: [], notifications: [], workspaces: [], currentWorkspaceId: '',
+  configuration: [],
+  notifications: [],
+  workspaces: [],
+  currentWorkspaceId: '',
   profile: { name: '', initials: '' },
 };
 
@@ -19,6 +29,13 @@ test('rejects missing fields and non-JSON API shapes before rendering', () => {
   }
 });
 test('rejects invalid totals and malformed activity points', () => {
-  assert.throws(() => parseDashboard({ ...emptyDashboard, stats: { ...emptyDashboard.stats, totalUsers: '148' } }));
-  assert.throws(() => parseDashboard({ ...emptyDashboard, activity: { ...emptyDashboard.activity, points: [{ label: 'Today', value: -1 }] } }));
+  assert.throws(() =>
+    parseDashboard({ ...emptyDashboard, stats: { ...emptyDashboard.stats, totalUsers: '148' } }),
+  );
+  assert.throws(() =>
+    parseDashboard({
+      ...emptyDashboard,
+      activity: { ...emptyDashboard.activity, points: [{ label: 'Today', value: -1 }] },
+    }),
+  );
 });

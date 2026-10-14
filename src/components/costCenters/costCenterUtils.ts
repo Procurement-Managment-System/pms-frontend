@@ -24,12 +24,19 @@ export function buildCostCenter(
   const code = form.code.trim().toUpperCase();
   if (!name) return { costCenter: null, error: 'Enter a cost centre name.' };
   if (!code) return { costCenter: null, error: 'Enter a cost centre code.' };
-  if (existing.some((item) => item.id !== editing?.id && item.code.toLowerCase() === code.toLowerCase()))
+  if (
+    existing.some(
+      (item) => item.id !== editing?.id && item.code.toLowerCase() === code.toLowerCase(),
+    )
+  )
     return { costCenter: null, error: 'That cost centre code is already in use.' };
   const department = departments.find((item) => item.id === form.departmentId);
   if (!department) return { costCenter: null, error: 'Select a department.' };
-  const owner = form.ownerId ? users.find((item) => item.id === form.ownerId && item.status === 'Active') : undefined;
-  if (form.ownerId && !owner) return { costCenter: null, error: 'Select an active owner or leave the owner unassigned.' };
+  const owner = form.ownerId
+    ? users.find((item) => item.id === form.ownerId && item.status === 'Active')
+    : undefined;
+  if (form.ownerId && !owner)
+    return { costCenter: null, error: 'Select an active owner or leave the owner unassigned.' };
   return {
     costCenter: {
       ...form,
