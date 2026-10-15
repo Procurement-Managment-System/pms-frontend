@@ -7,12 +7,14 @@ import { DashboardPage } from './pages/DashboardPage';
 import { ModulePage } from './pages/ModulePage';
 import UsersPermissionsPage from './pages/Users&Permissions';
 // import NotificationsPage from './pages/NotificationsPage';
+import { PersonalSettingsPage } from './pages/PersonalSettings';
 import { useDashboard } from './hooks/useDashboard';
 import { useToast } from './hooks/useToast';
 import type { CostCenter, Department, User } from './types';
 import type { CampusDetails } from './pages/OrganisationsPage';
 import { organisationsApi } from './api/organisations';
 import { isApiConfigured } from './api/client';
+ type Language = 'en' | 'lg' | 'sw';
 
 export default function App() {
   const [page, setPage] = useState('Dashboard');
@@ -35,6 +37,24 @@ export default function App() {
     useDashboard();
   const { toast, notify } = useToast();
   const toggleTheme = () => setDark((current) => !current);
+  
+  const [language, setLanguage] = useState<Language>(() => {
+  try {
+    const saved = localStorage.getItem('gh-language');
+    return saved === 'lg' || saved === 'sw' ? saved : 'en';
+  } catch {
+    return 'en';
+  }
+});
+
+useEffect(() => {
+  try {
+    localStorage.setItem('gh-language', language);
+  } catch {
+    // Language remains available for this session.
+  }
+}, [language]);
+ 
 
   useEffect(() => {
     if (!useDepartmentApi) return;
@@ -132,6 +152,7 @@ export default function App() {
                             : 'Manage your school administration workspace.'}
                 </p>
               </div>
+
               {page !== 'Organisations' && page !== 'Support & activity' && (
                 <button
                   className="primary-button inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
@@ -148,6 +169,7 @@ export default function App() {
                         : setModal(true)
                   }
                 >
+
                   {page === 'Procurement configuration' || page === 'Workflow configuration' ? (
                     <LuPlus size={18} aria-hidden="true" />
                   ) : (
@@ -163,6 +185,17 @@ export default function App() {
                           : 'Add item'
                       : 'Assign a role'}
                 </button>
+              )}
+
+                             {page === 'Personal settings' && (
+                <PersonalSettingsPage
+                  dark={dark}
+                  onToggleTheme={() => setDark((previous) => !previous)}
+                  language={language}
+                  onLanguageChange={setLanguage}
+                  currentUser={data?.users[0]}
+                  onManageAccess={() => setModal(true)}
+                />
               )}
             </div>
           )}
