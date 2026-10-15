@@ -1,7 +1,7 @@
 import { LuLayoutDashboard, LuLogOut, LuMoon, LuSettings } from 'react-icons/lu';
 import { navigation } from '../../config/navigation';
 import type { Navigate } from '../../types';
-import logo from '../../assets/logo.png';
+import logo from '../../assets/greenhill-mark.svg';
 
 
 interface SidebarProps {
@@ -24,13 +24,13 @@ export function Sidebar({ page, dark, sidebar, navigate, setSidebar, toggleTheme
         />
       )}
       <aside
-        className={`fixed inset-y-0 left-0 z-30 w-[210px] overflow-hidden bg-shell px-3 py-3 transition-transform sm:sticky sm:top-0 sm:h-screen sm:translate-x-0 ${sidebar ? 'translate-x-0' : '-translate-x-full'}`}
+        className={`fixed inset-y-0 left-0 z-30 w-[240px] overflow-hidden bg-shell px-3 py-3 transition-transform sm:sticky sm:top-0 sm:h-screen sm:translate-x-0 ${sidebar ? 'translate-x-0' : '-translate-x-full'}`}
       >
         <a className="brand" href="#" onClick={() => navigate('Dashboard')}>
-          <img className="brand-logo" src={logo} alt="Greenhill Schools" />
+          <img className="brand-logo" src={logo} alt="GreenHill PMS" />
           <div>
-            <b>GREENHILL</b>
-            <strong>SCHOOLS</strong>
+            <b>GreenHill PMS</b>
+            <span>Smarter Procurement.</span>
           </div>
         </a>
         <nav>

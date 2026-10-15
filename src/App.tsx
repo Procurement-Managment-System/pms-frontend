@@ -4,6 +4,7 @@ import { Sidebar } from './components/layout/Sidebar';
 import { Header } from './components/layout/Header';
 import { AssignRoleDialog } from './components/users/AssignRoleDialog';
 import { DashboardPage } from './pages/DashboardPage';
+import { DepartmentHeadWorkspace } from './pages/DepartmentHeadWorkspace';
 import { ModulePage } from './pages/ModulePage';
 import UsersPermissionsPage from './pages/Users&Permissions';
 import { useDashboard } from './hooks/useDashboard';
@@ -14,6 +15,14 @@ import { organisationsApi } from './api/organisations';
 import { isApiConfigured } from './api/client';
 
 export default function App() {
+  if (window.location.pathname.startsWith('/department-head')) {
+    return <DepartmentHeadWorkspace />;
+  }
+
+  return <AdminApp />;
+}
+
+function AdminApp() {
   const [page, setPage] = useState('Dashboard');
   const [dark, setDark] = useState(true);
   const [sidebar, setSidebar] = useState(false);
