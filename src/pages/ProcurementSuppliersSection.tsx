@@ -1,3 +1,6 @@
+import { useApiCollection } from '../hooks/useApiCollection';
+import { ApiFeedback } from '../components/ui/ApiFeedback';
+import { request, download } from '../api/client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   LuArrowRight,
@@ -12,12 +15,15 @@ type Qualification = 'Qualified' | 'Under review' | 'Documents expired';
 type PortalAccess = 'Active' | 'Suspended' | 'Invited';
 
 interface SupplierDocument {
+  id: string;
+  url: string;
   name: string;
   label: string;
   status: string;
 }
 
 interface Supplier {
+  documents?: SupplierDocument[];
   id: string;
   name: string;
   code: string;
@@ -33,108 +39,6 @@ interface Supplier {
   suspensionReason?: string;
 }
 
-const featuredSuppliers: Supplier[] = [
-  {
-    id: '1',
-    name: 'Nile Office Supplies',
-    code: 'SUP-001',
-    location: 'Kampala',
-    category: 'Stationery',
-    contact: 'orders@nileoffice.example',
-    qualification: 'Qualified',
-    portalAccess: 'Active',
-    contactPerson: 'Sarah Namutebi',
-    phone: '+256 700 123 456',
-    registration: 'REG-001234',
-    taxId: '1000001234',
-  },
-  {
-    id: '2',
-    name: 'Kampala Technology Ltd',
-    code: 'SUP-002',
-    location: 'Kampala',
-    category: 'ICT equipment',
-    contact: 'procurement@kampalatech.ug',
-    qualification: 'Under review',
-    portalAccess: 'Invited',
-    contactPerson: 'Daniel Kato',
-    phone: '+256 701 002 002',
-    registration: 'REG-002234',
-    taxId: '1000002234',
-  },
-  {
-    id: '3',
-    name: 'Central Furniture Works',
-    code: 'SUP-003',
-    location: 'Wakiso',
-    category: 'Furniture',
-    contact: 'orders@centralfurniture.ug',
-    qualification: 'Qualified',
-    portalAccess: 'Active',
-    contactPerson: 'Grace Nambi',
-    phone: '+256 702 003 003',
-    registration: 'REG-003234',
-    taxId: '1000003234',
-  },
-  {
-    id: '4',
-    name: 'Bright Campus Services',
-    code: 'SUP-004',
-    location: 'Kampala',
-    category: 'Cleaning services',
-    contact: 'info@brightcampus.ug',
-    qualification: 'Documents expired',
-    portalAccess: 'Suspended',
-    contactPerson: 'Moses Okello',
-    phone: '+256 703 004 004',
-    registration: 'REG-004234',
-    taxId: '1000004234',
-  },
-  {
-    id: '5',
-    name: 'Lakeview General Traders',
-    code: 'SUP-005',
-    location: 'Entebbe',
-    category: 'General supplies',
-    contact: 'sales@lakeview.ug',
-    qualification: 'Qualified',
-    portalAccess: 'Invited',
-    contactPerson: 'Ruth Aine',
-    phone: '+256 704 005 005',
-    registration: 'REG-005234',
-    taxId: '1000005234',
-  },
-];
-
-const generatedSuppliers: Supplier[] = Array.from({ length: 43 }, (_, index) => {
-  const number = index + 6;
-  const qualification: Qualification =
-    index < 33 ? 'Qualified' : index < 40 ? 'Under review' : 'Documents expired';
-  return {
-    id: String(number),
-    name: `Registered Supplier ${number}`,
-    code: `SUP-${String(number).padStart(3, '0')}`,
-    location: index % 2 ? 'Kampala' : 'Wakiso',
-    category:
-      index % 3 === 0 ? 'Stationery' : index % 3 === 1 ? 'ICT equipment' : 'General supplies',
-    contact: `supplier${number}@example.ug`,
-    qualification,
-    portalAccess:
-      qualification === 'Documents expired'
-        ? 'Suspended'
-        : qualification === 'Under review'
-          ? 'Invited'
-          : index % 2
-            ? 'Active'
-            : 'Invited',
-    contactPerson: `Supplier Contact ${number}`,
-    phone: `+256 700 ${String(number).padStart(3, '0')} ${String(number).padStart(3, '0')}`,
-    registration: `REG-${String(number).padStart(6, '0')}`,
-    taxId: `100000${String(number).padStart(4, '0')}`,
-  };
-});
-
-const initialSuppliers = [...featuredSuppliers, ...generatedSuppliers];
 const emptySupplier: Supplier = {
   id: '',
   name: '',
@@ -150,52 +54,19 @@ const emptySupplier: Supplier = {
   taxId: '',
 };
 
-function SupplierPerformance({ supplier }: { supplier: Supplier }) {
-  const seed = Number(supplier.id) || 1;
-  const score = 82 + (seed % 15);
-  const onTime = 88 + (seed % 10);
-  const completion = 94 + (seed % 6);
-  const quality = (4 + (seed % 8) / 10).toFixed(1);
-  const orders = 12 + (seed % 20);
-  const issues = seed % 3;
+function SupplierPerformance() {
   return (
     <section className="supplier-performance">
-      <div className="performance-heading">
-        <h3>Supplier performance</h3>
-        <span>
-          {score >= 90 ? 'Excellent' : 'Good'} · {score}%
-        </span>
-      </div>
-      <div className="performance-bar">
-        <i style={{ width: `${score}%` }} />
-      </div>
-      <div className="performance-metrics">
-        <article>
-          <strong>{onTime}%</strong>
-          <span>On-time delivery</span>
-        </article>
-        <article>
-          <strong>{completion}%</strong>
-          <span>Order completion</span>
-        </article>
-        <article>
-          <strong>{quality}/5</strong>
-          <span>Quality rating</span>
-        </article>
-      </div>
-      <div className="performance-summary">
-        <span>{orders} purchase orders monitored</span>
-        <span className={issues ? 'has-issues' : ''}>
-          {issues ? `${issues} delivery issue${issues > 1 ? 's' : ''}` : 'No delivery issues'}
-        </span>
-      </div>
+      <h3>Supplier performance</h3>
+      <p>No recorded performance data is available.</p>
     </section>
   );
 }
 
 export function ProcurementSuppliersSection({ createRequest }: { createRequest: number }) {
   const lastCreateRequest = useRef(createRequest);
-  const [suppliers, setSuppliers] = useState(initialSuppliers);
+  const api = useApiCollection<Supplier>('/api/frontend/suppliers/');
+  const suppliers = api.records;
   const [query, setQuery] = useState('');
   const [qualification, setQualification] = useState('All qualifications');
   const [accountStatus, setAccountStatus] = useState('All account statuses');
@@ -230,83 +101,46 @@ export function ProcurementSuppliersSection({ createRequest }: { createRequest: 
     }
   }, [createRequest]);
 
-  function registerSupplier(event: React.FormEvent) {
+  async function registerSupplier(event: React.FormEvent) {
     event.preventDefault();
-    const email = draft.contact.trim().toLowerCase();
-    if (!email) return;
-    const nextNumber = suppliers.length + 1;
-    const next: Supplier = {
-      ...emptySupplier,
-      id: draft.id || crypto.randomUUID(),
-      name: 'Pending supplier onboarding',
-      code: `SUP-${String(nextNumber).padStart(3, '0')}`,
-      location: 'Not provided',
-      category: 'Not provided',
-      contact: email,
-      contactPerson: 'Awaiting supplier profile',
-      qualification: 'Under review',
-      portalAccess: 'Invited',
-    };
-    setSuppliers((current) => [next, ...current]);
+    const result = await api.run(() =>
+      request<{ supplier: Supplier; delivery: string }>('/api/frontend/supplier-invitations/', {
+        method: 'POST',
+        body: JSON.stringify({ email: draft.contact.trim() }),
+      }),
+    );
+    if (!result) return;
+    api.reload();
     setEditing(false);
-    setInviteSent(email);
-  }
-
-  function updateManaged(changes: Partial<Supplier>) {
-    if (!managed) return;
-    const next = { ...managed, ...changes };
-    setManaged(next);
-    setSuppliers((current) =>
-      current.map((supplier) => (supplier.id === next.id ? next : supplier)),
+    setInviteSent(
+      result.delivery === 'console'
+        ? 'The verification code was written to the backend console. SMTP inbox delivery is not configured yet.'
+        : `Invitation sent to ${result.supplier.contact}.`,
     );
   }
 
-  function suspendSupplier(event: React.FormEvent) {
+  async function updateManaged(changes: Partial<Supplier>) {
+    if (!managed) return false;
+    const saved = await api.save({ ...managed, ...changes });
+    if (!saved) return false;
+    setManaged(saved);
+    return true;
+  }
+
+  async function suspendSupplier(event: React.FormEvent) {
     event.preventDefault();
     const reason = suspensionReason.trim();
     if (!suspending || !reason) return;
-    updateManaged({ portalAccess: 'Suspended', suspensionReason: reason });
+    if (!(await updateManaged({ portalAccess: 'Suspended', suspensionReason: reason }))) return;
     setSuspending(null);
     setSuspensionReason('');
   }
 
   async function downloadDocument(document: SupplierDocument) {
-    if (!managed) return;
-
-    const pdfName = /\.pdf$/i.test(document.name) ? document.name : `${document.name}.pdf`;
-
     try {
-      const { jsPDF } = await import('jspdf');
-      const pdf = new jsPDF();
-      pdf.setFont('helvetica', 'bold');
-      pdf.setFontSize(10);
-      pdf.text('GREENHILL SCHOOLS · SUPPLIER QUALIFICATION', 20, 22);
-      pdf.setFontSize(18);
-      pdf.text(document.label, 20, 40);
-      pdf.setDrawColor(220, 224, 232);
-      pdf.line(20, 46, 190, 46);
-      pdf.setFont('helvetica', 'normal');
-      pdf.setFontSize(11);
-      const rows = [
-        ['Supplier', managed.name],
-        ['Supplier ID', managed.code],
-        ['Business registration', managed.registration || 'Not provided'],
-        ['Tax identification number', managed.taxId || 'Not provided'],
-        ['Document status', document.status],
-      ];
-      rows.forEach(([label, value], index) => {
-        const y = 62 + index * 14;
-        pdf.setTextColor(105, 115, 135);
-        pdf.text(label, 20, y);
-        pdf.setTextColor(34, 42, 64);
-        pdf.setFont('helvetica', 'bold');
-        pdf.text(value, 78, y);
-        pdf.setFont('helvetica', 'normal');
-      });
-      pdf.save(pdfName);
-    } catch (error) {
-      console.error('Unable to generate supplier PDF:', error);
-      window.alert('The supplier document could not be downloaded. Please try again.');
+      await download(document.url, document.name);
+    } catch (reason) {
+      api.setError(reason instanceof Error ? reason.message : 'Unable to download document.');
     }
   }
 
@@ -318,6 +152,7 @@ export function ProcurementSuppliersSection({ createRequest }: { createRequest: 
 
   return (
     <section className="supplier-section">
+      <ApiFeedback {...api} />
       <div className="supplier-filters">
         <label className="search-box">
           <LuSearch size={17} />
@@ -359,10 +194,7 @@ export function ProcurementSuppliersSection({ createRequest }: { createRequest: 
       </div>
       {inviteSent && (
         <div className="supplier-invite-success" role="status">
-          <span>
-            Onboarding OTP sent to {inviteSent}. The supplier will complete their profile after
-            verification.
-          </span>
+          <span>{inviteSent}</span>
           <button onClick={() => setInviteSent('')}>
             <LuX size={15} />
           </button>
@@ -487,6 +319,7 @@ export function ProcurementSuppliersSection({ createRequest }: { createRequest: 
               </button>
             </div>
             <form onSubmit={registerSupplier}>
+              <ApiFeedback {...api} />
               <label>
                 Supplier email
                 <input
@@ -500,7 +333,7 @@ export function ProcurementSuppliersSection({ createRequest }: { createRequest: 
               </label>
               <p>
                 The supplier will provide their business details, contacts, registration information
-                and qualification documents after signing in.
+                and qualification documents using their email and verification code.
               </p>
               <div className="modal-actions">
                 <button
@@ -510,7 +343,9 @@ export function ProcurementSuppliersSection({ createRequest }: { createRequest: 
                 >
                   Cancel
                 </button>
-                <button className="primary-button">Send onboarding OTP</button>
+                <button className="primary-button" disabled={api.busy}>
+                  Generate onboarding OTP
+                </button>
               </div>
             </form>
           </section>
@@ -561,44 +396,88 @@ export function ProcurementSuppliersSection({ createRequest }: { createRequest: 
             </dl>
             <section className="supplier-documents">
               <h3>Qualification documents</h3>
-              <div>
-                <span>Business registration.pdf</span>
-                <b>Verified</b>
-                <button
-                  className="text-button"
-                  onClick={() =>
-                    setPreviewDocument({
-                      name: 'Business registration.pdf',
-                      label: 'Business registration certificate',
-                      status: 'Verified',
-                    })
-                  }
-                >
-                  Preview
-                </button>
-              </div>
-              <div>
-                <span>Tax clearance.pdf</span>
-                <b>Valid to 31 Dec 2026</b>
-                <button
-                  className="text-button"
-                  onClick={() =>
-                    setPreviewDocument({
-                      name: 'Tax clearance.pdf',
-                      label: 'Tax clearance certificate',
-                      status: 'Valid to 31 Dec 2026',
-                    })
-                  }
-                >
-                  Preview
-                </button>
-              </div>
+              <ApiFeedback {...api} />
+              {(managed.documents ?? []).map((document) => (
+                <div key={document.id}>
+                  <span>{document.name}</span>
+                  <select
+                    aria-label={`Status of ${document.name}`}
+                    value={document.status}
+                    disabled={api.busy}
+                    onChange={async (event) => {
+                      const saved = await api.run(() =>
+                        request(`/api/frontend/supplier-documents/${document.id}/`, {
+                          method: 'PATCH',
+                          body: JSON.stringify({ status: event.target.value }),
+                        }),
+                      );
+                      if (saved) {
+                        const updated = await api.run(() =>
+                          request<Supplier>(`/api/frontend/suppliers/${managed.id}/`),
+                        );
+                        if (updated) setManaged(updated);
+                        api.reload();
+                      }
+                    }}
+                  >
+                    {['Under review', 'Verified', 'Rejected', 'Expired'].map((value) => (
+                      <option key={value}>{value}</option>
+                    ))}
+                  </select>
+                  <button className="text-button" onClick={() => setPreviewDocument(document)}>
+                    Details
+                  </button>
+                  <button className="text-button" onClick={() => downloadDocument(document)}>
+                    Download
+                  </button>
+                </div>
+              ))}
+              {!managed.documents?.length && <p>No qualification documents have been uploaded.</p>}
+              <label>
+                Upload a PDF or image
+                <input
+                  type="file"
+                  accept=".pdf,.png,.jpg,.jpeg"
+                  onChange={async (event) => {
+                    const file = event.target.files?.[0];
+                    if (!file) return;
+                    const form = new FormData();
+                    form.set('supplier', managed.id);
+                    form.set('label', file.name);
+                    form.set('file', file);
+                    try {
+                      await request('/api/frontend/supplier-documents/', {
+                        method: 'POST',
+                        body: form,
+                      });
+                      const saved = await request<Supplier>(
+                        `/api/frontend/suppliers/${managed.id}/`,
+                      );
+                      setManaged(saved);
+                      api.reload();
+                    } catch (reason) {
+                      api.setError(reason instanceof Error ? reason.message : 'Upload failed.');
+                    }
+                  }}
+                />
+              </label>
             </section>
             <dl className="supplier-statuses">
               <div>
                 <dt>Qualification</dt>
                 <dd className={managed.qualification === 'Qualified' ? 'success' : ''}>
-                  {managed.qualification}
+                  <select
+                    aria-label="Qualification status"
+                    disabled={api.busy}
+                    value={managed.qualification}
+                    onChange={(event) =>
+                      updateManaged({ qualification: event.target.value as Qualification })
+                    }
+                  >
+                    {['Qualified', 'Under review', 'Documents expired'].map((value) => (
+                      <option key={value}>{value}</option>
+                    ))}
+                  </select>
                 </dd>
               </div>
               <div>
@@ -608,13 +487,14 @@ export function ProcurementSuppliersSection({ createRequest }: { createRequest: 
                 </dd>
               </div>
             </dl>
-            <SupplierPerformance supplier={managed} />
+            <SupplierPerformance />
             <div className="supplier-actions">
               <button
                 className="catalogue-edit-button supplier-suspend"
+                disabled={api.busy}
                 onClick={() =>
                   managed.portalAccess === 'Suspended'
-                    ? updateManaged({ portalAccess: 'Active', suspensionReason: undefined })
+                    ? updateManaged({ portalAccess: 'Active', suspensionReason: '' })
                     : (setSuspending(managed), setSuspensionReason(''))
                 }
               >
@@ -714,6 +594,7 @@ export function ProcurementSuppliersSection({ createRequest }: { createRequest: 
             <p>The supplier will no longer be able to sign in.</p>
             <p>Existing purchase orders and history will remain.</p>
             <form onSubmit={suspendSupplier}>
+              <ApiFeedback {...api} />
               <label>
                 Reason *
                 <textarea

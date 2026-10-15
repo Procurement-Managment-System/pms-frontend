@@ -1,3 +1,5 @@
+import { useApiCollection } from '../hooks/useApiCollection';
+import { ApiFeedback } from '../components/ui/ApiFeedback';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   LuArrowRight,
@@ -22,117 +24,6 @@ interface ProcurementCategory {
   description: string;
 }
 
-const initialCategories: ProcurementCategory[] = [
-  {
-    id: '1',
-    name: 'Stationery',
-    code: 'CAT-001',
-    type: 'Goods',
-    itemCount: 24,
-    status: 'Active',
-    description: 'Writing materials, paper and general office supplies.',
-  },
-  {
-    id: '2',
-    name: 'ICT equipment',
-    code: 'CAT-002',
-    type: 'Goods',
-    itemCount: 18,
-    status: 'Active',
-    description: 'Computers, peripherals and network equipment.',
-  },
-  {
-    id: '3',
-    name: 'Furniture',
-    code: 'CAT-003',
-    type: 'Goods',
-    itemCount: 16,
-    status: 'Active',
-    description: 'Classroom, office and common-area furniture.',
-  },
-  {
-    id: '4',
-    name: 'Maintenance services',
-    code: 'CAT-004',
-    type: 'Services',
-    itemCount: 12,
-    status: 'Active',
-    description: 'Repairs and planned property maintenance.',
-  },
-  {
-    id: '5',
-    name: 'Legacy supplies',
-    code: 'CAT-005',
-    type: 'Goods',
-    itemCount: 0,
-    status: 'Inactive',
-    description: 'Retained historical supply records.',
-  },
-  {
-    id: '6',
-    name: 'Cleaning services',
-    code: 'CAT-006',
-    type: 'Services',
-    itemCount: 9,
-    status: 'Active',
-    description: 'Routine and specialist cleaning services.',
-  },
-  {
-    id: '7',
-    name: 'Laboratory supplies',
-    code: 'CAT-007',
-    type: 'Goods',
-    itemCount: 21,
-    status: 'Active',
-    description: 'Science laboratory consumables and equipment.',
-  },
-  {
-    id: '8',
-    name: 'Transport services',
-    code: 'CAT-008',
-    type: 'Services',
-    itemCount: 7,
-    status: 'Active',
-    description: 'School transport and delivery services.',
-  },
-  {
-    id: '9',
-    name: 'Sports equipment',
-    code: 'CAT-009',
-    type: 'Goods',
-    itemCount: 14,
-    status: 'Active',
-    description: 'Sports, games and physical education equipment.',
-  },
-  {
-    id: '10',
-    name: 'Catering services',
-    code: 'CAT-010',
-    type: 'Services',
-    itemCount: 5,
-    status: 'Active',
-    description: 'Food preparation and event catering.',
-  },
-  {
-    id: '11',
-    name: 'Textbooks',
-    code: 'CAT-011',
-    type: 'Goods',
-    itemCount: 32,
-    status: 'Active',
-    description: 'Curriculum textbooks and teaching references.',
-  },
-  {
-    id: '12',
-    name: 'Archived services',
-    code: 'CAT-012',
-    type: 'Services',
-    itemCount: 0,
-    status: 'Inactive',
-    description: 'Inactive service records retained for reporting.',
-  },
-];
-
 const emptyCategory: ProcurementCategory = {
   id: '',
   name: '',
@@ -154,7 +45,9 @@ interface CategoryCatalogueItem {
 interface ProcurementCategoriesSectionProps {
   createRequest: number;
   catalogueItems: CategoryCatalogueItem[];
-  onDeleteItem: (id: string) => void;
+  onDeleteItem: (id: string) => Promise<boolean>;
+  catalogueApiError: string;
+  catalogueApiBusy: boolean;
   onAddItem: (category: string) => void;
 }
 
@@ -163,15 +56,18 @@ export function ProcurementCategoriesSection({
   catalogueItems,
   onDeleteItem,
   onAddItem,
+  catalogueApiError,
+  catalogueApiBusy,
 }: ProcurementCategoriesSectionProps) {
   const lastCreateRequest = useRef(createRequest);
   const detailRef = useRef<HTMLElement>(null);
-  const [categories, setCategories] = useState(initialCategories);
+  const api = useApiCollection<ProcurementCategory>('/api/frontend/categories/');
+  const categories = api.records;
   const [query, setQuery] = useState('');
   const [type, setType] = useState('Goods & services');
   const [status, setStatus] = useState('All statuses');
   const [page, setPage] = useState(1);
-  const [selectedId, setSelectedId] = useState(initialCategories[0].id);
+  const [selectedId, setSelectedId] = useState('');
   const [editing, setEditing] = useState<ProcurementCategory | null>(null);
   const [deleting, setDeleting] = useState<ProcurementCategory | null>(null);
   const [viewingItems, setViewingItems] = useState(false);
@@ -215,23 +111,20 @@ export function ProcurementCategoriesSection({
     }
   }, [createRequest]);
 
-  function saveCategory(event: React.FormEvent) {
+  async function saveCategory(event: React.FormEvent) {
     event.preventDefault();
     const next = { ...draft, name: draft.name.trim(), code: draft.code.trim().toUpperCase() };
     if (!next.name || !next.code || !next.type) return;
-    setCategories((current) =>
-      current.some((entry) => entry.id === next.id)
-        ? current.map((entry) => (entry.id === next.id ? next : entry))
-        : [...current, next],
-    );
-    setSelectedId(next.id);
+    const saved = await api.save(next);
+    if (!saved) return;
+    setSelectedId(saved.id);
     setEditing(null);
   }
 
-  function deleteCategory() {
+  async function deleteCategory() {
     if (!deleting) return;
     const remaining = categories.filter((entry) => entry.id !== deleting.id);
-    setCategories(remaining);
+    if (!(await api.remove(deleting.id))) return;
     if (selectedId === deleting.id) setSelectedId(remaining[0]?.id ?? '');
     setPage((current) => Math.min(current, Math.max(1, Math.ceil(remaining.length / pageSize))));
     setDeleting(null);
@@ -239,6 +132,7 @@ export function ProcurementCategoriesSection({
 
   return (
     <section className="category-section">
+      <ApiFeedback {...api} />
       <div className="category-filters">
         <label className="search-box">
           <LuSearch size={17} />
@@ -400,6 +294,7 @@ export function ProcurementCategoriesSection({
               </button>
             </div>
             <form onSubmit={saveCategory}>
+              <ApiFeedback {...api} />
               <div className="item-form-grid">
                 <label>
                   Category name
@@ -479,6 +374,7 @@ export function ProcurementCategoriesSection({
               <LuTrash2 size={20} />
             </div>
             <h2 id="delete-category-title">Delete {deleting.name}?</h2>
+            <ApiFeedback {...api} />
             <p>
               This removes the category from the catalogue configuration. This action cannot be
               undone.
@@ -492,7 +388,11 @@ export function ProcurementCategoriesSection({
               <button className="secondary-button" onClick={() => setDeleting(null)}>
                 Cancel
               </button>
-              <button className="danger-confirm-button" onClick={deleteCategory}>
+              <button
+                className="danger-confirm-button"
+                disabled={api.busy}
+                onClick={deleteCategory}
+              >
                 Delete category
               </button>
             </div>
@@ -532,6 +432,11 @@ export function ProcurementCategoriesSection({
               <LuPlus size={16} /> Add item to {selected.name}
             </button>
             <div className="category-items-list">
+              <ApiFeedback
+                {...api}
+                error={catalogueApiError || api.error}
+                busy={catalogueApiBusy || api.busy}
+              />
               {selectedItems.length ? (
                 selectedItems.map((item) => (
                   <div className="category-item-row" key={item.id}>
@@ -544,7 +449,10 @@ export function ProcurementCategoriesSection({
                     <button
                       aria-label={`Delete ${item.name}`}
                       className="category-item-delete"
-                      onClick={() => onDeleteItem(item.id)}
+                      disabled={catalogueApiBusy || api.busy}
+                      onClick={async () => {
+                        if (await onDeleteItem(item.id)) api.reload();
+                      }}
                     >
                       <LuTrash2 size={16} />
                     </button>

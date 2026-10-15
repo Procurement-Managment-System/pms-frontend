@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { LuCirclePlus, LuSearch } from 'react-icons/lu';
 import type { CostCenter, Department, User } from '../../types';
@@ -10,7 +10,7 @@ interface Props {
   departments: Department[];
   users: User[];
   campuses: string[];
-  onSave: (costCenter: CostCenter) => void;
+  onSave: (costCenter: CostCenter) => void | Promise<void>;
   initialCampusFilter?: string;
 }
 
@@ -106,7 +106,7 @@ export function CostCenterManagement({
     setDialogOpen(true);
   }
 
-  function save(event: FormEvent<HTMLFormElement>) {
+  async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const result = buildCostCenter(
       form,
@@ -121,22 +121,37 @@ export function CostCenterManagement({
       return;
     }
 
-    onSave(result.costCenter);
+    try {
+      await onSave(result.costCenter);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Save failed.');
+      return;
+    }
     setSelectedId(result.costCenter.id);
     setDialogOpen(false);
   }
 
-  function toggleStatus(item: CostCenter) {
+  async function toggleStatus(item: CostCenter) {
     const updated = {
       ...item,
       status: item.status === 'Active' ? ('Inactive' as const) : ('Active' as const),
     };
-    onSave(updated);
+    try {
+      await onSave(updated);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Save failed.');
+      return;
+    }
     setSelectedId(updated.id);
   }
 
   return (
     <div className="cost-centre-management">
+      {error && (
+        <p role="alert" className="api-error">
+          {error}
+        </p>
+      )}
       <div className="cost-centre-workspace">
         <section className="card cost-centre-directory" aria-labelledby="cost-centers-title">
           <div className="card-heading">

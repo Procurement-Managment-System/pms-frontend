@@ -66,7 +66,11 @@ const dashboardSchema = object({
   notifications: list(object({ id: text, message: text })),
   workspaces: list(object({ id: text, name: text })),
   currentWorkspaceId: text,
-  profile: object({ name: text, initials: text }),
+  profile: object({
+    name: text,
+    initials: text,
+    allowedPages: (value) => value === undefined || list(text)(value),
+  }),
 });
 
 // TypeScript cannot validate network responses. Check the contract before rendering.

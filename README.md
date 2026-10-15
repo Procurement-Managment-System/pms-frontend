@@ -1,11 +1,15 @@
 ﻿# GreenHill PMS frontend
 
-React and TypeScript administration interface built with Vite and Tailwind CSS.
+React and TypeScript administration interface connected to the Django backend.
 
 ## Development
 
-Run `npm ci`, then `npm run dev`. Use `npm run build` to produce `dist` and
-`npm run preview` to serve that build locally.
+Start `docker compose up --build` in `pms-backend`; startup applies migrations and
+serves the API on port 8000. In this directory, run `npm ci`, then `npm run dev`.
+Administration APIs require an existing authenticated Django staff session.
+Connecting the separate GreenHill authentication system is deferred; this frontend
+does not provide a separate password login form. Opening the frontend alone does
+not establish an authenticated backend session.
 
 ## Checks
 
@@ -22,8 +26,8 @@ Unit checks do not replace browser interaction or backend integration testing.
 
 - `src/pages`: administration screens and page-specific utilities.
 - `src/components`: layout, dialogs, tables, and module components.
-- `src/hooks`: dashboard requests and toast lifecycle.
-- `src/api`: HTTP client, adapters, demo source, and response validation.
+- `src/hooks`: dashboard/collection requests, confirmed persistence and toast lifecycle.
+- `src/api`: authenticated HTTP client, backend adapters and response validation.
 - `src/data`: dashboard sample records.
 - `src/types`: shared record types.
 - `src/styles.css`: shared styles and module styles.
@@ -31,29 +35,48 @@ Unit checks do not replace browser interaction or backend integration testing.
 
 ## Data configuration
 
-Dashboard data uses the demo adapter by default. Set `VITE_DATA_SOURCE=api` and
-`VITE_API_URL` (or `VITE_API_BASE_URL`) to select its API adapter. API failures show
-an error; they do not silently switch to demo data. The dashboard adapter currently
-uses a proposed API contract, so verify its endpoints against your backend.
+API mode is the default. Requests use `/backend`; Vite proxies them to
+`http://127.0.0.1:8000`. Copy `.env.example` to `.env` only to change these defaults.
+API failures show errors and never silently substitute sample data. The optional
+`VITE_DATA_SOURCE=demo` switch applies only to the dashboard preview.
 
-Department records and head candidates use the organisations API whenever an API
-base URL is configured. This is separate from dashboard adapter selection. Leave
-the API URL unset for a fully local preview. Environment changes require restarting Vite.
+All administration record screens now use backend APIs. Environment changes
+require restarting Vite. In production, reverse-proxy `/backend` to Django; Vite's
+development proxy is not a production server.
 
 Never put server secrets in `VITE_` variables: they are included in browser code.
 
-## Current functional limits
+## Connected features
 
-Several screens remain local prototypes:
+- Dashboard statistics/diagrams use audit records, selected campus and date range.
+- Staff accounts, roles, access instructions and access changes persist.
+- Campuses, departments, heads, owners and cost centres persist.
+- Catalogue items, categories and actual category item counts use database records.
+- Supplier OTP invitations, onboarding, company details and qualification documents
+  are saved. Document downloads return uploaded files. Administrators can review
+  qualification and suspend/restore portal access.
+- Approval rules share a populated Add/Edit form. Delegation and escalation use
+  existing backend APIs.
+- Support tickets, replies and statuses persist; activity export reads the complete
+  paginated audit API rather than the dashboard preview.
+- Setting values and notifications/read state use APIs.
 
-- The users page uses sample users; invitations and account changes stay in memory.
-- Campuses and cost centres are stored in App state and reset on refresh.
-- Catalogue, categories, suppliers, workflow rules, and support replies use component
-  state; navigating away can reset changes.
-- Supplier invitation/OTP and support reply actions do not send email or messages.
-- Approval safeguard descriptions are design copy; a server does not enforce them here.
-- Delegation, escalation, system settings, and logout are placeholders.
-- No end-to-end browser tests currently verify these user journeys.
+Empty databases display empty states. Failed forms stay open with errors.
 
-These need backend and authentication integration before production use. Demo records
-support previews; replace them with API adapters as each module is connected.
+## Email and backend scope
+
+Email currently uses the backend console. Staff portal instructions and supplier OTPs
+appear in `docker compose logs backend`; SMTP inbox delivery will be configured
+later. The interface reports console delivery accurately.
+
+This is the administrator interface, protected by the backend's staff/superuser
+permissions. Roles come from Django Groups; detailed group permissions can be
+maintained in Django administration. Stored scope/approval presentation fields
+do not introduce a new procurement execution engine or granular campus RBAC.
+Supplier performance figures remain unavailable until real performance records
+are supplied; no sample scores or generated qualification PDFs are displayed.
+
+See [integration setup](docs/integration.md) for endpoint and deployment details.
+Backend integration checks run with
+`docker compose exec backend python manage.py test frontend_bridge --noinput`;
+Django creates a separate test database for these checks.

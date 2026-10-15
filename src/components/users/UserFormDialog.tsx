@@ -6,28 +6,23 @@ interface UserFormDialogProps {
   isOpen: boolean;
   user: PMSUser | null;
   onClose: () => void;
-  onSave: (data: UserFormData) => void;
+  onSave: (data: UserFormData) => void | Promise<void>;
+  roles: string[];
+  organizations: string[];
+  error?: string;
+  busy?: boolean;
 }
 
-const roles = [
-  'System Administrator',
-  'Procurement Officer',
-  'Finance Officer',
-  'Budget Holder',
-  'Store Manager',
-  'Auditor',
-  'Department Head',
-  'Procurement Manager',
-];
-
-const organizations = [
-  'Head Office',
-  'GreenHill Primary',
-  'GreenHill Junior High',
-  'GreenHill Secondary',
-];
-
-export function UserFormDialog({ isOpen, user, onClose, onSave }: UserFormDialogProps) {
+export function UserFormDialog({
+  isOpen,
+  user,
+  onClose,
+  onSave,
+  roles,
+  organizations,
+  error,
+  busy,
+}: UserFormDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -96,6 +91,11 @@ export function UserFormDialog({ isOpen, user, onClose, onSave }: UserFormDialog
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-5 p-6">
+        {error && (
+          <p role="alert" className="api-error">
+            {error}
+          </p>
+        )}
         <div>
           <label htmlFor="user-name" className="mb-2 block text-sm text-slate-300">
             Full name
@@ -136,10 +136,10 @@ export function UserFormDialog({ isOpen, user, onClose, onSave }: UserFormDialog
             <select
               id="user-role"
               name="role"
-              required
-              defaultValue={user?.role ?? roles[0]}
+              defaultValue={user?.role ?? ''}
               className="w-full rounded-lg border border-slate-600 bg-[#171B2B] px-3 py-2.5 text-sm outline-none focus:border-violet-500"
             >
+              <option value="">Not assigned</option>
               {roles.map((role) => (
                 <option key={role} value={role}>
                   {role}
@@ -155,10 +155,10 @@ export function UserFormDialog({ isOpen, user, onClose, onSave }: UserFormDialog
             <select
               id="user-organization"
               name="organization"
-              required
-              defaultValue={user?.organization ?? organizations[0]}
+              defaultValue={user?.organization ?? ''}
               className="w-full rounded-lg border border-slate-600 bg-[#171B2B] px-3 py-2.5 text-sm outline-none focus:border-violet-500"
             >
+              <option value="">Unassigned</option>
               {organizations.map((organization) => (
                 <option key={organization} value={organization}>
                   {organization}
@@ -176,7 +176,7 @@ export function UserFormDialog({ isOpen, user, onClose, onSave }: UserFormDialog
             id="user-status"
             name="status"
             required
-            defaultValue={user?.status ?? 'Active'}
+            defaultValue={user?.status ?? 'Pending'}
             className="w-full rounded-lg border border-slate-600 bg-[#171B2B] px-3 py-2.5 text-sm outline-none focus:border-violet-500"
           >
             <option value="Active">Active</option>
@@ -195,6 +195,7 @@ export function UserFormDialog({ isOpen, user, onClose, onSave }: UserFormDialog
           </button>
           <button
             type="submit"
+            disabled={busy}
             className="rounded-lg bg-violet-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-violet-500"
           >
             {user ? 'Save changes' : 'Create user'}

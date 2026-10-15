@@ -1,3 +1,7 @@
+import { useApiCollection } from '../hooks/useApiCollection';
+import { ApiFeedback } from '../components/ui/ApiFeedback';
+import { request } from '../api/client';
+import { MetricCard } from '../components/ui/MetricCard';
 import { useMemo, useState } from 'react';
 import {
   LuArrowRight as ArrowRight,
@@ -33,147 +37,6 @@ interface StaffMember {
   color: string;
   identityProvider: string;
 }
-
-const initialStaff: StaffMember[] = [
-  // {
-  //   id: 1,
-  //   name: 'Robert Kato',
-  //   email: 'robert.kato@greenhill.sch.ug',
-  //   roles: ['Procurement Officer'],
-  //   scope: 'Central School',
-  //   status: 'Active',
-  //   initials: 'RK',
-  //   color: 'bg-sky-500/15 text-sky-500',
-  //   identityProvider: 'Google Workspace',
-  // },
-  // {
-  //   id: 2,
-  //   name: 'Joan Mbabazi',
-  //   email: 'joan.mbabazi@greenhill.sch.ug',
-  //   roles: ['Finance'],
-  //   scope: 'Finance',
-  //   status: 'Active',
-  //   initials: 'JM',
-  //   color: 'bg-violet-500/15 text-violet-500',
-  //   identityProvider: 'Google Workspace',
-  // },
-  // {
-  //   id: 3,
-  //   name: 'Peter Kizito',
-  //   email: 'peter.kizito@greenhill.sch.ug',
-  //   roles: ['Department Head', 'Budget Holder'],
-  //   scope: 'Central School / Academics',
-  //   status: 'Active',
-  //   initials: 'PK',
-  //   color: 'bg-emerald-500/15 text-emerald-500',
-  //   identityProvider: 'Google Workspace',
-  // },
-  // {
-  //   id: 4,
-  //   name: 'Agnes Nakato',
-  //   email: 'agnes.nakato@greenhill.sch.ug',
-  //   roles: [],
-  //   scope: 'North Campus',
-  //   status: 'Pending',
-  //   initials: 'AN',
-  //   color: 'bg-amber-500/15 text-amber-500',
-  //   identityProvider: 'Google Workspace',
-  // },
-  // {
-  //   id: 5,
-  //   name: 'David Nsubuga',
-  //   email: 'david.nsubuga@greenhill.sch.ug',
-  //   roles: ['Procurement Officer'],
-  //   scope: 'Eastern Region',
-  //   status: 'Suspended',
-  //   initials: 'DN',
-  //   color: 'bg-rose-500/15 text-rose-500',
-  //   identityProvider: 'Google Workspace',
-  // },
-  // {
-  //   id: 6,
-  //   name: 'Sarah Namusoke',
-  //   email: 'sarah.namusoke@greenhill.sch.ug',
-  //   roles: ['Department Head'],
-  //   scope: 'Junior High',
-  //   status: 'Active',
-  //   initials: 'SN',
-  //   color: 'bg-pink-500/15 text-pink-500',
-  //   identityProvider: 'Google Workspace',
-  // },
-  // {
-  //   id: 7,
-  //   name: 'Michael Okello',
-  //   email: 'michael.okello@greenhill.sch.ug',
-  //   roles: ['Store Manager'],
-  //   scope: 'Main Store',
-  //   status: 'Active',
-  //   initials: 'MO',
-  //   color: 'bg-indigo-500/15 text-indigo-500',
-  //   identityProvider: 'Google Workspace',
-  // },
-  // {
-  //   id: 8,
-  //   name: 'Grace Atim',
-  //   email: 'grace.atim@greenhill.sch.ug',
-  //   roles: ['User'],
-  //   scope: 'Secondary School',
-  //   status: 'Pending',
-  //   initials: 'GA',
-  //   color: 'bg-cyan-500/15 text-cyan-500',
-  //   identityProvider: 'Google Workspace',
-  // },
-];
-
-const availableRoles = [
-  'User',
-  'Department Head',
-  'Budget Holder',
-  'Procurement Officer',
-  'Finance',
-  'Store Manager',
-  'System Administrator',
-];
-
-  const roleDescriptions: {
-  role: string;
-  description: string;
-  scope: string;
-}[] = [];
-  // {
-  //   role: 'User',
-  //   description: 'Submits and tracks own requests',
-  //   scope: 'Own requests',
-  // },
-  // {
-  //   role: 'Department Head',
-  //   description: 'Reviews department requests',
-  //   scope: 'Assigned department',
-  // },
-  // {
-  //   role: 'Budget Holder',
-  //   description: 'Manages budget approvals',
-  //   scope: 'Assigned budget scope',
-  // },
-  // {
-  //   role: 'Procurement Officer',
-  //   description: 'Manages sourcing and purchase orders',
-  //   scope: 'Procurement operations',
-  // },
-  // {
-  //   role: 'Store Manager',
-  //   description: 'Receives, inspects and issues goods',
-  //   scope: 'Assigned store',
-  // },
-// ];
-
-const campuses = [
-  'All campuses',
-  ' Kibuli campus',
-  'Buwaate Campus',
-  'Junior High',
-  'Secondary School',
-];
 
 function StatusBadge({ status }: { status: AccessStatus }) {
   const styles: Record<AccessStatus, string> = {
@@ -214,12 +77,19 @@ function SectionHeading({
   );
 }
 
-export default function UsersPermissionsPage({
-  onAssignRole,
-}: {
-  onAssignRole: () => void;
-}) {
-  const [staff, setStaff] = useState<StaffMember[]>(initialStaff);
+export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: () => void }) {
+  const api = useApiCollection<StaffMember>('/api/frontend/staff/');
+  const staff = api.records;
+  const roleApi = useApiCollection<{
+    id: string;
+    role: string;
+    description: string;
+    scope: string;
+  }>('/api/frontend/roles/');
+  const campusApi = useApiCollection<{ id: string; name: string }>('/api/frontend/campuses/');
+  const availableRoles = roleApi.records.map((item) => item.role);
+  const roleDescriptions = roleApi.records;
+  const campuses = ['All campuses', ...campusApi.records.map((item) => item.name)];
   const [selectedId, setSelectedId] = useState<number | null>(3);
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('All roles');
@@ -232,7 +102,7 @@ export default function UsersPermissionsPage({
   const [draftRoles, setDraftRoles] = useState<string[]>([]);
   const [draftScope, setDraftScope] = useState('');
   const [showCreateUserForm, setShowCreateUserForm] = useState(false);
-const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
+  const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
   const [draftStatus, setDraftStatus] = useState<AccessStatus>('Active');
   const [notice, setNotice] = useState('');
 
@@ -256,8 +126,7 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
         campusFilter === 'All campuses' ||
         member.scope.toLowerCase().includes(campusFilter.toLowerCase());
 
-      const matchesStatus =
-        statusFilter === 'All statuses' || member.status === statusFilter;
+      const matchesStatus = statusFilter === 'All statuses' || member.status === statusFilter;
 
       return matchesSearch && matchesRole && matchesCampus && matchesStatus;
     });
@@ -266,25 +135,15 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
   const totalPages = Math.max(1, Math.ceil(filteredStaff.length / pageSize));
   const safePage = Math.min(currentPage, totalPages);
 
-  const visibleStaff = filteredStaff.slice(
-    (safePage - 1) * pageSize,
-    safePage * pageSize,
-  );
+  const visibleStaff = filteredStaff.slice((safePage - 1) * pageSize, safePage * pageSize);
 
-  const selectedStaff =
-    staff.find((member) => member.id === selectedId) ?? null;
+  const selectedStaff = staff.find((member) => member.id === selectedId) ?? null;
 
-  const activeCount = staff.filter(
-    (member) => member.status === 'Active',
-  ).length;
+  const activeCount = staff.filter((member) => member.status === 'Active').length;
 
-  const pendingCount = staff.filter(
-    (member) => member.status === 'Pending',
-  ).length;
+  const pendingCount = staff.filter((member) => member.status === 'Pending').length;
 
-  const suspendedCount = staff.filter(
-    (member) => member.status === 'Suspended',
-  ).length;
+  const suspendedCount = staff.filter((member) => member.status === 'Suspended').length;
 
   function resetPage() {
     setCurrentPage(1);
@@ -298,54 +157,22 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
     setShowManageModal(true);
   }
 
-  function saveAccess() {
+  async function saveAccess() {
     if (showAssignModal) {
-      const nextId = Math.max(0, ...staff.map((member) => member.id)) + 1;
-
-      const newMember: StaffMember = {
-        id: nextId,
-        name: 'New staff member',
-        email: `new.staff${nextId}@greenhill.sch.ug`,
-        roles: [...draftRoles],
-        scope: draftScope || 'Unassigned',
-        status: draftStatus,
-        initials: 'NS',
-        color: 'bg-violet-500/15 text-violet-500',
-        identityProvider: 'Google Workspace',
-      };
-
-      setStaff((previous) => [...previous, newMember]);
-      setSelectedId(nextId);
       setShowAssignModal(false);
-      setActiveTab('users');
-      setSearch('');
-      setRoleFilter('All roles');
-      setCampusFilter('All campuses');
-      setStatusFilter('All statuses');
-      setCurrentPage(Math.ceil((staff.length + 1) / pageSize));
-      setNotice(
-        'staff record created.',
-      );
+      setShowCreateUserForm(true);
       return;
     }
-
     if (!selectedStaff) return;
-
-    setStaff((previous) =>
-      previous.map((member) =>
-        member.id === selectedStaff.id
-          ? {
-              ...member,
-              roles: [...draftRoles],
-              scope: draftScope || 'Unassigned',
-              status: draftStatus,
-            }
-          : member,
-      ),
-    );
-
+    const saved = await api.save({
+      ...selectedStaff,
+      roles: draftRoles,
+      scope: draftScope,
+      status: draftStatus,
+    });
+    if (!saved) return;
     setShowManageModal(false);
-    setNotice(`Access updated for ${selectedStaff.name} in this demo.`);
+    setNotice(`Access updated for ${selectedStaff.name}.`);
   }
 
   function exportCsv() {
@@ -361,16 +188,10 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
     ];
 
     const csv = rows
-      .map((row) =>
-        row
-          .map((value) => `"${value.replace(/"/g, '""')}"`)
-          .join(','),
-      )
+      .map((row) => row.map((value) => `"${value.replace(/"/g, '""')}"`).join(','))
       .join('\n');
 
-    const url = URL.createObjectURL(
-      new Blob([csv], { type: 'text/csv;charset=utf-8;' }),
-    );
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
     const link = document.createElement('a');
     link.href = url;
     link.download = 'greenhill-staff-access.csv';
@@ -380,14 +201,15 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
 
   function toggleRole(role: string) {
     setDraftRoles((previous) =>
-      previous.includes(role)
-        ? previous.filter((item) => item !== role)
-        : [...previous, role],
+      previous.includes(role) ? previous.filter((item) => item !== role) : [...previous, role],
     );
   }
 
   return (
     <div className="min-w-0 space-y-6 pb-8">
+      <ApiFeedback {...api} />
+      <ApiFeedback {...roleApi} />
+      <ApiFeedback {...campusApi} />
       {/* Page heading */}
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
         <div>
@@ -423,56 +245,40 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
         </div>
       </div>
 
-     {/* Summary cards */}
-<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-  {/* Total staff */}
-  <div className="rounded-lg bg-[#7153F4] p-3">
-    <div className="flex items-center justify-between">
-      <p className="text-xs font-medium text-white">Total staff</p>
-      <Users size={17} className="text-white" aria-hidden="true" />
-    </div>
-    <p className="mt-1 text-2xl font-bold text-white">{staff.length}</p>
-    <p className="mt-1 text-[10px] text-white/90">
-      Staff accounts in the school
-    </p>
-  </div>
+      {/* Summary cards */}
+      <div className="metric-grid" aria-label="Staff account statistics">
+        <MetricCard
+          label="Total staff"
+          value={staff.length}
+          note="Staff accounts in the school"
+          color="purple"
+          icon={Users}
+        />
+        <MetricCard
+          label="Active access"
+          value={activeCount}
+          note="Active users"
+          color="green"
+          icon={ShieldCheck}
+        />
+        <MetricCard
+          label="Pending access"
+          value={pendingCount}
+          note="Awaiting account or access setup"
+          color="yellow"
+          icon={CircleUserRound}
+        />
+        <MetricCard
+          label="Suspended access"
+          value={suspendedCount}
+          note="Accounts with access suspended"
+          color="lavender"
+          icon={KeyRound}
+        />
+      </div>
 
-  {/* Active access */}
-  <div className="rounded-lg bg-[#4CC77A] p-3">
-    <div className="flex items-center justify-between">
-      <p className="text-xs font-medium text-white">Active access</p>
-      <ShieldCheck size={17} className="text-white" aria-hidden="true" />
-    </div>
-    <p className="mt-1 text-2xl font-bold text-white">{activeCount}</p>
-    <p className="mt-1 text-[10px] text-white/90">Active users</p>
-  </div>
-
-  {/* Pending access */}
-  <div className="rounded-lg bg-[#C29336] p-3">
-    <div className="flex items-center justify-between">
-      <p className="text-xs font-medium text-white">Pending access</p>
-      <CircleUserRound size={17} className="text-white" aria-hidden="true" />
-    </div>
-    <p className="mt-1 text-2xl font-bold text-white">{pendingCount}</p>
-    <p className="mt-1 text-[10px] text-white/90">
-      Awaiting account or access setup
-    </p>
-  </div>
-{/* Suspended access */}
-  <div className="rounded-lg bg-[#E9617D] p-3">
-    <div className="flex items-center justify-between">
-      <p className="text-xs font-medium text-white">Suspended access</p>
-      <KeyRound size={17} className="text-white" aria-hidden="true" />
-    </div>
-    <p className="mt-1 text-2xl font-bold text-white">{suspendedCount}</p>
-    <p className="mt-1 text-[10px] text-white/90">
-      Accounts with access suspended
-    </p>
-  </div>
-</div>
-{/* 
       {/* Create User button — below KPI cards, aligned right */}
-      {/* <div className="flex w-full justify-end">
+      <div className="flex w-full justify-end">
         <button
           type="button"
           onClick={() => {
@@ -484,7 +290,7 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
           <Plus size={17} />
           Create User
         </button>
-      </div>  */}
+      </div>
 
       {/* Page tabs */}
       <div className="flex gap-6 border-b border-line">
@@ -511,7 +317,6 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
         </button>
       </div>
 
-
       {notice && (
         <div className="flex items-start justify-between gap-3 rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-4 py-3 text-sm text-content">
           <p>{notice}</p>
@@ -531,10 +336,7 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
           <div className="rounded-xl border border-line bg-panel p-4">
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-[minmax(220px,1fr)_190px_190px_170px]">
               <label className="relative block">
-                <Search
-                  size={17}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-muted"
-                />
+                <Search size={17} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
                 <input
                   value={search}
                   onChange={(event) => {
@@ -611,8 +413,8 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
               <p className="text-xs text-muted">
                 Showing {filteredStaff.length ? (safePage - 1) * pageSize + 1 : 0}
                 {'–'}
-                {Math.min(safePage * pageSize, filteredStaff.length)} of{' '}
-                {filteredStaff.length} matching staff records
+                {Math.min(safePage * pageSize, filteredStaff.length)} of {filteredStaff.length}{' '}
+                matching staff records
               </p>
 
               <button
@@ -635,14 +437,11 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
           <section className="overflow-hidden rounded-xl border border-line bg-panel">
             <div className="flex flex-col justify-between gap-3 border-b border-line p-5 sm:flex-row sm:items-center">
               <div>
-                <h2 className="text-base font-semibold text-content">
-                  Staff Access
-                </h2>
+                <h2 className="text-base font-semibold text-content">Staff Access</h2>
                 <p className="mt-1 text-xs text-muted">
                   Review staff roles, access scopes and account status.
                 </p>
               </div>
-
             </div>
 
             <div className="overflow-x-auto">
@@ -677,9 +476,7 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
                             <p className="truncate text-sm font-semibold text-content">
                               {member.name}
                             </p>
-                            <p className="mt-1 truncate text-xs text-muted">
-                              {member.email}
-                            </p>
+                            <p className="mt-1 truncate text-xs text-muted">{member.email}</p>
                           </div>
                         </div>
                       </td>
@@ -697,16 +494,12 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
                             ))}
                           </div>
                         ) : (
-                          <span className="text-xs italic text-muted">
-                            Not assigned
-                          </span>
+                          <span className="text-xs italic text-muted">Not assigned</span>
                         )}
                       </td>
 
                       <td className="px-4 py-4">
-                        <span className="text-sm text-content">
-                          {member.scope}
-                        </span>
+                        <span className="text-sm text-content">{member.scope}</span>
                       </td>
 
                       <td className="px-4 py-4">
@@ -731,10 +524,7 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
 
                   {visibleStaff.length === 0 && (
                     <tr>
-                      <td
-                        colSpan={5}
-                        className="px-5 py-12 text-center text-sm text-muted"
-                      >
+                      <td colSpan={5} className="px-5 py-12 text-center text-sm text-muted">
                         No staff members match these filters.
                       </td>
                     </tr>
@@ -760,9 +550,7 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
                 </button>
 
                 <button
-                  onClick={() =>
-                    setCurrentPage((page) => Math.min(totalPages, page + 1))
-                  }
+                  onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}
                   disabled={safePage === totalPages}
                   className="inline-flex items-center gap-1 rounded-lg border border-line px-3 py-2 text-xs text-content hover:bg-table disabled:cursor-not-allowed disabled:opacity-40"
                 >
@@ -796,12 +584,25 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
               <div className="mt-5 grid grid-cols-1 gap-5 border-t border-line pt-5 md:grid-cols-2 xl:grid-cols-4">
                 <div>
                   <p className="text-xs text-muted">Staff member</p>
-                  <p className="mt-1.5 text-sm font-semibold text-content">
-                    {selectedStaff.name}
-                  </p>
-                  <p className="mt-1 break-all text-xs text-muted">
-                    {selectedStaff.email}
-                  </p>
+                  <p className="mt-1.5 text-sm font-semibold text-content">{selectedStaff.name}</p>
+                  <p className="mt-1 break-all text-xs text-muted">{selectedStaff.email}</p>
+                  <button
+                    className="text-button"
+                    onClick={() => {
+                      setEditingUser({
+                        id: String(selectedStaff.id),
+                        name: selectedStaff.name,
+                        email: selectedStaff.email,
+                        role: selectedStaff.roles[0] ?? '',
+                        organization: selectedStaff.scope,
+                        lastActive: '',
+                        status: selectedStaff.status,
+                      });
+                      setShowCreateUserForm(true);
+                    }}
+                  >
+                    Edit details
+                  </button>
                 </div>
 
                 <div>
@@ -824,9 +625,7 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
 
                 <div>
                   <p className="text-xs text-muted">Access scope</p>
-                  <p className="mt-1.5 text-sm font-medium text-content">
-                    {selectedStaff.scope}
-                  </p>
+                  <p className="mt-1.5 text-sm font-medium text-content">{selectedStaff.scope}</p>
                   <div className="mt-2 flex items-center gap-1.5 text-xs text-muted">
                     <Building2 size={14} />
                     Organisational access boundary
@@ -838,9 +637,32 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
                   <p className="mt-1.5 text-sm font-medium text-content">
                     {selectedStaff.identityProvider}
                   </p>
+                  <button
+                    className="text-button"
+                    onClick={async () => {
+                      try {
+                        const result = await request<{ delivery: string }>(
+                          `/api/frontend/staff/${selectedStaff.id}/invite/`,
+                          { method: 'POST' },
+                        );
+                        setNotice(
+                          result.delivery === 'console'
+                            ? 'Access instructions are written to the backend console until SMTP is configured.'
+                            : 'Access instructions sent.',
+                        );
+                      } catch (reason) {
+                        api.setError(
+                          reason instanceof Error
+                            ? reason.message
+                            : 'Unable to send activation instructions.',
+                        );
+                      }
+                    }}
+                  >
+                    Resend access instructions
+                  </button>
                   <p className="mt-1 text-xs leading-5 text-muted">
-                    Identity is managed externally; application roles and scope
-                    are managed by the PMS.
+                    Account credentials, roles and scope are saved in the GreenHill backend.
                   </p>
                 </div>
               </div>
@@ -854,7 +676,7 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
             <SectionHeading
               icon={ShieldCheck}
               title="Role overview"
-              description="Review the main role definitions. Detailed permission management belongs to the separate Roles & Permissions page."
+              description="Review the main role definitions. Detailed group permissions are managed in Django administration."
             />
           </div>
 
@@ -873,16 +695,10 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
                 {roleDescriptions.map((item) => (
                   <tr key={item.role} className="hover:bg-table/40">
                     <td className="px-5 py-4">
-                      <span className="text-sm font-semibold text-content">
-                        {item.role}
-                      </span>
+                      <span className="text-sm font-semibold text-content">{item.role}</span>
                     </td>
-                    <td className="px-4 py-4 text-sm text-muted">
-                      {item.description}
-                    </td>
-                    <td className="px-4 py-4 text-sm text-content">
-                      {item.scope}
-                    </td>
+                    <td className="px-4 py-4 text-sm text-muted">{item.description}</td>
+                    <td className="px-4 py-4 text-sm text-content">{item.scope}</td>
                     <td className="px-4 py-4">
                       <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-500">
                         <Check size={14} />
@@ -898,14 +714,13 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
           <div className="border-t border-line p-5">
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
               <p className="max-w-xl text-xs leading-5 text-muted">
-                Role permissions, multiple-role rules, organisational
-                restrictions and prevention of self-approval should be enforced
-                by the system.
+                Role permissions, multiple-role rules, organisational restrictions and prevention of
+                self-approval should be enforced by the system, not only displayed in the interface.
               </p>
               <button
                 onClick={() =>
                   setNotice(
-                    'Open the separate Roles & Permissions page from the Administration sidebar to manage detailed role permissions.',
+                    'Group permissions can be managed in Django administration. Staff roles and account access are saved here.',
                   )
                 }
                 className="inline-flex items-center justify-center gap-2 self-start rounded-lg border border-line px-3.5 py-2 text-sm font-medium text-content hover:bg-table"
@@ -937,15 +752,12 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
           >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h2
-                  id="access-dialog-title"
-                  className="text-lg font-bold text-content"
-                >
+                <h2 id="access-dialog-title" className="text-lg font-bold text-content">
                   {showAssignModal ? 'Assign roles' : 'Manage staff access'}
                 </h2>
                 <p className="mt-1 text-sm text-muted">
                   {showAssignModal
-                    ? 'Set up a demo staff access record.'
+                    ? 'Create an account using the staff form.'
                     : `Update roles, scope and status for ${selectedStaff?.name ?? 'this staff member'}.`}
                 </p>
               </div>
@@ -964,15 +776,14 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
 
             {showAssignModal && (
               <div className="mt-5 rounded-lg border border-amber-500/20 bg-amber-500/10 p-3 text-xs leading-5 text-content">
-                Staff records
+                Use the account form to provide the staff member’s name and email.
               </div>
             )}
 
             <div className="mt-5 space-y-5">
+              <ApiFeedback {...api} />
               <div>
-                <p className="mb-2 text-sm font-semibold text-content">
-                  Assigned roles
-                </p>
+                <p className="mb-2 text-sm font-semibold text-content">Assigned roles</p>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {availableRoles.map((role) => (
                     <label
@@ -1010,15 +821,6 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
                       {campus}
                     </option>
                   ))}
-                  <option value="Central School / Academics">
-                    Central School / Academics
-                  </option>
-                  <option value="Procurement operations">
-                    Procurement operations
-                  </option>
-                  <option value="Assigned budget scope">
-                    Assigned budget scope
-                  </option>
                 </select>
               </div>
 
@@ -1032,9 +834,7 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
                 <select
                   id="access-status"
                   value={draftStatus}
-                  onChange={(event) =>
-                    setDraftStatus(event.target.value as AccessStatus)
-                  }
+                  onChange={(event) => setDraftStatus(event.target.value as AccessStatus)}
                   className="w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-content outline-none focus:border-accent"
                 >
                   <option value="Active">Active</option>
@@ -1057,17 +857,17 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
 
               <button
                 onClick={saveAccess}
-                disabled={showAssignModal && draftRoles.length === 0}
+                disabled={api.busy || (showAssignModal && draftRoles.length === 0)}
                 className="rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
               >
-                {showAssignModal ? 'Create demo record' : 'Save access changes'}
+                {showAssignModal ? 'Create account' : 'Save access changes'}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      Create User form
+      {/* Create User form */}
       <UserFormDialog
         isOpen={showCreateUserForm}
         user={editingUser}
@@ -1075,40 +875,31 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
           setShowCreateUserForm(false);
           setEditingUser(null);
         }}
-        onSave={(data: UserFormData) => {
-          const nextId =
-            Math.max(0, ...staff.map((member) => member.id)) + 1;
-
-          const name = data.name.trim();
-
-          const newMember: StaffMember = {
-            id: nextId,
-            name,
+        roles={availableRoles}
+        organizations={campuses.slice(1)}
+        error={api.error}
+        busy={api.busy}
+        onSave={async (data: UserFormData) => {
+          const saved = await api.save({
+            id: editingUser ? Number(editingUser.id) : undefined,
+            name: data.name.trim(),
             email: data.email.trim(),
-            roles: [data.role],
+            roles:
+              editingUser && data.role === editingUser.role
+                ? (staff.find((member) => member.id === Number(editingUser.id))?.roles ?? [])
+                : data.role
+                  ? [data.role]
+                  : [],
             scope: data.organization,
             status: data.status as AccessStatus,
-            initials: name
-              .split(/\s+/)
-              .map((part) => part[0])
-              .join('')
-              .slice(0, 2)
-              .toUpperCase(),
-            color: 'bg-violet-500/15 text-violet-500',
-            identityProvider: 'Google Workspace',
-          };
-
-          setStaff((previous) => [...previous, newMember]);
-          setSelectedId(nextId);
+          });
+          if (!saved) return;
+          setSelectedId(saved.id);
           setShowCreateUserForm(false);
           setEditingUser(null);
           setActiveTab('users');
-          setSearch('');
-          setRoleFilter('All roles');
-          setCampusFilter('All campuses');
-          setStatusFilter('All statuses');
-          setCurrentPage(Math.ceil((staff.length + 1) / pageSize));
-          setNotice(`User ${name} created successfully in this demo.`);
+          resetPage();
+          setNotice(editingUser ? 'Staff details saved.' : 'Staff record saved.');
         }}
       />
     </div>

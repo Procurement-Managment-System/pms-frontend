@@ -11,8 +11,7 @@ export function Calendar() {
   );
   const calendarDate = new Date(today.getFullYear(), today.getMonth() + monthOffset, 1);
   const days = new Date(calendarDate.getFullYear(), calendarDate.getMonth() + 1, 0).getDate();
-  // Convert Sunday-first JavaScript dates into Monday-first calendar columns.
-  const blankDays = (calendarDate.getDay() + 6) % 7;
+  const blankDays = calendarDate.getDay();
 
   return (
     <section className="card calendar-card">
@@ -30,7 +29,7 @@ export function Calendar() {
         </div>
       </div>
       <div className="calendar-grid">
-        {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
+        {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d, i) => (
           <span className="weekday" key={`w${i}`}>
             {d}
           </span>
@@ -40,6 +39,14 @@ export function Calendar() {
         ))}
         {Array.from({ length: days }, (_, i) => (
           <button
+            aria-label={new Date(
+              calendarDate.getFullYear(),
+              calendarDate.getMonth(),
+              i + 1,
+            ).toLocaleDateString('en', { dateStyle: 'full' })}
+            aria-pressed={
+              selectedDate === `${calendarDate.getFullYear()}-${calendarDate.getMonth()}-${i + 1}`
+            }
             className={
               selectedDate === `${calendarDate.getFullYear()}-${calendarDate.getMonth()}-${i + 1}`
                 ? 'chosen-day'

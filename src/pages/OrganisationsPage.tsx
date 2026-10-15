@@ -14,14 +14,15 @@ interface Props {
   costCenters: CostCenter[];
   campuses: string[];
   saveDepartment: (department: Department) => void | Promise<void>;
-  saveCostCenter: (costCenter: CostCenter) => void;
+  saveCostCenter: (costCenter: CostCenter) => void | Promise<void>;
   addCampus: (campus: string) => void;
   campusDetails: Record<string, CampusDetails>;
-  saveCampusDetails: (name: string, details: CampusDetails) => void;
+  saveCampusDetails: (name: string, details: CampusDetails) => void | Promise<void>;
 }
 
 type Campus = { name: string; code: string; region: string; owner: string; active: boolean };
 export type CampusDetails = {
+  id?: string;
   code?: string;
   region: string;
   ownerId: string;
@@ -50,7 +51,6 @@ function nextCampusCode(region: string, rows: Campus[], ignoreName = '') {
 }
 
 export function OrganisationsPage({
-  data,
   departments,
   departmentUsers,
   departmentApiLoading,
@@ -79,7 +79,7 @@ export function OrganisationsPage({
   });
   const [campusError, setCampusError] = useState('');
   const [showAdd, setShowAdd] = useState(false);
-  const [campusOwnerOverride, setCampusOwnerOverride] = useState<Record<string, string>>({});
+
   const [detailName, setDetailName] = useState('');
   const [editingCampus, setEditingCampus] = useState(false);
   const [editForm, setEditForm] = useState<CampusDetails>({
@@ -91,30 +91,12 @@ export function OrganisationsPage({
   });
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(5);
-  const owners = data.users.filter((user) => user.status === 'Active');
-  const campusRows: Campus[] = campuses.map((name, index) => ({
+  const owners = departmentUsers.filter((user) => user.status === 'Active');
+  const campusRows: Campus[] = campuses.map((name) => ({
     name,
-    code:
-      campusDetails[name]?.code ??
-      sequentialRecordCode(
-        `GH-${regionCodes[campusDetails[name]?.region ?? regions[index % regions.length]]}`,
-        campuses
-          .slice(0, index + 1)
-          .filter(
-            (_, priorIndex) =>
-              (campusDetails[campuses[priorIndex]]?.region ??
-                regions[priorIndex % regions.length]) ===
-              (campusDetails[name]?.region ?? regions[index % regions.length]),
-          ).length,
-      ),
-    region: campusDetails[name]?.region ?? regions[index % regions.length],
-    owner:
-      campusOwnerOverride[name] ??
-      (campusDetails[name]
-        ? (owners.find((owner) => owner.id === campusDetails[name].ownerId)?.name ?? '')
-        : owners.length && index % 4 !== 2
-          ? owners[index % owners.length].name
-          : ''),
+    code: campusDetails[name]?.code ?? '',
+    region: campusDetails[name]?.region ?? '',
+    owner: owners.find((owner) => owner.id === campusDetails[name]?.ownerId)?.name ?? '',
     active: campusDetails[name]?.active ?? true,
   }));
   const filteredRows = campusRows.filter(
@@ -130,7 +112,7 @@ export function OrganisationsPage({
   const activeCount = campusRows.filter((campus) => campus.active).length;
   const unassignedCount = campusRows.filter((campus) => !campus.owner).length;
 
-  function submitCampus(event: React.FormEvent<HTMLFormElement>) {
+  async function submitCampus(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const result = addUniqueCampus(campuses, campusName);
     if (!result.campuses) {
@@ -138,11 +120,12 @@ export function OrganisationsPage({
       return;
     }
     const added = result.campuses[result.campuses.length - 1];
-    addCampus(added);
-    saveCampusDetails(added, {
+    const saved = await persistCampus(added, {
       ...newCampusDetails,
       code: nextCampusCode(newCampusDetails.region, campusRows),
     });
+    if (!saved) return;
+    addCampus(added);
     setSelectedName(added);
     setCampusName('');
     setNewCampusDetails({ region: regions[0], ownerId: '', address: '', phone: '', active: true });
@@ -150,8 +133,29 @@ export function OrganisationsPage({
     setShowAdd(false);
   }
 
+  async function persistCampus(name: string, details: CampusDetails) {
+    try {
+      await saveCampusDetails(name, details);
+      setCampusError('');
+      return true;
+    } catch (reason) {
+      setCampusError(reason instanceof Error ? reason.message : 'Save failed.');
+      return false;
+    }
+  }
   return (
     <div className="organisations-page">
+      {campusError && (
+        <p role="alert" className="api-error">
+          {campusError}
+        </p>
+      )}
+      {departmentApiError && (
+        <p role="alert" className="api-error">
+          {departmentApiError}
+        </p>
+      )}
+      {departmentApiLoading && <p role="status">Loading organisation records…</p>}
       <div className="organisation-tabs" role="tablist" aria-label="Organisation records">
         {(['Campuses', 'Departments', 'Cost centres'] as const).map((name) => (
           <button
@@ -182,7 +186,7 @@ export function OrganisationsPage({
         <CostCenterManagement
           costCenters={costCenters}
           departments={departments}
-          users={data.users}
+          users={departmentUsers}
           campuses={campuses}
           onSave={saveCostCenter}
           initialCampusFilter={campusFilter}
@@ -543,7 +547,7 @@ export function OrganisationsPage({
                 <button
                   className="secondary-button deactivate-button"
                   onClick={() =>
-                    saveCampusDetails(selected.name, {
+                    persistCampus(selected.name, {
                       ...(campusDetails[selected.name] ?? {
                         region: selected.region,
                         ownerId: owners.find((owner) => owner.name === selected.owner)?.id ?? '',
@@ -607,18 +611,13 @@ export function OrganisationsPage({
                 {editingCampus ? (
                   <form
                     className="campus-edit-form"
-                    onSubmit={(event) => {
+                    onSubmit={async (event) => {
                       event.preventDefault();
                       const code =
                         editForm.region === current.region
                           ? current.code
                           : nextCampusCode(editForm.region, campusRows, detailName);
-                      saveCampusDetails(detailName, { ...editForm, code });
-                      setCampusOwnerOverride((currentOwners) => {
-                        const next = { ...currentOwners };
-                        delete next[detailName];
-                        return next;
-                      });
+                      if (!(await persistCampus(detailName, { ...editForm, code }))) return;
                       setEditingCampus(false);
                     }}
                   >

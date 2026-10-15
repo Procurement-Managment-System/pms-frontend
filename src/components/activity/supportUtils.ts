@@ -1,6 +1,7 @@
 export type SupportStatus = 'Open' | 'In progress' | 'Resolved';
 
 export interface SupportMessage {
+  replies?: string[];
   id: string;
   title: string;
   category: string;

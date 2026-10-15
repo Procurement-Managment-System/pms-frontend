@@ -1,4 +1,7 @@
-﻿import { useEffect, useMemo, useRef, useState } from 'react';
+import { WorkflowRecords } from '../components/configuration/WorkflowRecords';
+import { useApiCollection } from '../hooks/useApiCollection';
+import { ApiFeedback } from '../components/ui/ApiFeedback';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { LuArrowRight, LuX } from 'react-icons/lu';
 
 type WorkflowTab = 'Approval matrix' | 'Delegation' | 'Escalation rules';
@@ -15,60 +18,6 @@ interface ApprovalRule {
   emergency: boolean;
   status: string;
 }
-const initialRules: ApprovalRule[] = [
-  {
-    id: 'rule-1',
-    name: 'Small purchases',
-    purchaseType: 'Goods & services',
-    minimum: '0',
-    maximum: '500000',
-    campus: 'All campuses',
-    reviewRoles: 'Department Head',
-    mode: 'Direct',
-    finalApproval: 'Department Head',
-    emergency: false,
-    status: 'Ready',
-  },
-  {
-    id: 'rule-2',
-    name: 'Standard purchases',
-    purchaseType: 'Goods & services',
-    minimum: '500001',
-    maximum: '5000000',
-    campus: 'All campuses',
-    reviewRoles: 'Budget Holder + Finance',
-    mode: 'Parallel',
-    finalApproval: 'No extra stage',
-    emergency: false,
-    status: 'Ready',
-  },
-  {
-    id: 'rule-3',
-    name: 'High-value purchases',
-    purchaseType: 'Goods & services',
-    minimum: '5000000',
-    maximum: '',
-    campus: 'All campuses',
-    reviewRoles: 'Budget Holder + Finance',
-    mode: 'Parallel',
-    finalApproval: 'Executive / CFO',
-    emergency: false,
-    status: 'Ready',
-  },
-  {
-    id: 'rule-4',
-    name: 'Emergency purchases',
-    purchaseType: 'Goods & services',
-    minimum: '0',
-    maximum: '',
-    campus: 'Assigned scope',
-    reviewRoles: '',
-    mode: 'Exception',
-    finalApproval: '',
-    emergency: true,
-    status: 'Needs setup',
-  },
-];
 const emptyRule: ApprovalRule = {
   id: '',
   name: '',
@@ -103,18 +52,31 @@ const modeLabel = (rule: ApprovalRule) =>
 export function WorkflowConfigurationPage({ createRequest }: { createRequest: number }) {
   const lastCreateRequest = useRef(createRequest);
   const [tab, setTab] = useState<WorkflowTab>('Approval matrix');
-  const [rules, setRules] = useState(initialRules);
+  const api = useApiCollection<ApprovalRule>('/api/frontend/approval-rules/');
+  const rules = api.records;
+  const roleApi = useApiCollection<{ id: string; role: string }>('/api/frontend/roles/');
+  const campusApi = useApiCollection<{ id: string; name: string }>('/api/frontend/campuses/');
+  const roleNames = roleApi.records.map((item) => item.role);
+  const reviewChoices = [
+    ...new Set([
+      ...roleNames,
+      ...roleNames.flatMap((role, index) =>
+        roleNames.slice(index + 1).map((other) => role + ' + ' + other),
+      ),
+      ...rules.map((rule) => rule.reviewRoles),
+    ]),
+  ].filter(Boolean);
   const [query, setQuery] = useState('');
   const [purchaseType, setPurchaseType] = useState('Goods & services');
   const [campus, setCampus] = useState('All campuses');
   const [status, setStatus] = useState('All rule statuses');
-  const [selectedId, setSelectedId] = useState('rule-3');
+  const [selectedId, setSelectedId] = useState('');
   const [editing, setEditing] = useState<ApprovalRule | null>(null);
   const [draft, setDraft] = useState<ApprovalRule>(emptyRule);
   const [error, setError] = useState('');
   const dialogRef = useRef<HTMLElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
-  const selected = rules.find((rule) => rule.id === selectedId) ?? rules[0];
+  const selected = rules.find((rule) => rule.id === selectedId) ?? rules[0] ?? emptyRule;
   const isEdit = rules.some((rule) => rule.id === editing?.id);
   const visibleRules = useMemo(
     () =>
@@ -156,7 +118,7 @@ export function WorkflowConfigurationPage({ createRequest }: { createRequest: nu
       document.body.style.overflow = previous;
     };
   }, [editing]);
-  function saveRule(event: React.FormEvent) {
+  async function saveRule(event: React.FormEvent) {
     event.preventDefault();
     if (draft.maximum && Number(draft.maximum) < Number(draft.minimum)) {
       setError('Maximum amount must be at least the minimum amount.');
@@ -164,12 +126,9 @@ export function WorkflowConfigurationPage({ createRequest }: { createRequest: nu
     }
     const next = { ...draft, name: draft.name.trim() };
     if (!next.name) return;
-    setRules((current) =>
-      current.some((rule) => rule.id === next.id)
-        ? current.map((rule) => (rule.id === next.id ? next : rule))
-        : [...current, next],
-    );
-    setSelectedId(next.id);
+    const saved = await api.save(next, { ...next, maximum: next.maximum || null });
+    if (!saved) return;
+    setSelectedId(saved.id);
     closeEditor();
   }
   function field(key: keyof ApprovalRule, value: string | boolean) {
@@ -202,6 +161,9 @@ export function WorkflowConfigurationPage({ createRequest }: { createRequest: nu
   }
   return (
     <section className="workflow-page">
+      <ApiFeedback {...api} />
+      <ApiFeedback {...roleApi} />
+      <ApiFeedback {...campusApi} />
       <div className="workflow-tabs" role="tablist" aria-label="Workflow configuration sections">
         {(['Approval matrix', 'Delegation', 'Escalation rules'] as WorkflowTab[]).map((name) => (
           <button key={name} role="tab" aria-selected={tab === name} onClick={() => setTab(name)}>
@@ -229,8 +191,10 @@ export function WorkflowConfigurationPage({ createRequest }: { createRequest: nu
               <span>Needs configuration</span>
             </div>
             <div>
-              <strong className="workflow-accent">Blocked</strong>
-              <span>Self-approval</span>
+              <strong className="workflow-accent">
+                {rules.some((rule) => rule.status === 'Ready') ? 'Ready' : 'Pending'}
+              </strong>
+              <span>Approval configuration</span>
             </div>
           </div>
           <div className="workflow-filters">
@@ -275,9 +239,7 @@ export function WorkflowConfigurationPage({ createRequest }: { createRequest: nu
           <section className="card workflow-matrix-card">
             <div className="workflow-matrix-heading">
               <h2>Approval rules</h2>
-              <span className="workflow-warning">
-                Example limits · replace with approved policy
-              </span>
+              <span className="workflow-warning">Saved approval configuration</span>
             </div>
             <div className="overflow-x-auto">
               <table className="workflow-table">
@@ -353,9 +315,9 @@ export function WorkflowConfigurationPage({ createRequest }: { createRequest: nu
             <section className="card workflow-route">
               <small>SELECTED ROUTE</small>
               <div className="workflow-route-heading">
-                <h2>{selected.name}</h2>
+                <h2>{selected.name || 'No rule selected'}</h2>
                 <strong className="workflow-accent">
-                  {band(selected).replace('Above ', 'Above UGX ')}
+                  {selected.id ? band(selected).replace('Above ', 'Above UGX ') : ''}
                 </strong>
               </div>
               <div className="workflow-route-steps">
@@ -385,7 +347,7 @@ export function WorkflowConfigurationPage({ createRequest }: { createRequest: nu
                 )}
               </div>
               <p>Returned requests go back for changes. Rejected requests stop the route.</p>
-              <span>Self-approval blocked · Scope checked · Every decision recorded</span>
+              <span>Approval configuration is saved to the backend.</span>
             </section>
             <section className="card workflow-configuration">
               <h2>Route configuration</h2>
@@ -394,7 +356,7 @@ export function WorkflowConfigurationPage({ createRequest }: { createRequest: nu
                 <div
                   className="workflow-donut"
                   style={{
-                    background: `conic-gradient(#8980ff 0 ${(rules.filter((r) => r.mode === 'Parallel').length / rules.length) * 100}%, #52b9e5 0 ${(rules.filter((r) => r.mode === 'Parallel' || r.mode === 'Direct').length / rules.length) * 100}%, #f1c744 0)`,
+                    background: `conic-gradient(#8980ff 0 ${(rules.filter((r) => r.mode === 'Parallel').length / Math.max(1, rules.length)) * 100}%, #52b9e5 0 ${(rules.filter((r) => r.mode === 'Parallel' || r.mode === 'Direct').length / Math.max(1, rules.length)) * 100}%, #f1c744 0)`,
                   }}
                 >
                   <div>
@@ -430,14 +392,7 @@ export function WorkflowConfigurationPage({ createRequest }: { createRequest: nu
           </div>
         </>
       ) : (
-        <section className="card workflow-empty-state">
-          <h2>{tab}</h2>
-          <p>
-            {tab === 'Delegation'
-              ? 'Configure temporary approval delegation while staff are unavailable.'
-              : 'Configure overdue reminders and escalation paths for pending approvals.'}
-          </p>
-        </section>
+        <WorkflowRecords tab={tab} />
       )}
       {editing && (
         <div
@@ -482,6 +437,7 @@ export function WorkflowConfigurationPage({ createRequest }: { createRequest: nu
               </button>
             </div>
             <form onSubmit={saveRule}>
+              <ApiFeedback {...api} />
               <div className="item-form-grid">
                 <label>
                   Rule name *
@@ -521,19 +477,21 @@ export function WorkflowConfigurationPage({ createRequest }: { createRequest: nu
                   />
                 </label>
                 {selectField('Campus / department scope *', 'campus', 'Select approval scope', [
-                  'All campuses',
-                  'Main Campus',
-                  'Wakiso Campus',
-                  'Assigned scope',
+                  ...new Set(
+                    [
+                      'All campuses',
+                      'Assigned scope',
+                      ...campusApi.records.map((item) => item.name),
+                      draft.campus,
+                    ].filter(Boolean),
+                  ),
                 ])}
-                {selectField('Review roles *', 'reviewRoles', 'Select one or more roles', [
-                  'Department Head',
-                  'Budget Holder',
-                  'Finance',
-                  'Budget Holder + Finance',
-                  'Department Head + Finance',
-                  'Executive / CFO',
-                ])}
+                {selectField(
+                  'Review roles *',
+                  'reviewRoles',
+                  'Select one or more roles',
+                  reviewChoices,
+                )}
                 {selectField('Review mode *', 'mode', 'Select direct / parallel / sequential', [
                   'Direct',
                   'Parallel',
@@ -541,11 +499,14 @@ export function WorkflowConfigurationPage({ createRequest }: { createRequest: nu
                   'Exception',
                 ])}
                 {selectField('Final approval *', 'finalApproval', 'Select role or no extra stage', [
-                  'Department Head',
-                  'Budget Holder',
-                  'Finance',
-                  'Executive / CFO',
-                  'No extra stage',
+                  ...new Set(
+                    [
+                      ...roleNames,
+                      ...rules.map((rule) => rule.finalApproval),
+                      draft.finalApproval,
+                      'No extra stage',
+                    ].filter(Boolean),
+                  ),
                 ])}
               </div>
               <div className="workflow-rule-options">
@@ -588,7 +549,7 @@ export function WorkflowConfigurationPage({ createRequest }: { createRequest: nu
                 </p>
               </div>
               <p className="workflow-form-note">
-                No overlapping amount bands · Self-approval blocked · Scope enforced
+                Validate purchase bands and approval authority before enabling a rule.
               </p>
               {error && (
                 <p role="alert" className="workflow-warning">

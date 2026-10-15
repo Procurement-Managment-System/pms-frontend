@@ -1,0 +1,166 @@
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/inter/700.css';
+
+/* Reference layout: three columns of reports and a calendar rail. */
+.app.app-shell {
+  --surface: #191d2c;
+  --panel: #222738;
+  --shell: #202537;
+  --table: #30384f;
+  --muted: #c3c6d3;
+  --subtle: #989db0;
+  --line: #51576a;
+  font-family: Inter, Arial, sans-serif;
+}
+.app.app-shell.light {
+  --surface: #f2f4fa;
+  --panel: #fff;
+  --shell: #fff;
+  --table: #edf0f8;
+  --muted: #616b82;
+  --subtle: #737e94;
+  --line: #dce1ec;
+}
+.app-shell > aside {
+  width: 162px;
+  padding: 18px 10px;
+}
+.app-shell .brand {
+  gap: 12px;
+  margin: 0 10px 30px;
+}
+.app-shell .brand-logo {
+  width: 22px;
+  height: 28px;
+}
+.app-shell .brand b,
+.app-shell .brand strong {
+  font-size: 12px;
+  line-height: 16px;
+}
+.app-shell .nav-label {
+  display: none;
+}
+.app-shell .nav-item {
+  min-height: 26px;
+  padding: 6px 12px;
+  gap: 10px;
+  border-radius: 4px;
+  font-size: 8px;
+  font-weight: 400;
+  margin: 2px 0;
+}
+.app-shell .nav-item svg {
+  width: 12px;
+  height: 12px;
+}
+.app-shell .nav-item span {
+  line-height: 14px;
+}
+.app-shell .nav-item.selected {
+  background: #817dff;
+}
+.app-shell .sidebar-bottom {
+  margin: 20px 0 0;
+  padding: 10px 8px 0;
+  border-top: 1px solid #686b7c;
+}
+.app-shell .sidebar-bottom button {
+  padding: 8px 0;
+  font-size: 9px;
+  font-weight: 400;
+}
+.app-shell .sidebar-bottom svg {
+  width: 12px;
+  height: 12px;
+}
+.app-shell .sidebar-bottom .toggle {
+  width: 12px;
+  height: 8px;
+  padding: 1px;
+}
+.app-shell .sidebar-bottom .toggle i {
+  width: 6px;
+  height: 6px;
+}
+.app-shell .sidebar-bottom .toggle.on i {
+  margin-left: 4px;
+}
+.shell-help {
+  position: absolute;
+  bottom: 60px;
+  left: 10px;
+  right: 7px;
+  min-height: 65px;
+  padding: 10px 14px;
+  border-radius: 7px;
+  background: #704cf3;
+  text-align: left;
+  color: #fff;
+}
+.shell-help strong {
+  display: block;
+  font-size: 9px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+.shell-help span {
+  display: block;
+  font-size: 9px;
+  line-height: 1.4;
+}
+.app-shell .topbar {
+  height: 52px;
+  padding: 0 22px;
+}
+.app-shell .top-actions {
+  gap: 16px;
+}
+.app-shell .top-actions .icon-button svg {
+  width: 15px;
+  height: 15px;
+}
+.app-shell .profile {
+  width: 20px;
+  height: 20px;
+  font-size: 8px;
+}
+.shell-header-action {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  min-height: 23px;
+  border-radius: 3px;
+  font-size: 8px;
+  font-weight: 400;
+  background: #817dff;
+}
+.shell-header-action:disabled {
+  opacity: 0.5;
+}
+.app-shell main {
+  padding: 18px 9px 20px 16px;
+}
+.app-shell footer {
+  display: none;
+}
+
+.app-shell .nav-item span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 900px) {
+  .shell-help {
+    bottom: 20px;
+  }
+}
+@media (max-width: 600px) {
+  .app-shell > aside {
+    width: 185px;
+  }
+  .app-shell main {
+    padding: 14px;
+  }
+}

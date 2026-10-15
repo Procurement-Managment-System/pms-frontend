@@ -1,3 +1,4 @@
+import { NotificationsPage } from './NotificationsPage';
 import { LuArrowRight } from 'react-icons/lu';
 import type { DashboardData, Navigate } from '../types';
 import { SupportActivity } from '../components/activity/SupportActivity';
@@ -20,14 +21,14 @@ interface ModulePageProps {
   departmentApiLoading: boolean;
   departmentApiError: string;
   costCenters: CostCenter[];
-  saveCostCenter: (costCenter: CostCenter) => void;
+  saveCostCenter: (costCenter: CostCenter) => void | Promise<void>;
   campuses: string[];
   addCampus: (campus: string) => void;
   procurementCreateRequest: number;
   onProcurementSectionChange: (section: string) => void;
   workflowCreateRequest: number;
   campusDetails: Record<string, CampusDetails>;
-  saveCampusDetails: (name: string, details: CampusDetails) => void;
+  saveCampusDetails: (name: string, details: CampusDetails) => void | Promise<void>;
   onSupportReplySent: () => void;
   onSystemSettingsSaved: (message: string) => void;
 }
@@ -102,13 +103,15 @@ export function ModulePage({
             Switch to {dark ? 'light' : 'dark'} mode
           </button>
         </>
+      ) : page === 'Notifications' ? (
+        <NotificationsPage />
       ) : page === 'Log out' ? (
         <>
-          <h2>You are using a local preview</h2>
-          <p>Connect your authentication service to enable account sessions.</p>
-          <button className="primary-button" onClick={() => navigate('Dashboard')}>
-            Return to dashboard
-          </button>
+          <h2>Sign out</h2>
+          <p>Account sign-out is managed through the GreenHill portal.</p>
+          <a className="primary-button" href="https://greenhill-auth-frontend2.onrender.com/">
+            Open GreenHill portal
+          </a>
         </>
       ) : (
         <>

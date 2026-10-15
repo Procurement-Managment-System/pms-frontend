@@ -1,5 +1,6 @@
 import { LuLayoutDashboard, LuLogOut, LuMoon, LuSettings } from 'react-icons/lu';
 import { navigation } from '../../config/navigation';
+import type { NavigationItem } from '../../config/navigation';
 import type { Navigate } from '../../types';
 import logo from '../../assets/logo.png';
 
@@ -11,9 +12,18 @@ interface SidebarProps {
   navigate: Navigate;
   setSidebar: (open: boolean) => void;
   toggleTheme: () => void;
+  items?: NavigationItem[];
 }
 
-export function Sidebar({ page, dark, sidebar, navigate, setSidebar, toggleTheme }: SidebarProps) {
+export function Sidebar({
+  page,
+  dark,
+  sidebar,
+  navigate,
+  setSidebar,
+  toggleTheme,
+  items = navigation,
+}: SidebarProps) {
   return (
     <>
       {sidebar && (
@@ -42,7 +52,7 @@ export function Sidebar({ page, dark, sidebar, navigate, setSidebar, toggleTheme
             Dashboard
           </button>
           <p className="nav-label">ADMINISTRATION</p>
-          {navigation.map(({ label: name, icon: NavIcon }) => {
+          {items.map(({ label: name, icon: NavIcon }) => {
             return (
               <button
                 key={name}
@@ -50,7 +60,9 @@ export function Sidebar({ page, dark, sidebar, navigate, setSidebar, toggleTheme
                 onClick={() => navigate(name)}
               >
                 <NavIcon size={20} aria-hidden="true" />
-                <span className="whitespace-nowrap leading-5">{name}</span>
+                <span className="whitespace-nowrap leading-5" title={name}>
+                  {name}
+                </span>
               </button>
             );
           })}
@@ -78,6 +90,16 @@ export function Sidebar({ page, dark, sidebar, navigate, setSidebar, toggleTheme
             </span>
           </button>
         </div>
+        {items.some((item) => item.label === 'Support & activity') && (
+          <button className="shell-help" onClick={() => navigate('Support & activity')}>
+            <strong>Need Help?</strong>
+            <span>
+              Contact our team to
+              <br />
+              get support
+            </span>
+          </button>
+        )}
       </aside>
     </>
   );

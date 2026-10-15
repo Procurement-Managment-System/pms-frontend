@@ -27,6 +27,7 @@ export const demoDashboardApi = {
           Math.round(((values.length - index - 1) / (values.length - 1)) * (days - 1)),
       );
       return {
+        date: date.toLocaleDateString('en-CA', { timeZone: 'Africa/Kampala' }),
         label: date.toLocaleDateString('en-GB', {
           timeZone: 'Africa/Kampala',
           day: '2-digit',
