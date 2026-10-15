@@ -5,6 +5,14 @@
 /* Semantic colors keep light and dark themes consistent across components. */
 @theme inline {
   --font-sans: Montserrat, Arial, sans-serif;
+  /* Shared page scale follows the Organisations screens: 12px UI text and 17px section titles. */
+  --text-xs: 12px;
+  --text-sm: 12px;
+  --text-base: 17px;
+  --text-lg: 17px;
+  --text-xl: 20px;
+  --text-2xl: 24px;
+  --text-3xl: 26px;
   --color-surface: var(--surface);
   --color-panel: var(--panel);
   --color-shell: var(--shell);
@@ -38,7 +46,7 @@
     @apply mb-2 text-[24px] font-bold tracking-tight;
   }
   h2 {
-    @apply text-[14px] font-bold tracking-tight;
+    @apply text-[17px] font-bold tracking-tight;
   }
   h3 {
     @apply text-[14px] font-bold;
@@ -261,7 +269,70 @@
     @apply bg-accent font-semibold text-white;
   }
   .text-button {
-    @apply inline-flex items-center gap-1 py-0.5 text-[11px] font-semibold text-[#afa9ff] hover:underline;
+    @apply inline-flex items-center gap-1 py-0.5 text-xs font-semibold text-[#afa9ff] hover:underline;
+  }
+  .reports-page .report-link {
+    @apply inline-flex items-center gap-1 py-1 text-xs font-semibold text-[#afa9ff] hover:underline disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .reports-page .report-builder {
+    @apply p-5 lg:p-6;
+  }
+  .reports-page .report-label {
+    @apply flex min-w-0 flex-col gap-1.5 text-xs font-semibold text-muted;
+  }
+  .reports-page .report-label select,
+  .reports-page .report-input,
+  .reports-page .report-search,
+  .reports-page .report-filter {
+    @apply flex min-h-10 w-full items-center gap-2 rounded-md border border-line bg-table px-3 text-[12px] font-normal text-content;
+  }
+  .reports-page .report-label select {
+    @apply min-w-0 flex-1 appearance-none border-0 bg-transparent p-0;
+    background-image: none;
+  }
+  .reports-page .report-input select {
+    @apply appearance-none;
+    background-image: none;
+  }
+  .reports-page .report-input:has(input[type='date']) {
+    @apply w-auto;
+  }
+  .reports-page .report-search {
+    @apply w-auto min-w-[220px];
+  }
+  .reports-page .report-search input {
+    @apply min-w-0 flex-1 border-0 bg-transparent text-xs text-content outline-none placeholder:text-subtle;
+  }
+  .reports-page .report-filter {
+    @apply w-auto min-w-[116px];
+  }
+  .reports-page .report-table {
+    @apply w-full min-w-[850px] border-separate border-spacing-0 text-left text-xs;
+  }
+  .reports-page .report-table th {
+    @apply sticky top-0 z-[1] bg-table px-3 py-2 font-semibold text-muted;
+  }
+  .reports-page .report-table td {
+    @apply border-b border-line px-3 py-2 align-top text-muted;
+  }
+  .reports-page .report-table td strong {
+    @apply block text-[12px] font-semibold text-content;
+  }
+  .reports-page .report-table td small {
+    @apply mt-0.5 block text-[10px] text-subtle;
+  }
+  .reports-page .report-modal-backdrop {
+    @apply fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4;
+  }
+  .reports-page .report-modal {
+    @apply max-h-[90vh] w-full max-w-5xl overflow-hidden rounded-xl border border-line bg-panel p-5 shadow-2xl lg:p-6;
+  }
+  .reports-page .report-secondary-button,
+  .reports-page .report-icon-button {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-content hover:bg-table;
+  }
+  .reports-page .report-icon-button {
+    @apply size-9 p-0;
   }
   .user-row {
     @apply flex min-h-[29px] min-w-0 items-center gap-2 border-0 py-0.5;
@@ -310,7 +381,7 @@
     @apply mb-5;
   }
   .config-row {
-    @apply flex min-h-7 items-center justify-between gap-3 border-0 py-1 text-[11px] text-muted;
+    @apply flex min-h-7 items-center justify-between gap-3 border-0 py-1 text-xs text-muted;
   }
   .config-row > span:last-child {
     @apply flex min-w-[100px] shrink-0 items-center gap-2 text-[10px];
@@ -419,7 +490,7 @@
     @apply min-w-0 rounded-xl bg-shell p-4;
   }
   .settings-panel h2 {
-    @apply mb-4 text-[16px];
+    @apply mb-4 text-lg;
   }
   .settings-table-wrap {
     @apply overflow-x-auto;
@@ -462,7 +533,7 @@
     @apply text-warning;
   }
   .settings-count {
-    @apply mt-3 text-[11px] text-subtle;
+    @apply mt-3 text-xs text-subtle;
   }
   .settings-empty {
     @apply py-8 text-center;
@@ -477,7 +548,7 @@
     @apply mt-0 mb-4;
   }
   .settings-calendar small {
-    @apply text-[11px] text-subtle;
+    @apply text-xs text-subtle;
   }
   .settings-calendar button {
     @apply inline-flex min-w-56 items-center justify-center gap-2;
@@ -546,7 +617,7 @@
     @apply min-w-0 rounded-xl bg-shell p-4;
   }
   .support-panel h2 {
-    @apply mb-4 text-[16px];
+    @apply mb-4 text-lg;
   }
   .support-table-wrap {
     @apply overflow-x-auto;
@@ -577,7 +648,7 @@
     @apply bg-table/50;
   }
   .support-status {
-    @apply whitespace-nowrap text-[11px];
+    @apply whitespace-nowrap text-xs;
   }
   .support-status.open {
     @apply text-warning;
@@ -589,7 +660,7 @@
     @apply text-success;
   }
   .support-count {
-    @apply mt-3 text-[11px] text-subtle;
+    @apply mt-3 text-xs text-subtle;
   }
   .support-ticket-modal {
     @apply max-h-[min(85vh,700px)] max-w-[620px] overflow-y-auto;
@@ -603,7 +674,7 @@
   .support-ticket-heading span,
   .support-ticket-meta small,
   .support-ticket-body small {
-    @apply text-[11px] text-subtle;
+    @apply text-xs text-subtle;
   }
   .support-ticket-meta {
     @apply grid grid-cols-2 gap-4 rounded-lg bg-surface p-3 sm:grid-cols-3;
@@ -1258,7 +1329,7 @@
     @apply bg-surface/30;
   }
   .detail-row {
-    @apply flex items-center gap-3 border-b border-line py-5 text-[13px];
+    @apply flex items-center gap-3 border-b border-line py-5 text-xs;
   }
   .detail-row .text-button {
     @apply ml-auto;
@@ -1282,7 +1353,7 @@
     @apply rounded-lg border border-line px-4 py-2.5 text-xs;
   }
   .toast {
-    @apply fixed right-4 bottom-4 left-auto z-80 inline-flex h-auto max-h-11 min-h-0 w-max max-w-[min(80vw,320px)] items-center gap-2 overflow-hidden whitespace-nowrap rounded-lg border border-success bg-panel px-3 py-1.5 text-[11px] leading-tight text-ellipsis shadow-lg sm:right-6 sm:bottom-6;
+    @apply fixed right-4 bottom-4 left-auto z-80 inline-flex h-auto max-h-11 min-h-0 w-max max-w-[min(80vw,320px)] items-center gap-2 overflow-hidden whitespace-nowrap rounded-lg border border-success bg-panel px-3 py-1.5 text-xs leading-tight text-ellipsis shadow-lg sm:right-6 sm:bottom-6;
   }
   .toast svg {
     @apply shrink-0 text-success;
@@ -1303,10 +1374,10 @@
     @apply max-w-none border-0 bg-table;
   }
   .workflow-filters input {
-    @apply text-[11px];
+    @apply text-xs;
   }
   .workflow-filters select {
-    @apply w-full rounded-md border-0 bg-table px-3 py-2 text-[11px] text-muted;
+    @apply w-full rounded-md border-0 bg-table px-3 py-2 text-xs text-muted;
   }
 
   .workflow-matrix-card > h2 {
@@ -1318,7 +1389,7 @@
     @apply block;
   }
   .workflow-table td strong {
-    @apply mb-1 text-[11px] font-semibold text-content;
+    @apply mb-1 text-xs font-semibold text-content;
   }
 
   .workflow-empty-state {
@@ -1331,7 +1402,7 @@
     @apply mb-4 flex border-b border-line;
   }
   .procurement-tabs button {
-    @apply min-w-36 border-b-2 border-transparent px-3 py-3 text-left text-[11px] text-muted;
+    @apply min-w-36 border-b-2 border-transparent px-3 py-3 text-left text-xs text-muted;
   }
   .procurement-tabs button:last-child {
     @apply min-w-60;
@@ -1346,10 +1417,10 @@
     @apply max-w-none border-0 bg-table;
   }
   .catalogue-filters input {
-    @apply text-[11px];
+    @apply text-xs;
   }
   .catalogue-filters select {
-    @apply w-full rounded-md border-0 bg-table px-3 py-2 text-[11px] text-muted;
+    @apply w-full rounded-md border-0 bg-table px-3 py-2 text-xs text-muted;
   }
   .catalogue-card {
     @apply rounded-lg px-5 py-4;
@@ -1371,7 +1442,7 @@
     @apply block;
   }
   .catalogue-table td strong {
-    @apply mb-1 text-[11px] font-semibold text-content;
+    @apply mb-1 text-xs font-semibold text-content;
   }
   .catalogue-table td small {
     @apply text-[9px] text-subtle;
@@ -1398,14 +1469,14 @@
     @apply text-[10px] text-subtle;
   }
   .catalogue-edit-button {
-    @apply inline-flex min-w-44 items-center justify-between gap-3 rounded-md bg-table px-4 py-3 text-[11px] font-semibold text-[#afa9ff];
+    @apply inline-flex min-w-44 items-center justify-between gap-3 rounded-md bg-table px-4 py-3 text-xs font-semibold text-[#afa9ff];
   }
   .catalogue-detail-actions {
     @apply flex w-full max-w-64 flex-col gap-3 sm:w-64;
   }
   .catalogue-detail-actions .catalogue-edit-button,
   .catalogue-detail-actions .danger-button {
-    @apply inline-flex h-10 w-full min-w-0 items-center justify-between rounded-lg px-4 py-0 text-[11px] font-semibold;
+    @apply inline-flex h-10 w-full min-w-0 items-center justify-between rounded-lg px-4 py-0 text-xs font-semibold;
   }
   .procurement-placeholder {
     @apply min-h-44;
@@ -1420,18 +1491,18 @@
     @apply mb-5 items-start;
   }
   .item-dialog .card-heading p {
-    @apply mt-2 text-[11px];
+    @apply mt-2 text-xs;
   }
   .item-form-grid {
     @apply grid gap-4 sm:grid-cols-2;
   }
   .item-form-grid label {
-    @apply flex flex-col gap-2 text-[11px] font-semibold text-muted;
+    @apply flex flex-col gap-2 text-xs font-semibold text-muted;
   }
   .item-form-grid input,
   .item-form-grid select,
   .item-form-grid textarea {
-    @apply w-full rounded-md border border-line bg-surface px-3 py-2.5 text-[11px] font-normal text-content;
+    @apply w-full rounded-md border border-line bg-surface px-3 py-2.5 text-xs font-normal text-content;
   }
   .item-form-grid textarea {
     @apply resize-y;
@@ -1443,7 +1514,7 @@
     @apply mt-4 rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-[10px] text-warning;
   }
   .rejection-notice {
-    @apply mb-5 flex flex-col gap-1 rounded-md border border-red-400/40 bg-red-400/10 px-4 py-3 text-[11px] text-red-300;
+    @apply mb-5 flex flex-col gap-1 rounded-md border border-red-400/40 bg-red-400/10 px-4 py-3 text-xs text-red-300;
   }
   .rejection-notice strong {
     @apply font-bold;
@@ -1458,10 +1529,10 @@
     @apply max-w-none border-0 bg-table;
   }
   .category-filters input {
-    @apply text-[11px];
+    @apply text-xs;
   }
   .category-filters select {
-    @apply w-full rounded-md border-0 bg-table px-3 py-2 text-[11px] text-muted;
+    @apply w-full rounded-md border-0 bg-table px-3 py-2 text-xs text-muted;
   }
   .category-card {
     @apply px-5 py-4;
@@ -1480,7 +1551,7 @@
     @apply block;
   }
   .category-table td strong {
-    @apply mb-1 text-[11px] font-semibold text-content;
+    @apply mb-1 text-xs font-semibold text-content;
   }
   .category-table td small {
     @apply text-[9px] text-subtle;
@@ -1507,7 +1578,7 @@
     @apply mb-3 block text-[9px] font-semibold text-subtle;
   }
   .category-detail h2 {
-    @apply mb-2 text-[18px];
+    @apply mb-2 text-lg;
   }
   .category-detail > div:first-child > p,
   .category-detail > div:first-child > span,
@@ -1526,7 +1597,7 @@
   .category-detail .primary-button,
   .category-detail .catalogue-edit-button,
   .category-detail .danger-button {
-    @apply inline-flex h-10 w-full items-center justify-between rounded-lg px-4 py-0 text-[11px] font-semibold;
+    @apply inline-flex h-10 w-full items-center justify-between rounded-lg px-4 py-0 text-xs font-semibold;
   }
   .danger-button {
     @apply border border-red-400/40 text-red-300 hover:bg-red-400/10;
@@ -1538,7 +1609,7 @@
     @apply mt-4 mb-2;
   }
   .confirm-dialog p {
-    @apply text-[11px];
+    @apply text-xs;
   }
   .danger-icon {
     @apply flex size-10 items-center justify-center rounded-full bg-red-400/10 text-red-300;
@@ -1560,7 +1631,7 @@
     @apply items-start;
   }
   .category-items-drawer .card-heading p {
-    @apply mt-2 text-[11px];
+    @apply mt-2 text-xs;
   }
   .category-add-item {
     @apply mb-4 inline-flex items-center gap-2;
@@ -1576,7 +1647,7 @@
     @apply block;
   }
   .category-item-row strong {
-    @apply text-[11px] font-semibold text-content;
+    @apply text-xs font-semibold text-content;
   }
   .category-item-row span {
     @apply mt-1 text-[9px] text-subtle;
@@ -1585,7 +1656,7 @@
     @apply inline-flex size-8 shrink-0 items-center justify-center rounded-md text-red-300 hover:bg-red-400/10;
   }
   .category-items-empty {
-    @apply px-4 py-8 text-center text-[11px];
+    @apply px-4 py-8 text-center text-xs;
   }
   .drawer-footer {
     @apply mt-5 flex justify-end;
@@ -1597,10 +1668,10 @@
     @apply max-w-none border-0 bg-table;
   }
   .supplier-filters input {
-    @apply text-[11px];
+    @apply text-xs;
   }
   .supplier-filters select {
-    @apply w-full rounded-md border-0 bg-table px-3 py-2 text-[11px] text-muted;
+    @apply w-full rounded-md border-0 bg-table px-3 py-2 text-xs text-muted;
   }
   .supplier-card {
     @apply px-5 py-4;
@@ -1619,7 +1690,7 @@
     @apply block;
   }
   .supplier-table td strong {
-    @apply mb-1 text-[11px] font-semibold text-content;
+    @apply mb-1 text-xs font-semibold text-content;
   }
   .supplier-table td small {
     @apply text-[9px] text-subtle;
@@ -1634,7 +1705,7 @@
     @apply flex flex-col gap-2;
   }
   .supplier-summary article strong {
-    @apply text-[15px] text-success;
+    @apply text-xs text-success;
   }
   .supplier-summary article:nth-child(2) strong {
     @apply text-warning;
@@ -1677,7 +1748,7 @@
   }
   .supplier-details dd,
   .supplier-statuses dd {
-    @apply m-0 text-[11px] text-content;
+    @apply m-0 text-xs text-content;
   }
   .supplier-documents {
     @apply border-y border-line py-4;
@@ -1726,7 +1797,7 @@
     @apply block;
   }
   .performance-metrics strong {
-    @apply text-[13px] text-content;
+    @apply text-xs text-content;
   }
   .performance-metrics span {
     @apply mt-1 text-[8px] text-subtle;
@@ -1763,7 +1834,7 @@
     @apply mt-2 text-[10px];
   }
   .supplier-invite-dialog label {
-    @apply mt-5 flex flex-col gap-2 text-[11px] font-semibold text-muted;
+    @apply mt-5 flex flex-col gap-2 text-xs font-semibold text-muted;
   }
   .supplier-invite-dialog input {
     @apply rounded-lg border border-line bg-surface px-4 py-3 text-[12px] font-normal text-content;
@@ -1772,19 +1843,19 @@
     @apply w-full max-w-[520px] rounded-xl border border-line bg-panel p-7 text-content shadow-2xl;
   }
   .suspension-dialog h2 {
-    @apply text-[22px];
+    @apply text-lg;
   }
   .suspension-dialog > p {
     @apply mt-5 text-[12px];
   }
   .suspension-dialog .suspension-supplier {
-    @apply mb-8 text-[13px] text-muted;
+    @apply mb-8 text-xs text-muted;
   }
   .suspension-dialog form {
     @apply mt-6;
   }
   .suspension-dialog label {
-    @apply flex flex-col gap-3 text-[11px] font-semibold text-content;
+    @apply flex flex-col gap-3 text-xs font-semibold text-content;
   }
   .suspension-dialog textarea {
     @apply w-full resize-none rounded-lg border border-line bg-table px-4 py-3 text-[12px] font-normal text-content placeholder:text-subtle;
@@ -1808,7 +1879,7 @@
     @apply text-[8px] font-semibold tracking-wide text-[#737e94];
   }
   .document-preview-page h3 {
-    @apply mt-8 border-b border-[#e2e6ef] pb-4 text-[18px] text-[#222a40];
+    @apply mt-8 border-b border-[#e2e6ef] pb-4 text-lg text-[#222a40];
   }
   .document-preview-page dl {
     @apply mt-6 grid gap-5;
@@ -1820,7 +1891,7 @@
     @apply text-[10px] text-[#737e94];
   }
   .document-preview-page dd {
-    @apply m-0 text-[11px] font-semibold;
+    @apply m-0 text-xs font-semibold;
   }
   @keyframes drawer-in {
     from {
@@ -1836,7 +1907,7 @@
   text-align: left;
   color: var(--muted);
   min-width: 205px;
-  font-size: 15px;
+  font-size: 12px;
   padding: 15px 12px;
 }
 .workflow-tabs button[aria-selected='true'] {
@@ -1907,7 +1978,7 @@
   margin-bottom: 12px;
 }
 .workflow-matrix-heading h2 {
-  font-size: 21px;
+  font-size: 17px;
 }
 .workflow-matrix-heading span {
   font-size: 12px;
@@ -1922,7 +1993,7 @@
   color: var(--muted);
   text-align: left;
   padding: 10px 16px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .workflow-table td {
   height: 43px;
@@ -1946,12 +2017,12 @@
   margin-top: 2px;
 }
 .workflow-table .text-button {
-  font-size: 11px;
+  font-size: 12px;
   white-space: nowrap;
 }
 .workflow-count {
   margin-top: 7px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .workflow-bottom {
   display: grid;
@@ -1978,10 +2049,10 @@
   margin: 6px 0 12px;
 }
 .workflow-route-heading h2 {
-  font-size: 22px;
+  font-size: 17px;
 }
 .workflow-route-heading > strong {
-  font-size: 13px;
+  font-size: 12px;
 }
 .workflow-route-steps {
   display: flex;
@@ -1996,7 +2067,7 @@
   padding: 14px;
 }
 .workflow-route-steps strong {
-  font-size: 13px;
+  font-size: 12px;
 }
 .workflow-route-steps small {
   display: block;
@@ -2019,11 +2090,11 @@
   font-size: 10px;
 }
 .workflow-configuration h2 {
-  font-size: 18px;
+  font-size: 17px;
 }
 .workflow-configuration p {
   color: var(--subtle);
-  font-size: 11px;
+  font-size: 12px;
   margin-top: 5px;
 }
 .workflow-chart-row {
@@ -2095,7 +2166,7 @@
   margin-bottom: 22px;
 }
 .workflow-rule-dialog .card-heading h2 {
-  font-size: 26px;
+  font-size: 20px;
 }
 .workflow-rule-dialog .card-heading p {
   font-size: 12px;
@@ -2140,7 +2211,7 @@
   min-width: 0;
 }
 .workflow-form-note {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--subtle);
   margin: 12px 0 18px;
 }
@@ -2158,7 +2229,7 @@
   justify-content: space-between;
   gap: 12px;
   margin: 10px 0;
-  font-size: 14px;
+  font-size: 12px;
 }
 .workflow-form-preview svg {
   flex-shrink: 0;
@@ -2167,7 +2238,7 @@
 }
 .workflow-form-preview p {
   color: var(--subtle);
-  font-size: 11px;
+  font-size: 12px;
 }
 .workflow-rule-dialog .modal-actions {
   border-top: 1px solid var(--line);
@@ -2234,4 +2305,11 @@
 .page-content h1,
 .page-content h2 {
   color: var(--content);
+}
+.app main [class~="text-xs"] {
+  font-size: 12px;
+}
+.app main .text-button,
+.app main .report-link {
+  font-size: 12px;
 }

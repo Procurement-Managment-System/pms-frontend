@@ -121,7 +121,7 @@
   }
 
   .dashboard-page .text-button {
-    @apply inline-flex items-center gap-1 py-0.5 text-[11px] font-semibold text-[#afa9ff] hover:underline;
+    @apply inline-flex items-center gap-1 py-0.5 text-xs font-semibold text-[#afa9ff] hover:underline;
   }
 
   .dashboard-page .user-row {
@@ -182,7 +182,7 @@
   }
 
   .dashboard-page .config-row {
-    @apply flex min-h-7 items-center justify-between gap-3 border-0 py-1 text-[11px] text-muted;
+    @apply flex min-h-7 items-center justify-between gap-3 border-0 py-1 text-xs text-muted;
   }
 
   .dashboard-page .config-row > span:last-child {

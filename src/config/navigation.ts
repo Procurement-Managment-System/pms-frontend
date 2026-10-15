@@ -5,6 +5,7 @@ import {
   LuSlidersHorizontal,
   LuUserRoundCog,
   LuWorkflow,
+  LuChartNoAxesCombined,
 } from 'react-icons/lu';
 import type { IconType } from 'react-icons';
 
@@ -20,4 +21,5 @@ export const navigation: NavigationItem[] = [
   { label: 'Workflow configuration', icon: LuWorkflow },
   { label: 'System settings', icon: LuSettings },
   { label: 'Support & activity', icon: LuLifeBuoy },
+  { label: 'Reports', icon: LuChartNoAxesCombined },
 ];
