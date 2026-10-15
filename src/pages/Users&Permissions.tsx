@@ -38,6 +38,150 @@ interface StaffMember {
   identityProvider: string;
 }
 
+<<<<<<< HEAD
+=======
+const initialStaff: StaffMember[] = [
+  // {
+  //   id: 1,
+  //   name: 'Robert Kato',
+  //   email: 'robert.kato@greenhill.sch.ug',
+  //   roles: ['Procurement Officer'],
+  //   scope: 'Central School',
+  //   status: 'Active',
+  //   initials: 'RK',
+  //   color: 'bg-sky-500/15 text-sky-500',
+  //   identityProvider: 'Google Workspace',
+  // },
+  // {
+  //   id: 2,
+  //   name: 'Joan Mbabazi',
+  //   email: 'joan.mbabazi@greenhill.sch.ug',
+  //   roles: ['Finance'],
+  //   scope: 'Finance',
+  //   status: 'Active',
+  //   initials: 'JM',
+  //   color: 'bg-violet-500/15 text-violet-500',
+  //   identityProvider: 'Google Workspace',
+  // },
+  // {
+  //   id: 3,
+  //   name: 'Peter Kizito',
+  //   email: 'peter.kizito@greenhill.sch.ug',
+  //   roles: ['Department Head', 'Budget Holder'],
+  //   scope: 'Central School / Academics',
+  //   status: 'Active',
+  //   initials: 'PK',
+  //   color: 'bg-emerald-500/15 text-emerald-500',
+  //   identityProvider: 'Google Workspace',
+  // },
+  // {
+  //   id: 4,
+  //   name: 'Agnes Nakato',
+  //   email: 'agnes.nakato@greenhill.sch.ug',
+  //   roles: [],
+  //   scope: 'North Campus',
+  //   status: 'Pending',
+  //   initials: 'AN',
+  //   color: 'bg-amber-500/15 text-amber-500',
+  //   identityProvider: 'Google Workspace',
+  // },
+  // {
+  //   id: 5,
+  //   name: 'David Nsubuga',
+  //   email: 'david.nsubuga@greenhill.sch.ug',
+  //   roles: ['Procurement Officer'],
+  //   scope: 'Eastern Region',
+  //   status: 'Suspended',
+  //   initials: 'DN',
+  //   color: 'bg-rose-500/15 text-rose-500',
+  //   identityProvider: 'Google Workspace',
+  // },
+  // {
+  //   id: 6,
+  //   name: 'Sarah Namusoke',
+  //   email: 'sarah.namusoke@greenhill.sch.ug',
+  //   roles: ['Department Head'],
+  //   scope: 'Junior High',
+  //   status: 'Active',
+  //   initials: 'SN',
+  //   color: 'bg-pink-500/15 text-pink-500',
+  //   identityProvider: 'Google Workspace',
+  // },
+  // {
+  //   id: 7,
+  //   name: 'Michael Okello',
+  //   email: 'michael.okello@greenhill.sch.ug',
+  //   roles: ['Store Manager'],
+  //   scope: 'Main Store',
+  //   status: 'Active',
+  //   initials: 'MO',
+  //   color: 'bg-indigo-500/15 text-indigo-500',
+  //   identityProvider: 'Google Workspace',
+  // },
+  // {
+  //   id: 8,
+  //   name: 'Grace Atim',
+  //   email: 'grace.atim@greenhill.sch.ug',
+  //   roles: ['User'],
+  //   scope: 'Secondary School',
+  //   status: 'Pending',
+  //   initials: 'GA',
+  //   color: 'bg-cyan-500/15 text-cyan-500',
+  //   identityProvider: 'Google Workspace',
+  // },
+];
+
+const availableRoles = [
+  'User',
+  'Department Head',
+  'Budget Holder',
+  'Procurement Officer',
+  'Finance',
+  'Store Manager',
+  'System Administrator',
+];
+
+  const roleDescriptions: {
+  role: string;
+  description: string;
+  scope: string;
+}[] = [];
+  // {
+  //   role: 'User',
+  //   description: 'Submits and tracks own requests',
+  //   scope: 'Own requests',
+  // },
+  // {
+  //   role: 'Department Head',
+  //   description: 'Reviews department requests',
+  //   scope: 'Assigned department',
+  // },
+  // {
+  //   role: 'Budget Holder',
+  //   description: 'Manages budget approvals',
+  //   scope: 'Assigned budget scope',
+  // },
+  // {
+  //   role: 'Procurement Officer',
+  //   description: 'Manages sourcing and purchase orders',
+  //   scope: 'Procurement operations',
+  // },
+  // {
+  //   role: 'Store Manager',
+  //   description: 'Receives, inspects and issues goods',
+  //   scope: 'Assigned store',
+  // },
+// ];
+
+const campuses = [
+  'All campuses',
+  ' Kibuli campus',
+  'Buwaate Campus',
+  'Junior High',
+  'Secondary School',
+];
+
+>>>>>>> 6d240f08cc035c85223c148bfb9632b49c79fa93
 function StatusBadge({ status }: { status: AccessStatus }) {
   const styles: Record<AccessStatus, string> = {
     Active: 'bg-emerald-500/10 text-emerald-500',
@@ -77,6 +221,7 @@ function SectionHeading({
   );
 }
 
+<<<<<<< HEAD
 export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: () => void }) {
   const api = useApiCollection<StaffMember>('/api/frontend/staff/');
   const staff = api.records;
@@ -90,6 +235,14 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
   const availableRoles = roleApi.records.map((item) => item.role);
   const roleDescriptions = roleApi.records;
   const campuses = ['All campuses', ...campusApi.records.map((item) => item.name)];
+=======
+export default function UsersPermissionsPage({
+  onAssignRole,
+}: {
+  onAssignRole: () => void;
+}) {
+  const [staff, setStaff] = useState<StaffMember[]>(initialStaff);
+>>>>>>> 6d240f08cc035c85223c148bfb9632b49c79fa93
   const [selectedId, setSelectedId] = useState<number | null>(3);
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('All roles');
@@ -102,7 +255,7 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
   const [draftRoles, setDraftRoles] = useState<string[]>([]);
   const [draftScope, setDraftScope] = useState('');
   const [showCreateUserForm, setShowCreateUserForm] = useState(false);
-  const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
+const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
   const [draftStatus, setDraftStatus] = useState<AccessStatus>('Active');
   const [notice, setNotice] = useState('');
 
@@ -126,7 +279,8 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
         campusFilter === 'All campuses' ||
         member.scope.toLowerCase().includes(campusFilter.toLowerCase());
 
-      const matchesStatus = statusFilter === 'All statuses' || member.status === statusFilter;
+      const matchesStatus =
+        statusFilter === 'All statuses' || member.status === statusFilter;
 
       return matchesSearch && matchesRole && matchesCampus && matchesStatus;
     });
@@ -135,15 +289,25 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
   const totalPages = Math.max(1, Math.ceil(filteredStaff.length / pageSize));
   const safePage = Math.min(currentPage, totalPages);
 
-  const visibleStaff = filteredStaff.slice((safePage - 1) * pageSize, safePage * pageSize);
+  const visibleStaff = filteredStaff.slice(
+    (safePage - 1) * pageSize,
+    safePage * pageSize,
+  );
 
-  const selectedStaff = staff.find((member) => member.id === selectedId) ?? null;
+  const selectedStaff =
+    staff.find((member) => member.id === selectedId) ?? null;
 
-  const activeCount = staff.filter((member) => member.status === 'Active').length;
+  const activeCount = staff.filter(
+    (member) => member.status === 'Active',
+  ).length;
 
-  const pendingCount = staff.filter((member) => member.status === 'Pending').length;
+  const pendingCount = staff.filter(
+    (member) => member.status === 'Pending',
+  ).length;
 
-  const suspendedCount = staff.filter((member) => member.status === 'Suspended').length;
+  const suspendedCount = staff.filter(
+    (member) => member.status === 'Suspended',
+  ).length;
 
   function resetPage() {
     setCurrentPage(1);
@@ -160,7 +324,19 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
   async function saveAccess() {
     if (showAssignModal) {
       setShowAssignModal(false);
+<<<<<<< HEAD
       setShowCreateUserForm(true);
+=======
+      setActiveTab('users');
+      setSearch('');
+      setRoleFilter('All roles');
+      setCampusFilter('All campuses');
+      setStatusFilter('All statuses');
+      setCurrentPage(Math.ceil((staff.length + 1) / pageSize));
+      setNotice(
+        'staff record created.',
+      );
+>>>>>>> 6d240f08cc035c85223c148bfb9632b49c79fa93
       return;
     }
     if (!selectedStaff) return;
@@ -188,10 +364,16 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
     ];
 
     const csv = rows
-      .map((row) => row.map((value) => `"${value.replace(/"/g, '""')}"`).join(','))
+      .map((row) =>
+        row
+          .map((value) => `"${value.replace(/"/g, '""')}"`)
+          .join(','),
+      )
       .join('\n');
 
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+    const url = URL.createObjectURL(
+      new Blob([csv], { type: 'text/csv;charset=utf-8;' }),
+    );
     const link = document.createElement('a');
     link.href = url;
     link.download = 'greenhill-staff-access.csv';
@@ -201,7 +383,9 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
 
   function toggleRole(role: string) {
     setDraftRoles((previous) =>
-      previous.includes(role) ? previous.filter((item) => item !== role) : [...previous, role],
+      previous.includes(role)
+        ? previous.filter((item) => item !== role)
+        : [...previous, role],
     );
   }
 
@@ -245,6 +429,7 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
         </div>
       </div>
 
+<<<<<<< HEAD
       {/* Summary cards */}
       <div className="metric-grid" aria-label="Staff account statistics">
         <MetricCard
@@ -276,9 +461,58 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
           icon={KeyRound}
         />
       </div>
+=======
+     {/* Summary cards */}
+<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+  {/* Total staff */}
+  <div className="rounded-lg bg-[#7153F4] p-3">
+    <div className="flex items-center justify-between">
+      <p className="text-xs font-medium text-white">Total staff</p>
+      <Users size={17} className="text-white" aria-hidden="true" />
+    </div>
+    <p className="mt-1 text-2xl font-bold text-white">{staff.length}</p>
+    <p className="mt-1 text-[10px] text-white/90">
+      Staff accounts in the school
+    </p>
+  </div>
 
+  {/* Active access */}
+  <div className="rounded-lg bg-[#4CC77A] p-3">
+    <div className="flex items-center justify-between">
+      <p className="text-xs font-medium text-white">Active access</p>
+      <ShieldCheck size={17} className="text-white" aria-hidden="true" />
+    </div>
+    <p className="mt-1 text-2xl font-bold text-white">{activeCount}</p>
+    <p className="mt-1 text-[10px] text-white/90">Active users</p>
+  </div>
+>>>>>>> 6d240f08cc035c85223c148bfb9632b49c79fa93
+
+  {/* Pending access */}
+  <div className="rounded-lg bg-[#C29336] p-3">
+    <div className="flex items-center justify-between">
+      <p className="text-xs font-medium text-white">Pending access</p>
+      <CircleUserRound size={17} className="text-white" aria-hidden="true" />
+    </div>
+    <p className="mt-1 text-2xl font-bold text-white">{pendingCount}</p>
+    <p className="mt-1 text-[10px] text-white/90">
+      Awaiting account or access setup
+    </p>
+  </div>
+{/* Suspended access */}
+  <div className="rounded-lg bg-[#E9617D] p-3">
+    <div className="flex items-center justify-between">
+      <p className="text-xs font-medium text-white">Suspended access</p>
+      <KeyRound size={17} className="text-white" aria-hidden="true" />
+    </div>
+    <p className="mt-1 text-2xl font-bold text-white">{suspendedCount}</p>
+    <p className="mt-1 text-[10px] text-white/90">
+      Accounts with access suspended
+    </p>
+  </div>
+</div>
+{/* 
       {/* Create User button — below KPI cards, aligned right */}
-      <div className="flex w-full justify-end">
+      {/* <div className="flex w-full justify-end">
         <button
           type="button"
           onClick={() => {
@@ -290,7 +524,7 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
           <Plus size={17} />
           Create User
         </button>
-      </div>
+      </div>  */}
 
       {/* Page tabs */}
       <div className="flex gap-6 border-b border-line">
@@ -317,6 +551,7 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
         </button>
       </div>
 
+
       {notice && (
         <div className="flex items-start justify-between gap-3 rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-4 py-3 text-sm text-content">
           <p>{notice}</p>
@@ -336,7 +571,10 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
           <div className="rounded-xl border border-line bg-panel p-4">
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-[minmax(220px,1fr)_190px_190px_170px]">
               <label className="relative block">
-                <Search size={17} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+                <Search
+                  size={17}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-muted"
+                />
                 <input
                   value={search}
                   onChange={(event) => {
@@ -413,8 +651,8 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
               <p className="text-xs text-muted">
                 Showing {filteredStaff.length ? (safePage - 1) * pageSize + 1 : 0}
                 {'–'}
-                {Math.min(safePage * pageSize, filteredStaff.length)} of {filteredStaff.length}{' '}
-                matching staff records
+                {Math.min(safePage * pageSize, filteredStaff.length)} of{' '}
+                {filteredStaff.length} matching staff records
               </p>
 
               <button
@@ -437,11 +675,14 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
           <section className="overflow-hidden rounded-xl border border-line bg-panel">
             <div className="flex flex-col justify-between gap-3 border-b border-line p-5 sm:flex-row sm:items-center">
               <div>
-                <h2 className="text-base font-semibold text-content">Staff Access</h2>
+                <h2 className="text-base font-semibold text-content">
+                  Staff Access
+                </h2>
                 <p className="mt-1 text-xs text-muted">
                   Review staff roles, access scopes and account status.
                 </p>
               </div>
+
             </div>
 
             <div className="overflow-x-auto">
@@ -476,7 +717,9 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
                             <p className="truncate text-sm font-semibold text-content">
                               {member.name}
                             </p>
-                            <p className="mt-1 truncate text-xs text-muted">{member.email}</p>
+                            <p className="mt-1 truncate text-xs text-muted">
+                              {member.email}
+                            </p>
                           </div>
                         </div>
                       </td>
@@ -494,12 +737,16 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
                             ))}
                           </div>
                         ) : (
-                          <span className="text-xs italic text-muted">Not assigned</span>
+                          <span className="text-xs italic text-muted">
+                            Not assigned
+                          </span>
                         )}
                       </td>
 
                       <td className="px-4 py-4">
-                        <span className="text-sm text-content">{member.scope}</span>
+                        <span className="text-sm text-content">
+                          {member.scope}
+                        </span>
                       </td>
 
                       <td className="px-4 py-4">
@@ -524,7 +771,10 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
 
                   {visibleStaff.length === 0 && (
                     <tr>
-                      <td colSpan={5} className="px-5 py-12 text-center text-sm text-muted">
+                      <td
+                        colSpan={5}
+                        className="px-5 py-12 text-center text-sm text-muted"
+                      >
                         No staff members match these filters.
                       </td>
                     </tr>
@@ -550,7 +800,9 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
                 </button>
 
                 <button
-                  onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}
+                  onClick={() =>
+                    setCurrentPage((page) => Math.min(totalPages, page + 1))
+                  }
                   disabled={safePage === totalPages}
                   className="inline-flex items-center gap-1 rounded-lg border border-line px-3 py-2 text-xs text-content hover:bg-table disabled:cursor-not-allowed disabled:opacity-40"
                 >
@@ -584,6 +836,7 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
               <div className="mt-5 grid grid-cols-1 gap-5 border-t border-line pt-5 md:grid-cols-2 xl:grid-cols-4">
                 <div>
                   <p className="text-xs text-muted">Staff member</p>
+<<<<<<< HEAD
                   <p className="mt-1.5 text-sm font-semibold text-content">{selectedStaff.name}</p>
                   <p className="mt-1 break-all text-xs text-muted">{selectedStaff.email}</p>
                   <button
@@ -603,6 +856,14 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
                   >
                     Edit details
                   </button>
+=======
+                  <p className="mt-1.5 text-sm font-semibold text-content">
+                    {selectedStaff.name}
+                  </p>
+                  <p className="mt-1 break-all text-xs text-muted">
+                    {selectedStaff.email}
+                  </p>
+>>>>>>> 6d240f08cc035c85223c148bfb9632b49c79fa93
                 </div>
 
                 <div>
@@ -625,7 +886,9 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
 
                 <div>
                   <p className="text-xs text-muted">Access scope</p>
-                  <p className="mt-1.5 text-sm font-medium text-content">{selectedStaff.scope}</p>
+                  <p className="mt-1.5 text-sm font-medium text-content">
+                    {selectedStaff.scope}
+                  </p>
                   <div className="mt-2 flex items-center gap-1.5 text-xs text-muted">
                     <Building2 size={14} />
                     Organisational access boundary
@@ -662,7 +925,12 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
                     Resend access instructions
                   </button>
                   <p className="mt-1 text-xs leading-5 text-muted">
+<<<<<<< HEAD
                     Account credentials, roles and scope are saved in the GreenHill backend.
+=======
+                    Identity is managed externally; application roles and scope
+                    are managed by the PMS.
+>>>>>>> 6d240f08cc035c85223c148bfb9632b49c79fa93
                   </p>
                 </div>
               </div>
@@ -695,10 +963,16 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
                 {roleDescriptions.map((item) => (
                   <tr key={item.role} className="hover:bg-table/40">
                     <td className="px-5 py-4">
-                      <span className="text-sm font-semibold text-content">{item.role}</span>
+                      <span className="text-sm font-semibold text-content">
+                        {item.role}
+                      </span>
                     </td>
-                    <td className="px-4 py-4 text-sm text-muted">{item.description}</td>
-                    <td className="px-4 py-4 text-sm text-content">{item.scope}</td>
+                    <td className="px-4 py-4 text-sm text-muted">
+                      {item.description}
+                    </td>
+                    <td className="px-4 py-4 text-sm text-content">
+                      {item.scope}
+                    </td>
                     <td className="px-4 py-4">
                       <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-500">
                         <Check size={14} />
@@ -714,8 +988,9 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
           <div className="border-t border-line p-5">
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
               <p className="max-w-xl text-xs leading-5 text-muted">
-                Role permissions, multiple-role rules, organisational restrictions and prevention of
-                self-approval should be enforced by the system, not only displayed in the interface.
+                Role permissions, multiple-role rules, organisational
+                restrictions and prevention of self-approval should be enforced
+                by the system.
               </p>
               <button
                 onClick={() =>
@@ -752,7 +1027,10 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
           >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h2 id="access-dialog-title" className="text-lg font-bold text-content">
+                <h2
+                  id="access-dialog-title"
+                  className="text-lg font-bold text-content"
+                >
                   {showAssignModal ? 'Assign roles' : 'Manage staff access'}
                 </h2>
                 <p className="mt-1 text-sm text-muted">
@@ -776,14 +1054,20 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
 
             {showAssignModal && (
               <div className="mt-5 rounded-lg border border-amber-500/20 bg-amber-500/10 p-3 text-xs leading-5 text-content">
+<<<<<<< HEAD
                 Use the account form to provide the staff member’s name and email.
+=======
+                Staff records
+>>>>>>> 6d240f08cc035c85223c148bfb9632b49c79fa93
               </div>
             )}
 
             <div className="mt-5 space-y-5">
               <ApiFeedback {...api} />
               <div>
-                <p className="mb-2 text-sm font-semibold text-content">Assigned roles</p>
+                <p className="mb-2 text-sm font-semibold text-content">
+                  Assigned roles
+                </p>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {availableRoles.map((role) => (
                     <label
@@ -821,6 +1105,18 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
                       {campus}
                     </option>
                   ))}
+<<<<<<< HEAD
+=======
+                  <option value="Central School / Academics">
+                    Central School / Academics
+                  </option>
+                  <option value="Procurement operations">
+                    Procurement operations
+                  </option>
+                  <option value="Assigned budget scope">
+                    Assigned budget scope
+                  </option>
+>>>>>>> 6d240f08cc035c85223c148bfb9632b49c79fa93
                 </select>
               </div>
 
@@ -834,7 +1130,9 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
                 <select
                   id="access-status"
                   value={draftStatus}
-                  onChange={(event) => setDraftStatus(event.target.value as AccessStatus)}
+                  onChange={(event) =>
+                    setDraftStatus(event.target.value as AccessStatus)
+                  }
                   className="w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-content outline-none focus:border-accent"
                 >
                   <option value="Active">Active</option>
@@ -867,7 +1165,7 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
         </div>
       )}
 
-      {/* Create User form */}
+      Create User form
       <UserFormDialog
         isOpen={showCreateUserForm}
         user={editingUser}
@@ -875,6 +1173,7 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
           setShowCreateUserForm(false);
           setEditingUser(null);
         }}
+<<<<<<< HEAD
         roles={availableRoles}
         organizations={campuses.slice(1)}
         error={api.error}
@@ -883,6 +1182,17 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
           const saved = await api.save({
             id: editingUser ? Number(editingUser.id) : undefined,
             name: data.name.trim(),
+=======
+        onSave={(data: UserFormData) => {
+          const nextId =
+            Math.max(0, ...staff.map((member) => member.id)) + 1;
+
+          const name = data.name.trim();
+
+          const newMember: StaffMember = {
+            id: nextId,
+            name,
+>>>>>>> 6d240f08cc035c85223c148bfb9632b49c79fa93
             email: data.email.trim(),
             roles:
               editingUser && data.role === editingUser.role

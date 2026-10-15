@@ -137,10 +137,49 @@ export function ProcurementSuppliersSection({ createRequest }: { createRequest: 
   }
 
   async function downloadDocument(document: SupplierDocument) {
+<<<<<<< HEAD
     try {
       await download(document.url, document.name);
     } catch (reason) {
       api.setError(reason instanceof Error ? reason.message : 'Unable to download document.');
+=======
+    if (!managed) return;
+
+    const pdfName = /\.pdf$/i.test(document.name) ? document.name : `${document.name}.pdf`;
+
+    try {
+      const { jsPDF } = await import('jspdf');
+      const pdf = new jsPDF();
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(10);
+      pdf.text('GREENHILL SCHOOLS · SUPPLIER QUALIFICATION', 20, 22);
+      pdf.setFontSize(18);
+      pdf.text(document.label, 20, 40);
+      pdf.setDrawColor(220, 224, 232);
+      pdf.line(20, 46, 190, 46);
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(11);
+      const rows = [
+        ['Supplier', managed.name],
+        ['Supplier ID', managed.code],
+        ['Business registration', managed.registration || 'Not provided'],
+        ['Tax identification number', managed.taxId || 'Not provided'],
+        ['Document status', document.status],
+      ];
+      rows.forEach(([label, value], index) => {
+        const y = 62 + index * 14;
+        pdf.setTextColor(105, 115, 135);
+        pdf.text(label, 20, y);
+        pdf.setTextColor(34, 42, 64);
+        pdf.setFont('helvetica', 'bold');
+        pdf.text(value, 78, y);
+        pdf.setFont('helvetica', 'normal');
+      });
+      pdf.save(pdfName);
+    } catch (error) {
+      console.error('Unable to generate supplier PDF:', error);
+      window.alert('The supplier document could not be downloaded. Please try again.');
+>>>>>>> 6d240f08cc035c85223c148bfb9632b49c79fa93
     }
   }
 
