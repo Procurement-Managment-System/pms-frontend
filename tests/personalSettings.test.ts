@@ -3,7 +3,7 @@ import test, { after } from 'node:test';
 import {
   closePersonalSettingsRenderer,
   renderPersonalSettings,
-} from './utils/personalSettingsRender.ts';
+} from '../src/utils/personalSettingsRender.ts';
 
 after(closePersonalSettingsRenderer);
 
