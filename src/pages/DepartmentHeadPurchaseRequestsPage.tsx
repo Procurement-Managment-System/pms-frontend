@@ -42,7 +42,7 @@ function formatMoney(value: number) {
   return `UGX ${new Intl.NumberFormat('en-UG').format(value)}`;
 }
 
-export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest }: { onCreateRequest: () => void }) {
+export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, dark, toggleTheme }: { onCreateRequest: () => void; dark: boolean; toggleTheme: () => void }) {
   const [filter, setFilter] = useState<RequestFilter>('All');
   const [search, setSearch] = useState('');
   const [department, setDepartment] = useState('IT');
@@ -94,7 +94,7 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest }: { onCrea
   }
 
   return (
-    <div className="purchase-screen department-head-screen">
+    <div className={`purchase-screen department-head-screen ${dark ? 'theme-dark' : 'theme-light'}`}>
       <aside className="purchase-sidebar">
         <div className="purchase-brand">
           <img src={logo} alt="" />
@@ -110,11 +110,25 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest }: { onCrea
                   <Icon size={16} aria-hidden="true" /><span>{label}</span>{badge && <b className="department-head-nav-badge">{badge}</b>}
                 </button>
               ))}
+              {group.title === 'FINANCE' && (
+                <button
+                  className="purchase-theme-setting"
+                  type="button"
+                  aria-label={`Dark Mode. Switch to ${dark ? 'light' : 'dark'} mode`}
+                  aria-pressed={dark}
+                  onClick={toggleTheme}
+                >
+                  <span>Dark Mode</span>
+                  <span className={`purchase-mode-switch${dark ? ' is-on' : ''}`} aria-hidden="true"><i /></span>
+                </button>
+              )}
             </div>
           ))}
         </nav>
+        <div className="purchase-sidebar-footer">
           <div className="purchase-profile" aria-label="Signed-in user">
-          <span className="purchase-avatar">AT</span><span><strong>Angella Tendo</strong><small>Budget Holder</small></span>
+            <span className="purchase-avatar">AT</span><span><strong>Angella Tendo</strong><small>Budget Holder</small></span>
+          </div>
         </div>
       </aside>
 

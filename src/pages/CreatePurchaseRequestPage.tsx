@@ -91,9 +91,13 @@ function fileSize(bytes: number) {
 export function CreatePurchaseRequestPage({
   startFresh = false,
   onNavigate,
+  dark,
+  toggleTheme,
 }: {
   startFresh?: boolean;
   onNavigate: (page: string) => void;
+  dark: boolean;
+  toggleTheme: () => void;
 }) {
   const [draft, setDraft] = useState<RequestDraft>(() => startFresh ? emptyDraft : loadSavedDraft());
   const [notice, setNotice] = useState('');
@@ -221,7 +225,7 @@ export function CreatePurchaseRequestPage({
   ];
 
   return (
-    <div className="purchase-screen department-head-screen">
+    <div className={`purchase-screen department-head-screen ${dark ? 'theme-dark' : 'theme-light'}`}>
       <aside className="purchase-sidebar">
         <button className="purchase-brand" type="button" onClick={() => onNavigate('Dashboard')}>
           <img src={logo} alt="" />
@@ -247,17 +251,31 @@ export function CreatePurchaseRequestPage({
                   <span>{label}</span>
                 </button>
               ))}
+              {group.title === 'FINANCE' && (
+                <button
+                  className="purchase-theme-setting"
+                  type="button"
+                  aria-label={`Dark Mode. Switch to ${dark ? 'light' : 'dark'} mode`}
+                  aria-pressed={dark}
+                  onClick={toggleTheme}
+                >
+                  <span>Dark Mode</span>
+                  <span className={`purchase-mode-switch${dark ? ' is-on' : ''}`} aria-hidden="true"><i /></span>
+                </button>
+              )}
             </div>
           ))}
         </nav>
 
-        <button className="purchase-profile" type="button" onClick={() => onNavigate('Profile')}>
-          <span className="purchase-avatar">U</span>
-          <span>
-            <strong>Signed-in user</strong>
-            <small>Department Head</small>
-          </span>
-        </button>
+        <div className="purchase-sidebar-footer">
+          <button className="purchase-profile" type="button" onClick={() => onNavigate('Profile')}>
+            <span className="purchase-avatar">U</span>
+            <span>
+              <strong>Signed-in user</strong>
+              <small>Department Head</small>
+            </span>
+          </button>
+        </div>
       </aside>
 
       <div className="purchase-content">
@@ -270,8 +288,7 @@ export function CreatePurchaseRequestPage({
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search by name, request ID, supplier..."
             />
-          </label>
-          <button className="purchase-bell" type="button" aria-label="Notifications">
+          </label>          <button className="purchase-bell" type="button" aria-label="Notifications">
             <LuBell size={18} />
             <i />
           </button>

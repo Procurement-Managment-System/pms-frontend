@@ -10,6 +10,13 @@ function readViewFromUrl(): WorkspaceView {
 
 export function DepartmentHeadWorkspace() {
   const [view, setView] = useState<WorkspaceView>(readViewFromUrl);
+  const [dark, setDark] = useState(() => window.localStorage.getItem('greenhill.pms.theme') !== 'light');
+
+  useEffect(() => {
+    window.localStorage.setItem('greenhill.pms.theme', dark ? 'dark' : 'light');
+  }, [dark]);
+
+  const toggleTheme = () => setDark((current) => !current);
 
   useEffect(() => {
     const handleHistoryNavigation = () => setView(readViewFromUrl());
@@ -30,6 +37,8 @@ export function DepartmentHeadWorkspace() {
       <CreatePurchaseRequestPage
         key="new-purchase-request"
         startFresh
+        dark={dark}
+        toggleTheme={toggleTheme}
         onNavigate={(page) => {
           if (page === 'Dashboard' || page === 'Purchase Requests') navigateTo('requests');
         }}
@@ -37,5 +46,11 @@ export function DepartmentHeadWorkspace() {
     );
   }
 
-  return <DepartmentHeadPurchaseRequestsPage onCreateRequest={() => navigateTo('create')} />;
+  return (
+    <DepartmentHeadPurchaseRequestsPage
+      dark={dark}
+      toggleTheme={toggleTheme}
+      onCreateRequest={() => navigateTo('create')}
+    />
+  );
 }
