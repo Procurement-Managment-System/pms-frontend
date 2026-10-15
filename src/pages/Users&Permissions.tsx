@@ -18,8 +18,8 @@ import {
   LuUsers as Users,
   LuX as X,
 } from 'react-icons/lu';
-import UserFormDialog from '../components/users/UserFormDialog';
-import type { PMSUser, UserFormData } from '../types/user';
+// import UserFormDialog from '../components/users/UserFormDialog';
+// import type { PMSUser, UserFormData } from '../types/user';
 type AccessStatus = 'Active' | 'Pending' | 'Suspended';
 
 interface StaffMember {
@@ -231,8 +231,8 @@ export default function UsersPermissionsPage({
   const [showManageModal, setShowManageModal] = useState(false);
   const [draftRoles, setDraftRoles] = useState<string[]>([]);
   const [draftScope, setDraftScope] = useState('');
-  const [showCreateUserForm, setShowCreateUserForm] = useState(false);
-const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
+//   const [showCreateUserForm, setShowCreateUserForm] = useState(false);
+// const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
   const [draftStatus, setDraftStatus] = useState<AccessStatus>('Active');
   const [notice, setNotice] = useState('');
 
@@ -1060,13 +1060,13 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
                 disabled={showAssignModal && draftRoles.length === 0}
                 className="rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
               >
-                {showAssignModal ? 'Create demo record' : 'Save access changes'}
+                {showAssignModal ? 'Create  record' : 'Save access changes'}
               </button>
             </div>
           </div>
         </div>
       )}
-
+{/* 
       Create User form
       <UserFormDialog
         isOpen={showCreateUserForm}
@@ -1110,7 +1110,7 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
           setCurrentPage(Math.ceil((staff.length + 1) / pageSize));
           setNotice(`User ${name} created successfully in this demo.`);
         }}
-      />
+      /> */}
     </div>
   );
 }

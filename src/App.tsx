@@ -6,7 +6,7 @@ import { AssignRoleDialog } from './components/users/AssignRoleDialog';
 import { DashboardPage } from './pages/DashboardPage';
 import { ModulePage } from './pages/ModulePage';
 import UsersPermissionsPage from './pages/Users&Permissions';
-// import NotificationsPage from './pages/NotificationsPage';
+import { NotificationsPage } from './pages/NotificationsPage';
 import { PersonalSettingsPage } from './pages/PersonalSettings';
 import { useDashboard } from './hooks/useDashboard';
 import { useToast } from './hooks/useToast';
@@ -217,8 +217,8 @@ useEffect(() => {
               <DashboardPage data={data} days={days} onPeriodChange={setDays} navigate={navigate} />
             ) : page === 'Users & Permissions' ? (
               <UsersPermissionsPage onAssignRole={() => setModal(true)} />
-            // ) : page === 'Notifications' ? (
-            //   <NotificationsPage />
+            ) : page === 'Notifications' ? (
+              <NotificationsPage />
             ) : (
               <ModulePage
                 key={page}

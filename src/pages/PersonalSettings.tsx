@@ -398,7 +398,7 @@ export function PersonalSettingsPage({
 
   return (
     <div className={`min-h-full w-full ${pageBg}`}>
-      <div className="w-full space-y-5 p-5 sm:p-6">
+      <div className="w-full space-y-5">
         {/* Page heading: only one title */}
         <header>
           <h1 className={`text-xl font-bold ${heading}`}>{t.title}</h1>
