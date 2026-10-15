@@ -17,6 +17,7 @@ interface ApiDepartment {
   description: string;
   head: ApiPerson | null;
   is_active: boolean;
+  campus: string;
 }
 
 interface Page<T> {
@@ -36,7 +37,7 @@ function personName(person: ApiPerson | null) {
   );
 }
 
-function mapDepartment(record: ApiDepartment, campus = ''): Department {
+function mapDepartment(record: ApiDepartment, campus = record.campus ?? ''): Department {
   return {
     id: String(record.id),
     code: record.code,

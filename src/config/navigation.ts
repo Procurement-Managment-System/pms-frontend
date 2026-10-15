@@ -8,7 +8,7 @@ import {
 } from 'react-icons/lu';
 import type { IconType } from 'react-icons';
 
-interface NavigationItem {
+export interface NavigationItem {
   label: string;
   icon: IconType;
 }
@@ -21,3 +21,10 @@ export const navigation: NavigationItem[] = [
   { label: 'System settings', icon: LuSettings },
   { label: 'Support & activity', icon: LuLifeBuoy },
 ];
+
+// Account access is supplied by the authenticated user, not by duplicating sidebars.
+export function navigationForAccess(allowedPages?: readonly string[]): NavigationItem[] {
+  return allowedPages === undefined
+    ? navigation
+    : navigation.filter((item) => allowedPages.includes(item.label));
+}

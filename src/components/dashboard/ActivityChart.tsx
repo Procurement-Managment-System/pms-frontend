@@ -1,41 +1,47 @@
+﻿import { useId, useState } from 'react';
 import type { DashboardData } from '../../types';
+import { buildActivityTimeline } from './activityTimeline';
 
 interface ActivityChartProps {
   activity: DashboardData['activity'];
   days: number;
   onPeriodChange: (days: number) => void;
+  from: string;
+  to: string;
 }
-
-export function ActivityChart({ activity, days, onPeriodChange }: ActivityChartProps) {
-  const points = activity.points;
+export function ActivityChart({ activity, from, to }: ActivityChartProps) {
+  const gradientId = useId();
+  const [hovered, setHovered] = useState<number | null>(null);
+  const points = buildActivityTimeline(activity.points, from, to);
   const maximum = Math.max(1, ...points.map((point) => point.value));
-  // Scale values from the selected data source into the plot.
+  const total = points.reduce((sum, point) => sum + point.value, 0);
   const coordinates = points.map((point, index) => ({
     x: points.length === 1 ? 310 : 30 + (index / (points.length - 1)) * 560,
     y: 190 - (point.value / maximum) * 160,
   }));
   const line = coordinates
-    .map((point, index) => `${index === 0 ? 'M' : 'L'}${point.x} ${point.y}`)
+    .map((point, index) => {
+      if (!index) return `M${point.x} ${point.y}`;
+      const previous = coordinates[index - 1],
+        middle = (previous.x + point.x) / 2;
+      return `C${middle} ${previous.y} ${middle} ${point.y} ${point.x} ${point.y}`;
+    })
     .join(' ');
-  const first = coordinates[0];
-  const last = coordinates.at(-1);
+  const first = coordinates[0],
+    last = coordinates.at(-1);
+  const active = hovered !== null ? points[hovered] : undefined;
+  const activeCoordinate = hovered !== null ? coordinates[hovered] : undefined;
   return (
     <section className="card activity-card">
       <div className="card-heading">
         <h2>System activity</h2>
-        <select
-          aria-label="Activity period"
-          value={days}
-          onChange={(event) => onPeriodChange(Number(event.target.value))}
-        >
-          <option value={7}>Last 7 days</option>
-          <option value={30}>Last 30 days</option>
-          <option value={90}>Last 90 days</option>
-        </select>
+        <span className="dashboard-chart-period">
+          {from} – {to}
+        </span>
       </div>
-      <div className="flex flex-col gap-4 min-[480px]:flex-row lg:gap-5">
+      <div className="activity-chart-body">
         <div className="activity-summary">
-          <strong>{activity.total}</strong>
+          <strong>{total}</strong>
           <span>Recorded actions</span>
           {activity.changePercent !== null && (
             <>
@@ -47,15 +53,34 @@ export function ActivityChart({ activity, days, onPeriodChange }: ActivityChartP
             </>
           )}
         </div>
-        <div className="chart min-w-0 flex-1 pt-0.5">
+        <div className="chart min-w-0 flex-1 pt-0.5" onPointerLeave={() => setHovered(null)}>
           {points.length ? (
             <>
               <svg
-                viewBox="0 0 600 220"
+                viewBox="0 0 600 240"
                 preserveAspectRatio="none"
                 role="img"
-                aria-label={`System activity over the last ${days} days`}
+                aria-label={`System activity from ${from} to ${to}`}
+                onPointerMove={(event) => {
+                  const bounds = event.currentTarget.getBoundingClientRect();
+                  const x = ((event.clientX - bounds.left) / bounds.width) * 600;
+                  setHovered(
+                    Math.max(
+                      0,
+                      Math.min(
+                        points.length - 1,
+                        Math.round(((x - 30) / 560) * (points.length - 1)),
+                      ),
+                    ),
+                  );
+                }}
               >
+                <defs>
+                  <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#a494ff" stopOpacity="0.6" />
+                    <stop offset="100%" stopColor="#a494ff" stopOpacity="0.03" />
+                  </linearGradient>
+                </defs>
                 <g className="grid-lines">
                   {[30, 110, 190].map((y) => (
                     <line key={y} x1="30" y1={y} x2="590" y2={y} />
@@ -73,30 +98,48 @@ export function ActivityChart({ activity, days, onPeriodChange }: ActivityChartP
                   </text>
                 </g>
                 {first && last && (
-                  <path className="chart-area" d={`${line} L${last.x} 190 L${first.x} 190 Z`} />
+                  <path
+                    className="chart-area"
+                    style={{ fill: `url(#${gradientId})` }}
+                    d={`${line} L${last.x} 190 L${first.x} 190 Z`}
+                  />
                 )}
                 <path className="chart-line" vectorEffect="non-scaling-stroke" d={line} />
-                {coordinates.length === 1 && first && (
-                  <circle cx={first.x} cy={first.y} r="4" className="fill-accent" />
-                )}
+                {coordinates.map((point, index) => (
+                  <g key={`${points[index].label}-${index}`}>
+                    <circle
+                      cx={point.x}
+                      cy={point.y}
+                      r={hovered === index ? 5 : points.length === 1 ? 4 : 10}
+                      fill={hovered === index || points.length === 1 ? '#c4b8ff' : 'transparent'}
+                      tabIndex={0}
+                      role="button"
+                      aria-label={`${points[index].tooltipLabel}: ${points[index].value} recorded actions`}
+                      onFocus={() => setHovered(index)}
+                      onBlur={() => setHovered(null)}
+                    />
+                    <text className="dashboard-month-label" x={point.x} y="224" textAnchor="middle">
+                      {points[index].label}
+                    </text>
+                  </g>
+                ))}
               </svg>
-              <div className="chart-labels">
-                {points
-                  .filter(
-                    (_, index) =>
-                      index === 0 ||
-                      index === points.length - 1 ||
-                      index % Math.max(1, Math.ceil(points.length / 5)) === 0,
-                  )
-                  .map((point, index) => (
-                    <span key={index}>{point.label}</span>
-                  ))}
-              </div>
+              {active && activeCoordinate && (
+                <div
+                  className="dashboard-chart-tooltip"
+                  role="status"
+                  style={{
+                    left: `${Math.max(10, Math.min(85, (activeCoordinate.x / 600) * 100))}%`,
+                    top: `${Math.max(2, (activeCoordinate.y / 240) * 100 - 25)}%`,
+                  }}
+                >
+                  <strong>{active.tooltipLabel}</strong>
+                  <span>{active.value} recorded actions</span>
+                </div>
+              )}
             </>
           ) : (
-            <p className="flex h-52 items-center justify-center">
-              No activity recorded for this period.
-            </p>
+            <p className="dashboard-empty-chart">Select a valid date range.</p>
           )}
         </div>
       </div>

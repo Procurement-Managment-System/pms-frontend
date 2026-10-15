@@ -58,7 +58,7 @@ export interface DashboardData {
   activity: {
     total: number;
     changePercent: number | null;
-    points: { label: string; value: number }[];
+    points: { label: string; value: number; date?: string }[];
     records: ActivityRecord[];
   };
   configuration: {
@@ -70,7 +70,7 @@ export interface DashboardData {
   notifications: { id: string; message: string }[];
   workspaces: { id: string; name: string }[];
   currentWorkspaceId: string;
-  profile: { name: string; initials: string };
+  profile: { name: string; initials: string; allowedPages?: string[] };
 }
 
 export type Navigate = (page: string) => void;

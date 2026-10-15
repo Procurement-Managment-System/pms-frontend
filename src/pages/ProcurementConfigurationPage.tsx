@@ -1,3 +1,5 @@
+import { useApiCollection } from '../hooks/useApiCollection';
+import { ApiFeedback } from '../components/ui/ApiFeedback';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { LuArrowRight, LuSearch, LuTrash2, LuX } from 'react-icons/lu';
 import { ProcurementCategoriesSection } from './ProcurementCategoriesSection';
@@ -16,54 +18,6 @@ interface CatalogueItem {
   code: string;
   rejectionReason?: string;
 }
-
-const initialItems: CatalogueItem[] = [
-  {
-    id: '1',
-    name: 'Exercise books',
-    description: '96 pages · standard ruled',
-    category: 'Stationery',
-    type: 'Goods',
-    status: 'Approved',
-    code: 'ITM-001',
-  },
-  {
-    id: '2',
-    name: 'Ballpoint pens',
-    description: 'Blue ink · standard pack',
-    category: 'Stationery',
-    type: 'Goods',
-    status: 'Approved',
-    code: 'ITM-002',
-  },
-  {
-    id: '3',
-    name: 'Printer paper',
-    description: 'A4 · 80 gsm',
-    category: 'Stationery',
-    type: 'Goods',
-    status: 'Approved',
-    code: 'ITM-003',
-  },
-  {
-    id: '4',
-    name: 'ICT maintenance',
-    description: 'Service specification available',
-    category: 'ICT',
-    type: 'Service',
-    status: 'Approved',
-    code: 'SRV-001',
-  },
-  {
-    id: '5',
-    name: 'Campus cleaning',
-    description: 'Scheduled cleaning service',
-    category: 'Facilities',
-    type: 'Service',
-    status: 'Under review',
-    code: 'SRV-002',
-  },
-];
 
 const emptyItem: CatalogueItem = {
   id: '',
@@ -84,19 +38,25 @@ export function ProcurementConfigurationPage({
 }) {
   const lastCreateRequest = useRef(createRequest);
   const [tab, setTab] = useState('Catalogue');
-  const [items, setItems] = useState(initialItems);
+  const api = useApiCollection<CatalogueItem>('/api/frontend/catalogue/');
+  const items = api.records;
+  const categoryApi = useApiCollection<{ id: string; name: string; status: string }>(
+    '/api/frontend/categories/',
+  );
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All categories');
   const [type, setType] = useState('Goods & services');
   const [status, setStatus] = useState('All statuses');
-  const [selectedId, setSelectedId] = useState(initialItems[0].id);
+  const [selectedId, setSelectedId] = useState('');
   const [editing, setEditing] = useState<CatalogueItem | null>(null);
   const [deleting, setDeleting] = useState<CatalogueItem | null>(null);
   const [draft, setDraft] = useState<CatalogueItem>(emptyItem);
   const editingReadOnly = editing?.status === 'Rejected' || editing?.status === 'Under review';
 
   const selected = items.find((item) => item.id === selectedId) ?? null;
-  const categories = [...new Set(items.map((item) => item.category))];
+  const categories = categoryApi.records
+    .filter((item) => item.status === 'Active')
+    .map((item) => item.name);
   const formCategories = [...new Set([...categories, draft.category].filter(Boolean))];
   const visibleItems = useMemo(() => {
     const term = query.trim().toLowerCase();
@@ -127,7 +87,7 @@ export function ProcurementConfigurationPage({
     }
   }, [createRequest]);
 
-  function saveItem(event: React.FormEvent) {
+  async function saveItem(event: React.FormEvent) {
     event.preventDefault();
     const normalized: CatalogueItem = {
       ...draft,
@@ -137,19 +97,16 @@ export function ProcurementConfigurationPage({
       rejectionReason: undefined,
     };
     if (!normalized.name || !normalized.code || !normalized.category || !normalized.type) return;
-    setItems((current) =>
-      current.some((item) => item.id === normalized.id)
-        ? current.map((item) => (item.id === normalized.id ? normalized : item))
-        : [...current, normalized],
-    );
-    setSelectedId(normalized.id);
+    const saved = await api.save(normalized);
+    if (!saved) return;
+    setSelectedId(saved.id);
     setEditing(null);
   }
 
-  function deleteItem() {
+  async function deleteItem() {
     if (!deleting) return;
     const remaining = items.filter((item) => item.id !== deleting.id);
-    setItems(remaining);
+    if (!(await api.remove(deleting.id))) return;
     if (selectedId === deleting.id) setSelectedId(remaining[0]?.id ?? '');
     setDeleting(null);
   }
@@ -158,14 +115,17 @@ export function ProcurementConfigurationPage({
     openEditor(undefined, categoryName);
   }
 
-  function deleteItemById(id: string) {
+  async function deleteItemById(id: string) {
     const remaining = items.filter((item) => item.id !== id);
-    setItems(remaining);
+    if (!(await api.remove(id))) return false;
     if (selectedId === id) setSelectedId(remaining[0]?.id ?? '');
+    return true;
   }
 
   return (
     <section className="procurement-page">
+      <ApiFeedback {...api} />
+      <ApiFeedback {...categoryApi} />
       <div
         className="procurement-tabs"
         role="tablist"
@@ -178,6 +138,10 @@ export function ProcurementConfigurationPage({
             aria-selected={tab === name}
             onClick={() => {
               setTab(name);
+              if (name === 'Catalogue') {
+                api.reload();
+                categoryApi.reload();
+              }
               onSectionChange(name);
             }}
           >
@@ -326,6 +290,8 @@ export function ProcurementConfigurationPage({
             }),
           )}
           onDeleteItem={deleteItemById}
+          catalogueApiError={api.error}
+          catalogueApiBusy={api.busy}
           onAddItem={addItemForCategory}
         />
       ) : (
@@ -371,6 +337,7 @@ export function ProcurementConfigurationPage({
               </div>
             )}
             <form onSubmit={saveItem}>
+              <ApiFeedback {...api} />
               <div className="item-form-grid">
                 <label>
                   Item name
@@ -464,13 +431,14 @@ export function ProcurementConfigurationPage({
             <div className="danger-icon">
               <LuTrash2 size={20} />
             </div>
+            <ApiFeedback {...api} />
             <h2 id="delete-item-title">Delete {deleting.name}?</h2>
             <p>This removes the item from the catalogue. This action cannot be undone.</p>
             <div className="modal-actions">
               <button className="secondary-button" onClick={() => setDeleting(null)}>
                 Cancel
               </button>
-              <button className="danger-confirm-button" onClick={deleteItem}>
+              <button className="danger-confirm-button" disabled={api.busy} onClick={deleteItem}>
                 Delete item
               </button>
             </div>

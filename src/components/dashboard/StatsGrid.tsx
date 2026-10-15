@@ -1,42 +1,42 @@
+﻿import { LuCircleCheck, LuClock3, LuShieldCheck, LuUsers } from 'react-icons/lu';
 import type { DashboardData } from '../../types';
+import { MetricCard } from '../ui/MetricCard';
 
 export function StatsGrid({ stats }: { stats: DashboardData['stats'] }) {
+  const cards = [
+    {
+      label: 'Total users',
+      value: stats.totalUsers,
+      note: `Includes ${stats.inactiveUsers} inactive accounts`,
+      color: 'purple' as const,
+      icon: LuUsers,
+    },
+    {
+      label: 'Active users',
+      value: stats.activeUsers,
+      note: 'Currently active accounts',
+      color: 'green' as const,
+      icon: LuCircleCheck,
+    },
+    {
+      label: 'Pending activation',
+      value: stats.pendingActivation,
+      note: 'Awaiting account activation',
+      color: 'yellow' as const,
+      icon: LuClock3,
+    },
+    {
+      label: 'Configured roles',
+      value: stats.configuredRoles,
+      note: 'Role definitions in PMS',
+      color: 'lavender' as const,
+      icon: LuShieldCheck,
+    },
+  ];
   return (
-    <section
-      className="mb-4 grid grid-cols-2 gap-3 xl:grid-cols-4 xl:gap-5"
-      aria-label="Account statistics"
-    >
-      {[
-        {
-          label: 'Total users',
-          value: stats.totalUsers,
-          note: `Includes ${stats.inactiveUsers} inactive accounts`,
-          color: 'purple',
-        },
-        {
-          label: 'Active users',
-          value: stats.activeUsers,
-          note: 'Currently active accounts',
-          color: 'green',
-        },
-        {
-          label: 'Pending activation',
-          value: stats.pendingActivation,
-          note: 'Awaiting account activation',
-          color: 'yellow',
-        },
-        {
-          label: 'Configured roles',
-          value: stats.configuredRoles,
-          note: 'Role definitions in PMS',
-          color: 'lavender',
-        },
-      ].map((s) => (
-        <article className={`stat ${s.color}`} key={s.label}>
-          <span>{s.label}</span>
-          <strong>{s.value}</strong>
-          <small>{s.note}</small>
-        </article>
+    <section className="dashboard-stats" aria-label="Account statistics">
+      {cards.map((card) => (
+        <MetricCard key={card.label} {...card} />
       ))}
     </section>
   );

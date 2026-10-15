@@ -1,3 +1,7 @@
+import { useApiCollection } from '../hooks/useApiCollection';
+import { ApiFeedback } from '../components/ui/ApiFeedback';
+import { request } from '../api/client';
+import { MetricCard } from '../components/ui/MetricCard';
 import { useMemo, useState } from 'react';
 import {
   LuArrowRight as ArrowRight,
@@ -33,147 +37,6 @@ interface StaffMember {
   color: string;
   identityProvider: string;
 }
-
-const initialStaff: StaffMember[] = [
-  // {
-  //   id: 1,
-  //   name: 'Robert Kato',
-  //   email: 'robert.kato@greenhill.sch.ug',
-  //   roles: ['Procurement Officer'],
-  //   scope: 'Central School',
-  //   status: 'Active',
-  //   initials: 'RK',
-  //   color: 'bg-sky-500/15 text-sky-500',
-  //   identityProvider: 'Google Workspace',
-  // },
-  // {
-  //   id: 2,
-  //   name: 'Joan Mbabazi',
-  //   email: 'joan.mbabazi@greenhill.sch.ug',
-  //   roles: ['Finance'],
-  //   scope: 'Finance',
-  //   status: 'Active',
-  //   initials: 'JM',
-  //   color: 'bg-violet-500/15 text-violet-500',
-  //   identityProvider: 'Google Workspace',
-  // },
-  // {
-  //   id: 3,
-  //   name: 'Peter Kizito',
-  //   email: 'peter.kizito@greenhill.sch.ug',
-  //   roles: ['Department Head', 'Budget Holder'],
-  //   scope: 'Central School / Academics',
-  //   status: 'Active',
-  //   initials: 'PK',
-  //   color: 'bg-emerald-500/15 text-emerald-500',
-  //   identityProvider: 'Google Workspace',
-  // },
-  // {
-  //   id: 4,
-  //   name: 'Agnes Nakato',
-  //   email: 'agnes.nakato@greenhill.sch.ug',
-  //   roles: [],
-  //   scope: 'North Campus',
-  //   status: 'Pending',
-  //   initials: 'AN',
-  //   color: 'bg-amber-500/15 text-amber-500',
-  //   identityProvider: 'Google Workspace',
-  // },
-  // {
-  //   id: 5,
-  //   name: 'David Nsubuga',
-  //   email: 'david.nsubuga@greenhill.sch.ug',
-  //   roles: ['Procurement Officer'],
-  //   scope: 'Eastern Region',
-  //   status: 'Suspended',
-  //   initials: 'DN',
-  //   color: 'bg-rose-500/15 text-rose-500',
-  //   identityProvider: 'Google Workspace',
-  // },
-  // {
-  //   id: 6,
-  //   name: 'Sarah Namusoke',
-  //   email: 'sarah.namusoke@greenhill.sch.ug',
-  //   roles: ['Department Head'],
-  //   scope: 'Junior High',
-  //   status: 'Active',
-  //   initials: 'SN',
-  //   color: 'bg-pink-500/15 text-pink-500',
-  //   identityProvider: 'Google Workspace',
-  // },
-  // {
-  //   id: 7,
-  //   name: 'Michael Okello',
-  //   email: 'michael.okello@greenhill.sch.ug',
-  //   roles: ['Store Manager'],
-  //   scope: 'Main Store',
-  //   status: 'Active',
-  //   initials: 'MO',
-  //   color: 'bg-indigo-500/15 text-indigo-500',
-  //   identityProvider: 'Google Workspace',
-  // },
-  // {
-  //   id: 8,
-  //   name: 'Grace Atim',
-  //   email: 'grace.atim@greenhill.sch.ug',
-  //   roles: ['User'],
-  //   scope: 'Secondary School',
-  //   status: 'Pending',
-  //   initials: 'GA',
-  //   color: 'bg-cyan-500/15 text-cyan-500',
-  //   identityProvider: 'Google Workspace',
-  // },
-];
-
-const availableRoles = [
-  'User',
-  'Department Head',
-  'Budget Holder',
-  'Procurement Officer',
-  'Finance',
-  'Store Manager',
-  'System Administrator',
-];
-
-const roleDescriptions: {
-  role: string;
-  description: string;
-  scope: string;
-}[] = [];
-// {
-//   role: 'User',
-//   description: 'Submits and tracks own requests',
-//   scope: 'Own requests',
-// },
-// {
-//   role: 'Department Head',
-//   description: 'Reviews department requests',
-//   scope: 'Assigned department',
-// },
-// {
-//   role: 'Budget Holder',
-//   description: 'Manages budget approvals',
-//   scope: 'Assigned budget scope',
-// },
-// {
-//   role: 'Procurement Officer',
-//   description: 'Manages sourcing and purchase orders',
-//   scope: 'Procurement operations',
-// },
-// {
-//   role: 'Store Manager',
-//   description: 'Receives, inspects and issues goods',
-//   scope: 'Assigned store',
-// },
-// ];
-
-const campuses = [
-  'All campuses',
-  ' Kibuli campus',
-  'Buwaate Campus',
-  'Junior High',
-  'Secondary School',
-];
 
 function StatusBadge({ status }: { status: AccessStatus }) {
   const styles: Record<AccessStatus, string> = {
@@ -215,7 +78,18 @@ function SectionHeading({
 }
 
 export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: () => void }) {
-  const [staff, setStaff] = useState<StaffMember[]>(initialStaff);
+  const api = useApiCollection<StaffMember>('/api/frontend/staff/');
+  const staff = api.records;
+  const roleApi = useApiCollection<{
+    id: string;
+    role: string;
+    description: string;
+    scope: string;
+  }>('/api/frontend/roles/');
+  const campusApi = useApiCollection<{ id: string; name: string }>('/api/frontend/campuses/');
+  const availableRoles = roleApi.records.map((item) => item.role);
+  const roleDescriptions = roleApi.records;
+  const campuses = ['All campuses', ...campusApi.records.map((item) => item.name)];
   const [selectedId, setSelectedId] = useState<number | null>(3);
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('All roles');
@@ -283,54 +157,22 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
     setShowManageModal(true);
   }
 
-  function saveAccess() {
+  async function saveAccess() {
     if (showAssignModal) {
-      const nextId = Math.max(0, ...staff.map((member) => member.id)) + 1;
-
-      const newMember: StaffMember = {
-        id: nextId,
-        name: 'New staff member',
-        email: `new.staff${nextId}@greenhill.sch.ug`,
-        roles: [...draftRoles],
-        scope: draftScope || 'Unassigned',
-        status: draftStatus,
-        initials: 'NS',
-        color: 'bg-violet-500/15 text-violet-500',
-        identityProvider: 'Google Workspace',
-      };
-
-      setStaff((previous) => [...previous, newMember]);
-      setSelectedId(nextId);
       setShowAssignModal(false);
-      setActiveTab('users');
-      setSearch('');
-      setRoleFilter('All roles');
-      setCampusFilter('All campuses');
-      setStatusFilter('All statuses');
-      setCurrentPage(Math.ceil((staff.length + 1) / pageSize));
-      setNotice(
-        'Demo staff record created. Replace the placeholder identity with the actual staff details.',
-      );
+      setShowCreateUserForm(true);
       return;
     }
-
     if (!selectedStaff) return;
-
-    setStaff((previous) =>
-      previous.map((member) =>
-        member.id === selectedStaff.id
-          ? {
-              ...member,
-              roles: [...draftRoles],
-              scope: draftScope || 'Unassigned',
-              status: draftStatus,
-            }
-          : member,
-      ),
-    );
-
+    const saved = await api.save({
+      ...selectedStaff,
+      roles: draftRoles,
+      scope: draftScope,
+      status: draftStatus,
+    });
+    if (!saved) return;
     setShowManageModal(false);
-    setNotice(`Access updated for ${selectedStaff.name} in this demo.`);
+    setNotice(`Access updated for ${selectedStaff.name}.`);
   }
 
   function exportCsv() {
@@ -365,6 +207,9 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
 
   return (
     <div className="min-w-0 space-y-6 pb-8">
+      <ApiFeedback {...api} />
+      <ApiFeedback {...roleApi} />
+      <ApiFeedback {...campusApi} />
       {/* Page heading */}
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
         <div>
@@ -401,42 +246,35 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
       </div>
 
       {/* Summary cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-xl border-l-4 border-[#7C4DFF] bg-panel p-5">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-muted">Total staff</p>
-            <Users size={19} className="text-[#7C4DFF]" aria-hidden="true" />
-          </div>
-          <p className="mt-3 text-3xl font-bold text-content">{staff.length}</p>
-          <p className="mt-2 text-xs text-muted">Staff accounts in the school</p>
-        </div>
-
-        <div className="rounded-xl border-l-4 border-[#4CAF50] bg-panel p-5">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-muted">Active access</p>
-            <ShieldCheck size={19} className="text-[#4CAF50]" aria-hidden="true" />
-          </div>
-          <p className="mt-3 text-3xl font-bold text-content">{activeCount}</p>
-          <p className="mt-2 text-xs text-muted">Active users</p>
-        </div>
-
-        <div className="rounded-xl border-l-4 border-[#FFB300] bg-panel p-5">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-muted">Pending access</p>
-            <CircleUserRound size={19} className="text-[#FFB300]" aria-hidden="true" />
-          </div>
-          <p className="mt-3 text-3xl font-bold text-content">{pendingCount}</p>
-          <p className="mt-2 text-xs text-muted">Awaiting account or access setup</p>
-        </div>
-
-        <div className="rounded-xl border-l-4 border-[#EC5F7A] bg-panel p-5">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-muted">Suspended access</p>
-            <KeyRound size={19} className="text-[#EC5F7A]" aria-hidden="true" />
-          </div>
-          <p className="mt-3 text-3xl font-bold text-content">{suspendedCount}</p>
-          <p className="mt-2 text-xs text-muted">Accounts with access suspended</p>
-        </div>
+      <div className="metric-grid" aria-label="Staff account statistics">
+        <MetricCard
+          label="Total staff"
+          value={staff.length}
+          note="Staff accounts in the school"
+          color="purple"
+          icon={Users}
+        />
+        <MetricCard
+          label="Active access"
+          value={activeCount}
+          note="Active users"
+          color="green"
+          icon={ShieldCheck}
+        />
+        <MetricCard
+          label="Pending access"
+          value={pendingCount}
+          note="Awaiting account or access setup"
+          color="yellow"
+          icon={CircleUserRound}
+        />
+        <MetricCard
+          label="Suspended access"
+          value={suspendedCount}
+          note="Accounts with access suspended"
+          color="lavender"
+          icon={KeyRound}
+        />
       </div>
 
       {/* Create User button — below KPI cards, aligned right */}
@@ -748,6 +586,23 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
                   <p className="text-xs text-muted">Staff member</p>
                   <p className="mt-1.5 text-sm font-semibold text-content">{selectedStaff.name}</p>
                   <p className="mt-1 break-all text-xs text-muted">{selectedStaff.email}</p>
+                  <button
+                    className="text-button"
+                    onClick={() => {
+                      setEditingUser({
+                        id: String(selectedStaff.id),
+                        name: selectedStaff.name,
+                        email: selectedStaff.email,
+                        role: selectedStaff.roles[0] ?? '',
+                        organization: selectedStaff.scope,
+                        lastActive: '',
+                        status: selectedStaff.status,
+                      });
+                      setShowCreateUserForm(true);
+                    }}
+                  >
+                    Edit details
+                  </button>
                 </div>
 
                 <div>
@@ -782,9 +637,32 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
                   <p className="mt-1.5 text-sm font-medium text-content">
                     {selectedStaff.identityProvider}
                   </p>
+                  <button
+                    className="text-button"
+                    onClick={async () => {
+                      try {
+                        const result = await request<{ delivery: string }>(
+                          `/api/frontend/staff/${selectedStaff.id}/invite/`,
+                          { method: 'POST' },
+                        );
+                        setNotice(
+                          result.delivery === 'console'
+                            ? 'Access instructions are written to the backend console until SMTP is configured.'
+                            : 'Access instructions sent.',
+                        );
+                      } catch (reason) {
+                        api.setError(
+                          reason instanceof Error
+                            ? reason.message
+                            : 'Unable to send activation instructions.',
+                        );
+                      }
+                    }}
+                  >
+                    Resend access instructions
+                  </button>
                   <p className="mt-1 text-xs leading-5 text-muted">
-                    Identity is managed externally; application roles and scope are managed by the
-                    PMS.
+                    Account credentials, roles and scope are saved in the GreenHill backend.
                   </p>
                 </div>
               </div>
@@ -798,7 +676,7 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
             <SectionHeading
               icon={ShieldCheck}
               title="Role overview"
-              description="Review the main role definitions. Detailed permission management belongs to the separate Roles & Permissions page."
+              description="Review the main role definitions. Detailed group permissions are managed in Django administration."
             />
           </div>
 
@@ -842,7 +720,7 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
               <button
                 onClick={() =>
                   setNotice(
-                    'Open the separate Roles & Permissions page from the Administration sidebar to manage detailed role permissions.',
+                    'Group permissions can be managed in Django administration. Staff roles and account access are saved here.',
                   )
                 }
                 className="inline-flex items-center justify-center gap-2 self-start rounded-lg border border-line px-3.5 py-2 text-sm font-medium text-content hover:bg-table"
@@ -879,7 +757,7 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
                 </h2>
                 <p className="mt-1 text-sm text-muted">
                   {showAssignModal
-                    ? 'Set up a demo staff access record.'
+                    ? 'Create an account using the staff form.'
                     : `Update roles, scope and status for ${selectedStaff?.name ?? 'this staff member'}.`}
                 </p>
               </div>
@@ -898,12 +776,12 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
 
             {showAssignModal && (
               <div className="mt-5 rounded-lg border border-amber-500/20 bg-amber-500/10 p-3 text-xs leading-5 text-content">
-                This demonstration creates a placeholder staff record. Connect the staff directory
-                before using this action for real accounts.
+                Use the account form to provide the staff member’s name and email.
               </div>
             )}
 
             <div className="mt-5 space-y-5">
+              <ApiFeedback {...api} />
               <div>
                 <p className="mb-2 text-sm font-semibold text-content">Assigned roles</p>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -943,9 +821,6 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
                       {campus}
                     </option>
                   ))}
-                  <option value="Central School / Academics">Central School / Academics</option>
-                  <option value="Procurement operations">Procurement operations</option>
-                  <option value="Assigned budget scope">Assigned budget scope</option>
                 </select>
               </div>
 
@@ -982,10 +857,10 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
 
               <button
                 onClick={saveAccess}
-                disabled={showAssignModal && draftRoles.length === 0}
+                disabled={api.busy || (showAssignModal && draftRoles.length === 0)}
                 className="rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
               >
-                {showAssignModal ? 'Create demo record' : 'Save access changes'}
+                {showAssignModal ? 'Create account' : 'Save access changes'}
               </button>
             </div>
           </div>
@@ -1000,39 +875,31 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
           setShowCreateUserForm(false);
           setEditingUser(null);
         }}
-        onSave={(data: UserFormData) => {
-          const nextId = Math.max(0, ...staff.map((member) => member.id)) + 1;
-
-          const name = data.name.trim();
-
-          const newMember: StaffMember = {
-            id: nextId,
-            name,
+        roles={availableRoles}
+        organizations={campuses.slice(1)}
+        error={api.error}
+        busy={api.busy}
+        onSave={async (data: UserFormData) => {
+          const saved = await api.save({
+            id: editingUser ? Number(editingUser.id) : undefined,
+            name: data.name.trim(),
             email: data.email.trim(),
-            roles: [data.role],
+            roles:
+              editingUser && data.role === editingUser.role
+                ? (staff.find((member) => member.id === Number(editingUser.id))?.roles ?? [])
+                : data.role
+                  ? [data.role]
+                  : [],
             scope: data.organization,
             status: data.status as AccessStatus,
-            initials: name
-              .split(/\s+/)
-              .map((part) => part[0])
-              .join('')
-              .slice(0, 2)
-              .toUpperCase(),
-            color: 'bg-violet-500/15 text-violet-500',
-            identityProvider: 'Google Workspace',
-          };
-
-          setStaff((previous) => [...previous, newMember]);
-          setSelectedId(nextId);
+          });
+          if (!saved) return;
+          setSelectedId(saved.id);
           setShowCreateUserForm(false);
           setEditingUser(null);
           setActiveTab('users');
-          setSearch('');
-          setRoleFilter('All roles');
-          setCampusFilter('All campuses');
-          setStatusFilter('All statuses');
-          setCurrentPage(Math.ceil((staff.length + 1) / pageSize));
-          setNotice(`User ${name} created successfully in this demo.`);
+          resetPage();
+          setNotice(editingUser ? 'Staff details saved.' : 'Staff record saved.');
         }}
       />
     </div>

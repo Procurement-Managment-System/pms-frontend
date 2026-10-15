@@ -1,22 +1,16 @@
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { LuArrowRight, LuBell, LuMenu } from 'react-icons/lu';
 import type { DashboardData, Navigate } from '../../types';
 
 interface HeaderProps {
   data: DashboardData | null;
-  workspaceId: string;
-  onWorkspaceChange: (id: string) => void;
   navigate: Navigate;
   openSidebar: () => void;
+  action?: ReactNode;
 }
 
-export function Header({
-  data,
-  workspaceId,
-  onWorkspaceChange,
-  navigate,
-  openSidebar,
-}: HeaderProps) {
+export function Header({ data, navigate, openSidebar, action }: HeaderProps) {
   const [notifications, setNotifications] = useState(false);
   return (
     <header className="topbar sticky top-0 z-20">
@@ -27,27 +21,8 @@ export function Header({
       >
         <LuMenu size={22} />
       </button>
-      <span>
-        {data?.workspaces.find((item) => item.id === (workspaceId || data.currentWorkspaceId))
-          ?.name || 'Administration'}{' '}
-        / Administration
-      </span>
-      <select
-        aria-label="Choose workspace"
-        value={workspaceId || data?.currentWorkspaceId || ''}
-        disabled={!data}
-        onChange={(event) => onWorkspaceChange(event.target.value)}
-      >
-        <option value="" disabled>
-          Choose workspace
-        </option>
-        {data?.workspaces.map((item) => (
-          <option value={item.id} key={item.id}>
-            {item.name}
-          </option>
-        ))}
-      </select>
       <div className="top-actions">
+        {action}
         <button
           className="icon-button notification-button"
           aria-label="Notifications"
