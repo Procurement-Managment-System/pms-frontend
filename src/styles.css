@@ -613,6 +613,26 @@
   .support-filters select {
     @apply w-full;
   }
+  .support-activity-filters {
+    @apply grid-cols-1 sm:grid-cols-2 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)];
+  }
+  .support-activity-filters > input,
+  .support-activity-filters > select,
+  .support-date-filter input {
+    @apply h-10 min-w-0 w-full rounded-lg border border-line bg-table px-3 text-xs text-content outline-none focus:border-accent;
+  }
+  .support-activity-filters > input::placeholder {
+    @apply text-muted;
+  }
+  .support-activity-date-range {
+    @apply grid min-w-0 grid-cols-1 gap-2.5 sm:col-span-2 sm:grid-cols-2 md:col-span-3;
+  }
+  .support-date-filter {
+    @apply flex min-w-0 flex-col gap-1;
+  }
+  .support-date-filter span {
+    @apply text-[11px] leading-4 text-muted;
+  }
   .support-panel {
     @apply min-w-0 rounded-xl bg-shell p-4;
   }
@@ -720,6 +740,40 @@
   }
   .support-activity-panel > p {
     @apply mb-4;
+  }
+  .support-activity-panel > div:first-child h2 {
+    @apply mb-1 text-[17px];
+  }
+  .support-activity-panel > div:first-child p {
+    @apply m-0 text-xs text-muted;
+  }
+  .support-activity-stats > div {
+    @apply flex min-w-0 flex-col gap-1;
+  }
+  .support-activity-stats span,
+  .support-activity-stats small {
+    @apply text-xs text-muted;
+  }
+  .support-activity-stats strong {
+    @apply text-xl font-semibold leading-6 text-content;
+  }
+  .support-activity-panel table {
+    @apply min-w-[760px] text-xs xl:min-w-[900px];
+  }
+  .support-activity-panel table th {
+    @apply px-3 py-2.5 text-left text-xs;
+  }
+  .support-activity-panel table td {
+    @apply border-b border-line px-3 py-2.5 text-xs text-content;
+  }
+  .support-activity-panel table td:nth-child(5) {
+    @apply whitespace-normal;
+  }
+  .support-activity-panel table td:first-child {
+    @apply whitespace-nowrap text-muted;
+  }
+  .support-activity-table-wrap {
+    @apply mt-4 rounded-lg border border-line;
   }
   .support-empty {
     @apply py-8 text-center;

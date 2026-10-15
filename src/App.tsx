@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { LuCircleCheck, LuPlus, LuUserRoundPlus } from 'react-icons/lu';
 import { Sidebar } from './components/layout/Sidebar';
 import { Header } from './components/layout/Header';
@@ -16,6 +16,7 @@ import { isApiConfigured } from './api/client';
 
 export default function App() {
   const [page, setPage] = useState('Dashboard');
+  const mainRef = useRef<HTMLElement>(null);
   const [dark, setDark] = useState(true);
   const [sidebar, setSidebar] = useState(false);
   const [modal, setModal] = useState(false);
@@ -35,6 +36,10 @@ export default function App() {
     useDashboard();
   const { toast, notify } = useToast();
   const toggleTheme = () => setDark((current) => !current);
+
+  useEffect(() => {
+    mainRef.current?.scrollTo({ top: 0 });
+  }, [page]);
 
   useEffect(() => {
     if (!useDepartmentApi) return;
@@ -110,7 +115,7 @@ export default function App() {
           navigate={navigate}
           openSidebar={() => setSidebar(true)}
         />
-        <main className="w-full px-4 pt-7 pb-6">
+        <main ref={mainRef} className="w-full px-4 pt-7 pb-6">
           {page !== 'Support & activity' && page !== 'Users & Permissions' && page !== 'System settings' && page !== 'Reports' && (
             <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
               <div>
