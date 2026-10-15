@@ -89,7 +89,6 @@ export function ModulePage({
         />
       ) : page === 'Support & activity' ? (
         <SupportActivity
-          records={data.activity.records}
           campuses={data.workspaces.map((workspace) => workspace.name)}
           onReplySent={onSupportReplySent}
         />
