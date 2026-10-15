@@ -135,36 +135,36 @@ const availableRoles = [
   'System Administrator',
 ];
 
-const roleDescriptions: {
+  const roleDescriptions: {
   role: string;
   description: string;
   scope: string;
 }[] = [];
-// {
-//   role: 'User',
-//   description: 'Submits and tracks own requests',
-//   scope: 'Own requests',
-// },
-// {
-//   role: 'Department Head',
-//   description: 'Reviews department requests',
-//   scope: 'Assigned department',
-// },
-// {
-//   role: 'Budget Holder',
-//   description: 'Manages budget approvals',
-//   scope: 'Assigned budget scope',
-// },
-// {
-//   role: 'Procurement Officer',
-//   description: 'Manages sourcing and purchase orders',
-//   scope: 'Procurement operations',
-// },
-// {
-//   role: 'Store Manager',
-//   description: 'Receives, inspects and issues goods',
-//   scope: 'Assigned store',
-// },
+  // {
+  //   role: 'User',
+  //   description: 'Submits and tracks own requests',
+  //   scope: 'Own requests',
+  // },
+  // {
+  //   role: 'Department Head',
+  //   description: 'Reviews department requests',
+  //   scope: 'Assigned department',
+  // },
+  // {
+  //   role: 'Budget Holder',
+  //   description: 'Manages budget approvals',
+  //   scope: 'Assigned budget scope',
+  // },
+  // {
+  //   role: 'Procurement Officer',
+  //   description: 'Manages sourcing and purchase orders',
+  //   scope: 'Procurement operations',
+  // },
+  // {
+  //   role: 'Store Manager',
+  //   description: 'Receives, inspects and issues goods',
+  //   scope: 'Assigned store',
+  // },
 // ];
 
 const campuses = [
@@ -214,7 +214,11 @@ function SectionHeading({
   );
 }
 
-export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: () => void }) {
+export default function UsersPermissionsPage({
+  onAssignRole,
+}: {
+  onAssignRole: () => void;
+}) {
   const [staff, setStaff] = useState<StaffMember[]>(initialStaff);
   const [selectedId, setSelectedId] = useState<number | null>(3);
   const [search, setSearch] = useState('');
@@ -228,7 +232,7 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
   const [draftRoles, setDraftRoles] = useState<string[]>([]);
   const [draftScope, setDraftScope] = useState('');
   const [showCreateUserForm, setShowCreateUserForm] = useState(false);
-  const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
+const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
   const [draftStatus, setDraftStatus] = useState<AccessStatus>('Active');
   const [notice, setNotice] = useState('');
 
@@ -252,7 +256,8 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
         campusFilter === 'All campuses' ||
         member.scope.toLowerCase().includes(campusFilter.toLowerCase());
 
-      const matchesStatus = statusFilter === 'All statuses' || member.status === statusFilter;
+      const matchesStatus =
+        statusFilter === 'All statuses' || member.status === statusFilter;
 
       return matchesSearch && matchesRole && matchesCampus && matchesStatus;
     });
@@ -261,15 +266,25 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
   const totalPages = Math.max(1, Math.ceil(filteredStaff.length / pageSize));
   const safePage = Math.min(currentPage, totalPages);
 
-  const visibleStaff = filteredStaff.slice((safePage - 1) * pageSize, safePage * pageSize);
+  const visibleStaff = filteredStaff.slice(
+    (safePage - 1) * pageSize,
+    safePage * pageSize,
+  );
 
-  const selectedStaff = staff.find((member) => member.id === selectedId) ?? null;
+  const selectedStaff =
+    staff.find((member) => member.id === selectedId) ?? null;
 
-  const activeCount = staff.filter((member) => member.status === 'Active').length;
+  const activeCount = staff.filter(
+    (member) => member.status === 'Active',
+  ).length;
 
-  const pendingCount = staff.filter((member) => member.status === 'Pending').length;
+  const pendingCount = staff.filter(
+    (member) => member.status === 'Pending',
+  ).length;
 
-  const suspendedCount = staff.filter((member) => member.status === 'Suspended').length;
+  const suspendedCount = staff.filter(
+    (member) => member.status === 'Suspended',
+  ).length;
 
   function resetPage() {
     setCurrentPage(1);
@@ -309,7 +324,7 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
       setStatusFilter('All statuses');
       setCurrentPage(Math.ceil((staff.length + 1) / pageSize));
       setNotice(
-        'Demo staff record created. Replace the placeholder identity with the actual staff details.',
+        'staff record created.',
       );
       return;
     }
@@ -346,10 +361,16 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
     ];
 
     const csv = rows
-      .map((row) => row.map((value) => `"${value.replace(/"/g, '""')}"`).join(','))
+      .map((row) =>
+        row
+          .map((value) => `"${value.replace(/"/g, '""')}"`)
+          .join(','),
+      )
       .join('\n');
 
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+    const url = URL.createObjectURL(
+      new Blob([csv], { type: 'text/csv;charset=utf-8;' }),
+    );
     const link = document.createElement('a');
     link.href = url;
     link.download = 'greenhill-staff-access.csv';
@@ -359,7 +380,9 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
 
   function toggleRole(role: string) {
     setDraftRoles((previous) =>
-      previous.includes(role) ? previous.filter((item) => item !== role) : [...previous, role],
+      previous.includes(role)
+        ? previous.filter((item) => item !== role)
+        : [...previous, role],
     );
   }
 
@@ -400,47 +423,56 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
         </div>
       </div>
 
-      {/* Summary cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-xl border-l-4 border-[#7C4DFF] bg-panel p-5">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-muted">Total staff</p>
-            <Users size={19} className="text-[#7C4DFF]" aria-hidden="true" />
-          </div>
-          <p className="mt-3 text-3xl font-bold text-content">{staff.length}</p>
-          <p className="mt-2 text-xs text-muted">Staff accounts in the school</p>
-        </div>
+     {/* Summary cards */}
+<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+  {/* Total staff */}
+  <div className="rounded-lg bg-[#7153F4] p-3">
+    <div className="flex items-center justify-between">
+      <p className="text-xs font-medium text-white">Total staff</p>
+      <Users size={17} className="text-white" aria-hidden="true" />
+    </div>
+    <p className="mt-1 text-2xl font-bold text-white">{staff.length}</p>
+    <p className="mt-1 text-[10px] text-white/90">
+      Staff accounts in the school
+    </p>
+  </div>
 
-        <div className="rounded-xl border-l-4 border-[#4CAF50] bg-panel p-5">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-muted">Active access</p>
-            <ShieldCheck size={19} className="text-[#4CAF50]" aria-hidden="true" />
-          </div>
-          <p className="mt-3 text-3xl font-bold text-content">{activeCount}</p>
-          <p className="mt-2 text-xs text-muted">Active users</p>
-        </div>
+  {/* Active access */}
+  <div className="rounded-lg bg-[#4CC77A] p-3">
+    <div className="flex items-center justify-between">
+      <p className="text-xs font-medium text-white">Active access</p>
+      <ShieldCheck size={17} className="text-white" aria-hidden="true" />
+    </div>
+    <p className="mt-1 text-2xl font-bold text-white">{activeCount}</p>
+    <p className="mt-1 text-[10px] text-white/90">Active users</p>
+  </div>
 
-        <div className="rounded-xl border-l-4 border-[#FFB300] bg-panel p-5">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-muted">Pending access</p>
-            <CircleUserRound size={19} className="text-[#FFB300]" aria-hidden="true" />
-          </div>
-          <p className="mt-3 text-3xl font-bold text-content">{pendingCount}</p>
-          <p className="mt-2 text-xs text-muted">Awaiting account or access setup</p>
-        </div>
-
-        <div className="rounded-xl border-l-4 border-[#EC5F7A] bg-panel p-5">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-muted">Suspended access</p>
-            <KeyRound size={19} className="text-[#EC5F7A]" aria-hidden="true" />
-          </div>
-          <p className="mt-3 text-3xl font-bold text-content">{suspendedCount}</p>
-          <p className="mt-2 text-xs text-muted">Accounts with access suspended</p>
-        </div>
-      </div>
-
+  {/* Pending access */}
+  <div className="rounded-lg bg-[#C29336] p-3">
+    <div className="flex items-center justify-between">
+      <p className="text-xs font-medium text-white">Pending access</p>
+      <CircleUserRound size={17} className="text-white" aria-hidden="true" />
+    </div>
+    <p className="mt-1 text-2xl font-bold text-white">{pendingCount}</p>
+    <p className="mt-1 text-[10px] text-white/90">
+      Awaiting account or access setup
+    </p>
+  </div>
+{/* Suspended access */}
+  <div className="rounded-lg bg-[#E9617D] p-3">
+    <div className="flex items-center justify-between">
+      <p className="text-xs font-medium text-white">Suspended access</p>
+      <KeyRound size={17} className="text-white" aria-hidden="true" />
+    </div>
+    <p className="mt-1 text-2xl font-bold text-white">{suspendedCount}</p>
+    <p className="mt-1 text-[10px] text-white/90">
+      Accounts with access suspended
+    </p>
+  </div>
+</div>
+{/* 
       {/* Create User button — below KPI cards, aligned right */}
-      <div className="flex w-full justify-end">
+      {/* <div className="flex w-full justify-end">
         <button
           type="button"
           onClick={() => {
@@ -452,7 +484,7 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
           <Plus size={17} />
           Create User
         </button>
-      </div>
+      </div>  */}
 
       {/* Page tabs */}
       <div className="flex gap-6 border-b border-line">
@@ -479,6 +511,7 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
         </button>
       </div>
 
+
       {notice && (
         <div className="flex items-start justify-between gap-3 rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-4 py-3 text-sm text-content">
           <p>{notice}</p>
@@ -498,7 +531,10 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
           <div className="rounded-xl border border-line bg-panel p-4">
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-[minmax(220px,1fr)_190px_190px_170px]">
               <label className="relative block">
-                <Search size={17} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+                <Search
+                  size={17}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-muted"
+                />
                 <input
                   value={search}
                   onChange={(event) => {
@@ -575,8 +611,8 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
               <p className="text-xs text-muted">
                 Showing {filteredStaff.length ? (safePage - 1) * pageSize + 1 : 0}
                 {'–'}
-                {Math.min(safePage * pageSize, filteredStaff.length)} of {filteredStaff.length}{' '}
-                matching staff records
+                {Math.min(safePage * pageSize, filteredStaff.length)} of{' '}
+                {filteredStaff.length} matching staff records
               </p>
 
               <button
@@ -599,11 +635,14 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
           <section className="overflow-hidden rounded-xl border border-line bg-panel">
             <div className="flex flex-col justify-between gap-3 border-b border-line p-5 sm:flex-row sm:items-center">
               <div>
-                <h2 className="text-base font-semibold text-content">Staff Access</h2>
+                <h2 className="text-base font-semibold text-content">
+                  Staff Access
+                </h2>
                 <p className="mt-1 text-xs text-muted">
                   Review staff roles, access scopes and account status.
                 </p>
               </div>
+
             </div>
 
             <div className="overflow-x-auto">
@@ -638,7 +677,9 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
                             <p className="truncate text-sm font-semibold text-content">
                               {member.name}
                             </p>
-                            <p className="mt-1 truncate text-xs text-muted">{member.email}</p>
+                            <p className="mt-1 truncate text-xs text-muted">
+                              {member.email}
+                            </p>
                           </div>
                         </div>
                       </td>
@@ -656,12 +697,16 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
                             ))}
                           </div>
                         ) : (
-                          <span className="text-xs italic text-muted">Not assigned</span>
+                          <span className="text-xs italic text-muted">
+                            Not assigned
+                          </span>
                         )}
                       </td>
 
                       <td className="px-4 py-4">
-                        <span className="text-sm text-content">{member.scope}</span>
+                        <span className="text-sm text-content">
+                          {member.scope}
+                        </span>
                       </td>
 
                       <td className="px-4 py-4">
@@ -686,7 +731,10 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
 
                   {visibleStaff.length === 0 && (
                     <tr>
-                      <td colSpan={5} className="px-5 py-12 text-center text-sm text-muted">
+                      <td
+                        colSpan={5}
+                        className="px-5 py-12 text-center text-sm text-muted"
+                      >
                         No staff members match these filters.
                       </td>
                     </tr>
@@ -712,7 +760,9 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
                 </button>
 
                 <button
-                  onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}
+                  onClick={() =>
+                    setCurrentPage((page) => Math.min(totalPages, page + 1))
+                  }
                   disabled={safePage === totalPages}
                   className="inline-flex items-center gap-1 rounded-lg border border-line px-3 py-2 text-xs text-content hover:bg-table disabled:cursor-not-allowed disabled:opacity-40"
                 >
@@ -746,8 +796,12 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
               <div className="mt-5 grid grid-cols-1 gap-5 border-t border-line pt-5 md:grid-cols-2 xl:grid-cols-4">
                 <div>
                   <p className="text-xs text-muted">Staff member</p>
-                  <p className="mt-1.5 text-sm font-semibold text-content">{selectedStaff.name}</p>
-                  <p className="mt-1 break-all text-xs text-muted">{selectedStaff.email}</p>
+                  <p className="mt-1.5 text-sm font-semibold text-content">
+                    {selectedStaff.name}
+                  </p>
+                  <p className="mt-1 break-all text-xs text-muted">
+                    {selectedStaff.email}
+                  </p>
                 </div>
 
                 <div>
@@ -770,7 +824,9 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
 
                 <div>
                   <p className="text-xs text-muted">Access scope</p>
-                  <p className="mt-1.5 text-sm font-medium text-content">{selectedStaff.scope}</p>
+                  <p className="mt-1.5 text-sm font-medium text-content">
+                    {selectedStaff.scope}
+                  </p>
                   <div className="mt-2 flex items-center gap-1.5 text-xs text-muted">
                     <Building2 size={14} />
                     Organisational access boundary
@@ -783,8 +839,8 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
                     {selectedStaff.identityProvider}
                   </p>
                   <p className="mt-1 text-xs leading-5 text-muted">
-                    Identity is managed externally; application roles and scope are managed by the
-                    PMS.
+                    Identity is managed externally; application roles and scope
+                    are managed by the PMS.
                   </p>
                 </div>
               </div>
@@ -817,10 +873,16 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
                 {roleDescriptions.map((item) => (
                   <tr key={item.role} className="hover:bg-table/40">
                     <td className="px-5 py-4">
-                      <span className="text-sm font-semibold text-content">{item.role}</span>
+                      <span className="text-sm font-semibold text-content">
+                        {item.role}
+                      </span>
                     </td>
-                    <td className="px-4 py-4 text-sm text-muted">{item.description}</td>
-                    <td className="px-4 py-4 text-sm text-content">{item.scope}</td>
+                    <td className="px-4 py-4 text-sm text-muted">
+                      {item.description}
+                    </td>
+                    <td className="px-4 py-4 text-sm text-content">
+                      {item.scope}
+                    </td>
                     <td className="px-4 py-4">
                       <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-500">
                         <Check size={14} />
@@ -836,8 +898,9 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
           <div className="border-t border-line p-5">
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
               <p className="max-w-xl text-xs leading-5 text-muted">
-                Role permissions, multiple-role rules, organisational restrictions and prevention of
-                self-approval should be enforced by the system, not only displayed in the interface.
+                Role permissions, multiple-role rules, organisational
+                restrictions and prevention of self-approval should be enforced
+                by the system.
               </p>
               <button
                 onClick={() =>
@@ -874,7 +937,10 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
           >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h2 id="access-dialog-title" className="text-lg font-bold text-content">
+                <h2
+                  id="access-dialog-title"
+                  className="text-lg font-bold text-content"
+                >
                   {showAssignModal ? 'Assign roles' : 'Manage staff access'}
                 </h2>
                 <p className="mt-1 text-sm text-muted">
@@ -898,14 +964,15 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
 
             {showAssignModal && (
               <div className="mt-5 rounded-lg border border-amber-500/20 bg-amber-500/10 p-3 text-xs leading-5 text-content">
-                This demonstration creates a placeholder staff record. Connect the staff directory
-                before using this action for real accounts.
+                Staff records
               </div>
             )}
 
             <div className="mt-5 space-y-5">
               <div>
-                <p className="mb-2 text-sm font-semibold text-content">Assigned roles</p>
+                <p className="mb-2 text-sm font-semibold text-content">
+                  Assigned roles
+                </p>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {availableRoles.map((role) => (
                     <label
@@ -943,9 +1010,15 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
                       {campus}
                     </option>
                   ))}
-                  <option value="Central School / Academics">Central School / Academics</option>
-                  <option value="Procurement operations">Procurement operations</option>
-                  <option value="Assigned budget scope">Assigned budget scope</option>
+                  <option value="Central School / Academics">
+                    Central School / Academics
+                  </option>
+                  <option value="Procurement operations">
+                    Procurement operations
+                  </option>
+                  <option value="Assigned budget scope">
+                    Assigned budget scope
+                  </option>
                 </select>
               </div>
 
@@ -959,7 +1032,9 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
                 <select
                   id="access-status"
                   value={draftStatus}
-                  onChange={(event) => setDraftStatus(event.target.value as AccessStatus)}
+                  onChange={(event) =>
+                    setDraftStatus(event.target.value as AccessStatus)
+                  }
                   className="w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-content outline-none focus:border-accent"
                 >
                   <option value="Active">Active</option>
@@ -992,7 +1067,7 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
         </div>
       )}
 
-      {/* Create User form */}
+      Create User form
       <UserFormDialog
         isOpen={showCreateUserForm}
         user={editingUser}
@@ -1001,7 +1076,8 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
           setEditingUser(null);
         }}
         onSave={(data: UserFormData) => {
-          const nextId = Math.max(0, ...staff.map((member) => member.id)) + 1;
+          const nextId =
+            Math.max(0, ...staff.map((member) => member.id)) + 1;
 
           const name = data.name.trim();
 
