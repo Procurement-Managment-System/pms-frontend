@@ -10,7 +10,6 @@ import {
   LuFileChartColumn,
   LuPencil,
   LuRefreshCw,
-  LuSearch,
   LuX,
 } from 'react-icons/lu';
 import {
@@ -25,6 +24,7 @@ type ExportFormat = 'csv' | 'json';
 type ModalState = 'details' | 'activity' | 'saved' | null;
 
 const timezone = 'Africa/Kampala';
+const historyPageSize = 20;
 
 function localDate(date: Date) {
   const parts = new Intl.DateTimeFormat('en-CA', { timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(date);
@@ -56,9 +56,6 @@ export function ReportsPage() {
   const [history, setHistory] = useState<ReportHistoryItem[]>([]);
   const [historyCount, setHistoryCount] = useState(0);
   const [page, setPage] = useState(1);
-  const [search, setSearch] = useState('');
-  const [historyType, setHistoryType] = useState('');
-  const [historyStatus, setHistoryStatus] = useState('');
   const [selectedType, setSelectedType] = useState('system_activity');
   const [range, setRange] = useState('30');
   const [dateFrom, setDateFrom] = useState(() => localDate(new Date(Date.now() - 29 * 86400000)));
@@ -73,7 +70,7 @@ export function ReportsPage() {
   const [error, setError] = useState('');
 
   const selected = types.find((item) => item.report_type === selectedType);
-  const pageCount = Math.max(1, Math.ceil(historyCount / 5));
+  const pageCount = Math.max(1, Math.ceil(historyCount / historyPageSize));
   const activityPoints = overview?.activity_points ?? [];
   const activityMaximum = Math.max(1, ...activityPoints.map((point) => point.count));
   const activityCoordinates = activityPoints.map((point, index) => ({
@@ -99,7 +96,7 @@ export function ReportsPage() {
   }
 
   async function loadHistory() {
-    const result = await reportsApi.history({ page, search, report_type: historyType, status: historyStatus });
+    const result = await reportsApi.history(page);
     setHistory(result.results);
     setHistoryCount(result.count);
   }
@@ -115,10 +112,10 @@ export function ReportsPage() {
   useEffect(() => { void refresh(); }, []);
 
   useEffect(() => {
-    reportsApi.history({ page, search, report_type: historyType, status: historyStatus })
+    reportsApi.history(page)
       .then((result) => { setHistory(result.results); setHistoryCount(result.count); })
       .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Unable to load report history.'));
-  }, [page, search, historyType, historyStatus]);
+  }, [page]);
 
   function chooseRange(value: string) {
     setRange(value);
@@ -253,7 +250,7 @@ export function ReportsPage() {
         <section className="card">
           <h2 className="text-base">Report capabilities</h2>
           <div className="mt-4 space-y-3 text-sm">
-            <div className="flex justify-between gap-3 text-muted"><span>Reports generated</span><strong className="text-content">{overview?.reports_generated ?? '—'}</strong></div>
+            <div className="flex justify-between gap-3 text-muted"><span>Saved reports</span><strong className="text-content">{historyCount.toLocaleString()}</strong></div>
             <div className="flex justify-between gap-3 text-muted"><span>Export formats</span><strong className="text-content">CSV, JSON</strong></div>
             <div className="flex justify-between gap-3 text-muted"><span>Snapshot limit</span><strong className="text-content">10,000 rows</strong></div>
           </div>
@@ -272,11 +269,7 @@ export function ReportsPage() {
       <section className="card overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg">Report history</h2>
-          <div className="flex flex-wrap gap-2">
-            <label className="report-search"><LuSearch size={15} /><input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Search report name or ID" /></label>
-            <select className="report-filter" aria-label="Filter report type" value={historyType} onChange={(event) => { setHistoryType(event.target.value); setPage(1); }}><option value="">All types</option>{types.map((item) => <option key={item.report_type} value={item.report_type}>{item.name}</option>)}</select>
-            <select className="report-filter" aria-label="Filter report status" value={historyStatus} onChange={(event) => { setHistoryStatus(event.target.value); setPage(1); }}><option value="">All statuses</option><option value="ready">Completed</option></select>
-          </div>
+          <p className="text-xs text-muted">Newest reports appear first.</p>
         </div>
         <div className="mt-4 overflow-x-auto">
           <table className="report-table"><thead><tr><th>Report</th><th>Date range</th><th>Generated</th><th>Status</th><th>Actions</th></tr></thead>
@@ -292,7 +285,7 @@ export function ReportsPage() {
           </table>
         </div>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
-          <span>Showing {historyCount ? (page - 1) * 5 + 1 : 0}–{Math.min(page * 5, historyCount)} of {historyCount} · Generated report snapshots are saved in the system.</span>
+          <span>Showing {historyCount ? (page - 1) * historyPageSize + 1 : 0}–{Math.min(page * historyPageSize, historyCount)} of {historyCount} · Generated report snapshots are saved in the system.</span>
           <div className="flex items-center gap-3"><button className="report-link" aria-label="Previous page" disabled={page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))}><LuArrowLeft size={14} /></button><span>{page} / {pageCount}</span><button className="report-link" aria-label="Next page" disabled={page >= pageCount} onClick={() => setPage((current) => Math.min(pageCount, current + 1))}><LuArrowRight size={14} /></button></div>
         </div>
       </section>

@@ -38,7 +38,6 @@ export interface ReportOverview {
   activity_total: number;
   activity_change_percent: number | null;
   activity_points: { date: string; count: number }[];
-  reports_generated: number;
   recent_activity: {
     id: number;
     actor: string;
@@ -51,10 +50,43 @@ export interface ReportOverview {
 
 export const reportsApi = {
   types: () => request<ReportType[]>('/api/reports/types/'),
-  overview: () => request<ReportOverview>('/api/reports/overview/'),
-  history: (params: { page?: number; search?: string; report_type?: string; status?: string } = {}) => {
-    const query = new URLSearchParams({ page_size: '5' });
-    Object.entries(params).forEach(([key, value]) => { if (value) query.set(key, String(value)); });
+  async overview() {
+    const dashboard = await request<{
+      system_activity: {
+        available: boolean;
+        total: number;
+        change_percent: number | null;
+        series: { date: string; count: number }[];
+      };
+      recent_admin_activity: {
+        available: boolean;
+        items: {
+          id: number;
+          performed_by: string | null;
+          action: string;
+          module: string;
+          details: string | null;
+          created_at: string;
+        }[];
+      };
+    }>('/api/admin/dashboard/summary/');
+
+    return {
+      activity_total: dashboard.system_activity.total,
+      activity_change_percent: dashboard.system_activity.change_percent,
+      activity_points: dashboard.system_activity.series,
+      recent_activity: dashboard.recent_admin_activity.items.map((item) => ({
+        id: item.id,
+        actor: item.performed_by ?? 'System',
+        action: item.action,
+        module: item.module,
+        details: item.details ?? '',
+        created_at: item.created_at,
+      })),
+    } satisfies ReportOverview;
+  },
+  history: (page = 1) => {
+    const query = new URLSearchParams({ page: String(page) });
     return request<ReportHistoryPage>(`/api/reports/?${query}`);
   },
   generate: (filters: Record<string, string>) =>
