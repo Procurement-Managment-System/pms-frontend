@@ -6,6 +6,7 @@ import { AssignRoleDialog } from './components/users/AssignRoleDialog';
 import { DashboardPage } from './pages/DashboardPage';
 import { ModulePage } from './pages/ModulePage';
 import UsersPermissionsPage from './pages/Users&Permissions';
+// import NotificationsPage from './pages/NotificationsPage';
 import { useDashboard } from './hooks/useDashboard';
 import { useToast } from './hooks/useToast';
 import type { CostCenter, Department, User } from './types';
@@ -87,11 +88,13 @@ export default function App() {
   }
 
   return (
-    <div
-      className={`app grid grid-cols-1 sm:grid-cols-[max-content_minmax(0,1fr)] ${
-        dark ? 'dark' : 'light'
-      }`}
-    >
+    
+<div
+  className={`app grid grid-cols-1 sm:grid-cols-[max-content_minmax(0,1fr)] ${
+    dark ? 'dark' : 'light'
+  }`}
+>
+
       <Sidebar
         page={page}
         dark={dark}
@@ -181,6 +184,8 @@ export default function App() {
               <DashboardPage data={data} days={days} onPeriodChange={setDays} navigate={navigate} />
             ) : page === 'Users & Permissions' ? (
               <UsersPermissionsPage onAssignRole={() => setModal(true)} />
+            // ) : page === 'Notifications' ? (
+            //   <NotificationsPage />
             ) : (
               <ModulePage
                 key={page}
