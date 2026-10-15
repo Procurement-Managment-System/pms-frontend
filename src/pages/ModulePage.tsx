@@ -1,4 +1,3 @@
-import { SystemSettingsPage } from './SystemSettingsPage';
 import { NotificationsPage } from './NotificationsPage';
 import { LuArrowRight } from 'react-icons/lu';
 import type { DashboardData, Navigate } from '../types';
@@ -105,8 +104,6 @@ export function ModulePage({
             Switch to {dark ? 'light' : 'dark'} mode
           </button>
         </>
-      ) : page === 'System settings' ? (
-        <SystemSettingsPage />
       ) : page === 'Notifications' ? (
         <NotificationsPage />
       ) : page === 'Log out' ? (

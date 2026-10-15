@@ -1,4 +1,4 @@
-﻿@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap');
 @import 'tailwindcss';
 @import './styles/dashboard.css';
 @import './styles/shell.css';
@@ -8,11 +8,7 @@
 
 /* Semantic colors keep light and dark themes consistent across components. */
 @theme inline {
-<<<<<<< HEAD
   --font-sans: Inter, Arial, sans-serif;
-=======
-  --font-sans: 'montserrat', sans-serif;
->>>>>>> 6d240f08cc035c85223c148bfb9632b49c79fa93
   --color-surface: var(--surface);
   --color-panel: var(--panel);
   --color-shell: var(--shell);
