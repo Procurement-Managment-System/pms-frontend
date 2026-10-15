@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { createServer as createHttpServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createElement, type ComponentType } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createServer, type ViteDevServer } from 'vite';
@@ -26,13 +29,22 @@ type PersonalSettingsProps = {
 };
 
 let viteServer: ViteDevServer | undefined;
+let rendererHttpServer: ReturnType<typeof createHttpServer> | undefined;
 let component: ComponentType<PersonalSettingsProps> | undefined;
 
 async function getComponent() {
   if (!viteServer) {
+    rendererHttpServer = createHttpServer();
     viteServer = await createServer({
       configFile: 'vite.config.ts',
-      server: { middlewareMode: true },
+      cacheDir: join(tmpdir(), `greenhill-pms-personal-settings-vite-cache-${process.pid}`),
+      // These SSR-only tests do not need browser dependency pre-bundling. Skipping
+      // it also avoids Vite trying to replace node_modules/.vite/deps while the
+      // user's dev server may have that cache open.
+      // The deprecated test-only flag is still the direct supported switch for
+      // disabling the optimizer in Vite 8, which avoids concurrent cache renames.
+      optimizeDeps: { disabled: true },
+      server: { middlewareMode: true, hmr: false, ws: { server: rendererHttpServer } },
       appType: 'custom',
     });
   }
@@ -56,5 +68,9 @@ export async function closePersonalSettingsRenderer() {
     await viteServer.close();
     viteServer = undefined;
     component = undefined;
+  }
+  if (rendererHttpServer) {
+    rendererHttpServer.removeAllListeners();
+    rendererHttpServer = undefined;
   }
 }

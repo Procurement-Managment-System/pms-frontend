@@ -5,6 +5,7 @@ import { AppShell } from './components/layout/AppShell';
 import { navigationForAccess } from './config/navigation';
 import { AssignRoleDialog } from './components/users/AssignRoleDialog';
 import { DashboardPage } from './pages/DashboardPage';
+import { DepartmentHeadWorkspace } from './pages/DepartmentHeadWorkspace';
 import { ModulePage } from './pages/ModulePage';
 import UsersPermissionsPage from './pages/Users&Permissions';
 // import NotificationsPage from './pages/NotificationsPage';
@@ -18,12 +19,17 @@ import { SupplierOnboarding } from './pages/SupplierOnboardingPage';
 type Language = 'en' | 'lg' | 'sw';
 
 export default function App() {
+  if (window.location.pathname.startsWith('/department-head')) {
+    return <DepartmentHeadWorkspace />;
+  }
+
   return new URLSearchParams(window.location.search).has('supplierOnboarding') ? (
     <SupplierOnboarding />
   ) : (
     <AdminApp />
   );
 }
+
 function AdminApp() {
   const staffApi = useApiCollection<{
     id: number;
