@@ -4,19 +4,15 @@ import {
   LuBell,
   LuCheck,
   LuCheckCheck,
-  LuChevronRight,
   LuClipboardList,
   LuClock,
-  LuFileText,
   LuFilter,
   LuPackage,
   LuSearch,
-  LuSettings,
   LuShieldAlert,
   LuShoppingCart,
   LuTrash2,
   LuTruck,
-  LuUserRound,
   LuWallet,
   LuX,
 } from 'react-icons/lu';
@@ -197,7 +193,11 @@ function getTypeColor(type: NotificationType) {
   }
 }
 
-export function NotificationsPage() {
+type NotificationsPageProps = {
+  dark: boolean;
+};
+
+export function NotificationsPage({ dark }: NotificationsPageProps) {
   const [notifications, setNotifications] =
     useState<NotificationItem[]>(initialNotifications);
 
@@ -314,24 +314,35 @@ export function NotificationsPage() {
     setShowUnreadOnly(false);
   };
 
+  const pageText = dark ? 'text-slate-100' : 'text-slate-800';
+  const mutedText = dark ? 'text-slate-400' : 'text-slate-600';
+  const subtleText = dark ? 'text-slate-500' : 'text-slate-500';
+
+  const panelClass = dark
+    ? 'border-[#343B52] bg-[#20263A]'
+    : 'border-slate-200 bg-white';
+
+  const inputClass = dark
+    ? 'border-[#3A4159] bg-[#171B2B] text-white placeholder:text-slate-500'
+    : 'border-slate-300 bg-white text-slate-900 placeholder:text-slate-400';
+
+  const inactiveFilterClass = dark
+    ? 'bg-[#282E43] text-slate-400 hover:bg-[#343B52] hover:text-white'
+    : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900';
+
+  const dividerClass = dark ? 'border-[#343B52]' : 'border-slate-200';
+
   return (
-    <main className="min-h-screen w-full min-w-0 overflow-y-auto bg-[#171B2B] px-4 py-5 text-slate-100 sm:px-6 lg:px-7">
-      <div className="mx-auto w-full max-w-7xl space-y-6">
+    <div
+      className={`w-full min-w-0 px-4 py-5 transition-colors duration-200 sm:px-6 lg:px-7 ${
+        dark ? 'bg-[#171B2B]' : 'bg-slate-50'
+      } ${pageText}`}
+    >
+      <div className="mx-auto w-full max-w-7xl space-y-6 pb-8">
         {/* Page heading */}
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
-            {/* <div className="mb-2 flex items-center gap-2 text-sm text-slate-400">
-              <LuBell size={16} />
-              <span>Workspace</span>
-              <LuChevronRight size={14} />
-              <span className="text-slate-200">Notifications</span>
-            </div> */}
-{/* 
-            <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
-              Notifications
-            </h1> */}
-
-            <p className="mt-2 text-sm text-slate-400">
+            <p className={`mt-2 text-sm ${mutedText}`}>
               Stay updated on requisitions, approvals, budgets, and deliveries.
             </p>
           </div>
@@ -342,8 +353,10 @@ export function NotificationsPage() {
               onClick={() => setShowUnreadOnly((current) => !current)}
               className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-medium transition ${
                 showUnreadOnly
-                  ? 'border-violet-400 bg-violet-500/15 text-violet-300'
-                  : 'border-[#343B52] bg-[#20263A] text-slate-300 hover:bg-[#282E43]'
+                  ? 'border-violet-400 bg-violet-500/15 text-violet-600 dark:text-violet-300'
+                  : `${panelClass} ${mutedText} ${
+                      dark ? 'hover:bg-[#282E43]' : 'hover:bg-slate-50'
+                    }`
               }`}
             >
               <LuFilter size={16} />
@@ -369,7 +382,8 @@ export function NotificationsPage() {
             value={notifications.length}
             description="All received notifications"
             icon={LuBell}
-            iconClass="bg-violet-500/10 text-violet-400"
+            iconClass="bg-violet-500/10 text-violet-500"
+            dark={dark}
           />
 
           <SummaryCard
@@ -377,7 +391,8 @@ export function NotificationsPage() {
             value={unreadCount}
             description="Require your attention"
             icon={LuClock}
-            iconClass="bg-amber-500/10 text-amber-400"
+            iconClass="bg-amber-500/10 text-amber-500"
+            dark={dark}
           />
 
           <SummaryCard
@@ -385,7 +400,8 @@ export function NotificationsPage() {
             value={readCount}
             description="Already reviewed"
             icon={LuCheck}
-            iconClass="bg-emerald-500/10 text-emerald-400"
+            iconClass="bg-emerald-500/10 text-emerald-500"
+            dark={dark}
           />
 
           <SummaryCard
@@ -393,20 +409,27 @@ export function NotificationsPage() {
             value={importantCount}
             description="Flagged for follow-up"
             icon={LuShieldAlert}
-            iconClass="bg-rose-500/10 text-rose-400"
+            iconClass="bg-rose-500/10 text-rose-500"
+            dark={dark}
           />
         </section>
 
         {/* Notification content */}
-        <section className="overflow-hidden rounded-2xl border border-[#343B52] bg-[#20263A]">
+        <section
+          className={`overflow-hidden rounded-2xl border shadow-sm transition-colors duration-200 ${panelClass}`}
+        >
           {/* Search */}
-          <div className="border-b border-[#343B52] p-4 sm:p-5">
+          <div className={`border-b p-4 sm:p-5 ${dividerClass}`}>
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
               <div>
-                <h2 className="text-lg font-semibold text-white">
+                <h2
+                  className={`text-lg font-semibold ${
+                    dark ? 'text-white' : 'text-slate-900'
+                  }`}
+                >
                   All notifications
                 </h2>
-                <p className="mt-1 text-sm text-slate-400">
+                <p className={`mt-1 text-sm ${mutedText}`}>
                   {filteredNotifications.length} notification
                   {filteredNotifications.length === 1 ? '' : 's'} displayed
                 </p>
@@ -415,7 +438,7 @@ export function NotificationsPage() {
               <div className="relative w-full lg:max-w-md">
                 <LuSearch
                   size={18}
-                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500"
+                  className={`absolute left-3.5 top-1/2 -translate-y-1/2 ${subtleText}`}
                 />
 
                 <input
@@ -424,7 +447,7 @@ export function NotificationsPage() {
                   onChange={(event) => setSearchQuery(event.target.value)}
                   placeholder="Search notifications..."
                   aria-label="Search notifications"
-                  className="w-full rounded-lg border border-[#3A4159] bg-[#171B2B] py-3 pl-11 pr-4 text-sm text-white outline-none transition placeholder:text-slate-500 focus:border-[#8980FF] focus:ring-2 focus:ring-[#8980FF]/20"
+                  className={`w-full rounded-lg border py-3 pl-11 pr-4 text-sm outline-none transition focus:border-[#8980FF] focus:ring-2 focus:ring-[#8980FF]/20 ${inputClass}`}
                 />
               </div>
             </div>
@@ -449,7 +472,7 @@ export function NotificationsPage() {
                     className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition ${
                       activeFilter === filter
                         ? 'bg-[#8980FF] text-white'
-                        : 'bg-[#282E43] text-slate-400 hover:bg-[#343B52] hover:text-white'
+                        : inactiveFilterClass
                     }`}
                   >
                     {filter}
@@ -457,7 +480,9 @@ export function NotificationsPage() {
                       className={`rounded-md px-1.5 py-0.5 text-xs ${
                         activeFilter === filter
                           ? 'bg-white/15 text-white'
-                          : 'bg-[#171B2B] text-slate-400'
+                          : dark
+                            ? 'bg-[#171B2B] text-slate-400'
+                            : 'bg-white text-slate-600'
                       }`}
                     >
                       {count}
@@ -473,30 +498,46 @@ export function NotificationsPage() {
             {Object.keys(groupedNotifications).length > 0 ? (
               Object.entries(groupedNotifications).map(([group, items]) => (
                 <div key={group}>
-                  <div className="sticky top-0 z-10 border-b border-[#343B52] bg-[#252B40] px-5 py-3">
-                    <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                  <div
+                    className={`sticky top-0 z-10 border-b px-5 py-3 ${dividerClass} ${
+                      dark ? 'bg-[#252B40]' : 'bg-slate-100'
+                    }`}
+                  >
+                    <h3
+                      className={`text-xs font-semibold uppercase tracking-wider ${mutedText}`}
+                    >
                       {group}
                     </h3>
                   </div>
 
-                  <div className="divide-y divide-[#343B52]">
+                  <div
+                    className={`divide-y ${
+                      dark ? 'divide-[#343B52]' : 'divide-slate-200'
+                    }`}
+                  >
                     {items.map((item) => {
                       const Icon = getNotificationIcon(item.type);
 
                       return (
                         <article
                           key={item.id}
-                          className={`group flex gap-3 px-4 py-5 transition hover:bg-[#282E43] sm:gap-4 sm:px-5 ${
-                            !item.read ? 'bg-[#8980FF]/[0.035]' : ''
+                          className={`group flex gap-3 px-4 py-5 transition sm:gap-4 sm:px-5 ${
+                            dark ? 'hover:bg-[#282E43]' : 'hover:bg-slate-50'
+                          } ${
+                            !item.read
+                              ? dark
+                                ? 'bg-[#8980FF]/[0.035]'
+                                : 'bg-violet-50/70'
+                              : ''
                           }`}
                         >
                           <button
                             type="button"
                             onClick={() => openNotification(item)}
                             aria-label={`Open ${item.title}`}
-                            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
-                              getTypeColor(item.type)
-                            }`}
+                            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${getTypeColor(
+                              item.type,
+                            )}`}
                           >
                             <Icon size={20} />
                           </button>
@@ -510,8 +551,12 @@ export function NotificationsPage() {
                               <h4
                                 className={`text-sm ${
                                   item.read
-                                    ? 'font-medium text-slate-300'
-                                    : 'font-semibold text-white'
+                                    ? dark
+                                      ? 'font-medium text-slate-300'
+                                      : 'font-medium text-slate-700'
+                                    : dark
+                                      ? 'font-semibold text-white'
+                                      : 'font-semibold text-slate-900'
                                 }`}
                               >
                                 {item.title}
@@ -522,23 +567,33 @@ export function NotificationsPage() {
                               )}
 
                               {item.important && (
-                                <span className="rounded-md bg-rose-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-rose-400">
+                                <span className="rounded-md bg-rose-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-rose-500">
                                   Important
                                 </span>
                               )}
                             </div>
 
-                            <p className="mt-1.5 line-clamp-2 text-sm leading-6 text-slate-400">
+                            <p
+                              className={`mt-1.5 line-clamp-2 text-sm leading-6 ${mutedText}`}
+                            >
                               {item.message}
                             </p>
 
-                            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-slate-500">
+                            <div
+                              className={`mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs ${subtleText}`}
+                            >
                               <span className="inline-flex items-center gap-1.5">
                                 <LuClock size={13} />
                                 {item.time}
                               </span>
 
-                              <span className="rounded-md bg-[#171B2B] px-2 py-1 text-slate-400">
+                              <span
+                                className={`rounded-md px-2 py-1 ${
+                                  dark
+                                    ? 'bg-[#171B2B] text-slate-400'
+                                    : 'bg-slate-100 text-slate-600'
+                                }`}
+                              >
                                 {item.type}
                               </span>
 
@@ -561,10 +616,14 @@ export function NotificationsPage() {
                                   : 'Mark as important'
                               }
                               onClick={() => toggleImportant(item.id)}
-                              className={`rounded-lg p-2 transition hover:bg-[#343B52] ${
+                              className={`rounded-lg p-2 transition ${
+                                dark
+                                  ? 'hover:bg-[#343B52]'
+                                  : 'hover:bg-slate-200'
+                              } ${
                                 item.important
-                                  ? 'text-amber-400'
-                                  : 'text-slate-500 hover:text-amber-400'
+                                  ? 'text-amber-500'
+                                  : `${subtleText} hover:text-amber-500`
                               }`}
                             >
                               <LuShieldAlert size={17} />
@@ -578,7 +637,11 @@ export function NotificationsPage() {
                               aria-label={`Mark ${item.title} as read`}
                               disabled={item.read}
                               onClick={() => markAsRead(item.id)}
-                              className="rounded-lg p-2 text-slate-500 transition hover:bg-[#343B52] hover:text-emerald-400 disabled:cursor-default disabled:opacity-30"
+                              className={`rounded-lg p-2 transition disabled:cursor-default disabled:opacity-30 ${
+                                dark
+                                  ? 'text-slate-500 hover:bg-[#343B52] hover:text-emerald-400'
+                                  : 'text-slate-500 hover:bg-slate-200 hover:text-emerald-600'
+                              }`}
                             >
                               <LuCheck size={17} />
                             </button>
@@ -588,7 +651,7 @@ export function NotificationsPage() {
                               title="Delete notification"
                               aria-label={`Delete ${item.title}`}
                               onClick={() => deleteNotification(item.id)}
-                              className="rounded-lg p-2 text-slate-500 transition hover:bg-rose-500/10 hover:text-rose-400"
+                              className="rounded-lg p-2 text-slate-500 transition hover:bg-rose-500/10 hover:text-rose-500"
                             >
                               <LuTrash2 size={17} />
                             </button>
@@ -601,15 +664,25 @@ export function NotificationsPage() {
               ))
             ) : (
               <div className="flex flex-col items-center px-6 py-16 text-center">
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#282E43] text-slate-400">
+                <div
+                  className={`flex h-14 w-14 items-center justify-center rounded-2xl ${
+                    dark
+                      ? 'bg-[#282E43] text-slate-400'
+                      : 'bg-slate-100 text-slate-500'
+                  }`}
+                >
                   <LuBell size={26} />
                 </div>
 
-                <h3 className="mt-4 text-base font-semibold text-white">
+                <h3
+                  className={`mt-4 text-base font-semibold ${
+                    dark ? 'text-white' : 'text-slate-900'
+                  }`}
+                >
                   No notifications found
                 </h3>
 
-                <p className="mt-2 max-w-sm text-sm leading-6 text-slate-400">
+                <p className={`mt-2 max-w-sm text-sm leading-6 ${mutedText}`}>
                   There are no notifications matching your search or selected
                   filter.
                 </p>
@@ -626,8 +699,10 @@ export function NotificationsPage() {
           </div>
 
           {/* Bottom bar */}
-          <div className="flex flex-col gap-3 border-t border-[#343B52] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-xs text-slate-500">
+          <div
+            className={`flex flex-col gap-3 border-t px-5 py-4 sm:flex-row sm:items-center sm:justify-between ${dividerClass}`}
+          >
+            <p className={`text-xs ${subtleText}`}>
               Showing {filteredNotifications.length} of {notifications.length}{' '}
               notifications
             </p>
@@ -635,7 +710,9 @@ export function NotificationsPage() {
             <button
               type="button"
               onClick={clearSearchAndFilters}
-              className="self-start text-sm font-medium text-[#A8A1FF] transition hover:text-white sm:self-auto"
+              className={`self-start text-sm font-medium text-[#8980FF] transition sm:self-auto ${
+                dark ? 'hover:text-white' : 'hover:text-violet-700'
+              }`}
             >
               Reset search and filters
             </button>
@@ -653,10 +730,20 @@ export function NotificationsPage() {
               aria-modal="true"
               aria-labelledby="notification-detail-title"
               onClick={(event) => event.stopPropagation()}
-              className="w-full max-w-lg rounded-2xl border border-[#3A4159] bg-[#20263A] shadow-2xl"
+              className={`w-full max-w-lg rounded-2xl border shadow-2xl transition-colors duration-200 ${
+                dark
+                  ? 'border-[#3A4159] bg-[#20263A]'
+                  : 'border-slate-200 bg-white'
+              }`}
             >
-              <div className="flex items-center justify-between border-b border-[#343B52] px-5 py-4">
-                <h2 className="text-base font-semibold text-white">
+              <div
+                className={`flex items-center justify-between border-b px-5 py-4 ${dividerClass}`}
+              >
+                <h2
+                  className={`text-base font-semibold ${
+                    dark ? 'text-white' : 'text-slate-900'
+                  }`}
+                >
                   Notification details
                 </h2>
 
@@ -664,7 +751,11 @@ export function NotificationsPage() {
                   type="button"
                   onClick={() => setSelectedNotification(null)}
                   aria-label="Close notification details"
-                  className="rounded-lg p-2 text-slate-400 transition hover:bg-[#343B52] hover:text-white"
+                  className={`rounded-lg p-2 transition ${
+                    dark
+                      ? 'text-slate-400 hover:bg-[#343B52] hover:text-white'
+                      : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'
+                  }`}
                 >
                   <LuX size={18} />
                 </button>
@@ -689,12 +780,14 @@ export function NotificationsPage() {
                       <div className="min-w-0 flex-1">
                         <h3
                           id="notification-detail-title"
-                          className="text-lg font-semibold text-white"
+                          className={`text-lg font-semibold ${
+                            dark ? 'text-white' : 'text-slate-900'
+                          }`}
                         >
                           {selectedNotification.title}
                         </h3>
 
-                        <p className="mt-2 text-sm leading-6 text-slate-400">
+                        <p className={`mt-2 text-sm leading-6 ${mutedText}`}>
                           {selectedNotification.message}
                         </p>
                       </div>
@@ -702,22 +795,32 @@ export function NotificationsPage() {
                   );
                 })()}
 
-                <div className="space-y-3 rounded-xl border border-[#343B52] bg-[#171B2B] p-4">
+                <div
+                  className={`space-y-3 rounded-xl border p-4 ${
+                    dark
+                      ? 'border-[#343B52] bg-[#171B2B]'
+                      : 'border-slate-200 bg-slate-50'
+                  }`}
+                >
                   <DetailRow
                     label="Reference"
                     value={selectedNotification.reference}
+                    dark={dark}
                   />
                   <DetailRow
                     label="Category"
                     value={selectedNotification.type}
+                    dark={dark}
                   />
                   <DetailRow
                     label="Received"
                     value={selectedNotification.time}
+                    dark={dark}
                   />
                   <DetailRow
                     label="Status"
                     value={selectedNotification.read ? 'Read' : 'Unread'}
+                    dark={dark}
                   />
                   <DetailRow
                     label="Priority"
@@ -726,6 +829,7 @@ export function NotificationsPage() {
                         ? 'Important'
                         : 'Normal'
                     }
+                    dark={dark}
                   />
                 </div>
 
@@ -735,7 +839,11 @@ export function NotificationsPage() {
                     onClick={() =>
                       toggleImportant(selectedNotification.id)
                     }
-                    className="rounded-lg border border-[#3A4159] px-4 py-2.5 text-sm font-medium text-slate-300 transition hover:bg-[#282E43]"
+                    className={`rounded-lg border px-4 py-2.5 text-sm font-medium transition ${
+                      dark
+                        ? 'border-[#3A4159] text-slate-300 hover:bg-[#282E43]'
+                        : 'border-slate-300 text-slate-700 hover:bg-slate-100'
+                    }`}
                   >
                     {selectedNotification.important
                       ? 'Remove importance'
@@ -747,7 +855,7 @@ export function NotificationsPage() {
                     onClick={() =>
                       deleteNotification(selectedNotification.id)
                     }
-                    className="inline-flex items-center gap-2 rounded-lg border border-rose-500/30 px-4 py-2.5 text-sm font-medium text-rose-400 transition hover:bg-rose-500/10"
+                    className="inline-flex items-center gap-2 rounded-lg border border-rose-500/30 px-4 py-2.5 text-sm font-medium text-rose-500 transition hover:bg-rose-500/10"
                   >
                     <LuTrash2 size={16} />
                     Delete
@@ -766,7 +874,7 @@ export function NotificationsPage() {
           </div>
         )}
       </div>
-    </main>
+    </div>
   );
 }
 
@@ -776,6 +884,7 @@ type SummaryCardProps = {
   description: string;
   icon: typeof LuBell;
   iconClass: string;
+  dark: boolean;
 };
 
 function SummaryCard({
@@ -784,25 +893,49 @@ function SummaryCard({
   description,
   icon: Icon,
   iconClass,
+  dark,
 }: SummaryCardProps) {
   return (
-    <article className="rounded-2xl border border-[#343B52] bg-[#20263A] p-5 transition hover:border-[#4A5270]">
+    <article
+      className={`rounded-2xl border p-5 transition-colors duration-200 ${
+        dark
+          ? 'border-[#343B52] bg-[#20263A] hover:border-[#4A5270]'
+          : 'border-slate-200 bg-white hover:border-slate-300'
+      }`}
+    >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-sm font-medium text-slate-400">{label}</p>
-          <p className="mt-3 text-3xl font-bold tracking-tight text-white">
+          <p
+            className={`text-sm font-medium ${
+              dark ? 'text-slate-400' : 'text-slate-600'
+            }`}
+          >
+            {label}
+          </p>
+
+          <p
+            className={`mt-3 text-3xl font-bold tracking-tight ${
+              dark ? 'text-white' : 'text-slate-900'
+            }`}
+          >
             {value}
           </p>
         </div>
 
         <div
-          className={'flex h-11 w-11 items-center justify-center rounded-xl ' + iconClass}
+          className={`flex h-11 w-11 items-center justify-center rounded-xl ${iconClass}`}
         >
           <Icon size={21} />
         </div>
       </div>
 
-      <p className="mt-4 text-xs text-slate-500">{description}</p>
+      <p
+        className={`mt-4 text-xs ${
+          dark ? 'text-slate-500' : 'text-slate-500'
+        }`}
+      >
+        {description}
+      </p>
     </article>
   );
 }
@@ -810,13 +943,19 @@ function SummaryCard({
 type DetailRowProps = {
   label: string;
   value: string;
+  dark: boolean;
 };
 
-function DetailRow({ label, value }: DetailRowProps) {
+function DetailRow({ label, value, dark }: DetailRowProps) {
   return (
     <div className="flex items-start justify-between gap-4">
       <span className="text-sm text-slate-500">{label}</span>
-      <span className="break-all text-right text-sm font-medium text-slate-200">
+
+      <span
+        className={`break-all text-right text-sm font-medium ${
+          dark ? 'text-slate-200' : 'text-slate-800'
+        }`}
+      >
         {value}
       </span>
     </div>

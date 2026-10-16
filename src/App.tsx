@@ -110,7 +110,7 @@ useEffect(() => {
   return (
     
 <div
-  className={`app grid grid-cols-1 sm:grid-cols-[max-content_minmax(0,1fr)] ${
+  className={`app grid h-screen min-h-0 grid-cols-1 grid-rows-[minmax(0,1fr)] overflow-hidden sm:grid-cols-[max-content_minmax(0,1fr)] ${
     dark ? 'dark' : 'light'
   }`}
 >
@@ -124,7 +124,7 @@ useEffect(() => {
         toggleTheme={toggleTheme}
       />
 
-      <div className="min-w-0">
+      <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
         <Header
           data={data}
           workspaceId={workspaceId}
@@ -132,7 +132,7 @@ useEffect(() => {
           navigate={navigate}
           openSidebar={() => setSidebar(true)}
         />
-        <main className="w-full px-4 pt-7 pb-6">
+       <main className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain px-4 pt-7 pb-6">
           {page !== 'Support & activity' && page !== 'Users & Permissions' && page !== 'System settings' && (
             <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
               <div>
@@ -218,7 +218,7 @@ useEffect(() => {
             ) : page === 'Users & Permissions' ? (
               <UsersPermissionsPage onAssignRole={() => setModal(true)} />
             ) : page === 'Notifications' ? (
-              <NotificationsPage />
+             <NotificationsPage dark={dark} />
             ) : (
               <ModulePage
                 key={page}
