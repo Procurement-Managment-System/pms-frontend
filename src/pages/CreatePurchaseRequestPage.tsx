@@ -312,6 +312,13 @@ export function CreatePurchaseRequestPage({
               <p>Raise a standard or emergency request and submit it for budget and procurement review.</p>
             </div>
             <div className="purchase-heading-actions">
+              <button
+                className="purchase-button purchase-button-primary"
+                type="button"
+                onClick={() => { window.location.href = '/non-catalogue-request'; }}
+              >
+                <LuFileText size={14} aria-hidden="true" /> Request item not in catalogue
+              </button>
               <button className="purchase-button purchase-button-outline" type="button" onClick={startNewRequest}>
                 <LuPlus size={14} aria-hidden="true" /> New request
               </button>
