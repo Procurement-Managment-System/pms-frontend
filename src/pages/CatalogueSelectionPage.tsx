@@ -1,0 +1,709 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  LuCheck,
+  LuChevronLeft,
+  LuChevronRight,
+  LuSearch,
+  LuShoppingCart,
+  LuTrash2,
+} from 'react-icons/lu';
+import { request } from '../api/client';
+import { useApiCollection } from '../hooks/useApiCollection';
+import '../styles/catalogueSelection.css';
+
+interface CatalogueApiItem {
+  id: number;
+  name: string;
+  description: string;
+  category: string;
+  type: 'goods' | 'services';
+  is_active: boolean;
+  code?: string;
+  unit?: string;
+}
+
+interface Campus {
+  id: number;
+  name: string;
+  is_active: boolean;
+}
+
+interface Department {
+  id: number;
+  name: string;
+  campus: string;
+  is_active: boolean;
+}
+
+interface DemandResponse {
+  total_requests: number;
+  goods_requests: number;
+  service_requests: number;
+  monthly_trend: { month: string; requests: number }[];
+  item_demand: { catalogue_item_id: number; request_count: number }[];
+}
+
+interface CatalogueItem {
+  id: number;
+  name: string;
+  description: string;
+  category: string;
+  type: 'Goods' | 'Service';
+  code: string;
+  unit: string;
+}
+
+interface SelectedItem extends CatalogueItem {
+  quantity: number;
+}
+
+type SortOption = 'Most requested first' | 'Name A-Z' | 'Name Z-A';
+
+const PAGE_SIZE = 5;
+const PIE_COLORS = ['#817dff', '#d5a526'];
+
+function initialDateRange() {
+  const today = new Date();
+  const start = new Date(today.getFullYear(), today.getMonth() - 4, 1);
+  const toInputValue = (date: Date) =>
+    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  return { from: toInputValue(start), to: toInputValue(today) };
+}
+
+function monthLabel(month: string) {
+  const date = new Date(`${month}-01T00:00:00`);
+  return Number.isNaN(date.getTime())
+    ? month
+    : date.toLocaleDateString(undefined, { month: 'short' });
+}
+
+export function CatalogueSelectionPage() {
+  const catalogue = useApiCollection<CatalogueApiItem>('/api/catalogue/items/');
+  const campuses = useApiCollection<Campus>('/api/campuses/');
+  const departments = useApiCollection<Department>('/api/departments/');
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState('All categories');
+  const [type, setType] = useState('Goods & services');
+  const [campus, setCampus] = useState('');
+  const [department, setDepartment] = useState('');
+  const [dateRange, setDateRange] = useState(initialDateRange);
+  const [maxDate] = useState(() => initialDateRange().to);
+  const [sort, setSort] = useState<SortOption>('Most requested first');
+  const [page, setPage] = useState(1);
+  const [selected, setSelected] = useState<SelectedItem[]>([]);
+  const [notice, setNotice] = useState('');
+  const [demandState, setDemandState] = useState<{
+    key: string;
+    data?: DemandResponse;
+    error?: string;
+  } | null>(null);
+  const requestPanelRef = useRef<HTMLElement>(null);
+  const demandKey = new URLSearchParams({
+    date_from: dateRange.from,
+    date_to: dateRange.to,
+    ...(campus ? { campus } : {}),
+    ...(department ? { department } : {}),
+  }).toString();
+  const demandLoading = demandState?.key !== demandKey;
+  const demandError = demandState?.key === demandKey ? (demandState.error ?? '') : '';
+  const demand = demandState?.key === demandKey ? (demandState.data ?? null) : null;
+
+  const approvedItems = useMemo<CatalogueItem[]>(
+    () =>
+      catalogue.records
+        .filter((item) => item.is_active)
+        .map((item) => ({
+          id: item.id,
+          name: item.name,
+          description: item.description,
+          category: item.category,
+          type: item.type === 'services' ? 'Service' : 'Goods',
+          code: item.code ?? '',
+          unit: item.unit ?? '',
+        })),
+    [catalogue.records],
+  );
+  const categories = useMemo(
+    () => [...new Set(approvedItems.map((item) => item.category).filter(Boolean))].sort(),
+    [approvedItems],
+  );
+  const activeCampuses = campuses.records.filter((entry) => entry.is_active);
+  const activeDepartments = departments.records.filter(
+    (entry) => entry.is_active && (!campus || entry.campus === campus),
+  );
+  const demandCounts = useMemo(
+    () =>
+      new Map(demand?.item_demand.map((entry) => [entry.catalogue_item_id, entry.request_count])),
+    [demand],
+  );
+  const filteredItems = useMemo(() => {
+    const term = query.trim().toLocaleLowerCase();
+    return approvedItems
+      .filter((item) => {
+        const matchesSearch =
+          !term ||
+          `${item.name} ${item.code} ${item.description} ${item.category}`
+            .toLocaleLowerCase()
+            .includes(term);
+        const matchesCategory = category === 'All categories' || item.category === category;
+        const matchesType = type === 'Goods & services' || item.type === type;
+        return matchesSearch && matchesCategory && matchesType;
+      })
+      .sort((left, right) => {
+        if (sort === 'Name A-Z') return left.name.localeCompare(right.name);
+        if (sort === 'Name Z-A') return right.name.localeCompare(left.name);
+        return (
+          (demandCounts.get(right.id) ?? 0) - (demandCounts.get(left.id) ?? 0) ||
+          left.name.localeCompare(right.name)
+        );
+      });
+  }, [approvedItems, category, demandCounts, query, sort, type]);
+  const pageCount = Math.max(1, Math.ceil(filteredItems.length / PAGE_SIZE));
+  const pageItems = filteredItems.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const mostRequested = useMemo(
+    () =>
+      approvedItems
+        .map((item) => ({ name: item.name, requests: demandCounts.get(item.id) ?? 0 }))
+        .filter((item) => item.requests > 0)
+        .sort(
+          (left, right) => right.requests - left.requests || left.name.localeCompare(right.name),
+        )
+        .slice(0, 4),
+    [approvedItems, demandCounts],
+  );
+  const maximumDemand = Math.max(1, ...mostRequested.map((item) => item.requests));
+  const demandByType = [
+    { name: 'Goods', value: demand?.goods_requests ?? 0 },
+    { name: 'Services', value: demand?.service_requests ?? 0 },
+  ];
+  const totalByType = demandByType.reduce((total, entry) => total + entry.value, 0);
+  const donutCircumference = 2 * Math.PI * 40;
+  const goodsArc = totalByType ? (demandByType[0].value / totalByType) * donutCircumference : 0;
+  const monthlyTrend = demand?.monthly_trend ?? [];
+  const maximumMonthlyRequests = Math.max(1, ...monthlyTrend.map((entry) => entry.requests));
+  const trendPoints = monthlyTrend.map((entry, index) => ({
+    ...entry,
+    x: monthlyTrend.length > 1 ? 32 + (index * 268) / (monthlyTrend.length - 1) : 166,
+    y: 98 - (entry.requests / maximumMonthlyRequests) * 65,
+  }));
+
+  useEffect(() => {
+    const controller = new AbortController();
+    request<DemandResponse>(`/api/catalogue/demand/?${demandKey}`, {
+      signal: controller.signal,
+    })
+      .then((data) => {
+        setDemandState({ key: demandKey, data });
+      })
+      .catch((reason: unknown) => {
+        if (!controller.signal.aborted)
+          setDemandState({
+            key: demandKey,
+            error: reason instanceof Error ? reason.message : 'Unable to load catalogue demand.',
+          });
+      });
+    return () => controller.abort();
+  }, [demandKey]);
+
+  function selectItem(item: CatalogueItem) {
+    setSelected((current) => {
+      const existing = current.find((entry) => entry.id === item.id);
+      return existing
+        ? current.map((entry) =>
+            entry.id === item.id ? { ...entry, quantity: entry.quantity + 1 } : entry,
+          )
+        : [...current, { ...item, quantity: 1 }];
+    });
+    setNotice(`${item.name} added to your request draft.`);
+  }
+
+  function updateQuantity(id: CatalogueItem['id'], quantity: number) {
+    if (!Number.isInteger(quantity) || quantity < 1) return;
+    setSelected((current) =>
+      current.map((item) => (item.id === id ? { ...item, quantity } : item)),
+    );
+  }
+
+  function removeItem(id: CatalogueItem['id']) {
+    setSelected((current) => current.filter((item) => item.id !== id));
+    setNotice('Item removed from your request draft.');
+  }
+
+  function reviewRequest() {
+    requestPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  return (
+    <section className="catalogue-selection-page" aria-labelledby="catalogue-heading">
+      <header className="catalogue-selection-heading">
+        <div>
+          <h1 id="catalogue-heading">Item Categorization</h1>
+          <p>Explore catalogue demand and discover what your school requests most.</p>
+        </div>
+        <button
+          type="button"
+          className="catalogue-create-request"
+          disabled={selected.length === 0}
+          onClick={reviewRequest}
+        >
+          <LuShoppingCart size={16} aria-hidden="true" />
+          Review request ({selected.length})
+        </button>
+      </header>
+
+      <div className="catalogue-dashboard-filters">
+        <label className="catalogue-search-field">
+          <span>Search catalogue</span>
+          <span className="catalogue-search-control">
+            <LuSearch size={17} aria-hidden="true" />
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setPage(1);
+              }}
+              placeholder="Search item name or code"
+              aria-label="Search catalogue items"
+            />
+          </span>
+        </label>
+        <label>
+          <span>Type</span>
+          <select
+            value={type}
+            onChange={(event) => {
+              setType(event.target.value);
+              setPage(1);
+            }}
+          >
+            <option>Goods &amp; services</option>
+            <option>Goods</option>
+            <option>Service</option>
+          </select>
+        </label>
+        <label>
+          <span>Category</span>
+          <select
+            value={category}
+            onChange={(event) => {
+              setCategory(event.target.value);
+              setPage(1);
+            }}
+          >
+            <option>All categories</option>
+            {categories.map((value) => (
+              <option key={value}>{value}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span>School / campus</span>
+          <select
+            value={campus}
+            onChange={(event) => {
+              setCampus(event.target.value);
+              setDepartment('');
+            }}
+          >
+            <option value="">All campuses</option>
+            {activeCampuses.map((entry) => (
+              <option key={entry.id} value={entry.name}>
+                {entry.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span>Department</span>
+          <select value={department} onChange={(event) => setDepartment(event.target.value)}>
+            <option value="">All departments</option>
+            {activeDepartments.map((entry) => (
+              <option key={entry.id} value={String(entry.id)}>
+                {entry.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span>Date from</span>
+          <input
+            type="date"
+            value={dateRange.from}
+            max={dateRange.to}
+            onChange={(event) =>
+              setDateRange((current) => ({ ...current, from: event.target.value }))
+            }
+          />
+        </label>
+        <label>
+          <span>Date to</span>
+          <input
+            type="date"
+            value={dateRange.to}
+            min={dateRange.from}
+            max={maxDate}
+            onChange={(event) =>
+              setDateRange((current) => ({ ...current, to: event.target.value }))
+            }
+          />
+        </label>
+        <label>
+          <span>Sort by</span>
+          <select
+            value={sort}
+            onChange={(event) => {
+              setSort(event.target.value as SortOption);
+              setPage(1);
+            }}
+          >
+            <option>Most requested first</option>
+            <option>Name A-Z</option>
+            <option>Name Z-A</option>
+          </select>
+        </label>
+      </div>
+
+      {(campuses.error || departments.error) && (
+        <div className="catalogue-feedback catalogue-feedback-error" role="alert">
+          Campus or department filters could not be loaded. {campuses.error || departments.error}
+          <button
+            type="button"
+            className="text-button"
+            onClick={() => {
+              campuses.reload();
+              departments.reload();
+            }}
+          >
+            Try again
+          </button>
+        </div>
+      )}
+
+      <section className="catalogue-analytics" aria-label="Catalogue demand analytics">
+        <article className="catalogue-analytics-card catalogue-most-requested">
+          <div className="catalogue-analytics-heading">
+            <div>
+              <h2>Most requested</h2>
+              <p>Requests containing each item</p>
+            </div>
+          </div>
+          {demandLoading ? (
+            <p role="status">Loading demand insights…</p>
+          ) : demandError ? (
+            <p className="catalogue-inline-error" role="alert">
+              Demand insights unavailable. {demandError}
+            </p>
+          ) : mostRequested.length ? (
+            <ul className="catalogue-demand-bars">
+              {mostRequested.map((item) => (
+                <li key={item.name}>
+                  <span title={item.name}>{item.name}</span>
+                  <span className="catalogue-demand-track">
+                    <i style={{ width: `${(item.requests / maximumDemand) * 100}%` }} />
+                  </span>
+                  <strong>{item.requests}</strong>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="catalogue-analytics-empty">No item demand in this date range.</p>
+          )}
+        </article>
+
+        <article className="catalogue-analytics-card catalogue-type-demand">
+          <div className="catalogue-analytics-heading">
+            <div>
+              <h2>Goods &amp; services demand</h2>
+              <p>Share of {demand?.total_requests ?? 0} requests</p>
+            </div>
+          </div>
+          {demandLoading ? (
+            <p role="status">Loading demand insights…</p>
+          ) : demandError ? (
+            <p className="catalogue-inline-error" role="alert">
+              Demand insights unavailable.
+            </p>
+          ) : (
+            <div className="catalogue-donut-layout">
+              <div className="catalogue-donut">
+                <svg
+                  viewBox="0 0 100 100"
+                  role="img"
+                  aria-label={`Goods: ${demandByType[0].value}; services: ${demandByType[1].value}`}
+                >
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="40"
+                    fill="none"
+                    stroke="var(--table)"
+                    strokeWidth="11"
+                  />
+                  {totalByType > 0 && (
+                    <>
+                      <circle
+                        cx="50"
+                        cy="50"
+                        r="40"
+                        fill="none"
+                        stroke={PIE_COLORS[0]}
+                        strokeWidth="11"
+                        strokeDasharray={`${goodsArc} ${donutCircumference - goodsArc}`}
+                        transform="rotate(-90 50 50)"
+                      />
+                      <circle
+                        cx="50"
+                        cy="50"
+                        r="40"
+                        fill="none"
+                        stroke={PIE_COLORS[1]}
+                        strokeWidth="11"
+                        strokeDasharray={`${donutCircumference - goodsArc} ${goodsArc}`}
+                        strokeDashoffset={-goodsArc}
+                        transform="rotate(-90 50 50)"
+                      />
+                    </>
+                  )}
+                </svg>
+                <div className="catalogue-donut-total">
+                  <strong>{demand?.total_requests ?? 0}</strong>
+                  <span>requests</span>
+                </div>
+              </div>
+              <ul className="catalogue-type-legend">
+                {demandByType.map((entry, index) => (
+                  <li key={entry.name}>
+                    <i style={{ backgroundColor: PIE_COLORS[index] }} />
+                    <span>{entry.name}</span>
+                    <strong>
+                      {totalByType ? Math.round((entry.value / totalByType) * 100) : 0}%
+                    </strong>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </article>
+
+        <article className="catalogue-analytics-card catalogue-request-trend">
+          <div className="catalogue-analytics-heading">
+            <div>
+              <h2>Request trend</h2>
+              <p>Catalogue demand by month</p>
+            </div>
+          </div>
+          {demandLoading ? (
+            <p role="status">Loading demand insights…</p>
+          ) : demandError ? (
+            <p className="catalogue-inline-error" role="alert">
+              Demand insights unavailable.
+            </p>
+          ) : trendPoints.length ? (
+            <svg
+              className="catalogue-trend-chart"
+              viewBox="0 0 320 130"
+              role="img"
+              aria-label="Monthly catalogue request trend"
+            >
+              <line x1="24" y1="99" x2="300" y2="99" className="catalogue-trend-axis" />
+              <line x1="24" y1="60" x2="300" y2="60" className="catalogue-trend-grid" />
+              <line x1="24" y1="22" x2="300" y2="22" className="catalogue-trend-grid" />
+              <polyline
+                points={trendPoints.map((point) => `${point.x},${point.y}`).join(' ')}
+                className="catalogue-trend-line"
+              />
+              {trendPoints.map((point) => (
+                <g key={point.month}>
+                  <title>
+                    {monthLabel(point.month)}: {point.requests} requests
+                  </title>
+                  <circle cx={point.x} cy={point.y} r="3" className="catalogue-trend-dot" />
+                  <text x={point.x} y="120" textAnchor="middle" className="catalogue-trend-label">
+                    {monthLabel(point.month)}
+                  </text>
+                </g>
+              ))}
+            </svg>
+          ) : (
+            <p className="catalogue-analytics-empty">No request trend in this date range.</p>
+          )}
+        </article>
+      </section>
+
+      <section className="catalogue-results-card catalogue-table-card" aria-label="Catalogue">
+        <div className="catalogue-results-heading">
+          <div>
+            <h2>Catalogue</h2>
+            <p>{filteredItems.length} entries</p>
+          </div>
+          <span>Sorted by {sort.toLocaleLowerCase()}</span>
+        </div>
+        {catalogue.error && (
+          <div className="catalogue-feedback catalogue-feedback-error" role="alert">
+            Catalogue items could not be loaded. {catalogue.error}
+            <button type="button" className="text-button" onClick={catalogue.reload}>
+              Try again
+            </button>
+          </div>
+        )}
+        {catalogue.loading && !catalogue.error ? (
+          <div className="catalogue-feedback" role="status">
+            Loading approved catalogue items…
+          </div>
+        ) : (
+          !catalogue.error && (
+            <>
+              {filteredItems.length ? (
+                <div className="catalogue-results-table-wrap">
+                  <table className="catalogue-results-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Code</th>
+                        <th scope="col">Goods / Service</th>
+                        <th scope="col">Category</th>
+                        <th scope="col">Type</th>
+                        <th scope="col">Requests</th>
+                        <th scope="col">
+                          <span className="sr-only">Action</span>
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {pageItems.map((item) => {
+                        const isSelected = selected.some((entry) => entry.id === item.id);
+                        const itemRequests = demandCounts.get(item.id) ?? 0;
+                        return (
+                          <tr key={item.id}>
+                            <td className="catalogue-item-code">{item.code || '—'}</td>
+                            <td>
+                              <strong>{item.name}</strong>
+                              <span className="catalogue-standard-description">
+                                {item.description}
+                              </span>
+                            </td>
+                            <td>{item.category || 'Uncategorised'}</td>
+                            <td>{item.type}</td>
+                            <td>
+                              <span className="catalogue-request-count">
+                                <i
+                                  style={{
+                                    width: `${Math.min(100, (itemRequests / maximumDemand) * 100)}%`,
+                                  }}
+                                />
+                              </span>
+                              <strong className="catalogue-request-count-value">
+                                {itemRequests}
+                              </strong>
+                            </td>
+                            <td>
+                              <button
+                                type="button"
+                                className={`catalogue-select-button${isSelected ? ' is-selected' : ''}`}
+                                aria-label={`${isSelected ? 'Add another' : 'Request'} ${item.name}`}
+                                onClick={() => selectItem(item)}
+                              >
+                                {isSelected && <LuCheck size={14} aria-hidden="true" />}
+                                {isSelected ? 'Add another' : 'Request'}
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <p className="catalogue-feedback" role="status">
+                  {approvedItems.length === 0
+                    ? 'There are no approved catalogue items available yet.'
+                    : 'No items match your search and filters.'}
+                </p>
+              )}
+              <div className="catalogue-pagination">
+                <span>
+                  Showing {filteredItems.length ? (page - 1) * PAGE_SIZE + 1 : 0}–
+                  {Math.min(page * PAGE_SIZE, filteredItems.length)} of {filteredItems.length}
+                  {' · '}Rows per page: {PAGE_SIZE}
+                </span>
+                <div>
+                  <button
+                    type="button"
+                    aria-label="Previous page"
+                    disabled={page <= 1}
+                    onClick={() => setPage((current) => Math.max(1, current - 1))}
+                  >
+                    <LuChevronLeft size={16} />
+                  </button>
+                  <span>
+                    Page {page} of {pageCount}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Next page"
+                    disabled={page >= pageCount}
+                    onClick={() => setPage((current) => Math.min(pageCount, current + 1))}
+                  >
+                    <LuChevronRight size={16} />
+                  </button>
+                </div>
+              </div>
+            </>
+          )
+        )}
+      </section>
+
+      <section
+        className="catalogue-request-card"
+        aria-labelledby="catalogue-request-heading"
+        ref={requestPanelRef}
+      >
+        <div className="catalogue-results-heading">
+          <div>
+            <h2 id="catalogue-request-heading">Your request draft</h2>
+            <p>Selected catalogue items · submission is not connected yet</p>
+          </div>
+          <strong>{selected.length}</strong>
+        </div>
+        {selected.length === 0 ? (
+          <p className="catalogue-request-empty">
+            Choose Request on an item to add it to this draft.
+          </p>
+        ) : (
+          <ul className="catalogue-request-list">
+            {selected.map((item) => (
+              <li key={item.id}>
+                <div className="catalogue-request-item-name">
+                  <strong>{item.name}</strong>
+                  <span>{item.description}</span>
+                </div>
+                <label className="catalogue-quantity-field">
+                  <span>Qty</span>
+                  <input
+                    aria-label={`Quantity for ${item.name}`}
+                    type="number"
+                    min="1"
+                    step="1"
+                    value={item.quantity}
+                    onChange={(event) => updateQuantity(item.id, Number(event.target.value))}
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="catalogue-remove-button"
+                  aria-label={`Remove ${item.name}`}
+                  onClick={() => removeItem(item.id)}
+                >
+                  <LuTrash2 size={16} aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <p className="catalogue-selection-notice" role="status" aria-live="polite">
+        {notice}
+      </p>
+    </section>
+  );
+}

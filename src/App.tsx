@@ -2,7 +2,7 @@ import { useApiCollection } from './hooks/useApiCollection';
 import { useEffect, useRef, useState } from 'react';
 import { LuCircleCheck, LuPlus, LuUserRoundPlus } from 'react-icons/lu';
 import { AppShell } from './components/layout/AppShell';
-import { navigationForAccess } from './config/navigation';
+import { navigationForAccess, requestNavigation } from './config/navigation';
 import { AssignRoleDialog } from './components/users/AssignRoleDialog';
 import { DashboardPage } from './pages/DashboardPage';
 import { ReportsPage } from './pages/ReportsPage';
@@ -17,6 +17,7 @@ import type { CostCenter, Department, User } from './types';
 import type { CampusDetails } from './pages/OrganisationsPage';
 import { organisationsApi } from './api/organisations';
 import { SupplierOnboarding } from './pages/SupplierOnboardingPage';
+import { CatalogueSelectionPage } from './pages/CatalogueSelectionPage';
 type Language = 'en' | 'lg' | 'sw';
 
 export default function App() {
@@ -153,7 +154,12 @@ function AdminApp() {
 
   function navigate(name: string) {
     const commonPages = ['Dashboard', 'Personal settings', 'Notifications', 'Log out'];
-    if (!commonPages.includes(name) && !navigationItems.some((item) => item.label === name)) return;
+    if (
+      !commonPages.includes(name) &&
+      !navigationItems.some((item) => item.label === name) &&
+      !requestNavigation.some((item) => item.label === name)
+    )
+      return;
     if (name === 'Procurement configuration') setProcurementSection('Catalogue');
     if (name === 'Dashboard') reload();
     setPage(name);
@@ -216,12 +222,16 @@ function AdminApp() {
         </>
       }
     >
-      <main ref={mainRef} className={`w-full px-4 pt-7 pb-6 ${page === 'Dashboard' ? '' : 'uniform-page'}`}>
+      <main
+        ref={mainRef}
+        className={`w-full px-4 pt-7 pb-6 ${page === 'Dashboard' ? '' : 'uniform-page'}`}
+      >
         {page !== 'Dashboard' &&
           page !== 'Support & activity' &&
           page !== 'Users & Permissions' &&
           page !== 'System settings' &&
-          page !== 'Personal settings' && (
+          page !== 'Personal settings' &&
+          page !== 'Item Categorization' && (
             <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
               <div>
                 <h1>{page === 'Dashboard' ? 'Administrator dashboard' : page}</h1>
@@ -276,6 +286,8 @@ function AdminApp() {
           )}
         {page === 'Reports' ? (
           <ReportsPage />
+        ) : page === 'Item Categorization' ? (
+          <CatalogueSelectionPage />
         ) : loading && !data ? (
           <section className="card" role="status" aria-live="polite">
             <p>Loading workspace data...</p>

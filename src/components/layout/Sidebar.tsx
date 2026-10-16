@@ -1,9 +1,14 @@
-import { LuLayoutDashboard, LuLogOut, LuMoon, LuSettings } from 'react-icons/lu';
-import { navigation } from '../../config/navigation';
+import { useEffect, useState } from 'react';
+import { LuChevronDown, LuLayoutDashboard, LuLogOut, LuMoon, LuSettings } from 'react-icons/lu';
+import {
+  navigation,
+  requestNavigation,
+  toggleNavigationGroup,
+  type NavigationGroup,
+} from '../../config/navigation';
 import type { NavigationItem } from '../../config/navigation';
 import type { Navigate } from '../../types';
 import logo from '../../assets/greenhill-mark.svg';
-
 
 interface SidebarProps {
   page: string;
@@ -24,6 +29,15 @@ export function Sidebar({
   toggleTheme,
   items = navigation,
 }: SidebarProps) {
+  const isRequestPage = requestNavigation.some((item) => item.label === page);
+  const [openGroup, setOpenGroup] = useState<NavigationGroup | null>(
+    isRequestPage ? 'requests' : 'administration',
+  );
+
+  useEffect(() => {
+    setOpenGroup(isRequestPage ? 'requests' : 'administration');
+  }, [page, isRequestPage]);
+
   return (
     <>
       {sidebar && (
@@ -34,7 +48,7 @@ export function Sidebar({
         />
       )}
       <aside
-        className={`fixed inset-y-0 left-0 z-30 w-[240px] overflow-hidden bg-shell px-3 py-3 transition-transform sm:sticky sm:top-0 sm:h-screen sm:translate-x-0 ${sidebar ? 'translate-x-0' : '-translate-x-full'}`}
+        className={`app-sidebar fixed inset-y-0 left-0 z-30 grid w-[240px] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-shell px-3 py-3 transition-transform sm:sticky sm:top-0 sm:h-screen sm:translate-x-0 ${sidebar ? 'translate-x-0' : '-translate-x-full'}`}
       >
         <a className="brand" href="#" onClick={() => navigate('Dashboard')}>
           <img className="brand-logo" src={logo} alt="GreenHill PMS" />
@@ -43,63 +57,110 @@ export function Sidebar({
             <span>Smarter Procurement.</span>
           </div>
         </a>
-        <nav>
+        <nav className="sidebar-navigation">
           <button
-            className={`nav-item ${page === 'Dashboard' ? 'selected' : ''}`}
-            onClick={() => navigate('Dashboard')}
+            type="button"
+            className="nav-group-toggle"
+            aria-expanded={openGroup === 'administration'}
+            aria-controls="administration-navigation"
+            onClick={() => setOpenGroup((group) => toggleNavigationGroup(group, 'administration'))}
           >
-            <LuLayoutDashboard size={20} aria-hidden="true" />
-            Dashboard
+            <span>ADMINISTRATION</span>
+            <LuChevronDown
+              className={openGroup === 'administration' ? 'is-expanded' : ''}
+              size={16}
+              aria-hidden="true"
+            />
           </button>
-          <p className="nav-label">ADMINISTRATION</p>
-          {items.map(({ label: name, icon: NavIcon }) => {
-            return (
+          {openGroup === 'administration' && (
+            <div id="administration-navigation">
               <button
-                key={name}
-                className={`nav-item ${page === name ? 'selected' : ''}`}
-                onClick={() => navigate(name)}
+                className={`nav-item ${page === 'Dashboard' ? 'selected' : ''}`}
+                onClick={() => navigate('Dashboard')}
               >
-                <NavIcon size={20} aria-hidden="true" />
-                <span className="whitespace-nowrap leading-5" title={name}>
-                  {name}
-                </span>
+                <LuLayoutDashboard size={20} aria-hidden="true" />
+                <span>Dashboard</span>
               </button>
-            );
-          })}
+              {items.map(({ label: name, icon: NavIcon }) => (
+                <button
+                  key={name}
+                  className={`nav-item ${page === name ? 'selected' : ''}`}
+                  onClick={() => navigate(name)}
+                >
+                  <NavIcon size={20} aria-hidden="true" />
+                  <span className="whitespace-nowrap leading-5" title={name}>
+                    {name}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+          <button
+            type="button"
+            className="nav-group-toggle"
+            aria-expanded={openGroup === 'requests'}
+            aria-controls="requests-navigation"
+            onClick={() => setOpenGroup((group) => toggleNavigationGroup(group, 'requests'))}
+          >
+            <span>REQUESTS</span>
+            <LuChevronDown
+              className={openGroup === 'requests' ? 'is-expanded' : ''}
+              size={16}
+              aria-hidden="true"
+            />
+          </button>
+          {openGroup === 'requests' && (
+            <div id="requests-navigation">
+              {requestNavigation.map(({ label: name, icon: NavIcon }) => (
+                <button
+                  key={name}
+                  className={`nav-item ${page === name ? 'selected' : ''}`}
+                  onClick={() => navigate(name)}
+                >
+                  <NavIcon size={20} aria-hidden="true" />
+                  <span className="whitespace-nowrap leading-5" title={name}>
+                    {name}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
         </nav>
-        <div className="sidebar-bottom">
-          <button onClick={() => toggleTheme()} aria-pressed={dark}>
-            <span className="flex items-center gap-3">
-              <LuMoon size={20} aria-hidden="true" />
-              Dark Mode
-            </span>
-            <span className={`toggle ${dark ? 'on' : ''}`}>
-              <i />
-            </span>
-          </button>
-          <button onClick={() => navigate('Personal settings')}>
-            <span className="flex items-center gap-3">
-              <LuSettings size={20} aria-hidden="true" />
-              Personal settings
-            </span>
-          </button>
-          <button onClick={() => navigate('Log out')}>
-            <span className="flex items-center gap-3">
-              <LuLogOut size={20} aria-hidden="true" />
-              Log out
-            </span>
-          </button>
+        <div className="sidebar-footer">
+          <div className="sidebar-bottom">
+            <button onClick={() => toggleTheme()} aria-pressed={dark}>
+              <span className="flex items-center gap-3">
+                <LuMoon size={20} aria-hidden="true" />
+                Dark Mode
+              </span>
+              <span className={`toggle ${dark ? 'on' : ''}`}>
+                <i />
+              </span>
+            </button>
+            <button onClick={() => navigate('Personal settings')}>
+              <span className="flex items-center gap-3">
+                <LuSettings size={20} aria-hidden="true" />
+                Personal settings
+              </span>
+            </button>
+            <button onClick={() => navigate('Log out')}>
+              <span className="flex items-center gap-3">
+                <LuLogOut size={20} aria-hidden="true" />
+                Log out
+              </span>
+            </button>
+          </div>
+          {items.some((item) => item.label === 'Support & activity') && (
+            <button className="shell-help" onClick={() => navigate('Support & activity')}>
+              <strong>Need Help?</strong>
+              <span>
+                Contact our team to
+                <br />
+                get support
+              </span>
+            </button>
+          )}
         </div>
-        {items.some((item) => item.label === 'Support & activity') && (
-          <button className="shell-help" onClick={() => navigate('Support & activity')}>
-            <strong>Need Help?</strong>
-            <span>
-              Contact our team to
-              <br />
-              get support
-            </span>
-          </button>
-        )}
       </aside>
     </>
   );

@@ -6,6 +6,10 @@ import {
   LuUserRoundCog,
   LuWorkflow,
   LuChartNoAxesCombined,
+  LuListFilter,
+  LuClipboardList,
+  LuFileText,
+  LuTriangleAlert,
 } from 'react-icons/lu';
 import type { IconType } from 'react-icons';
 
@@ -23,6 +27,22 @@ export const navigation: NavigationItem[] = [
   { label: 'Support & activity', icon: LuLifeBuoy },
   { label: 'Reports', icon: LuChartNoAxesCombined },
 ];
+
+export const requestNavigation: NavigationItem[] = [
+  { label: 'Item Categorization', icon: LuListFilter },
+  { label: 'Requests', icon: LuClipboardList },
+  { label: 'Drafts', icon: LuFileText },
+  { label: 'Emergencies', icon: LuTriangleAlert },
+];
+
+export type NavigationGroup = 'administration' | 'requests';
+
+export function toggleNavigationGroup(
+  openGroup: NavigationGroup | null,
+  targetGroup: NavigationGroup,
+): NavigationGroup | null {
+  return openGroup === targetGroup ? null : targetGroup;
+}
 
 // Account access is supplied by the authenticated user, not by duplicating sidebars.
 export function navigationForAccess(allowedPages?: readonly string[]): NavigationItem[] {

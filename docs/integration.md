@@ -1,31 +1,73 @@
 # Frontend and backend integration
 
-Existing Django apps and endpoints are retained. The additive `frontend_bridge`
-app adapts field names and supplies catalogue, support, invitation and document
-storage. Related metadata extends existing User, Supplier and ApprovalRule records.
+Existing Django apps and endpoint paths are retained. A `frontend_api` URL
+namespace provides compatibility aliases for the session, staff, dashboard,
+campus, cost-centre, and catalogue endpoints. It reuses existing views and
+serializers where possible; it does not add category, support-ticket, invitation,
+or supplier-document storage.
 
 ## API mapping
 
-| Feature | API |
-| --- | --- |
-| Session/CSRF bootstrap | `/api/frontend/session/` |
-| Staff/invitations/roles | `/api/frontend/staff/`, `staff/{id}/invite/`, `staff/{id}/role/`, `/api/frontend/roles/` |
-| Dashboard/date range | `/api/frontend/dashboard/?from=YYYY-MM-DD&to=YYYY-MM-DD&workspaceId=campus` |
-| Campuses/cost centres | `/api/frontend/campuses/`, `/api/frontend/cost-centers/` |
-| Departments/heads | `/api/departments/`, `/api/department-head-candidates/` |
-| Catalogue/categories | `/api/frontend/catalogue/`, `/api/frontend/categories/` |
-| Suppliers/invitations | `/api/frontend/suppliers/`, `/api/frontend/supplier-invitations/` |
-| Supplier onboarding | `/api/frontend/supplier-onboarding/` |
-| Supplier documents | `/api/frontend/supplier-documents/`, `{id}/download/` |
-| Approval matrix | `/api/frontend/approval-rules/` |
-| Delegation/escalation | `/api/delegations/`, `/api/escalation-rules/` |
-| Settings/notifications | `/api/system-settings/`, `/api/notifications/` |
-| Support/replies | `/api/frontend/support-tickets/`, `{id}/reply/` |
-| Read-only audit activity | `/api/audit-logs/` |
+| Feature                  | API                                                                                   |
+| ------------------------ | ------------------------------------------------------------------------------------- |
+| Session/CSRF bootstrap   | `/api/frontend/session/`                                                              |
+| Staff                    | `/api/frontend/staff/`, `/api/frontend/staff/{id}/`, `/api/frontend/staff/{id}/role/` |
+| Dashboard                | `/api/frontend/dashboard/`, `/api/frontend/dashboard/summary/`                        |
+| Campuses/cost centres    | `/api/frontend/campuses/`, `/api/frontend/cost-centers/`                              |
+| Departments/heads        | `/api/departments/`, `/api/department-head-candidates/`                               |
+| Catalogue                | `/api/frontend/catalogue/`, `/api/catalogue/items/`                                   |
+| Suppliers                | `/api/suppliers/`                                                                     |
+| Approval matrix          | `/api/approval-rules/`                                                                |
+| Delegation/escalation    | `/api/delegations/`, `/api/escalation-rules/`                                         |
+| Settings/notifications   | `/api/system-settings/`, `/api/notifications/`                                        |
+| Read-only audit activity | `/api/audit-logs/`                                                                    |
 
-Collection adapters support plain lists and paginated responses. Writes use JSON
-or multipart uploads, session cookies and CSRF tokens. Deletion supports 204;
-categories still in use cannot be deleted. Failed forms remain open with errors.
+These are URL aliases, not separate frontend serializers. In particular,
+staff, cost-centre, and catalogue write payloads still need frontend-to-backend
+field mapping before every existing form can use them end to end.
+
+The frontend also calls `/api/frontend/categories/`, `/api/frontend/roles/`,
+`/api/frontend/staff/{id}/invite/`, `/api/frontend/support-tickets/`,
+`/api/frontend/supplier-invitations/`, `/api/frontend/supplier-documents/`,
+`/api/frontend/supplier-onboarding/`, `/api/frontend/approval-rules/`, and
+`/api/frontend/suppliers/`. The categories, roles, staff invite, support, supplier
+invitation, document, and onboarding routes do not exist in this backend.
+Approval rules and supplier CRUD do exist at `/api/approval-rules/` and
+`/api/suppliers/`, respectively, but the `/api/frontend/` aliases do not.
+
+Compatibility collection endpoints use the existing paginated response format.
+Writes use JSON, session cookies and CSRF tokens.
+
+### Item Categorization frontend contract
+
+The Item Categorization page reads active catalogue records from
+`GET /api/catalogue/items/`. Each item includes `id`, `name`, `description`,
+`category`, `type` (`goods` or `services`) and `is_active`; `code` and `unit`
+are displayed when supplied.
+
+The demand charts and request-count sorting require a backend endpoint:
+
+```http
+GET /api/catalogue/demand/?date_from=YYYY-MM-DD&date_to=YYYY-MM-DD&campus=<campus-name>&department=<department-id>
+```
+
+`campus` and `department` are optional. The endpoint returns the following JSON
+shape; `monthly_trend.month` uses `YYYY-MM` and `item_demand` contains one row
+per catalogue item:
+
+```json
+{
+  "total_requests": 128,
+  "goods_requests": 96,
+  "service_requests": 32,
+  "monthly_trend": [{ "month": "2026-09", "requests": 38 }],
+  "item_demand": [{ "catalogue_item_id": 42, "request_count": 32 }]
+}
+```
+
+The frontend shows an explicit unavailable state when demand data cannot be
+loaded. Adding items to “Your request draft” is currently browser-only; request
+creation and persistence are intentionally outside this frontend change.
 
 The separate GreenHill authentication connection is deferred. No frontend password
 login is shown. Protected pages still require an authenticated backend session;
