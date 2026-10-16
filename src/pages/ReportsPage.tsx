@@ -20,7 +20,7 @@ import {
   type ReportType,
 } from '../api/reports';
 
-type ExportFormat = 'csv' | 'json';
+type ExportFormat = 'csv' | 'json' | 'pdf';
 type ModalState = 'details' | 'activity' | 'saved' | null;
 
 const timezone = 'Africa/Kampala';
@@ -209,7 +209,7 @@ export function ReportsPage() {
             <span className="report-input"><select value="all" aria-label="Report scope"><option value="all">All records</option><option value="campus" disabled>Campus scope · coming soon</option><option value="department" disabled>Department scope · coming soon</option></select><LuChevronDown size={14} /></span>
           </label>
           <label className="report-label">Format
-            <span className="report-input"><select value={format} onChange={(event) => setFormat(event.target.value as ExportFormat)}><option value="csv">CSV</option><option value="json">JSON</option><option value="pdf" disabled>PDF · coming soon</option><option value="xlsx" disabled>Excel · coming soon</option></select><LuChevronDown size={14} /></span>
+            <span className="report-input"><select value={format} onChange={(event) => setFormat(event.target.value as ExportFormat)}><option value="pdf">PDF · print-ready</option><option value="csv">CSV · spreadsheet</option><option value="json">JSON · data</option><option value="xlsx" disabled>Excel · coming soon</option></select><LuChevronDown size={14} /></span>
           </label>
           <div className="flex items-end"><button type="button" className="primary-button w-full xl:w-auto" onClick={() => void generate()} disabled={busy || !selectedType}>{busy ? 'Generating…' : 'Generate report'}</button></div>
         </div>
@@ -251,7 +251,7 @@ export function ReportsPage() {
           <h2 className="text-base">Report capabilities</h2>
           <div className="mt-4 space-y-3 text-sm">
             <div className="flex justify-between gap-3 text-muted"><span>Saved reports</span><strong className="text-content">{historyCount.toLocaleString()}</strong></div>
-            <div className="flex justify-between gap-3 text-muted"><span>Export formats</span><strong className="text-content">CSV, JSON</strong></div>
+            <div className="flex justify-between gap-3 text-muted"><span>Export formats</span><strong className="text-content">PDF, CSV, JSON</strong></div>
             <div className="flex justify-between gap-3 text-muted"><span>Snapshot limit</span><strong className="text-content">10,000 rows</strong></div>
           </div>
           <p className="mt-4 border-t border-line pt-3">Reports are generated from saved system records. Large reports can be narrowed by date.</p>
@@ -294,7 +294,7 @@ export function ReportsPage() {
         <section className="report-modal" role="dialog" aria-modal="true" aria-label={modal === 'details' ? 'Report details' : modal === 'activity' ? 'Recent system activity' : 'Saved configurations'}>
           <div className="flex items-start justify-between gap-4 border-b border-line pb-4"><div><h2 className="text-lg">{modal === 'details' ? report?.title ?? 'Report details' : modal === 'activity' ? 'Recent system activity' : 'Saved configurations'}</h2><p className="mt-1">{modal === 'details' && report ? `${report.record_count.toLocaleString()} records · ${reportDateRange(report.filters)}` : modal === 'activity' ? 'Latest 20 audit events.' : 'Persistent saved configurations need a backend endpoint before they can be stored for your account.'}</p></div><button type="button" className="report-icon-button" aria-label="Close dialog" onClick={() => setModal(null)}><LuX size={18} /></button></div>
           {modal === 'details' && report && <>
-            <div className="my-4 flex flex-wrap gap-2"><button className="primary-button" type="button" onClick={() => void download(report.id, format)}>Download {format.toUpperCase()}</button><button className="report-secondary-button" type="button" onClick={() => void download(report.id, format === 'csv' ? 'json' : 'csv')}>Download {format === 'csv' ? 'JSON' : 'CSV'}</button></div>
+            <div className="my-4 flex flex-wrap gap-2"><button className="primary-button" type="button" onClick={() => void download(report.id, format)}>Download {format.toUpperCase()}</button><button className="report-secondary-button" type="button" onClick={() => void download(report.id, format === 'pdf' ? 'csv' : format === 'csv' ? 'json' : 'pdf')}>Download {format === 'pdf' ? 'CSV' : format === 'csv' ? 'JSON' : 'PDF'}</button></div>
             {report.is_truncated && <p className="mb-3 text-amber-300">This snapshot is limited to 10,000 rows. Narrow the date range for a more complete report.</p>}
             <div className="max-h-[60vh] overflow-auto rounded-lg border border-line"><table className="report-table"><thead><tr>{report.columns.map((column) => <th key={column}>{column.replaceAll('_', ' ')}</th>)}</tr></thead><tbody>{report.results.map((row, index) => <tr key={String(row.id ?? index)}>{report.columns.map((column) => <td key={column}>{display(row[column])}</td>)}</tr>)}{!report.results.length && <tr><td colSpan={report.columns.length || 1}>No records matched the selected filters.</td></tr>}</tbody></table></div>
           </>}

@@ -1,4 +1,5 @@
 import { request } from './client';
+import { downloadReportPdf } from './reportPdf';
 
 export interface ReportType {
   report_type: string;
@@ -96,7 +97,11 @@ export const reportsApi = {
       body: JSON.stringify(filters),
     }),
   get: (id: number) => request<ReportRun>(`/api/reports/${id}/`),
-  download: async (id: number, format: 'csv' | 'json') => {
+  download: async (id: number, format: 'csv' | 'json' | 'pdf') => {
+    if (format === 'pdf') {
+      downloadReportPdf(await request<ReportRun>(`/api/reports/${id}/`));
+      return;
+    }
     const base = (import.meta.env.VITE_API_BASE_URL ?? import.meta.env.VITE_API_URL)?.trim();
     if (!base) throw new Error('Set VITE_API_URL or VITE_API_BASE_URL to connect the data service.');
     const response = await fetch(
