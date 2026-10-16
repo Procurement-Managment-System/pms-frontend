@@ -8,7 +8,6 @@ import { DashboardPage } from './pages/DashboardPage';
 import { DepartmentHeadWorkspace } from './pages/DepartmentHeadWorkspace';
 import { ModulePage } from './pages/ModulePage';
 import UsersPermissionsPage from './pages/Users&Permissions';
-// import NotificationsPage from './pages/NotificationsPage';
 import { PersonalSettingsPage } from './pages/PersonalSettings';
 import { useDashboard } from './hooks/useDashboard';
 import { useToast } from './hooks/useToast';
@@ -50,11 +49,11 @@ function AdminApp() {
     time: '',
     color: 'purple',
   }));
-  const [staffRevision, setStaffRevision] = useState(0);
   const [page, setPage] = useState('Dashboard');
   const [dark, setDark] = useState(true);
   const [sidebar, setSidebar] = useState(false);
   const [modal, setModal] = useState(false);
+  const [addedCampuses, setAddedCampuses] = useState<string[]>([]);
   const [procurementCreateRequest, setProcurementCreateRequest] = useState(0);
   const [workflowCreateRequest, setWorkflowCreateRequest] = useState(0);
   const [procurementSection, setProcurementSection] = useState('Catalogue');
@@ -73,8 +72,17 @@ function AdminApp() {
   const campusDetails: Record<string, CampusDetails> = Object.fromEntries(
     campusApi.records.map((item) => [item.name, { ...item, ownerId: item.ownerId ?? '' }]),
   );
-  const { data, loading, error, days, setDays, setWorkspaceId, setRange, assignRole, reload } =
-    useDashboard();
+  const {
+    data,
+    loading,
+    error,
+    days,
+    setDays,
+    setWorkspaceId,
+    setRange,
+    assignRole,
+    reload,
+  } = useDashboard();
   const { toast, notify } = useToast();
   const toggleTheme = () => setDark((current) => !current);
 
@@ -168,7 +176,15 @@ function AdminApp() {
   return (
     <AppShell
       dark={dark}
-      sidebar={{ page, dark, sidebar, navigate, setSidebar, toggleTheme, items: navigationItems }}
+      sidebar={{
+        page,
+        dark,
+        sidebar,
+        navigate,
+        setSidebar,
+        toggleTheme,
+        items: navigationItems,
+      }}
       header={{
         data,
         navigate,
@@ -176,7 +192,7 @@ function AdminApp() {
         action: canManageUsers ? (
           <button
             className="primary-button shell-header-action"
-            disabled={!data || !assignUsers.length || !data.roles.length}
+            disabled={!assignUsers.length || !data?.roles.length}
             onClick={() => setModal(true)}
           >
             <LuUserRoundPlus size={12} />
@@ -194,13 +210,11 @@ function AdminApp() {
               onAssign={async (userId, roleId) => {
                 await assignRole(userId, roleId);
                 staffApi.reload();
-                setStaffRevision((value) => value + 1);
                 setModal(false);
                 notify('Role assigned successfully');
               }}
             />
           )}
-
           {toast && (
             <div role="status" className="toast">
               <LuCircleCheck size={19} aria-hidden="true" />
@@ -215,33 +229,28 @@ function AdminApp() {
           page !== 'Support & activity' &&
           page !== 'Users & Permissions' &&
           page !== 'System settings' &&
-          page !== 'Personal settings' && (
+          page !== 'Personal settings' &&
+          page !== 'Notifications' && (
             <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
               <div>
-                <h1>{page === 'Dashboard' ? 'Administrator dashboard' : page}</h1>
-
+                <h1>{page}</h1>
                 <p>
-                  {page === 'Dashboard'
-                    ? 'Manage access, monitor activity and keep procurement workflows running.'
-                    : page === 'Procurement configuration'
-                      ? 'Maintain catalogue records, categories and registered suppliers.'
-                      : page === 'Workflow configuration'
-                        ? 'Define who approves each purchase, in which order and within what scope.'
-                        : page === 'Support & activity'
-                          ? 'Respond to staff challenges and review read-only system activity.'
-                          : page === 'Organisations'
-                            ? 'Manage campuses, departments, cost centre codes and accountable owners.'
-                            : 'Manage your school administration workspace.'}
+                  {page === 'Procurement configuration'
+                    ? 'Maintain catalogue records, categories and registered suppliers.'
+                    : page === 'Workflow configuration'
+                      ? 'Define who approves each purchase, in which order and within what scope.'
+                      : page === 'Organisations'
+                        ? 'Manage campuses, departments, cost centre codes and accountable owners.'
+                        : 'Manage your school administration workspace.'}
                 </p>
               </div>
-
-              {page !== 'Organisations' && page !== 'Support & activity' && (
+              {page !== 'Organisations' && (
                 <button
-                  className="primary-button inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="primary-button inline-flex items-center gap-2 disabled:cursor-not-allowed disabled:opacity-50"
                   disabled={
                     page !== 'Procurement configuration' &&
                     page !== 'Workflow configuration' &&
-                    (!data || !apiDepartmentUsers.length || !data.roles.length)
+                    (!apiDepartmentUsers.length || !data?.roles.length)
                   }
                   onClick={() =>
                     page === 'Procurement configuration'
@@ -281,9 +290,8 @@ function AdminApp() {
               Try again
             </button>
           </section>
-        ) : (
-          data &&
-          (page === 'Dashboard' ? (
+        ) : data ? (
+          page === 'Dashboard' ? (
             <DashboardPage
               data={data}
               days={days}
@@ -298,11 +306,11 @@ function AdminApp() {
               onToggleTheme={toggleTheme}
               language={language}
               onLanguageChange={setLanguage}
-              currentUser={data.users[0]}
-              onManageAccess={() => setModal(true)}
+              currentUser={{ fullName: data.profile.name }}
+              onManageAccess={() => navigate('Users & Permissions')}
             />
           ) : page === 'Users & Permissions' ? (
-            <UsersPermissionsPage key={staffRevision} onAssignRole={() => setModal(true)} />
+            <UsersPermissionsPage onAssignRole={() => setModal(true)} />
           ) : (
             <ModulePage
               key={page}
@@ -313,46 +321,39 @@ function AdminApp() {
               toggleTheme={toggleTheme}
               departments={apiDepartments}
               departmentUsers={apiDepartmentUsers}
-              departmentApiLoading={
-                departmentApiLoading || campusApi.loading || costCenterApi.loading
-              }
-              departmentApiError={departmentApiError || campusApi.error || costCenterApi.error}
-              campuses={campusApi.records.map((item) => item.name)}
+              departmentApiLoading={departmentApiLoading}
+              departmentApiError={departmentApiError}
               costCenters={costCenters}
               saveCostCenter={async (costCenter) => {
-                const saved = await costCenterApi.save(costCenter, {
-                  ...costCenter,
-                  ownerId: costCenter.ownerId || null,
-                });
-                if (!saved)
-                  throw new Error(
-                    'Cost centre could not be saved. Check its code, department and owner.',
-                  );
+                const saved = await costCenterApi.save(costCenter);
+                if (!saved) throw new Error(costCenterApi.error || 'Unable to save cost centre.');
                 notify('Cost centre saved successfully');
               }}
-              addCampus={() => campusApi.reload()}
+              campuses={[...new Set([...data.workspaces.map((workspace) => workspace.name), ...addedCampuses, ...campusApi.records.map((campus) => campus.name)])]}
+              addCampus={(campus) => setAddedCampuses((current) => [...current, campus])}
               procurementCreateRequest={procurementCreateRequest}
               onProcurementSectionChange={setProcurementSection}
               workflowCreateRequest={workflowCreateRequest}
               saveDepartment={saveDepartment}
               campusDetails={campusDetails}
               saveCampusDetails={async (name, details) => {
-                const id = campusApi.records.find((item) => item.name === name)?.id;
-                const saved = await campusApi.save(
-                  { ...details, name, id },
-                  { ...details, name, ownerId: details.ownerId || null },
-                );
-                if (!saved) throw new Error('Campus could not be saved. Check its code and owner.');
-                notify('Campus saved successfully');
+                const existing = campusApi.records.find((item) => item.name === name);
+                const saved = await campusApi.save({
+                  ...existing,
+                  ...details,
+                  id: existing?.id,
+                  name,
+                });
+                if (!saved) throw new Error(campusApi.error || 'Unable to save campus details.');
               }}
-              onSystemSettingsSaved={notify}
               onSupportReplySent={() => {
                 setPage('Support & activity');
                 notify('Response sent successfully');
               }}
+              onSystemSettingsSaved={notify}
             />
-          ))
-        )}
+          )
+        ) : null}
         <footer>
           Greenhill Schools <span>Procurement Management System</span>
         </footer>

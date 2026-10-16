@@ -23,8 +23,18 @@ import {
   LuX as X,
 } from 'react-icons/lu';
 import UserFormDialog from '../components/users/UserFormDialog';
-import type { PMSUser, UserFormData } from '../types/user';
+import type { UserFormData } from '../types/user';
 type AccessStatus = 'Active' | 'Pending' | 'Suspended';
+
+interface PMSUser {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  organization: string;
+  lastActive: string;
+  status: AccessStatus;
+}
 
 interface StaffMember {
   id: number;
@@ -102,7 +112,7 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
   const [draftRoles, setDraftRoles] = useState<string[]>([]);
   const [draftScope, setDraftScope] = useState('');
   const [showCreateUserForm, setShowCreateUserForm] = useState(false);
-  const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
+const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
   const [draftStatus, setDraftStatus] = useState<AccessStatus>('Active');
   const [notice, setNotice] = useState('');
 
@@ -199,6 +209,34 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
     URL.revokeObjectURL(url);
   }
 
+  function exportPdf() {
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) return;
+
+    const escapeHtml = (value: string) =>
+      value.replace(/[&<>"']/g, (character) => {
+        const entities: Record<string, string> = {
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#39;',
+        };
+        return entities[character];
+      });
+    const rows = filteredStaff
+      .map(
+        (member) =>
+          `<tr><td>${escapeHtml(member.name)}</td><td>${escapeHtml(member.email)}</td><td>${escapeHtml(member.roles.join('; '))}</td><td>${escapeHtml(member.scope)}</td><td>${escapeHtml(member.status)}</td></tr>`,
+      )
+      .join('');
+
+    printWindow.document.write(
+      `<!doctype html><html><head><title>GreenHill staff access</title><style>body{font:14px Arial,sans-serif;padding:24px}h1{font-size:20px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:8px;text-align:left}th{background:#f2f2f2}@media print{body{padding:0}}</style></head><body><h1>GreenHill staff access</h1><table><thead><tr><th>Name</th><th>Email</th><th>Roles</th><th>Scope</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table><script>window.onload=()=>{window.print();window.close()}</script></body></html>`,
+    );
+    printWindow.document.close();
+  }
+
   function toggleRole(role: string) {
     setDraftRoles((previous) =>
       previous.includes(role) ? previous.filter((item) => item !== role) : [...previous, role],
@@ -232,7 +270,15 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
             className="inline-flex items-center justify-center gap-2 rounded-lg border border-line px-3.5 py-2.5 text-sm font-medium text-content transition hover:bg-table"
           >
             <Download size={16} />
-            Export
+            Export CSV
+          </button>
+
+          <button
+            onClick={exportPdf}
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-line px-3.5 py-2.5 text-sm font-medium text-content transition hover:bg-table"
+          >
+            <Download size={16} />
+            Export PDF
           </button>
 
           <button
@@ -860,14 +906,14 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
                 disabled={api.busy || (showAssignModal && draftRoles.length === 0)}
                 className="rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
               >
-                {showAssignModal ? 'Create account' : 'Save access changes'}
+                {showAssignModal ? 'Create demo record' : 'Save access changes'}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Create User form */}
+      Create User form
       <UserFormDialog
         isOpen={showCreateUserForm}
         user={editingUser}
