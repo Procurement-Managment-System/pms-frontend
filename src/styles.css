@@ -1,4 +1,8 @@
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap');
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/inter/700.css';
 @import 'tailwindcss';
 @import './styles/dashboard.css';
 @import './styles/shell.css';
@@ -2370,4 +2374,28 @@
 .app main .text-button,
 .app main .report-link {
   font-size: 12px;
+}
+
+@layer components {
+  .brand {
+    @apply mx-1.5 mb-6 flex items-center gap-2.5;
+  }
+  .brand b {
+    @apply block text-[14px] leading-[18px] font-bold text-content;
+  }
+  .brand span {
+    @apply mt-0.5 block text-[10px] leading-[14px] font-normal text-muted;
+  }
+  .brand-logo {
+    @apply size-9 shrink-0 object-contain;
+  }
+  .nav-item {
+    @apply flex min-h-[42px] w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-[14px] font-medium hover:bg-table;
+  }
+  .nav-item.selected {
+    @apply bg-[#1f446b] text-white;
+  }
+  .nav-label {
+    @apply mx-3 my-3 text-[10px] font-bold tracking-[0.08em] text-muted;
+  }
 }

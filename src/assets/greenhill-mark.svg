@@ -1,5 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <circle cx="32" cy="32" r="29" fill="#123F91"/>
-  <path d="M18 19h28v8H18zm-6 8h8v18h-8zm8 18h20v8H20zm18-9h8v17h-8zm-2-9h10v8H36z" fill="#fff"/>
-  <path d="M36 19h10v8H36zm-8 18h10v8H28z" fill="#4CAF50"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 64" fill="none" role="img" aria-label="GreenHill mountain mark">
+  <circle cx="61" cy="11" r="5" fill="#D64C36"/>
+  <path d="M4 58 27 21l17 25 8-12 20 24H4Z" fill="#2B6E9F"/>
+  <path d="m24 58 21-33 30 33H24Z" fill="#29455D"/>
+  <path d="m14 58 14-22 15 22H14Z" fill="#174B78"/>
 </svg>

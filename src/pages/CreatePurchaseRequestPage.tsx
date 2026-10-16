@@ -1,0 +1,580 @@
+import { useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
+import {
+  LuBell,
+  LuArrowLeft,
+  LuCalendarDays,
+  LuChartColumn,
+  LuChevronDown,
+  LuCircleCheck,
+  LuClipboardList,
+  LuFileText,
+  LuLayoutDashboard,
+  LuPaperclip,
+  LuPlus,
+  LuSend,
+  LuShoppingCart,
+  LuTrash2,
+  LuUserRound,
+  LuSun,
+} from 'react-icons/lu';
+import logo from '../assets/greenhill-mark.svg';
+import '../styles/createPurchaseRequest.css';
+
+type RequestType = 'Standard' | 'Emergency';
+
+interface RequestItem {
+  id: string;
+  description: string;
+  quantity: number;
+  unitCost: number;
+}
+
+interface RequestAttachment {
+  name: string;
+  size: number;
+}
+
+interface RequestDraft {
+  requestType: RequestType;
+  title: string;
+  department: string;
+  requiredBy: string;
+  businessNeed: string;
+  items: RequestItem[];
+  budgetCode: string;
+  costCentre: string;
+  attachments: RequestAttachment[];
+  emergencyJustification: string;
+}
+
+const draftStorageKey = 'greenhill.create-purchase-request.draft';
+const emptyDraft: RequestDraft = {
+  requestType: 'Standard',
+  title: '',
+  department: '',
+  requiredBy: '',
+  businessNeed: '',
+  items: [{ id: 'item-1', description: '', quantity: 0, unitCost: 0 }],
+  budgetCode: '',
+  costCentre: '',
+  attachments: [],
+  emergencyJustification: '',
+};
+
+function loadSavedDraft(): RequestDraft {
+  if (typeof window === 'undefined') return emptyDraft;
+  try {
+    const saved = window.localStorage.getItem(draftStorageKey);
+    if (!saved) return emptyDraft;
+    const parsed = JSON.parse(saved) as Partial<RequestDraft>;
+    return { ...emptyDraft, ...parsed };
+  } catch {
+    return emptyDraft;
+  }
+}
+
+function money(value: number) {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'UGX',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(value);
+}
+
+function fileSize(bytes: number) {
+  return bytes >= 1024 * 1024
+    ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+    : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
+export function CreatePurchaseRequestPage({
+  startFresh = false,
+  onNavigate,
+  dark,
+  toggleTheme,
+}: {
+  startFresh?: boolean;
+  onNavigate: (page: string) => void;
+  dark: boolean;
+  toggleTheme: () => void;
+}) {
+  const [draft, setDraft] = useState<RequestDraft>(() => startFresh ? emptyDraft : loadSavedDraft());
+  const [notice, setNotice] = useState('');
+  const [noticeKind, setNoticeKind] = useState<'success' | 'error' | 'info'>('info');
+  const [budgetCheckAttempted, setBudgetCheckAttempted] = useState(false);
+  const [search, setSearch] = useState('');
+  const total = useMemo(
+    () => draft.items.reduce((sum, item) => sum + item.quantity * item.unitCost, 0),
+    [draft.items],
+  );
+
+  function updateDraft<K extends keyof RequestDraft>(key: K, value: RequestDraft[K]) {
+    setDraft((current) => ({ ...current, [key]: value }));
+    setNotice('');
+  }
+
+  function updateItem(id: string, key: 'description' | 'quantity' | 'unitCost', value: string) {
+    setDraft((current) => ({
+      ...current,
+      items: current.items.map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              [key]: key === 'description' ? value : Number(value),
+            }
+          : item,
+      ),
+    }));
+    setBudgetCheckAttempted(false);
+    setNotice('');
+  }
+
+  function addItem() {
+    setDraft((current) => ({
+      ...current,
+      items: [...current.items, { id: crypto.randomUUID(), description: '', quantity: 1, unitCost: 0 }],
+    }));
+  }
+
+  function removeItem(id: string) {
+    setDraft((current) => ({ ...current, items: current.items.filter((item) => item.id !== id) }));
+    setBudgetCheckAttempted(false);
+  }
+
+  function addFiles(event: ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.target.files ?? []);
+    const oversized = files.find((file) => file.size > 10 * 1024 * 1024);
+    if (oversized) {
+      setNotice(`${oversized.name} exceeds the 10 MB file limit.`);
+      setNoticeKind('error');
+      event.target.value = '';
+      return;
+    }
+    setDraft((current) => ({
+      ...current,
+      attachments: [
+        ...current.attachments,
+        ...files.map((file) => ({ name: file.name, size: file.size })),
+      ],
+    }));
+    event.target.value = '';
+    setNotice('');
+  }
+
+  function saveDraft() {
+    try {
+      window.localStorage.setItem(draftStorageKey, JSON.stringify(draft));
+      setNotice('Draft saved in this browser. It has not been sent to the backend.');
+      setNoticeKind('success');
+    } catch {
+      setNotice('Could not save this draft in the browser.');
+      setNoticeKind('error');
+    }
+  }
+
+  function startNewRequest() {
+    const hasContent = Boolean(
+      draft.title.trim() || draft.department.trim() || draft.requiredBy || draft.businessNeed.trim() ||
+      draft.budgetCode.trim() || draft.costCentre.trim() || draft.attachments.length ||
+      draft.items.some((item) => item.description.trim() || item.quantity > 0 || item.unitCost > 0) ||
+      draft.emergencyJustification.trim()
+    );
+    if (hasContent && !window.confirm('Start a blank request? Unsaved changes in this form will be cleared.')) return;
+    setDraft({ ...emptyDraft, items: [{ ...emptyDraft.items[0] }] });
+    setBudgetCheckAttempted(false);
+    setNotice('');
+    setNoticeKind('info');
+  }
+
+  function submitRequest(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (draft.requestType === 'Emergency' && draft.attachments.length === 0) {
+      setNotice('Attach at least one supporting document for an emergency request.');
+      setNoticeKind('error');
+      return;
+    }
+    setNotice('The form is valid. Backend submission is not connected yet, so this request was not sent.');
+    setNoticeKind('info');
+  }
+
+  const navigationGroups = [
+    {
+      title: 'MAIN',
+      items: [
+        { label: 'Overview', icon: LuLayoutDashboard },
+        { label: 'Approvals', icon: LuCircleCheck },
+        { label: 'Purchase Requests', icon: LuClipboardList, current: true },
+        { label: 'Purchase Orders', icon: LuShoppingCart },
+      ],
+    },
+    {
+      title: 'FINANCE',
+      items: [
+        { label: 'Budgets', icon: LuCalendarDays },
+        { label: 'Reports', icon: LuChartColumn },
+      ],
+    },
+    {
+      title: 'SETTINGS',
+      items: [
+        { label: 'Profile', icon: LuUserRound },
+        { label: 'Help & Support', icon: LuSun },
+      ],
+    },
+  ];
+
+  return (
+    <div className={`purchase-screen department-head-screen ${dark ? 'theme-dark' : 'theme-light'}`}>
+      <aside className="purchase-sidebar">
+        <button className="purchase-brand" type="button" onClick={() => onNavigate('Dashboard')}>
+          <img src={logo} alt="" />
+          <span>
+            <strong>GreenHill PMS</strong>
+            <small>Smarter Procurement.</small>
+          </span>
+        </button>
+
+        <nav aria-label="Requester navigation">
+          {navigationGroups.map((group) => (
+            <div className="purchase-nav-group" key={group.title}>
+              <p className="purchase-nav-label">{group.title}</p>
+              {group.items.map(({ label, icon: Icon, current }) => (
+                <button
+                  className={`purchase-nav-item${current ? ' is-current' : ''}`}
+                  type="button"
+                  key={label}
+                  aria-current={current ? 'page' : undefined}
+                  onClick={() => onNavigate(label === 'Overview' ? 'Dashboard' : label)}
+                >
+                  <Icon size={16} aria-hidden="true" />
+                  <span>{label}</span>
+                </button>
+              ))}
+              {group.title === 'FINANCE' && (
+                <button
+                  className="purchase-theme-setting"
+                  type="button"
+                  aria-label={`Dark Mode. Switch to ${dark ? 'light' : 'dark'} mode`}
+                  aria-pressed={dark}
+                  onClick={toggleTheme}
+                >
+                  <span>Dark Mode</span>
+                  <span className={`purchase-mode-switch${dark ? ' is-on' : ''}`} aria-hidden="true"><i /></span>
+                </button>
+              )}
+            </div>
+          ))}
+        </nav>
+
+        <div className="purchase-sidebar-footer">
+          <button className="purchase-profile" type="button" onClick={() => onNavigate('Profile')}>
+            <span className="purchase-avatar">U</span>
+            <span>
+              <strong>Signed-in user</strong>
+              <small>Department Head</small>
+            </span>
+          </button>
+        </div>
+      </aside>
+
+      <div className="purchase-content">
+        <header className="purchase-topbar">
+          <label className="purchase-global-search">
+            <span className="sr-only">Search workspace</span>
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search by name, request ID, supplier..."
+            />
+          </label>          <button className="purchase-bell" type="button" aria-label="Notifications">
+            <LuBell size={18} />
+            <i />
+          </button>
+          <button className="purchase-top-profile" type="button" onClick={() => onNavigate('Profile')}>
+            <span className="purchase-avatar">U</span>
+            <span>
+              <strong>Signed-in user</strong>
+              <small>Department Head</small>
+            </span>
+            <LuChevronDown size={14} aria-hidden="true" />
+          </button>
+        </header>
+
+        <main className="purchase-main">
+          <div className="purchase-heading">
+            <div>
+              <button className="purchase-back-link" type="button" onClick={() => onNavigate('Purchase Requests')}>
+                <LuArrowLeft size={14} aria-hidden="true" /> Back to Purchase Requests
+              </button>
+              <h1>Create Purchase Request</h1>
+              <p>Raise a standard or emergency request and submit it for budget and procurement review.</p>
+            </div>
+            <div className="purchase-heading-actions">
+              <button className="purchase-button purchase-button-outline" type="button" onClick={startNewRequest}>
+                <LuPlus size={14} aria-hidden="true" /> New request
+              </button>
+              <button className="purchase-button purchase-button-outline" type="button" onClick={saveDraft}>
+                Save Draft
+              </button>
+            </div>
+          </div>
+
+          <div className="purchase-type-switch" role="group" aria-label="Request type">
+            {(['Standard', 'Emergency'] as const).map((type) => (
+              <button
+                className={draft.requestType === type ? 'is-selected' : ''}
+                type="button"
+                key={type}
+                aria-pressed={draft.requestType === type}
+                onClick={() => updateDraft('requestType', type)}
+              >
+                {type === 'Standard' ? 'Standard Purchase Request' : 'Emergency Request'}
+              </button>
+            ))}
+          </div>
+
+          {notice && (
+            <p className={`purchase-notice ${noticeKind}`} role={noticeKind === 'error' ? 'alert' : 'status'}>
+              {noticeKind === 'success' ? <LuCircleCheck size={16} /> : null}
+              {notice}
+            </p>
+          )}
+
+          <form className="purchase-layout" onSubmit={submitRequest}>
+            <div className="purchase-form-column">
+              <section className="purchase-card">
+                <div className="purchase-card-heading">
+                  <h2>Request Details</h2>
+                  <p>Describe what is needed and when it is required.</p>
+                </div>
+                <div className="purchase-card-body">
+                  <label className="purchase-field">
+                    <span>Request title <b>*</b></span>
+                    <input
+                      value={draft.title}
+                      onChange={(event) => updateDraft('title', event.target.value)}
+                      required
+                    />
+                  </label>
+                  <div className="purchase-field-grid">
+                    <label className="purchase-field">
+                      <span>Department <b>*</b></span>
+                      <select
+                        value={draft.department}
+                        onChange={(event) => updateDraft('department', event.target.value)}
+                        required
+                      >
+                        <option value="">Select department</option>
+                        <option>IT</option>
+                        <option>Clinical Services</option>
+                        <option>Kitchen Department</option>
+                        <option>Science Department</option>
+                      </select>
+                    </label>
+                    <label className="purchase-field">
+                      <span>Required by <b>*</b></span>
+                      <span className="purchase-date-wrap">
+                        <input
+                          type="date"
+                          value={draft.requiredBy}
+                          onChange={(event) => updateDraft('requiredBy', event.target.value)}
+                          required
+                        />
+                        <LuCalendarDays aria-hidden="true" />
+                      </span>
+                    </label>
+                  </div>
+                  <label className="purchase-field">
+                    <span>Business need <b>*</b></span>
+                    <textarea
+                      rows={3}
+                      value={draft.businessNeed}
+                      onChange={(event) => updateDraft('businessNeed', event.target.value)}
+                      required
+                    />
+                  </label>
+                </div>
+              </section>
+
+              <section className="purchase-card">
+                <div className="purchase-card-heading purchase-card-heading-row">
+                  <div>
+                    <h2>Item Details</h2>
+                    <p>Add the goods or services included in this request.</p>
+                  </div>
+                  <button className="purchase-button purchase-button-outline purchase-add-item" type="button" onClick={addItem}>
+                    <LuPlus size={14} /> Add Item
+                  </button>
+                </div>
+                <div className="purchase-card-body purchase-items-body">
+                  <div className="purchase-items-header" aria-hidden="true">
+                    <span>Description</span><span>Qty</span><span>Unit cost</span><span>Total</span><span />
+                  </div>
+                  {draft.items.map((item) => (
+                    <div className="purchase-item-row" key={item.id}>
+                      <label>
+                        <span className="sr-only">Item description</span>
+                        <input
+                          value={item.description}
+                          onChange={(event) => updateItem(item.id, 'description', event.target.value)}
+                          placeholder="Describe the item or service"
+                          required
+                        />
+                      </label>
+                      <label>
+                        <span className="sr-only">Quantity</span>
+                        <input
+                          type="number"
+                          min="1"
+                          step="1"
+                          value={item.quantity > 0 ? item.quantity : ''}
+                          onChange={(event) => updateItem(item.id, 'quantity', event.target.value)}
+                          required
+                        />
+                      </label>
+                      <label>
+                        <span className="sr-only">Unit cost</span>
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          value={item.unitCost > 0 ? item.unitCost : ''}
+                          onChange={(event) => updateItem(item.id, 'unitCost', event.target.value)}
+                          required
+                        />
+                      </label>
+                      <strong className="purchase-line-total">{money(item.quantity * item.unitCost)}</strong>
+                      <button
+                        className="purchase-remove-item"
+                        type="button"
+                        aria-label={`Remove ${item.description || 'item'}`}
+                        onClick={() => removeItem(item.id)}
+                        disabled={draft.items.length === 1}
+                      >
+                        <LuTrash2 size={14} />
+                      </button>
+                    </div>
+                  ))}
+                  <div className="purchase-total-row"><span>Request total</span><strong>{money(total)}</strong></div>
+                </div>
+              </section>
+
+              <section className="purchase-card">
+                <div className="purchase-card-heading">
+                  <h2>Budget Coding</h2>
+                  <p>Assign the request to an active budget and cost centre.</p>
+                </div>
+                <div className="purchase-card-body">
+                  <div className="purchase-field-grid">
+                    <label className="purchase-field">
+                      <span>Budget code <b>*</b></span>
+                      <input
+                        value={draft.budgetCode}
+                        onChange={(event) => updateDraft('budgetCode', event.target.value)}
+                        placeholder="Enter budget code"
+                        required
+                      />
+                    </label>
+                    <label className="purchase-field">
+                      <span>Cost centre <b>*</b></span>
+                      <input
+                        value={draft.costCentre}
+                        onChange={(event) => updateDraft('costCentre', event.target.value)}
+                        placeholder="Enter cost centre"
+                        required
+                      />
+                    </label>
+                  </div>
+                  <div className="purchase-budget-check needs-check">
+                    <span className="purchase-budget-icon"><LuFileText size={15} /></span>
+                    <span>{budgetCheckAttempted ? 'Budget check requires a connected backend.' : 'Budget availability will be checked after the backend is connected.'}</span>
+                    <button type="button" onClick={() => setBudgetCheckAttempted(true)}>Check budget</button>
+                  </div>
+                </div>
+              </section>
+
+              <section className="purchase-card">
+                <div className="purchase-card-heading">
+                  <h2>Attachments &amp; Emergency Justification</h2>
+                  <p>Supporting documents are required for quotations and emergency procurement.</p>
+                </div>
+                <div className="purchase-card-body">
+                  <div className="purchase-upload">
+                    <span className="purchase-upload-icon"><LuPaperclip size={17} /></span>
+                    <span><strong>Drop quotations or specifications here</strong><small>PDF, DOCX or XLSX · up to 10 MB each</small></span>
+                    <label className="purchase-button purchase-button-outline" htmlFor="purchase-files">Browse Files</label>
+                    <input id="purchase-files" type="file" accept=".pdf,.docx,.xlsx" multiple onChange={addFiles} />
+                  </div>
+                  {draft.attachments.length > 0 && (
+                    <ul className="purchase-file-list" aria-label="Attached files">
+                      {draft.attachments.map((file, index) => (
+                        <li key={`${file.name}-${index}`}>
+                          <span><LuFileText size={13} /> {file.name} · {fileSize(file.size)}</span>
+                          <button type="button" aria-label={`Remove ${file.name}`} onClick={() => updateDraft('attachments', draft.attachments.filter((_, fileIndex) => fileIndex !== index))}>×</button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <label className="purchase-emergency-toggle">
+                    <input
+                      type="checkbox"
+                      checked={draft.requestType === 'Emergency'}
+                      onChange={(event) => updateDraft('requestType', event.target.checked ? 'Emergency' : 'Standard')}
+                    />
+                    <span>Mark as emergency request</span>
+                    <small>Requires justification and accelerated approval</small>
+                  </label>
+                  {draft.requestType === 'Emergency' && (
+                    <label className="purchase-field">
+                      <span>Emergency justification <b>*</b></span>
+                      <textarea
+                        rows={3}
+                        value={draft.emergencyJustification}
+                        onChange={(event) => updateDraft('emergencyJustification', event.target.value)}
+                        placeholder="Explain the operational risk, immediate need and why standard lead times cannot be followed."
+                        required
+                      />
+                      <small className="purchase-field-help">Required for emergency requests.</small>
+                    </label>
+                  )}
+                </div>
+              </section>
+            </div>
+
+            <aside className="purchase-review-card">
+              <div className="purchase-review-heading">
+                <h2>Submit Review</h2>
+                <p>Confirm request details before routing to Procurement and the authorized approver.</p>
+              </div>
+              <dl className="purchase-summary-list">
+                <div><dt>Request type</dt><dd>{draft.requestType}</dd></div>
+                <div><dt>Department</dt><dd>{draft.department || 'Not selected'}</dd></div>
+                <div><dt>Items</dt><dd>{draft.items.filter((item) => item.description.trim()).length} {draft.items.filter((item) => item.description.trim()).length === 1 ? 'item' : 'items'}</dd></div>
+                <div><dt>Total</dt><dd>{money(total)}</dd></div>
+                <div><dt>Budget available</dt><dd>Not loaded</dd></div>
+                <div><dt>Approver</dt><dd>Assigned by workflow</dd></div>
+              </dl>
+              <div className="purchase-approval-route">
+                <strong>APPROVAL ROUTE</strong>
+                <span>1. Procurement validation</span>
+                <span>2. Authorized budget approval</span>
+                <span>3. Purchase order creation</span>
+              </div>
+              <button className="purchase-button purchase-button-primary" type="submit">
+                <LuSend size={14} /> Submit for Review
+              </button>
+              <button className="purchase-button purchase-button-outline purchase-save-button" type="button" onClick={saveDraft}>
+                Save as Draft
+              </button>
+              <p className="purchase-audit-note">Submitting creates an immutable audit entry and notifies the review team.</p>
+            </aside>
+          </form>
+
+          <footer className="purchase-footer"><span>GreenHill Schools</span><span>Procurement Management System</span></footer>
+        </main>
+      </div>
+    </div>
+  );
+}
