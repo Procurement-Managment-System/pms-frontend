@@ -1,3 +1,4 @@
+import { request } from './api/client';
 import { useApiCollection } from './hooks/useApiCollection';
 import { useEffect, useState } from 'react';
 import { LuCircleCheck, LuPlus, LuUserRoundPlus } from 'react-icons/lu';
@@ -18,15 +19,94 @@ import { SupplierOnboarding } from './pages/SupplierOnboardingPage';
 type Language = 'en' | 'lg' | 'sw';
 
 export default function App() {
+  const supplierOnboarding = new URLSearchParams(
+    window.location.search,
+  ).has('supplierOnboarding');
+
+  const [authenticated, setAuthenticated] = useState<boolean | null>(null);
+  const [sessionError, setSessionError] = useState('');
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    if (supplierOnboarding) return;
+
+    const controller = new AbortController();
+
+    setAuthenticated(null);
+    setSessionError('');
+
+    request<{ authenticated: boolean }>('/auth/session/', {
+      signal: controller.signal,
+    })
+      .then((session) => {
+        if (!controller.signal.aborted) {
+          setAuthenticated(session.authenticated);
+        }
+      })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          setSessionError(
+            error instanceof Error
+              ? error.message
+              : 'Unable to check your session.',
+          );
+        }
+      });
+
+    const onSessionExpired = () => setAuthenticated(false);
+    window.addEventListener('greenhill:session-expired', onSessionExpired);
+
+    return () => {
+      controller.abort();
+      window.removeEventListener(
+        'greenhill:session-expired',
+        onSessionExpired,
+      );
+    };
+  }, [supplierOnboarding, attempt]);
+
+  if (supplierOnboarding) return <SupplierOnboarding />;
+
+  if (sessionError) {
+    return (
+      <main className="p-8">
+        <h1>Unable to connect to PMS</h1>
+        <p>{sessionError}</p>
+        <button
+          className="primary-button"
+          onClick={() => setAttempt((value) => value + 1)}
+        >
+          Try again
+        </button>
+      </main>
+    );
+  }
+
+  if (authenticated === null) {
+    return <main className="p-8">Checking your session...</main>;
+  }
+
+  if (!authenticated) {
+    const authPortalUrl =
+      import.meta.env.VITE_AUTH_PORTAL_URL?.trim() ||
+      'https://greenhill-auth-frontend2.onrender.com';
+
+    return (
+      <main className="p-8">
+        <h1>Green Hill Procurement</h1>
+        <p>Continue to Green Hill sign-in to access your workspace.</p>
+        <a className="primary-button" href={authPortalUrl}>
+          Continue to Green Hill
+        </a>
+      </main>
+    );
+  }
+
   if (window.location.pathname.startsWith('/department-head')) {
     return <DepartmentHeadWorkspace />;
   }
 
-  return new URLSearchParams(window.location.search).has('supplierOnboarding') ? (
-    <SupplierOnboarding />
-  ) : (
-    <AdminApp />
-  );
+  return <AdminApp />;
 }
 
 function AdminApp() {
@@ -154,6 +234,20 @@ function AdminApp() {
   const canManageUsers = navigationItems.some((item) => item.label === 'Users & Permissions');
 
   function navigate(name: string) {
+        if (name === 'Log out') {
+      void request('/auth/logout/', { method: 'POST' })
+        .then(() => {
+          window.location.reload();
+        })
+        .catch((error: unknown) => {
+          notify(
+            error instanceof Error
+              ? error.message
+              : 'Unable to sign out. Please try again.',
+          );
+        });
+      return;
+    }
     const commonPages = ['Dashboard', 'Personal settings', 'Notifications', 'Log out'];
     if (!commonPages.includes(name) && !navigationItems.some((item) => item.label === name)) return;
     if (name === 'Procurement configuration') setProcurementSection('Catalogue');
