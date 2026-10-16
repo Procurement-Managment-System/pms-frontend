@@ -375,45 +375,6 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
           </div>
         </div>
 
-        {/* Summary cards */}
-        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <SummaryCard
-            label="Total notifications"
-            value={notifications.length}
-            description="All received notifications"
-            icon={LuBell}
-            iconClass="bg-violet-500/10 text-violet-500"
-            dark={dark}
-          />
-
-          <SummaryCard
-            label="Unread"
-            value={unreadCount}
-            description="Require your attention"
-            icon={LuClock}
-            iconClass="bg-amber-500/10 text-amber-500"
-            dark={dark}
-          />
-
-          <SummaryCard
-            label="Read"
-            value={readCount}
-            description="Already reviewed"
-            icon={LuCheck}
-            iconClass="bg-emerald-500/10 text-emerald-500"
-            dark={dark}
-          />
-
-          <SummaryCard
-            label="Important"
-            value={importantCount}
-            description="Flagged for follow-up"
-            icon={LuShieldAlert}
-            iconClass="bg-rose-500/10 text-rose-500"
-            dark={dark}
-          />
-        </section>
-
         {/* Notification content */}
         <section
           className={`overflow-hidden rounded-2xl border shadow-sm transition-colors duration-200 ${panelClass}`}
@@ -885,6 +846,7 @@ type SummaryCardProps = {
   icon: typeof LuBell;
   iconClass: string;
   dark: boolean;
+   cardClass?: string;
 };
 
 function SummaryCard({
@@ -894,20 +856,22 @@ function SummaryCard({
   icon: Icon,
   iconClass,
   dark,
+  cardClass,
 }: SummaryCardProps) {
   return (
-    <article
-      className={`rounded-2xl border p-5 transition-colors duration-200 ${
-        dark
-          ? 'border-[#343B52] bg-[#20263A] hover:border-[#4A5270]'
-          : 'border-slate-200 bg-white hover:border-slate-300'
-      }`}
-    >
+    <div
+   className={`w-full min-h-[140px] rounded-xl border p-5 shadow-sm ${
+    cardClass ??
+    (dark
+      ? 'border-[#30374D] bg-[#20263A] text-white'
+      : 'border-gray-200 bg-white text-gray-900')
+  }`}
+>
       <div className="flex items-start justify-between gap-3">
         <div>
           <p
             className={`text-sm font-medium ${
-              dark ? 'text-slate-400' : 'text-slate-600'
+              dark ? 'text-slate-300' : 'text-slate-600'
             }`}
           >
             {label}
@@ -936,7 +900,7 @@ function SummaryCard({
       >
         {description}
       </p>
-    </article>
+    </div>
   );
 }
 

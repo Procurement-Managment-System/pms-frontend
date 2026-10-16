@@ -285,9 +285,7 @@ export function PersonalSettingsPage({
     ? 'bg-[#171B2B] text-white'
     : 'bg-white text-slate-800';
 
-  const cardBg = dark
-    ? 'border-[#30374D] bg-[#20263A]'
-    : 'border-slate-200 bg-white';
+  const cardBg = 'border-line bg-panel';
 
   const muted = dark ? 'text-slate-400' : 'text-slate-500';
   const heading = dark ? 'text-white' : 'text-slate-800';
@@ -296,7 +294,7 @@ export function PersonalSettingsPage({
     ? 'border-[#394158] bg-[#252C40] text-white'
     : 'border-slate-300 bg-white text-slate-800';
 
-  const card = `min-w-0 rounded-lg border p-5 ${cardBg}`;
+  const card = `min-w-0 rounded-xl border p-4 ${cardBg} transition-colors duration-200`;
 
   const iconBox = `flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
     dark ? 'bg-[#282E43] text-slate-300' : 'bg-white text-[#203468]'
@@ -490,7 +488,9 @@ export function PersonalSettingsPage({
                       <img
                         src={profile.photoUrl}
                         alt={profile.fullName || 'Profile'}
-                        className="h-20 w-20 rounded-full border border-slate-200 object-cover"
+                        className={`h-20 w-20 rounded-full border object-cover ${
+                          dark ? 'border-[#454D63]' : 'border-slate-200'
+                        }`}
                       />
                     ) : (
                       <div
