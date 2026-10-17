@@ -1,3 +1,5 @@
+import { emptyDashboard } from './data/emptyDashboard';
+import { request } from './api/client';
 import { useApiCollection } from './hooks/useApiCollection';
 import { useEffect, useRef, useState } from 'react';
 import { LuCircleCheck, LuPlus, LuUserRoundPlus } from 'react-icons/lu';
@@ -9,7 +11,6 @@ import { ReportsPage } from './pages/ReportsPage';
 import { DepartmentHeadWorkspace } from './pages/DepartmentHeadWorkspace';
 import { ModulePage } from './pages/ModulePage';
 import UsersPermissionsPage from './pages/Users&Permissions';
-// import NotificationsPage from './pages/NotificationsPage';
 import { PersonalSettingsPage } from './pages/PersonalSettings';
 import { useDashboard } from './hooks/useDashboard';
 import { useToast } from './hooks/useToast';
@@ -22,15 +23,15 @@ import { OtherRequestPlaceholder } from './pages/OtherRequestPlaceholder';
 type Language = 'en' | 'lg' | 'sw';
 
 export default function App() {
+  const supplierOnboarding = new URLSearchParams(window.location.search).has('supplierOnboarding');
+
+  if (supplierOnboarding) return <SupplierOnboarding />;
+
   if (window.location.pathname.startsWith('/department-head')) {
     return <DepartmentHeadWorkspace />;
   }
 
-  return new URLSearchParams(window.location.search).has('supplierOnboarding') ? (
-    <SupplierOnboarding />
-  ) : (
-    <AdminApp />
-  );
+  return <AdminApp />;
 }
 
 function AdminApp() {
@@ -77,8 +78,18 @@ function AdminApp() {
   const campusDetails: Record<string, CampusDetails> = Object.fromEntries(
     campusApi.records.map((item) => [item.name, { ...item, ownerId: item.ownerId ?? '' }]),
   );
-  const { data, loading, error, days, setDays, setWorkspaceId, setRange, assignRole, reload } =
-    useDashboard();
+  const {
+    data: loadedData,
+    loading,
+    error,
+    days,
+    setDays,
+    setWorkspaceId,
+    setRange,
+    assignRole,
+    reload,
+  } = useDashboard();
+  const data = loadedData ?? emptyDashboard;
   const { toast, notify } = useToast();
   const toggleTheme = () => setDark((current) => !current);
 
@@ -150,10 +161,23 @@ function AdminApp() {
     };
   }, []);
 
-  const navigationItems = navigationForAccess(data?.profile.allowedPages);
+  const navigationItems = navigationForAccess(loadedData?.profile.allowedPages);
   const canManageUsers = navigationItems.some((item) => item.label === 'Users & Permissions');
 
   function navigate(name: string) {
+    if (name === 'Log out') {
+      void request('/auth/logout/', { method: 'POST' })
+        .then(() => {
+          window.location.assign(
+            import.meta.env.VITE_AUTH_PORTAL_URL?.trim() ||
+              'https://greenhill-auth-frontend2.onrender.com',
+          );
+        })
+        .catch((error: unknown) => {
+          notify(error instanceof Error ? error.message : 'Unable to sign out. Please try again.');
+        });
+      return;
+    }
     const commonPages = ['Dashboard', 'Personal settings', 'Notifications', 'Log out'];
     if (
       !commonPages.includes(name) &&
@@ -182,7 +206,15 @@ function AdminApp() {
   return (
     <AppShell
       dark={dark}
-      sidebar={{ page, dark, sidebar, navigate, setSidebar, toggleTheme, items: navigationItems }}
+      sidebar={{
+        page,
+        dark,
+        sidebar,
+        navigate,
+        setSidebar,
+        toggleTheme,
+        items: navigationItems,
+      }}
       header={{
         data,
         navigate,
@@ -190,7 +222,7 @@ function AdminApp() {
         action: canManageUsers ? (
           <button
             className="primary-button shell-header-action"
-            disabled={!data || !assignUsers.length || !data.roles.length}
+            disabled={!loadedData || !assignUsers.length || !data.roles.length}
             onClick={() => setModal(true)}
           >
             <LuUserRoundPlus size={12} />
@@ -200,7 +232,7 @@ function AdminApp() {
       }}
       overlays={
         <>
-          {modal && data && (
+          {modal && loadedData && (
             <AssignRoleDialog
               users={assignUsers}
               roles={data.roles}
@@ -214,7 +246,6 @@ function AdminApp() {
               }}
             />
           )}
-
           {toast && (
             <div role="status" className="toast">
               <LuCircleCheck size={19} aria-hidden="true" />
@@ -234,23 +265,19 @@ function AdminApp() {
           page !== 'System settings' &&
           page !== 'Personal settings' &&
           page !== 'Item Categorization' &&
-          page !== 'Other request' && (
+          page !== 'Other request' &&
+          page !== 'Notifications' && (
             <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
               <div>
-                <h1>{page === 'Dashboard' ? 'Administrator dashboard' : page}</h1>
-
+                <h1>{page}</h1>
                 <p>
-                  {page === 'Dashboard'
-                    ? 'Manage access, monitor activity and keep procurement workflows running.'
-                    : page === 'Procurement configuration'
-                      ? 'Maintain catalogue records, categories and registered suppliers.'
-                      : page === 'Workflow configuration'
-                        ? 'Define who approves each purchase, in which order and within what scope.'
-                        : page === 'Support & activity'
-                          ? 'Respond to staff challenges and review read-only system activity.'
-                          : page === 'Organisations'
-                            ? 'Manage campuses, departments, cost centre codes and accountable owners.'
-                            : 'Manage your school administration workspace.'}
+                  {page === 'Procurement configuration'
+                    ? 'Maintain catalogue records, categories and registered suppliers.'
+                    : page === 'Workflow configuration'
+                      ? 'Define who approves each purchase, in which order and within what scope.'
+                      : page === 'Organisations'
+                        ? 'Manage campuses, departments, cost centre codes and accountable owners.'
+                        : 'Manage your school administration workspace.'}
                 </p>
               </div>
               {page !== 'Organisations' &&
@@ -262,7 +289,7 @@ function AdminApp() {
                     disabled={
                       page !== 'Procurement configuration' &&
                       page !== 'Workflow configuration' &&
-                      (!data || !apiDepartmentUsers.length || !data.roles.length)
+                      (!loadedData || !apiDepartmentUsers.length || !data.roles.length)
                     }
                     onClick={() =>
                       page === 'Procurement configuration'
@@ -290,95 +317,104 @@ function AdminApp() {
                 )}
             </div>
           )}
+        {(loading || error) && (
+          <section
+            className="card mb-4"
+            role={error ? 'alert' : 'status'}
+            aria-live={error ? 'assertive' : 'polite'}
+          >
+            <p>
+              {loading
+                ? 'Loading live workspace data...'
+                : `Live data unavailable: ${error} The workspace is showing its empty state until the connection is restored.`}
+            </p>
+            {error && (
+              <button type="button" className="primary-button" onClick={reload}>
+                Retry connection
+              </button>
+            )}
+          </section>
+        )}
         {page === 'Reports' ? (
           <ReportsPage />
         ) : page === 'Item Categorization' ? (
           <CatalogueSelectionPage onOtherRequest={() => navigate('Other request')} />
         ) : page === 'Other request' ? (
           <OtherRequestPlaceholder onBack={() => navigate('Item Categorization')} />
-        ) : loading && !data ? (
-          <section className="card" role="status" aria-live="polite">
-            <p>Loading workspace data...</p>
-          </section>
-        ) : error ? (
-          <section className="card" role="alert">
-            <h2>Unable to load workspace data</h2>
-            <p className="my-4">{error}</p>
-            <button type="button" className="primary-button" onClick={reload}>
-              Try again
-            </button>
-          </section>
-        ) : data ? (
-          page === 'Dashboard' ? (
-            <DashboardPage
-              data={data}
-              days={days}
-              onPeriodChange={setDays}
-              onRangeChange={setRange}
-              navigate={navigate}
-              onWorkspaceChange={setWorkspaceId}
-            />
-          ) : page === 'Personal settings' ? (
-            <PersonalSettingsPage
-              dark={dark}
-              onToggleTheme={toggleTheme}
-              language={language}
-              onLanguageChange={setLanguage}
-              currentUser={data.users[0]}
-              onManageAccess={() => setModal(true)}
-            />
-          ) : page === 'Users & Permissions' ? (
-            <UsersPermissionsPage key={staffRevision} onAssignRole={() => setModal(true)} />
-          ) : (
-            <ModulePage
-              key={page}
-              page={page}
-              data={data}
-              dark={dark}
-              navigate={navigate}
-              toggleTheme={toggleTheme}
-              departments={apiDepartments}
-              departmentUsers={apiDepartmentUsers}
-              departmentApiLoading={
-                departmentApiLoading || campusApi.loading || costCenterApi.loading
-              }
-              departmentApiError={departmentApiError || campusApi.error || costCenterApi.error}
-              campuses={campusApi.records.map((item) => item.name)}
-              costCenters={costCenters}
-              saveCostCenter={async (costCenter) => {
-                const saved = await costCenterApi.save(costCenter, {
-                  ...costCenter,
-                  ownerId: costCenter.ownerId || null,
-                });
-                if (!saved)
-                  throw new Error(
-                    'Cost centre could not be saved. Check its code, department and owner.',
-                  );
-                notify('Cost centre saved successfully');
-              }}
-              addCampus={() => campusApi.reload()}
-              procurementCreateRequest={procurementCreateRequest}
-              onProcurementSectionChange={setProcurementSection}
-              workflowCreateRequest={workflowCreateRequest}
-              saveDepartment={saveDepartment}
-              campusDetails={campusDetails}
-              saveCampusDetails={async (name, details) => {
-                const id = campusApi.records.find((item) => item.name === name)?.id;
-                const saved = await campusApi.save(
-                  { ...details, name, id },
-                  { ...details, name, ownerId: details.ownerId || null },
+        ) : page === 'Dashboard' ? (
+          <DashboardPage
+            data={data}
+            days={days}
+            onPeriodChange={setDays}
+            onRangeChange={setRange}
+            navigate={navigate}
+            onWorkspaceChange={setWorkspaceId}
+          />
+        ) : page === 'Personal settings' ? (
+          <PersonalSettingsPage
+            dark={dark}
+            onToggleTheme={toggleTheme}
+            language={language}
+            onLanguageChange={setLanguage}
+            currentUser={data.users[0] ?? { fullName: data.profile.name }}
+            onManageAccess={() =>
+              window.location.assign(
+                import.meta.env.VITE_AUTH_PORTAL_URL?.trim() ||
+                  'https://greenhill-auth-frontend2.onrender.com',
+              )
+            }
+          />
+        ) : page === 'Users & Permissions' ? (
+          <UsersPermissionsPage key={staffRevision} onAssignRole={() => setModal(true)} />
+        ) : (
+          <ModulePage
+            key={page}
+            page={page}
+            data={data}
+            dark={dark}
+            navigate={navigate}
+            toggleTheme={toggleTheme}
+            departments={apiDepartments}
+            departmentUsers={apiDepartmentUsers}
+            departmentApiLoading={
+              departmentApiLoading || campusApi.loading || costCenterApi.loading
+            }
+            departmentApiError={departmentApiError || campusApi.error || costCenterApi.error}
+            campuses={campusApi.records.map((item) => item.name)}
+            costCenters={costCenters}
+            saveCostCenter={async (costCenter) => {
+              const saved = await costCenterApi.save(costCenter, {
+                ...costCenter,
+                ownerId: costCenter.ownerId || null,
+              });
+              if (!saved)
+                throw new Error(
+                  'Cost centre could not be saved. Check its code, department and owner.',
                 );
-                if (!saved) throw new Error('Campus could not be saved. Check its code and owner.');
-                notify('Campus saved successfully');
-              }}
-              onSystemSettingsSaved={notify}
-              onSupportReplySent={() => {
-                setPage('Support & activity');
-                notify('Response sent successfully');
-              }}
-            />
-          )
-        ) : null}
+              notify('Cost centre saved successfully');
+            }}
+            addCampus={() => campusApi.reload()}
+            procurementCreateRequest={procurementCreateRequest}
+            onProcurementSectionChange={setProcurementSection}
+            workflowCreateRequest={workflowCreateRequest}
+            saveDepartment={saveDepartment}
+            campusDetails={campusDetails}
+            saveCampusDetails={async (name, details) => {
+              const id = campusApi.records.find((item) => item.name === name)?.id;
+              const saved = await campusApi.save(
+                { ...details, name, id },
+                { ...details, name, ownerId: details.ownerId || null },
+              );
+              if (!saved) throw new Error('Campus could not be saved. Check its code and owner.');
+              notify('Campus saved successfully');
+            }}
+            onSystemSettingsSaved={notify}
+            onSupportReplySent={() => {
+              setPage('Support & activity');
+              notify('Response sent successfully');
+            }}
+          />
+        )}
         <footer>
           Greenhill Schools <span>Procurement Management System</span>
         </footer>

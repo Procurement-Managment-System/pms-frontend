@@ -6,8 +6,13 @@ let sessionCsrfToken = '';
 function csrfToken() {
   if (sessionCsrfToken) return sessionCsrfToken;
   if (typeof document === 'undefined') return '';
-  const cookie = document.cookie.split('; ').find((item) => item.startsWith('csrftoken='));
-  return cookie ? decodeURIComponent(cookie.slice('csrftoken='.length)) : '';
+
+  const prefix = 'greenhill_pms_csrftoken=';
+  const cookie = document.cookie
+    .split('; ')
+    .find((item) => item.startsWith(prefix));
+
+  return cookie ? decodeURIComponent(cookie.slice(prefix.length)) : '';
 }
 
 export class ApiError extends Error {
@@ -55,11 +60,10 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
     } catch {
       // Use the standard status-specific message when the server response is not JSON.
     }
-    if (
+        if (
       response.status === 401 ||
       (response.status === 403 &&
-        (detail.includes('Authentication credentials were not provided') ||
-          detail.includes('System administrator access is required')))
+        detail.includes('Authentication credentials were not provided'))
     ) {
       window.dispatchEvent(new Event('greenhill:session-expired'));
     }

@@ -65,5 +65,5 @@ test('renders dark appearance controls and administrator access warning', async 
   assert.match(markup, /bg-\[#171B2B\] text-white/);
   assert.match(markup, /bg-\[#30374D\] text-white ring-1 ring-\[#515D7C\]/);
   assert.match(markup, /role="alert"/);
-  assert.match(markup, /Manage Administrator Access/);
+  assert.match(markup, /Manage account in Green Hill/);
 });
