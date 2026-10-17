@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import {
   LuBell,
+  LuArrowRight,
   LuMenu,
   LuX,
   LuClipboardList,
@@ -53,20 +54,106 @@ export function Header({ data, navigate, openSidebar, action }: HeaderProps) {
           )}
         </button>
 
-        {/* Profile trigger */}
-        <button
-          type="button"
-          className="profile"
-          aria-label="Open user profile"
-          aria-expanded={profileOpen}
-          onClick={() => {
-            setProfileOpen((open) => !open);
-            setNotificationsOpen(false);
-          }}
-        >
-          {data?.profile.initials || 'JN'}
-        </button>
+        
+{/* Profile trigger */}
+<button
+  type="button"
+  className="profile"
+  aria-label="Open user profile"
+  aria-expanded={profileOpen}
+  onClick={() => {
+    setProfileOpen((open) => !open);
+    setNotificationsOpen(false);
+  }}
+>
+  {data?.profile.initials || 'JN'}
+</button>
+
+{/* Profile dropdown */}
+{profileOpen && (
+  <div
+    className={`absolute right-4 top-full z-50 mt-3 w-[300px]
+      max-w-[calc(100vw-24px)] rounded-xl border p-4
+      shadow-2xl transition-colors duration-300
+      border-gray-200 bg-white text-gray-900
+      dark:border-[#353C55] dark:bg-[#20263A] dark:text-white`}
+  >
+    {/* Upward pointer */}
+    <span
+      aria-hidden="true"
+      className={`absolute -top-[9px] right-5 h-0 w-0
+        border-x-[9px] border-x-transparent
+        border-b-[9px] transition-colors duration-300
+        border-b-white dark:border-b-[#20263A]`}
+    />
+
+    {/* User information */}
+    <div className="flex items-center gap-3">
+      <div
+        className={`flex h-12 w-12 shrink-0 items-center
+          justify-center rounded-full text-sm font-bold
+          text-white transition-colors duration-300
+          bg-[#8980FF] dark:bg-[#625A83]`}
+      >
+        {data?.profile.initials || 'JN'}
       </div>
+
+      <div className="min-w-0 flex-1">
+        <p
+          className={`truncate text-sm font-bold transition-colors duration-300
+            text-gray-900 dark:text-white`}
+        >
+          {data?.profile.name || 'Jane Namutebi'}
+        </p>
+
+      </div>
+
+      <button
+        type="button"
+        aria-label="Close profile"
+        onClick={() => setProfileOpen(false)}
+        className={`self-start rounded-md p-1 transition-colors duration-300
+          text-gray-500 hover:bg-gray-100 hover:text-gray-900
+          dark:text-[#A5A9BA] dark:hover:bg-[#353C55]
+          dark:hover:text-white`}
+      >
+        <LuX size={16} />
+      </button>
+    </div>
+
+    {/* Divider */}
+    <div
+      className={`my-4 border-t transition-colors duration-300
+        border-gray-200 dark:border-[#353C55]`}
+    />
+
+    {/* Description */}
+    <p
+      className={`mb-4 text-xs leading-5 transition-colors duration-300
+        text-gray-500 dark:text-[#A5A9BA]`}
+    >
+      View your full profile in Settings.
+    </p>
+
+    {/* View profile action */}
+    <button
+      type="button"
+      onClick={() => {
+        setProfileOpen(false);
+        navigate('Personal settings');
+      }}
+      className="flex w-full items-center justify-center gap-2
+        rounded-lg bg-[#8980FF] px-4 py-2.5
+        text-sm font-semibold text-white
+        transition-colors duration-300 hover:bg-[#766BEF]
+        focus:outline-none focus:ring-2 focus:ring-[#B3ADFF]"
+    >
+      View profile
+      <LuArrowRight size={16} />
+    </button>
+  </div>
+)}
+
 
 {notificationsOpen && (
   <>
@@ -161,6 +248,7 @@ export function Header({ data, navigate, openSidebar, action }: HeaderProps) {
     </section>
   </>
 )}
+      </div>
   </header>
   );
 }
