@@ -14,7 +14,7 @@ import {
   LuUserRound,
   LuX,
 } from 'react-icons/lu';
-import logo from '../assets/greenhill-mark.svg';
+import logo from '../assets/logo.png';
 import '../styles/createPurchaseRequest.css';
 
 type RequestRecord = {

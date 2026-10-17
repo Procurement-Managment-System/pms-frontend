@@ -2,7 +2,7 @@ import { LuLayoutDashboard, LuLogOut, LuMoon, LuSettings } from 'react-icons/lu'
 import { navigation } from '../../config/navigation';
 import type { NavigationItem } from '../../config/navigation';
 import type { Navigate } from '../../types';
-import logo from '../../assets/greenhill-mark.svg';
+import logo from '../../assets/logo.png';
 
 
 interface SidebarProps {
