@@ -9,6 +9,7 @@ import { DashboardPage } from './pages/DashboardPage';
 import { DepartmentHeadWorkspace } from './pages/DepartmentHeadWorkspace';
 import { ModulePage } from './pages/ModulePage';
 import UsersPermissionsPage from './pages/Users&Permissions';
+import { CreateRequisitionModal } from './components/Requisitions/CreateRequisitionModal';
 import { PersonalSettingsPage } from './pages/PersonalSettings';
 import { useDashboard } from './hooks/useDashboard';
 import { useToast } from './hooks/useToast';
@@ -133,6 +134,7 @@ function AdminApp() {
   const [dark, setDark] = useState(true);
   const [sidebar, setSidebar] = useState(false);
   const [modal, setModal] = useState(false);
+const [requisitionModalOpen, setRequisitionModalOpen] = useState(false);
   const [addedCampuses, setAddedCampuses] = useState<string[]>([]);
   const [procurementCreateRequest, setProcurementCreateRequest] = useState(0);
   const [workflowCreateRequest, setWorkflowCreateRequest] = useState(0);
@@ -278,6 +280,8 @@ function AdminApp() {
         setSidebar,
         toggleTheme,
         items: navigationItems,
+        showCreateRequisition: true,
+        onCreateRequisition: () => setRequisitionModalOpen(true),
       }}
       header={{
         data,
@@ -308,6 +312,9 @@ function AdminApp() {
                 notify('Role assigned successfully');
               }}
             />
+          )}
+          {requisitionModalOpen && (
+            <CreateRequisitionModal onClose={() => setRequisitionModalOpen(false)} />
           )}
           {toast && (
             <div role="status" className="toast">

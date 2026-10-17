@@ -1,0 +1,68 @@
+import type {
+  RequestKind,
+  RequisitionItem,
+  RequisitionPayload,
+  RequisitionValidationIssue,
+} from '../../types';
+
+export const KIND_REQUIRED = 'Please select Goods or Services to continue.';
+
+export const amountKeyFor = (kind: RequestKind): 'quantity' | 'duration' =>
+  kind === 'goods' ? 'quantity' : 'duration';
+
+export const createItem = (): RequisitionItem => ({
+  id: crypto.randomUUID(),
+  catalogueItemId: null,
+  name: '',
+  specification: '',
+  quantity: 1,
+  unitPrice: 0,
+  duration: 1,
+  unit: '',
+});
+
+export const createEmptyForm = (): RequisitionPayload => ({
+  title: '',
+  campus: '',
+  department: '',
+  costCentre: '',
+  category: '',
+  requestKind: '',
+  priority: 'normal',
+  emergencyJustification: '',
+  justification: '',
+  requiredDate: '',
+  supportingDocuments: [],
+  items: [createItem()],
+  clarificationRecipient: '',
+  clarificationMessage: '',
+  comments: '',
+});
+
+/** Rules that come from the backend contract, on top of the existing form validation. */
+export function validateApiRules(form: RequisitionPayload): RequisitionValidationIssue[] {
+  const issues: RequisitionValidationIssue[] = [];
+
+  if (!form.requestKind) {
+    issues.push({ field: 'requestKind', message: KIND_REQUIRED });
+  }
+  if (
+    form.priority === 'emergency' &&
+    !form.emergencyJustification.trim()
+  ) {
+    issues.push({
+      field: 'emergencyJustification',
+      message: 'A justification is required for an emergency request.',
+    });
+  }
+  for (const item of form.items) {
+    if (!item.name.trim()) {
+      issues.push({ field: `items.${item.id}.name`, message: 'Select an item from the catalogue.' });
+    }
+  }
+  return issues;
+}
+
+/** Keeps the first issue per field so each field shows a single message. */
+export const uniqueByField = (issues: RequisitionValidationIssue[]) =>
+  issues.filter((issue, index) => issues.findIndex((other) => other.field === issue.field) === index);
