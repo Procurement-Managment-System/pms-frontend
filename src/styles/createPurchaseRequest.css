@@ -190,6 +190,16 @@
   font-weight: 600;
 }
 
+.purchase-avatar-brand {
+  background: transparent;
+}
+
+.purchase-avatar-brand img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
 .purchase-content {
   display: grid;
   height: 100vh;

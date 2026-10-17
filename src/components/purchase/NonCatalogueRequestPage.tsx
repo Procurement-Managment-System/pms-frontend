@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { useApiCollection } from '../hooks/useApiCollection';
+import { useApiCollection } from '../../hooks/useApiCollection';
 import {
   LuArrowLeft,
   LuBell,
@@ -12,9 +12,10 @@ import {
   LuShoppingCart,
   LuX,
 } from 'react-icons/lu';
-import logo from '../assets/greenhill-mark.svg';
-import '../styles/createPurchaseRequest.css';
-import '../styles/nonCatalogueRequest.css';
+import logo from '../../assets/greenhill-mark.svg';
+import brandMark from '../../assets/logo.png';
+import '../../styles/createPurchaseRequest.css';
+import '../../styles/nonCatalogueRequest.css';
 
 type CatalogueChoice = '' | 'catalogue' | 'other';
 type RequestFields = {
@@ -67,7 +68,19 @@ function validate(fields: RequestFields, catalogueQuantities: Record<string, str
   return errors;
 }
 
-export function NonCatalogueRequestPage() {
+interface NonCatalogueRequestPageProps {
+  userName?: string;
+  userRole?: string;
+  homePath?: string;
+  createRequestPath?: string;
+}
+
+export function NonCatalogueRequestPage({
+  userName = 'General User',
+  userRole = 'Requester',
+  homePath = '/department-head',
+  createRequestPath = '/department-head?view=create',
+}: NonCatalogueRequestPageProps = {}) {
   const catalogueApi = useApiCollection<CatalogueItem>('/api/frontend/catalogue/');
   const catalogueItems = catalogueApi.records.filter((item) => item.status === 'Approved');
   const [dark, setDark] = useState(() => window.localStorage.getItem('greenhill.pms.theme') !== 'light');
@@ -153,14 +166,14 @@ export function NonCatalogueRequestPage() {
   return (
     <div className={`purchase-screen department-head-screen non-catalogue-screen ${dark ? 'theme-dark' : 'theme-light'}`}>
       <aside className="purchase-sidebar">
-        <button className="purchase-brand" type="button" onClick={() => { window.location.href = '/department-head'; }}>
+        <button className="purchase-brand" type="button" onClick={() => { window.location.href = homePath; }}>
           <img src={logo} alt="" /><span><strong>GreenHill PMS</strong><small>Smarter Procurement.</small></span>
         </button>
         <nav aria-label="Requester navigation">
           <div className="purchase-nav-group">
             <p className="purchase-nav-label">MAIN</p>
-            <button className="purchase-nav-item" type="button" onClick={() => { window.location.href = '/department-head'; }}><LuLayoutDashboard size={16} aria-hidden="true" /><span>Overview</span></button>
-            <button className="purchase-nav-item" type="button" onClick={() => { window.location.href = '/department-head'; }}><LuClipboardList size={16} aria-hidden="true" /><span>Purchase Requests</span></button>
+            <button className="purchase-nav-item" type="button" onClick={() => { window.location.href = homePath; }}><LuLayoutDashboard size={16} aria-hidden="true" /><span>Overview</span></button>
+            <button className="purchase-nav-item" type="button" onClick={() => { window.location.href = homePath; }}><LuClipboardList size={16} aria-hidden="true" /><span>Purchase Requests</span></button>
             <button className="purchase-nav-item is-current" type="button" aria-current="page"><LuFileText size={16} aria-hidden="true" /><span>Non-Catalogue Request</span></button>
             <button className="purchase-nav-item" type="button"><LuShoppingCart size={16} aria-hidden="true" /><span>Purchase Orders</span></button>
           </div>
@@ -172,22 +185,22 @@ export function NonCatalogueRequestPage() {
             </button>
           </div>
         </nav>
-        <div className="purchase-sidebar-footer"><div className="purchase-profile"><span className="purchase-avatar">GU</span><span><strong>General User</strong><small>Requester</small></span></div></div>
+        <div className="purchase-sidebar-footer"><div className="purchase-profile"><span className="purchase-avatar">{userName.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase()}</span><span><strong>{userName}</strong><small>{userRole}</small></span></div></div>
       </aside>
 
       <div className="purchase-content">
         <header className="purchase-topbar">
           <div className="non-catalogue-top-context">GreenHill Procurement <span>•</span> New request</div>
           <button className="purchase-bell" type="button" aria-label="Notifications"><LuBell size={18} /><i /></button>
-          <div className="purchase-top-profile"><span className="purchase-avatar">GU</span><span><strong>General User</strong><small>Requester</small></span></div>
+          <div className="purchase-top-profile"><span className="purchase-avatar purchase-avatar-brand"><img src={brandMark} alt="" /></span><span><strong>{userName}</strong><small>{userRole}</small></span></div>
         </header>
 
         <main className="purchase-main non-catalogue-main">
           <div className="purchase-heading">
             <div>
               <div className="non-catalogue-heading-actions">
-                <button className="purchase-back-link" type="button" onClick={() => { window.location.href = '/department-head?view=create'; }}><LuArrowLeft size={14} aria-hidden="true" /> Back to Create Purchase Request</button>
-                <button className="purchase-button purchase-button-outline" type="button" onClick={() => { window.location.href = '/department-head'; }}><LuX size={14} aria-hidden="true" /> Exit form</button>
+                <button className="purchase-back-link" type="button" onClick={() => { window.location.href = createRequestPath; }}><LuArrowLeft size={14} aria-hidden="true" /> Back to Create Purchase Request</button>
+                <button className="purchase-button purchase-button-outline" type="button" onClick={() => { window.location.href = homePath; }}><LuX size={14} aria-hidden="true" /> Exit form</button>
               </div>
               <h1>Non-Catalogue Item Request</h1>
               <p>Request a custom item or service that is not available in the catalogue.</p>
@@ -214,7 +227,7 @@ export function NonCatalogueRequestPage() {
                       </label>
                     </div>
                     {fieldError('itemType')}
-                    {fields.itemType === 'catalogue' && <div className="non-catalogue-catalogue-continue"><p>Catalogue requests continue in the existing Create Purchase Request form.</p><button className="purchase-button purchase-button-primary" type="button" onClick={() => { window.location.href = '/department-head?view=create'; }}>Continue to catalogue request</button></div>}
+                    {fields.itemType === 'catalogue' && <div className="non-catalogue-catalogue-continue"><p>Catalogue requests continue in the existing Create Purchase Request form.</p><button className="purchase-button purchase-button-primary" type="button" onClick={() => { window.location.href = createRequestPath; }}>Continue to catalogue request</button></div>}
                   </label>
                 </div>
               </section>

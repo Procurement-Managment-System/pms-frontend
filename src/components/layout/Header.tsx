@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { LuBell, LuMenu, LuX, LuClipboardList, LuSettings } from 'react-icons/lu';
 import type { DashboardData, Navigate } from '../../types';
+import brandMark from '../../assets/logo.png';
 
 interface HeaderProps {
   data: DashboardData | null;
@@ -47,7 +48,7 @@ export function Header({ data, navigate, openSidebar, action }: HeaderProps) {
           aria-label="Account settings"
           onClick={() => navigate('Personal settings')}
         >
-          {data?.profile.initials || '?'}
+          <img src={brandMark} alt="GreenHill" className="h-5 w-5 object-contain" />
         </button>
       </div>
 

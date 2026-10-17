@@ -16,7 +16,7 @@ import type { CostCenter, Department, User } from './types';
 import type { CampusDetails } from './pages/OrganisationsPage';
 import { organisationsApi } from './api/organisations';
 import { SupplierOnboarding } from './pages/SupplierOnboardingPage';
-import { NonCatalogueRequestPage } from './pages/NonCatalogueRequestPage';
+import { NonCatalogueRequestPage } from './components/purchase/NonCatalogueRequestPage';
 type Language = 'en' | 'lg' | 'sw';
 
 export default function App() {
