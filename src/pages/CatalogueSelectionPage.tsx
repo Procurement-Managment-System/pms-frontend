@@ -7,6 +7,7 @@ import {
   LuShoppingCart,
   LuTrash2,
 } from 'react-icons/lu';
+import { requisitionsApi, type RequisitionDraft } from '../api/requisitions';
 import { request } from '../api/client';
 import { useApiCollection } from '../hooks/useApiCollection';
 import '../styles/catalogueSelection.css';
@@ -55,6 +56,9 @@ interface CatalogueItem {
 
 interface SelectedItem extends CatalogueItem {
   quantity: number;
+  requisitionId: number;
+  departmentId: number;
+  departmentName: string;
 }
 
 type SortOption = 'Most requested first' | 'Name A-Z' | 'Name Z-A';
@@ -90,7 +94,14 @@ export function CatalogueSelectionPage() {
   const [maxDate] = useState(() => initialDateRange().to);
   const [sort, setSort] = useState<SortOption>('Most requested first');
   const [page, setPage] = useState(1);
-  const [selected, setSelected] = useState<SelectedItem[]>([]);
+  const [drafts, setDrafts] = useState<RequisitionDraft[]>([]);
+  const [draftsLoading, setDraftsLoading] = useState(true);
+  const [draftsError, setDraftsError] = useState('');
+  const [draftRevision, setDraftRevision] = useState(0);
+  const [savingItemKey, setSavingItemKey] = useState('');
+  const [pendingItem, setPendingItem] = useState<CatalogueItem | null>(null);
+  const [pendingDepartment, setPendingDepartment] = useState('');
+  const [quantityInputs, setQuantityInputs] = useState<Record<string, string>>({});
   const [notice, setNotice] = useState('');
   const [demandState, setDemandState] = useState<{
     key: string;
@@ -131,6 +142,26 @@ export function CatalogueSelectionPage() {
   const activeDepartments = departments.records.filter(
     (entry) => entry.is_active && (!campus || entry.campus === campus),
   );
+  const requestDepartments = departments.records.filter((entry) => entry.is_active);
+  const selected: SelectedItem[] = drafts.flatMap((draft) =>
+    draft.items.map((draftItem) => {
+      const catalogueItem = approvedItems.find((item) => item.id === draftItem.catalogue_item);
+      return {
+        id: draftItem.catalogue_item,
+        name: catalogueItem?.name ?? draftItem.catalogue_item_name,
+        description: catalogueItem?.description ?? draftItem.notes,
+        category: catalogueItem?.category ?? '',
+        type: draft.request_type === 'services' ? 'Service' : 'Goods',
+        code: catalogueItem?.code ?? '',
+        unit: catalogueItem?.unit ?? '',
+        quantity: draftItem.quantity,
+        requisitionId: draft.id,
+        departmentId: draft.department,
+        departmentName: draft.department_name,
+      };
+    }),
+  );
+  const totalSelectedQuantity = selected.reduce((total, item) => total + item.quantity, 0);
   const demandCounts = useMemo(
     () =>
       new Map(demand?.item_demand.map((entry) => [entry.catalogue_item_id, entry.request_count])),
@@ -205,28 +236,131 @@ export function CatalogueSelectionPage() {
     return () => controller.abort();
   }, [demandKey]);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    requisitionsApi
+      .listDrafts(controller.signal)
+      .then((data) => {
+        if (!controller.signal.aborted) {
+          setDrafts(data.filter((entry) => entry.status === 'DRAFT'));
+          setDraftsError('');
+        }
+      })
+      .catch((reason: unknown) => {
+        if (!controller.signal.aborted)
+          setDraftsError(reason instanceof Error ? reason.message : 'Unable to load saved drafts.');
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setDraftsLoading(false);
+      });
+    return () => controller.abort();
+  }, [draftRevision]);
+
+  async function saveItemToDraft(item: CatalogueItem, departmentId: number) {
+    const key = `${item.id}:${departmentId}`;
+    setSavingItemKey(key);
+    setNotice(`Saving ${item.name} to a draft…`);
+    setDraftsError('');
+    try {
+      const saved = await requisitionsApi.addCatalogueItem(
+        {
+          id: item.id,
+          name: item.name,
+          requestType: item.type === 'Service' ? 'services' : 'goods',
+        },
+        departmentId,
+        drafts,
+      );
+      setDrafts((current) => [...current.filter((draft) => draft.id !== saved.id), saved]);
+      setNotice(`${item.name} saved to the ${saved.department_name} ${saved.request_type} draft.`);
+      setPendingItem(null);
+      setPendingDepartment('');
+    } catch (reason) {
+      setDraftsError(
+        reason instanceof Error ? reason.message : 'Unable to save this item to a draft.',
+      );
+    } finally {
+      setSavingItemKey('');
+    }
+  }
+
   function selectItem(item: CatalogueItem) {
-    setSelected((current) => {
-      const existing = current.find((entry) => entry.id === item.id);
-      return existing
-        ? current.map((entry) =>
-            entry.id === item.id ? { ...entry, quantity: entry.quantity + 1 } : entry,
-          )
-        : [...current, { ...item, quantity: 1 }];
-    });
-    setNotice(`${item.name} added to your request draft.`);
+    const departmentId = Number(department);
+    if (
+      department &&
+      Number.isInteger(departmentId) &&
+      requestDepartments.some((entry) => entry.id === departmentId)
+    ) {
+      void saveItemToDraft(item, departmentId);
+      return;
+    }
+    setPendingItem(item);
+    setPendingDepartment('');
   }
 
-  function updateQuantity(id: CatalogueItem['id'], quantity: number) {
+  async function updateQuantity(item: SelectedItem, quantity: number) {
     if (!Number.isInteger(quantity) || quantity < 1) return;
-    setSelected((current) =>
-      current.map((item) => (item.id === id ? { ...item, quantity } : item)),
-    );
+    const draft = drafts.find((entry) => entry.id === item.requisitionId);
+    if (!draft || savingItemKey) return;
+    setSavingItemKey(`${item.id}:${item.departmentId}`);
+    setNotice('Saving draft quantity…');
+    setDraftsError('');
+    try {
+      const updated = await requisitionsApi.updateItems(
+        draft,
+        draft.items.map((entry) => ({
+          catalogue_item: entry.catalogue_item,
+          quantity: entry.catalogue_item === item.id ? quantity : entry.quantity,
+          notes: entry.notes,
+        })),
+      );
+      setDrafts((current) => current.map((entry) => (entry.id === updated.id ? updated : entry)));
+      setQuantityInputs((current) => {
+        const next = { ...current };
+        delete next[`${item.requisitionId}:${item.id}`];
+        return next;
+      });
+      setNotice('Draft quantity saved.');
+    } catch (reason) {
+      setDraftsError(
+        reason instanceof Error ? reason.message : 'Unable to update the draft quantity.',
+      );
+    } finally {
+      setSavingItemKey('');
+    }
   }
 
-  function removeItem(id: CatalogueItem['id']) {
-    setSelected((current) => current.filter((item) => item.id !== id));
-    setNotice('Item removed from your request draft.');
+  async function removeItem(item: SelectedItem) {
+    const draft = drafts.find((entry) => entry.id === item.requisitionId);
+    if (!draft || savingItemKey) return;
+    setSavingItemKey(`${item.id}:${item.departmentId}`);
+    setNotice(`Removing ${item.name} from the draft…`);
+    setDraftsError('');
+    try {
+      if (draft.items.length === 1) {
+        await requisitionsApi.deleteDraft(draft.id);
+        setDrafts((current) => current.filter((entry) => entry.id !== draft.id));
+      } else {
+        const updated = await requisitionsApi.updateItems(
+          draft,
+          draft.items
+            .filter((entry) => entry.catalogue_item !== item.id)
+            .map((entry) => ({
+              catalogue_item: entry.catalogue_item,
+              quantity: entry.quantity,
+              notes: entry.notes,
+            })),
+        );
+        setDrafts((current) => current.map((entry) => (entry.id === updated.id ? updated : entry)));
+      }
+      setNotice(`${item.name} removed from the saved draft.`);
+    } catch (reason) {
+      setDraftsError(
+        reason instanceof Error ? reason.message : 'Unable to remove this item from the draft.',
+      );
+    } finally {
+      setSavingItemKey('');
+    }
   }
 
   function reviewRequest() {
@@ -243,11 +377,11 @@ export function CatalogueSelectionPage() {
         <button
           type="button"
           className="catalogue-create-request"
-          disabled={selected.length === 0}
+          disabled={totalSelectedQuantity === 0}
           onClick={reviewRequest}
         >
           <LuShoppingCart size={16} aria-hidden="true" />
-          Review request ({selected.length})
+          Review drafts ({totalSelectedQuantity})
         </button>
       </header>
 
@@ -571,7 +705,12 @@ export function CatalogueSelectionPage() {
                     </thead>
                     <tbody>
                       {pageItems.map((item) => {
-                        const isSelected = selected.some((entry) => entry.id === item.id);
+                        const isSelected = selected.some(
+                          (entry) =>
+                            entry.id === item.id &&
+                            entry.type === item.type &&
+                            (!department || entry.departmentId === Number(department)),
+                        );
                         const itemRequests = demandCounts.get(item.id) ?? 0;
                         return (
                           <tr key={item.id}>
@@ -601,10 +740,20 @@ export function CatalogueSelectionPage() {
                                 type="button"
                                 className={`catalogue-select-button${isSelected ? ' is-selected' : ''}`}
                                 aria-label={`${isSelected ? 'Add another' : 'Request'} ${item.name}`}
+                                disabled={
+                                  Boolean(savingItemKey) ||
+                                  draftsLoading ||
+                                  Boolean(draftsError) ||
+                                  departments.loading
+                                }
                                 onClick={() => selectItem(item)}
                               >
                                 {isSelected && <LuCheck size={14} aria-hidden="true" />}
-                                {isSelected ? 'Add another' : 'Request'}
+                                {savingItemKey && isSelected
+                                  ? 'Saving…'
+                                  : isSelected
+                                    ? 'Add another'
+                                    : 'Request'}
                               </button>
                             </td>
                           </tr>
@@ -660,47 +809,159 @@ export function CatalogueSelectionPage() {
       >
         <div className="catalogue-results-heading">
           <div>
-            <h2 id="catalogue-request-heading">Your request draft</h2>
-            <p>Selected catalogue items · submission is not connected yet</p>
+            <h2 id="catalogue-request-heading">Your saved drafts</h2>
+            <p>Items save to backend drafts and remain unsubmitted.</p>
           </div>
-          <strong>{selected.length}</strong>
+          <strong>{totalSelectedQuantity}</strong>
         </div>
-        {selected.length === 0 ? (
+        {draftsError && (
+          <div className="catalogue-feedback catalogue-feedback-error" role="alert">
+            <span>{draftsError}</span>
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => {
+                setDraftsLoading(true);
+                setDraftRevision((value) => value + 1);
+              }}
+            >
+              Retry
+            </button>
+          </div>
+        )}
+        {draftsLoading ? (
+          <p className="catalogue-request-empty" role="status">
+            Loading your saved drafts…
+          </p>
+        ) : selected.length === 0 ? (
           <p className="catalogue-request-empty">
-            Choose Request on an item to add it to this draft.
+            Choose Request on an item to save it as a draft.
           </p>
         ) : (
           <ul className="catalogue-request-list">
-            {selected.map((item) => (
-              <li key={item.id}>
-                <div className="catalogue-request-item-name">
-                  <strong>{item.name}</strong>
-                  <span>{item.description}</span>
-                </div>
-                <label className="catalogue-quantity-field">
-                  <span>Qty</span>
-                  <input
-                    aria-label={`Quantity for ${item.name}`}
-                    type="number"
-                    min="1"
-                    step="1"
-                    value={item.quantity}
-                    onChange={(event) => updateQuantity(item.id, Number(event.target.value))}
-                  />
-                </label>
-                <button
-                  type="button"
-                  className="catalogue-remove-button"
-                  aria-label={`Remove ${item.name}`}
-                  onClick={() => removeItem(item.id)}
-                >
-                  <LuTrash2 size={16} aria-hidden="true" />
-                </button>
-              </li>
-            ))}
+            {selected.map((item) => {
+              const quantityKey = `${item.requisitionId}:${item.id}`;
+              return (
+                <li key={quantityKey}>
+                  <div className="catalogue-request-item-name">
+                    <strong>{item.name}</strong>
+                    <span>
+                      {item.departmentName} · {item.type} · {item.description}
+                    </span>
+                  </div>
+                  <label className="catalogue-quantity-field">
+                    <span>Qty</span>
+                    <input
+                      aria-label={`Quantity for ${item.name}`}
+                      type="number"
+                      min="1"
+                      step="1"
+                      value={quantityInputs[quantityKey] ?? String(item.quantity)}
+                      disabled={Boolean(savingItemKey)}
+                      onChange={(event) =>
+                        setQuantityInputs((current) => ({
+                          ...current,
+                          [quantityKey]: event.target.value,
+                        }))
+                      }
+                      onBlur={() => {
+                        const input = quantityInputs[quantityKey];
+                        if (input === undefined) return;
+                        const quantity = Number(input);
+                        if (Number.isInteger(quantity) && quantity >= 1) {
+                          if (quantity !== item.quantity) void updateQuantity(item, quantity);
+                          else
+                            setQuantityInputs((current) => {
+                              const next = { ...current };
+                              delete next[quantityKey];
+                              return next;
+                            });
+                        } else {
+                          setQuantityInputs((current) => {
+                            const next = { ...current };
+                            delete next[quantityKey];
+                            return next;
+                          });
+                        }
+                      }}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className="catalogue-remove-button"
+                    aria-label={`Remove ${item.name}`}
+                    disabled={Boolean(savingItemKey)}
+                    onClick={() => void removeItem(item)}
+                  >
+                    <LuTrash2 size={16} aria-hidden="true" />
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>
+      {pendingItem && (
+        <div
+          className="catalogue-department-dialog-backdrop"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setPendingItem(null);
+          }}
+        >
+          <section
+            className="catalogue-department-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="catalogue-department-dialog-title"
+          >
+            <h2 id="catalogue-department-dialog-title">Choose a department</h2>
+            <p>Select the department for the draft that will contain {pendingItem.name}.</p>
+            {departments.error ? (
+              <div className="catalogue-feedback catalogue-feedback-error" role="alert">
+                <span>Departments could not be loaded. {departments.error}</span>
+                <button type="button" className="text-button" onClick={departments.reload}>
+                  Retry
+                </button>
+              </div>
+            ) : (
+              <label>
+                Department
+                <select
+                  autoFocus
+                  value={pendingDepartment}
+                  onChange={(event) => setPendingDepartment(event.target.value)}
+                  disabled={departments.loading}
+                >
+                  <option value="">Select a department</option>
+                  {requestDepartments.map((entry) => (
+                    <option key={entry.id} value={String(entry.id)}>
+                      {entry.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <div className="catalogue-department-dialog-actions">
+              <button
+                type="button"
+                className="catalogue-dialog-secondary"
+                onClick={() => setPendingItem(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="catalogue-dialog-primary"
+                disabled={!pendingDepartment || departments.loading || Boolean(savingItemKey)}
+                onClick={() => void saveItemToDraft(pendingItem, Number(pendingDepartment))}
+              >
+                {savingItemKey ? 'Saving…' : 'Save to draft'}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
       <p className="catalogue-selection-notice" role="status" aria-live="polite">
         {notice}
       </p>

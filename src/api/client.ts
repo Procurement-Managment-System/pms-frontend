@@ -30,7 +30,7 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
   if (typeof options.body === 'string') headers.set('Content-Type', 'application/json');
   new Headers(options.headers).forEach((value, key) => headers.set(key, value));
   if (!['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(method) && !csrfToken()) {
-    await request<{ csrfToken: string }>('/api/frontend/session/');
+    await request<{ csrfToken: string }>('/auth/session/');
   }
   const csrf = csrfToken();
   if (!['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(method) && csrf)
