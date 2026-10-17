@@ -85,10 +85,10 @@ const translations: Record<Language, Copy> = {
     procurementDesc: 'Get updates on procurement activities.',
     security: 'Security alerts',
     securityDesc: 'Receive security and account alerts.',
-    administrator: 'Administrator Access',
-    adminInfo: 'Manage your system access and administrator privileges.',
+    administrator: 'Green Hill account',
+    adminInfo: 'Your account and roles are managed in the Green Hill authentication portal.',
     assign: 'Assign role',
-    warning: 'Only authorized administrators can change role assignments.',
+    warning: 'Roles are assigned by the super admin in the authentication system.',
     appearance: 'Appearance',
     appearanceInfo: 'Choose how GreenHill PMS looks on this device.',
     light: 'Light',
@@ -645,7 +645,7 @@ export function PersonalSettingsPage({
                 className="mt-4 inline-flex items-center gap-2 rounded-md bg-[#203468] px-4 py-2 text-xs font-semibold text-white hover:bg-[#182852]"
               >
                 <LuShieldCheck size={15} />
-                Manage Administrator Access
+                Manage account in Green Hill
               </button>
 
             </section>

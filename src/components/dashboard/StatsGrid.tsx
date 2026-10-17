@@ -1,4 +1,4 @@
-﻿import { LuCircleCheck, LuClock3, LuShieldCheck, LuUsers } from 'react-icons/lu';
+﻿import { LuCircleCheck, LuClock3, LuUsers } from 'react-icons/lu';
 import type { DashboardData } from '../../types';
 import { MetricCard } from '../ui/MetricCard';
 
@@ -26,11 +26,11 @@ export function StatsGrid({ stats }: { stats: DashboardData['stats'] }) {
       icon: LuClock3,
     },
     {
-      label: 'Configured roles',
-      value: stats.configuredRoles,
-      note: 'Role definitions in PMS',
+      label: 'Inactive users',
+      value: stats.inactiveUsers,
+      note: 'Currently inactive accounts',
       color: 'lavender' as const,
-      icon: LuShieldCheck,
+      icon: LuUsers,
     },
   ];
   return (

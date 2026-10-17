@@ -27,11 +27,21 @@ Collection adapters support plain lists and paginated responses. Writes use JSON
 or multipart uploads, session cookies and CSRF tokens. Deletion supports 204;
 categories still in use cannot be deleted. Failed forms remain open with errors.
 
-The separate GreenHill authentication connection is deferred. No frontend password
-login is shown. Protected pages still require an authenticated backend session;
-retained backend login/logout/activation endpoints are not exposed by this UI.
-Staff invitations provide the existing GreenHill portal URL as access instructions.
-Supplier onboarding is available at `/?supplierOnboarding` and uses invitation OTPs.
+The shared GreenHill portal owns sign-in, account management and role assignment.
+Opening PMS (including from the portal workspace card) now renders the dashboard
+without a second PMS session check. PMS no longer exposes role assignment or the
+Users & Permissions menu. Sign out clears any PMS session and returns to
+`VITE_AUTH_PORTAL_URL`; global portal logout remains the portal's responsibility.
+
+During integration `PMS_OPEN_ACCESS=True` (backend default) permits workspace and
+configuration access without a PMS account. This applies on localhost and Render.
+Set it to `False` when shared authentication is connected. Role-assignment API
+checks and supplier OTP verification are retained. An unavailable API leaves the
+screen visible with an explicit connection message and empty records.
+
+This backend checkout does not implement several `/api/frontend/` collection
+adapters listed above. Those panels display API errors until the adapters are
+restored; opening access does not create missing endpoints.
 
 ## SMTP later
 

@@ -3,7 +3,6 @@ import {
   LuLifeBuoy,
   LuSettings,
   LuSlidersHorizontal,
-  LuUserRoundCog,
   LuWorkflow,
 } from 'react-icons/lu';
 import type { IconType } from 'react-icons';
@@ -14,7 +13,6 @@ export interface NavigationItem {
 }
 
 export const navigation: NavigationItem[] = [
-  { label: 'Users & Permissions', icon: LuUserRoundCog },
   { label: 'Organisations', icon: LuBuilding2 },
   { label: 'Procurement configuration', icon: LuSlidersHorizontal },
   { label: 'Workflow configuration', icon: LuWorkflow },
