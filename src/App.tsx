@@ -8,7 +8,6 @@ import { navigationForAccess } from './config/navigation';
 import { DashboardPage } from './pages/DashboardPage';
 import { DepartmentHeadWorkspace } from './pages/DepartmentHeadWorkspace';
 import { ModulePage } from './pages/ModulePage';
-// import NotificationsPage from './pages/NotificationsPage';
 import { PersonalSettingsPage } from './pages/PersonalSettings';
 import { useDashboard } from './hooks/useDashboard';
 import { useToast } from './hooks/useToast';
@@ -168,7 +167,15 @@ function AdminApp() {
   return (
     <AppShell
       dark={dark}
-      sidebar={{ page, dark, sidebar, navigate, setSidebar, toggleTheme, items: navigationItems }}
+      sidebar={{
+        page,
+        dark,
+        sidebar,
+        navigate,
+        setSidebar,
+        toggleTheme,
+        items: navigationItems,
+      }}
       header={{
         data,
         navigate,
@@ -190,29 +197,25 @@ function AdminApp() {
           page !== 'Support & activity' &&
           page !== 'Users & Permissions' &&
           page !== 'System settings' &&
-          page !== 'Personal settings' && (
+          page !== 'Personal settings' &&
+          page !== 'Notifications' && (
             <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
               <div>
-                <h1>{page === 'Dashboard' ? 'Administrator dashboard' : page}</h1>
-
+                <h1>{page}</h1>
                 <p>
-                  {page === 'Dashboard'
-                    ? 'Manage access, monitor activity and keep procurement workflows running.'
-                    : page === 'Procurement configuration'
-                      ? 'Maintain catalogue records, categories and registered suppliers.'
-                      : page === 'Workflow configuration'
-                        ? 'Define who approves each purchase, in which order and within what scope.'
-                        : page === 'Support & activity'
-                          ? 'Respond to staff challenges and review read-only system activity.'
-                          : page === 'Organisations'
-                            ? 'Manage campuses, departments, cost centre codes and accountable owners.'
-                            : 'Manage your school administration workspace.'}
+                  {page === 'Procurement configuration'
+                    ? 'Maintain catalogue records, categories and registered suppliers.'
+                    : page === 'Workflow configuration'
+                      ? 'Define who approves each purchase, in which order and within what scope.'
+                      : page === 'Organisations'
+                        ? 'Manage campuses, departments, cost centre codes and accountable owners.'
+                        : 'Manage your school administration workspace.'}
                 </p>
               </div>
 
               {(page === 'Procurement configuration' || page === 'Workflow configuration') && (
                 <button
-                  className="primary-button inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="primary-button inline-flex items-center gap-2 disabled:cursor-not-allowed disabled:opacity-50"
                   disabled={
                     page !== 'Procurement configuration' &&
                     page !== 'Workflow configuration' &&
@@ -248,7 +251,7 @@ function AdminApp() {
           <section className="card mb-4" role="status">
             <p>
               {loading
-                ? 'Loading live workspace data?'
+                ? 'Loading live workspace data...'
                 : `Live data unavailable: ${error} No records are displayed until the connection is restored.`}
             </p>
             {error && (
@@ -273,7 +276,7 @@ function AdminApp() {
             onToggleTheme={toggleTheme}
             language={language}
             onLanguageChange={setLanguage}
-            currentUser={data.users[0]}
+            currentUser={{ fullName: data.profile.name }}
             onManageAccess={() =>
               window.location.assign(
                 import.meta.env.VITE_AUTH_PORTAL_URL?.trim() ||
