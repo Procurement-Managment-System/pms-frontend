@@ -17,8 +17,7 @@ import {
   LuUserRound,
   LuSun,
 } from 'react-icons/lu';
-import logo from '../assets/greenhill-mark.svg';
-import brandMark from '../assets/logo.png';
+import logo from '../assets/logo.png';
 import '../styles/createPurchaseRequest.css';
 
 type RequestType = 'Standard' | 'Emergency';
@@ -294,7 +293,7 @@ export function CreatePurchaseRequestPage({
             <i />
           </button>
           <button className="purchase-top-profile" type="button" onClick={() => onNavigate('Profile')}>
-            <span className="purchase-avatar purchase-avatar-brand"><img src={brandMark} alt="" /></span>
+            <span className="purchase-avatar">U</span>
             <span>
               <strong>Signed-in user</strong>
               <small>Department Head</small>

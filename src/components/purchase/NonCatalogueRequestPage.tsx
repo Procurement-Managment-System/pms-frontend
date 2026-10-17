@@ -12,8 +12,7 @@ import {
   LuShoppingCart,
   LuX,
 } from 'react-icons/lu';
-import logo from '../../assets/greenhill-mark.svg';
-import brandMark from '../../assets/logo.png';
+import logo from '../../assets/logo.png';
 import '../../styles/createPurchaseRequest.css';
 import '../../styles/nonCatalogueRequest.css';
 
@@ -192,7 +191,7 @@ export function NonCatalogueRequestPage({
         <header className="purchase-topbar">
           <div className="non-catalogue-top-context">GreenHill Procurement <span>•</span> New request</div>
           <button className="purchase-bell" type="button" aria-label="Notifications"><LuBell size={18} /><i /></button>
-          <div className="purchase-top-profile"><span className="purchase-avatar purchase-avatar-brand"><img src={brandMark} alt="" /></span><span><strong>{userName}</strong><small>{userRole}</small></span></div>
+          <div className="purchase-top-profile"><span className="purchase-avatar">{userName.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase()}</span><span><strong>{userName}</strong><small>{userRole}</small></span></div>
         </header>
 
         <main className="purchase-main non-catalogue-main">

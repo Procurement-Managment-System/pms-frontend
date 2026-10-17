@@ -14,8 +14,7 @@ import {
   LuUserRound,
   LuX,
 } from 'react-icons/lu';
-import logo from '../assets/greenhill-mark.svg';
-import brandMark from '../assets/logo.png';
+import logo from '../assets/logo.png';
 import '../styles/createPurchaseRequest.css';
 
 type RequestRecord = {
@@ -139,7 +138,7 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, dark, togg
             <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name, request ID, supplier..." />
           </label>
           <button className="purchase-bell" type="button" aria-label="Notifications" onClick={() => setNotice('You have no notification details in the available Figma screen.')}><LuBell size={18} /></button>
-          <div className="purchase-top-profile"><span className="purchase-avatar purchase-avatar-brand"><img src={brandMark} alt="" /></span><span><strong>Angella Tendo</strong><small>Department Head</small></span></div>
+          <div className="purchase-top-profile"><span className="purchase-avatar">AT</span><span><strong>Angella Tendo</strong><small>Department Head</small></span></div>
         </header>
 
         <main className="purchase-main department-head-requests">
