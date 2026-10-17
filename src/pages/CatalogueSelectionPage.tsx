@@ -63,6 +63,10 @@ interface SelectedItem extends CatalogueItem {
 
 type SortOption = 'Most requested first' | 'Name A-Z' | 'Name Z-A';
 
+interface CatalogueSelectionPageProps {
+  onOtherRequest: () => void;
+}
+
 const PAGE_SIZE = 5;
 const PIE_COLORS = ['#817dff', '#d5a526'];
 
@@ -81,7 +85,7 @@ function monthLabel(month: string) {
     : date.toLocaleDateString(undefined, { month: 'short' });
 }
 
-export function CatalogueSelectionPage() {
+export function CatalogueSelectionPage({ onOtherRequest }: CatalogueSelectionPageProps) {
   const catalogue = useApiCollection<CatalogueApiItem>('/api/catalogue/items/');
   const campuses = useApiCollection<Campus>('/api/campuses/');
   const departments = useApiCollection<Department>('/api/departments/');
@@ -374,15 +378,20 @@ export function CatalogueSelectionPage() {
           <h1 id="catalogue-heading">Item Categorization</h1>
           <p>Explore catalogue demand and discover what your school requests most.</p>
         </div>
-        <button
-          type="button"
-          className="catalogue-create-request"
-          disabled={totalSelectedQuantity === 0}
-          onClick={reviewRequest}
-        >
-          <LuShoppingCart size={16} aria-hidden="true" />
-          Review drafts ({totalSelectedQuantity})
-        </button>
+        <div className="catalogue-selection-actions">
+          <button type="button" className="catalogue-other-button" onClick={onOtherRequest}>
+            Other
+          </button>
+          <button
+            type="button"
+            className="catalogue-create-request"
+            disabled={totalSelectedQuantity === 0}
+            onClick={reviewRequest}
+          >
+            <LuShoppingCart size={16} aria-hidden="true" />
+            Review drafts ({totalSelectedQuantity})
+          </button>
+        </div>
       </header>
 
       <div className="catalogue-dashboard-filters">

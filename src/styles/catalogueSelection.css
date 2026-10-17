@@ -10,6 +10,12 @@
   gap: 16px;
 }
 
+.catalogue-selection-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .catalogue-selection-heading h1 {
   margin: 0;
   font-size: 24px;
@@ -25,6 +31,7 @@
 }
 
 .catalogue-create-request,
+.catalogue-other-button,
 .catalogue-select-button {
   display: inline-flex;
   align-items: center;
@@ -41,6 +48,15 @@
 .catalogue-create-request {
   min-height: 38px;
   padding: 0 14px;
+  white-space: nowrap;
+}
+
+.catalogue-other-button {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--content);
   white-space: nowrap;
 }
 
@@ -636,7 +652,8 @@
     font-size: 20px;
   }
 
-  .catalogue-create-request {
+  .catalogue-create-request,
+  .catalogue-other-button {
     padding: 0 9px;
     font-size: 10px;
   }

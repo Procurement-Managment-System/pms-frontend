@@ -18,6 +18,7 @@ import type { CampusDetails } from './pages/OrganisationsPage';
 import { organisationsApi } from './api/organisations';
 import { SupplierOnboarding } from './pages/SupplierOnboardingPage';
 import { CatalogueSelectionPage } from './pages/CatalogueSelectionPage';
+import { OtherRequestPlaceholder } from './pages/OtherRequestPlaceholder';
 type Language = 'en' | 'lg' | 'sw';
 
 export default function App() {
@@ -156,6 +157,7 @@ function AdminApp() {
     const commonPages = ['Dashboard', 'Personal settings', 'Notifications', 'Log out'];
     if (
       !commonPages.includes(name) &&
+      name !== 'Other request' &&
       !navigationItems.some((item) => item.label === name) &&
       !requestNavigation.some((item) => item.label === name)
     )
@@ -231,7 +233,8 @@ function AdminApp() {
           page !== 'Users & Permissions' &&
           page !== 'System settings' &&
           page !== 'Personal settings' &&
-          page !== 'Item Categorization' && (
+          page !== 'Item Categorization' &&
+          page !== 'Other request' && (
             <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
               <div>
                 <h1>{page === 'Dashboard' ? 'Administrator dashboard' : page}</h1>
@@ -250,44 +253,49 @@ function AdminApp() {
                             : 'Manage your school administration workspace.'}
                 </p>
               </div>
-              {page !== 'Organisations' && page !== 'Support & activity' && page !== 'Reports' && (
-                <button
-                  className="primary-button inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                  disabled={
-                    page !== 'Procurement configuration' &&
-                    page !== 'Workflow configuration' &&
-                    (!data || !apiDepartmentUsers.length || !data.roles.length)
-                  }
-                  onClick={() =>
-                    page === 'Procurement configuration'
-                      ? setProcurementCreateRequest((request) => request + 1)
-                      : page === 'Workflow configuration'
-                        ? setWorkflowCreateRequest((request) => request + 1)
-                        : setModal(true)
-                  }
-                >
-                  {page === 'Procurement configuration' || page === 'Workflow configuration' ? (
-                    <LuPlus size={18} aria-hidden="true" />
-                  ) : (
-                    <LuUserRoundPlus size={18} aria-hidden="true" />
-                  )}
-                  {page === 'Workflow configuration'
-                    ? 'Add approval rule'
-                    : page === 'Procurement configuration'
-                      ? procurementSection === 'Categories'
-                        ? 'Add category'
-                        : procurementSection === 'Supplier management & registry'
-                          ? 'Invite supplier'
-                          : 'Add item'
-                      : 'Assign a role'}
-                </button>
-              )}
+              {page !== 'Organisations' &&
+                page !== 'Support & activity' &&
+                page !== 'Reports' &&
+                page !== 'Other request' && (
+                  <button
+                    className="primary-button inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                    disabled={
+                      page !== 'Procurement configuration' &&
+                      page !== 'Workflow configuration' &&
+                      (!data || !apiDepartmentUsers.length || !data.roles.length)
+                    }
+                    onClick={() =>
+                      page === 'Procurement configuration'
+                        ? setProcurementCreateRequest((request) => request + 1)
+                        : page === 'Workflow configuration'
+                          ? setWorkflowCreateRequest((request) => request + 1)
+                          : setModal(true)
+                    }
+                  >
+                    {page === 'Procurement configuration' || page === 'Workflow configuration' ? (
+                      <LuPlus size={18} aria-hidden="true" />
+                    ) : (
+                      <LuUserRoundPlus size={18} aria-hidden="true" />
+                    )}
+                    {page === 'Workflow configuration'
+                      ? 'Add approval rule'
+                      : page === 'Procurement configuration'
+                        ? procurementSection === 'Categories'
+                          ? 'Add category'
+                          : procurementSection === 'Supplier management & registry'
+                            ? 'Invite supplier'
+                            : 'Add item'
+                        : 'Assign a role'}
+                  </button>
+                )}
             </div>
           )}
         {page === 'Reports' ? (
           <ReportsPage />
         ) : page === 'Item Categorization' ? (
-          <CatalogueSelectionPage />
+          <CatalogueSelectionPage onOtherRequest={() => navigate('Other request')} />
+        ) : page === 'Other request' ? (
+          <OtherRequestPlaceholder onBack={() => navigate('Item Categorization')} />
         ) : loading && !data ? (
           <section className="card" role="status" aria-live="polite">
             <p>Loading workspace data...</p>
