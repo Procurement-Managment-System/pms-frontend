@@ -16,7 +16,6 @@ import { FormField, SectionCard } from './components/formPrimitives';
 import { ItemRow } from './components/ItemRow';
 import { RequestKindSelector } from './components/RequestKindSelector';
 import {
-  CAMPUSES,
   CATEGORIES,
   PRIORITIES,
   formatUGX,
@@ -64,7 +63,14 @@ export function CreateRequisitionModal({
     sendClarification,
   } = useRequisitionForm({ onSubmitted, onRequestClarification });
 
-  const { departments, catalogue, error: lookupError } = useLookups(form.requestKind);
+  const {
+    campuses,
+    departments,
+    costCenters,
+    catalogue,
+    error: lookupError,
+    loading: lookupsLoading,
+  } = useLookups(form.requestKind, form.campus, form.department);
   const [showClarification, setShowClarification] = useState(false);
 
   const handleDocuments = (event: ChangeEvent<HTMLInputElement>) => {
@@ -142,11 +148,22 @@ export function CreateRequisitionModal({
 
                 <FormField id="campus" label="Campus" error={getFieldError('campus')}>
                   {(control) => (
-                    <select {...control} value={form.campus} onChange={(e) => setField('campus', e.target.value)}>
-                      <option value="">Select campus</option>
-                      {CAMPUSES.map((name) => (
-                        <option key={name} value={name}>
-                          {name}
+                    <select
+                      {...control}
+                      value={form.campus}
+                      disabled={lookupsLoading}
+                      onChange={(e) => {
+                        setField('campus', e.target.value);
+                        setField('department', '');
+                        setField('costCentre', '');
+                      }}
+                    >
+                      <option value="">
+                        {lookupsLoading ? 'Loading campuses…' : 'Select campus'}
+                      </option>
+                      {campuses.map((campus) => (
+                        <option key={campus.id} value={campus.name}>
+                          {campus.name}
                         </option>
                       ))}
                     </select>
@@ -155,8 +172,18 @@ export function CreateRequisitionModal({
 
                 <FormField id="department" label="Department" error={getFieldError('department')}>
                   {(control) => (
-                    <select {...control} value={form.department} onChange={(e) => setField('department', e.target.value)}>
-                      <option value="">Select department</option>
+                    <select
+                      {...control}
+                      value={form.department}
+                      disabled={lookupsLoading || !form.campus}
+                      onChange={(e) => {
+                        setField('department', e.target.value);
+                        setField('costCentre', '');
+                      }}
+                    >
+                      <option value="">
+                        {form.campus ? 'Select department' : 'Select campus first'}
+                      </option>
                       {departments.map((department) => (
                         <option key={department.id} value={department.id}>
                           {department.name}
@@ -168,13 +195,21 @@ export function CreateRequisitionModal({
 
                 <FormField id="cost-centre" label="Cost centre" error={getFieldError('costCentre')}>
                   {(control) => (
-                    <input
+                    <select
                       {...control}
                       value={form.costCentre}
+                      disabled={lookupsLoading || !form.department}
                       onChange={(e) => setField('costCentre', e.target.value)}
-                      placeholder="Enter cost centre code or name"
-                      maxLength={100}
-                    />
+                    >
+                      <option value="">
+                        {form.department ? 'Select cost centre' : 'Select department first'}
+                      </option>
+                      {costCenters.map((costCenter) => (
+                        <option key={costCenter.id} value={costCenter.code ?? String(costCenter.id)}>
+                          {costCenter.name} ({costCenter.code})
+                        </option>
+                      ))}
+                    </select>
                   )}
                 </FormField>
 

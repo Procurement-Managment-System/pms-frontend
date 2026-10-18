@@ -6,13 +6,15 @@ export interface LookupOption {
   name: string;
   category?: string;
   description?: string;
+  code?: string;
+  campus?: string;
+  department_id?: number;
+  is_active?: boolean;
 }
 
-type Listing = LookupOption[] | { results: LookupOption[]; next: string | null };
+type Listing<T> = T[] | { results: T[]; next: string | null };
 
-const unwrap = (data: Listing): LookupOption[] => (Array.isArray(data) ? data : data.results);
-
-/** Reads active departments and approved catalogue items for the requisition form. */
+/** Reads organisation records and approved catalogue items for the requisition form. */
 export class LookupService {
   private readonly client: ApiClient;
 
@@ -20,8 +22,30 @@ export class LookupService {
     this.client = client;
   }
 
+  private async all<T>(path: string): Promise<T[]> {
+    const records: T[] = [];
+    for (let page = 1; ; page += 1) {
+      const query = new URLSearchParams({ page: String(page), page_size: '100' });
+      const response = await this.client.get<Listing<T>>(`${path}?${query}`);
+      if (Array.isArray(response)) return [...records, ...response];
+      records.push(...response.results);
+      if (!response.next) return records;
+    }
+  }
+
+  async campuses(): Promise<LookupOption[]> {
+    const records = await this.all<LookupOption>('/api/campuses/');
+    return records.filter((campus) => campus.is_active !== false);
+  }
+
   async departments(): Promise<LookupOption[]> {
-    return unwrap(await this.client.get<Listing>('/api/departments/'));
+    const records = await this.all<LookupOption>('/api/departments/');
+    return records.filter((department) => department.is_active !== false);
+  }
+
+  async costCenters(): Promise<LookupOption[]> {
+    const records = await this.all<LookupOption>('/api/cost-centers/');
+    return records.filter((costCenter) => costCenter.is_active !== false);
   }
 
   async catalogue(kind: RequestKind): Promise<LookupOption[]> {
@@ -32,7 +56,7 @@ export class LookupService {
     });
     const options: LookupOption[] = [];
     for (let page = 1; ; page += 1) {
-      const result = await this.client.get<Listing>(`/api/catalogue/items/?${query}&page=${page}`);
+      const result = await this.client.get<Listing<LookupOption>>(`/api/catalogue/items/?${query}&page=${page}`);
       if (Array.isArray(result)) return [...options, ...result];
       options.push(...result.results);
       if (!result.next) return options;

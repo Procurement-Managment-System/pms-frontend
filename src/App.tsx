@@ -1,5 +1,7 @@
 import { emptyDashboard } from './data/emptyDashboard';
 import { request } from './api/client';
+import { costCenterSavePayload, mapCostCenter, type CostCenterApiRecord } from './api/costCenters';
+import { campusSavePayload, mapCampusDetails, type CampusApiRecord } from './api/campuses';
 import { useApiCollection } from './hooks/useApiCollection';
 import { useEffect, useRef, useState } from 'react';
 import { LuCircleCheck, LuPlus, LuUserRoundPlus } from 'react-icons/lu';
@@ -15,8 +17,7 @@ import { CreateRequisitionModal } from './components/Requisitions/CreateRequisit
 import { PersonalSettingsPage } from './pages/PersonalSettings';
 import { useDashboard } from './hooks/useDashboard';
 import { useToast } from './hooks/useToast';
-import type { CostCenter, Department, User } from './types';
-import type { CampusDetails } from './pages/OrganisationsPage';
+import type { Department, User } from './types';
 import { organisationsApi } from './api/organisations';
 import { SupplierOnboarding } from './pages/SupplierOnboardingPage';
 import { CatalogueSelectionPage } from './pages/CatalogueSelectionPage';
@@ -92,17 +93,10 @@ function AdminApp() {
   const [apiDepartmentUsers, setApiDepartmentUsers] = useState<User[]>([]);
   const [departmentApiLoading, setDepartmentApiLoading] = useState(true);
   const [departmentApiError, setDepartmentApiError] = useState('');
-  const costCenterApi = useApiCollection<CostCenter>('/api/frontend/cost-centers/');
-  const campusApi = useApiCollection<CampusDetails & { id: string; name: string }>(
-    '/api/frontend/campuses/',
-  );
-  const costCenters = costCenterApi.records.map((item) => ({
-    ...item,
-    ownerId: item.ownerId ?? '',
-  }));
-  const campusDetails: Record<string, CampusDetails> = Object.fromEntries(
-    campusApi.records.map((item) => [item.name, { ...item, ownerId: item.ownerId ?? '' }]),
-  );
+  const costCenterApi = useApiCollection<CostCenterApiRecord>('/api/cost-centers/');
+  const campusApi = useApiCollection<CampusApiRecord>('/api/campuses/');
+  const costCenters = costCenterApi.records.map(mapCostCenter);
+  const campusDetails = mapCampusDetails(campusApi.records);
   const {
     data: loadedData,
     loading,
@@ -349,7 +343,14 @@ function AdminApp() {
             />
           )}
           {requisitionModalOpen && (
-            <CreateRequisitionModal onClose={() => setRequisitionModalOpen(false)} />
+            <CreateRequisitionModal
+              onClose={() => setRequisitionModalOpen(false)}
+              onSubmitted={() => {
+                setRequisitionModalOpen(false);
+                setPage('Requests');
+                notify('Requisition submitted successfully');
+              }}
+            />
           )}
           {toast && (
             <div role="status" className="toast">
@@ -501,10 +502,13 @@ function AdminApp() {
             campuses={campusApi.records.map((item) => item.name)}
             costCenters={costCenters}
             saveCostCenter={async (costCenter) => {
-              const saved = await costCenterApi.save(costCenter, {
-                ...costCenter,
-                ownerId: costCenter.ownerId || null,
-              });
+              const existing = costCenterApi.records.find(
+                (item) => String(item.id) === costCenter.id,
+              );
+              const saved = await costCenterApi.save(
+                existing ? { id: existing.id } : {},
+                costCenterSavePayload(costCenter),
+              );
               if (!saved)
                 throw new Error(
                   'Cost centre could not be saved. Check its code, department and owner.',
@@ -518,12 +522,20 @@ function AdminApp() {
             saveDepartment={saveDepartment}
             campusDetails={campusDetails}
             saveCampusDetails={async (name, details) => {
-              const id = campusApi.records.find((item) => item.name === name)?.id;
-              const saved = await campusApi.save(
-                { ...details, name, id },
-                { ...details, name, ownerId: details.ownerId || null },
+              const existing = campusApi.records.find((item) => item.name === name);
+              const payload = campusSavePayload(name, details);
+              const saved = await request<CampusApiRecord>(
+                existing ? `/api/campuses/${existing.id}/` : '/api/campuses/',
+                {
+                  method: existing ? 'PATCH' : 'POST',
+                  body: JSON.stringify(payload),
+                },
               );
-              if (!saved) throw new Error('Campus could not be saved. Check its code and owner.');
+              campusApi.setRecords((records) =>
+                existing
+                  ? records.map((campus) => (campus.id === existing.id ? saved : campus))
+                  : [...records, saved],
+              );
               notify('Campus saved successfully');
             }}
             onSystemSettingsSaved={notify}

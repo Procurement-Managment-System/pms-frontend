@@ -24,6 +24,7 @@ import {
 } from 'react-icons/lu';
 import UserFormDialog from '../components/users/UserFormDialog';
 import type { UserFormData } from '../types/user';
+import type { CampusApiRecord } from '../api/campuses';
 type AccessStatus = 'Active' | 'Pending' | 'Suspended';
 
 interface PMSUser {
@@ -96,7 +97,7 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
     description: string;
     scope: string;
   }>('/api/frontend/roles/');
-  const campusApi = useApiCollection<{ id: string; name: string }>('/api/frontend/campuses/');
+  const campusApi = useApiCollection<CampusApiRecord>('/api/campuses/');
   const availableRoles = roleApi.records.map((item) => item.role);
   const roleDescriptions = roleApi.records;
   const campuses = ['All campuses', ...campusApi.records.map((item) => item.name)];
@@ -112,7 +113,7 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
   const [draftRoles, setDraftRoles] = useState<string[]>([]);
   const [draftScope, setDraftScope] = useState('');
   const [showCreateUserForm, setShowCreateUserForm] = useState(false);
-const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
+  const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
   const [draftStatus, setDraftStatus] = useState<AccessStatus>('Active');
   const [notice, setNotice] = useState('');
 
@@ -290,7 +291,6 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
           </button>
         </div>
       </div>
-
       {/* Summary cards */}
       <div className="metric-grid" aria-label="Staff account statistics">
         <MetricCard
@@ -322,7 +322,6 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
           icon={KeyRound}
         />
       </div>
-
       {/* Create User button — below KPI cards, aligned right */}
       <div className="flex w-full justify-end">
         <button
@@ -337,7 +336,6 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
           Create User
         </button>
       </div>
-
       {/* Page tabs */}
       <div className="flex gap-6 border-b border-line">
         <button
@@ -362,7 +360,6 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
           Roles &amp; permissions
         </button>
       </div>
-
       {notice && (
         <div className="flex items-start justify-between gap-3 rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-4 py-3 text-sm text-content">
           <p>{notice}</p>
@@ -375,7 +372,6 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
           </button>
         </div>
       )}
-
       {activeTab === 'users' ? (
         <>
           {/* Search and filters */}
@@ -778,7 +774,6 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
           </div>
         </section>
       )}
-
       {/* Assign roles / manage access dialog */}
       {(showAssignModal || showManageModal) && (
         <div
@@ -912,7 +907,6 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
           </div>
         </div>
       )}
-
       Create User form
       <UserFormDialog
         isOpen={showCreateUserForm}

@@ -6,7 +6,7 @@ import { OrganisationsPage } from './OrganisationsPage';
 import { ProcurementConfigurationPage } from './ProcurementConfigurationPage';
 import { SystemSettingsPage } from './SystemSettingsPage';
 import { WorkflowConfigurationPage } from './WorkflowConfigurationPage';
-import type { CampusDetails } from './OrganisationsPage';
+import type { CampusDetails } from '../api/campuses';
 import type { CostCenter, Department } from '../types';
 
 interface ModulePageProps {

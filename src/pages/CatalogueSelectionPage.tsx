@@ -7,8 +7,11 @@ import {
   LuShoppingCart,
   LuTrash2,
 } from 'react-icons/lu';
-import { requisitionsApi, type RequisitionDraft } from '../api/requisitions';
-import { request } from '../api/client';
+import {
+  requisitionsApi,
+  type RequisitionDraft,
+  type RequisitionRecord,
+} from '../api/requisitions';
 import { useApiCollection } from '../hooks/useApiCollection';
 import '../styles/catalogueSelection.css';
 
@@ -111,20 +114,13 @@ export function CatalogueSelectionPage({ onOtherRequest }: CatalogueSelectionPag
   const [quantityInputs, setQuantityInputs] = useState<Record<string, string>>({});
   const [notice, setNotice] = useState('');
   const [demandState, setDemandState] = useState<{
-    key: string;
-    data?: DemandResponse;
+    data?: RequisitionRecord[];
     error?: string;
   } | null>(null);
+  const [demandRevision, setDemandRevision] = useState(0);
   const requestPanelRef = useRef<HTMLElement>(null);
-  const demandKey = new URLSearchParams({
-    date_from: dateRange.from,
-    date_to: dateRange.to,
-    ...(campus ? { campus } : {}),
-    ...(department ? { department } : {}),
-  }).toString();
-  const demandLoading = demandState?.key !== demandKey;
-  const demandError = demandState?.key === demandKey ? (demandState.error ?? '') : '';
-  const demand = demandState?.key === demandKey ? (demandState.data ?? null) : null;
+  const demandLoading = demandState === null;
+  const demandError = demandState?.error ?? '';
 
   const approvedItems = useMemo<CatalogueItem[]>(
     () =>
@@ -150,6 +146,49 @@ export function CatalogueSelectionPage({ onOtherRequest }: CatalogueSelectionPag
     (entry) => entry.is_active && (!campus || entry.campus === campus),
   );
   const requestDepartments = departments.records.filter((entry) => entry.is_active);
+  const demand = useMemo<DemandResponse | null>(() => {
+    if (!demandState?.data) return null;
+    const campusByDepartment = new Map(
+      departments.records.map((entry) => [entry.id, entry.campus]),
+    );
+    const filteredRequests = demandState.data.filter((entry) => {
+      if (entry.status === 'DRAFT' || !entry.submitted_at) return false;
+      const submitted = new Date(entry.submitted_at);
+      if (Number.isNaN(submitted.getTime())) return false;
+      const submittedDate = `${submitted.getFullYear()}-${String(submitted.getMonth() + 1).padStart(2, '0')}-${String(submitted.getDate()).padStart(2, '0')}`;
+      return (
+        submittedDate >= dateRange.from &&
+        submittedDate <= dateRange.to &&
+        (!campus || campusByDepartment.get(entry.department) === campus) &&
+        (!department || entry.department === Number(department))
+      );
+    });
+    const itemCounts = new Map<number, number>();
+    const monthlyCounts = new Map<string, number>();
+    filteredRequests.forEach((entry) => {
+      const submitted = new Date(entry.submitted_at as string);
+      const month = `${submitted.getFullYear()}-${String(submitted.getMonth() + 1).padStart(2, '0')}`;
+      monthlyCounts.set(month, (monthlyCounts.get(month) ?? 0) + 1);
+      const itemIds = new Set(
+        entry.items
+          .map((item) => item.catalogue_item)
+          .filter((itemId): itemId is number => itemId !== null),
+      );
+      itemIds.forEach((itemId) => itemCounts.set(itemId, (itemCounts.get(itemId) ?? 0) + 1));
+    });
+    return {
+      total_requests: filteredRequests.length,
+      goods_requests: filteredRequests.filter((entry) => entry.request_type === 'goods').length,
+      service_requests: filteredRequests.filter((entry) => entry.request_type === 'services').length,
+      monthly_trend: [...monthlyCounts.entries()]
+        .sort(([left], [right]) => left.localeCompare(right))
+        .map(([month, requests]) => ({ month, requests })),
+      item_demand: [...itemCounts.entries()].map(([catalogue_item_id, request_count]) => ({
+        catalogue_item_id,
+        request_count,
+      })),
+    };
+  }, [campus, dateRange.from, dateRange.to, department, departments.records, demandState]);
   const selected: SelectedItem[] = drafts.flatMap((draft) =>
     draft.items.map((draftItem) => {
       const catalogueItem = approvedItems.find((item) => item.id === draftItem.catalogue_item);
@@ -229,21 +268,16 @@ export function CatalogueSelectionPage({ onOtherRequest }: CatalogueSelectionPag
 
   useEffect(() => {
     const controller = new AbortController();
-    request<DemandResponse>(`/api/catalogue/demand/?${demandKey}`, {
-      signal: controller.signal,
-    })
-      .then((data) => {
-        setDemandState({ key: demandKey, data });
-      })
+    requisitionsApi.list(controller.signal)
+      .then((data) => setDemandState({ data }))
       .catch((reason: unknown) => {
         if (!controller.signal.aborted)
           setDemandState({
-            key: demandKey,
             error: reason instanceof Error ? reason.message : 'Unable to load catalogue demand.',
           });
       });
     return () => controller.abort();
-  }, [demandKey]);
+  }, [demandRevision]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -543,6 +577,16 @@ export function CatalogueSelectionPage({ onOtherRequest }: CatalogueSelectionPag
           ) : demandError ? (
             <p className="catalogue-inline-error" role="alert">
               Demand insights unavailable. {demandError}
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => {
+                  setDemandState(null);
+                  setDemandRevision((revision) => revision + 1);
+                }}
+              >
+                Try again
+              </button>
             </p>
           ) : mostRequested.length ? (
             <ul className="catalogue-demand-bars">
