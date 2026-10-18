@@ -4,6 +4,7 @@ import {
   LuArrowUpRight,
   LuClipboardList,
   LuFileClock,
+  LuTruck,
   LuSearch,
   LuTriangleAlert,
 } from 'react-icons/lu';
@@ -27,7 +28,12 @@ function requestCode(id: number) {
 }
 
 function RequestStatus({ request }: { request: RequisitionRecord }) {
-  const label = request.status === 'DRAFT' ? 'Draft' : 'In progress';
+  const label =
+    request.status === 'DRAFT'
+      ? 'Draft'
+      : request.status === 'DELIVERED'
+        ? 'Delivered'
+        : 'In progress';
   return (
     <span className={`request-status request-status--${request.status.toLowerCase()}`}>
       {label}
@@ -77,7 +83,8 @@ export function RequestsPage({ onViewRequest }: RequestsPageProps) {
       const matchesStatus =
         status === 'All statuses' ||
         (status === 'Drafts' && item.status === 'DRAFT') ||
-        (status === 'In progress' && item.status === 'SUBMITTED');
+        (status === 'In progress' && item.status === 'SUBMITTED') ||
+        (status === 'Delivered' && item.status === 'DELIVERED');
       const matchesType =
         requestType === 'All categories' || item.request_type_display === requestType;
       return matchesSearch && matchesStatus && matchesType;
@@ -86,8 +93,12 @@ export function RequestsPage({ onViewRequest }: RequestsPageProps) {
 
   const submitted = requests.filter((item) => item.status === 'SUBMITTED').length;
   const drafts = requests.filter((item) => item.status === 'DRAFT').length;
+  const delivered = requests.filter((item) => item.status === 'DELIVERED').length;
   const emergencies = requests.filter((item) => item.is_emergency).length;
   const progressPercent = requests.length ? (submitted / requests.length) * 100 : 0;
+  const deliveredEndPercent = requests.length
+    ? progressPercent + (delivered / requests.length) * 100
+    : 0;
   const monthCounts = useMemo(() => {
     const now = monthWindow;
     const months = Array.from({ length: 6 }, (_, index) => {
@@ -153,6 +164,7 @@ export function RequestsPage({ onViewRequest }: RequestsPageProps) {
             <option>All statuses</option>
             <option>In progress</option>
             <option>Drafts</option>
+            <option>Delivered</option>
           </select>
         </label>
         <label>
@@ -207,6 +219,12 @@ export function RequestsPage({ onViewRequest }: RequestsPageProps) {
           <small>Flagged for expedited review</small>
           <LuTriangleAlert aria-hidden="true" />
         </article>
+        <article className="requests-stat-card requests-stat-card--delivered">
+          <span>Delivered</span>
+          <strong>{loading ? '—' : delivered}</strong>
+          <small>Awaiting or completed verification</small>
+          <LuTruck aria-hidden="true" />
+        </article>
       </section>
 
       <section className="requests-insight-grid" aria-label="Request analytics">
@@ -249,7 +267,7 @@ export function RequestsPage({ onViewRequest }: RequestsPageProps) {
                 background:
                   requests.length === 0
                     ? 'var(--line)'
-                    : `conic-gradient(#f0ba39 0 ${progressPercent}%, #49c884 ${progressPercent}% 100%)`,
+                    : `conic-gradient(#f0ba39 0 ${progressPercent}%, #2aa4dd ${progressPercent}% ${deliveredEndPercent}%, #49c884 ${deliveredEndPercent}% 100%)`,
               }}
             >
               <div>
@@ -262,6 +280,11 @@ export function RequestsPage({ onViewRequest }: RequestsPageProps) {
                 <i className="is-progress" />
                 <span>In progress</span>
                 <strong>{submitted}</strong>
+              </li>
+              <li>
+                <i className="is-delivered" />
+                <span>Delivered</span>
+                <strong>{delivered}</strong>
               </li>
               <li>
                 <i className="is-draft" />

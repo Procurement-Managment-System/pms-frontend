@@ -34,7 +34,6 @@ export const CATEGORIES = [
 export const PRIORITIES = [
   { value: 'normal', label: 'Normal' },
   { value: 'flexible', label: 'Flexible' },
-  { value: 'emergency', label: 'Emergency' },
 ] as const;
 
 export const CLARIFICATION_RECIPIENTS = [

@@ -30,8 +30,11 @@ export interface RequisitionRecord {
   department_name: string;
   request_type: RequisitionType;
   request_type_display: string;
-  status: 'DRAFT' | 'SUBMITTED';
+  status: 'DRAFT' | 'SUBMITTED' | 'DELIVERED';
   status_display: string;
+  delivery_verification_status?: 'PENDING' | 'CONFIRMED' | 'PROBLEM_REPORTED' | null;
+  delivery_problem_report?: string;
+  delivered_at?: string | null;
   is_emergency: boolean;
   emergency_justification: string;
   current_level: number | null;

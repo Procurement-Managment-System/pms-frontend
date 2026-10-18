@@ -5,22 +5,52 @@ import {
   LuMenu,
   LuX,
   LuClipboardList,
-  LuSettings
+  LuSettings,
+  LuTruck,
 } from 'react-icons/lu';
 import type { DashboardData, Navigate } from '../../types';
+import { useApiCollection } from '../../hooks/useApiCollection';
+import {
+  notificationDeliveryId,
+  notifyNotificationsChanged,
+  notificationsApi,
+  type NotificationRecord,
+} from '../../api/notifications';
 
 interface HeaderProps {
   data: DashboardData | null;
   navigate: Navigate;
   openSidebar: () => void;
+  onOpenDelivery: (id: number) => void;
   action?: ReactNode;
 }
 
-export function Header({ data, navigate, openSidebar, action }: HeaderProps) {
+export function Header({ data, navigate, openSidebar, onOpenDelivery, action }: HeaderProps) {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [notificationActionError, setNotificationActionError] = useState('');
+  const notifications = useApiCollection<NotificationRecord>('/api/notifications/');
+  const unreadCount = notifications.records.filter((item) => !item.is_read).length;
 
-  const notificationItems = data?.notifications ?? [];
+  async function openNotification(item: NotificationRecord) {
+    setNotificationsOpen(false);
+    if (!item.is_read) {
+      void notificationsApi
+        .markRead(item.id)
+        .then(() => {
+          notifyNotificationsChanged();
+          setNotificationActionError('');
+        })
+        .catch((reason: unknown) => {
+          setNotificationActionError(
+            reason instanceof Error ? reason.message : 'Could not mark the notification as read.',
+          );
+        });
+    }
+    const deliveryId = notificationDeliveryId(item);
+    if (deliveryId !== null) onOpenDelivery(deliveryId);
+    else navigate('Notifications');
+  }
 
   return (
     <header className="topbar sticky top-0 z-20">
@@ -46,11 +76,11 @@ export function Header({ data, navigate, openSidebar, action }: HeaderProps) {
         >
           <LuBell size={22} />
 
-          {notificationItems.length > 0 && (
+          {unreadCount > 0 && (
             <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-white bg-[#F1BA1B] px-1 text-[10px] font-bold text-[#203468]">
-              {notificationItems.length > 99
+              {unreadCount > 99
                 ? '99+'
-                : notificationItems.length}
+                : unreadCount}
             </span>
           )}
         </button>
@@ -205,11 +235,20 @@ export function Header({ data, navigate, openSidebar, action }: HeaderProps) {
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
         aria-live="polite"
       >
-        {!data ? (
+        {notificationActionError && (
+          <p role="alert" className="border-b border-rose-200 bg-rose-50 px-4 py-2 text-xs text-rose-700 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-300">
+            {notificationActionError}
+          </p>
+        )}
+        {notifications.loading && !notifications.records.length ? (
           <p className="px-5 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
+            Loading notifications…
+          </p>
+        ) : notifications.error && !notifications.records.length ? (
+          <p className="px-5 py-8 text-center text-sm text-rose-600 dark:text-rose-300">
             Notifications are unavailable.
           </p>
-        ) : data.notifications.length === 0 ? (
+        ) : notifications.records.length === 0 ? (
           <div className="flex flex-col items-center gap-3 px-5 py-10 text-center">
             <span className="rounded-full bg-blue-50 p-4 text-[#203468] dark:bg-[#282E43] dark:text-[#2AA4DD]">
               <LuBell size={28} />
@@ -224,24 +263,29 @@ export function Header({ data, navigate, openSidebar, action }: HeaderProps) {
             </p>
           </div>
         ) : (
-          data.notifications.map((item) => (
+          notifications.records.slice(0, 8).map((item) => (
             <button
               key={item.id}
               type="button"
-              className="flex w-full items-start gap-3 border-b border-slate-100 px-4 py-4 text-left transition hover:bg-blue-50 focus-visible:bg-blue-50 focus-visible:outline-none dark:border-slate-700 dark:hover:bg-[#282E43] dark:focus-visible:bg-[#282E43]"
-              onClick={() => {
-                setNotificationsOpen(false);
-                // Connect record-specific navigation once the actual
-                // notification destination fields are confirmed.
-              }}
+              className={`flex w-full items-start gap-3 border-b border-slate-100 px-4 py-4 text-left transition hover:bg-blue-50 focus-visible:bg-blue-50 focus-visible:outline-none dark:border-slate-700 dark:hover:bg-[#282E43] dark:focus-visible:bg-[#282E43] ${item.is_read ? 'opacity-75' : ''}`}
+              onClick={() => void openNotification(item)}
             >
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-[#203468] dark:bg-[#282E43] dark:text-[#2AA4DD]">
-                <LuClipboardList size={20} />
+                {notificationDeliveryId(item) !== null ? (
+                  <LuTruck size={20} />
+                ) : (
+                  <LuClipboardList size={20} />
+                )}
               </span>
 
               <span className="min-w-0 flex-1 break-words pt-1 text-sm leading-5 text-slate-700 dark:text-slate-200">
-                {item.message}
+                <strong className="block font-semibold">{item.title}</strong>
+                <span className="mt-1 block">{item.message}</span>
+                <small className="mt-1 block text-xs text-slate-500 dark:text-slate-400">
+                  {new Date(item.created_at).toLocaleString()}
+                </small>
               </span>
+              {!item.is_read && <span className="mt-2 size-2 shrink-0 rounded-full bg-indigo-500" aria-label="Unread" />}
             </button>
           ))
         )}

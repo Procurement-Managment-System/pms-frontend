@@ -24,6 +24,7 @@ import { OtherRequestPlaceholder } from './pages/OtherRequestPlaceholder';
 import { NonCatalogueRequestPage } from './components/purchase/NonCatalogueRequestPage';
 import { RequestsPage } from './pages/RequestsPage';
 import { RequestDetailsPage } from './pages/RequestDetailsPage';
+import { DeliveryDetailsPage } from './pages/DeliveryDetailsPage';
 type Language = 'en' | 'lg' | 'sw';
 
 export default function App() {
@@ -67,8 +68,15 @@ function AdminApp() {
     const value = new URLSearchParams(window.location.search).get('requestId');
     return value && /^\d+$/.test(value) ? Number(value) : null;
   });
+  const [selectedDeliveryId, setSelectedDeliveryId] = useState<number | null>(() => {
+    const value = new URLSearchParams(window.location.search).get('deliveryId');
+    return value && /^\d+$/.test(value) ? Number(value) : null;
+  });
   const [page, setPage] = useState(() =>
-    new URLSearchParams(window.location.search).has('requestId') ? 'Requests' : 'Dashboard',
+    new URLSearchParams(window.location.search).has('requestId') ||
+    new URLSearchParams(window.location.search).has('deliveryId')
+      ? 'Requests'
+      : 'Dashboard',
   );
   const mainRef = useRef<HTMLElement>(null);
   const [dark, setDark] = useState(true);
@@ -131,8 +139,13 @@ function AdminApp() {
 
   useEffect(() => {
     const handleHistoryNavigation = () => {
-      const value = new URLSearchParams(window.location.search).get('requestId');
+      const params = new URLSearchParams(window.location.search);
+      const value = params.get('requestId');
       setSelectedRequestId(value && /^\d+$/.test(value) ? Number(value) : null);
+      const deliveryValue = params.get('deliveryId');
+      setSelectedDeliveryId(
+        deliveryValue && /^\d+$/.test(deliveryValue) ? Number(deliveryValue) : null,
+      );
     };
     window.addEventListener('popstate', handleHistoryNavigation);
     return () => window.removeEventListener('popstate', handleHistoryNavigation);
@@ -215,8 +228,15 @@ function AdminApp() {
     if (selectedRequestId !== null) {
       const url = new URL(window.location.href);
       url.searchParams.delete('requestId');
+      url.searchParams.delete('deliveryId');
       window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
       setSelectedRequestId(null);
+    }
+    if (selectedDeliveryId !== null) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('deliveryId');
+      window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+      setSelectedDeliveryId(null);
     }
     setPage(name);
     setSidebar(false);
@@ -225,23 +245,38 @@ function AdminApp() {
   function openRequest(id: number) {
     const url = new URL(window.location.href);
     url.searchParams.set('requestId', String(id));
+    url.searchParams.delete('deliveryId');
     window.history.pushState(
       { requestDetails: true },
       '',
       `${url.pathname}${url.search}${url.hash}`,
     );
+    setSelectedDeliveryId(null);
     setSelectedRequestId(id);
   }
 
+  function openDelivery(id: number) {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('requestId');
+    url.searchParams.set('deliveryId', String(id));
+    window.history.pushState({ deliveryDetails: true }, '', `${url.pathname}${url.search}${url.hash}`);
+    setSelectedRequestId(null);
+    setSelectedDeliveryId(id);
+    setPage('Requests');
+    setSidebar(false);
+  }
+
   function returnToRequests() {
-    if (window.history.state?.requestDetails) {
+    if (window.history.state?.requestDetails || window.history.state?.deliveryDetails) {
       window.history.back();
       return;
     }
     const url = new URL(window.location.href);
     url.searchParams.delete('requestId');
+    url.searchParams.delete('deliveryId');
     window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
     setSelectedRequestId(null);
+    setSelectedDeliveryId(null);
   }
 
   async function saveDepartment(department: Department) {
@@ -272,6 +307,7 @@ function AdminApp() {
       header={{
         data,
         navigate,
+        onOpenDelivery: openDelivery,
         openSidebar: () => setSidebar(true),
         action: canManageUsers ? (
           <button
@@ -394,7 +430,13 @@ function AdminApp() {
             )}
           </section>
         )}
-        {selectedRequestId !== null ? (
+        {selectedDeliveryId !== null ? (
+          <DeliveryDetailsPage
+            deliveryId={selectedDeliveryId}
+            onBack={returnToRequests}
+            onViewRequest={openRequest}
+          />
+        ) : selectedRequestId !== null ? (
           <RequestDetailsPage requestId={selectedRequestId} onBack={returnToRequests} />
         ) : page === 'Requests' ? (
           <RequestsPage onViewRequest={openRequest} />
@@ -436,6 +478,7 @@ function AdminApp() {
             data={data}
             dark={dark}
             navigate={navigate}
+            onOpenDelivery={openDelivery}
             toggleTheme={toggleTheme}
             departments={apiDepartments}
             departmentUsers={apiDepartmentUsers}

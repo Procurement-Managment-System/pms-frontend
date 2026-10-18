@@ -5,6 +5,7 @@ import {
   LuMessageCircle,
   LuPlus,
   LuSave,
+  LuTriangleAlert,
   LuTrash2,
   LuX,
   LuZap,
@@ -190,11 +191,11 @@ export function CreateRequisitionModal({
                   )}
                 </FormField>
 
-                <FormField id="priority" label="Priority ">
+                <FormField id="priority" label="Priority">
                   {(control) => (
                     <select
                       {...control}
-                      value={form.priority}
+                      value={isEmergency ? 'normal' : form.priority}
                       onChange={(e) => setField('priority', e.target.value as RequisitionPayload['priority'])}
                     >
                       {PRIORITIES.map((option) => (
@@ -206,6 +207,29 @@ export function CreateRequisitionModal({
                   )}
                 </FormField>
 
+                <div className="flex flex-col justify-end">
+                  <label
+                    htmlFor="emergency-request"
+                    className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200"
+                  >
+                    <input
+                      id="emergency-request"
+                      type="checkbox"
+                      checked={isEmergency}
+                      aria-describedby="emergency-request-help"
+                      className="size-4 accent-amber-600"
+                      onChange={(event) =>
+                        setField('priority', event.target.checked ? 'emergency' : 'normal')
+                      }
+                    />
+                    <LuTriangleAlert size={16} aria-hidden="true" />
+                    Emergency Request
+                  </label>
+                  <p id="emergency-request-help" className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    Requires a justification and uses the expedited approval route.
+                  </p>
+                </div>
+
                 {isEmergency && (
                   <FormField
                     id="emergency-justification"
@@ -214,15 +238,22 @@ export function CreateRequisitionModal({
                     className="md:col-span-2"
                   >
                     {(control) => (
-                      <textarea
-                        {...control}
-                        className={`${control.className} resize-y`}
-                        rows={2}
-                        maxLength={1000}
-                        value={form.emergencyJustification}
-                        onChange={(e) => setField('emergencyJustification', e.target.value)}
-                        placeholder="Explain why this cannot wait for the normal approval path"
-                      />
+                      <>
+                        <textarea
+                          {...control}
+                          className={`${control.className} resize-y`}
+                          rows={2}
+                          maxLength={1000}
+                          minLength={20}
+                          required
+                          value={form.emergencyJustification}
+                          onChange={(e) => setField('emergencyJustification', e.target.value)}
+                          placeholder="Explain why this cannot wait for the normal approval path"
+                        />
+                        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                          Enter at least 20 characters. {form.emergencyJustification.trim().length}/20 minimum.
+                        </p>
+                      </>
                     )}
                   </FormField>
                 )}

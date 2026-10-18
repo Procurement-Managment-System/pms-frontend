@@ -4,6 +4,11 @@ import { useApiCollection } from '../hooks/useApiCollection';
 import { request } from '../api/client';
 import { ApiFeedback } from '../components/ui/ApiFeedback';
 import {
+  notificationDeliveryId,
+  notifyNotificationsChanged,
+  type NotificationRecord,
+} from '../api/notifications';
+import {
   LuBell,
   LuCheck,
   LuCheckCheck,
@@ -20,20 +25,16 @@ import {
   LuX,
 } from 'react-icons/lu';
 
-export function ApiNotificationsList() {
-  const api = useApiCollection<{
-    id: number;
-    title: string;
-    message: string;
-    is_read: boolean;
-    created_at: string;
-  }>('/api/notifications/');
+export function ApiNotificationsList({ onOpenDelivery }: { onOpenDelivery: (id: number) => void }) {
+  const api = useApiCollection<NotificationRecord>('/api/notifications/');
   async function mark(path: string) {
     const saved = await api.run(async () => {
       await request(path, { method: 'POST' });
       return true;
     });
-    if (saved) api.reload();
+    if (saved) {
+      notifyNotificationsChanged();
+    }
   }
   return (
     <>
@@ -53,10 +54,31 @@ export function ApiNotificationsList() {
         {api.records.map((item) => (
           <article key={item.id}>
             <div>
-              <strong>{item.title}</strong>
+              <strong>
+                {item.title}
+                {notificationDeliveryId(item) !== null && (
+                  <span className="ml-2 rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs text-emerald-700 dark:text-emerald-300">
+                    Delivery
+                  </span>
+                )}
+              </strong>
               <p>{item.message}</p>
               <small>{new Date(item.created_at).toLocaleString()}</small>
             </div>
+            {notificationDeliveryId(item) !== null && (
+              <button
+                className="text-button"
+                onClick={() => {
+                  const deliveryId = notificationDeliveryId(item);
+                  if (deliveryId !== null) {
+                    if (!item.is_read) void mark(`/api/notifications/${item.id}/read/`);
+                    onOpenDelivery(deliveryId);
+                  }
+                }}
+              >
+                Review delivery
+              </button>
+            )}
             {!item.is_read && (
               <button
                 className="text-button"

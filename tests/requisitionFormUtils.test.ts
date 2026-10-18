@@ -109,6 +109,37 @@ test('validates service specifications and duration while accepting complete goo
   );
 });
 
+test('requires emergency justification of at least 20 non-whitespace characters', () => {
+  const missingJustification = validateRequisition({
+    ...requisition,
+    priority: 'emergency',
+  });
+  assert.ok(
+    missingJustification.some(
+      (issue) => issue.field === 'emergencyJustification',
+    ),
+  );
+
+  const tooShort = {
+    ...requisition,
+    priority: 'emergency' as const,
+    emergencyJustification: '  Need it now.  ',
+  };
+  assert.ok(
+    validateApiRules(tooShort).some(
+      (issue) => issue.field === 'emergencyJustification',
+    ),
+  );
+  assert.deepEqual(
+    validateRequisition({
+      ...requisition,
+      priority: 'emergency',
+      emergencyJustification: 'Generator failure threatens operations.',
+    }),
+    [],
+  );
+});
+
 test('accepts a named custom item without a catalogue ID', () => {
   const customItem = {
     ...item,

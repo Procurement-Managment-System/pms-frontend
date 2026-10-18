@@ -113,7 +113,7 @@
 
 .requests-stat-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -165,6 +165,11 @@
 .requests-stat-card--emergency > svg,
 .requests-stat-card--emergency > strong {
   color: #ef6981;
+}
+
+.requests-stat-card--delivered > svg,
+.requests-stat-card--delivered > strong {
+  color: #2aa4dd;
 }
 
 .requests-insight-grid {
@@ -326,6 +331,10 @@
   background: #49c884;
 }
 
+.requests-breakdown li .is-delivered {
+  background: #2aa4dd;
+}
+
 .requests-breakdown li .is-emergency {
   background: #ef6981;
 }
@@ -429,6 +438,11 @@
 .request-status--draft {
   background: #253f38;
   color: #49c884;
+}
+
+.request-status--delivered {
+  background: #203f35;
+  color: #67d6a2;
 }
 
 .requests-emergency-tag {

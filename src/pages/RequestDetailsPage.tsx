@@ -76,6 +76,7 @@ export function RequestDetailsPage({ requestId, onBack }: RequestDetailsPageProp
         stage.name === activeRecord?.current_level_name,
     ) ?? -1;
   const isDraft = activeRecord?.status === 'DRAFT';
+  const isDelivered = activeRecord?.status === 'DELIVERED';
   const stages = activeRoute?.stages ?? [];
 
   return (
@@ -143,10 +144,41 @@ export function RequestDetailsPage({ requestId, onBack }: RequestDetailsPageProp
                 {activeRecord.status_display}
               </span>
               {activeRecord.workflow_route_name && (
-                <small>{activeRecord.workflow_route_name}</small>
+                <small>
+                  {activeRecord.is_emergency ? 'Expedited approval · ' : ''}
+                  {activeRecord.workflow_route_name}
+                </small>
               )}
             </div>
           </section>
+
+          {isDelivered && (
+            <section className="requests-panel requests-progress-panel" aria-labelledby="delivery-status-title">
+              <div className="requests-panel-heading">
+                <div>
+                  <h2 id="delivery-status-title">Delivery status</h2>
+                  <p>
+                    {activeRecord.delivery_verification_status === 'CONFIRMED'
+                      ? 'You confirmed that this delivery is correct.'
+                      : activeRecord.delivery_verification_status === 'PROBLEM_REPORTED'
+                        ? 'You reported a problem with this delivery.'
+                        : 'Delivery was recorded; your verification is pending.'}
+                  </p>
+                </div>
+                <span className="request-status request-status--delivered">Delivered</span>
+              </div>
+              {activeRecord.delivered_at && (
+                <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
+                  Recorded {formatDate(activeRecord.delivered_at)}
+                </p>
+              )}
+              {activeRecord.delivery_problem_report && (
+                <p className="requests-emergency-note">
+                  <strong>Reported problem:</strong> {activeRecord.delivery_problem_report}
+                </p>
+              )}
+            </section>
+          )}
 
           <section
             className="requests-panel requests-progress-panel"
@@ -156,7 +188,9 @@ export function RequestDetailsPage({ requestId, onBack }: RequestDetailsPageProp
               <div>
                 <h2 id="request-progress-title">Request progress</h2>
                 <p>
-                  {isDraft
+                  {isDelivered
+                    ? 'The goods or services have been delivered.'
+                    : isDraft
                     ? 'This request is saved as a draft and has not entered the approval workflow.'
                     : activeRecord.current_level_name
                       ? `Currently awaiting ${activeRecord.current_level_name}.`

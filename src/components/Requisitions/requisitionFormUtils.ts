@@ -36,6 +36,7 @@ export interface RequisitionValidationIssue {
 }
 
 export const MAX_SUPPORTING_DOCUMENT_SIZE = 10 * 1024 * 1024;
+export const MIN_EMERGENCY_JUSTIFICATION_LENGTH = 20;
 
 export function calculateItemTotal(item: RequisitionItem, requestKind: RequestKind): number {
   const unitPrice = Math.max(0, Number(item.unitPrice) || 0);
@@ -74,6 +75,17 @@ export function validateRequisition(data: RequisitionPayload): RequisitionValida
   }
   if (!data.justification.trim()) {
     addIssue('justification', 'Provide a business justification.');
+  }
+  if (data.priority === 'emergency') {
+    const emergencyJustification = data.emergencyJustification.trim();
+    if (!emergencyJustification) {
+      addIssue('emergencyJustification', 'Enter an emergency justification.');
+    } else if (emergencyJustification.length < MIN_EMERGENCY_JUSTIFICATION_LENGTH) {
+      addIssue(
+        'emergencyJustification',
+        `Enter at least ${MIN_EMERGENCY_JUSTIFICATION_LENGTH} characters explaining why this request is urgent.`,
+      );
+    }
   }
 
   if (data.items.length === 0) {

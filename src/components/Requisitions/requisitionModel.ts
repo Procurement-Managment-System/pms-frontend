@@ -4,6 +4,7 @@ import type {
   RequisitionPayload,
   RequisitionValidationIssue,
 } from '../../types';
+import { MIN_EMERGENCY_JUSTIFICATION_LENGTH } from './requisitionFormUtils.ts';
 
 export const KIND_REQUIRED = 'Please select Goods or Services to continue.';
 
@@ -47,11 +48,16 @@ export function validateApiRules(form: RequisitionPayload): RequisitionValidatio
   if (!form.requestKind) {
     issues.push({ field: 'requestKind', message: KIND_REQUIRED });
   }
-  if (form.priority === 'emergency' && !form.emergencyJustification.trim()) {
-    issues.push({
-      field: 'emergencyJustification',
-      message: 'A justification is required for an emergency request.',
-    });
+  if (form.priority === 'emergency') {
+    const justificationLength = form.emergencyJustification.trim().length;
+    if (justificationLength < MIN_EMERGENCY_JUSTIFICATION_LENGTH) {
+      issues.push({
+        field: 'emergencyJustification',
+        message: justificationLength
+          ? `Enter at least ${MIN_EMERGENCY_JUSTIFICATION_LENGTH} characters explaining why this request is urgent.`
+          : 'Enter an emergency justification.',
+      });
+    }
   }
   for (const item of form.items) {
     if (item.isCustom ? !item.name.trim() : item.catalogueItemId === null) {
