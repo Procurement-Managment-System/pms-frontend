@@ -23,6 +23,8 @@ interface SidebarProps {
   setSidebar: (open: boolean) => void;
   toggleTheme: () => void;
   items: NavigationItem[];
+  showCreateRequisition: boolean;
+  onCreateRequisition: () => void;
 }
 
 let viteServer: ViteDevServer | undefined;
@@ -61,6 +63,8 @@ async function renderSidebar(page: string) {
       setSidebar: () => {},
       toggleTheme: () => {},
       items: navigation,
+      showCreateRequisition: true,
+      onCreateRequisition: () => {},
     }),
   );
 }
@@ -88,6 +92,19 @@ test('sidebar keeps both section headers visible and renders the active section 
   for (const item of requestNavigation) assert.match(markup, new RegExp(item.label));
   assert.match(markup, /ADMINISTRATION/);
   assert.match(markup, /REQUESTS/);
+});
+
+test('create requisition is nested under the Requests section', async () => {
+  const markup = await renderSidebar('Requests');
+  const requestsStart = markup.indexOf('id="requests-navigation"');
+  const createIndex = markup.indexOf('Create Requisition');
+  const requestsClose = markup.indexOf('</div>', createIndex);
+  const adminIndex = markup.indexOf('id="administration-navigation"');
+
+  assert.ok(requestsStart >= 0);
+  assert.ok(createIndex > requestsStart);
+  assert.ok(requestsClose > createIndex);
+  assert.ok(adminIndex < requestsStart);
 });
 
 test('sidebar reserves a non-scrolling footer below menu content', async () => {

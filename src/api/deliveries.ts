@@ -1,34 +1,33 @@
 import { request } from './client';
 
-export type DeliveryVerificationStatus = 'PENDING' | 'CONFIRMED' | 'PROBLEM_REPORTED';
+export type DeliveryVerificationStatus = 'pending' | 'confirmed' | 'disputed';
 
 export interface DeliveryRecord {
   id: number;
   requisition: number;
   requisition_title: string;
   requisition_status: string;
-  reference: string;
+  requisition_status_display: string;
+  recorded_by: number;
   delivered_at: string;
-  received_by: string;
-  items: {
-    id: number;
-    item_name: string;
-    quantity: number;
-    notes: string;
-  }[];
-  verification_status: DeliveryVerificationStatus;
+  notes: string;
+  verification: DeliveryVerificationStatus;
+  verification_display: string;
   problem_report: string;
   verified_at: string | null;
+  verified_by: number | null;
 }
 
 export const deliveriesApi = {
-  get: (id: number, signal?: AbortSignal) =>
-    request<DeliveryRecord>(`/api/deliveries/${id}/`, { signal }),
-  confirm: (id: number) =>
-    request<DeliveryRecord>(`/api/deliveries/${id}/confirm/`, { method: 'POST' }),
-  reportProblem: (id: number, reason: string) =>
-    request<DeliveryRecord>(`/api/deliveries/${id}/report-problem/`, {
+  getForRequisition: (requisitionId: number, signal?: AbortSignal) =>
+    request<DeliveryRecord>(`/api/requisitions/${requisitionId}/delivery/`, { signal }),
+  confirm: (requisitionId: number) =>
+    request<DeliveryRecord>(`/api/requisitions/${requisitionId}/delivery/confirm/`, {
       method: 'POST',
-      body: JSON.stringify({ reason }),
+    }),
+  reportProblem: (requisitionId: number, problem: string) =>
+    request<DeliveryRecord>(`/api/requisitions/${requisitionId}/delivery/report/`, {
+      method: 'POST',
+      body: JSON.stringify({ problem }),
     }),
 };

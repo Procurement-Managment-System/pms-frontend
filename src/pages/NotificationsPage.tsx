@@ -1,10 +1,9 @@
-
 import { useMemo, useState } from 'react';
 import { useApiCollection } from '../hooks/useApiCollection';
 import { request } from '../api/client';
 import { ApiFeedback } from '../components/ui/ApiFeedback';
 import {
-  notificationDeliveryId,
+  notificationRequisitionId,
   notifyNotificationsChanged,
   type NotificationRecord,
 } from '../api/notifications';
@@ -56,7 +55,7 @@ export function ApiNotificationsList({ onOpenDelivery }: { onOpenDelivery: (id: 
             <div>
               <strong>
                 {item.title}
-                {notificationDeliveryId(item) !== null && (
+                {notificationRequisitionId(item) !== null && (
                   <span className="ml-2 rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs text-emerald-700 dark:text-emerald-300">
                     Delivery
                   </span>
@@ -65,14 +64,14 @@ export function ApiNotificationsList({ onOpenDelivery }: { onOpenDelivery: (id: 
               <p>{item.message}</p>
               <small>{new Date(item.created_at).toLocaleString()}</small>
             </div>
-            {notificationDeliveryId(item) !== null && (
+            {notificationRequisitionId(item) !== null && (
               <button
                 className="text-button"
                 onClick={() => {
-                  const deliveryId = notificationDeliveryId(item);
-                  if (deliveryId !== null) {
+                  const requisitionId = notificationRequisitionId(item);
+                  if (requisitionId !== null) {
                     if (!item.is_read) void mark(`/api/notifications/${item.id}/read/`);
-                    onOpenDelivery(deliveryId);
+                    onOpenDelivery(requisitionId);
                   }
                 }}
               >
@@ -96,13 +95,7 @@ export function ApiNotificationsList({ onOpenDelivery }: { onOpenDelivery: (id: 
 }
 
 type NotificationType =
-  | 'Requisition'
-  | 'Approval'
-  | 'Budget'
-  | 'Purchase Order'
-  | 'Delivery'
-  | 'Supplier'
-  | 'System';
+  'Requisition' | 'Approval' | 'Budget' | 'Purchase Order' | 'Delivery' | 'Supplier' | 'System';
 
 type NotificationItem = {
   id: number;
@@ -122,8 +115,7 @@ const initialNotifications: NotificationItem[] = [
   {
     id: 1,
     title: 'Requisition awaiting approval',
-    message:
-      'A science laboratory equipment requisition requires your review and approval.',
+    message: 'A science laboratory equipment requisition requires your review and approval.',
     type: 'Approval',
     time: '10 minutes ago',
     dateGroup: 'Today',
@@ -134,8 +126,7 @@ const initialNotifications: NotificationItem[] = [
   {
     id: 2,
     title: 'Budget validation completed',
-    message:
-      'The Finance team has completed the budget validation for an IT equipment request.',
+    message: 'The Finance team has completed the budget validation for an IT equipment request.',
     type: 'Budget',
     time: '35 minutes ago',
     dateGroup: 'Today',
@@ -146,8 +137,7 @@ const initialNotifications: NotificationItem[] = [
   {
     id: 3,
     title: 'Purchase order ready for review',
-    message:
-      'A purchase order for office supplies is ready for the procurement team to review.',
+    message: 'A purchase order for office supplies is ready for the procurement team to review.',
     type: 'Purchase Order',
     time: '1 hour ago',
     dateGroup: 'Today',
@@ -170,8 +160,7 @@ const initialNotifications: NotificationItem[] = [
   {
     id: 5,
     title: 'Supplier quotation received',
-    message:
-      'A supplier quotation is available for the open request for quotation.',
+    message: 'A supplier quotation is available for the open request for quotation.',
     type: 'Supplier',
     time: '3 hours ago',
     dateGroup: 'Today',
@@ -182,8 +171,7 @@ const initialNotifications: NotificationItem[] = [
   {
     id: 6,
     title: 'Requisition returned for revision',
-    message:
-      'A requisition has been returned. Review the comments and make the required changes.',
+    message: 'A requisition has been returned. Review the comments and make the required changes.',
     type: 'Requisition',
     time: 'Yesterday',
     dateGroup: 'Yesterday',
@@ -194,8 +182,7 @@ const initialNotifications: NotificationItem[] = [
   {
     id: 7,
     title: 'Delivery confirmation required',
-    message:
-      'Please confirm the quantities and condition of the goods delivered to the campus.',
+    message: 'Please confirm the quantities and condition of the goods delivered to the campus.',
     type: 'Delivery',
     time: 'Yesterday',
     dateGroup: 'Yesterday',
@@ -206,8 +193,7 @@ const initialNotifications: NotificationItem[] = [
   {
     id: 8,
     title: 'System security reminder',
-    message:
-      'Review your account security and ensure your access permissions are up to date.',
+    message: 'Review your account security and ensure your access permissions are up to date.',
     type: 'System',
     time: '2 days ago',
     dateGroup: 'Earlier',
@@ -276,20 +262,16 @@ type NotificationsPageProps = {
 };
 
 export function NotificationsPage({ dark }: NotificationsPageProps) {
-  const [notifications, setNotifications] =
-    useState<NotificationItem[]>(initialNotifications);
+  const [notifications, setNotifications] = useState<NotificationItem[]>(initialNotifications);
 
   const [activeFilter, setActiveFilter] = useState<FilterType>('All');
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedNotification, setSelectedNotification] =
-    useState<NotificationItem | null>(null);
+  const [selectedNotification, setSelectedNotification] = useState<NotificationItem | null>(null);
   const [showUnreadOnly, setShowUnreadOnly] = useState(false);
 
   const unreadCount = notifications.filter((item) => !item.read).length;
   const readCount = notifications.filter((item) => item.read).length;
-  const importantCount = notifications.filter(
-    (item) => item.important,
-  ).length;
+  const importantCount = notifications.filter((item) => item.important).length;
 
   const filteredNotifications = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -308,11 +290,7 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
         (activeFilter === 'Read' && item.read) ||
         (activeFilter === 'Important' && item.important);
 
-      return (
-        matchesSearch &&
-        matchesFilter &&
-        (!showUnreadOnly || !item.read)
-      );
+      return matchesSearch && matchesFilter && (!showUnreadOnly || !item.read);
     });
   }, [notifications, activeFilter, searchQuery, showUnreadOnly]);
 
@@ -332,9 +310,7 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
 
   const markAsRead = (id: number) => {
     setNotifications((current) =>
-      current.map((item) =>
-        item.id === id ? { ...item, read: true } : item,
-      ),
+      current.map((item) => (item.id === id ? { ...item, read: true } : item)),
     );
 
     setSelectedNotification((current) =>
@@ -343,22 +319,14 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
   };
 
   const markAllAsRead = () => {
-    setNotifications((current) =>
-      current.map((item) => ({ ...item, read: true })),
-    );
+    setNotifications((current) => current.map((item) => ({ ...item, read: true })));
 
-    setSelectedNotification((current) =>
-      current ? { ...current, read: true } : null,
-    );
+    setSelectedNotification((current) => (current ? { ...current, read: true } : null));
   };
 
   const toggleImportant = (id: number) => {
     setNotifications((current) =>
-      current.map((item) =>
-        item.id === id
-          ? { ...item, important: !item.important }
-          : item,
-      ),
+      current.map((item) => (item.id === id ? { ...item, important: !item.important } : item)),
     );
 
     setSelectedNotification((current) => {
@@ -369,13 +337,9 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
   };
 
   const deleteNotification = (id: number) => {
-    setNotifications((current) =>
-      current.filter((item) => item.id !== id),
-    );
+    setNotifications((current) => current.filter((item) => item.id !== id));
 
-    setSelectedNotification((current) =>
-      current?.id === id ? null : current,
-    );
+    setSelectedNotification((current) => (current?.id === id ? null : current));
   };
 
   const openNotification = (item: NotificationItem) => {
@@ -396,9 +360,7 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
   const mutedText = dark ? 'text-slate-400' : 'text-slate-600';
   const subtleText = dark ? 'text-slate-500' : 'text-slate-500';
 
-  const panelClass = dark
-    ? 'border-[#343B52] bg-[#20263A]'
-    : 'border-slate-200 bg-white';
+  const panelClass = dark ? 'border-[#343B52] bg-[#20263A]' : 'border-slate-200 bg-white';
 
   const inputClass = dark
     ? 'border-[#3A4159] bg-[#171B2B] text-white placeholder:text-slate-500'
@@ -461,11 +423,7 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
           <div className={`border-b p-4 sm:p-5 ${dividerClass}`}>
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
               <div>
-                <h2
-                  className={`text-lg font-semibold ${
-                    dark ? 'text-white' : 'text-slate-900'
-                  }`}
-                >
+                <h2 className={`text-lg font-semibold ${dark ? 'text-white' : 'text-slate-900'}`}>
                   All notifications
                 </h2>
                 <p className={`mt-1 text-sm ${mutedText}`}>
@@ -509,9 +467,7 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
                     type="button"
                     onClick={() => setActiveFilter(filter)}
                     className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition ${
-                      activeFilter === filter
-                        ? 'bg-[#8980FF] text-white'
-                        : inactiveFilterClass
+                      activeFilter === filter ? 'bg-[#8980FF] text-white' : inactiveFilterClass
                     }`}
                   >
                     {filter}
@@ -542,18 +498,12 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
                       dark ? 'bg-[#252B40]' : 'bg-slate-100'
                     }`}
                   >
-                    <h3
-                      className={`text-xs font-semibold uppercase tracking-wider ${mutedText}`}
-                    >
+                    <h3 className={`text-xs font-semibold uppercase tracking-wider ${mutedText}`}>
                       {group}
                     </h3>
                   </div>
 
-                  <div
-                    className={`divide-y ${
-                      dark ? 'divide-[#343B52]' : 'divide-slate-200'
-                    }`}
-                  >
+                  <div className={`divide-y ${dark ? 'divide-[#343B52]' : 'divide-slate-200'}`}>
                     {items.map((item) => {
                       const Icon = getNotificationIcon(item.type);
 
@@ -563,11 +513,7 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
                           className={`group flex gap-3 px-4 py-5 transition sm:gap-4 sm:px-5 ${
                             dark ? 'hover:bg-[#282E43]' : 'hover:bg-slate-50'
                           } ${
-                            !item.read
-                              ? dark
-                                ? 'bg-[#8980FF]/[0.035]'
-                                : 'bg-violet-50/70'
-                              : ''
+                            !item.read ? (dark ? 'bg-[#8980FF]/[0.035]' : 'bg-violet-50/70') : ''
                           }`}
                         >
                           <button
@@ -601,9 +547,7 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
                                 {item.title}
                               </h4>
 
-                              {!item.read && (
-                                <span className="h-2 w-2 rounded-full bg-[#8980FF]" />
-                              )}
+                              {!item.read && <span className="h-2 w-2 rounded-full bg-[#8980FF]" />}
 
                               {item.important && (
                                 <span className="rounded-md bg-rose-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-rose-500">
@@ -612,9 +556,7 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
                               )}
                             </div>
 
-                            <p
-                              className={`mt-1.5 line-clamp-2 text-sm leading-6 ${mutedText}`}
-                            >
+                            <p className={`mt-1.5 line-clamp-2 text-sm leading-6 ${mutedText}`}>
                               {item.message}
                             </p>
 
@@ -644,21 +586,13 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
                           <div className="flex shrink-0 flex-col items-center gap-2 sm:flex-row sm:items-start">
                             <button
                               type="button"
-                              title={
-                                item.important
-                                  ? 'Remove important flag'
-                                  : 'Mark as important'
-                              }
+                              title={item.important ? 'Remove important flag' : 'Mark as important'}
                               aria-label={
-                                item.important
-                                  ? 'Remove important flag'
-                                  : 'Mark as important'
+                                item.important ? 'Remove important flag' : 'Mark as important'
                               }
                               onClick={() => toggleImportant(item.id)}
                               className={`rounded-lg p-2 transition ${
-                                dark
-                                  ? 'hover:bg-[#343B52]'
-                                  : 'hover:bg-slate-200'
+                                dark ? 'hover:bg-[#343B52]' : 'hover:bg-slate-200'
                               } ${
                                 item.important
                                   ? 'text-amber-500'
@@ -670,9 +604,7 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
 
                             <button
                               type="button"
-                              title={
-                                item.read ? 'Already read' : 'Mark as read'
-                              }
+                              title={item.read ? 'Already read' : 'Mark as read'}
                               aria-label={`Mark ${item.title} as read`}
                               disabled={item.read}
                               onClick={() => markAsRead(item.id)}
@@ -705,9 +637,7 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
               <div className="flex flex-col items-center px-6 py-16 text-center">
                 <div
                   className={`flex h-14 w-14 items-center justify-center rounded-2xl ${
-                    dark
-                      ? 'bg-[#282E43] text-slate-400'
-                      : 'bg-slate-100 text-slate-500'
+                    dark ? 'bg-[#282E43] text-slate-400' : 'bg-slate-100 text-slate-500'
                   }`}
                 >
                   <LuBell size={26} />
@@ -722,8 +652,7 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
                 </h3>
 
                 <p className={`mt-2 max-w-sm text-sm leading-6 ${mutedText}`}>
-                  There are no notifications matching your search or selected
-                  filter.
+                  There are no notifications matching your search or selected filter.
                 </p>
 
                 <button
@@ -742,8 +671,7 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
             className={`flex flex-col gap-3 border-t px-5 py-4 sm:flex-row sm:items-center sm:justify-between ${dividerClass}`}
           >
             <p className={`text-xs ${subtleText}`}>
-              Showing {filteredNotifications.length} of {notifications.length}{' '}
-              notifications
+              Showing {filteredNotifications.length} of {notifications.length} notifications
             </p>
 
             <button
@@ -770,19 +698,13 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
               aria-labelledby="notification-detail-title"
               onClick={(event) => event.stopPropagation()}
               className={`w-full max-w-lg rounded-2xl border shadow-2xl transition-colors duration-200 ${
-                dark
-                  ? 'border-[#3A4159] bg-[#20263A]'
-                  : 'border-slate-200 bg-white'
+                dark ? 'border-[#3A4159] bg-[#20263A]' : 'border-slate-200 bg-white'
               }`}
             >
               <div
                 className={`flex items-center justify-between border-b px-5 py-4 ${dividerClass}`}
               >
-                <h2
-                  className={`text-base font-semibold ${
-                    dark ? 'text-white' : 'text-slate-900'
-                  }`}
-                >
+                <h2 className={`text-base font-semibold ${dark ? 'text-white' : 'text-slate-900'}`}>
                   Notification details
                 </h2>
 
@@ -802,9 +724,7 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
 
               <div className="space-y-5 p-5">
                 {(() => {
-                  const Icon = getNotificationIcon(
-                    selectedNotification.type,
-                  );
+                  const Icon = getNotificationIcon(selectedNotification.type);
 
                   return (
                     <div className="flex items-start gap-3">
@@ -836,26 +756,12 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
 
                 <div
                   className={`space-y-3 rounded-xl border p-4 ${
-                    dark
-                      ? 'border-[#343B52] bg-[#171B2B]'
-                      : 'border-slate-200 bg-slate-50'
+                    dark ? 'border-[#343B52] bg-[#171B2B]' : 'border-slate-200 bg-slate-50'
                   }`}
                 >
-                  <DetailRow
-                    label="Reference"
-                    value={selectedNotification.reference}
-                    dark={dark}
-                  />
-                  <DetailRow
-                    label="Category"
-                    value={selectedNotification.type}
-                    dark={dark}
-                  />
-                  <DetailRow
-                    label="Received"
-                    value={selectedNotification.time}
-                    dark={dark}
-                  />
+                  <DetailRow label="Reference" value={selectedNotification.reference} dark={dark} />
+                  <DetailRow label="Category" value={selectedNotification.type} dark={dark} />
+                  <DetailRow label="Received" value={selectedNotification.time} dark={dark} />
                   <DetailRow
                     label="Status"
                     value={selectedNotification.read ? 'Read' : 'Unread'}
@@ -863,11 +769,7 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
                   />
                   <DetailRow
                     label="Priority"
-                    value={
-                      selectedNotification.important
-                        ? 'Important'
-                        : 'Normal'
-                    }
+                    value={selectedNotification.important ? 'Important' : 'Normal'}
                     dark={dark}
                   />
                 </div>
@@ -875,25 +777,19 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
                 <div className="flex flex-wrap justify-end gap-2">
                   <button
                     type="button"
-                    onClick={() =>
-                      toggleImportant(selectedNotification.id)
-                    }
+                    onClick={() => toggleImportant(selectedNotification.id)}
                     className={`rounded-lg border px-4 py-2.5 text-sm font-medium transition ${
                       dark
                         ? 'border-[#3A4159] text-slate-300 hover:bg-[#282E43]'
                         : 'border-slate-300 text-slate-700 hover:bg-slate-100'
                     }`}
                   >
-                    {selectedNotification.important
-                      ? 'Remove importance'
-                      : 'Mark important'}
+                    {selectedNotification.important ? 'Remove importance' : 'Mark important'}
                   </button>
 
                   <button
                     type="button"
-                    onClick={() =>
-                      deleteNotification(selectedNotification.id)
-                    }
+                    onClick={() => deleteNotification(selectedNotification.id)}
                     className="inline-flex items-center gap-2 rounded-lg border border-rose-500/30 px-4 py-2.5 text-sm font-medium text-rose-500 transition hover:bg-rose-500/10"
                   >
                     <LuTrash2 size={16} />

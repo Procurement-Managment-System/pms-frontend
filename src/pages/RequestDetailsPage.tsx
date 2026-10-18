@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { LuArrowLeft, LuCheck, LuCircle, LuTriangleAlert } from 'react-icons/lu';
+import { deliveriesApi, type DeliveryRecord } from '../api/deliveries';
 import { requisitionsApi, type RequisitionRecord, type WorkflowRoute } from '../api/requisitions';
 import '../styles/requests.css';
 
@@ -22,6 +23,11 @@ function formatDate(value: string | null) {
 export function RequestDetailsPage({ requestId, onBack }: RequestDetailsPageProps) {
   const [record, setRecord] = useState<RequisitionRecord | null>(null);
   const [route, setRoute] = useState<WorkflowRoute | null>(null);
+  const [deliveryResult, setDeliveryResult] = useState<{
+    requisitionId: number;
+    record?: DeliveryRecord;
+    error?: string;
+  } | null>(null);
   const [revision, setRevision] = useState(0);
   const [loadedRequestKey, setLoadedRequestKey] = useState('');
   const [error, setError] = useState<{ requestId: number; message: string } | null>(null);
@@ -65,7 +71,45 @@ export function RequestDetailsPage({ requestId, onBack }: RequestDetailsPageProp
     return () => controller.abort();
   }, [requestId, requestKey]);
 
+  useEffect(() => {
+    if (
+      !record ||
+      record.id !== requestId ||
+      !['DELIVERED', 'VERIFIED', 'DISPUTED'].includes(record.status)
+    )
+      return;
+
+    const controller = new AbortController();
+    deliveriesApi
+      .getForRequisition(requestId, controller.signal)
+      .then((result) => {
+        if (!controller.signal.aborted)
+          setDeliveryResult({ requisitionId: requestId, record: result });
+      })
+      .catch((reason: unknown) => {
+        if (!controller.signal.aborted)
+          setDeliveryResult({
+            requisitionId: requestId,
+            error:
+              reason instanceof Error
+                ? reason.message
+                : 'Unable to load delivery verification details.',
+          });
+      });
+    return () => controller.abort();
+  }, [record, requestId]);
+
   const activeRecord = record?.id === requestId ? record : null;
+  const activeDelivery =
+    deliveryResult?.requisitionId === requestId && deliveryResult.record?.requisition === requestId
+      ? deliveryResult.record
+      : null;
+  const deliveryLoadError =
+    deliveryResult?.requisitionId === requestId ? (deliveryResult.error ?? '') : '';
+  const deliveryLoading =
+    activeRecord !== null &&
+    ['DELIVERED', 'VERIFIED', 'DISPUTED'].includes(activeRecord.status) &&
+    deliveryResult?.requisitionId !== requestId;
   const activeRoute = activeRecord && activeRecord.workflow_route === route?.id ? route : null;
   const loading = loadedRequestKey !== requestKey;
   const visibleError = error?.requestId === requestId ? error.message : '';
@@ -76,7 +120,8 @@ export function RequestDetailsPage({ requestId, onBack }: RequestDetailsPageProp
         stage.name === activeRecord?.current_level_name,
     ) ?? -1;
   const isDraft = activeRecord?.status === 'DRAFT';
-  const isDelivered = activeRecord?.status === 'DELIVERED';
+  const isDeliveryRecorded =
+    activeRecord !== null && ['DELIVERED', 'VERIFIED', 'DISPUTED'].includes(activeRecord.status);
   const stages = activeRoute?.stages ?? [];
 
   return (
@@ -152,29 +197,47 @@ export function RequestDetailsPage({ requestId, onBack }: RequestDetailsPageProp
             </div>
           </section>
 
-          {isDelivered && (
-            <section className="requests-panel requests-progress-panel" aria-labelledby="delivery-status-title">
+          {isDeliveryRecorded && (
+            <section
+              className="requests-panel requests-progress-panel"
+              aria-labelledby="delivery-status-title"
+            >
               <div className="requests-panel-heading">
                 <div>
                   <h2 id="delivery-status-title">Delivery status</h2>
                   <p>
-                    {activeRecord.delivery_verification_status === 'CONFIRMED'
-                      ? 'You confirmed that this delivery is correct.'
-                      : activeRecord.delivery_verification_status === 'PROBLEM_REPORTED'
-                        ? 'You reported a problem with this delivery.'
-                        : 'Delivery was recorded; your verification is pending.'}
+                    {deliveryLoading
+                      ? 'Loading delivery verification…'
+                      : activeDelivery?.verification === 'confirmed'
+                        ? 'You confirmed that this delivery is correct.'
+                        : activeDelivery?.verification === 'disputed'
+                          ? 'You reported a problem with this delivery.'
+                          : activeDelivery
+                            ? 'Delivery was recorded; your verification is pending.'
+                            : deliveryLoadError
+                              ? 'Delivery verification details could not be loaded.'
+                              : 'Delivery was recorded.'}
                   </p>
                 </div>
-                <span className="request-status request-status--delivered">Delivered</span>
+                <span
+                  className={`request-status request-status--${activeRecord.status.toLowerCase()}`}
+                >
+                  {activeRecord.status_display}
+                </span>
               </div>
-              {activeRecord.delivered_at && (
-                <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
-                  Recorded {formatDate(activeRecord.delivered_at)}
+              {deliveryLoadError && (
+                <p className="requests-message requests-message--error" role="alert">
+                  {deliveryLoadError}
                 </p>
               )}
-              {activeRecord.delivery_problem_report && (
+              {activeDelivery?.delivered_at && (
+                <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
+                  Recorded {formatDate(activeDelivery.delivered_at)}
+                </p>
+              )}
+              {activeDelivery?.problem_report && (
                 <p className="requests-emergency-note">
-                  <strong>Reported problem:</strong> {activeRecord.delivery_problem_report}
+                  <strong>Reported problem:</strong> {activeDelivery.problem_report}
                 </p>
               )}
             </section>
@@ -188,13 +251,17 @@ export function RequestDetailsPage({ requestId, onBack }: RequestDetailsPageProp
               <div>
                 <h2 id="request-progress-title">Request progress</h2>
                 <p>
-                  {isDelivered
-                    ? 'The goods or services have been delivered.'
-                    : isDraft
-                    ? 'This request is saved as a draft and has not entered the approval workflow.'
-                    : activeRecord.current_level_name
-                      ? `Currently awaiting ${activeRecord.current_level_name}.`
-                      : 'Submitted for review; no active approval level is recorded.'}
+                  {activeRecord.status === 'DISPUTED'
+                    ? 'A delivery problem has been reported.'
+                    : activeRecord.status === 'VERIFIED'
+                      ? 'The delivery has been confirmed.'
+                      : isDeliveryRecorded
+                        ? 'The goods or services have been delivered.'
+                        : isDraft
+                          ? 'This request is saved as a draft and has not entered the approval workflow.'
+                          : activeRecord.current_level_name
+                            ? `Currently awaiting ${activeRecord.current_level_name}.`
+                            : 'Submitted for review; no active approval level is recorded.'}
                 </p>
               </div>
               {activeRecord.is_emergency && (
@@ -224,8 +291,8 @@ export function RequestDetailsPage({ requestId, onBack }: RequestDetailsPageProp
               </li>
               {stages.length
                 ? stages.map((stage, index) => {
-                    const current = !isDraft && index === activeStageIndex;
-                    const complete = !isDraft && activeStageIndex > index;
+                    const current = !isDraft && !isDeliveryRecorded && index === activeStageIndex;
+                    const complete = !isDraft && (isDeliveryRecorded || activeStageIndex > index);
                     return (
                       <li
                         key={stage.id}
@@ -247,29 +314,62 @@ export function RequestDetailsPage({ requestId, onBack }: RequestDetailsPageProp
                     );
                   })
                 : !isDraft && (
-                    <li className="is-current">
+                    <li className={isDeliveryRecorded ? 'is-complete' : 'is-current'}>
                       <span className="requests-timeline-icon">
-                        <LuCircle size={14} aria-hidden="true" />
+                        {isDeliveryRecorded ? (
+                          <LuCheck size={15} aria-hidden="true" />
+                        ) : (
+                          <LuCircle size={14} aria-hidden="true" />
+                        )}
                       </span>
-                      <strong>{activeRecord.current_level_name ?? 'Approval review'}</strong>
+                      <strong>
+                        {isDeliveryRecorded
+                          ? 'Approval workflow'
+                          : (activeRecord.current_level_name ?? 'Approval review')}
+                      </strong>
                       <small>
-                        {activeRecord.current_level_name
-                          ? 'In progress'
-                          : 'Awaiting workflow assignment'}
+                        {isDeliveryRecorded
+                          ? 'Complete'
+                          : activeRecord.current_level_name
+                            ? 'In progress'
+                            : 'Awaiting workflow assignment'}
                       </small>
                     </li>
                   )}
               {stages.length > 0 && !isDraft && activeStageIndex === -1 && (
-                <li className="is-current">
+                <li className={isDeliveryRecorded ? 'is-complete' : 'is-current'}>
                   <span className="requests-timeline-icon">
-                    <LuCircle size={14} aria-hidden="true" />
+                    {isDeliveryRecorded ? (
+                      <LuCheck size={15} aria-hidden="true" />
+                    ) : (
+                      <LuCircle size={14} aria-hidden="true" />
+                    )}
                   </span>
-                  <strong>{activeRecord.current_level_name ?? 'Approval review'}</strong>
+                  <strong>
+                    {isDeliveryRecorded
+                      ? 'Approval workflow'
+                      : (activeRecord.current_level_name ?? 'Approval review')}
+                  </strong>
                   <small>
-                    {activeRecord.current_level_name
-                      ? 'In progress'
-                      : 'Awaiting workflow assignment'}
+                    {isDeliveryRecorded
+                      ? 'Complete'
+                      : activeRecord.current_level_name
+                        ? 'In progress'
+                        : 'Awaiting workflow assignment'}
                   </small>
+                </li>
+              )}
+              {isDeliveryRecorded && (
+                <li className="is-complete">
+                  <span className="requests-timeline-icon">
+                    {activeRecord.status === 'DISPUTED' ? (
+                      <LuTriangleAlert size={15} aria-hidden="true" />
+                    ) : (
+                      <LuCheck size={15} aria-hidden="true" />
+                    )}
+                  </span>
+                  <strong>Delivery</strong>
+                  <small>{activeRecord.status_display}</small>
                 </li>
               )}
             </ol>

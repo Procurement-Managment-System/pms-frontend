@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { LuArrowLeft, LuCheck, LuCircleAlert, LuPackageCheck, LuTruck } from 'react-icons/lu';
 import { deliveriesApi, type DeliveryRecord } from '../api/deliveries';
+import { requisitionsApi, type RequisitionRecord } from '../api/requisitions';
 
 interface DeliveryDetailsPageProps {
-  deliveryId: number;
+  requisitionId: number;
   onBack: () => void;
   onViewRequest: (requestId: number) => void;
 }
@@ -23,11 +24,12 @@ function formatDate(value: string | null) {
 }
 
 export function DeliveryDetailsPage({
-  deliveryId,
+  requisitionId,
   onBack,
   onViewRequest,
 }: DeliveryDetailsPageProps) {
   const [delivery, setDelivery] = useState<DeliveryRecord | null>(null);
+  const [requisition, setRequisition] = useState<RequisitionRecord | null>(null);
   const [loadedKey, setLoadedKey] = useState('');
   const [loadError, setLoadError] = useState<{ key: string; message: string } | null>(null);
   const [actionError, setActionError] = useState('');
@@ -36,15 +38,18 @@ export function DeliveryDetailsPage({
   const [showProblemForm, setShowProblemForm] = useState(false);
   const [success, setSuccess] = useState('');
   const [revision, setRevision] = useState(0);
-  const deliveryKey = `${deliveryId}:${revision}`;
+  const deliveryKey = `${requisitionId}:${revision}`;
 
   useEffect(() => {
     const controller = new AbortController();
-    deliveriesApi
-      .get(deliveryId, controller.signal)
-      .then((result) => {
+    Promise.all([
+      deliveriesApi.getForRequisition(requisitionId, controller.signal),
+      requisitionsApi.get(requisitionId, controller.signal),
+    ])
+      .then(([deliveryResult, requisitionResult]) => {
         if (!controller.signal.aborted) {
-          setDelivery(result);
+          setDelivery(deliveryResult);
+          setRequisition(requisitionResult);
           setLoadError(null);
         }
       })
@@ -59,7 +64,7 @@ export function DeliveryDetailsPage({
         if (!controller.signal.aborted) setLoadedKey(deliveryKey);
       });
     return () => controller.abort();
-  }, [deliveryId, deliveryKey]);
+  }, [requisitionId, deliveryKey]);
 
   async function saveVerification(operation: () => Promise<DeliveryRecord>, message: string) {
     setActionBusy(true);
@@ -83,10 +88,11 @@ export function DeliveryDetailsPage({
     }
   }
 
-  const activeDelivery = delivery?.id === deliveryId ? delivery : null;
+  const activeDelivery = delivery?.requisition === requisitionId ? delivery : null;
+  const activeRequisition = requisition?.id === requisitionId ? requisition : null;
   const loading = loadedKey !== deliveryKey;
   const error = loadError?.key === deliveryKey ? loadError.message : '';
-  const canVerify = activeDelivery?.verification_status === 'PENDING';
+  const canVerify = activeDelivery?.verification === 'pending';
 
   return (
     <section
@@ -115,9 +121,9 @@ export function DeliveryDetailsPage({
         </div>
         {activeDelivery && (
           <span className="rounded-full bg-emerald-500/10 px-3 py-1.5 text-sm font-semibold text-emerald-600 dark:text-emerald-300">
-            {activeDelivery.verification_status === 'CONFIRMED'
+            {activeDelivery.verification === 'confirmed'
               ? 'Confirmed'
-              : activeDelivery.verification_status === 'PROBLEM_REPORTED'
+              : activeDelivery.verification === 'disputed'
                 ? 'Problem reported'
                 : 'Awaiting your response'}
           </span>
@@ -145,7 +151,7 @@ export function DeliveryDetailsPage({
         </div>
       )}
 
-      {!loading && !error && activeDelivery && (
+      {!loading && !error && activeDelivery && activeRequisition && (
         <>
           {success && (
             <p
@@ -172,7 +178,7 @@ export function DeliveryDetailsPage({
                     `Request REQ-${String(activeDelivery.requisition).padStart(4, '0')}`}
                 </h2>
                 <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                  {activeDelivery.reference || `Delivery #${activeDelivery.id}`}
+                  Delivery #{activeDelivery.id}
                 </p>
               </div>
               <button
@@ -195,23 +201,28 @@ export function DeliveryDetailsPage({
                 <LuPackageCheck className="mt-0.5 text-emerald-500" size={18} aria-hidden="true" />
                 <div>
                   <p className="text-xs text-slate-500 dark:text-slate-400">Received by</p>
-                  <p className="mt-1 font-medium">{activeDelivery.received_by || 'Not recorded'}</p>
+                  <p className="mt-1 font-medium">Staff member #{activeDelivery.recorded_by}</p>
                 </div>
               </div>
             </div>
+            {activeDelivery.notes && (
+              <p className="mt-4 border-t border-slate-200 pt-3 text-sm dark:border-slate-700">
+                <strong>Delivery notes:</strong> {activeDelivery.notes}
+              </p>
+            )}
           </section>
 
           <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-[#20263A]">
             <h2 className="text-base font-semibold">Items recorded as delivered</h2>
-            {activeDelivery.items.length ? (
+            {activeRequisition.items.length ? (
               <ul className="mt-4 divide-y divide-slate-200 dark:divide-slate-700">
-                {activeDelivery.items.map((item) => (
+                {activeRequisition.items.map((item) => (
                   <li
                     key={item.id}
                     className="flex flex-wrap items-start justify-between gap-3 py-3 first:pt-0 last:pb-0"
                   >
                     <div>
-                      <p className="font-medium">{item.item_name}</p>
+                      <p className="font-medium">{item.catalogue_item_name}</p>
                       {item.notes && (
                         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                           {item.notes}
@@ -231,18 +242,17 @@ export function DeliveryDetailsPage({
             )}
           </section>
 
-          {activeDelivery.verification_status === 'PROBLEM_REPORTED' &&
-            activeDelivery.problem_report && (
-              <section className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">
-                <h2 className="font-semibold">Reported problem</h2>
-                <p className="mt-1 whitespace-pre-wrap text-sm">{activeDelivery.problem_report}</p>
-                {activeDelivery.verified_at && (
-                  <p className="mt-2 text-xs opacity-75">
-                    Reported {formatDate(activeDelivery.verified_at)}
-                  </p>
-                )}
-              </section>
-            )}
+          {activeDelivery.verification === 'disputed' && activeDelivery.problem_report && (
+            <section className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">
+              <h2 className="font-semibold">Reported problem</h2>
+              <p className="mt-1 whitespace-pre-wrap text-sm">{activeDelivery.problem_report}</p>
+              {activeDelivery.verified_at && (
+                <p className="mt-2 text-xs opacity-75">
+                  Reported {formatDate(activeDelivery.verified_at)}
+                </p>
+              )}
+            </section>
+          )}
 
           {canVerify && (
             <section className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-5 dark:border-indigo-900 dark:bg-indigo-950/20">
@@ -262,7 +272,7 @@ export function DeliveryDetailsPage({
                       return;
                     }
                     void saveVerification(
-                      () => deliveriesApi.reportProblem(activeDelivery.id, reason),
+                      () => deliveriesApi.reportProblem(activeDelivery.requisition, reason),
                       'Your delivery problem was reported.',
                     );
                   }}
@@ -308,7 +318,7 @@ export function DeliveryDetailsPage({
                     disabled={actionBusy}
                     onClick={() =>
                       void saveVerification(
-                        () => deliveriesApi.confirm(activeDelivery.id),
+                        () => deliveriesApi.confirm(activeDelivery.requisition),
                         'Delivery confirmed successfully.',
                       )
                     }
@@ -330,7 +340,7 @@ export function DeliveryDetailsPage({
             </section>
           )}
 
-          {activeDelivery.verification_status === 'CONFIRMED' && (
+          {activeDelivery.verification === 'confirmed' && (
             <p className="rounded-lg bg-emerald-500/10 p-3 text-sm text-emerald-700 dark:text-emerald-300">
               You confirmed this delivery
               {activeDelivery.verified_at ? ` on ${formatDate(activeDelivery.verified_at)}` : ''}.

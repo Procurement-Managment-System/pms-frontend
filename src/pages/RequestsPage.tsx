@@ -28,12 +28,7 @@ function requestCode(id: number) {
 }
 
 function RequestStatus({ request }: { request: RequisitionRecord }) {
-  const label =
-    request.status === 'DRAFT'
-      ? 'Draft'
-      : request.status === 'DELIVERED'
-        ? 'Delivered'
-        : 'In progress';
+  const label = request.status === 'DRAFT' ? 'Draft' : request.status_display;
   return (
     <span className={`request-status request-status--${request.status.toLowerCase()}`}>
       {label}
@@ -83,17 +78,21 @@ export function RequestsPage({ onViewRequest }: RequestsPageProps) {
       const matchesStatus =
         status === 'All statuses' ||
         (status === 'Drafts' && item.status === 'DRAFT') ||
-        (status === 'In progress' && item.status === 'SUBMITTED') ||
-        (status === 'Delivered' && item.status === 'DELIVERED');
+        (status === 'In progress' && ['SUBMITTED', 'APPROVED', 'RECEIVED'].includes(item.status)) ||
+        (status === 'Delivered' && ['DELIVERED', 'VERIFIED', 'DISPUTED'].includes(item.status));
       const matchesType =
         requestType === 'All categories' || item.request_type_display === requestType;
       return matchesSearch && matchesStatus && matchesType;
     });
   }, [requests, requestType, search, status]);
 
-  const submitted = requests.filter((item) => item.status === 'SUBMITTED').length;
+  const submitted = requests.filter((item) =>
+    ['SUBMITTED', 'APPROVED', 'RECEIVED'].includes(item.status),
+  ).length;
   const drafts = requests.filter((item) => item.status === 'DRAFT').length;
-  const delivered = requests.filter((item) => item.status === 'DELIVERED').length;
+  const delivered = requests.filter((item) =>
+    ['DELIVERED', 'VERIFIED', 'DISPUTED'].includes(item.status),
+  ).length;
   const emergencies = requests.filter((item) => item.is_emergency).length;
   const progressPercent = requests.length ? (submitted / requests.length) * 100 : 0;
   const deliveredEndPercent = requests.length
@@ -304,7 +303,7 @@ export function RequestsPage({ onViewRequest }: RequestsPageProps) {
           {(() => {
             const counts = new Map<string, number>();
             requests
-              .filter((item) => item.status === 'SUBMITTED')
+              .filter((item) => ['SUBMITTED', 'APPROVED', 'RECEIVED'].includes(item.status))
               .forEach((item) =>
                 item.items.forEach((line) => {
                   counts.set(

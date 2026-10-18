@@ -1,7 +1,7 @@
 import { listRecords } from '../hooks/useApiCollection';
 import { request } from './client';
 import type { NotificationRecord } from './notificationsModel';
-export { notificationDeliveryId } from './notificationsModel';
+export { notificationRequisitionId } from './notificationsModel';
 export type { NotificationRecord } from './notificationsModel';
 
 export function notifyNotificationsChanged() {

@@ -63,19 +63,6 @@ export function Sidebar({
           </div>
         </a>
         <nav className="sidebar-navigation">
-          {showCreateRequisition && (
-            <button
-              type="button"
-              className="nav-item"
-              onClick={() => {
-                onCreateRequisition();
-                setSidebar(false);
-              }}
-            >
-              <LuFilePlus size={20} aria-hidden="true" />
-              <span className="whitespace-nowrap leading-5">Create Requisition</span>
-            </button>
-          )}
           <button
             type="button"
             className="nav-group-toggle"
@@ -129,6 +116,19 @@ export function Sidebar({
           </button>
           {openGroup === 'requests' && (
             <div id="requests-navigation">
+              {showCreateRequisition && (
+                <button
+                  type="button"
+                  className="nav-item"
+                  onClick={() => {
+                    onCreateRequisition();
+                    setSidebar(false);
+                  }}
+                >
+                  <LuFilePlus size={20} aria-hidden="true" />
+                  <span className="whitespace-nowrap leading-5">Create Requisition</span>
+                </button>
+              )}
               {requestNavigation.map(({ label: name, icon: NavIcon }) => (
                 <button
                   key={name}

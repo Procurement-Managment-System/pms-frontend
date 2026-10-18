@@ -1,4 +1,4 @@
-import { ApiNotificationsList, NotificationsPage } from './NotificationsPage';
+import { ApiNotificationsList } from './NotificationsPage';
 import { LuArrowRight } from 'react-icons/lu';
 import type { DashboardData, Navigate } from '../types';
 import { SupportActivity } from '../components/activity/SupportActivity';
@@ -106,10 +106,7 @@ export function ModulePage({
           </button>
         </>
       ) : page === 'Notifications' ? (
-        <>
-          <ApiNotificationsList onOpenDelivery={onOpenDelivery} />
-          <NotificationsPage dark={dark} />
-        </>
+        <ApiNotificationsList onOpenDelivery={onOpenDelivery} />
       ) : page === 'Log out' ? (
         <>
           <h2>Sign out</h2>

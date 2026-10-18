@@ -68,13 +68,15 @@ function AdminApp() {
     const value = new URLSearchParams(window.location.search).get('requestId');
     return value && /^\d+$/.test(value) ? Number(value) : null;
   });
-  const [selectedDeliveryId, setSelectedDeliveryId] = useState<number | null>(() => {
-    const value = new URLSearchParams(window.location.search).get('deliveryId');
-    return value && /^\d+$/.test(value) ? Number(value) : null;
-  });
+  const [selectedDeliveryRequisitionId, setSelectedDeliveryRequisitionId] = useState<number | null>(
+    () => {
+      const value = new URLSearchParams(window.location.search).get('deliveryRequisitionId');
+      return value && /^\d+$/.test(value) ? Number(value) : null;
+    },
+  );
   const [page, setPage] = useState(() =>
     new URLSearchParams(window.location.search).has('requestId') ||
-    new URLSearchParams(window.location.search).has('deliveryId')
+    new URLSearchParams(window.location.search).has('deliveryRequisitionId')
       ? 'Requests'
       : 'Dashboard',
   );
@@ -135,17 +137,20 @@ function AdminApp() {
 
   useEffect(() => {
     mainRef.current?.scrollTo({ top: 0 });
-  }, [page, selectedRequestId]);
+  }, [page, selectedRequestId, selectedDeliveryRequisitionId]);
 
   useEffect(() => {
     const handleHistoryNavigation = () => {
       const params = new URLSearchParams(window.location.search);
       const value = params.get('requestId');
       setSelectedRequestId(value && /^\d+$/.test(value) ? Number(value) : null);
-      const deliveryValue = params.get('deliveryId');
-      setSelectedDeliveryId(
+      const deliveryValue = params.get('deliveryRequisitionId');
+      setSelectedDeliveryRequisitionId(
         deliveryValue && /^\d+$/.test(deliveryValue) ? Number(deliveryValue) : null,
       );
+      if (value || deliveryValue) setPage('Requests');
+      else if (typeof window.history.state?.appPage === 'string')
+        setPage(window.history.state.appPage);
     };
     window.addEventListener('popstate', handleHistoryNavigation);
     return () => window.removeEventListener('popstate', handleHistoryNavigation);
@@ -228,40 +233,46 @@ function AdminApp() {
     if (selectedRequestId !== null) {
       const url = new URL(window.location.href);
       url.searchParams.delete('requestId');
-      url.searchParams.delete('deliveryId');
+      url.searchParams.delete('deliveryRequisitionId');
       window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
       setSelectedRequestId(null);
     }
-    if (selectedDeliveryId !== null) {
+    if (selectedDeliveryRequisitionId !== null) {
       const url = new URL(window.location.href);
-      url.searchParams.delete('deliveryId');
+      url.searchParams.delete('deliveryRequisitionId');
       window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
-      setSelectedDeliveryId(null);
+      setSelectedDeliveryRequisitionId(null);
     }
     setPage(name);
     setSidebar(false);
   }
 
   function openRequest(id: number) {
+    window.history.replaceState({ appPage: page }, '', window.location.href);
     const url = new URL(window.location.href);
     url.searchParams.set('requestId', String(id));
-    url.searchParams.delete('deliveryId');
+    url.searchParams.delete('deliveryRequisitionId');
     window.history.pushState(
       { requestDetails: true },
       '',
       `${url.pathname}${url.search}${url.hash}`,
     );
-    setSelectedDeliveryId(null);
+    setSelectedDeliveryRequisitionId(null);
     setSelectedRequestId(id);
   }
 
-  function openDelivery(id: number) {
+  function openDelivery(requisitionId: number) {
+    window.history.replaceState({ appPage: page }, '', window.location.href);
     const url = new URL(window.location.href);
     url.searchParams.delete('requestId');
-    url.searchParams.set('deliveryId', String(id));
-    window.history.pushState({ deliveryDetails: true }, '', `${url.pathname}${url.search}${url.hash}`);
+    url.searchParams.set('deliveryRequisitionId', String(requisitionId));
+    window.history.pushState(
+      { deliveryDetails: true },
+      '',
+      `${url.pathname}${url.search}${url.hash}`,
+    );
     setSelectedRequestId(null);
-    setSelectedDeliveryId(id);
+    setSelectedDeliveryRequisitionId(requisitionId);
     setPage('Requests');
     setSidebar(false);
   }
@@ -273,10 +284,10 @@ function AdminApp() {
     }
     const url = new URL(window.location.href);
     url.searchParams.delete('requestId');
-    url.searchParams.delete('deliveryId');
+    url.searchParams.delete('deliveryRequisitionId');
     window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
     setSelectedRequestId(null);
-    setSelectedDeliveryId(null);
+    setSelectedDeliveryRequisitionId(null);
   }
 
   async function saveDepartment(department: Department) {
@@ -430,9 +441,9 @@ function AdminApp() {
             )}
           </section>
         )}
-        {selectedDeliveryId !== null ? (
+        {selectedDeliveryRequisitionId !== null ? (
           <DeliveryDetailsPage
-            deliveryId={selectedDeliveryId}
+            requisitionId={selectedDeliveryRequisitionId}
             onBack={returnToRequests}
             onViewRequest={openRequest}
           />

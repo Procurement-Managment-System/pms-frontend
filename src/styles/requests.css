@@ -445,6 +445,22 @@
   color: #67d6a2;
 }
 
+.request-status--verified {
+  background: #203f35;
+  color: #67d6a2;
+}
+
+.request-status--disputed {
+  background: #493c25;
+  color: #f0ba39;
+}
+
+.request-status--approved,
+.request-status--received {
+  background: #493c25;
+  color: #f0ba39;
+}
+
 .requests-emergency-tag {
   display: inline-flex;
   align-items: center;
