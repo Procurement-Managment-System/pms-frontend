@@ -8,6 +8,8 @@ import { navigationForAccess } from './config/navigation';
 import { DashboardPage } from './pages/DashboardPage';
 import { DepartmentHeadWorkspace } from './pages/DepartmentHeadWorkspace';
 import { ModulePage } from './pages/ModulePage';
+import UsersPermissionsPage from './pages/Users&Permissions';
+import { CreateRequisitionModal } from './components/Requisitions/CreateRequisitionModal';
 import { PersonalSettingsPage } from './pages/PersonalSettings';
 import { useDashboard } from './hooks/useDashboard';
 import { useToast } from './hooks/useToast';
@@ -34,10 +36,69 @@ export default function App() {
   return <AdminApp />;
 }
 
+function AssignRoleDialog({
+  users,
+  roles,
+  onClose,
+  onAssign,
+}: {
+  users: unknown[];
+  roles: unknown[];
+  onClose: () => void;
+  onAssign: (userId: string, roleId: string) => Promise<void>;
+}) {
+  const asRecord = (value: unknown): Record<string, unknown> =>
+    value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
+  const [userId, setUserId] = useState(() => String(asRecord(users[0]).id ?? ''));
+  const [roleId, setRoleId] = useState(() => String(asRecord(roles[0]).id ?? ''));
+
+  return (
+    <div className="modal-backdrop" role="presentation">
+      <section className="card" role="dialog" aria-modal="true" aria-labelledby="assign-role-title">
+        <h2 id="assign-role-title">Assign a role</h2>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            void onAssign(userId, roleId);
+          }}
+        >
+          <label>
+            User
+            <select value={userId} onChange={(event) => setUserId(event.target.value)} required>
+              {users.map((user, index) => {
+                const record = asRecord(user);
+                const id = String(record.id ?? '');
+                const label = record.fullName ?? record.name ?? record.email ?? id;
+                return <option key={id || index} value={id}>{String(label)}</option>;
+              })}
+            </select>
+          </label>
+          <label>
+            Role
+            <select value={roleId} onChange={(event) => setRoleId(event.target.value)} required>
+              {roles.map((role, index) => {
+                const record = asRecord(role);
+                const id = String(record.id ?? '');
+                return <option key={id || index} value={id}>{String(record.name ?? record.label ?? id)}</option>;
+              })}
+            </select>
+          </label>
+          <div className="flex justify-end gap-2">
+            <button type="button" className="secondary-button" onClick={onClose}>Cancel</button>
+            <button type="submit" className="primary-button" disabled={!userId || !roleId}>Assign role</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  );
+}
+
 function AdminApp() {
   const [page, setPage] = useState('Dashboard');
   const [dark, setDark] = useState(true);
   const [sidebar, setSidebar] = useState(false);
+  const [modal, setModal] = useState(false);
+  const [requisitionModalOpen, setRequisitionModalOpen] = useState(false);
   const [procurementCreateRequest, setProcurementCreateRequest] = useState(0);
   const [workflowCreateRequest, setWorkflowCreateRequest] = useState(0);
   const [procurementSection, setProcurementSection] = useState('Catalogue');
@@ -46,6 +107,8 @@ function AdminApp() {
   const [departmentApiLoading, setDepartmentApiLoading] = useState(true);
   const [departmentApiError, setDepartmentApiError] = useState('');
   const costCenterApi = useApiCollection<CostCenter>('/api/frontend/cost-centers/');
+  const staffApi = useApiCollection<User>('/api/frontend/staff/');
+  const assignUsers = staffApi.records;
   const campusApi = useApiCollection<CampusDetails & { id: string; name: string }>(
     '/api/frontend/campuses/',
   );
@@ -136,6 +199,13 @@ function AdminApp() {
 
   const navigationItems = navigationForAccess();
 
+  async function assignRole(userId: string, roleId: string) {
+    await request('/api/frontend/roles/assign/', {
+      method: 'POST',
+      body: JSON.stringify({ userId, roleId }),
+    });
+  }
+
   function navigate(name: string) {
     if (name === 'Log out') {
       void request('/auth/logout/', { method: 'POST' })
@@ -180,6 +250,8 @@ function AdminApp() {
         setSidebar,
         toggleTheme,
         items: navigationItems,
+        showCreateRequisition: true,
+        onCreateRequisition: () => setRequisitionModalOpen(true),
       }}
       header={{
         data,
@@ -188,6 +260,24 @@ function AdminApp() {
       }}
       overlays={
         <>
+
+          {modal && data && (
+            <AssignRoleDialog
+              users={assignUsers}
+              roles={data.roles}
+              onClose={() => setModal(false)}
+              onAssign={async (userId, roleId) => {
+                await assignRole(userId, roleId);
+                staffApi.reload();
+                setModal(false);
+                notify('Role assigned successfully');
+              }}
+            />
+          )}
+          {requisitionModalOpen && (
+            <CreateRequisitionModal onClose={() => setRequisitionModalOpen(false)} />
+          )}
+          feature/requisitions
           {toast && (
             <div role="status" className="toast">
               <LuCircleCheck size={19} aria-hidden="true" />
@@ -289,6 +379,8 @@ function AdminApp() {
               )
             }
           />
+        ) : page === 'Users & Permissions' ? (
+          <UsersPermissionsPage onAssignRole={() => setModal(true)} />
         ) : (
           <ModulePage
             key={page}

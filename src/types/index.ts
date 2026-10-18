@@ -74,3 +74,10 @@ export interface DashboardData {
 }
 
 export type Navigate = (page: string) => void;
+
+export type {
+  RequestKind,
+  RequisitionItem,
+  RequisitionPayload,
+  RequisitionValidationIssue,
+} from '../components/Requisitions/requisitionFormUtils';
