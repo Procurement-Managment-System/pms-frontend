@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   LuActivity,
   LuArrowDownToLine,
@@ -51,6 +51,9 @@ function reportDateRange(filters: Record<string, string>) {
 }
 
 export function ReportsPage() {
+  const dateRangeSelectRef = useRef<HTMLSelectElement>(null);
+  const scopeSelectRef = useRef<HTMLSelectElement>(null);
+  const formatSelectRef = useRef<HTMLSelectElement>(null);
   const [types, setTypes] = useState<ReportType[]>([]);
   const [overview, setOverview] = useState<ReportOverview | null>(null);
   const [history, setHistory] = useState<ReportHistoryItem[]>([]);
@@ -201,15 +204,15 @@ export function ReportsPage() {
             </select>
           </label>
           <label className="report-label">Date range
-            <span className="report-input flex items-center gap-2"><LuCalendarDays size={16} /><select value={range} onChange={(event) => chooseRange(event.target.value)}>
+            <span className="report-input flex cursor-pointer items-center gap-2" onClick={(event) => { if (event.target !== dateRangeSelectRef.current) dateRangeSelectRef.current?.showPicker(); }}><LuCalendarDays size={16} /><select ref={dateRangeSelectRef} value={range} onChange={(event) => chooseRange(event.target.value)}>
               <option value="30">Last 30 days</option><option value="7">Last 7 days</option><option value="90">Last 90 days</option><option value="all">All available dates</option><option value="custom">Custom dates</option>
             </select><LuChevronDown size={14} /></span>
           </label>
           <label className="report-label">Scope
-            <span className="report-input"><select value="all" aria-label="Report scope"><option value="all">All records</option><option value="campus" disabled>Campus scope · coming soon</option><option value="department" disabled>Department scope · coming soon</option></select><LuChevronDown size={14} /></span>
+            <span className="report-input cursor-pointer" onClick={(event) => { if (event.target !== scopeSelectRef.current) scopeSelectRef.current?.showPicker(); }}><select ref={scopeSelectRef} value="all" aria-label="Report scope"><option value="all">All records</option><option value="campus" disabled>Campus scope · coming soon</option><option value="department" disabled>Department scope · coming soon</option></select><LuChevronDown size={14} /></span>
           </label>
           <label className="report-label">Format
-            <span className="report-input"><select value={format} onChange={(event) => setFormat(event.target.value as ExportFormat)}><option value="pdf">PDF · print-ready</option><option value="csv">CSV · spreadsheet</option><option value="json">JSON · data</option><option value="xlsx" disabled>Excel · coming soon</option></select><LuChevronDown size={14} /></span>
+            <span className="report-input cursor-pointer" onClick={(event) => { if (event.target !== formatSelectRef.current) formatSelectRef.current?.showPicker(); }}><select ref={formatSelectRef} value={format} onChange={(event) => setFormat(event.target.value as ExportFormat)}><option value="pdf">PDF · print-ready</option><option value="csv">CSV · spreadsheet</option><option value="json">JSON · data</option><option value="xlsx" disabled>Excel · coming soon</option></select><LuChevronDown size={14} /></span>
           </label>
           <div className="flex items-end"><button type="button" className="primary-button w-full xl:w-auto" onClick={() => void generate()} disabled={busy || !selectedType}>{busy ? 'Generating…' : 'Generate report'}</button></div>
         </div>

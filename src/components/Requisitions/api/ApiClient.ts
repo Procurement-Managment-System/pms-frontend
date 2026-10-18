@@ -15,7 +15,7 @@ type Method = 'GET' | 'POST' | 'PATCH';
 export class ApiClient {
   private readonly baseUrl: string;
 
-  constructor(baseUrl = '') {
+  constructor(baseUrl = '/backend') {
     this.baseUrl = baseUrl;
   }
 
@@ -32,12 +32,13 @@ export class ApiClient {
   }
 
   private async request<T>(method: Method, path: string, body?: unknown): Promise<T> {
+    const csrfToken = method === 'GET' ? '' : await this.getCsrfToken();
     const response = await fetch(`${this.baseUrl}${path}`, {
       method,
       credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
-        ...(method !== 'GET' && { 'X-CSRFToken': this.csrfToken() }),
+        ...(csrfToken && { 'X-CSRFToken': csrfToken }),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
@@ -47,9 +48,23 @@ export class ApiClient {
     return data as T;
   }
 
-  private csrfToken(): string {
-    const cookie = document.cookie.split('; ').find((entry) => entry.startsWith('csrftoken='));
-    return cookie?.split('=')[1] ?? '';
+  private readCsrfCookie(): string {
+    const cookie = document.cookie
+      .split('; ')
+      .find((entry) => entry.startsWith('greenhill_pms_csrftoken='));
+    return cookie ? decodeURIComponent(cookie.slice('greenhill_pms_csrftoken='.length)) : '';
+  }
+
+  private async getCsrfToken(): Promise<string> {
+    const existing = this.readCsrfCookie();
+    if (existing) return existing;
+
+    const response = await fetch(`${this.baseUrl}/auth/session/`, { credentials: 'include' });
+    const data = (await response.json().catch(() => null)) as { csrfToken?: string } | null;
+    if (!response.ok || !data?.csrfToken) {
+      throw new ApiError(response.status || 403, data);
+    }
+    return data.csrfToken;
   }
 }
 
