@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { LuChevronDown, LuLayoutDashboard, LuLogOut, LuMoon, LuSettings } from 'react-icons/lu';
+import { LuFilePlus } from 'react-icons/lu';
 import {
   navigation,
   requestNavigation,
@@ -8,7 +9,7 @@ import {
 } from '../../config/navigation';
 import type { NavigationItem } from '../../config/navigation';
 import type { Navigate } from '../../types';
-import logo from '../../assets/greenhill-mark.svg';
+import logo from '../../assets/logo.png';
 
 interface SidebarProps {
   page: string;
@@ -18,6 +19,8 @@ interface SidebarProps {
   setSidebar: (open: boolean) => void;
   toggleTheme: () => void;
   items?: NavigationItem[];
+  showCreateRequisition: boolean;
+  onCreateRequisition: () => void;
 }
 
 export function Sidebar({
@@ -28,6 +31,8 @@ export function Sidebar({
   setSidebar,
   toggleTheme,
   items = navigation,
+  showCreateRequisition,
+  onCreateRequisition,
 }: SidebarProps) {
   const isRequestPage = requestNavigation.some((item) => item.label === page);
   const [openGroup, setOpenGroup] = useState<NavigationGroup | null>(
@@ -58,6 +63,19 @@ export function Sidebar({
           </div>
         </a>
         <nav className="sidebar-navigation">
+          {showCreateRequisition && (
+            <button
+              type="button"
+              className="nav-item"
+              onClick={() => {
+                onCreateRequisition();
+                setSidebar(false);
+              }}
+            >
+              <LuFilePlus size={20} aria-hidden="true" />
+              <span className="whitespace-nowrap leading-5">Create Requisition</span>
+            </button>
+          )}
           <button
             type="button"
             className="nav-group-toggle"

@@ -11,6 +11,7 @@ import { ReportsPage } from './pages/ReportsPage';
 import { DepartmentHeadWorkspace } from './pages/DepartmentHeadWorkspace';
 import { ModulePage } from './pages/ModulePage';
 import UsersPermissionsPage from './pages/Users&Permissions';
+import { CreateRequisitionModal } from './components/Requisitions/CreateRequisitionModal';
 import { PersonalSettingsPage } from './pages/PersonalSettings';
 import { useDashboard } from './hooks/useDashboard';
 import { useToast } from './hooks/useToast';
@@ -20,12 +21,17 @@ import { organisationsApi } from './api/organisations';
 import { SupplierOnboarding } from './pages/SupplierOnboardingPage';
 import { CatalogueSelectionPage } from './pages/CatalogueSelectionPage';
 import { OtherRequestPlaceholder } from './pages/OtherRequestPlaceholder';
+import { NonCatalogueRequestPage } from './components/purchase/NonCatalogueRequestPage';
 type Language = 'en' | 'lg' | 'sw';
 
 export default function App() {
   const supplierOnboarding = new URLSearchParams(window.location.search).has('supplierOnboarding');
 
   if (supplierOnboarding) return <SupplierOnboarding />;
+
+  if (window.location.pathname.startsWith('/non-catalogue-request')) {
+    return <NonCatalogueRequestPage />;
+  }
 
   if (window.location.pathname.startsWith('/department-head')) {
     return <DepartmentHeadWorkspace />;
@@ -60,6 +66,7 @@ function AdminApp() {
   const [dark, setDark] = useState(true);
   const [sidebar, setSidebar] = useState(false);
   const [modal, setModal] = useState(false);
+  const [requisitionModalOpen, setRequisitionModalOpen] = useState(false);
   const [procurementCreateRequest, setProcurementCreateRequest] = useState(0);
   const [workflowCreateRequest, setWorkflowCreateRequest] = useState(0);
   const [procurementSection, setProcurementSection] = useState('Catalogue');
@@ -214,6 +221,8 @@ function AdminApp() {
         setSidebar,
         toggleTheme,
         items: navigationItems,
+        showCreateRequisition: true,
+        onCreateRequisition: () => setRequisitionModalOpen(true),
       }}
       header={{
         data,
@@ -245,6 +254,9 @@ function AdminApp() {
                 notify('Role assigned successfully');
               }}
             />
+          )}
+          {requisitionModalOpen && (
+            <CreateRequisitionModal onClose={() => setRequisitionModalOpen(false)} />
           )}
           {toast && (
             <div role="status" className="toast">
