@@ -1,6 +1,6 @@
 import { DashboardLayout } from '../components/dashboard/DashboardLayout';
 import { useState } from 'react';
-import { LuFilter, LuRotateCcw, LuSave } from 'react-icons/lu';
+import { LuFilter, LuRotateCcw,} from 'react-icons/lu';
 import type { DashboardData, Navigate } from '../types';
 import { StatsGrid } from '../components/dashboard/StatsGrid';
 import { Card } from '../components/ui/Card';
@@ -97,16 +97,6 @@ export function DashboardPage({
   }
   return (
     <div>
-      <div className="mb-4 flex justify-end">
-        <button
-          type="button"
-          onClick={() => navigate('My Drafts')}
-          className="inline-flex items-center gap-2 rounded-lg bg-sky-400 px-4 py-2 text-sm font-medium text-slate-950 transition hover:bg-sky-300"
-        >
-          <LuSave size={17} aria-hidden="true" />
-          My Drafts
-        </button>
-      </div>
       <DashboardLayout
         title="Administrator dashboard"
         panels={{
