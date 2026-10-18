@@ -85,7 +85,7 @@ export function CreateRequisitionModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="create-requisition-title"
-        className="flex max-h-[85vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 shadow-2xl dark:border-[#353C55] dark:bg-[#171B2B]"
+        className="flex h-[85vh] max-h-[85vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 shadow-2xl dark:border-[#353C55] dark:bg-[#171B2B]"
       >
         <header className="flex shrink-0 items-center justify-between border-b border-slate-200 bg-white px-5 py-4 dark:border-[#353C55] dark:bg-[#20263A] sm:px-7">
           <div className="flex items-center gap-3">
@@ -111,8 +111,12 @@ export function CreateRequisitionModal({
           </button>
         </header>
 
-        <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col overflow-hidden">
-          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 sm:space-y-5 sm:p-6">
+        <form
+          onSubmit={submit}
+          noValidate
+          className="flex min-h-0 flex-1 flex-col overflow-hidden [&_*]:text-[12px]"
+        >
+          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-3 sm:space-y-4 sm:p-4">
             <div className="flex items-start gap-2 rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-800 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-200">
               <LuFileText className="mt-0.5 shrink-0" size={17} />
               <p>
@@ -411,7 +415,7 @@ export function CreateRequisitionModal({
             )}
           </div>
 
-          <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-slate-200 bg-white px-4 py-4 dark:border-[#353C55] dark:bg-[#20263A] sm:px-6">
+          <footer className="!mt-0 !flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-slate-200 bg-white px-4 py-4 !opacity-100 dark:border-[#353C55] dark:bg-[#20263A] sm:px-6">
             <button type="button" onClick={onClose} className={secondaryButtonClass}>
               Cancel
             </button>
