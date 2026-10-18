@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { CreatePurchaseRequestPage } from './CreatePurchaseRequestPage';
+import { DelegateSpecificationsPage } from './DelegateSpecificationsPage';
 import { DepartmentHeadPurchaseRequestsPage } from './DepartmentHeadPurchaseRequestsPage';
 
-type WorkspaceView = 'requests' | 'create';
+type WorkspaceView = 'requests' | 'create' | 'delegated';
 
 function readViewFromUrl(): WorkspaceView {
-  return new URLSearchParams(window.location.search).get('view') === 'create' ? 'create' : 'requests';
+  const view = new URLSearchParams(window.location.search).get('view');
+  return view === 'create' || view === 'delegated' ? view : 'requests';
 }
 
 export function DepartmentHeadWorkspace() {
@@ -26,8 +28,8 @@ export function DepartmentHeadWorkspace() {
 
   function navigateTo(nextView: WorkspaceView) {
     const url = new URL(window.location.href);
-    if (nextView === 'create') url.searchParams.set('view', 'create');
-    else url.searchParams.delete('view');
+    if (nextView === 'requests') url.searchParams.delete('view');
+    else url.searchParams.set('view', nextView);
     window.history.pushState({ departmentHeadView: nextView }, '', `${url.pathname}${url.search}${url.hash}`);
     setView(nextView);
   }
@@ -41,9 +43,14 @@ export function DepartmentHeadWorkspace() {
         toggleTheme={toggleTheme}
         onNavigate={(page) => {
           if (page === 'Dashboard' || page === 'Purchase Requests') navigateTo('requests');
+          if (page === 'Technical specifications') navigateTo('delegated');
         }}
       />
     );
+  }
+
+  if (view === 'delegated') {
+    return <DelegateSpecificationsPage dark={dark} toggleTheme={toggleTheme} onNavigate={() => navigateTo('requests')} />;
   }
 
   return (
@@ -51,6 +58,7 @@ export function DepartmentHeadWorkspace() {
       dark={dark}
       toggleTheme={toggleTheme}
       onCreateRequest={() => navigateTo('create')}
+      onOpenDelegations={() => navigateTo('delegated')}
     />
   );
 }
