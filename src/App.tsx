@@ -250,13 +250,20 @@ function AdminApp() {
         setSidebar,
         toggleTheme,
         items: navigationItems,
-        showCreateRequisition: true,
-        onCreateRequisition: () => setRequisitionModalOpen(true),
       }}
       header={{
         data,
         navigate,
         openSidebar: () => setSidebar(true),
+        action: (
+          <button
+            type="button"
+            className="primary-button whitespace-nowrap !px-4 !py-2 !text-[9px]"
+            onClick={() => setRequisitionModalOpen(true)}
+          >
+            Create request
+          </button>
+        ),
       }}
       overlays={
         <>

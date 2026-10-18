@@ -1,4 +1,4 @@
-import { LuLayoutDashboard, LuLogOut, LuMoon, LuSettings,LuFilePlus } from 'react-icons/lu';
+import { LuLayoutDashboard, LuLogOut, LuMoon, LuSettings } from 'react-icons/lu';
 import { navigation } from '../../config/navigation';
 import type { NavigationItem } from '../../config/navigation';
 import type { Navigate } from '../../types';
@@ -13,8 +13,6 @@ interface SidebarProps {
   setSidebar: (open: boolean) => void;
   toggleTheme: () => void;
   items?: NavigationItem[];
-  showCreateRequisition: boolean;
-onCreateRequisition: () => void;
 }
 
 export function Sidebar({
@@ -25,8 +23,6 @@ export function Sidebar({
   setSidebar,
   toggleTheme,
   items = navigation,
-   showCreateRequisition,
-  onCreateRequisition,
 }: SidebarProps) {
   return (
     <>
@@ -55,22 +51,6 @@ export function Sidebar({
             <LuLayoutDashboard size={20} aria-hidden="true" />
             Dashboard
           </button>
-          
-          {showCreateRequisition && (
-  <button
-    type="button"
-    className="nav-item"
-    onClick={() => {
-      onCreateRequisition();
-      setSidebar(false);
-    }}
-  >
-    <LuFilePlus size={20} aria-hidden="true" />
-    <span className="whitespace-nowrap leading-5">
-      Create Requisition
-    </span>
-  </button>
-)}
           <p className="nav-label">ADMINISTRATION</p>
           {items.map(({ label: name, icon: NavIcon }) => {
             return (
