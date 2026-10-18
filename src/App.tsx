@@ -18,6 +18,8 @@ import type { CampusDetails } from './pages/OrganisationsPage';
 import { organisationsApi } from './api/organisations';
 import { SupplierOnboarding } from './pages/SupplierOnboardingPage';
 import { NonCatalogueRequestPage } from './components/purchase/NonCatalogueRequestPage';
+import DraftsPage from './pages/DraftsPage';
+import { saveDraftSnapshot } from './data/draftStorage';
 type Language = 'en' | 'lg' | 'sw';
 
 export default function App() {
@@ -94,7 +96,9 @@ function AssignRoleDialog({
 }
 
 function AdminApp() {
-  const [page, setPage] = useState('Dashboard');
+  const [page, setPage] = useState(() =>
+    window.location.pathname === '/drafts' ? 'My Drafts' : 'Dashboard',
+  );
   const [dark, setDark] = useState(true);
   const [sidebar, setSidebar] = useState(false);
   const [modal, setModal] = useState(false);
@@ -132,6 +136,13 @@ function AdminApp() {
   const data = loadedData ?? emptyDashboard;
   const { toast, notify } = useToast();
   const toggleTheme = () => setDark((current) => !current);
+
+  useEffect(() => {
+    const restoreRoute = () =>
+      setPage(window.location.pathname === '/drafts' ? 'My Drafts' : 'Dashboard');
+    window.addEventListener('popstate', restoreRoute);
+    return () => window.removeEventListener('popstate', restoreRoute);
+  }, []);
 
   const [language, setLanguage] = useState<Language>(() => {
     try {
@@ -220,10 +231,12 @@ function AdminApp() {
         });
       return;
     }
-    const commonPages = ['Dashboard', 'Personal settings', 'Notifications', 'Log out'];
+    const commonPages = ['Dashboard', 'My Drafts', 'Personal settings', 'Notifications', 'Log out'];
     if (!commonPages.includes(name) && !navigationItems.some((item) => item.label === name)) return;
     if (name === 'Procurement configuration') setProcurementSection('Catalogue');
     if (name === 'Dashboard') reload();
+    if (name === 'My Drafts') window.history.pushState(null, '', '/drafts');
+    else if (window.location.pathname === '/drafts') window.history.pushState(null, '', '/');
     setPage(name);
     setSidebar(false);
   }
@@ -282,7 +295,16 @@ function AdminApp() {
             />
           )}
           {requisitionModalOpen && (
-            <CreateRequisitionModal onClose={() => setRequisitionModalOpen(false)} />
+            <CreateRequisitionModal
+              onClose={() => setRequisitionModalOpen(false)}
+              onDraftSaved={async (form, draftId) => {
+                const ownerKey = `${data.profile.name}:${data.profile.initials}`;
+                await saveDraftSnapshot(ownerKey, draftId, form);
+                notify('Draft saved successfully');
+                setRequisitionModalOpen(false);
+                navigate('My Drafts');
+              }}
+            />
           )}
           feature/requisitions
           {toast && (
@@ -372,6 +394,8 @@ function AdminApp() {
             navigate={navigate}
             onWorkspaceChange={setWorkspaceId}
           />
+        ) : page === 'My Drafts' ? (
+          <DraftsPage ownerKey={`${data.profile.name}:${data.profile.initials}`} />
         ) : page === 'Personal settings' ? (
           <PersonalSettingsPage
             dark={dark}
