@@ -16,14 +16,9 @@ import type { CostCenter, Department, User } from './types';
 import type { CampusDetails } from './pages/OrganisationsPage';
 import { organisationsApi } from './api/organisations';
 import { SupplierOnboarding } from './pages/SupplierOnboardingPage';
-import { NonCatalogueRequestPage } from './components/purchase/NonCatalogueRequestPage';
 type Language = 'en' | 'lg' | 'sw';
 
 export default function App() {
-  if (window.location.pathname.startsWith('/non-catalogue-request')) {
-    return <NonCatalogueRequestPage />;
-  }
-
   if (window.location.pathname.startsWith('/department-head')) {
     return <DepartmentHeadWorkspace />;
   }
