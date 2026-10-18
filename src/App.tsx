@@ -21,8 +21,7 @@ import type { Department, User } from './types';
 import { organisationsApi } from './api/organisations';
 import { SupplierOnboarding } from './pages/SupplierOnboardingPage';
 import { CatalogueSelectionPage } from './pages/CatalogueSelectionPage';
-import { OtherRequestPlaceholder } from './pages/OtherRequestPlaceholder';
-import { NonCatalogueRequestPage } from './components/purchase/NonCatalogueRequestPage';
+import { NonCatalogueRequestForm } from './components/purchase/NonCatalogueRequestForm';
 import { RequestsPage } from './pages/RequestsPage';
 import { RequestDetailsPage } from './pages/RequestDetailsPage';
 import { DeliveryDetailsPage } from './pages/DeliveryDetailsPage';
@@ -32,10 +31,6 @@ export default function App() {
   const supplierOnboarding = new URLSearchParams(window.location.search).has('supplierOnboarding');
 
   if (supplierOnboarding) return <SupplierOnboarding />;
-
-  if (window.location.pathname.startsWith('/non-catalogue-request')) {
-    return <NonCatalogueRequestPage />;
-  }
 
   if (window.location.pathname.startsWith('/department-head')) {
     return <DepartmentHeadWorkspace />;
@@ -86,6 +81,7 @@ function AdminApp() {
   const [sidebar, setSidebar] = useState(false);
   const [modal, setModal] = useState(false);
   const [requisitionModalOpen, setRequisitionModalOpen] = useState(false);
+  const [nonCatalogueRequestOpen, setNonCatalogueRequestOpen] = useState(false);
   const [procurementCreateRequest, setProcurementCreateRequest] = useState(0);
   const [workflowCreateRequest, setWorkflowCreateRequest] = useState(0);
   const [procurementSection, setProcurementSection] = useState('Catalogue');
@@ -352,6 +348,11 @@ function AdminApp() {
               }}
             />
           )}
+          <NonCatalogueRequestForm
+            open={nonCatalogueRequestOpen}
+            dark={dark}
+            onClose={() => setNonCatalogueRequestOpen(false)}
+          />
           {toast && (
             <div role="status" className="toast">
               <LuCircleCheck size={19} aria-hidden="true" />
@@ -373,7 +374,6 @@ function AdminApp() {
           page !== 'System settings' &&
           page !== 'Personal settings' &&
           page !== 'Item Categorization' &&
-          page !== 'Other request' &&
           page !== 'Notifications' && (
             <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
               <div>
@@ -390,8 +390,7 @@ function AdminApp() {
               </div>
               {page !== 'Organisations' &&
                 page !== 'Support & activity' &&
-                page !== 'Reports' &&
-                page !== 'Other request' && (
+                page !== 'Reports' && (
                   <button
                     className="primary-button inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                     disabled={
@@ -456,9 +455,7 @@ function AdminApp() {
         ) : page === 'Reports' ? (
           <ReportsPage />
         ) : page === 'Item Categorization' ? (
-          <CatalogueSelectionPage onOtherRequest={() => navigate('Other request')} />
-        ) : page === 'Other request' ? (
-          <OtherRequestPlaceholder onBack={() => navigate('Item Categorization')} />
+          <CatalogueSelectionPage onOtherRequest={() => setNonCatalogueRequestOpen(true)} />
         ) : page === 'Dashboard' ? (
           <DashboardPage
             data={data}

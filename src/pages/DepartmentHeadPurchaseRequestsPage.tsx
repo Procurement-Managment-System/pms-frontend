@@ -42,7 +42,7 @@ function formatMoney(value: number) {
   return `UGX ${new Intl.NumberFormat('en-UG').format(value)}`;
 }
 
-export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, dark, toggleTheme }: { onCreateRequest: () => void; dark: boolean; toggleTheme: () => void }) {
+export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenDelegations, dark, toggleTheme }: { onCreateRequest: () => void; onOpenDelegations?: () => void; dark: boolean; toggleTheme: () => void }) {
   const [filter, setFilter] = useState<RequestFilter>('All');
   const [search, setSearch] = useState('');
   const [department, setDepartment] = useState('IT');
@@ -55,6 +55,7 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, dark, togg
       { label: 'Overview', icon: LuLayoutDashboard },
       { label: 'Approvals', icon: LuCircleCheck, badge: '8' },
       { label: 'Purchase Requests', icon: LuClipboardList, current: true },
+        { label: 'Technical specifications', icon: LuFileText },
       { label: 'Purchase Orders', icon: LuShoppingCart },
     ] },
     { title: 'FINANCE', items: [{ label: 'Budgets', icon: LuCalendarDays }, { label: 'Reports', icon: LuChartColumn }] },
@@ -88,6 +89,10 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, dark, togg
     if (label === 'Purchase Requests') return;
     if (label === 'Create purchase request') {
       onCreateRequest();
+      return;
+    }
+    if (label === 'Technical specifications') {
+      onOpenDelegations?.();
       return;
     }
     setNotice(`${label} is shown in the Figma navigation, but its screen design is not available in the Figma context I can access right now. I have not created placeholder page content.`);

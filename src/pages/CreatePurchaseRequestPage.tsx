@@ -1,4 +1,5 @@
 import { useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
+import { delegationUsers, loadDelegations, saveDelegations, type DelegatedSpecificationRequest } from '../components/purchase/delegationStore';
 import {
   LuBell,
   LuArrowLeft,
@@ -45,6 +46,11 @@ interface RequestDraft {
   costCentre: string;
   attachments: RequestAttachment[];
   emergencyJustification: string;
+  delegateTechnicalSpecifications: boolean;
+  delegate: string;
+  delegateNote: string;
+  delegationId: string;
+  delegateStatus: 'Not requested' | 'Awaiting specifications' | 'Completed';
 }
 
 const draftStorageKey = 'greenhill.create-purchase-request.draft';
@@ -59,6 +65,11 @@ const emptyDraft: RequestDraft = {
   costCentre: '',
   attachments: [],
   emergencyJustification: '',
+  delegateTechnicalSpecifications: false,
+  delegate: '',
+  delegateNote: '',
+  delegationId: '',
+  delegateStatus: 'Not requested',
 };
 
 function loadSavedDraft(): RequestDraft {
@@ -194,7 +205,43 @@ export function CreatePurchaseRequestPage({
       setNoticeKind('error');
       return;
     }
-    setNotice('The form is valid. Backend submission is not connected yet, so this request was not sent.');
+    if (draft.delegateTechnicalSpecifications && !delegationUsers.includes(draft.delegate)) {
+      setNotice('Select a delegate from the available users before submitting this request.');
+      setNoticeKind('error');
+      return;
+    }
+
+    if (draft.delegateTechnicalSpecifications) {
+      const delegationId = draft.delegationId || crypto.randomUUID();
+      const delegation: DelegatedSpecificationRequest = {
+        id: delegationId,
+        requestTitle: draft.title,
+        requester: 'Signed-in user',
+        department: draft.department,
+        itemDescription: draft.items.map((item) => item.description.trim()).filter(Boolean).join(', '),
+        quantity: draft.items.reduce((sum, item) => sum + item.quantity, 0),
+        estimatedTotal: total,
+        delegate: draft.delegate,
+        note: draft.delegateNote.trim(),
+        status: 'Awaiting specifications',
+        specifications: '',
+        createdAt: new Date().toISOString(),
+      };
+      try {
+        const records = loadDelegations();
+        saveDelegations([...records.filter((record) => record.id !== delegationId), delegation]);
+        const updatedDraft: RequestDraft = { ...draft, delegationId, delegateStatus: 'Awaiting specifications' };
+        setDraft(updatedDraft);
+        window.localStorage.setItem(draftStorageKey, JSON.stringify(updatedDraft));
+      } catch {
+        setNotice('The delegate assignment could not be saved in this browser. Please check browser storage and try again.');
+        setNoticeKind('error');
+        return;
+      }
+    }
+    setNotice(draft.delegateTechnicalSpecifications
+      ? 'The request is ready for workflow submission. Delegate assignment is awaiting specifications.'
+      : 'The form is valid. Backend submission is not connected yet, so this request was not sent.');
     setNoticeKind('info');
   }
 
@@ -205,6 +252,7 @@ export function CreatePurchaseRequestPage({
         { label: 'Overview', icon: LuLayoutDashboard },
         { label: 'Approvals', icon: LuCircleCheck },
         { label: 'Purchase Requests', icon: LuClipboardList, current: true },
+        { label: 'Technical specifications', icon: LuFileText },
         { label: 'Purchase Orders', icon: LuShoppingCart },
       ],
     },
@@ -312,13 +360,6 @@ export function CreatePurchaseRequestPage({
               <p>Raise a standard or emergency request and submit it for budget and procurement review.</p>
             </div>
             <div className="purchase-heading-actions">
-              <button
-                className="purchase-button purchase-button-primary"
-                type="button"
-                onClick={() => { window.location.href = '/non-catalogue-request'; }}
-              >
-                <LuFileText size={14} aria-hidden="true" /> Request item not in catalogue
-              </button>
               <button className="purchase-button purchase-button-outline" type="button" onClick={startNewRequest}>
                 <LuPlus size={14} aria-hidden="true" /> New request
               </button>
@@ -402,6 +443,47 @@ export function CreatePurchaseRequestPage({
                       required
                     />
                   </label>
+                  <div className="purchase-delegation-panel">
+                    <label className="purchase-emergency-toggle purchase-delegation-option">
+                      <input
+                        type="checkbox"
+                        checked={draft.delegateTechnicalSpecifications}
+                        onChange={(event) => updateDraft('delegateTechnicalSpecifications', event.target.checked)}
+                      />
+                      <span>Delegate technical specifications</span>
+                      <small>Assign a technical colleague to complete product specifications.</small>
+                    </label>
+                    {draft.delegateTechnicalSpecifications && (
+                      <div className="purchase-delegation-fields">
+                        <label className="purchase-field">
+                          <span>Delegate <b>*</b></span>
+                          <input
+                            list="technical-delegate-users"
+                            value={draft.delegate}
+                            onChange={(event) => updateDraft('delegate', event.target.value)}
+                            placeholder="Search and select a user"
+                            required
+                          />
+                          <datalist id="technical-delegate-users">
+                            {delegationUsers.map((user) => <option key={user} value={user} />)}
+                          </datalist>
+                        </label>
+                        <label className="purchase-field">
+                          <span>Note to delegate <small>(optional)</small></span>
+                          <textarea
+                            rows={2}
+                            value={draft.delegateNote}
+                            onChange={(event) => updateDraft('delegateNote', event.target.value)}
+                            placeholder="Add context or guidance for the delegate"
+                          />
+                        </label>
+                        <div className="purchase-delegation-status">
+                          <span>Delegation status</span>
+                          <b className={draft.delegateStatus === 'Completed' ? 'is-complete' : ''}>{draft.delegateStatus}</b>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </section>
 
@@ -411,9 +493,7 @@ export function CreatePurchaseRequestPage({
                     <h2>Item Details</h2>
                     <p>Add the goods or services included in this request.</p>
                   </div>
-                  <button className="purchase-button purchase-button-outline purchase-add-item" type="button" onClick={addItem}>
-                    <LuPlus size={14} /> Add Item
-                  </button>
+                  <button className="purchase-button purchase-button-outline purchase-add-item" type="button" onClick={addItem}><LuPlus size={14} /> Add Item</button>
                 </div>
                 <div className="purchase-card-body purchase-items-body">
                   <div className="purchase-items-header" aria-hidden="true">
