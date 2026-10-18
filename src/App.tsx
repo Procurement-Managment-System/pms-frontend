@@ -204,7 +204,7 @@ function AdminApp() {
   }, []);
 
   const navigationItems = navigationForAccess(loadedData?.profile.allowedPages);
-  const canManageUsers = navigationItems.some((item) => item.label === 'Users & Permissions');
+  const canManageUsers = loadedData?.profile.allowedPages?.includes('Users & Permissions') ?? false;
 
   function navigate(name: string) {
     if (name === 'Log out') {
@@ -224,6 +224,7 @@ function AdminApp() {
     if (
       !commonPages.includes(name) &&
       name !== 'Other request' &&
+      !(name === 'Users & Permissions' && canManageUsers) &&
       !navigationItems.some((item) => item.label === name) &&
       !requestNavigation.some((item) => item.label === name)
     )

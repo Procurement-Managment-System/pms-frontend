@@ -195,7 +195,7 @@ export function ReportsPage() {
         </div>
         <div className="mt-4 grid gap-3 xl:grid-cols-[1.1fr_1.2fr_1fr_.7fr_auto]">
           <label className="report-label">Report type
-            <select aria-label="Report type" value={selectedType} disabled={loading || !types.length} onChange={(event) => setSelectedType(event.target.value)}>
+            <select aria-label="Report type" value={selectedType} disabled={!types.length} onChange={(event) => setSelectedType(event.target.value)}>
               {!types.length && <option value="">{loading ? 'Loading report types…' : 'No report types available'}</option>}
               {types.map((item) => <option key={item.report_type} value={item.report_type}>{item.name}</option>)}
             </select>
