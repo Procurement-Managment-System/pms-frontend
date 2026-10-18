@@ -5,6 +5,7 @@ import {
   MAX_SUPPORTING_DOCUMENT_SIZE,
   validateRequisition,
 } from '../src/components/Requisitions/requisitionFormUtils.ts';
+import { validateApiRules } from '../src/components/Requisitions/requisitionModel.ts';
 import type {
   RequisitionItem,
   RequisitionPayload,
@@ -13,6 +14,7 @@ import type {
 const item: RequisitionItem = {
   id: 'line-1',
   catalogueItemId: 1,
+  isCustom: false,
   name: 'Notebook',
   specification: 'A4 ruled',
   quantity: 4,
@@ -105,6 +107,35 @@ test('validates service specifications and duration while accepting complete goo
     }),
     [],
   );
+});
+
+test('accepts a named custom item without a catalogue ID', () => {
+  const customItem = {
+    ...item,
+    catalogueItemId: null,
+    isCustom: true,
+    name: 'Specialized lab equipment',
+  };
+  const customRequisition = { ...requisition, items: [customItem] };
+
+  assert.deepEqual(validateApiRules(customRequisition), []);
+});
+
+test('requires choosing a catalogue item or entering a custom item name', () => {
+  const emptySelection = {
+    ...item,
+    catalogueItemId: null,
+    isCustom: false,
+    name: '',
+  };
+  const issue = validateApiRules({ ...requisition, items: [emptySelection] });
+
+  assert.deepEqual(issue, [
+    {
+      field: 'items.line-1.name',
+      message: 'Select an item from the catalogue or choose Other.',
+    },
+  ]);
 });
 
 test('calculates goods and service totals from their respective quantities', () => {

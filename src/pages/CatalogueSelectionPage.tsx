@@ -54,7 +54,10 @@ interface CatalogueItem {
   unit: string;
 }
 
-interface SelectedItem extends CatalogueItem {
+interface SelectedItem extends Omit<CatalogueItem, 'id'> {
+  id: string;
+  catalogueItemId: number | null;
+  draftItemId: number;
   quantity: number;
   requisitionId: number;
   departmentId: number;
@@ -151,7 +154,9 @@ export function CatalogueSelectionPage({ onOtherRequest }: CatalogueSelectionPag
     draft.items.map((draftItem) => {
       const catalogueItem = approvedItems.find((item) => item.id === draftItem.catalogue_item);
       return {
-        id: draftItem.catalogue_item,
+        id: String(draftItem.catalogue_item ?? `custom-${draftItem.id}`),
+        catalogueItemId: draftItem.catalogue_item,
+        draftItemId: draftItem.id,
         name: catalogueItem?.name ?? draftItem.catalogue_item_name,
         description: catalogueItem?.description ?? draftItem.notes,
         category: catalogueItem?.category ?? '',
@@ -314,14 +319,15 @@ export function CatalogueSelectionPage({ onOtherRequest }: CatalogueSelectionPag
         draft,
         draft.items.map((entry) => ({
           catalogue_item: entry.catalogue_item,
-          quantity: entry.catalogue_item === item.id ? quantity : entry.quantity,
+          custom_name: entry.custom_name,
+          quantity: entry.id === item.draftItemId ? quantity : entry.quantity,
           notes: entry.notes,
         })),
       );
       setDrafts((current) => current.map((entry) => (entry.id === updated.id ? updated : entry)));
       setQuantityInputs((current) => {
         const next = { ...current };
-        delete next[`${item.requisitionId}:${item.id}`];
+        delete next[`${item.requisitionId}:${item.draftItemId}`];
         return next;
       });
       setNotice('Draft quantity saved.');
@@ -348,9 +354,10 @@ export function CatalogueSelectionPage({ onOtherRequest }: CatalogueSelectionPag
         const updated = await requisitionsApi.updateItems(
           draft,
           draft.items
-            .filter((entry) => entry.catalogue_item !== item.id)
+            .filter((entry) => entry.id !== item.draftItemId)
             .map((entry) => ({
               catalogue_item: entry.catalogue_item,
+              custom_name: entry.custom_name,
               quantity: entry.quantity,
               notes: entry.notes,
             })),
@@ -716,7 +723,7 @@ export function CatalogueSelectionPage({ onOtherRequest }: CatalogueSelectionPag
                       {pageItems.map((item) => {
                         const isSelected = selected.some(
                           (entry) =>
-                            entry.id === item.id &&
+                            entry.catalogueItemId === item.id &&
                             entry.type === item.type &&
                             (!department || entry.departmentId === Number(department)),
                         );
@@ -849,7 +856,7 @@ export function CatalogueSelectionPage({ onOtherRequest }: CatalogueSelectionPag
         ) : (
           <ul className="catalogue-request-list">
             {selected.map((item) => {
-              const quantityKey = `${item.requisitionId}:${item.id}`;
+              const quantityKey = `${item.requisitionId}:${item.draftItemId}`;
               return (
                 <li key={quantityKey}>
                   <div className="catalogue-request-item-name">

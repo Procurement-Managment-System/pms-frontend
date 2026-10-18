@@ -13,6 +13,7 @@ export const amountKeyFor = (kind: RequestKind): 'quantity' | 'duration' =>
 export const createItem = (): RequisitionItem => ({
   id: crypto.randomUUID(),
   catalogueItemId: null,
+  isCustom: false,
   name: '',
   specification: '',
   quantity: 1,
@@ -46,18 +47,20 @@ export function validateApiRules(form: RequisitionPayload): RequisitionValidatio
   if (!form.requestKind) {
     issues.push({ field: 'requestKind', message: KIND_REQUIRED });
   }
-  if (
-    form.priority === 'emergency' &&
-    !form.emergencyJustification.trim()
-  ) {
+  if (form.priority === 'emergency' && !form.emergencyJustification.trim()) {
     issues.push({
       field: 'emergencyJustification',
       message: 'A justification is required for an emergency request.',
     });
   }
   for (const item of form.items) {
-    if (!item.name.trim()) {
-      issues.push({ field: `items.${item.id}.name`, message: 'Select an item from the catalogue.' });
+    if (item.isCustom ? !item.name.trim() : item.catalogueItemId === null) {
+      issues.push({
+        field: `items.${item.id}.name`,
+        message: item.isCustom
+          ? 'Enter the item or service name.'
+          : 'Select an item from the catalogue or choose Other.',
+      });
     }
   }
   return issues;
@@ -65,4 +68,6 @@ export function validateApiRules(form: RequisitionPayload): RequisitionValidatio
 
 /** Keeps the first issue per field so each field shows a single message. */
 export const uniqueByField = (issues: RequisitionValidationIssue[]) =>
-  issues.filter((issue, index) => issues.findIndex((other) => other.field === issue.field) === index);
+  issues.filter(
+    (issue, index) => issues.findIndex((other) => other.field === issue.field) === index,
+  );

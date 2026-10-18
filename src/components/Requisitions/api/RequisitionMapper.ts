@@ -13,7 +13,12 @@ export interface RequisitionRequest {
   request_type: RequestKind | '';
   is_emergency: boolean;
   emergency_justification: string;
-  items: { catalogue_item: number | null; quantity: number; notes: string }[];
+  items: {
+    catalogue_item: number | null;
+    custom_name: string;
+    quantity: number;
+    notes: string;
+  }[];
 }
 
 const NETWORK_ERROR = "Couldn't reach the server. Check your connection and try again.";
@@ -43,7 +48,8 @@ export class RequisitionMapper {
       is_emergency: isEmergency,
       emergency_justification: isEmergency ? form.emergencyJustification : '',
       items: form.items.map((item) => ({
-        catalogue_item: item.catalogueItemId,
+        catalogue_item: item.isCustom ? null : item.catalogueItemId,
+        custom_name: item.isCustom ? item.name.trim() : '',
         quantity: item[amountKey],
         notes: item.specification,
       })),
@@ -53,7 +59,9 @@ export class RequisitionMapper {
   static toIssues(error: unknown, form: RequisitionPayload): RequisitionValidationIssue[] {
     if (!(error instanceof ApiError)) return [{ field: 'form', message: NETWORK_ERROR }];
     if (!isRecord(error.body)) {
-      return [{ field: 'form', message: `Something went wrong (error ${error.status}). Try again.` }];
+      return [
+        { field: 'form', message: `Something went wrong (error ${error.status}). Try again.` },
+      ];
     }
     return Object.entries(error.body).flatMap(([key, value]) =>
       key === 'items'
@@ -71,7 +79,10 @@ export class RequisitionMapper {
     }));
   }
 
-  private static itemIssues(value: unknown, form: RequisitionPayload): RequisitionValidationIssue[] {
+  private static itemIssues(
+    value: unknown,
+    form: RequisitionPayload,
+  ): RequisitionValidationIssue[] {
     if (typeof value === 'string') return [{ field: 'items', message: value }];
     if (!Array.isArray(value)) return [];
 

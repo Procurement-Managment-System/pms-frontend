@@ -3,6 +3,7 @@ export type RequestKind = 'goods' | 'services' | '';
 export interface RequisitionItem {
   id: string;
   catalogueItemId: number | null;
+  isCustom: boolean;
   name: string;
   specification: string;
   quantity: number;

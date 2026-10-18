@@ -22,6 +22,8 @@ import { SupplierOnboarding } from './pages/SupplierOnboardingPage';
 import { CatalogueSelectionPage } from './pages/CatalogueSelectionPage';
 import { OtherRequestPlaceholder } from './pages/OtherRequestPlaceholder';
 import { NonCatalogueRequestPage } from './components/purchase/NonCatalogueRequestPage';
+import { RequestsPage } from './pages/RequestsPage';
+import { RequestDetailsPage } from './pages/RequestDetailsPage';
 type Language = 'en' | 'lg' | 'sw';
 
 export default function App() {
@@ -61,7 +63,13 @@ function AdminApp() {
     color: 'purple',
   }));
   const [staffRevision, setStaffRevision] = useState(0);
-  const [page, setPage] = useState('Dashboard');
+  const [selectedRequestId, setSelectedRequestId] = useState<number | null>(() => {
+    const value = new URLSearchParams(window.location.search).get('requestId');
+    return value && /^\d+$/.test(value) ? Number(value) : null;
+  });
+  const [page, setPage] = useState(() =>
+    new URLSearchParams(window.location.search).has('requestId') ? 'Requests' : 'Dashboard',
+  );
   const mainRef = useRef<HTMLElement>(null);
   const [dark, setDark] = useState(true);
   const [sidebar, setSidebar] = useState(false);
@@ -119,7 +127,16 @@ function AdminApp() {
 
   useEffect(() => {
     mainRef.current?.scrollTo({ top: 0 });
-  }, [page]);
+  }, [page, selectedRequestId]);
+
+  useEffect(() => {
+    const handleHistoryNavigation = () => {
+      const value = new URLSearchParams(window.location.search).get('requestId');
+      setSelectedRequestId(value && /^\d+$/.test(value) ? Number(value) : null);
+    };
+    window.addEventListener('popstate', handleHistoryNavigation);
+    return () => window.removeEventListener('popstate', handleHistoryNavigation);
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -195,8 +212,36 @@ function AdminApp() {
       return;
     if (name === 'Procurement configuration') setProcurementSection('Catalogue');
     if (name === 'Dashboard') reload();
+    if (selectedRequestId !== null) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('requestId');
+      window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+      setSelectedRequestId(null);
+    }
     setPage(name);
     setSidebar(false);
+  }
+
+  function openRequest(id: number) {
+    const url = new URL(window.location.href);
+    url.searchParams.set('requestId', String(id));
+    window.history.pushState(
+      { requestDetails: true },
+      '',
+      `${url.pathname}${url.search}${url.hash}`,
+    );
+    setSelectedRequestId(id);
+  }
+
+  function returnToRequests() {
+    if (window.history.state?.requestDetails) {
+      window.history.back();
+      return;
+    }
+    const url = new URL(window.location.href);
+    url.searchParams.delete('requestId');
+    window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+    setSelectedRequestId(null);
   }
 
   async function saveDepartment(department: Department) {
@@ -271,7 +316,9 @@ function AdminApp() {
         ref={mainRef}
         className={`w-full px-4 pt-7 pb-6 ${page === 'Dashboard' ? '' : 'uniform-page'}`}
       >
-        {page !== 'Dashboard' &&
+        {!selectedRequestId &&
+          page !== 'Requests' &&
+          page !== 'Dashboard' &&
           page !== 'Support & activity' &&
           page !== 'Users & Permissions' &&
           page !== 'System settings' &&
@@ -329,7 +376,7 @@ function AdminApp() {
                 )}
             </div>
           )}
-        {(loading || error) && (
+        {page !== 'Requests' && (loading || error) && (
           <section
             className="card mb-4"
             role={error ? 'alert' : 'status'}
@@ -347,7 +394,11 @@ function AdminApp() {
             )}
           </section>
         )}
-        {page === 'Reports' ? (
+        {selectedRequestId !== null ? (
+          <RequestDetailsPage requestId={selectedRequestId} onBack={returnToRequests} />
+        ) : page === 'Requests' ? (
+          <RequestsPage onViewRequest={openRequest} />
+        ) : page === 'Reports' ? (
           <ReportsPage />
         ) : page === 'Item Categorization' ? (
           <CatalogueSelectionPage onOtherRequest={() => navigate('Other request')} />

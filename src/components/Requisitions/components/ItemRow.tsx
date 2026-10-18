@@ -57,9 +57,14 @@ export function ItemRow({
   const idFor = (field: string) => `item-${item.id}-${field}`;
 
   const selectCatalogueItem = (value: string) => {
+    if (value === 'other') {
+      onChange(item.id, { catalogueItemId: null, isCustom: true, name: '' });
+      return;
+    }
     const chosen = catalogue.find((option) => String(option.id) === value);
     onChange(item.id, {
       catalogueItemId: chosen?.id ?? null,
+      isCustom: false,
       name: chosen?.name ?? '',
     });
   };
@@ -82,24 +87,55 @@ export function ItemRow({
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
-        <FormField id={idFor('name')} label={copy.catalogueLabel} error={errorFor('name')} className="lg:col-span-2">
+        <FormField
+          id={idFor('name')}
+          label={copy.catalogueLabel}
+          error={errorFor('name')}
+          className="lg:col-span-2"
+        >
           {(control) => (
             <select
               {...control}
-              value={item.catalogueItemId ?? ''}
+              value={item.isCustom ? 'other' : (item.catalogueItemId ?? '')}
               onChange={(e) => selectCatalogueItem(e.target.value)}
             >
               <option value="">{copy.catalogueHint}</option>
               {catalogue.map((option) => (
                 <option key={option.id} value={option.id}>
                   {option.name}
+                  {option.category ? ` · ${option.category}` : ''}
                 </option>
               ))}
+              <option value="other">Other (not in catalogue)</option>
             </select>
           )}
         </FormField>
 
-        <FormField id={idFor('specification')} label={copy.specLabel} error={errorFor('specification')} className="lg:col-span-2">
+        {item.isCustom && (
+          <FormField
+            id={idFor('custom-name')}
+            label={`${copy.title} name`}
+            error={errorFor('name')}
+            className="lg:col-span-2"
+          >
+            {(control) => (
+              <input
+                {...control}
+                value={item.name}
+                onChange={(event) => onChange(item.id, { name: event.target.value })}
+                placeholder={`Enter ${copy.title.toLowerCase()} name`}
+                maxLength={200}
+              />
+            )}
+          </FormField>
+        )}
+
+        <FormField
+          id={idFor('specification')}
+          label={copy.specLabel}
+          error={errorFor('specification')}
+          className="lg:col-span-2"
+        >
           {(control) => (
             <textarea
               {...control}
@@ -113,7 +149,12 @@ export function ItemRow({
           )}
         </FormField>
 
-        <FormField id={idFor(amountKey)} label={copy.amountLabel} error={errorFor(amountKey)} className="lg:col-span-1">
+        <FormField
+          id={idFor(amountKey)}
+          label={copy.amountLabel}
+          error={errorFor(amountKey)}
+          className="lg:col-span-1"
+        >
           {(control) => (
             <input
               {...control}
@@ -121,13 +162,25 @@ export function ItemRow({
               min={1}
               step={1}
               value={item[amountKey] || ''}
-              onChange={(e) => onChange(item.id, { [amountKey]: Number(e.target.value) } as Partial<RequisitionItem>)}
-              onBlur={() => item[amountKey] < 1 && onChange(item.id, { [amountKey]: 1 } as Partial<RequisitionItem>)}
+              onChange={(e) =>
+                onChange(item.id, {
+                  [amountKey]: Number(e.target.value),
+                } as Partial<RequisitionItem>)
+              }
+              onBlur={() =>
+                item[amountKey] < 1 &&
+                onChange(item.id, { [amountKey]: 1 } as Partial<RequisitionItem>)
+              }
             />
           )}
         </FormField>
 
-        <FormField id={idFor('unit')} label={copy.unitLabel} error={errorFor('unit')} className="lg:col-span-1">
+        <FormField
+          id={idFor('unit')}
+          label={copy.unitLabel}
+          error={errorFor('unit')}
+          className="lg:col-span-1"
+        >
           {(control) => (
             <input
               {...control}
@@ -139,7 +192,12 @@ export function ItemRow({
           )}
         </FormField>
 
-        <FormField id={idFor('unitPrice')} label={copy.priceLabel} error={errorFor('unitPrice')} className="lg:col-span-2">
+        <FormField
+          id={idFor('unitPrice')}
+          label={copy.priceLabel}
+          error={errorFor('unitPrice')}
+          className="lg:col-span-2"
+        >
           {(control) => (
             <input
               {...control}
@@ -147,7 +205,9 @@ export function ItemRow({
               min={0}
               step={1}
               value={item.unitPrice || ''}
-              onChange={(e) => onChange(item.id, { unitPrice: Math.max(0, Number(e.target.value) || 0) })}
+              onChange={(e) =>
+                onChange(item.id, { unitPrice: Math.max(0, Number(e.target.value) || 0) })
+              }
             />
           )}
         </FormField>
