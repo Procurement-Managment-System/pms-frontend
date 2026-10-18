@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import { LuPencil, LuSearch, LuTrash2 } from 'react-icons/lu';
-import type { Draft } from '../../types/requests';
+import type { StoredDraft } from '../../data/draftStorage';
 
 const PAGE_SIZE = 5;
 
-interface Props { drafts: Draft[]; onEdit: (d: Draft) => void; onDelete: (d: Draft) => void }
+interface Props { drafts: StoredDraft[]; onEdit: (d: StoredDraft) => void; onDelete: (d: StoredDraft) => void }
 
 export default function DraftsTable({ drafts, onEdit, onDelete }: Props) {
   const [q, setQ] = useState('');
@@ -17,7 +17,7 @@ export default function DraftsTable({ drafts, onEdit, onDelete }: Props) {
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const rows = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
-  const confirmDelete = (d: Draft) => {
+  const confirmDelete = (d: StoredDraft) => {
     if (window.confirm(`Delete draft "${d.title}"? This can't be undone.`)) onDelete(d);
   };
 
