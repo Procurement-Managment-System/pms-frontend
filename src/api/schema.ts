@@ -47,7 +47,13 @@ const dashboardSchema = object({
   activity: object({
     total: count,
     changePercent: (value) => value === null || number(value),
-    points: list(object({ label: text, value: count })),
+    points: list(
+      object({
+        label: text,
+        value: count,
+        date: (value) => value === undefined || text(value),
+      }),
+    ),
     records: list(
       object({
         id: text,
