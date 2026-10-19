@@ -23,7 +23,7 @@ import { SupplierOnboarding } from './pages/SupplierOnboardingPage';
 import { CatalogueSelectionPage } from './pages/CatalogueSelectionPage';
 import { NonCatalogueRequestForm } from './components/purchase/NonCatalogueRequestForm';
 import { RequestsPage } from './pages/RequestsPage';
-import RequestDetailsPage from './pages/Requestdetailspage';
+import { RequestDetailsPage } from './pages/RequestDetailsPage';
 import { DeliveryDetailsPage } from './pages/DeliveryDetailsPage';
 import DraftsPage from './pages/DraftsPage';
 import { ReportIssueModal } from './components/activity/ReportIssueModal';
@@ -481,7 +481,7 @@ function AdminApp() {
             onViewRequest={openRequest}
           />
         ) : selectedRequestId !== null ? (
-          <RequestDetailsPage requestId={String(selectedRequestId)} onBack={returnToRequests} />
+          <RequestDetailsPage requestId={selectedRequestId} onBack={returnToRequests} />
         ) : page === 'Requests' ? (
           <RequestsPage onViewRequest={openRequest} />
         ) : page === 'Reports' ? (
