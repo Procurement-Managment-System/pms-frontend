@@ -46,6 +46,7 @@ export function CreateRequisitionModal({
     form,
     issues,
     notice,
+    actionError,
     documentError,
     submitting,
     grandTotal,
@@ -459,7 +460,18 @@ export function CreateRequisitionModal({
               </div>
             </SectionCard>
 
-            {issues.length > 0 && (
+            {actionError && (
+              <div
+                role="alert"
+                aria-live="assertive"
+                className="rounded-lg border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200"
+              >
+                <p className="font-semibold">Unable to complete that action.</p>
+                <p className="mt-1">{actionError}</p>
+              </div>
+            )}
+
+            {issues.length > 0 && !actionError && (
               <div
                 role="alert"
                 aria-live="assertive"

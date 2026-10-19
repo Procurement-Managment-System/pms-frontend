@@ -40,6 +40,7 @@ export function useRequisitionForm({
   const [form, setForm] = useState<RequisitionPayload>(createEmptyForm);
   const [issues, setIssues] = useState<RequisitionValidationIssue[]>([]);
   const [notice, setNotice] = useState('');
+  const [actionError, setActionError] = useState('');
   const [documentError, setDocumentError] = useState('');
   const [draftId, setDraftId] = useState<number>();
   const [submitting, setSubmitting] = useState(false);
@@ -103,12 +104,15 @@ export function useRequisitionForm({
       supportingDocuments: current.supportingDocuments.filter((_, i) => i !== index),
     }));
 
-  const run = async (action: () => Promise<void>) => {
+  const run = async (action: () => Promise<void>, failureMessage: string) => {
     setSubmitting(true);
+    setActionError('');
     try {
       await action();
     } catch (error) {
-      setIssues(uniqueByField(RequisitionMapper.toIssues(error, form)));
+      const mapped = uniqueByField(RequisitionMapper.toIssues(error, form));
+      setIssues(mapped);
+      setActionError(mapped.map((issue) => issue.message).join(' ') || failureMessage);
     } finally {
       setSubmitting(false);
     }
@@ -123,15 +127,17 @@ export function useRequisitionForm({
   const saveDraft = () => {
     setNotice('');
     setIssues([]);
+    setActionError('');
     return run(async () => {
       await persistDraft();
       setNotice('Draft saved.');
-    });
+    }, 'Your draft could not be saved. Please try again.');
   };
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setNotice('');
+    setActionError('');
     const found = uniqueByField([...validateRequisition(form), ...validateApiRules(form)]);
     setIssues(found);
     if (found.length > 0) return;
@@ -141,7 +147,7 @@ export function useRequisitionForm({
       await service.submit(saved.id);
       setNotice('Requisition submitted.');
       onSubmitted?.();
-    });
+    }, 'Your requisition could not be submitted. Please try again.');
   };
 
   const sendClarification = () => {
@@ -165,6 +171,7 @@ export function useRequisitionForm({
     form,
     issues,
     notice,
+    actionError,
     documentError,
     submitting,
     grandTotal,

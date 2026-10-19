@@ -21,6 +21,7 @@ interface SidebarProps {
   items?: NavigationItem[];
   showCreateRequisition: boolean;
   onCreateRequisition: () => void;
+  onNeedHelp: () => void;
 }
 
 export function Sidebar({
@@ -33,6 +34,7 @@ export function Sidebar({
   items = navigation,
   showCreateRequisition,
   onCreateRequisition,
+  onNeedHelp,
 }: SidebarProps) {
   const isRequestPage = requestNavigation.some((item) => item.label === page);
   const [openGroup, setOpenGroup] = useState<NavigationGroup | null>(
@@ -169,7 +171,13 @@ export function Sidebar({
             </button>
           </div>
           {items.some((item) => item.label === 'Support & activity') && (
-            <button className="shell-help" onClick={() => navigate('Support & activity')}>
+            <button
+              className="shell-help"
+              onClick={() => {
+                onNeedHelp();
+                setSidebar(false);
+              }}
+            >
               <strong>Need Help?</strong>
               <span>
                 Contact our team to

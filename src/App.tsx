@@ -82,6 +82,7 @@ function AdminApp() {
   const [modal, setModal] = useState(false);
   const [requisitionModalOpen, setRequisitionModalOpen] = useState(false);
   const [nonCatalogueRequestOpen, setNonCatalogueRequestOpen] = useState(false);
+  const [reportIssueRequest, setReportIssueRequest] = useState(0);
   const [procurementCreateRequest, setProcurementCreateRequest] = useState(0);
   const [workflowCreateRequest, setWorkflowCreateRequest] = useState(0);
   const [procurementSection, setProcurementSection] = useState('Catalogue');
@@ -305,6 +306,10 @@ function AdminApp() {
         items: navigationItems,
         showCreateRequisition: true,
         onCreateRequisition: () => setRequisitionModalOpen(true),
+        onNeedHelp: () => {
+          navigate('Support & activity');
+          setReportIssueRequest((current) => current + 1);
+        },
       }}
       header={{
         data,
@@ -535,6 +540,7 @@ function AdminApp() {
               notify('Campus saved successfully');
             }}
             onSystemSettingsSaved={notify}
+            reportIssueRequest={reportIssueRequest}
             onSupportReplySent={() => {
               setPage('Support & activity');
               notify('Response sent successfully');

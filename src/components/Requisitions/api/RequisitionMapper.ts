@@ -30,8 +30,12 @@ const TOP_LEVEL_FIELDS: Record<string, string> = {
   emergency_justification: 'emergencyJustification',
 };
 
-const toMessages = (value: unknown): string[] =>
-  Array.isArray(value) ? value.map(String) : [String(value)];
+const toMessages = (value: unknown): string[] => {
+  if (typeof value === 'string' || typeof value === 'number') return [String(value)];
+  if (Array.isArray(value)) return value.flatMap(toMessages);
+  if (isRecord(value)) return Object.values(value).flatMap(toMessages);
+  return [];
+};
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -60,14 +64,17 @@ export class RequisitionMapper {
     if (!(error instanceof ApiError)) return [{ field: 'form', message: NETWORK_ERROR }];
     if (!isRecord(error.body)) {
       return [
-        { field: 'form', message: `Something went wrong (error ${error.status}). Try again.` },
+        { field: 'form', message: `The server rejected the request (error ${error.status}). Please try again.` },
       ];
     }
-    return Object.entries(error.body).flatMap(([key, value]) =>
+    const issues = Object.entries(error.body).flatMap(([key, value]) =>
       key === 'items'
         ? RequisitionMapper.itemIssues(value, form)
         : RequisitionMapper.fieldIssues(key, value),
     );
+    return issues.length > 0
+      ? issues
+      : [{ field: 'form', message: `The server rejected the request (error ${error.status}). Please try again.` }];
   }
 
   private static fieldIssues(key: string, value: unknown): RequisitionValidationIssue[] {
@@ -84,7 +91,10 @@ export class RequisitionMapper {
     form: RequisitionPayload,
   ): RequisitionValidationIssue[] {
     if (typeof value === 'string') return [{ field: 'items', message: value }];
-    if (!Array.isArray(value)) return [];
+    if (!Array.isArray(value)) {
+      const messages = toMessages(value);
+      return messages.map((message) => ({ field: 'items', message }));
+    }
 
     return value.flatMap((entry): RequisitionValidationIssue[] => {
       if (typeof entry === 'string') return [{ field: 'items', message: entry }];

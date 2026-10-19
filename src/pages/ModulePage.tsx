@@ -33,6 +33,7 @@ interface ModulePageProps {
   campusDetails: Record<string, CampusDetails>;
   saveCampusDetails: (name: string, details: CampusDetails) => void | Promise<void>;
   onSupportReplySent: () => void;
+  reportIssueRequest: number;
   onSystemSettingsSaved: (message: string) => void;
 }
 
@@ -59,6 +60,7 @@ export function ModulePage({
   campusDetails,
   saveCampusDetails,
   onSupportReplySent,
+  reportIssueRequest,
   onSystemSettingsSaved,
 }: ModulePageProps) {
   return (
@@ -97,6 +99,7 @@ export function ModulePage({
         <SupportActivity
           campuses={data.workspaces.map((workspace) => workspace.name)}
           onReplySent={onSupportReplySent}
+          reportIssueRequest={reportIssueRequest}
         />
       ) : page === 'System settings' ? (
         <SystemSettingsPage onSaved={onSystemSettingsSaved} />

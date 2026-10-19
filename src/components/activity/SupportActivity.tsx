@@ -3,7 +3,11 @@ import { ApiFeedback } from '../ui/ApiFeedback';
 import { request } from '../../api/client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { LuArrowRight, LuDownload, LuRefreshCw, LuSearch, LuX } from 'react-icons/lu';
-import { activityApi, type AuditActivityRecord, type SystemActivitySummary } from '../../api/activity';
+import {
+  activityApi,
+  type AuditActivityRecord,
+  type SystemActivitySummary,
+} from '../../api/activity';
 import {
   filterSupportMessages,
   type SupportMessage,
@@ -20,9 +24,11 @@ function csvCell(value: string) {
 export function SupportActivity({
   campuses,
   onReplySent,
+  reportIssueRequest,
 }: {
   campuses: string[];
   onReplySent: () => void;
+  reportIssueRequest: number;
 }) {
   const auditApi = useApiCollection<{
     id: number;
@@ -57,6 +63,10 @@ export function SupportActivity({
   const [reply, setReply] = useState('');
   const dialogRef = useRef<HTMLDialogElement>(null);
 
+  useEffect(() => {
+    if (reportIssueRequest > 0) setCreating(true);
+  }, [reportIssueRequest]);
+
   const campusOptions = useMemo(() => ['All campuses', ...campuses], [campuses]);
   const filteredMessages = useMemo(
     () => filterSupportMessages(messages, query, campus, statusFilter),
@@ -65,7 +75,9 @@ export function SupportActivity({
   const selected = messages.find((message) => message.id === selectedId);
   const pageSize = 20;
   const activityPages = Math.max(1, Math.ceil(activityCount / pageSize));
-  const actorsOnPage = new Set(activityRecords.filter((record) => record.actor !== null).map((record) => record.actor)).size;
+  const actorsOnPage = new Set(
+    activityRecords.filter((record) => record.actor !== null).map((record) => record.actor),
+  ).size;
 
   useEffect(() => {
     if (tab !== 'System activity') return;
@@ -84,25 +96,44 @@ export function SupportActivity({
     Promise.allSettled([
       activityApi.auditLogs(params, controller.signal),
       activityApi.systemSummary(controller.signal),
-    ]).then(([logsResult, summaryResult]) => {
-      if (controller.signal.aborted) return;
-      if (logsResult.status === 'fulfilled') {
-        setActivityRecords(logsResult.value.results);
-        setActivityCount(logsResult.value.count);
-      } else {
-        setActivityError(logsResult.reason instanceof Error ? logsResult.reason.message : 'Unable to load system activity.');
-      }
-      if (summaryResult.status === 'fulfilled') {
-        setActivitySummary(summaryResult.value);
-      } else {
-        setActivitySummary(null);
-        setSummaryError(summaryResult.reason instanceof Error ? summaryResult.reason.message : 'Activity totals are unavailable.');
-      }
-    }).finally(() => {
-      if (!controller.signal.aborted) setActivityLoading(false);
-    });
+    ])
+      .then(([logsResult, summaryResult]) => {
+        if (controller.signal.aborted) return;
+        if (logsResult.status === 'fulfilled') {
+          setActivityRecords(logsResult.value.results);
+          setActivityCount(logsResult.value.count);
+        } else {
+          setActivityError(
+            logsResult.reason instanceof Error
+              ? logsResult.reason.message
+              : 'Unable to load system activity.',
+          );
+        }
+        if (summaryResult.status === 'fulfilled') {
+          setActivitySummary(summaryResult.value);
+        } else {
+          setActivitySummary(null);
+          setSummaryError(
+            summaryResult.reason instanceof Error
+              ? summaryResult.reason.message
+              : 'Activity totals are unavailable.',
+          );
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setActivityLoading(false);
+      });
     return () => controller.abort();
-  }, [tab, activityPage, activityModule, activityAction, activityQuery, dateFrom, dateTo, refreshKey]);
+  }, [
+    tab,
+    activityPage,
+    activityModule,
+    activityAction,
+    activityQuery,
+    dateFrom,
+    dateTo,
+    refreshKey,
+  ]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -206,7 +237,7 @@ export function SupportActivity({
                 if (saved) {
                   setCreating(false);
                   auditApi.reload();
-    setRefreshKey((value) => value + 1);
+                  setRefreshKey((value) => value + 1);
                 }
               }}
             >
@@ -367,16 +398,29 @@ export function SupportActivity({
               <h2>System activity</h2>
               <p>Read-only audit events recorded across the system.</p>
             </div>
-            <button className="secondary-button inline-flex items-center gap-2" type="button" onClick={() => setRefreshKey((value) => value + 1)} disabled={activityLoading}>
-              <LuRefreshCw size={15} className={activityLoading ? 'animate-spin' : ''} /> Refresh activity
+            <button
+              className="secondary-button inline-flex items-center gap-2"
+              type="button"
+              onClick={() => setRefreshKey((value) => value + 1)}
+              disabled={activityLoading}
+            >
+              <LuRefreshCw size={15} className={activityLoading ? 'animate-spin' : ''} /> Refresh
+              activity
             </button>
           </div>
 
           <div className="support-activity-stats my-4 grid gap-3 sm:grid-cols-3">
             <div className="rounded-lg border border-line bg-table p-3">
               <span>Recorded actions · last {activitySummary?.days ?? 30} days</span>
-              <strong>{activitySummary?.available ? activitySummary.total.toLocaleString() : '—'}</strong>
-              {activitySummary?.change_percent != null && <small>{activitySummary.change_percent > 0 ? '+' : ''}{activitySummary.change_percent}% vs previous period</small>}
+              <strong>
+                {activitySummary?.available ? activitySummary.total.toLocaleString() : '—'}
+              </strong>
+              {activitySummary?.change_percent != null && (
+                <small>
+                  {activitySummary.change_percent > 0 ? '+' : ''}
+                  {activitySummary.change_percent}% vs previous period
+                </small>
+              )}
             </div>
             <div className="rounded-lg border border-line bg-table p-3">
               <span>Users in displayed events</span>
@@ -394,12 +438,51 @@ export function SupportActivity({
           <div className="support-filters support-activity-filters">
             <label className="support-search">
               <LuSearch size={18} aria-hidden="true" />
-              <input aria-label="Search audit activity" placeholder="Search activity details" value={activityQuery} onChange={(event) => { setActivityQuery(event.target.value); setActivityPage(1); }} />
+              <input
+                aria-label="Search audit activity"
+                placeholder="Search activity details"
+                value={activityQuery}
+                onChange={(event) => {
+                  setActivityQuery(event.target.value);
+                  setActivityPage(1);
+                }}
+              />
             </label>
-            <input aria-label="Filter activity module" placeholder="Module" value={activityModule} onChange={(event) => { setActivityModule(event.target.value); setActivityPage(1); }} />
-            <select aria-label="Filter activity action" value={activityAction} onChange={(event) => { setActivityAction(event.target.value); setActivityPage(1); }}>
+            <input
+              aria-label="Filter activity module"
+              placeholder="Module"
+              value={activityModule}
+              onChange={(event) => {
+                setActivityModule(event.target.value);
+                setActivityPage(1);
+              }}
+            />
+            <select
+              aria-label="Filter activity action"
+              value={activityAction}
+              onChange={(event) => {
+                setActivityAction(event.target.value);
+                setActivityPage(1);
+              }}
+            >
               <option value="">All actions</option>
-              {['create', 'update', 'delete', 'view', 'approve', 'reject', 'return', 'login', 'logout', 'configure', 'other'].map((action) => <option key={action} value={action}>{action}</option>)}
+              {[
+                'create',
+                'update',
+                'delete',
+                'view',
+                'approve',
+                'reject',
+                'return',
+                'login',
+                'logout',
+                'configure',
+                'other',
+              ].map((action) => (
+                <option key={action} value={action}>
+                  {action}
+                </option>
+              ))}
             </select>
             <div className="support-activity-date-range">
               <label className="support-date-filter">
@@ -443,7 +526,13 @@ export function SupportActivity({
               <tbody>
                 {activityRecords.map((record) => (
                   <tr key={record.id}>
-                    <td>{new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Kampala' }).format(new Date(record.created_at))}</td>
+                    <td>
+                      {new Intl.DateTimeFormat('en-GB', {
+                        dateStyle: 'medium',
+                        timeStyle: 'short',
+                        timeZone: 'Africa/Kampala',
+                      }).format(new Date(record.created_at))}
+                    </td>
                     <td>{record.actor_name ?? 'System'}</td>
                     <td>{record.action}</td>
                     <td>{record.module}</td>
@@ -454,15 +543,40 @@ export function SupportActivity({
               </tbody>
             </table>
             {activityLoading && <p className="support-empty">Loading system activity…</p>}
-            {activityError && <p className="support-empty" role="alert">{activityError}</p>}
-            {!activityLoading && !activityError && !activityRecords.length && <p className="support-empty">No activity matches these filters.</p>}
+            {activityError && (
+              <p className="support-empty" role="alert">
+                {activityError}
+              </p>
+            )}
+            {!activityLoading && !activityError && !activityRecords.length && (
+              <p className="support-empty">No activity matches these filters.</p>
+            )}
           </div>
           <div className="support-count flex items-center justify-between gap-3">
-            <span>Showing {activityCount ? (activityPage - 1) * pageSize + 1 : 0}–{Math.min(activityPage * pageSize, activityCount)} of {activityCount} audit events</span>
+            <span>
+              Showing {activityCount ? (activityPage - 1) * pageSize + 1 : 0}–
+              {Math.min(activityPage * pageSize, activityCount)} of {activityCount} audit events
+            </span>
             <div className="flex items-center gap-2">
-              <button className="text-button" type="button" disabled={activityPage <= 1 || activityLoading} onClick={() => setActivityPage((value) => Math.max(1, value - 1))}>Previous</button>
-              <span>{activityPage} / {activityPages}</span>
-              <button className="text-button" type="button" disabled={activityPage >= activityPages || activityLoading} onClick={() => setActivityPage((value) => Math.min(activityPages, value + 1))}>Next</button>
+              <button
+                className="text-button"
+                type="button"
+                disabled={activityPage <= 1 || activityLoading}
+                onClick={() => setActivityPage((value) => Math.max(1, value - 1))}
+              >
+                Previous
+              </button>
+              <span>
+                {activityPage} / {activityPages}
+              </span>
+              <button
+                className="text-button"
+                type="button"
+                disabled={activityPage >= activityPages || activityLoading}
+                onClick={() => setActivityPage((value) => Math.min(activityPages, value + 1))}
+              >
+                Next
+              </button>
             </div>
           </div>
         </section>
