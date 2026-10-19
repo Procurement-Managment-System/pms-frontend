@@ -26,7 +26,6 @@ import { RequestsPage } from './pages/RequestsPage';
 import RequestDetailsPage from './pages/Requestdetailspage';
 import { DeliveryDetailsPage } from './pages/DeliveryDetailsPage';
 import DraftsPage from './pages/DraftsPage';
-import { saveDraftSnapshot } from './data/draftStorage';
 type Language = 'en' | 'lg' | 'sw';
 
 export default function App() {
@@ -85,6 +84,7 @@ function AdminApp() {
   const [sidebar, setSidebar] = useState(false);
   const [modal, setModal] = useState(false);
   const [requisitionModalOpen, setRequisitionModalOpen] = useState(false);
+  const [draftToEditId, setDraftToEditId] = useState<number>();
   const [nonCatalogueRequestOpen, setNonCatalogueRequestOpen] = useState(false);
   const [procurementCreateRequest, setProcurementCreateRequest] = useState(0);
   const [workflowCreateRequest, setWorkflowCreateRequest] = useState(0);
@@ -251,6 +251,16 @@ function AdminApp() {
     setSidebar(false);
   }
 
+  function openNewRequisition() {
+    setDraftToEditId(undefined);
+    setRequisitionModalOpen(true);
+  }
+
+  function openDraft(draftId: number) {
+    setDraftToEditId(draftId);
+    setRequisitionModalOpen(true);
+  }
+
   function openRequest(id: number) {
     window.history.replaceState({ appPage: page }, '', window.location.href);
     const url = new URL(window.location.href);
@@ -317,7 +327,7 @@ function AdminApp() {
         toggleTheme,
         items: navigationItems,
         showCreateRequisition: true,
-        onCreateRequisition: () => setRequisitionModalOpen(true),
+        onCreateRequisition: openNewRequisition,
       }}
       header={{
         data,
@@ -339,7 +349,7 @@ function AdminApp() {
             <button
               type="button"
               className="primary-button whitespace-nowrap !px-4 !py-2 !text-[9px]"
-              onClick={() => setRequisitionModalOpen(true)}
+              onClick={openNewRequisition}
             >
               Create request
             </button>
@@ -364,17 +374,27 @@ function AdminApp() {
           )}
           {requisitionModalOpen && (
             <CreateRequisitionModal
-              onClose={() => setRequisitionModalOpen(false)}
+              key={draftToEditId ?? 'new-requisition'}
+              draftId={draftToEditId}
+              onClose={() => {
+                setRequisitionModalOpen(false);
+                setDraftToEditId(undefined);
+              }}
               onSubmitted={() => {
                 setRequisitionModalOpen(false);
+                setDraftToEditId(undefined);
                 setPage('Requests');
                 notify('Requisition submitted successfully');
               }}
-              onDraftSaved={async (form, draftId) => {
-                const ownerKey = `${data.profile.name}:${data.profile.initials}`;
-                await saveDraftSnapshot(ownerKey, draftId, form);
-                notify('Draft saved successfully');
+              onDraftSaved={(draftId) => {
+                window.dispatchEvent(
+                  new CustomEvent('greenhill:records-changed', {
+                    detail: { path: '/api/requisitions/' },
+                  }),
+                );
+                notify(`Draft ${draftId} saved successfully`);
                 setRequisitionModalOpen(false);
+                setDraftToEditId(undefined);
                 navigate('My Drafts');
               }}
             />
@@ -497,7 +517,7 @@ function AdminApp() {
             onWorkspaceChange={setWorkspaceId}
           />
         ) : page === 'My Drafts' ? (
-          <DraftsPage ownerKey={`${data.profile.name}:${data.profile.initials}`} />
+          <DraftsPage onEditDraft={openDraft} />
         ) : page === 'Personal settings' ? (
           <PersonalSettingsPage
             dark={dark}

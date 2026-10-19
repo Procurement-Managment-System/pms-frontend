@@ -1,4 +1,5 @@
 import type { RequisitionPayload } from '../../../types';
+import type { RequisitionRecord } from '../../../api/requisitions';
 import { ApiClient } from './ApiClient';
 import { RequisitionMapper } from './RequisitionMapper';
 
@@ -16,12 +17,20 @@ export class RequisitionService {
     this.client = client;
   }
 
+  getDraft(draftId: number): Promise<RequisitionRecord> {
+    return this.client.get<RequisitionRecord>(`${BASE_PATH}${draftId}/`);
+  }
+
   /** Creates the draft, or updates it when it was already saved once. */
-  saveDraft(form: RequisitionPayload, draftId?: number): Promise<SavedRequisition> {
+  async saveDraft(form: RequisitionPayload, draftId?: number): Promise<SavedRequisition> {
     const body = RequisitionMapper.toRequest(form);
-    return draftId === undefined
+    const saved = await (draftId === undefined
       ? this.client.post<SavedRequisition>(BASE_PATH, body)
-      : this.client.patch<SavedRequisition>(`${BASE_PATH}${draftId}/`, body);
+      : this.client.patch<SavedRequisition>(`${BASE_PATH}${draftId}/`, body));
+    if (saved.status !== 'DRAFT') {
+      throw new Error('The server did not save this requisition as a draft.');
+    }
+    return saved;
   }
 
   submit(draftId: number): Promise<SavedRequisition> {

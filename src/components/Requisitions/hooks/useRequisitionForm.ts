@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   MAX_SUPPORTING_DOCUMENT_SIZE,
   calculateItemTotal,
@@ -28,14 +28,16 @@ type ClarificationRequest = Pick<
 
 interface Options {
   service?: RequisitionService;
+  draftId?: number;
   onSubmitted?: () => void;
-  onDraftSaved?: (form: RequisitionPayload, draftId: number) => Promise<void> | void;
+  onDraftSaved?: (draftId: number) => Promise<void> | void;
   onRequestClarification?: (data: ClarificationRequest) => void;
 }
 
 /** Owns the form state and the save/submit workflow; the modal only renders. */
 export function useRequisitionForm({
   service = requisitionService,
+  draftId: initialDraftId,
   onSubmitted,
   onDraftSaved,
   onRequestClarification,
@@ -43,12 +45,47 @@ export function useRequisitionForm({
   const [form, setForm] = useState<RequisitionPayload>(createEmptyForm);
   const [issues, setIssues] = useState<RequisitionValidationIssue[]>([]);
   const [notice, setNotice] = useState('');
+  const [actionError, setActionError] = useState('');
+  const [draftLoadError, setDraftLoadError] = useState('');
   const [documentError, setDocumentError] = useState('');
-  const [draftId, setDraftId] = useState<number>();
+  const [draftId, setDraftId] = useState<number | undefined>(initialDraftId);
+  const [formLoading, setFormLoading] = useState(initialDraftId !== undefined);
+  const [loadRevision, setLoadRevision] = useState(0);
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
 
-  const setField = <K extends keyof RequisitionPayload>(key: K, value: RequisitionPayload[K]) =>
+  useEffect(() => {
+    if (draftId === undefined) return;
+    let active = true;
+    setFormLoading(true);
+    setDraftLoadError('');
+    service
+      .getDraft(draftId)
+      .then((record) => {
+        if (!active) return;
+        if (record.status !== 'DRAFT') {
+          throw new Error('This requisition is no longer an editable draft.');
+        }
+        setForm(RequisitionMapper.fromRecord(record));
+      })
+      .catch((reason: unknown) => {
+        if (active)
+          setDraftLoadError(
+            reason instanceof Error ? reason.message : 'The saved draft could not be loaded.',
+          );
+      })
+      .finally(() => {
+        if (active) setFormLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [draftId, loadRevision, service]);
+
+  const setField = <K extends keyof RequisitionPayload>(key: K, value: RequisitionPayload[K]) => {
+    setActionError('');
     setForm((current) => ({ ...current, [key]: value }));
+  };
 
   const getFieldError = (field: string) => issues.find((issue) => issue.field === field)?.message;
 
@@ -67,7 +104,9 @@ export function useRequisitionForm({
 
   const addItem = () => {
     if (!form.requestKind) {
-      setIssues((current) => uniqueByField([...current, { field: 'requestKind', message: KIND_REQUIRED }]));
+      setIssues((current) =>
+        uniqueByField([...current, { field: 'requestKind', message: KIND_REQUIRED }]),
+      );
       return;
     }
     setForm((current) => ({ ...current, items: [...current.items, createItem()] }));
@@ -107,18 +146,30 @@ export function useRequisitionForm({
     }));
 
   const run = async (action: () => Promise<void>) => {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setSubmitting(true);
     try {
       await action();
     } catch (error) {
-      setIssues(
-        uniqueByField(
-          error instanceof Error && !(error instanceof ApiError)
-            ? [{ field: 'form', message: error.message }]
-            : RequisitionMapper.toIssues(error, form),
-        ),
+      const mapped =
+        error instanceof ApiError
+          ? RequisitionMapper.toIssues(error, form)
+          : [
+              {
+                field: 'form',
+                message: error instanceof Error ? error.message : 'The request failed.',
+              },
+            ];
+      setIssues(uniqueByField(mapped));
+      setActionError(
+        mapped
+          .map((issue) => issue.message)
+          .filter(Boolean)
+          .join(' ') || 'The request could not be completed. Please try again.',
       );
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
@@ -131,10 +182,11 @@ export function useRequisitionForm({
 
   const saveDraft = () => {
     setNotice('');
+    setActionError('');
     setIssues([]);
     return run(async () => {
       const saved = await persistDraft();
-      await onDraftSaved?.(form, saved.id);
+      await onDraftSaved?.(saved.id);
       setNotice('Draft saved successfully');
     });
   };
@@ -142,6 +194,7 @@ export function useRequisitionForm({
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setNotice('');
+    setActionError('');
     const found = uniqueByField([...validateRequisition(form), ...validateApiRules(form)]);
     setIssues(found);
     if (found.length > 0) return;
@@ -175,7 +228,10 @@ export function useRequisitionForm({
     form,
     issues,
     notice,
+    actionError,
+    draftLoadError,
     documentError,
+    formLoading,
     submitting,
     grandTotal,
     getFieldError,
@@ -190,5 +246,6 @@ export function useRequisitionForm({
     saveDraft,
     submit,
     sendClarification,
+    retryDraftLoad: () => setLoadRevision((value) => value + 1),
   };
 }

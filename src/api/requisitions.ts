@@ -9,26 +9,25 @@ export interface RequisitionDraftItem {
   catalogue_item_name: string;
   custom_name: string;
   quantity: number;
+  unit: string;
+  unit_price: number | string | null;
   notes: string;
-}
-
-export interface RequisitionDraft {
-  id: number;
-  title: string;
-  department: number;
-  department_name: string;
-  request_type: RequisitionType;
-  status: 'DRAFT' | 'SUBMITTED';
-  items: RequisitionDraftItem[];
 }
 
 export interface RequisitionRecord {
   id: number;
   requester: number;
+  requester_name: string;
   title: string;
-  department: number;
+  campus: string;
+  cost_centre: string;
+  category: string;
+  justification: string;
+  required_date: string | null;
+  comments: string;
+  department: number | null;
   department_name: string;
-  request_type: RequisitionType;
+  request_type: RequisitionType | '';
   request_type_display: string;
   status: 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'RECEIVED' | 'DELIVERED' | 'VERIFIED' | 'DISPUTED';
   status_display: string;
@@ -43,6 +42,8 @@ export interface RequisitionRecord {
   created_at: string;
   updated_at: string;
 }
+
+export type RequisitionDraft = RequisitionRecord;
 
 export interface WorkflowRoute {
   id: number;
