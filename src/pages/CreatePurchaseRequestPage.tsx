@@ -1,5 +1,7 @@
 import { useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
 import { delegationUsers, loadDelegations, saveDelegations, type DelegatedSpecificationRequest } from '../components/purchase/delegationStore';
+import { useApiCollection } from '../hooks/useApiCollection';
+import { NonCatalogueRequestForm } from '../components/purchase/NonCatalogueRequestForm';
 import {
   LuBell,
   LuArrowLeft,
@@ -25,7 +27,10 @@ type RequestType = 'Standard' | 'Emergency';
 
 interface RequestItem {
   id: string;
+  catalogueItemId: string;
+  source: 'Catalogue' | 'Other (not in catalogue)';
   description: string;
+  customDetails: string;
   quantity: number;
   unitCost: number;
 }
@@ -60,7 +65,7 @@ const emptyDraft: RequestDraft = {
   department: '',
   requiredBy: '',
   businessNeed: '',
-  items: [{ id: 'item-1', description: '', quantity: 0, unitCost: 0 }],
+  items: [{ id: 'item-1', catalogueItemId: '', source: 'Catalogue', description: '', customDetails: '', quantity: 0, unitCost: 0 }],
   budgetCode: '',
   costCentre: '',
   attachments: [],
@@ -78,7 +83,16 @@ function loadSavedDraft(): RequestDraft {
     const saved = window.localStorage.getItem(draftStorageKey);
     if (!saved) return emptyDraft;
     const parsed = JSON.parse(saved) as Partial<RequestDraft>;
-    return { ...emptyDraft, ...parsed };
+    return {
+      ...emptyDraft,
+      ...parsed,
+      items: (Array.isArray(parsed.items) ? parsed.items : emptyDraft.items).map((item) => ({
+        ...item,
+        catalogueItemId: item.catalogueItemId ?? '',
+        source: item.source ?? 'Catalogue',
+        customDetails: item.customDetails ?? '',
+      })),
+    };
   } catch {
     return emptyDraft;
   }
@@ -113,8 +127,12 @@ export function CreatePurchaseRequestPage({
   const [draft, setDraft] = useState<RequestDraft>(() => startFresh ? emptyDraft : loadSavedDraft());
   const [notice, setNotice] = useState('');
   const [noticeKind, setNoticeKind] = useState<'success' | 'error' | 'info'>('info');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [nonCatalogueFormOpen, setNonCatalogueFormOpen] = useState(false);
   const [budgetCheckAttempted, setBudgetCheckAttempted] = useState(false);
   const [search, setSearch] = useState('');
+  const catalogueApi = useApiCollection<{ id: string; name: string; description: string; code: string; status: string }>('/api/frontend/catalogue/');
+  const catalogueItems = catalogueApi.records.filter((item) => item.status === 'Approved');
   const total = useMemo(
     () => draft.items.reduce((sum, item) => sum + item.quantity * item.unitCost, 0),
     [draft.items],
@@ -144,7 +162,7 @@ export function CreatePurchaseRequestPage({
   function addItem() {
     setDraft((current) => ({
       ...current,
-      items: [...current.items, { id: crypto.randomUUID(), description: '', quantity: 1, unitCost: 0 }],
+      items: [...current.items, { id: crypto.randomUUID(), catalogueItemId: '', source: 'Catalogue', description: '', customDetails: '', quantity: 1, unitCost: 0 }],
     }));
   }
 
@@ -198,7 +216,7 @@ export function CreatePurchaseRequestPage({
     setNoticeKind('info');
   }
 
-  function submitRequest(event: FormEvent<HTMLFormElement>) {
+  async function submitRequest(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (draft.requestType === 'Emergency' && draft.attachments.length === 0) {
       setNotice('Attach at least one supporting document for an emergency request.');
@@ -238,6 +256,32 @@ export function CreatePurchaseRequestPage({
         setNoticeKind('error');
         return;
       }
+    }
+    const nonCatalogueItems = draft.items.filter((item) => item.source === 'Other (not in catalogue)');
+    if (nonCatalogueItems.length > 0) {
+      setIsSubmitting(true);
+      await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
+      const request = {
+        id: `NCR-${Date.now().toString().slice(-6)}`,
+        ...draft,
+        isNonCatalogue: true,
+        nonCatalogueItems,
+        status: 'Pending Finance Approval',
+        approvalRoute: 'Finance',
+        submittedAt: new Date().toISOString(),
+      };
+      try {
+        const saved = JSON.parse(window.localStorage.getItem('greenhill.non-catalogue-requests') || '[]') as unknown;
+        window.localStorage.setItem('greenhill.non-catalogue-requests', JSON.stringify([request, ...(Array.isArray(saved) ? saved : [])]));
+        setNotice(`Request ${request.id} was submitted for Finance approval. Status: Pending Finance Approval.`);
+        setNoticeKind('success');
+      } catch {
+        setNotice('The request could not be saved for Finance approval. Please try again.');
+        setNoticeKind('error');
+      } finally {
+        setIsSubmitting(false);
+      }
+      return;
     }
     setNotice(draft.delegateTechnicalSpecifications
       ? 'The request is ready for workflow submission. Delegate assignment is awaiting specifications.'
@@ -496,37 +540,80 @@ export function CreatePurchaseRequestPage({
                   <button className="purchase-button purchase-button-outline purchase-add-item" type="button" onClick={addItem}><LuPlus size={14} /> Add Item</button>
                 </div>
                 <div className="purchase-card-body purchase-items-body">
+                  {catalogueApi.loading && <p className="purchase-catalogue-status" role="status">Loading catalogue</p>}
+                  {catalogueApi.error && <p className="purchase-catalogue-status is-error" role="alert">Couldn't load the catalogue. You can still select “Other (not in catalogue)” and enter a custom item.</p>}
                   <div className="purchase-items-header" aria-hidden="true">
-                    <span>Description</span><span>Qty</span><span>Unit cost</span><span>Total</span><span />
+                    <span>Item type</span><span>Description</span><span>Qty</span><span>Unit cost</span><span>Total</span><span />
                   </div>
                   {draft.items.map((item) => (
-                    <div className="purchase-item-row" key={item.id}>
+                    <div className={`purchase-item-row${item.source === 'Other (not in catalogue)' ? ' is-non-catalogue' : ''}`} key={item.id}>
                       <label>
-                        <span className="sr-only">Item description</span>
-                        <input
-                          value={item.description}
-                          onChange={(event) => updateItem(item.id, 'description', event.target.value)}
-                          placeholder="Describe the item or service"
-                          required
-                        />
+                        <span className="sr-only">Item type</span>
+                        <select
+                          aria-label="Item type"
+                          value={item.source}
+                          onChange={(event) => {
+                            const source = event.target.value as RequestItem['source'];
+                            setDraft((current) => ({
+                              ...current,
+                              items: current.items.map((entry) => entry.id === item.id
+                                ? { ...entry, source, catalogueItemId: '', description: '', customDetails: '' }
+                                : entry),
+                            }));
+                            if (source === 'Other (not in catalogue)') setNonCatalogueFormOpen(true);
+                          }}
+
+                        >
+                          <option>Catalogue</option>
+                          <option>Other (not in catalogue)</option>
+                        </select>
+                      </label>
+                      <label>
+                        <span className="sr-only">{item.source === 'Other (not in catalogue)' ? 'Custom item name' : 'Item description'}</span>
+                        {item.source === 'Other (not in catalogue)' ? (
+                          <input
+                            value={item.description}
+                            onChange={(event) => updateItem(item.id, 'description', event.target.value)}
+                            placeholder="Enter custom item name"
+                            required
+                          />
+                        ) : (
+                          <select
+                            aria-label="Catalogue item"
+                            value={item.catalogueItemId}
+                            onChange={(event) => {
+                              const selected = catalogueItems.find((catalogueItem) => catalogueItem.id === event.target.value);
+                              setDraft((current) => ({
+                                ...current,
+                                items: current.items.map((entry) => entry.id === item.id
+                                  ? { ...entry, catalogueItemId: event.target.value, description: selected?.name ?? '' }
+                                  : entry),
+                              }));
+                            }}
+                            required
+                          >
+                            <option value="">{catalogueApi.loading ? 'Loading catalogue' : 'Select catalogue item'}</option>
+                            {catalogueItems.map((catalogueItem) => <option key={catalogueItem.id} value={catalogueItem.id}>{catalogueItem.name}{catalogueItem.code ? ` · ${catalogueItem.code}` : ''}</option>)}
+                          </select>
+                        )}
                       </label>
                       <label>
                         <span className="sr-only">Quantity</span>
                         <input
-                          type="number"
-                          min="1"
-                          step="1"
-                          value={item.quantity > 0 ? item.quantity : ''}
-                          onChange={(event) => updateItem(item.id, 'quantity', event.target.value)}
-                          required
-                        />
+                            type="number"
+                            min="1"
+                            step="1"
+                            value={item.quantity > 0 ? item.quantity : ''}
+                            onChange={(event) => updateItem(item.id, 'quantity', event.target.value)}
+                            required
+                          />
                       </label>
                       <label>
                         <span className="sr-only">Unit cost</span>
                         <input
                           type="number"
-                          min="0"
-                          step="0.01"
+                          min="0.01"
+                          step="1"
                           value={item.unitCost > 0 ? item.unitCost : ''}
                           onChange={(event) => updateItem(item.id, 'unitCost', event.target.value)}
                           required
@@ -542,6 +629,31 @@ export function CreatePurchaseRequestPage({
                       >
                         <LuTrash2 size={14} />
                       </button>
+                      {item.source === 'Other (not in catalogue)' && (
+                        <>
+                          <label className="purchase-item-custom-details">
+                            <span>Custom details / specifications <b>*</b></span>
+                            <textarea
+                              value={item.customDetails}
+                              onChange={(event) => setDraft((current) => ({
+                                ...current,
+                                items: current.items.map((entry) => entry.id === item.id ? { ...entry, customDetails: event.target.value } : entry),
+                              }))}
+                              placeholder="Describe the required item or specifications"
+                              rows={2}
+                              required
+                            />
+                          </label>
+                          <button
+                            className="purchase-button purchase-button-outline purchase-open-non-catalogue"
+                            type="button"
+                            aria-haspopup="dialog"
+                            onClick={() => setNonCatalogueFormOpen(true)}
+                          >
+                            Open non-catalogue request form
+                          </button>
+                        </>
+                      )}
                     </div>
                   ))}
                   <div className="purchase-total-row"><span>Request total</span><strong>{money(total)}</strong></div>
@@ -641,16 +753,18 @@ export function CreatePurchaseRequestPage({
                 <div><dt>Items</dt><dd>{draft.items.filter((item) => item.description.trim()).length} {draft.items.filter((item) => item.description.trim()).length === 1 ? 'item' : 'items'}</dd></div>
                 <div><dt>Total</dt><dd>{money(total)}</dd></div>
                 <div><dt>Budget available</dt><dd>Not loaded</dd></div>
-                <div><dt>Approver</dt><dd>Assigned by workflow</dd></div>
+                <div><dt>Approver</dt><dd>{draft.items.some((item) => item.source === 'Other (not in catalogue)') ? 'Finance' : 'Assigned by workflow'}</dd></div>
               </dl>
               <div className="purchase-approval-route">
                 <strong>APPROVAL ROUTE</strong>
-                <span>1. Procurement validation</span>
-                <span>2. Authorized budget approval</span>
-                <span>3. Purchase order creation</span>
+                {draft.items.some((item) => item.source === 'Other (not in catalogue)') ? (
+                  <><span>1. Finance approval (non-catalogue item)</span><span>2. Procurement review</span><span>3. Purchase order creation</span></>
+                ) : (
+                  <><span>1. Procurement validation</span><span>2. Authorized budget approval</span><span>3. Purchase order creation</span></>
+                )}
               </div>
-              <button className="purchase-button purchase-button-primary" type="submit">
-                <LuSend size={14} /> Submit for Review
+              <button className="purchase-button purchase-button-primary" type="submit" disabled={isSubmitting}>
+                <LuSend size={14} /> {isSubmitting ? 'Submitting' : draft.items.some((item) => item.source === 'Other (not in catalogue)') ? 'Submit for Finance approval' : 'Submit for Review'}
               </button>
               <button className="purchase-button purchase-button-outline purchase-save-button" type="button" onClick={saveDraft}>
                 Save as Draft
@@ -662,6 +776,29 @@ export function CreatePurchaseRequestPage({
           <footer className="purchase-footer"><span>GreenHill Schools</span><span>Procurement Management System</span></footer>
         </main>
       </div>
+      {nonCatalogueFormOpen && <NonCatalogueRequestForm
+        open
+        dark={dark}
+        onClose={() => setNonCatalogueFormOpen(false)}
+        onSubmitted={() => { setNonCatalogueFormOpen(false); onNavigate('Purchase Requests'); }}
+        requestItems={draft.items.map(({ source, description, customDetails, quantity, unitCost }) => ({ source, description, customDetails, quantity, unitCost }))}
+        initialValues={{
+          title: draft.title,
+          department: draft.department,
+          costCentre: draft.costCentre,
+          category: 'Other',
+          priority: draft.requestType === 'Emergency' ? 'Emergency' : 'Normal',
+          itemType: 'Goods',
+          itemName: draft.items.find((entry) => entry.source === 'Other (not in catalogue)')?.description || '',
+          details: draft.items.find((entry) => entry.source === 'Other (not in catalogue)')?.customDetails || '',
+          quantity: String(draft.items.find((entry) => entry.source === 'Other (not in catalogue)')?.quantity || 1),
+          unit: 'each',
+          unitCost: String(draft.items.find((entry) => entry.source === 'Other (not in catalogue)')?.unitCost || ''),
+          businessNeed: draft.businessNeed,
+          requiredBy: draft.requiredBy,
+        }}
+      />}
+
     </div>
   );
 }

@@ -10,6 +10,7 @@ import type {
   RequisitionPayload,
   RequisitionValidationIssue,
 } from '../../../types';
+import { ApiError } from '../api/ApiClient';
 import { RequisitionMapper } from '../api/RequisitionMapper';
 import { requisitionService, type RequisitionService } from '../api/RequisitionService';
 import {
@@ -28,6 +29,7 @@ type ClarificationRequest = Pick<
 interface Options {
   service?: RequisitionService;
   onSubmitted?: () => void;
+  onDraftSaved?: (form: RequisitionPayload, draftId: number) => Promise<void> | void;
   onRequestClarification?: (data: ClarificationRequest) => void;
 }
 
@@ -35,6 +37,7 @@ interface Options {
 export function useRequisitionForm({
   service = requisitionService,
   onSubmitted,
+  onDraftSaved,
   onRequestClarification,
 }: Options = {}) {
   const [form, setForm] = useState<RequisitionPayload>(createEmptyForm);
@@ -110,7 +113,11 @@ export function useRequisitionForm({
     try {
       await action();
     } catch (error) {
-      const mapped = uniqueByField(RequisitionMapper.toIssues(error, form));
+      const mapped = uniqueByField(
+        error instanceof Error && !(error instanceof ApiError)
+          ? [{ field: 'form', message: error.message }]
+          : RequisitionMapper.toIssues(error, form),
+      );
       setIssues(mapped);
       setActionError(mapped.map((issue) => issue.message).join(' ') || failureMessage);
     } finally {
@@ -129,8 +136,9 @@ export function useRequisitionForm({
     setIssues([]);
     setActionError('');
     return run(async () => {
-      await persistDraft();
-      setNotice('Draft saved.');
+      const saved = await persistDraft();
+      await onDraftSaved?.(form, saved.id);
+      setNotice('Draft saved successfully');
     }, 'Your draft could not be saved. Please try again.');
   };
 

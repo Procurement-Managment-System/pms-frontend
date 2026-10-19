@@ -30,6 +30,7 @@ export type { RequisitionPayload } from '../../types';
 
 interface CreateRequisitionModalProps {
   onClose: () => void;
+  onDraftSaved?: (form: RequisitionPayload, draftId: number) => Promise<void> | void;
   /** Called after the requisition was saved and submitted. */
   onSubmitted?: () => void;
   onRequestClarification?: (
@@ -39,6 +40,7 @@ interface CreateRequisitionModalProps {
 
 export function CreateRequisitionModal({
   onClose,
+  onDraftSaved,
   onSubmitted,
   onRequestClarification,
 }: CreateRequisitionModalProps) {
@@ -62,7 +64,7 @@ export function CreateRequisitionModal({
     saveDraft,
     submit,
     sendClarification,
-  } = useRequisitionForm({ onSubmitted, onRequestClarification });
+  } = useRequisitionForm({ onSubmitted, onDraftSaved, onRequestClarification });
 
   const {
     campuses,

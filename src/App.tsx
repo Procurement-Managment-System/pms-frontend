@@ -23,8 +23,11 @@ import { SupplierOnboarding } from './pages/SupplierOnboardingPage';
 import { CatalogueSelectionPage } from './pages/CatalogueSelectionPage';
 import { NonCatalogueRequestForm } from './components/purchase/NonCatalogueRequestForm';
 import { RequestsPage } from './pages/RequestsPage';
-import { RequestDetailsPage } from './pages/RequestDetailsPage';
+import RequestDetailsPage from './pages/Requestdetailspage';
 import { DeliveryDetailsPage } from './pages/DeliveryDetailsPage';
+import DraftsPage from './pages/DraftsPage';
+import { ReportIssueModal } from './components/activity/ReportIssueModal';
+import { saveDraftSnapshot } from './data/draftStorage';
 type Language = 'en' | 'lg' | 'sw';
 
 export default function App() {
@@ -74,7 +77,9 @@ function AdminApp() {
     new URLSearchParams(window.location.search).has('requestId') ||
     new URLSearchParams(window.location.search).has('deliveryRequisitionId')
       ? 'Requests'
-      : 'Dashboard',
+      : window.location.pathname === '/drafts'
+        ? 'My Drafts'
+        : 'Dashboard',
   );
   const mainRef = useRef<HTMLElement>(null);
   const [dark, setDark] = useState(true);
@@ -82,7 +87,7 @@ function AdminApp() {
   const [modal, setModal] = useState(false);
   const [requisitionModalOpen, setRequisitionModalOpen] = useState(false);
   const [nonCatalogueRequestOpen, setNonCatalogueRequestOpen] = useState(false);
-  const [reportIssueRequest, setReportIssueRequest] = useState(0);
+  const [reportIssueOpen, setReportIssueOpen] = useState(false);
   const [procurementCreateRequest, setProcurementCreateRequest] = useState(0);
   const [workflowCreateRequest, setWorkflowCreateRequest] = useState(0);
   const [procurementSection, setProcurementSection] = useState('Catalogue');
@@ -108,6 +113,13 @@ function AdminApp() {
   const data = loadedData ?? emptyDashboard;
   const { toast, notify } = useToast();
   const toggleTheme = () => setDark((current) => !current);
+
+  useEffect(() => {
+    const restoreRoute = () =>
+      setPage(window.location.pathname === '/drafts' ? 'My Drafts' : 'Dashboard');
+    window.addEventListener('popstate', restoreRoute);
+    return () => window.removeEventListener('popstate', restoreRoute);
+  }, []);
 
   const [language, setLanguage] = useState<Language>(() => {
     try {
@@ -211,7 +223,7 @@ function AdminApp() {
         });
       return;
     }
-    const commonPages = ['Dashboard', 'Personal settings', 'Notifications', 'Log out'];
+    const commonPages = ['Dashboard', 'My Drafts', 'Personal settings', 'Notifications', 'Log out'];
     if (
       !commonPages.includes(name) &&
       name !== 'Other request' &&
@@ -222,6 +234,8 @@ function AdminApp() {
       return;
     if (name === 'Procurement configuration') setProcurementSection('Catalogue');
     if (name === 'Dashboard') reload();
+    if (name === 'My Drafts') window.history.pushState(null, '', '/drafts');
+    else if (window.location.pathname === '/drafts') window.history.pushState(null, '', '/');
     if (selectedRequestId !== null) {
       const url = new URL(window.location.href);
       url.searchParams.delete('requestId');
@@ -306,26 +320,34 @@ function AdminApp() {
         items: navigationItems,
         showCreateRequisition: true,
         onCreateRequisition: () => setRequisitionModalOpen(true),
-        onNeedHelp: () => {
-          navigate('Support & activity');
-          setReportIssueRequest((current) => current + 1);
-        },
+        onNeedHelp: () => setReportIssueOpen(true),
       }}
       header={{
         data,
         navigate,
         onOpenDelivery: openDelivery,
         openSidebar: () => setSidebar(true),
-        action: canManageUsers ? (
-          <button
-            className="primary-button shell-header-action"
-            disabled={!loadedData || !assignUsers.length || !data.roles.length}
-            onClick={() => setModal(true)}
-          >
-            <LuUserRoundPlus size={12} />
-            Assign a role
-          </button>
-        ) : undefined,
+        action: (
+          <>
+            {canManageUsers && (
+              <button
+                className="primary-button shell-header-action"
+                disabled={!loadedData || !assignUsers.length || !data.roles.length}
+                onClick={() => setModal(true)}
+              >
+                <LuUserRoundPlus size={12} />
+                Assign a role
+              </button>
+            )}
+            <button
+              type="button"
+              className="primary-button whitespace-nowrap !px-4 !py-2 !text-[9px]"
+              onClick={() => setRequisitionModalOpen(true)}
+            >
+              Create request
+            </button>
+          </>
+        ),
       }}
       overlays={
         <>
@@ -351,6 +373,13 @@ function AdminApp() {
                 setPage('Requests');
                 notify('Requisition submitted successfully');
               }}
+              onDraftSaved={async (form, draftId) => {
+                const ownerKey = `${data.profile.name}:${data.profile.initials}`;
+                await saveDraftSnapshot(ownerKey, draftId, form);
+                notify('Draft saved successfully');
+                setRequisitionModalOpen(false);
+                navigate('My Drafts');
+              }}
             />
           )}
           <NonCatalogueRequestForm
@@ -369,7 +398,7 @@ function AdminApp() {
     >
       <main
         ref={mainRef}
-        className={`w-full px-4 pt-7 pb-6 ${page === 'Dashboard' ? '' : 'uniform-page'}`}
+        className={`w-full px-4 pt-7 pb-6 ${page === 'Dashboard' || page === 'My Drafts' ? '' : 'uniform-page'}`}
       >
         {!selectedRequestId &&
           page !== 'Requests' &&
@@ -452,7 +481,7 @@ function AdminApp() {
             onViewRequest={openRequest}
           />
         ) : selectedRequestId !== null ? (
-          <RequestDetailsPage requestId={selectedRequestId} onBack={returnToRequests} />
+          <RequestDetailsPage requestId={String(selectedRequestId)} onBack={returnToRequests} />
         ) : page === 'Requests' ? (
           <RequestsPage onViewRequest={openRequest} />
         ) : page === 'Reports' ? (
@@ -468,6 +497,8 @@ function AdminApp() {
             navigate={navigate}
             onWorkspaceChange={setWorkspaceId}
           />
+        ) : page === 'My Drafts' ? (
+          <DraftsPage ownerKey={`${data.profile.name}:${data.profile.initials}`} />
         ) : page === 'Personal settings' ? (
           <PersonalSettingsPage
             dark={dark}
@@ -540,7 +571,7 @@ function AdminApp() {
               notify('Campus saved successfully');
             }}
             onSystemSettingsSaved={notify}
-            reportIssueRequest={reportIssueRequest}
+            onOpenIssue={() => setReportIssueOpen(true)}
             onSupportReplySent={() => {
               setPage('Support & activity');
               notify('Response sent successfully');
@@ -551,6 +582,16 @@ function AdminApp() {
           Greenhill Schools <span>Procurement Management System</span>
         </footer>
       </main>
+      {reportIssueOpen && (
+        <ReportIssueModal
+          campuses={campusApi.records.map((item) => item.name)}
+          onClose={() => setReportIssueOpen(false)}
+          onSubmitted={() => {
+            setReportIssueOpen(false);
+            notify('Issue submitted successfully');
+          }}
+        />
+      )}
     </AppShell>
   );
 }

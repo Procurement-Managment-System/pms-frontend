@@ -1,4 +1,4 @@
-﻿import { useId, useState } from 'react';
+﻿import { createElement, useId, useState } from 'react';
 import type { DashboardData } from '../../types';
 import { buildActivityTimeline } from './activityTimeline';
 
@@ -104,7 +104,11 @@ export function ActivityChart({ activity, from, to }: ActivityChartProps) {
                     d={`${line} L${last.x} 190 L${first.x} 190 Z`}
                   />
                 )}
-                <path className="chart-line" vectorEffect="non-scaling-stroke" d={line} />
+                {createElement('path', {
+                  className: 'chart-line',
+                  vectorEffect: 'non-scaling-stroke',
+                  d: line,
+                })}
                 {coordinates.map((point, index) => (
                   <g key={`${points[index].label}-${index}`}>
                     <circle

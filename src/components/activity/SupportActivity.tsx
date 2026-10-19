@@ -24,11 +24,11 @@ function csvCell(value: string) {
 export function SupportActivity({
   campuses,
   onReplySent,
-  reportIssueRequest,
+  onOpenIssue,
 }: {
   campuses: string[];
   onReplySent: () => void;
-  reportIssueRequest: number;
+  onOpenIssue: () => void;
 }) {
   const auditApi = useApiCollection<{
     id: number;
@@ -39,7 +39,6 @@ export function SupportActivity({
     details: string;
     status: string;
   }>('/api/audit-logs/');
-  const [creating, setCreating] = useState(false);
   const [tab, setTab] = useState<Tab>('Support inbox');
   const api = useApiCollection<SupportMessage>('/api/frontend/support-tickets/');
   const messages = api.records;
@@ -62,10 +61,6 @@ export function SupportActivity({
   const [statusFilter, setStatusFilter] = useState<SupportMessageFilter>('Open messages');
   const [reply, setReply] = useState('');
   const dialogRef = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    if (reportIssueRequest > 0) setCreating(true);
-  }, [reportIssueRequest]);
 
   const campusOptions = useMemo(() => ['All campuses', ...campuses], [campuses]);
   const filteredMessages = useMemo(
@@ -205,7 +200,7 @@ export function SupportActivity({
           <h1>Support &amp; activity</h1>
           <p>Respond to staff challenges and review read-only system activity.</p>
         </div>
-        <button className="secondary-button" onClick={() => setCreating(true)}>
+        <button className="secondary-button" onClick={onOpenIssue}>
           Report an issue
         </button>
         <button className="support-export primary-button" type="button" onClick={exportRows}>
@@ -213,82 +208,6 @@ export function SupportActivity({
           Export {tab === 'Support inbox' ? 'messages' : 'activity'}
         </button>
       </div>
-      {creating && (
-        <div className="dialog-backdrop">
-          <section
-            className="item-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="ticket-create-title"
-          >
-            <h2 id="ticket-create-title">Report an issue</h2>
-            <ApiFeedback {...api} />
-            <form
-              className="api-record-form"
-              onSubmit={async (event) => {
-                event.preventDefault();
-                const data = Object.fromEntries(new FormData(event.currentTarget));
-                const saved = await api.save({
-                  title: String(data.title),
-                  message: String(data.message),
-                  category: String(data.category),
-                  campus: String(data.campus),
-                });
-                if (saved) {
-                  setCreating(false);
-                  auditApi.reload();
-                  setRefreshKey((value) => value + 1);
-                }
-              }}
-            >
-              <label>
-                Title
-                <input name="title" required maxLength={150} />
-              </label>
-              <label>
-                Category
-                <select name="category">
-                  {[
-                    'General',
-                    'Access',
-                    'Procurement',
-                    'Approvals',
-                    'Suppliers',
-                    'Notifications',
-                  ].map((value) => (
-                    <option key={value}>{value}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Campus
-                <select name="campus">
-                  <option value="">Unassigned</option>
-                  {campuses.map((value) => (
-                    <option key={value}>{value}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Issue
-                <textarea name="message" required />
-              </label>
-              <div className="dialog-actions">
-                <button
-                  type="button"
-                  className="secondary-button"
-                  onClick={() => setCreating(false)}
-                >
-                  Cancel
-                </button>
-                <button className="primary-button" disabled={api.busy}>
-                  Submit issue
-                </button>
-              </div>
-            </form>
-          </section>
-        </div>
-      )}
       <div className="support-tabs" role="tablist" aria-label="Support and activity views">
         {(['Support inbox', 'System activity'] as const).map((item) => (
           <button

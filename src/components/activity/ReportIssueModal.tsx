@@ -1,0 +1,86 @@
+import { useState, type FormEvent } from 'react';
+import { request } from '../../api/client';
+import type { SupportMessage } from './supportUtils';
+
+export function ReportIssueModal({
+  campuses,
+  onClose,
+  onSubmitted,
+}: {
+  campuses: string[];
+  onClose: () => void;
+  onSubmitted: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(event.currentTarget));
+    setBusy(true);
+    setError('');
+    try {
+      await request<SupportMessage>('/api/frontend/support-tickets/', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: String(data.title),
+          message: String(data.message),
+          category: String(data.category),
+          campus: String(data.campus),
+        }),
+      });
+      onSubmitted();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Could not submit your issue. Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="dialog-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+      <section
+        className="item-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="ticket-create-title"
+      >
+        <h2 id="ticket-create-title">Report an issue</h2>
+        {error && <p role="alert" className="api-error">{error}</p>}
+        <form className="api-record-form" onSubmit={submit}>
+          <label>
+            Title
+            <input name="title" required maxLength={150} />
+          </label>
+          <label>
+            Category
+            <select name="category">
+              {['General', 'Access', 'Procurement', 'Approvals', 'Suppliers', 'Notifications'].map((value) => (
+                <option key={value}>{value}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Campus
+            <select name="campus">
+              <option value="">Unassigned</option>
+              {campuses.map((value) => <option key={value}>{value}</option>)}
+            </select>
+          </label>
+          <label>
+            Issue
+            <textarea name="message" required />
+          </label>
+          <div className="dialog-actions">
+            <button type="button" className="secondary-button" onClick={onClose}>
+              Cancel
+            </button>
+            <button className="primary-button" disabled={busy}>
+              {busy ? 'Submitting…' : 'Submit issue'}
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  );
+}

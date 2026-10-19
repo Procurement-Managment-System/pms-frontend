@@ -32,7 +32,7 @@ export class ApiClient {
   }
 
   private async request<T>(method: Method, path: string, body?: unknown): Promise<T> {
-    const csrfToken = method === 'GET' ? '' : await this.getCsrfToken();
+    const csrfToken = method === 'GET' ? '' : this.csrfToken();
     const response = await fetch(`${this.baseUrl}${path}`, {
       method,
       credentials: 'include',
@@ -48,24 +48,15 @@ export class ApiClient {
     return data as T;
   }
 
-  private readCsrfCookie(): string {
-    const cookie = document.cookie
-      .split('; ')
-      .find((entry) => entry.startsWith('greenhill_pms_csrftoken='));
-    return cookie ? decodeURIComponent(cookie.slice('greenhill_pms_csrftoken='.length)) : '';
-  }
+private csrfToken(): string {
+  const cookieName = 'greenhill_pms_csrftoken';
 
-  private async getCsrfToken(): Promise<string> {
-    const existing = this.readCsrfCookie();
-    if (existing) return existing;
+  const cookie = document.cookie
+    .split('; ')
+    .find((entry) => entry.startsWith(`${cookieName}=`));
 
-    const response = await fetch(`${this.baseUrl}/auth/session/`, { credentials: 'include' });
-    const data = (await response.json().catch(() => null)) as { csrfToken?: string } | null;
-    if (!response.ok || !data?.csrfToken) {
-      throw new ApiError(response.status || 403, data);
-    }
-    return data.csrfToken;
-  }
+  return cookie
+    ? decodeURIComponent(cookie.slice(cookieName.length + 1))
+    : '';
 }
-
-export const apiClient = new ApiClient();
+}
