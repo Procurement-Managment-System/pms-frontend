@@ -23,9 +23,10 @@ type RequestRecord = {
   quantity: string;
   department: string;
   total: number;
-  status: 'Awaiting review' | 'Finance validation' | 'Returned';
+  status: 'Awaiting review' | 'Finance validation' | 'Pending Finance Approval' | 'Returned';
   updated: string;
   emergency: boolean;
+  nonCatalogue?: boolean;
 };
 
 const requests: RequestRecord[] = [
@@ -45,10 +46,37 @@ function formatMoney(value: number) {
 export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenDelegations, dark, toggleTheme }: { onCreateRequest: () => void; onOpenDelegations?: () => void; dark: boolean; toggleTheme: () => void }) {
   const [filter, setFilter] = useState<RequestFilter>('All');
   const [search, setSearch] = useState('');
-  const [department, setDepartment] = useState('IT');
+  const [department, setDepartment] = useState('All departments');
   const [status, setStatus] = useState('All statuses');
   const [selectedRequest, setSelectedRequest] = useState<RequestRecord | null>(null);
   const [notice, setNotice] = useState('');
+  const [submittedNonCatalogue] = useState<RequestRecord[]>(() => {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem('greenhill.non-catalogue-requests') || '[]') as Array<{
+        id?: string; title?: string; department?: string; status?: string; submittedAt?: string;
+        items?: Array<{ description?: string; quantity?: number; unitCost?: number }>;
+      }>;
+      if (!Array.isArray(saved)) return [];
+      return saved.filter((request) => request.status === 'Pending Finance Approval').map((request) => {
+        const items = Array.isArray(request.items) ? request.items : [];
+        const quantity = items.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
+        const total = items.reduce((sum, item) => sum + Number(item.quantity || 0) * Number(item.unitCost || 0), 0);
+        return {
+          id: request.id || 'NCR-000000',
+          item: `${request.title || 'Non-catalogue request'}: ${items.map((item) => item.description).filter(Boolean).join(', ')}`,
+          quantity: `${quantity} units`,
+          department: request.department || 'IT',
+          total,
+          status: 'Pending Finance Approval' as const,
+          updated: request.submittedAt ? new Date(request.submittedAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Just now',
+          emergency: false,
+          nonCatalogue: true,
+        };
+      });
+    } catch {
+      return [];
+    }
+  });
 
   const navigationGroups = [
     { title: 'MAIN', items: [
@@ -64,7 +92,7 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenDele
 
   const visibleRequests = useMemo(() => {
     const query = search.trim().toLowerCase();
-    return requests.filter((request) => {
+    return [...submittedNonCatalogue, ...requests].filter((request) => {
       const matchesTab = filter === 'All'
         || (filter === 'Returned' && request.status === 'Returned')
         || (filter === 'Emergency' && request.emergency)
@@ -75,11 +103,11 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenDele
       const matchesSearch = !query || [request.id, request.item, request.department, request.status, request.updated].some((value) => value.toLowerCase().includes(query));
       return matchesTab && matchesDepartment && matchesStatus && matchesSearch;
     });
-  }, [department, filter, search, status]);
+  }, [department, filter, search, status, submittedNonCatalogue]);
 
   function clearFilters() {
     setFilter('All');
-    setDepartment('IT');
+    setDepartment('All departments');
     setStatus('All statuses');
     setSearch('');
     setNotice('Filters cleared. Showing all purchase requests.');
@@ -172,7 +200,7 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenDele
             </select>
             <label className="sr-only" htmlFor="request-status-filter">Status</label>
             <select id="request-status-filter" className="department-head-filter-control" value={status} onChange={(event) => setStatus(event.target.value)}>
-              <option>All statuses</option><option>Awaiting review</option><option>Finance validation</option><option>Returned</option>
+              <option>All statuses</option><option>Awaiting review</option><option>Finance validation</option><option>Pending Finance Approval</option><option>Returned</option>
             </select>
             <button className="department-head-filter-control department-head-filter-button" type="button" onClick={() => {
               if (filter !== 'All' || department !== 'All departments' || status !== 'All statuses' || search) clearFilters();
@@ -184,7 +212,7 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenDele
             <div className="department-head-record-header" aria-hidden="true"><span>Request / items</span><span>Department</span><span>Estimated total</span><span>Progress</span><span>Updated</span><span>Action</span></div>
             {visibleRequests.length ? visibleRequests.map((request) => (
               <div className="department-head-record-row" key={request.id}>
-                <div className="department-head-request-name"><strong>{request.id}</strong><span>{request.item} • {request.quantity}</span></div>
+                <div className="department-head-request-name"><strong>{request.id}{request.nonCatalogue && <small className="department-head-non-catalogue-flag">Non-catalogue • Finance</small>}</strong><span>{request.item} • {request.quantity}</span></div>
                 <span>{request.department}</span>
                 <strong>{formatMoney(request.total)}</strong>
                 <span><b className={`department-head-status status-${request.status.toLowerCase().replaceAll(' ', '-')}`}>{request.status}</b></span>
@@ -207,7 +235,7 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenDele
         <section className="department-head-detail-modal" role="dialog" aria-modal="true" aria-labelledby="request-detail-title">
           <button className="department-head-modal-close" type="button" aria-label="Close request details" onClick={() => setSelectedRequest(null)}><LuX size={18} /></button>
           <p className="department-head-breadcrumb">Purchase Requests / {selectedRequest.id}</p><h2 id="request-detail-title">{selectedRequest.status === 'Returned' ? 'Returned request' : 'Request details'}</h2>
-          <dl><div><dt>Request ID</dt><dd>{selectedRequest.id}</dd></div><div><dt>Item</dt><dd>{selectedRequest.item} · {selectedRequest.quantity}</dd></div><div><dt>Department</dt><dd>{selectedRequest.department}</dd></div><div><dt>Estimated total</dt><dd>{formatMoney(selectedRequest.total)}</dd></div><div><dt>Progress</dt><dd>{selectedRequest.status}</dd></div><div><dt>Updated</dt><dd>{selectedRequest.updated}</dd></div></dl>
+          <dl><div><dt>Request ID</dt><dd>{selectedRequest.id}</dd></div><div><dt>Item</dt><dd>{selectedRequest.item} · {selectedRequest.quantity}</dd></div>{selectedRequest.nonCatalogue && <div><dt>Request type</dt><dd>Non-catalogue · Finance approval</dd></div>}<div><dt>Department</dt><dd>{selectedRequest.department}</dd></div><div><dt>Estimated total</dt><dd>{formatMoney(selectedRequest.total)}</dd></div><div><dt>Progress</dt><dd>{selectedRequest.status}</dd></div><div><dt>Updated</dt><dd>{selectedRequest.updated}</dd></div></dl>
           {selectedRequest.status === 'Returned' && <p className="department-head-detail-note">This request is marked Returned in the Figma list. The returned comment text is not shown in the list design currently available.</p>}
           {selectedRequest.emergency && <p className="department-head-detail-note">Emergency request. Availability checks and assigned approval authority still apply.</p>}
           <button className="purchase-button purchase-button-primary" type="button" onClick={() => setSelectedRequest(null)}>Close</button>

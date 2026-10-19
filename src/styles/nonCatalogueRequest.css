@@ -97,6 +97,11 @@
 .non-catalogue-type-option strong { color: var(--purchase-ink); font-size: 11px; }
 .non-catalogue-type-option small { color: var(--purchase-muted); font-size: 9px; }
 .non-catalogue-estimated-total { display: flex; justify-content: space-between; margin-top: 14px; border-radius: 8px; background: #f4f7fb; padding: 13px; color: var(--purchase-ink); font-size: 12px; }
+.non-catalogue-request-items { display: grid; gap: 8px; margin-top: 13px; border: 1px solid var(--purchase-line); border-radius: 8px; background: var(--purchase-canvas); padding: 11px 13px; color: var(--purchase-ink); font-size: 10px; }
+.non-catalogue-request-items ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.non-catalogue-request-items li { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid var(--purchase-line); padding-top: 6px; }
+.non-catalogue-request-items li > span:last-child { color: var(--purchase-muted); white-space: nowrap; }
+.non-catalogue-request-items small { margin-left: 5px; border-radius: 999px; background: #eeebff; padding: 2px 6px; color: #5142ed; font-size: 8px; }
 .non-catalogue-muted { display: block; margin-top: 8px; color: var(--purchase-muted); font-size: 9px; }
 .non-catalogue-spec-help { display: grid; gap: 12px; margin-top: 15px; border: 1px solid #c8d7ff; border-radius: 9px; background: #f7f9ff; padding: 14px; }
 .non-catalogue-delegation-toggle { display: flex; align-items: flex-start; gap: 9px; margin-top: 14px; border: 1px solid var(--purchase-line); border-radius: 8px; background: var(--purchase-canvas); padding: 12px; cursor: pointer; }
@@ -140,15 +145,19 @@
 .non-catalogue-notice { margin: 10px 0 0; border-radius: 7px; padding: 10px 12px; font-size: 11px; }
 .non-catalogue-notice.success { background: #e7f6ee; color: #246542; }
 .non-catalogue-notice.error { background: #fff0f0; color: #a33a42; }
+.non-catalogue-notice.info { background: #edf2ff; color: #3d5594; }
 .non-catalogue-dialog.theme-dark .non-catalogue-dialog-header, .non-catalogue-dialog.theme-dark .non-catalogue-dialog-actions { background: #182635; }
 .non-catalogue-dialog.theme-dark .non-catalogue-step-card { background: #182635; }
 .non-catalogue-dialog.theme-dark .non-catalogue-form-hint, .non-catalogue-dialog.theme-dark .non-catalogue-spec-help { border-color: #34495b; background: #202e40; color: #d3def0; }
 .non-catalogue-dialog.theme-dark .non-catalogue-estimated-total { background: #202e40; }
+.non-catalogue-dialog.theme-dark .non-catalogue-request-items { background: #202e40; }
+.non-catalogue-dialog.theme-dark .non-catalogue-request-items small { background: #3b326f; color: #d6d0ff; }
 .non-catalogue-dialog.theme-dark .non-catalogue-type-option { background: #182635; }
 .non-catalogue-dialog.theme-dark .non-catalogue-delegation-toggle, .non-catalogue-dialog.theme-dark .non-catalogue-delegation-status { background: #202e40; }
 .non-catalogue-dialog.theme-dark .non-catalogue-delegation-status b { background: #4a3b25; color: #f0d390; }
 .non-catalogue-dialog.theme-dark .non-catalogue-delegation-status b.is-complete { background: #193e31; color: #b8edce; }
 .non-catalogue-dialog.theme-dark .non-catalogue-notice.success { background: #193e31; color: #b8edce; }
 .non-catalogue-dialog.theme-dark .non-catalogue-notice.error { background: #4a252b; color: #ffd0d4; }
+.non-catalogue-dialog.theme-dark .non-catalogue-notice.info { background: #28375f; color: #cfdaff; }
 @media (max-width: 800px) { .non-catalogue-dialog .non-catalogue-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .non-catalogue-dialog { height: 96vh; border-radius: 8px; } .non-catalogue-dialog-header { padding: 11px 13px; } .non-catalogue-dialog-user { display: none; } .non-catalogue-dialog-scroll { padding: 12px; } .non-catalogue-dialog-actions { flex-wrap: wrap; padding: 10px 12px; } .non-catalogue-dialog-actions .purchase-button-primary { flex: 1 1 100%; justify-content: center; } .non-catalogue-dialog .non-catalogue-fields, .non-catalogue-request-types, .non-catalogue-delegation-fields { grid-template-columns: minmax(0, 1fr); } .non-catalogue-dialog .non-catalogue-field-wide { grid-column: auto; } }

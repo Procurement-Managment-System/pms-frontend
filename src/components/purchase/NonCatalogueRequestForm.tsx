@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { LuCalendarDays, LuFileText, LuPaperclip, LuSend, LuX } from 'react-icons/lu';
 import { delegationUsers, loadDelegations, saveDelegations, type DelegatedSpecificationRequest } from './delegationStore';
 import '../../styles/createPurchaseRequest.css';
@@ -28,6 +29,13 @@ type FormValues = {
   delegateNote: string;
   delegationId: string;
 };
+type RequestItemSummary = {
+  source: 'Catalogue' | 'Other (not in catalogue)';
+  description: string;
+  customDetails: string;
+  quantity: number;
+  unitCost: number;
+};
 
 const emptyForm: FormValues = {
   title: '', campus: '', department: '', costCentre: '', category: 'Other', priority: 'Normal',
@@ -40,19 +48,24 @@ interface NonCatalogueRequestFormProps {
   open: boolean;
   dark: boolean;
   onClose: () => void;
+  onSubmitted?: () => void;
+  initialValues?: Partial<FormValues>;
+  requestItems?: RequestItemSummary[];
   userName?: string;
   userRole?: string;
 }
 
-export function NonCatalogueRequestForm({ open, dark, onClose, userName = 'General User', userRole = 'Requester' }: NonCatalogueRequestFormProps) {
-  const [values, setValues] = useState<FormValues>(emptyForm);
+export function NonCatalogueRequestForm({ open, dark, onClose, onSubmitted, initialValues, requestItems = [], userName = 'General User', userRole = 'Requester' }: NonCatalogueRequestFormProps) {
+  const [values, setValues] = useState<FormValues>(() => ({ ...emptyForm, ...initialValues }));
+  const [submissionState, setSubmissionState] = useState<'idle' | 'submitting' | 'submitted' | 'error'>('idle');
   const [files, setFiles] = useState<File[]>([]);
   const [notice, setNotice] = useState('');
-  const [noticeKind, setNoticeKind] = useState<'success' | 'error'>('success');
+  const [noticeKind, setNoticeKind] = useState<'success' | 'error' | 'info'>('success');
   const [clarificationSent, setClarificationSent] = useState(false);
   const [clarificationNotice, setClarificationNotice] = useState('');
   const [delegateError, setDelegateError] = useState('');
   const [delegateStatus, setDelegateStatus] = useState<'Not requested' | 'Awaiting specifications' | 'Completed'>('Not requested');
+  const customItemIndex = requestItems.findIndex((item) => item.source === 'Other (not in catalogue)');
 
   useEffect(() => {
     if (!open || !values.delegationId) return;
@@ -84,15 +97,25 @@ export function NonCatalogueRequestForm({ open, dark, onClose, userName = 'Gener
     }
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submissionState === 'submitting' || submissionState === 'submitted') return;
     if (values.delegateTechnicalSpecifications && !delegationUsers.includes(values.delegate)) {
       setDelegateError('Select a delegate from the list before submitting.');
       return;
     }
     setDelegateError('');
+    setSubmissionState('submitting');
+    setNotice('Submitting requisition');
+    setNoticeKind('info');
+    await new Promise<void>((resolve) => window.setTimeout(resolve, 250));
     const delegationId = values.delegateTechnicalSpecifications ? values.delegationId || crypto.randomUUID() : '';
-    const request = { id: `NCR-${Date.now().toString().slice(-6)}`, ...values, delegationId, delegateStatus: values.delegateTechnicalSpecifications ? 'Awaiting specifications' : 'Not requested', files: files.map(({ name, size }) => ({ name, size })), status: 'Pending Finance Approval', submittedAt: new Date().toISOString() };
+    const submittedItems = requestItems.length
+      ? requestItems.map((item, index) => item.source === 'Other (not in catalogue)' && index === customItemIndex
+        ? { ...item, description: values.itemName, customDetails: values.details, quantity: Number(values.quantity), unitCost: Number(values.unitCost) }
+        : item)
+      : [{ source: 'Other (not in catalogue)' as const, description: values.itemName, customDetails: values.details, quantity: Number(values.quantity), unitCost: Number(values.unitCost) }];
+    const request = { id: `NCR-${Date.now().toString().slice(-6)}`, ...values, items: submittedItems, delegationId, delegateStatus: values.delegateTechnicalSpecifications ? 'Awaiting specifications' : 'Not requested', files: files.map(({ name, size }) => ({ name, size })), status: 'Pending Finance Approval', submittedAt: new Date().toISOString() };
     try {
       if (values.delegateTechnicalSpecifications) {
         const record: DelegatedSpecificationRequest = {
@@ -116,11 +139,13 @@ export function NonCatalogueRequestForm({ open, dark, onClose, userName = 'Gener
       }
       const existing = JSON.parse(window.localStorage.getItem('greenhill.non-catalogue-requests') || '[]') as unknown;
       window.localStorage.setItem('greenhill.non-catalogue-requests', JSON.stringify([request, ...(Array.isArray(existing) ? existing : [])]));
-      setNotice(`Request ${request.id} was saved in this preview and is pending Finance approval.`);
+      setNotice(`Request ${request.id} was submitted in this preview. Status: Pending Finance Approval.`);
       setNoticeKind('success');
+      setSubmissionState('submitted');
     } catch {
       setNotice('The request could not be saved. Please try again.');
       setNoticeKind('error');
+      setSubmissionState('error');
     }
   }
 
@@ -135,7 +160,7 @@ export function NonCatalogueRequestForm({ open, dark, onClose, userName = 'Gener
     setFiles((current) => [...current, ...next]);
   }
 
-  return (
+  return createPortal((
     <div className="non-catalogue-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <section className={`purchase-screen department-head-screen non-catalogue-dialog ${dark ? 'theme-dark' : 'theme-light'}`} role="dialog" aria-modal="true" aria-labelledby="non-catalogue-title">
         <header className="non-catalogue-dialog-header">
@@ -154,7 +179,7 @@ export function NonCatalogueRequestForm({ open, dark, onClose, userName = 'Gener
               <div className="non-catalogue-fields">
                 <label className="purchase-field non-catalogue-field-wide"><span>Requisition title <b>*</b></span><input required value={values.title} onChange={(e) => update('title', e.target.value)} placeholder="e.g. ICT equipment for the new term" /></label>
                 <label className="purchase-field"><span>Campus <b>*</b></span><input required value={values.campus} onChange={(e) => update('campus', e.target.value)} placeholder="Select or enter campus" /></label>
-                <label className="purchase-field"><span>Department <b>*</b></span><select required value={values.department} onChange={(e) => update('department', e.target.value)}><option value="">Select department</option><option>Clinical services</option><option>Finance</option><option>Information technology</option><option>Administration</option></select></label>
+                <label className="purchase-field"><span>Department <b>*</b></span><select required value={values.department} onChange={(e) => update('department', e.target.value)}><option value="">Select department</option><option>IT</option><option>Clinical Services</option><option>Kitchen Department</option><option>Science Department</option><option>Clinical services</option><option>Finance</option><option>Information technology</option><option>Administration</option></select></label>
                 <label className="purchase-field"><span>Cost centre</span><input value={values.costCentre} onChange={(e) => update('costCentre', e.target.value)} placeholder="Enter cost centre code or name" /></label>
                 <label className="purchase-field"><span>Category <b>*</b></span><input required value={values.category} onChange={(e) => update('category', e.target.value)} /></label>
                 <label className="purchase-field"><span>Priority</span><select value={values.priority} onChange={(e) => update('priority', e.target.value as FormValues['priority'])}><option>Normal</option><option>High</option><option>Emergency</option></select></label>
@@ -174,6 +199,16 @@ export function NonCatalogueRequestForm({ open, dark, onClose, userName = 'Gener
                 <label className="purchase-field"><span>Unit of measure <b>*</b></span><input required value={values.unit} onChange={(e) => update('unit', e.target.value)} placeholder="e.g. pieces, boxes, hours" /></label>
                 <label className="purchase-field"><span>Estimated unit cost (UGX) <b>*</b></span><input required type="number" min="1" step="1" value={values.unitCost} onChange={(e) => update('unitCost', e.target.value)} placeholder="Enter estimated cost" /></label>
               </div>
+              {requestItems.length > 0 && <div className="non-catalogue-request-items" aria-label="All items included in this request">
+                <strong>Items included in this request</strong>
+                <ul>{requestItems.map((item, index) => {
+                  const isCustomItem = item.source === 'Other (not in catalogue)' && index === customItemIndex;
+                  const name = isCustomItem ? values.itemName : item.description;
+                  const quantity = isCustomItem ? Number(values.quantity) : item.quantity;
+                  const cost = isCustomItem ? Number(values.unitCost) : item.unitCost;
+                  return <li key={`${item.source}-${index}`}><span>{name || (isCustomItem ? 'Custom item' : 'Catalogue item')} {isCustomItem && <small>Non-catalogue</small>}</span><span>Qty {quantity} · UGX {(cost * quantity).toLocaleString('en-UG')}</span></li>;
+                })}</ul>
+              </div>}
               <div className="non-catalogue-estimated-total"><strong>Estimated total</strong><strong>UGX {(Number(values.quantity || 0) * Number(values.unitCost || 0)).toLocaleString('en-UG')}</strong></div>
               <small className="non-catalogue-muted">The final budget validation is completed during the approval workflow.</small>
             </section>
@@ -235,10 +270,16 @@ export function NonCatalogueRequestForm({ open, dark, onClose, userName = 'Gener
           <footer className="non-catalogue-dialog-actions">
             <button className="purchase-button purchase-button-outline" type="button" onClick={onClose}>Cancel</button>
             <button className="purchase-button purchase-button-outline" type="button" onClick={saveDraft}>Save as Draft</button>
-            <button className="purchase-button purchase-button-primary" type="submit"><LuSend size={14} /> Submit Requisition</button>
+            {submissionState === 'submitted' ? (
+              <button className="purchase-button purchase-button-primary" type="button" onClick={onSubmitted}>View purchase requests</button>
+            ) : (
+              <button className="purchase-button purchase-button-primary" type="submit" disabled={submissionState === 'submitting'}>
+                <LuSend size={14} /> {submissionState === 'submitting' ? 'Submitting' : submissionState === 'error' ? 'Try again' : 'Submit for Finance approval'}
+              </button>
+            )}
           </footer>
         </form>
       </section>
     </div>
-  );
+  ), document.body);
 }
