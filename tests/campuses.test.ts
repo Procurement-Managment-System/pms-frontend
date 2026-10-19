@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { campusSavePayload, mapCampusDetails, type CampusApiRecord } from '../src/api/campuses.ts';
+import { campusSavePayload, mapCampusDetails, type CampusApiRecord } from '../src/features/organisations/api/campuses.ts';
 
 const unassignedCampus: CampusApiRecord = {
   id: 7,

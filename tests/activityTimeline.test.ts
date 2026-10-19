@@ -1,6 +1,6 @@
 ﻿import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildActivityTimeline } from '../src/components/dashboard/activityTimeline.ts';
+import { buildActivityTimeline } from '../src/features/admin-dashboard/components/activityTimeline.ts';
 
 test('timeline includes only selected months and ignores actions outside the exact date range', () => {
   const buckets = buildActivityTimeline(

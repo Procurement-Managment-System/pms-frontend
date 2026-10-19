@@ -3,7 +3,7 @@ import test from 'node:test';
 import {
   filterSupportMessages,
   type SupportMessage,
-} from '../src/components/activity/supportUtils.ts';
+} from '../src/features/activity/components/supportUtils.ts';
 
 const messages: SupportMessage[] = [
   {
