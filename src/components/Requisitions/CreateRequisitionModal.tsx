@@ -25,13 +25,14 @@ import {
 } from './formConfig';
 import { useLookups } from './hooks/useLookups';
 import { useRequisitionForm } from './hooks/useRequisitionForm';
+import type { SavedRequisition } from './api/RequisitionService';
 
 export type { RequisitionPayload } from '../../types';
 
 interface CreateRequisitionModalProps {
   onClose: () => void;
   draftId?: number;
-  onDraftSaved?: (draftId: number) => Promise<void> | void;
+  onDraftSaved?: (draftId: number, status: SavedRequisition['status']) => Promise<void> | void;
   /** Called after the requisition was saved and submitted. */
   onSubmitted?: () => void;
   onRequestClarification?: (
@@ -54,6 +55,7 @@ export function CreateRequisitionModal({
     draftLoadError,
     documentError,
     formLoading,
+    isReturned,
     submitting,
     grandTotal,
     getFieldError,
@@ -592,7 +594,7 @@ export function CreateRequisitionModal({
               className={secondaryButtonClass}
             >
               <LuSave size={17} />
-              {submitting ? 'Saving…' : 'Save as Draft'}
+              {submitting ? 'Saving…' : isReturned ? 'Save changes' : 'Save as Draft'}
             </button>
             <button
               type="submit"

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { LuPencil, LuSearch, LuTrash2 } from 'react-icons/lu';
+import { LuPencil, LuRefreshCw, LuSearch, LuTrash2 } from 'react-icons/lu';
 import type { RequisitionRecord } from '../../api/requisitions';
 
 const PAGE_SIZE = 5;
@@ -8,11 +8,19 @@ interface Props {
   drafts: RequisitionRecord[];
   loading: boolean;
   deletingId: number | null;
+  onRefresh: () => void;
   onEdit: (draftId: number) => void;
   onDelete: (draft: RequisitionRecord) => void;
 }
 
-export default function DraftsTable({ drafts, loading, deletingId, onEdit, onDelete }: Props) {
+export default function DraftsTable({
+  drafts,
+  loading,
+  deletingId,
+  onRefresh,
+  onEdit,
+  onDelete,
+}: Props) {
   const [q, setQ] = useState('');
   const [page, setPage] = useState(1);
 
@@ -36,7 +44,19 @@ export default function DraftsTable({ drafts, loading, deletingId, onEdit, onDel
 
   return (
     <section className="card drafts-table-card">
-      <h2 className="mb-4">Drafts</h2>
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h2 className="m-0">Drafts</h2>
+        <button
+          type="button"
+          onClick={onRefresh}
+          disabled={loading}
+          aria-label="Refresh drafts"
+          className="inline-flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-content hover:bg-table disabled:cursor-wait disabled:opacity-50"
+        >
+          <LuRefreshCw size={15} className={loading ? 'animate-spin' : ''} aria-hidden />
+          Refresh
+        </button>
+      </div>
       <div className="relative mb-4 max-w-sm">
         <LuSearch
           size={16}

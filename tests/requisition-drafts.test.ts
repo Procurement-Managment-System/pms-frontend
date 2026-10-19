@@ -33,6 +33,8 @@ test('backend draft record maps back to editable requisition fields', () => {
     request_type_display: 'Goods',
     status: 'DRAFT',
     status_display: 'Draft',
+    can_review: false,
+    can_edit: false,
     is_emergency: false,
     emergency_justification: '',
     current_level: null,

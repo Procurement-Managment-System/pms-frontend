@@ -2,6 +2,27 @@ import { listRecords } from '../hooks/useApiCollection';
 import { request } from './client';
 
 export type RequisitionType = 'goods' | 'services';
+export type RequisitionStatus =
+  | 'DRAFT'
+  | 'SUBMITTED'
+  | 'APPROVED'
+  | 'RETURNED'
+  | 'REJECTED'
+  | 'DELIVERED'
+  | 'VERIFIED'
+  | 'DISPUTED';
+
+export interface RequisitionReviewEvent {
+  id: number;
+  action: 'SUBMITTED' | 'RESUBMITTED' | 'APPROVED' | 'RETURNED' | 'REJECTED';
+  previous_status: RequisitionStatus | '';
+  status: RequisitionStatus;
+  status_display: string;
+  comment: string;
+  actor: number | null;
+  actor_name: string | null;
+  created_at: string;
+}
 
 export interface RequisitionDraftItem {
   id: number;
@@ -29,8 +50,10 @@ export interface RequisitionRecord {
   department_name: string;
   request_type: RequisitionType | '';
   request_type_display: string;
-  status: 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'RECEIVED' | 'DELIVERED' | 'VERIFIED' | 'DISPUTED';
+  status: RequisitionStatus | 'RECEIVED';
   status_display: string;
+  can_review: boolean;
+  can_edit: boolean;
   is_emergency: boolean;
   emergency_justification: string;
   current_level: number | null;
@@ -73,6 +96,18 @@ export const requisitionsApi = {
 
   get: (id: number, signal?: AbortSignal) =>
     request<RequisitionRecord>(`/api/requisitions/${id}/`, { signal }),
+
+  history: (id: number, signal?: AbortSignal) =>
+    request<RequisitionReviewEvent[]>(`/api/requisitions/${id}/history/`, { signal }),
+
+  review: (id: number, decision: 'APPROVED' | 'RETURNED' | 'REJECTED', comment: string) =>
+    request<{ requisition: RequisitionRecord; event: RequisitionReviewEvent }>(
+      `/api/requisitions/${id}/review/`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ decision, comment }),
+      },
+    ),
 
   getWorkflowRoute: (id: number, signal?: AbortSignal) =>
     request<WorkflowRoute>(`/api/workflow-routes/${id}/`, { signal }),

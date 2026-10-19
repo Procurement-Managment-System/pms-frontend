@@ -261,6 +261,11 @@ function AdminApp() {
     setRequisitionModalOpen(true);
   }
 
+  function openReturnedRequisition(requisitionId: number) {
+    setDraftToEditId(requisitionId);
+    setRequisitionModalOpen(true);
+  }
+
   function openRequest(id: number) {
     window.history.replaceState({ appPage: page }, '', window.location.href);
     const url = new URL(window.location.href);
@@ -381,17 +386,28 @@ function AdminApp() {
                 setDraftToEditId(undefined);
               }}
               onSubmitted={() => {
-                setRequisitionModalOpen(false);
-                setDraftToEditId(undefined);
-                setPage('Requests');
-                notify('Requisition submitted successfully');
-              }}
-              onDraftSaved={(draftId) => {
                 window.dispatchEvent(
                   new CustomEvent('greenhill:records-changed', {
                     detail: { path: '/api/requisitions/' },
                   }),
                 );
+                setRequisitionModalOpen(false);
+                setDraftToEditId(undefined);
+                setPage('Requests');
+                notify('Requisition submitted successfully');
+              }}
+              onDraftSaved={(draftId, status) => {
+                window.dispatchEvent(
+                  new CustomEvent('greenhill:records-changed', {
+                    detail: { path: '/api/requisitions/' },
+                  }),
+                );
+                if (status === 'RETURNED') {
+                  notify(`Returned requisition REQ-${draftId} changes saved`);
+                  setRequisitionModalOpen(false);
+                  setDraftToEditId(undefined);
+                  return;
+                }
                 notify(`Draft ${draftId} saved successfully`);
                 setRequisitionModalOpen(false);
                 setDraftToEditId(undefined);
@@ -439,40 +455,38 @@ function AdminApp() {
                         : 'Manage your school administration workspace.'}
                 </p>
               </div>
-              {page !== 'Organisations' &&
-                page !== 'Support & activity' &&
-                page !== 'Reports' && (
-                  <button
-                    className="primary-button inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                    disabled={
-                      page !== 'Procurement configuration' &&
-                      page !== 'Workflow configuration' &&
-                      (!loadedData || !apiDepartmentUsers.length || !data.roles.length)
-                    }
-                    onClick={() =>
-                      page === 'Procurement configuration'
-                        ? setProcurementCreateRequest((request) => request + 1)
-                        : page === 'Workflow configuration'
-                          ? setWorkflowCreateRequest((request) => request + 1)
-                          : setModal(true)
-                    }
-                  >
-                    {page === 'Procurement configuration' || page === 'Workflow configuration' ? (
-                      <LuPlus size={18} aria-hidden="true" />
-                    ) : (
-                      <LuUserRoundPlus size={18} aria-hidden="true" />
-                    )}
-                    {page === 'Workflow configuration'
-                      ? 'Add approval rule'
-                      : page === 'Procurement configuration'
-                        ? procurementSection === 'Categories'
-                          ? 'Add category'
-                          : procurementSection === 'Supplier management & registry'
-                            ? 'Invite supplier'
-                            : 'Add item'
-                        : 'Assign a role'}
-                  </button>
-                )}
+              {page !== 'Organisations' && page !== 'Support & activity' && page !== 'Reports' && (
+                <button
+                  className="primary-button inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                  disabled={
+                    page !== 'Procurement configuration' &&
+                    page !== 'Workflow configuration' &&
+                    (!loadedData || !apiDepartmentUsers.length || !data.roles.length)
+                  }
+                  onClick={() =>
+                    page === 'Procurement configuration'
+                      ? setProcurementCreateRequest((request) => request + 1)
+                      : page === 'Workflow configuration'
+                        ? setWorkflowCreateRequest((request) => request + 1)
+                        : setModal(true)
+                  }
+                >
+                  {page === 'Procurement configuration' || page === 'Workflow configuration' ? (
+                    <LuPlus size={18} aria-hidden="true" />
+                  ) : (
+                    <LuUserRoundPlus size={18} aria-hidden="true" />
+                  )}
+                  {page === 'Workflow configuration'
+                    ? 'Add approval rule'
+                    : page === 'Procurement configuration'
+                      ? procurementSection === 'Categories'
+                        ? 'Add category'
+                        : procurementSection === 'Supplier management & registry'
+                          ? 'Invite supplier'
+                          : 'Add item'
+                      : 'Assign a role'}
+                </button>
+              )}
             </div>
           )}
         {page !== 'Requests' && (loading || error) && (
@@ -500,7 +514,11 @@ function AdminApp() {
             onViewRequest={openRequest}
           />
         ) : selectedRequestId !== null ? (
-          <RequestDetailsPage requestId={String(selectedRequestId)} onBack={returnToRequests} />
+          <RequestDetailsPage
+            requestId={String(selectedRequestId)}
+            onBack={returnToRequests}
+            onEditReturned={openReturnedRequisition}
+          />
         ) : page === 'Requests' ? (
           <RequestsPage onViewRequest={openRequest} />
         ) : page === 'Reports' ? (

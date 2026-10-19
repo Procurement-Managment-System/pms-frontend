@@ -5,7 +5,7 @@ import { RequisitionMapper } from './RequisitionMapper';
 
 export interface SavedRequisition {
   id: number;
-  status: string;
+  status: 'DRAFT' | 'RETURNED' | 'SUBMITTED' | 'APPROVED' | 'REJECTED' | 'DELIVERED';
 }
 
 const BASE_PATH = '/api/requisitions/';
@@ -27,8 +27,8 @@ export class RequisitionService {
     const saved = await (draftId === undefined
       ? this.client.post<SavedRequisition>(BASE_PATH, body)
       : this.client.patch<SavedRequisition>(`${BASE_PATH}${draftId}/`, body));
-    if (saved.status !== 'DRAFT') {
-      throw new Error('The server did not save this requisition as a draft.');
+    if (saved.status !== 'DRAFT' && saved.status !== 'RETURNED') {
+      throw new Error('The server did not save this requisition as a draft or returned request.');
     }
     return saved;
   }

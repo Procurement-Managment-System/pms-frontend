@@ -430,7 +430,13 @@
   font-size: 8px;
 }
 
-.request-status--submitted {
+.request-status-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.request-status--under-review {
   background: #493c25;
   color: #f0ba39;
 }
@@ -455,17 +461,30 @@
   color: #f0ba39;
 }
 
-.request-status--approved,
+.request-status--approved {
+  background: #203f35;
+  color: #67d6a2;
+}
+
 .request-status--received {
   background: #493c25;
   color: #f0ba39;
 }
 
-.requests-emergency-tag {
+.request-status--returned {
+  background: #493c25;
+  color: #f0ba39;
+}
+
+.request-status--rejected {
+  background: #482c39;
+  color: #ef8294;
+}
+
+.request-emergency-flag {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  margin-left: 7px;
+  white-space: nowrap;
   border-radius: 999px;
   background: #482c39;
   padding: 3px 6px;

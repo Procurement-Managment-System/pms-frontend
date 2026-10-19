@@ -12,7 +12,11 @@ import type {
 } from '../../../types';
 import { ApiError } from '../api/ApiClient';
 import { RequisitionMapper } from '../api/RequisitionMapper';
-import { requisitionService, type RequisitionService } from '../api/RequisitionService';
+import {
+  requisitionService,
+  type RequisitionService,
+  type SavedRequisition,
+} from '../api/RequisitionService';
 import {
   KIND_REQUIRED,
   createEmptyForm,
@@ -30,7 +34,7 @@ interface Options {
   service?: RequisitionService;
   draftId?: number;
   onSubmitted?: () => void;
-  onDraftSaved?: (draftId: number) => Promise<void> | void;
+  onDraftSaved?: (draftId: number, status: SavedRequisition['status']) => Promise<void> | void;
   onRequestClarification?: (data: ClarificationRequest) => void;
 }
 
@@ -49,6 +53,7 @@ export function useRequisitionForm({
   const [draftLoadError, setDraftLoadError] = useState('');
   const [documentError, setDocumentError] = useState('');
   const [draftId, setDraftId] = useState<number | undefined>(initialDraftId);
+  const [isReturned, setIsReturned] = useState(false);
   const [formLoading, setFormLoading] = useState(initialDraftId !== undefined);
   const [loadRevision, setLoadRevision] = useState(0);
   const [submitting, setSubmitting] = useState(false);
@@ -63,9 +68,10 @@ export function useRequisitionForm({
       .getDraft(draftId)
       .then((record) => {
         if (!active) return;
-        if (record.status !== 'DRAFT') {
+        if (record.status !== 'DRAFT' && record.status !== 'RETURNED') {
           throw new Error('This requisition is no longer an editable draft.');
         }
+        setIsReturned(record.status === 'RETURNED');
         setForm(RequisitionMapper.fromRecord(record));
       })
       .catch((reason: unknown) => {
@@ -186,8 +192,12 @@ export function useRequisitionForm({
     setIssues([]);
     return run(async () => {
       const saved = await persistDraft();
-      await onDraftSaved?.(saved.id);
-      setNotice('Draft saved successfully');
+      await onDraftSaved?.(saved.id, saved.status);
+      setNotice(
+        saved.status === 'RETURNED'
+          ? 'Returned requisition changes saved.'
+          : 'Draft saved successfully',
+      );
     });
   };
 
@@ -232,6 +242,7 @@ export function useRequisitionForm({
     draftLoadError,
     documentError,
     formLoading,
+    isReturned,
     submitting,
     grandTotal,
     getFieldError,

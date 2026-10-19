@@ -15,6 +15,8 @@ export default function DraftsPage({ onEditDraft }: DraftsPageProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [revision, setRevision] = useState(0);
+  const [refreshSuccess, setRefreshSuccess] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -25,11 +27,13 @@ export default function DraftsPage({ onEditDraft }: DraftsPageProps) {
       const pending = new AbortController();
       controller = pending;
       setLoading(true);
+      setError('');
       try {
         const records = await requisitionsApi.listDrafts(pending.signal);
         if (active) {
           setDrafts(records.filter((record) => record.status === 'DRAFT'));
           setError('');
+          if (revision > 0) setRefreshSuccess('Drafts refreshed successfully.');
         }
       } catch (reason: unknown) {
         if (active && !pending.signal.aborted) {
@@ -52,7 +56,7 @@ export default function DraftsPage({ onEditDraft }: DraftsPageProps) {
       controller?.abort();
       window.removeEventListener('greenhill:records-changed', handleRecordsChanged);
     };
-  }, []);
+  }, [revision]);
 
   const deleteDraft = async (draftId: number) => {
     setDeletingId(draftId);
@@ -74,6 +78,10 @@ export default function DraftsPage({ onEditDraft }: DraftsPageProps) {
 
   const itemCount = drafts.reduce((total, draft) => total + draft.items.length, 0);
   const recentDraft = drafts[0];
+  const refreshDrafts = () => {
+    setRefreshSuccess('');
+    setRevision((current) => current + 1);
+  };
 
   return (
     <div className="dashboard-page drafts-page">
@@ -83,6 +91,14 @@ export default function DraftsPage({ onEditDraft }: DraftsPageProps) {
           className="mb-3 rounded-lg border border-rose-500/20 bg-rose-500/10 p-4 text-rose-700 dark:text-rose-300"
         >
           {error}
+        </p>
+      )}
+      {refreshSuccess && (
+        <p
+          role="status"
+          className="mb-3 rounded-lg border border-emerald-500/20 bg-emerald-500/10 p-4 text-emerald-700 dark:text-emerald-300"
+        >
+          {refreshSuccess}
         </p>
       )}
       <div className="drafts-dashboard-layout">
@@ -119,6 +135,7 @@ export default function DraftsPage({ onEditDraft }: DraftsPageProps) {
           drafts={drafts}
           loading={loading}
           deletingId={deletingId}
+          onRefresh={refreshDrafts}
           onEdit={onEditDraft}
           onDelete={(draft) => void deleteDraft(draft.id)}
         />
