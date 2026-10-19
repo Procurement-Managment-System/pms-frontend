@@ -1,5 +1,5 @@
 import type { RequestKind } from '../../../types';
-import { ApiClient, apiClient } from './ApiClient';
+import { ApiClient } from './ApiClient';
 
 export interface LookupOption {
   id: number;
@@ -18,7 +18,7 @@ type Listing<T> = T[] | { results: T[]; next: string | null };
 export class LookupService {
   private readonly client: ApiClient;
 
-  constructor(client: ApiClient = apiClient) {
+  constructor(client: ApiClient = new ApiClient()) {
     this.client = client;
   }
 

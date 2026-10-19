@@ -1,6 +1,6 @@
 import { DashboardLayout } from '../components/dashboard/DashboardLayout';
 import { useState } from 'react';
-import { LuFilter, LuRotateCcw } from 'react-icons/lu';
+import { LuFilter, LuRotateCcw,} from 'react-icons/lu';
 import type { DashboardData, Navigate } from '../types';
 import { StatsGrid } from '../components/dashboard/StatsGrid';
 import { Card } from '../components/ui/Card';
@@ -96,9 +96,10 @@ export function DashboardPage({
     } else setFilterError('Select a valid date range of at most 366 days.');
   }
   return (
-    <DashboardLayout
-      title="Administrator dashboard"
-      panels={{
+    <div>
+      <DashboardLayout
+        title="Administrator dashboard"
+        panels={{
         filters: (
           <section className="dashboard-filters" aria-labelledby="dashboard-filter-title">
             <h2 id="dashboard-filter-title">Filter By</h2>
@@ -303,7 +304,8 @@ export function DashboardPage({
             </div>
           </Card>
         ),
-      }}
-    />
+        }}
+      />
+    </div>
   );
 }

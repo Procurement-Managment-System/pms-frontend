@@ -1,5 +1,5 @@
 import type { RequisitionPayload } from '../../../types';
-import { ApiClient, apiClient } from './ApiClient';
+import { ApiClient } from './ApiClient';
 import { RequisitionMapper } from './RequisitionMapper';
 
 export interface SavedRequisition {
@@ -12,7 +12,7 @@ const BASE_PATH = '/api/requisitions/';
 export class RequisitionService {
   private readonly client: ApiClient;
 
-  constructor(client: ApiClient = apiClient) {
+  constructor(client: ApiClient = new ApiClient()) {
     this.client = client;
   }
 

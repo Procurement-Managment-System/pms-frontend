@@ -34,7 +34,8 @@ export function Sidebar({
   showCreateRequisition,
   onCreateRequisition,
 }: SidebarProps) {
-  const isRequestPage = requestNavigation.some((item) => item.label === page);
+  const isRequestPage =
+    page === 'My Drafts' || requestNavigation.some((item) => item.label === page);
   const [openGroup, setOpenGroup] = useState<NavigationGroup | null>(
     isRequestPage ? 'requests' : 'administration',
   );
@@ -80,6 +81,7 @@ export function Sidebar({
           {openGroup === 'administration' && (
             <div id="administration-navigation">
               <button
+                type="button"
                 className={`nav-item ${page === 'Dashboard' ? 'selected' : ''}`}
                 onClick={() => navigate('Dashboard')}
               >
@@ -88,6 +90,7 @@ export function Sidebar({
               </button>
               {items.map(({ label: name, icon: NavIcon }) => (
                 <button
+                  type="button"
                   key={name}
                   className={`nav-item ${page === name ? 'selected' : ''}`}
                   onClick={() => navigate(name)}
@@ -132,8 +135,8 @@ export function Sidebar({
               {requestNavigation.map(({ label: name, icon: NavIcon }) => (
                 <button
                   key={name}
-                  className={`nav-item ${page === name ? 'selected' : ''}`}
-                  onClick={() => navigate(name)}
+                  className={`nav-item ${page === (name === 'Drafts' ? 'My Drafts' : name) ? 'selected' : ''}`}
+                  onClick={() => navigate(name === 'Drafts' ? 'My Drafts' : name)}
                 >
                   <NavIcon size={20} aria-hidden="true" />
                   <span className="whitespace-nowrap leading-5" title={name}>
