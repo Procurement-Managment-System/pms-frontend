@@ -12,6 +12,7 @@ import {
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions';
 import type { Navigate } from '../types';
 import { Calendar } from '../components/dashboard/Calendar';
+import { DashboardLayout } from '../components/dashboard/DashboardLayout';
 import { listRecords } from '../hooks/useApiCollection';
 import {
   Cell,
@@ -313,20 +314,9 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
 
   return (
     <section
-      className="requester-dashboard-page uniform-page space-y-5"
-      aria-labelledby="requester-dashboard-title"
+      className="requester-dashboard-page uniform-page flex flex-col gap-5"
+      aria-label="Requester dashboard"
     >
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 id="requester-dashboard-title" className="text-2xl font-bold text-content">
-            Requester dashboard
-          </h1>
-          <p className="mt-1 text-sm text-muted">
-            Request activity and procurement insights across campuses.
-          </p>
-        </div>
-      </header>
-
       {error && (
         <div className="requests-message requests-message--error" role="alert">
           <span>{error}</span>
@@ -336,110 +326,280 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
         </div>
       )}
 
-      <div className="requester-dashboard-layout">
-        <form
-          className="requester-dashboard-filters"
-          aria-label="Filter requester analytics"
-          onSubmit={applyFilters}
-        >
-          <label>
-            <span>From date</span>
-            <input
-              aria-label="Filter from date"
-              type="date"
-              required
-              max={filterValues.endDate}
-              value={filterValues.startDate}
-              onChange={(event) =>
-                setFilterValues((current) => ({ ...current, startDate: event.target.value }))
-              }
-            />
-          </label>
-          <label>
-            <span>To date</span>
-            <input
-              aria-label="Filter to date"
-              type="date"
-              required
-              min={filterValues.startDate}
-              max={dashboardMonthRange.formatDate(dashboardMonthRange.today)}
-              value={filterValues.endDate}
-              onChange={(event) =>
-                setFilterValues((current) => ({ ...current, endDate: event.target.value }))
-              }
-            />
-          </label>
-          <div className="requester-filter-actions">
-            <button type="submit" aria-label="Apply requester filters">
-              Apply
-            </button>
-            <button type="button" onClick={resetFilters}>
-              Reset
-            </button>
-          </div>
-          <p className="requester-filter-note">
-            Dates filter request and item summaries. Rejected history and process times aren’t
-            available from existing request records.
-          </p>
-          {filterError && (
-            <p className="requester-filter-error" role="alert">
-              {filterError}
-            </p>
-          )}
-        </form>
-        <div className="dashboard-stats requester-dashboard-stats">
-          {metrics.map(({ label, value, icon: Icon, tone }) => (
-            <article
-              key={label}
-              className={`requester-kpi requester-kpi--${tone} rounded-xl border border-line p-5 shadow-sm`}
-            >
-              <div className="flex items-center justify-between gap-3">
-                <p className="text-sm font-medium text-muted">{label}</p>
-                <span className="requester-kpi-icon">
-                  <Icon size={20} aria-hidden="true" />
-                </span>
-              </div>
-              <p className="mt-3 text-3xl font-bold text-content" aria-live="polite">
-                {loading || error || value === null ? '—' : value.toLocaleString()}
+      <DashboardLayout title="Requester dashboard layout" className="dashboard-layout--requester">
+        <div className="dashboard-slot dashboard-slot--filters">
+          <form
+            className="requester-dashboard-filters"
+            aria-label="Filter requester analytics"
+            onSubmit={applyFilters}
+          >
+            <h2>Filter By</h2>
+            <label>
+              <span>From date</span>
+              <input
+                aria-label="Filter from date"
+                type="date"
+                required
+                max={filterValues.endDate}
+                value={filterValues.startDate}
+                onChange={(event) =>
+                  setFilterValues((current) => ({ ...current, startDate: event.target.value }))
+                }
+              />
+            </label>
+            <label>
+              <span>To date</span>
+              <input
+                aria-label="Filter to date"
+                type="date"
+                required
+                min={filterValues.startDate}
+                max={dashboardMonthRange.formatDate(dashboardMonthRange.today)}
+                value={filterValues.endDate}
+                onChange={(event) =>
+                  setFilterValues((current) => ({ ...current, endDate: event.target.value }))
+                }
+              />
+            </label>
+            <div className="requester-filter-actions">
+              <button type="submit" aria-label="Apply requester filters">
+                Apply
+              </button>
+              <button type="button" onClick={resetFilters}>
+                Reset
+              </button>
+            </div>
+            {filterError && (
+              <p className="requester-filter-error" role="alert">
+                {filterError}
               </p>
-            </article>
-          ))}
+            )}
+          </form>
+        </div>
+        <div className="dashboard-slot dashboard-slot--statistics">
+          <div className="dashboard-stats requester-dashboard-stats">
+            {metrics.map(({ label, value, icon: Icon, tone }) => (
+              <article
+                key={label}
+                className={`requester-kpi requester-kpi--${tone} rounded-xl border border-line p-5 shadow-sm`}
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-sm font-medium text-muted">{label}</p>
+                  <span className="requester-kpi-icon">
+                    <Icon size={20} aria-hidden="true" />
+                  </span>
+                </div>
+                <p className="mt-3 text-3xl font-bold text-content" aria-live="polite">
+                  {loading || error || value === null ? '—' : value.toLocaleString()}
+                </p>
+              </article>
+            ))}
+          </div>
         </div>
 
         <div className="requester-dashboard-top-grid">
           <div className="requester-dashboard-primary">
             <div className="requester-dashboard-charts">
-              <section className="requester-analytics-panel requester-trend-panel rounded-xl border border-line bg-surface p-5 shadow-sm">
+              <div className="dashboard-slot dashboard-slot--activity">
+                <section className="requester-analytics-panel requester-trend-panel rounded-xl border border-line bg-surface p-5 shadow-sm">
+                  <div className="mb-4">
+                    <h2 className="text-lg font-semibold text-content">Request activity</h2>
+                  </div>
+                  {loading ? (
+                    <LoadingRows />
+                  ) : periodSummary.activity.length ? (
+                    <RequestActivityLineChart data={periodSummary.activity} />
+                  ) : (
+                    <EmptyInsight text="No requests in this period." />
+                  )}
+                </section>
+              </div>
+
+              <div className="dashboard-slot dashboard-slot--modules">
+                <section className="requester-analytics-panel requester-department-panel rounded-xl border border-line bg-surface p-5 shadow-sm">
+                  <div className="mb-4">
+                    <h2 className="text-lg font-semibold text-content">Requests by department</h2>
+                  </div>
+                  {loading ? (
+                    <LoadingRows />
+                  ) : periodSummary.departments.length ? (
+                    <div
+                      className="requester-radar-chart"
+                      role="img"
+                      aria-label="Requests by department radar graph"
+                    >
+                      <ResponsiveContainer width="100%" height="100%">
+                        <RadarChart data={periodSummary.departments} outerRadius="68%">
+                          <PolarGrid stroke="#566076" />
+                          <PolarAngleAxis dataKey="name" tick={{ fill: '#c3c8d5', fontSize: 8 }} />
+                          <Tooltip
+                            contentStyle={{
+                              background: '#171d2c',
+                              border: '1px solid #3b4358',
+                              borderRadius: 8,
+                              color: '#f5f6fb',
+                              fontSize: 10,
+                            }}
+                            formatter={(value) => [`${value ?? 0} requests`, 'Requests']}
+                            labelFormatter={(_, payload) => {
+                              const row = payload?.[0]?.payload as { campus?: string } | undefined;
+                              return row?.campus ?? '';
+                            }}
+                          />
+                          <Radar
+                            dataKey="requests"
+                            stroke="#8b70ff"
+                            fill="#7654f6"
+                            fillOpacity={0.48}
+                          />
+                        </RadarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  ) : (
+                    <EmptyInsight text="No department totals to show yet." />
+                  )}
+                </section>
+              </div>
+            </div>
+          </div>
+
+          <aside className="requester-dashboard-rail">
+            <div className="dashboard-slot dashboard-slot--calendar">
+              <Calendar />
+            </div>
+            <div className="dashboard-slot dashboard-slot--overview">
+              <section className="requester-analytics-panel requester-monthly-overview rounded-xl border border-line bg-surface p-5 shadow-sm">
                 <div className="mb-4">
-                  <h2 className="text-lg font-semibold text-content">Request activity</h2>
-                  <p className="text-sm text-muted">Requests created during the selected period</p>
+                  <h2 className="text-lg font-semibold text-content">Monthly order overview</h2>
                 </div>
                 {loading ? (
                   <LoadingRows />
-                ) : periodSummary.activity.length ? (
-                  <RequestActivityLineChart data={periodSummary.activity} />
+                ) : monthlyItems.length ? (
+                  <ul className="space-y-3">
+                    {monthlyItems.map((month) => (
+                      <li className="requester-month-row" key={month.month}>
+                        <span className="text-xs text-muted">{month.month}</span>
+                        <span className="requester-month-row-track">
+                          <span style={{ width: `${(month.quantity / maxMonthItems) * 100}%` }} />
+                        </span>
+                        <strong className="text-xs text-content">{month.quantity}</strong>
+                      </li>
+                    ))}
+                  </ul>
                 ) : (
-                  <EmptyInsight text="No requests in this period." />
+                  <EmptyInsight text="No item requests in this period." />
                 )}
               </section>
+            </div>
+          </aside>
+        </div>
 
-              <section className="requester-analytics-panel requester-department-panel rounded-xl border border-line bg-surface p-5 shadow-sm">
-                <div className="mb-4">
-                  <h2 className="text-lg font-semibold text-content">Requests by department</h2>
-                  <p className="text-sm text-muted">Cross-campus requisition volume</p>
+        <div className="requester-dashboard-bottom-grid">
+          <div className="dashboard-slot dashboard-slot--users">
+            <section className="requester-analytics-panel rounded-xl border border-line bg-surface p-5 shadow-sm">
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-semibold text-content">Top requesters</h2>
                 </div>
-                {loading ? (
-                  <LoadingRows />
-                ) : periodSummary.departments.length ? (
-                  <div
-                    className="requester-radar-chart"
-                    role="img"
-                    aria-label="Requests by department radar graph"
-                  >
+                <span className="requester-panel-icon">
+                  <LuClipboardList size={19} />
+                </span>
+              </div>
+              {loading ? (
+                <LoadingRows />
+              ) : periodSummary.requesters.length ? (
+                <ol className="space-y-3">
+                  {periodSummary.requesters.map((item, index) => (
+                    <li key={item.id} className="requester-ranking-row">
+                      <span className="requester-rank">{String(index + 1).padStart(2, '0')}</span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-medium text-content">Requester #{item.id}</p>
+                        <p className="truncate text-xs text-muted">Requester ID</p>
+                      </div>
+                      <span className="requester-count">{item.requests} requests</span>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <EmptyInsight text="No requester activity to show yet." />
+              )}
+            </section>
+          </div>
+
+          <div className="dashboard-slot dashboard-slot--recent">
+            <section className="requester-analytics-panel rounded-xl border border-line bg-surface p-5 shadow-sm">
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-semibold text-content">Most requested items</h2>
+                </div>
+                <span className="requester-panel-icon">
+                  <LuPackage size={19} />
+                </span>
+              </div>
+              {loading ? (
+                <LoadingRows />
+              ) : periodSummary.items.length ? (
+                <ul className="space-y-4">
+                  {periodSummary.items.map((item) => (
+                    <li key={`${item.name}-${item.category}`}>
+                      <div className="mb-1 flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="truncate font-medium text-content">{item.name}</p>
+                          <p className="text-xs text-muted">
+                            {item.category} · {item.requests} requests
+                          </p>
+                        </div>
+                        <span className="shrink-0 text-sm font-semibold text-content">
+                          {item.quantity}
+                        </span>
+                      </div>
+                      <div className="requester-bar-track">
+                        <span style={{ width: `${(item.quantity / maxItem) * 100}%` }} />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <EmptyInsight text="No requested items to show yet." />
+              )}
+            </section>
+          </div>
+
+          <div className="dashboard-slot dashboard-slot--accounts">
+            <section className="requester-analytics-panel rounded-xl border border-line bg-surface p-5 shadow-sm">
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-semibold text-content">Most requested by category</h2>
+                </div>
+                <span className="requester-panel-icon">
+                  <LuPackage size={19} />
+                </span>
+              </div>
+              {loading ? (
+                <LoadingRows />
+              ) : periodSummary.categories.length ? (
+                <>
+                  <div className="requester-donut-wrap">
                     <ResponsiveContainer width="100%" height="100%">
-                      <RadarChart data={periodSummary.departments} outerRadius="68%">
-                        <PolarGrid stroke="#566076" />
-                        <PolarAngleAxis dataKey="name" tick={{ fill: '#c3c8d5', fontSize: 8 }} />
+                      <PieChart>
+                        <Pie
+                          data={periodSummary.categories}
+                          dataKey="quantity"
+                          nameKey="name"
+                          cx="50%"
+                          cy="50%"
+                          innerRadius="57%"
+                          outerRadius="88%"
+                          paddingAngle={2}
+                          stroke="none"
+                        >
+                          {periodSummary.categories.map((category, index) => (
+                            <Cell
+                              key={category.name}
+                              fill={categoryColors[index % categoryColors.length]}
+                            />
+                          ))}
+                        </Pie>
                         <Tooltip
                           contentStyle={{
                             background: '#171d2c',
@@ -448,219 +608,61 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
                             color: '#f5f6fb',
                             fontSize: 10,
                           }}
-                          formatter={(value) => [`${value ?? 0} requests`, 'Requests']}
-                          labelFormatter={(_, payload) => {
-                            const row = payload?.[0]?.payload as { campus?: string } | undefined;
-                            return row?.campus ?? '';
-                          }}
+                          formatter={(value) => [`${value ?? 0} items`, 'Requested']}
                         />
-                        <Radar
-                          dataKey="requests"
-                          stroke="#8b70ff"
-                          fill="#7654f6"
-                          fillOpacity={0.48}
-                        />
-                      </RadarChart>
+                      </PieChart>
                     </ResponsiveContainer>
+                    <div className="requester-donut-total">
+                      <strong>{categoryTotal.toLocaleString()}</strong>
+                      <span>items</span>
+                    </div>
                   </div>
-                ) : (
-                  <EmptyInsight text="No department totals to show yet." />
-                )}
-              </section>
-            </div>
+                  <ul className="requester-category-legend">
+                    {periodSummary.categories.map((category, index) => (
+                      <li key={category.name}>
+                        <span className="requester-legend-name">
+                          <i
+                            style={{ background: categoryColors[index % categoryColors.length] }}
+                          />
+                          {category.name}
+                        </span>
+                        <strong>{category.quantity}</strong>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : (
+                <EmptyInsight text="No category totals to show yet." />
+              )}
+            </section>
           </div>
 
-          <aside className="requester-dashboard-rail">
-            <Calendar />
-            <section className="requester-analytics-panel requester-monthly-overview rounded-xl border border-line bg-surface p-5 shadow-sm">
-              <div className="mb-4">
-                <h2 className="text-lg font-semibold text-content">Monthly order overview</h2>
-                <p className="text-sm text-muted">Items requested by month</p>
+          <div className="dashboard-slot dashboard-slot--configuration">
+            <section className="requester-analytics-panel rounded-xl border border-line bg-surface p-5 shadow-sm">
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-semibold text-content">Average process time</h2>
+                </div>
+                <span className="requester-panel-icon">
+                  <LuTruck size={19} />
+                </span>
               </div>
               {loading ? (
                 <LoadingRows />
-              ) : monthlyItems.length ? (
-                <ul className="space-y-3">
-                  {monthlyItems.map((month) => (
-                    <li className="requester-month-row" key={month.month}>
-                      <span className="text-xs text-muted">{month.month}</span>
-                      <span className="requester-month-row-track">
-                        <span style={{ width: `${(month.quantity / maxMonthItems) * 100}%` }} />
-                      </span>
-                      <strong className="text-xs text-content">{month.quantity}</strong>
-                    </li>
-                  ))}
-                </ul>
               ) : (
-                <EmptyInsight text="No item requests in this period." />
+                <EmptyInsight text="Process-time history is not available from existing request records." />
               )}
+              <button
+                type="button"
+                className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-indigo-600 hover:underline dark:text-indigo-300"
+                onClick={() => navigate('Requests')}
+              >
+                View requests <LuArrowRight size={15} aria-hidden="true" />
+              </button>
             </section>
-          </aside>
+          </div>
         </div>
-
-        <div className="requester-dashboard-bottom-grid">
-          <section className="requester-analytics-panel rounded-xl border border-line bg-surface p-5 shadow-sm">
-            <div className="mb-4 flex items-center justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-semibold text-content">Top requesters</h2>
-                <p className="text-sm text-muted">Across all campuses</p>
-              </div>
-              <span className="requester-panel-icon">
-                <LuClipboardList size={19} />
-              </span>
-            </div>
-            {loading ? (
-              <LoadingRows />
-            ) : periodSummary.requesters.length ? (
-              <ol className="space-y-3">
-                {periodSummary.requesters.map((item, index) => (
-                  <li key={item.id} className="requester-ranking-row">
-                    <span className="requester-rank">{String(index + 1).padStart(2, '0')}</span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-medium text-content">Requester #{item.id}</p>
-                      <p className="truncate text-xs text-muted">Requester ID</p>
-                    </div>
-                    <span className="requester-count">{item.requests} requests</span>
-                  </li>
-                ))}
-              </ol>
-            ) : (
-              <EmptyInsight text="No requester activity to show yet." />
-            )}
-          </section>
-
-          <section className="requester-analytics-panel rounded-xl border border-line bg-surface p-5 shadow-sm">
-            <div className="mb-4 flex items-center justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-semibold text-content">Most requested items</h2>
-                <p className="text-sm text-muted">Ranked by total quantity requested</p>
-              </div>
-              <span className="requester-panel-icon">
-                <LuPackage size={19} />
-              </span>
-            </div>
-            {loading ? (
-              <LoadingRows />
-            ) : periodSummary.items.length ? (
-              <ul className="space-y-4">
-                {periodSummary.items.map((item) => (
-                  <li key={`${item.name}-${item.category}`}>
-                    <div className="mb-1 flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="truncate font-medium text-content">{item.name}</p>
-                        <p className="text-xs text-muted">
-                          {item.category} · {item.requests} requests
-                        </p>
-                      </div>
-                      <span className="shrink-0 text-sm font-semibold text-content">
-                        {item.quantity}
-                      </span>
-                    </div>
-                    <div className="requester-bar-track">
-                      <span style={{ width: `${(item.quantity / maxItem) * 100}%` }} />
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <EmptyInsight text="No requested items to show yet." />
-            )}
-          </section>
-
-          <section className="requester-analytics-panel rounded-xl border border-line bg-surface p-5 shadow-sm">
-            <div className="mb-4 flex items-center justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-semibold text-content">Most requested by category</h2>
-                <p className="text-sm text-muted">Item quantities in submitted requisitions</p>
-              </div>
-              <span className="requester-panel-icon">
-                <LuPackage size={19} />
-              </span>
-            </div>
-            {loading ? (
-              <LoadingRows />
-            ) : periodSummary.categories.length ? (
-              <>
-                <div className="requester-donut-wrap">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={periodSummary.categories}
-                        dataKey="quantity"
-                        nameKey="name"
-                        cx="50%"
-                        cy="50%"
-                        innerRadius="57%"
-                        outerRadius="88%"
-                        paddingAngle={2}
-                        stroke="none"
-                      >
-                        {periodSummary.categories.map((category, index) => (
-                          <Cell
-                            key={category.name}
-                            fill={categoryColors[index % categoryColors.length]}
-                          />
-                        ))}
-                      </Pie>
-                      <Tooltip
-                        contentStyle={{
-                          background: '#171d2c',
-                          border: '1px solid #3b4358',
-                          borderRadius: 8,
-                          color: '#f5f6fb',
-                          fontSize: 10,
-                        }}
-                        formatter={(value) => [`${value ?? 0} items`, 'Requested']}
-                      />
-                    </PieChart>
-                  </ResponsiveContainer>
-                  <div className="requester-donut-total">
-                    <strong>{categoryTotal.toLocaleString()}</strong>
-                    <span>items</span>
-                  </div>
-                </div>
-                <ul className="requester-category-legend">
-                  {periodSummary.categories.map((category, index) => (
-                    <li key={category.name}>
-                      <span className="requester-legend-name">
-                        <i style={{ background: categoryColors[index % categoryColors.length] }} />
-                        {category.name}
-                      </span>
-                      <strong>{category.quantity}</strong>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            ) : (
-              <EmptyInsight text="No category totals to show yet." />
-            )}
-          </section>
-
-          <section className="requester-analytics-panel rounded-xl border border-line bg-surface p-5 shadow-sm">
-            <div className="mb-4 flex items-center justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-semibold text-content">Average process time</h2>
-                <p className="text-sm text-muted">Time between recorded workflow milestones</p>
-              </div>
-              <span className="requester-panel-icon">
-                <LuTruck size={19} />
-              </span>
-            </div>
-            {loading ? (
-              <LoadingRows />
-            ) : (
-              <EmptyInsight text="Process-time history is not available from existing request records." />
-            )}
-            <button
-              type="button"
-              className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-indigo-600 hover:underline dark:text-indigo-300"
-              onClick={() => navigate('Requests')}
-            >
-              View requests <LuArrowRight size={15} aria-hidden="true" />
-            </button>
-          </section>
-        </div>
-      </div>
+      </DashboardLayout>
     </section>
   );
 }

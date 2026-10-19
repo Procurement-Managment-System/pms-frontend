@@ -27,16 +27,28 @@ const panelOrder: (keyof DashboardPanels)[] = [
 ];
 
 /** Standard dashboard geometry. Role-specific pages supply content to these slots. */
-export function DashboardLayout({ title, panels }: { title: string; panels: DashboardPanels }) {
+export function DashboardLayout({
+  title,
+  panels,
+  children,
+  className,
+}: {
+  title: string;
+  panels?: DashboardPanels;
+  children?: ReactNode;
+  className?: string;
+}) {
   return (
     <div className="dashboard-page" aria-label={title}>
       <h1 className="sr-only">{title}</h1>
-      <div className="dashboard-layout">
-        {panelOrder.map((slot) => (
-          <div className={`dashboard-slot dashboard-slot--${slot}`} key={slot}>
-            {panels[slot]}
-          </div>
-        ))}
+      <div className={`dashboard-layout${className ? ` ${className}` : ''}`}>
+        {panels
+          ? panelOrder.map((slot) => (
+              <div className={`dashboard-slot dashboard-slot--${slot}`} key={slot}>
+                {panels[slot]}
+              </div>
+            ))
+          : children}
       </div>
     </div>
   );

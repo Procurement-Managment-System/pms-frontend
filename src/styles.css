@@ -161,6 +161,7 @@
     border: 0;
     border-radius: 15px;
     color: #fff;
+    overflow: clip;
   }
   .app.app-shell .requester-dashboard-stats .requester-kpi--violet {
     background: #704cf3;
@@ -183,8 +184,10 @@
     min-width: 0;
     margin: 0;
     color: #fff;
-    font-size: 9px;
-    line-height: 12px;
+    font-size: 8px;
+    line-height: 10px;
+    overflow: clip;
+    text-overflow: clip;
     white-space: nowrap;
   }
   .app.app-shell .requester-dashboard-stats .requester-kpi > p {
@@ -250,35 +253,31 @@
     color: #f5f6fb;
     font-size: 10px;
   }
-  .app.app-shell .requester-dashboard-page > header h1 {
-    margin: 0 0 4px;
-    color: #f5f6fb;
-    font-size: 16px;
-    line-height: 1.4;
-  }
-  .app.app-shell .requester-dashboard-page > header p,
   .app.app-shell .requester-dashboard-page .requester-analytics-panel > div p {
     color: #aeb5c7;
     font-size: 10px;
   }
-  .requester-dashboard-layout {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    grid-template-rows: 82px 100px 226px 222px;
-    gap: 16px;
-    align-items: stretch;
-  }
   .requester-dashboard-filters {
-    grid-column: 1 / 4;
-    grid-row: 1;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
     align-items: end;
-    gap: 8px;
+    gap: 2px 8px;
     min-width: 0;
-    padding: 8px 12px;
+    min-height: 0;
+    box-sizing: border-box;
+    height: 100%;
+    overflow: clip;
+    padding: 4px 12px;
     border-radius: var(--card-radius);
     background: #1b2030;
+  }
+  .requester-dashboard-filters h2 {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: var(--content);
+    font-size: 12px;
+    line-height: 14px;
+    font-weight: 600;
   }
   .light .requester-dashboard-filters {
     background: var(--panel);
@@ -287,7 +286,7 @@
     display: flex;
     min-width: 0;
     flex-direction: column;
-    gap: 4px;
+    gap: 3px;
   }
   .requester-dashboard-filters label > span {
     overflow: hidden;
@@ -301,7 +300,7 @@
     box-sizing: border-box;
     width: 100%;
     min-width: 0;
-    height: 24px;
+    height: 22px;
     padding: 3px 6px;
     border: 0;
     border-radius: 4px;
@@ -317,7 +316,7 @@
   }
   .requester-filter-actions button {
     display: inline-flex;
-    height: 24px;
+    height: 22px;
     align-items: center;
     justify-content: center;
     gap: 4px;
@@ -338,62 +337,22 @@
     color: #ff8a9e;
     font-size: 9px;
   }
-  .requester-filter-note {
-    grid-column: 1 / -1;
-    margin: 0;
-    color: var(--muted);
-    font-size: 8px;
-    line-height: 10px;
-  }
-  .app.app-shell .requester-dashboard-layout > .requester-dashboard-stats {
-    grid-column: 1 / 4;
-    grid-row: 2;
-    align-self: start;
-  }
   .requester-dashboard-top-grid,
   .requester-dashboard-primary,
   .requester-dashboard-charts,
   .requester-dashboard-rail {
     display: contents;
   }
-  .requester-dashboard-layout .calendar-card {
-    grid-column: 4;
-    grid-row: 1 / 3;
-    align-self: start;
+  .dashboard-layout--requester .dashboard-slot--calendar .calendar-card {
     box-sizing: border-box;
     width: 100%;
-    height: 186px;
+    height: 100%;
   }
-  .requester-dashboard-layout .requester-trend-panel {
-    grid-column: 1 / 3;
-    grid-row: 3;
-  }
-  .requester-dashboard-layout .requester-department-panel {
-    grid-column: 3;
-    grid-row: 3;
-  }
-  .requester-dashboard-layout .requester-monthly-overview {
-    grid-column: 4;
-    grid-row: 3;
+  .dashboard-layout--requester .dashboard-slot--activity .requester-analytics-panel {
+    height: 100%;
   }
   .requester-dashboard-bottom-grid {
     display: contents;
-  }
-  .requester-dashboard-bottom-grid > .requester-analytics-panel:nth-child(1) {
-    grid-column: 1;
-    grid-row: 4;
-  }
-  .requester-dashboard-bottom-grid > .requester-analytics-panel:nth-child(2) {
-    grid-column: 2;
-    grid-row: 4;
-  }
-  .requester-dashboard-bottom-grid > .requester-analytics-panel:nth-child(3) {
-    grid-column: 3;
-    grid-row: 4;
-  }
-  .requester-dashboard-bottom-grid > .requester-analytics-panel:nth-child(4) {
-    grid-column: 4;
-    grid-row: 4;
   }
   .requester-radar-chart {
     width: 100%;
@@ -554,9 +513,49 @@
   }
   .requester-dashboard-bottom-grid .requester-analytics-panel {
     min-height: 0;
-    padding: 14px;
+    padding: 12px;
   }
-  .requester-dashboard-layout .requester-monthly-overview > ul,
+  .dashboard-layout--requester
+    .dashboard-slot:is(
+      .dashboard-slot--users,
+      .dashboard-slot--recent,
+      .dashboard-slot--accounts,
+      .dashboard-slot--configuration
+    )
+    .requester-analytics-panel
+    h2 {
+    font-size: 11px;
+  }
+  .dashboard-layout--requester
+    .dashboard-slot:is(
+      .dashboard-slot--users,
+      .dashboard-slot--recent,
+      .dashboard-slot--accounts,
+      .dashboard-slot--configuration
+    )
+    .requester-analytics-panel
+    p {
+    font-size: 9px;
+    line-height: 1.3;
+  }
+  .dashboard-layout--requester
+    .dashboard-slot:is(
+      .dashboard-slot--users,
+      .dashboard-slot--recent,
+      .dashboard-slot--accounts,
+      .dashboard-slot--configuration
+    )
+    .requester-analytics-panel
+    .requester-count,
+  .dashboard-layout--requester .dashboard-slot--recent .requester-analytics-panel li > div > span {
+    font-size: 9px;
+  }
+  .dashboard-layout--requester .dashboard-slot--users .requester-rank {
+    width: 24px;
+    height: 24px;
+    font-size: 10px;
+  }
+  .dashboard-layout--requester .dashboard-slot--overview .requester-monthly-overview > ul,
   .requester-dashboard-bottom-grid .requester-analytics-panel > :is(ol, ul) {
     min-height: 0;
     overflow-y: auto;
@@ -564,38 +563,38 @@
     scrollbar-color: #566076 transparent;
     scrollbar-width: thin;
   }
-  .requester-dashboard-layout .requester-monthly-overview > ul::-webkit-scrollbar,
+  .dashboard-layout--requester
+    .dashboard-slot--overview
+    .requester-monthly-overview
+    > ul::-webkit-scrollbar,
   .requester-dashboard-bottom-grid .requester-analytics-panel > :is(ol, ul)::-webkit-scrollbar,
-  .requester-dashboard-bottom-grid
-    .requester-analytics-panel:nth-child(3)
-    > .requester-category-legend::-webkit-scrollbar {
+  .dashboard-layout--requester
+    .dashboard-slot--accounts
+    .requester-category-legend::-webkit-scrollbar {
     width: 4px;
   }
-  .requester-dashboard-layout .requester-monthly-overview > ul::-webkit-scrollbar-thumb,
+  .dashboard-layout--requester
+    .dashboard-slot--overview
+    .requester-monthly-overview
+    > ul::-webkit-scrollbar-thumb,
   .requester-dashboard-bottom-grid
     .requester-analytics-panel
     > :is(ol, ul)::-webkit-scrollbar-thumb,
-  .requester-dashboard-bottom-grid
-    .requester-analytics-panel:nth-child(3)
-    > .requester-category-legend::-webkit-scrollbar-thumb {
+  .dashboard-layout--requester
+    .dashboard-slot--accounts
+    .requester-category-legend::-webkit-scrollbar-thumb {
     border-radius: 4px;
     background: #566076;
   }
-  .requester-dashboard-bottom-grid
-    .requester-analytics-panel:nth-child(3)
-    > .requester-donut-wrap {
+  .dashboard-layout--requester .dashboard-slot--accounts .requester-donut-wrap {
     flex: 0 0 132px;
     height: 132px;
   }
-  .requester-dashboard-bottom-grid
-    .requester-analytics-panel:nth-child(3)
-    > .requester-category-legend {
+  .dashboard-layout--requester .dashboard-slot--accounts .requester-category-legend {
     min-height: 0;
     overflow-y: auto;
     scrollbar-color: #566076 transparent;
     scrollbar-width: thin;
-  }
-  .requester-dashboard-bottom-grid > .requester-analytics-panel:nth-child(3) > ul {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     margin-top: 4px;
     gap: 3px 8px;
@@ -656,129 +655,20 @@
     background: #7654f6;
   }
   @media (max-width: 1100px) {
-    .requester-dashboard-layout {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      grid-template-rows: auto;
-    }
-    .requester-dashboard-filters {
-      grid-column: 1 / -1;
-      grid-row: 1;
-    }
-    .app.app-shell .requester-dashboard-layout > .requester-dashboard-stats {
-      grid-column: 1 / -1;
-      grid-row: 2;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-    .requester-dashboard-layout .calendar-card {
-      grid-column: 2;
-      grid-row: 3;
-    }
-    .requester-dashboard-layout .requester-trend-panel {
-      grid-column: 1;
-      grid-row: 3;
-    }
-    .requester-dashboard-layout .requester-department-panel {
-      grid-column: 1;
-      grid-row: 4;
-    }
-    .requester-dashboard-layout .requester-monthly-overview {
-      grid-column: 2;
-      grid-row: 4;
-    }
-    .requester-dashboard-bottom-grid > .requester-analytics-panel:nth-child(1) {
-      grid-column: 1;
-      grid-row: 5;
-    }
-    .requester-dashboard-bottom-grid > .requester-analytics-panel:nth-child(2) {
-      grid-column: 2;
-      grid-row: 5;
-    }
-    .requester-dashboard-bottom-grid > .requester-analytics-panel:nth-child(3) {
-      grid-column: 1;
-      grid-row: 6;
-    }
-    .requester-dashboard-bottom-grid > .requester-analytics-panel:nth-child(4) {
-      grid-column: 2;
-      grid-row: 6;
-    }
-  }
-  @media (max-width: 900px) {
-    .requester-dashboard-layout {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      grid-template-rows: auto;
-    }
-    .requester-dashboard-filters {
-      grid-column: 1 / -1;
-      grid-row: 1;
-    }
     .app.app-shell .requester-dashboard-stats {
-      grid-column: 1 / -1;
-      grid-row: 2;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 12px;
     }
     .app.app-shell .requester-dashboard-stats .requester-kpi {
       padding-inline: 16px;
     }
-    .requester-dashboard-layout .calendar-card {
-      grid-column: 1 / -1;
-      grid-row: 3;
-      height: auto;
-      min-height: 186px;
-    }
-    .requester-dashboard-layout .requester-trend-panel {
-      grid-column: 1 / -1;
-      grid-row: 4;
-    }
-    .requester-dashboard-layout .requester-department-panel {
-      grid-column: 1;
-      grid-row: 5;
-    }
-    .requester-dashboard-layout .requester-monthly-overview {
-      grid-column: 2;
-      grid-row: 5;
-    }
-    .requester-dashboard-bottom-grid > .requester-analytics-panel:nth-child(1) {
-      grid-column: 1;
-      grid-row: 6;
-    }
-    .requester-dashboard-bottom-grid > .requester-analytics-panel:nth-child(2) {
-      grid-column: 2;
-      grid-row: 6;
-    }
-    .requester-dashboard-bottom-grid > .requester-analytics-panel:nth-child(3) {
-      grid-column: 1;
-      grid-row: 7;
-    }
-    .requester-dashboard-bottom-grid > .requester-analytics-panel:nth-child(4) {
-      grid-column: 2;
-      grid-row: 7;
-    }
   }
   @media (max-width: 650px) {
-    .requester-dashboard-layout {
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: auto;
-    }
     .requester-dashboard-filters {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      grid-column: 1;
-      grid-row: auto;
     }
     .requester-filter-actions {
       grid-column: 1 / -1;
-    }
-    .requester-dashboard-layout .calendar-card,
-    .requester-dashboard-layout .requester-trend-panel,
-    .requester-dashboard-layout .requester-department-panel,
-    .requester-dashboard-layout .requester-monthly-overview,
-    .requester-dashboard-bottom-grid > .requester-analytics-panel {
-      grid-column: 1;
-      grid-row: auto;
-    }
-    .requester-dashboard-bottom-grid > .requester-analytics-panel:nth-child(n) {
-      grid-column: 1;
-      grid-row: auto;
     }
     .app.app-shell .requester-dashboard-stats {
       grid-template-columns: repeat(2, minmax(0, 1fr));
