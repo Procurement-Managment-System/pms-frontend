@@ -19,6 +19,10 @@ interface SidebarProps {
   setSidebar: (open: boolean) => void;
   toggleTheme: () => void;
   items?: NavigationItem[];
+  requestItems?: NavigationItem[];
+  showDashboard?: boolean;
+  primaryGroupLabel?: string;
+  singleWorkspaceGroup?: boolean;
   showCreateRequisition: boolean;
   onCreateRequisition: () => void;
   onNeedHelp: () => void;
@@ -32,6 +36,10 @@ export function Sidebar({
   setSidebar,
   toggleTheme,
   items = navigation,
+  requestItems = requestNavigation,
+  showDashboard = true,
+  primaryGroupLabel = 'ADMINISTRATION',
+  singleWorkspaceGroup = false,
   showCreateRequisition,
   onCreateRequisition,
   onNeedHelp,
@@ -66,22 +74,9 @@ export function Sidebar({
           </div>
         </a>
         <nav className="sidebar-navigation">
-          <button
-            type="button"
-            className="nav-group-toggle"
-            aria-expanded={openGroup === 'administration'}
-            aria-controls="administration-navigation"
-            onClick={() => setOpenGroup((group) => toggleNavigationGroup(group, 'administration'))}
-          >
-            <span>ADMINISTRATION</span>
-            <LuChevronDown
-              className={openGroup === 'administration' ? 'is-expanded' : ''}
-              size={16}
-              aria-hidden="true"
-            />
-          </button>
-          {openGroup === 'administration' && (
-            <div id="administration-navigation">
+          {singleWorkspaceGroup ? (
+            <div className="requester-workspace-navigation">
+              <p className="requester-workspace-heading">MY WORKSPACE</p>
               <button
                 type="button"
                 className={`nav-item ${page === 'Dashboard' ? 'selected' : ''}`}
@@ -90,53 +85,10 @@ export function Sidebar({
                 <LuLayoutDashboard size={20} aria-hidden="true" />
                 <span>Dashboard</span>
               </button>
-              {items.map(({ label: name, icon: NavIcon }) => (
-                <button
-                  type="button"
-                  key={name}
-                  className={`nav-item ${page === name ? 'selected' : ''}`}
-                  onClick={() => navigate(name)}
-                >
-                  <NavIcon size={20} aria-hidden="true" />
-                  <span className="whitespace-nowrap leading-5" title={name}>
-                    {name}
-                  </span>
-                </button>
-              ))}
-            </div>
-          )}
-          <button
-            type="button"
-            className="nav-group-toggle"
-            aria-expanded={openGroup === 'requests'}
-            aria-controls="requests-navigation"
-            onClick={() => setOpenGroup((group) => toggleNavigationGroup(group, 'requests'))}
-          >
-            <span>REQUESTS</span>
-            <LuChevronDown
-              className={openGroup === 'requests' ? 'is-expanded' : ''}
-              size={16}
-              aria-hidden="true"
-            />
-          </button>
-          {openGroup === 'requests' && (
-            <div id="requests-navigation">
-              {showCreateRequisition && (
-                <button
-                  type="button"
-                  className="nav-item"
-                  onClick={() => {
-                    onCreateRequisition();
-                    setSidebar(false);
-                  }}
-                >
-                  <LuFilePlus size={20} aria-hidden="true" />
-                  <span className="whitespace-nowrap leading-5">Create Requisition</span>
-                </button>
-              )}
-              {requestNavigation.map(({ label: name, icon: NavIcon }) => (
+              {requestItems.map(({ label: name, icon: NavIcon }) => (
                 <button
                   key={name}
+                  type="button"
                   className={`nav-item ${page === (name === 'Drafts' ? 'My Drafts' : name) ? 'selected' : ''}`}
                   onClick={() => navigate(name === 'Drafts' ? 'My Drafts' : name)}
                 >
@@ -147,6 +99,105 @@ export function Sidebar({
                 </button>
               ))}
             </div>
+          ) : (
+            <>
+              {(showDashboard || items.length > 0) && (
+                <>
+                  <button
+                    type="button"
+                    className="nav-group-toggle"
+                    aria-expanded={openGroup === 'administration'}
+                    aria-controls="administration-navigation"
+                    onClick={() =>
+                      setOpenGroup((group) => toggleNavigationGroup(group, 'administration'))
+                    }
+                  >
+                    <span>{primaryGroupLabel}</span>
+                    <LuChevronDown
+                      className={openGroup === 'administration' ? 'is-expanded' : ''}
+                      size={16}
+                      aria-hidden="true"
+                    />
+                  </button>
+                  {openGroup === 'administration' && (
+                    <div id="administration-navigation">
+                      {showDashboard && (
+                        <button
+                          type="button"
+                          className={`nav-item ${page === 'Dashboard' ? 'selected' : ''}`}
+                          onClick={() => navigate('Dashboard')}
+                        >
+                          <LuLayoutDashboard size={20} aria-hidden="true" />
+                          <span>Dashboard</span>
+                        </button>
+                      )}
+                      {items.map(({ label: name, icon: NavIcon }) => (
+                        <button
+                          type="button"
+                          key={name}
+                          className={`nav-item ${page === name ? 'selected' : ''}`}
+                          onClick={() => navigate(name)}
+                        >
+                          <NavIcon size={20} aria-hidden="true" />
+                          <span className="whitespace-nowrap leading-5" title={name}>
+                            {name}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
+              {(showCreateRequisition || requestItems.length > 0) && (
+                <>
+                  <button
+                    type="button"
+                    className="nav-group-toggle"
+                    aria-expanded={openGroup === 'requests'}
+                    aria-controls="requests-navigation"
+                    onClick={() =>
+                      setOpenGroup((group) => toggleNavigationGroup(group, 'requests'))
+                    }
+                  >
+                    <span>REQUESTS</span>
+                    <LuChevronDown
+                      className={openGroup === 'requests' ? 'is-expanded' : ''}
+                      size={16}
+                      aria-hidden="true"
+                    />
+                  </button>
+                  {openGroup === 'requests' && (
+                    <div id="requests-navigation">
+                      {showCreateRequisition && (
+                        <button
+                          type="button"
+                          className="nav-item"
+                          onClick={() => {
+                            onCreateRequisition();
+                            setSidebar(false);
+                          }}
+                        >
+                          <LuFilePlus size={20} aria-hidden="true" />
+                          <span className="whitespace-nowrap leading-5">Create Requisition</span>
+                        </button>
+                      )}
+                      {requestItems.map(({ label: name, icon: NavIcon }) => (
+                        <button
+                          key={name}
+                          className={`nav-item ${page === (name === 'Drafts' ? 'My Drafts' : name) ? 'selected' : ''}`}
+                          onClick={() => navigate(name === 'Drafts' ? 'My Drafts' : name)}
+                        >
+                          <NavIcon size={20} aria-hidden="true" />
+                          <span className="whitespace-nowrap leading-5" title={name}>
+                            {name}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
+            </>
           )}
         </nav>
         <div className="sidebar-footer">
@@ -173,22 +224,20 @@ export function Sidebar({
               </span>
             </button>
           </div>
-          {items.some((item) => item.label === 'Support & activity') && (
-            <button
-              className="shell-help"
-              onClick={() => {
-                onNeedHelp();
-                setSidebar(false);
-              }}
-            >
-              <strong>Need Help?</strong>
-              <span>
-                Contact our team to
-                <br />
-                get support
-              </span>
-            </button>
-          )}
+          <button
+            className="shell-help"
+            onClick={() => {
+              onNeedHelp();
+              setSidebar(false);
+            }}
+          >
+            <strong>Need Help?</strong>
+            <span>
+              Contact our team to
+              <br />
+              get support
+            </span>
+          </button>
         </div>
       </aside>
     </>

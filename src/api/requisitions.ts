@@ -44,6 +44,25 @@ export interface RequisitionRecord {
   updated_at: string;
 }
 
+export interface RequisitionDashboardAnalytics {
+  total: number;
+  approved: number;
+  pending: number;
+  rejected: number;
+  top_requesters: { name: string; campus: string; requests: number }[];
+  most_requested_items: {
+    name: string;
+    category: string;
+    quantity: number;
+    requests: number;
+  }[];
+  categories: { name: string; quantity: number }[];
+  monthly_requests: { month: string; requests: number }[];
+  monthly_items: { month: string; quantity: number }[];
+  departments: { name: string; campus: string; requests: number }[];
+  average_times: { stage: string; average_days: number | null }[];
+}
+
 export interface WorkflowRoute {
   id: number;
   name: string;
@@ -58,6 +77,8 @@ export interface WorkflowRoute {
 }
 
 export const requisitionsApi = {
+  getDashboardAnalytics: (signal?: AbortSignal) =>
+    request<RequisitionDashboardAnalytics>('/api/requisitions/analytics/', { signal }),
   listDrafts: (signal?: AbortSignal) =>
     listRecords<RequisitionDraft>('/api/requisitions/?status=DRAFT&page_size=100', signal),
 

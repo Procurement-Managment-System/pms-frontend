@@ -14,7 +14,7 @@ export async function listRecords<T>(path: string, signal?: AbortSignal): Promis
   }
 }
 
-export function useApiCollection<T extends { id: string | number }>(path: string) {
+export function useApiCollection<T extends { id: string | number }>(path: string, enabled = true) {
   const [records, setRecords] = useState<T[]>([]);
   const [loadedKey, setLoadedKey] = useState('');
   const pending = useRef(false);
@@ -23,8 +23,14 @@ export function useApiCollection<T extends { id: string | number }>(path: string
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
   const key = `${path}:${revision}`;
-  const loading = loadedKey !== key;
+  const loading = enabled && loadedKey !== key;
   useEffect(() => {
+    if (!enabled) {
+      setRecords([]);
+      setError('');
+      setLoadedKey(key);
+      return;
+    }
     const controller = new AbortController();
     listRecords<T>(path, controller.signal)
       .then((data) => {
@@ -41,7 +47,7 @@ export function useApiCollection<T extends { id: string | number }>(path: string
         if (!controller.signal.aborted) setLoadedKey(key);
       });
     return () => controller.abort();
-  }, [path, revision, key]);
+  }, [path, revision, key, enabled]);
   const reload = useCallback(() => setRevision((value) => value + 1), []);
   useEffect(() => {
     const changed = (event: Event) => {

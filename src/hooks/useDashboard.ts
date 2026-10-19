@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { dashboardDataSource } from '../api/dataSource';
 import type { DashboardData } from '../types';
 
-export function useDashboard() {
+export function useDashboard(enabled = true) {
   const [data, setData] = useState<DashboardData | null>(null);
   const [requestState, setRequestState] = useState<{ key: string; error: string } | null>(null);
   const [days, setDays] = useState(30);
@@ -10,10 +10,15 @@ export function useDashboard() {
   const [revision, setRevision] = useState(0);
   const [range, setRange] = useState<{ from: string; to: string } | undefined>();
   const requestKey = JSON.stringify([days, workspaceId, revision, range]);
-  const loading = requestState?.key !== requestKey;
-  const error = loading ? '' : requestState.error;
+  const loading = enabled && requestState?.key !== requestKey;
+  const error = !enabled || loading ? '' : (requestState?.error ?? '');
 
   useEffect(() => {
+    if (!enabled) {
+      setData(null);
+      setRequestState(null);
+      return;
+    }
     const controller = new AbortController();
     dashboardDataSource
       .load(days, workspaceId, controller.signal, range)
@@ -32,7 +37,7 @@ export function useDashboard() {
       });
     // Cancel obsolete requests when the workspace, period, or mounted view changes.
     return () => controller.abort();
-  }, [days, workspaceId, requestKey, range]);
+  }, [days, workspaceId, requestKey, range, enabled]);
 
   async function assignRole(userId: string, roleId: string) {
     await dashboardDataSource.assignRole(
