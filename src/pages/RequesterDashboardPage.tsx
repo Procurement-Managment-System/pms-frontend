@@ -5,16 +5,11 @@ import {
   LuClipboardList,
   LuClock3,
   LuCircleCheck,
-  LuFileClock,
   LuPackage,
   LuTruck,
   LuX,
 } from 'react-icons/lu';
-import {
-  requisitionsApi,
-  type RequisitionDashboardAnalytics,
-  type RequisitionRecord,
-} from '../api/requisitions';
+import { requisitionsApi, type RequisitionRecord } from '../api/requisitions';
 import type { Navigate } from '../types';
 import { Calendar } from '../components/dashboard/Calendar';
 import { listRecords } from '../hooks/useApiCollection';
@@ -195,8 +190,7 @@ function periodMonths(startDate: string, endDate: string) {
   return months;
 }
 
-function useDashboardAnalytics() {
-  const [data, setData] = useState<RequisitionDashboardAnalytics | null>(null);
+function useRequesterDashboardData() {
   const [requests, setRequests] = useState<RequisitionRecord[]>([]);
   const [catalogueItems, setCatalogueItems] = useState<DashboardCatalogueItem[]>([]);
   const [departments, setDepartments] = useState<DashboardDepartment[]>([]);
@@ -208,14 +202,12 @@ function useDashboardAnalytics() {
     const controller = new AbortController();
     setLoading(true);
     Promise.all([
-      requisitionsApi.getDashboardAnalytics(controller.signal),
       requisitionsApi.list(controller.signal),
       listRecords<DashboardCatalogueItem>('/api/catalogue/items/?page_size=100', controller.signal),
       listRecords<DashboardDepartment>('/api/departments/?page_size=100', controller.signal),
     ])
-      .then(([result, records, catalogue, departmentRecords]) => {
+      .then(([records, catalogue, departmentRecords]) => {
         if (!controller.signal.aborted) {
-          setData(result);
           setRequests(records);
           setCatalogueItems(catalogue);
           setDepartments(departmentRecords);
@@ -235,7 +227,6 @@ function useDashboardAnalytics() {
   }, [revision]);
 
   return {
-    data,
     requests,
     catalogueItems,
     departments,
@@ -249,8 +240,8 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
   const [filterValues, setFilterValues] = useState(defaultDashboardFilters);
   const [appliedFilters, setAppliedFilters] = useState(filterValues);
   const [filterError, setFilterError] = useState('');
-  const { data, requests, catalogueItems, departments, loading, error, retry } =
-    useDashboardAnalytics();
+  const { requests, catalogueItems, departments, loading, error, retry } =
+    useRequesterDashboardData();
   const dashboardMonthRange = currentDashboardMonths();
   const periodSummary = useMemo(
     () =>
@@ -285,7 +276,7 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
     },
     {
       label: 'Rejected requests',
-      value: data?.rejected,
+      value: null,
       icon: LuX,
       tone: 'rose',
     },
@@ -387,8 +378,8 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
             </button>
           </div>
           <p className="requester-filter-note">
-            Dates filter request and item summaries. Top requesters use IDs; rejected history and
-            process times remain all-time.
+            Dates filter request and item summaries. Rejected history and process times aren’t
+            available from existing request records.
           </p>
           {filterError && (
             <p className="requester-filter-error" role="alert">
@@ -409,7 +400,7 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
                 </span>
               </div>
               <p className="mt-3 text-3xl font-bold text-content" aria-live="polite">
-                {loading || error ? '—' : (value ?? 0).toLocaleString()}
+                {loading || error || value === null ? '—' : value.toLocaleString()}
               </p>
             </article>
           ))}
@@ -658,26 +649,7 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
             {loading ? (
               <LoadingRows />
             ) : (
-              <ul className="space-y-2">
-                {(data?.average_times ?? []).map((stage) => (
-                  <li key={stage.stage} className="requester-time-row">
-                    <span className="flex items-center gap-2 font-medium text-content">
-                      <LuFileClock size={16} aria-hidden="true" /> {stage.stage}
-                    </span>
-                    <span
-                      className={
-                        stage.average_days === null
-                          ? 'text-xs text-muted'
-                          : 'font-semibold text-content'
-                      }
-                    >
-                      {stage.average_days === null
-                        ? 'Not tracked yet'
-                        : `${stage.average_days} days`}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              <EmptyInsight text="Process-time history is not available from existing request records." />
             )}
             <button
               type="button"
@@ -705,11 +677,7 @@ function EmptyInsight({ text }: { text: string }) {
   return <p className="py-8 text-center text-sm text-muted">{text}</p>;
 }
 
-function RequestActivityLineChart({
-  data,
-}: {
-  data: RequisitionDashboardAnalytics['monthly_requests'];
-}) {
+function RequestActivityLineChart({ data }: { data: { month: string; requests: number }[] }) {
   const width = 620;
   const height = 230;
   const left = 42;
