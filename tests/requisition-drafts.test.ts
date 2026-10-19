@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import type { RequisitionRecord } from '../src/api/requisitions.ts';
-import { createEmptyForm } from '../src/components/Requisitions/requisitionModel.ts';
-import { RequisitionMapper } from '../src/components/Requisitions/api/RequisitionMapper.ts';
+import type { RequisitionRecord } from '../src/features/requisitions/api/requisitions.ts';
+import { createEmptyForm } from '../src/features/requisitions/requisitionModel.ts';
+import { RequisitionMapper } from '../src/features/requisitions/api/RequisitionMapper.ts';
 
 test('incomplete requisition form maps to a valid draft payload shape', () => {
   const payload = RequisitionMapper.toRequest(createEmptyForm());

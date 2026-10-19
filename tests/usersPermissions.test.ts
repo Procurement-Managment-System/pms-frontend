@@ -6,8 +6,8 @@ import {
   createInvitedUser,
   filterUsers,
   paginateUsers,
-} from '../src/pages/usersPermissionsUtils.ts';
-import type { UserRecord } from '../src/pages/usersPermissionsUtils.ts';
+} from '../src/features/users/utils/usersPermissionsUtils.ts';
+import type { UserRecord } from '../src/features/users/utils/usersPermissionsUtils.ts';
 
 const users: UserRecord[] = [
   {

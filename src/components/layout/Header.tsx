@@ -15,7 +15,7 @@ import {
   notifyNotificationsChanged,
   notificationsApi,
   type NotificationRecord,
-} from '../../api/notifications';
+} from '../../features/activity/api/notifications';
 
 interface HeaderProps {
   data: DashboardData | null;
