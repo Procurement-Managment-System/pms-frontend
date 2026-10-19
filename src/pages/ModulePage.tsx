@@ -6,6 +6,7 @@ import { OrganisationsPage } from './OrganisationsPage';
 import { ProcurementConfigurationPage } from './ProcurementConfigurationPage';
 import { SystemSettingsPage } from './SystemSettingsPage';
 import { WorkflowConfigurationPage } from './WorkflowConfigurationPage';
+import { EmergenciesPage } from './EmergenciesPage';
 import type { CampusDetails } from '../api/campuses';
 import type { CostCenter, Department } from '../types';
 
@@ -15,6 +16,7 @@ interface ModulePageProps {
   dark: boolean;
   navigate: Navigate;
   onOpenDelivery: (id: number) => void;
+  onViewRequest: (id: number) => void;
   toggleTheme: () => void;
   departments: Department[];
   saveDepartment: (department: Department) => void | Promise<void>;
@@ -40,6 +42,7 @@ export function ModulePage({
   dark,
   navigate,
   onOpenDelivery,
+  onViewRequest,
   toggleTheme,
   departments,
   saveDepartment,
@@ -107,6 +110,8 @@ export function ModulePage({
         </>
       ) : page === 'Notifications' ? (
         <ApiNotificationsList onOpenDelivery={onOpenDelivery} />
+      ) : page === 'Emergencies' ? (
+        <EmergenciesPage onViewRequest={onViewRequest} />
       ) : page === 'Log out' ? (
         <>
           <h2>Sign out</h2>

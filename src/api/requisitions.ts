@@ -57,12 +57,6 @@ export interface WorkflowRoute {
   }[];
 }
 
-export interface CatalogueDraftItem {
-  id: number;
-  name: string;
-  requestType: RequisitionType;
-}
-
 export const requisitionsApi = {
   listDrafts: (signal?: AbortSignal) =>
     listRecords<RequisitionDraft>('/api/requisitions/?status=DRAFT&page_size=100', signal),
@@ -70,56 +64,26 @@ export const requisitionsApi = {
   list: (signal?: AbortSignal) =>
     listRecords<RequisitionRecord>('/api/requisitions/?page_size=100', signal),
 
+  listEmergencies: (signal?: AbortSignal) =>
+    listRecords<RequisitionRecord>('/api/requisitions/?is_emergency=true&page_size=100', signal),
+
   get: (id: number, signal?: AbortSignal) =>
     request<RequisitionRecord>(`/api/requisitions/${id}/`, { signal }),
 
   getWorkflowRoute: (id: number, signal?: AbortSignal) =>
     request<WorkflowRoute>(`/api/workflow-routes/${id}/`, { signal }),
 
-  async addCatalogueItem(
-    item: CatalogueDraftItem,
+  createDraft(
+    requestType: RequisitionType,
     departmentId: number,
-    drafts: RequisitionDraft[],
+    items: { catalogue_item: number; quantity: number; notes: string }[],
   ) {
-    const draft = drafts.find(
-      (entry) =>
-        entry.status === 'DRAFT' &&
-        entry.request_type === item.requestType &&
-        entry.department === departmentId,
-    );
-    const existingItem = draft?.items.find((entry) => entry.catalogue_item === item.id);
-    const items = draft
-      ? draft.items.map((entry) =>
-          entry.catalogue_item === item.id
-            ? {
-                catalogue_item: entry.catalogue_item,
-                custom_name: entry.custom_name,
-                quantity: entry.quantity + 1,
-                notes: entry.notes,
-              }
-            : {
-                catalogue_item: entry.catalogue_item,
-                custom_name: entry.custom_name,
-                quantity: entry.quantity,
-                notes: entry.notes,
-              },
-        )
-      : [];
-    if (!existingItem)
-      items.push({ catalogue_item: item.id, custom_name: '', quantity: 1, notes: '' });
-
-    if (draft)
-      return request<RequisitionDraft>(`/api/requisitions/${draft.id}/`, {
-        method: 'PATCH',
-        body: JSON.stringify({ items }),
-      });
-
     return request<RequisitionDraft>('/api/requisitions/', {
       method: 'POST',
       body: JSON.stringify({
-        title: `${item.requestType === 'goods' ? 'Goods' : 'Services'} requisition`,
+        title: `${requestType === 'goods' ? 'Goods' : 'Services'} requisition`,
         department: departmentId,
-        request_type: item.requestType,
+        request_type: requestType,
         items,
       }),
     });
