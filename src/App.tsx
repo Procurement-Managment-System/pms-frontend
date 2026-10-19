@@ -395,7 +395,7 @@ function AdminApp() {
     >
       <main
         ref={mainRef}
-        className={`w-full px-4 pt-7 pb-6 ${page === 'Dashboard' ? '' : 'uniform-page'}`}
+        className={`w-full px-4 pt-7 pb-6 ${page === 'Dashboard' || page === 'My Drafts' ? '' : 'uniform-page'}`}
       >
         {!selectedRequestId &&
           page !== 'Requests' &&

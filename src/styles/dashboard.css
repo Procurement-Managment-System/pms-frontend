@@ -8,6 +8,106 @@
   column-gap: 18px;
   align-items: start;
 }
+.drafts-dashboard-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 0.3fr);
+  gap: 16px;
+  align-items: stretch;
+}
+.drafts-page {
+  font-size: var(--font-body, 10px);
+  line-height: 1.5;
+}
+.drafts-primary {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+}
+.drafts-filter-card {
+  min-height: 70px;
+}
+.drafts-filter-controls {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) 22px;
+  gap: 12px;
+  margin: 8px 0 0;
+}
+.drafts-filter-controls input {
+  box-sizing: border-box;
+}
+.drafts-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.drafts-page .metric-card {
+  position: relative;
+  min-width: 0;
+  align-items: flex-start;
+  overflow: hidden;
+}
+.drafts-page .metric-card > svg {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  color: rgb(255 255 255 / 72%);
+}
+.drafts-calendar {
+  grid-column: 2;
+  grid-row: 1;
+  min-height: 186px;
+}
+.drafts-calendar .calendar-card {
+  box-sizing: border-box;
+  height: 100%;
+}
+.drafts-table-card {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin-top: 0;
+}
+.drafts-table-card > h2 {
+  margin-bottom: 12px;
+  font-size: var(--font-card-title, 13px);
+  line-height: 1.4;
+  font-weight: 600;
+}
+.draft-search {
+  box-sizing: border-box;
+  font-family: inherit;
+  font-size: var(--font-body, 10px);
+}
+.drafts-table th,
+.drafts-table td {
+  padding-right: 12px;
+  font-size: var(--font-body, 10px);
+  line-height: 1.5;
+}
+.drafts-table th {
+  font-weight: 500;
+}
+.drafts-table-card > div:last-child {
+  font-size: var(--font-body, 10px);
+}
+.drafts-table-card > div:last-child button {
+  font-size: inherit;
+  line-height: 1.5;
+}
+.drafts-table tbody tr:hover {
+  background: color-mix(in srgb, var(--table) 55%, transparent);
+}
+@media (max-width: 760px) {
+  .drafts-dashboard-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .drafts-calendar {
+    grid-column: 1;
+    grid-row: auto;
+    min-height: 187px;
+  }
+  .drafts-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 .dashboard-filters {
   padding: 7px 15px 9px;
   border-radius: var(--card-radius);
