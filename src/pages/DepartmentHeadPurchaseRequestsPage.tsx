@@ -27,6 +27,7 @@ type RequestRecord = {
   updated: string;
   emergency: boolean;
   nonCatalogue?: boolean;
+  delegateStatus?: 'Awaiting specifications' | 'Completed';
 };
 
 const requests: RequestRecord[] = [
@@ -43,17 +44,21 @@ function formatMoney(value: number) {
   return `UGX ${new Intl.NumberFormat('en-UG').format(value)}`;
 }
 
-export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenDelegations, dark, toggleTheme }: { onCreateRequest: () => void; onOpenDelegations?: () => void; dark: boolean; toggleTheme: () => void }) {
+export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenDelegations, onOpenDashboard, dark, toggleTheme }: { onCreateRequest: () => void; onOpenDelegations?: () => void; onOpenDashboard?: () => void; dark: boolean; toggleTheme: () => void }) {
   const [filter, setFilter] = useState<RequestFilter>('All');
   const [search, setSearch] = useState('');
   const [department, setDepartment] = useState('All departments');
   const [status, setStatus] = useState('All statuses');
-  const [selectedRequest, setSelectedRequest] = useState<RequestRecord | null>(null);
+  const [selectedRequest, setSelectedRequest] = useState<RequestRecord | null>(() => {
+    const id = new URLSearchParams(window.location.search).get('request');
+    return requests.find((request) => request.id === id) || null;
+  });
   const [notice, setNotice] = useState('');
   const [submittedNonCatalogue] = useState<RequestRecord[]>(() => {
     try {
       const saved = JSON.parse(window.localStorage.getItem('greenhill.non-catalogue-requests') || '[]') as Array<{
         id?: string; title?: string; department?: string; status?: string; submittedAt?: string;
+        delegateStatus?: 'Awaiting specifications' | 'Completed';
         items?: Array<{ description?: string; quantity?: number; unitCost?: number }>;
       }>;
       if (!Array.isArray(saved)) return [];
@@ -71,6 +76,7 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenDele
           updated: request.submittedAt ? new Date(request.submittedAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Just now',
           emergency: false,
           nonCatalogue: true,
+          delegateStatus: request.delegateStatus,
         };
       });
     } catch {
@@ -115,6 +121,10 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenDele
 
   function navigate(label: string) {
     if (label === 'Purchase Requests') return;
+    if (label === 'Overview') {
+      onOpenDashboard?.();
+      return;
+    }
     if (label === 'Create purchase request') {
       onCreateRequest();
       return;
@@ -212,7 +222,7 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenDele
             <div className="department-head-record-header" aria-hidden="true"><span>Request / items</span><span>Department</span><span>Estimated total</span><span>Progress</span><span>Updated</span><span>Action</span></div>
             {visibleRequests.length ? visibleRequests.map((request) => (
               <div className="department-head-record-row" key={request.id}>
-                <div className="department-head-request-name"><strong>{request.id}{request.nonCatalogue && <small className="department-head-non-catalogue-flag">Non-catalogue • Finance</small>}</strong><span>{request.item} • {request.quantity}</span></div>
+                <div className="department-head-request-name"><strong>{request.id}{request.nonCatalogue && <small className="department-head-non-catalogue-flag">Non-catalogue • Finance</small>}{request.delegateStatus && <small className="department-head-delegate-status">Technical specs: {request.delegateStatus}</small>}</strong><span>{request.item} • {request.quantity}</span></div>
                 <span>{request.department}</span>
                 <strong>{formatMoney(request.total)}</strong>
                 <span><b className={`department-head-status status-${request.status.toLowerCase().replaceAll(' ', '-')}`}>{request.status}</b></span>
@@ -235,7 +245,7 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenDele
         <section className="department-head-detail-modal" role="dialog" aria-modal="true" aria-labelledby="request-detail-title">
           <button className="department-head-modal-close" type="button" aria-label="Close request details" onClick={() => setSelectedRequest(null)}><LuX size={18} /></button>
           <p className="department-head-breadcrumb">Purchase Requests / {selectedRequest.id}</p><h2 id="request-detail-title">{selectedRequest.status === 'Returned' ? 'Returned request' : 'Request details'}</h2>
-          <dl><div><dt>Request ID</dt><dd>{selectedRequest.id}</dd></div><div><dt>Item</dt><dd>{selectedRequest.item} · {selectedRequest.quantity}</dd></div>{selectedRequest.nonCatalogue && <div><dt>Request type</dt><dd>Non-catalogue · Finance approval</dd></div>}<div><dt>Department</dt><dd>{selectedRequest.department}</dd></div><div><dt>Estimated total</dt><dd>{formatMoney(selectedRequest.total)}</dd></div><div><dt>Progress</dt><dd>{selectedRequest.status}</dd></div><div><dt>Updated</dt><dd>{selectedRequest.updated}</dd></div></dl>
+          <dl><div><dt>Request ID</dt><dd>{selectedRequest.id}</dd></div><div><dt>Item</dt><dd>{selectedRequest.item} · {selectedRequest.quantity}</dd></div>{selectedRequest.nonCatalogue && <div><dt>Request type</dt><dd>Non-catalogue · Finance approval</dd></div>}{selectedRequest.delegateStatus && <div><dt>Technical specifications</dt><dd>{selectedRequest.delegateStatus}</dd></div>}<div><dt>Department</dt><dd>{selectedRequest.department}</dd></div><div><dt>Estimated total</dt><dd>{formatMoney(selectedRequest.total)}</dd></div><div><dt>Progress</dt><dd>{selectedRequest.status}</dd></div><div><dt>Updated</dt><dd>{selectedRequest.updated}</dd></div></dl>
           {selectedRequest.status === 'Returned' && <p className="department-head-detail-note">This request is marked Returned in the Figma list. The returned comment text is not shown in the list design currently available.</p>}
           {selectedRequest.emergency && <p className="department-head-detail-note">Emergency request. Availability checks and assigned approval authority still apply.</p>}
           <button className="purchase-button purchase-button-primary" type="button" onClick={() => setSelectedRequest(null)}>Close</button>
