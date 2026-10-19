@@ -159,7 +159,8 @@ export function CatalogueSelectionPage({ onOtherRequest }: CatalogueSelectionPag
       departments.records.map((entry) => [entry.id, entry.campus]),
     );
     const filteredRequests = demandState.data.filter((entry) => {
-      if (entry.status === 'DRAFT' || !entry.submitted_at) return false;
+      if (entry.status === 'DRAFT' || !entry.submitted_at || entry.department === null)
+        return false;
       const submitted = new Date(entry.submitted_at);
       if (Number.isNaN(submitted.getTime())) return false;
       const submittedDate = `${submitted.getFullYear()}-${String(submitted.getMonth() + 1).padStart(2, '0')}-${String(submitted.getDate()).padStart(2, '0')}`;
@@ -197,27 +198,31 @@ export function CatalogueSelectionPage({ onOtherRequest }: CatalogueSelectionPag
       })),
     };
   }, [campus, dateRange.from, dateRange.to, department, departments.records, demandState]);
-  const selected: SelectedItem[] = drafts.flatMap((draft) =>
-    draft.items.map((draftItem) => {
-      const catalogueItem = approvedItems.find((item) => item.id === draftItem.catalogue_item);
-      return {
-        id: String(draftItem.catalogue_item ?? `custom-${draftItem.id}`),
-        catalogueItemId: draftItem.catalogue_item,
-        draftItemId: draftItem.id,
-        name: catalogueItem?.name ?? draftItem.catalogue_item_name,
-        description: catalogueItem?.description ?? draftItem.notes,
-        category: catalogueItem?.category ?? '',
-        type: draft.request_type === 'services' ? 'Service' : 'Goods',
-        code: catalogueItem?.code ?? '',
-        unit: catalogueItem?.unit ?? '',
-        quantity: draftItem.quantity,
-        requisitionId: draft.id,
-        departmentId: draft.department,
-        departmentName: draft.department_name,
-      };
-    }),
-  );
-  const totalSelectedQuantity = basket.reduce((total, entry) => total + entry.quantity, 0);
+  const selected: SelectedItem[] = drafts.flatMap((draft) => {
+    const departmentId = draft.department;
+    if (departmentId === null || !draft.request_type) return [];
+    return draft.items
+      .filter((draftItem) => draftItem.catalogue_item !== null)
+      .map((draftItem) => {
+        const catalogueItem = approvedItems.find((item) => item.id === draftItem.catalogue_item);
+        return {
+          id: String(draftItem.catalogue_item),
+          catalogueItemId: draftItem.catalogue_item,
+          draftItemId: draftItem.id,
+          name: catalogueItem?.name ?? draftItem.catalogue_item_name,
+          description: catalogueItem?.description ?? draftItem.notes,
+          category: catalogueItem?.category ?? '',
+          type: draft.request_type === 'services' ? 'Service' : 'Goods',
+          code: catalogueItem?.code ?? '',
+          unit: catalogueItem?.unit ?? '',
+          quantity: draftItem.quantity,
+          requisitionId: draft.id,
+          departmentId,
+          departmentName: draft.department_name,
+        };
+      });
+  });
+  const totalSelectedQuantity = selected.reduce((total, item) => total + item.quantity, 0);
   const demandCounts = useMemo(
     () =>
       new Map(demand?.item_demand.map((entry) => [entry.catalogue_item_id, entry.request_count])),

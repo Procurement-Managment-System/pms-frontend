@@ -1,0 +1,69 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import type { RequisitionRecord } from '../src/api/requisitions.ts';
+import { createEmptyForm } from '../src/components/Requisitions/requisitionModel.ts';
+import { RequisitionMapper } from '../src/components/Requisitions/api/RequisitionMapper.ts';
+
+test('incomplete requisition form maps to a valid draft payload shape', () => {
+  const payload = RequisitionMapper.toRequest(createEmptyForm());
+
+  assert.equal(payload.title, '');
+  assert.equal(payload.department, null);
+  assert.equal(payload.request_type, '');
+  assert.equal(payload.required_date, null);
+  assert.equal(payload.items.length, 1);
+  assert.equal(payload.items[0].catalogue_item, null);
+});
+
+test('backend draft record maps back to editable requisition fields', () => {
+  const record: RequisitionRecord = {
+    id: 41,
+    requester: 7,
+    requester_name: 'Ada Green',
+    title: 'Lab equipment',
+    campus: 'North Campus',
+    cost_centre: 'SCI-04',
+    category: 'Equipment',
+    justification: 'Replace damaged equipment',
+    required_date: '2026-11-15',
+    comments: 'Deliver before term starts',
+    department: 12,
+    department_name: 'Science',
+    request_type: 'goods',
+    request_type_display: 'Goods',
+    status: 'DRAFT',
+    status_display: 'Draft',
+    can_review: false,
+    can_edit: false,
+    is_emergency: false,
+    emergency_justification: '',
+    current_level: null,
+    current_level_name: null,
+    workflow_route: null,
+    workflow_route_name: null,
+    items: [
+      {
+        id: 20,
+        catalogue_item: null,
+        catalogue_item_name: 'Microscope',
+        custom_name: 'Microscope',
+        quantity: 3,
+        unit: 'each',
+        unit_price: '125000.00',
+        notes: 'Student laboratory model',
+      },
+    ],
+    submitted_at: null,
+    created_at: '2026-10-19T07:00:00Z',
+    updated_at: '2026-10-19T07:00:00Z',
+  };
+
+  const form = RequisitionMapper.fromRecord(record);
+  assert.equal(form.department, '12');
+  assert.equal(form.campus, 'North Campus');
+  assert.equal(form.costCentre, 'SCI-04');
+  assert.equal(form.requiredDate, '2026-11-15');
+  assert.equal(form.items[0].name, 'Microscope');
+  assert.equal(form.items[0].unitPrice, 125000);
+  assert.equal(form.items[0].specification, 'Student laboratory model');
+});

@@ -23,11 +23,10 @@ import { SupplierOnboarding } from './pages/SupplierOnboardingPage';
 import { CatalogueSelectionPage } from './pages/CatalogueSelectionPage';
 import { NonCatalogueRequestForm } from './components/purchase/NonCatalogueRequestForm';
 import { RequestsPage } from './pages/RequestsPage';
-import { RequestDetailsPage } from './pages/RequestDetailsPage';
+import RequestDetailsPage from './pages/RequestDetailsPage';
 import { DeliveryDetailsPage } from './pages/DeliveryDetailsPage';
 import DraftsPage from './pages/DraftsPage';
 import { ReportIssueModal } from './components/activity/ReportIssueModal';
-import { saveDraftSnapshot } from './data/draftStorage';
 import { can, roleProfileOptions } from './access/roleProfiles';
 import { useRolePreview } from './access/useRolePreview';
 import { AccessProvider } from './access/AccessContext';
@@ -95,6 +94,7 @@ function AdminApp() {
   const [sidebar, setSidebar] = useState(false);
   const [modal, setModal] = useState(false);
   const [requisitionModalOpen, setRequisitionModalOpen] = useState(false);
+  const [draftToEditId, setDraftToEditId] = useState<number>();
   const [nonCatalogueRequestOpen, setNonCatalogueRequestOpen] = useState(false);
   const [reportIssueOpen, setReportIssueOpen] = useState(false);
   const [procurementCreateRequest, setProcurementCreateRequest] = useState(0);
@@ -307,6 +307,21 @@ function AdminApp() {
     setSelectedRequestId(id);
   }
 
+  function openNewRequisition() {
+    setDraftToEditId(undefined);
+    setRequisitionModalOpen(true);
+  }
+
+  function openDraft(draftId: number) {
+    setDraftToEditId(draftId);
+    setRequisitionModalOpen(true);
+  }
+
+  function openReturnedRequisition(requisitionId: number) {
+    setDraftToEditId(requisitionId);
+    setRequisitionModalOpen(true);
+  }
+
   function openDelivery(requisitionId: number) {
     window.history.replaceState({ appPage: page }, '', window.location.href);
     const url = new URL(window.location.href);
@@ -364,7 +379,7 @@ function AdminApp() {
           primaryGroupLabel: access.id === 'general-user' ? 'MY WORKSPACE' : 'ADMINISTRATION',
           singleWorkspaceGroup: access.id === 'general-user',
           showCreateRequisition: can(access, 'createRequisition'),
-          onCreateRequisition: () => setRequisitionModalOpen(true),
+          onCreateRequisition: openNewRequisition,
           onNeedHelp: () => setReportIssueOpen(true),
         }}
         header={{
@@ -409,7 +424,7 @@ function AdminApp() {
                 <button
                   type="button"
                   className="primary-button whitespace-nowrap !px-4 !py-2 !text-[9px]"
-                  onClick={() => setRequisitionModalOpen(true)}
+                  onClick={openNewRequisition}
                 >
                   Create request
                 </button>
@@ -435,17 +450,38 @@ function AdminApp() {
             )}
             {requisitionModalOpen && (
               <CreateRequisitionModal
-                onClose={() => setRequisitionModalOpen(false)}
-                onSubmitted={() => {
+                key={draftToEditId ?? 'new-requisition'}
+                draftId={draftToEditId}
+                onClose={() => {
                   setRequisitionModalOpen(false);
+                  setDraftToEditId(undefined);
+                }}
+                onSubmitted={() => {
+                  window.dispatchEvent(
+                    new CustomEvent('greenhill:records-changed', {
+                      detail: { path: '/api/requisitions/' },
+                    }),
+                  );
+                  setRequisitionModalOpen(false);
+                  setDraftToEditId(undefined);
                   setPage('Requests');
                   notify('Requisition submitted successfully');
                 }}
-                onDraftSaved={async (form, draftId) => {
-                  const ownerKey = `${data.profile.name}:${data.profile.initials}`;
-                  await saveDraftSnapshot(ownerKey, draftId, form);
-                  notify('Draft saved successfully');
+                onDraftSaved={(draftId, status) => {
+                  window.dispatchEvent(
+                    new CustomEvent('greenhill:records-changed', {
+                      detail: { path: '/api/requisitions/' },
+                    }),
+                  );
+                  if (status === 'RETURNED') {
+                    notify(`Returned requisition REQ-${draftId} changes saved`);
+                    setRequisitionModalOpen(false);
+                    setDraftToEditId(undefined);
+                    return;
+                  }
+                  notify(`Draft ${draftId} saved successfully`);
                   setRequisitionModalOpen(false);
+                  setDraftToEditId(undefined);
                   navigate('My Drafts');
                 }}
               />
@@ -551,7 +587,11 @@ function AdminApp() {
               onViewRequest={openRequest}
             />
           ) : selectedRequestId !== null ? (
-            <RequestDetailsPage requestId={selectedRequestId} onBack={returnToRequests} />
+            <RequestDetailsPage
+              requestId={String(selectedRequestId)}
+              onBack={returnToRequests}
+              onEditReturned={openReturnedRequisition}
+            />
           ) : page === 'Requests' ? (
             <RequestsPage onViewRequest={openRequest} />
           ) : page === 'Reports' ? (
@@ -585,7 +625,7 @@ function AdminApp() {
               </p>
             </section>
           ) : page === 'My Drafts' ? (
-            <DraftsPage ownerKey={`${data.profile.name}:${data.profile.initials}`} />
+            <DraftsPage onEditDraft={openDraft} />
           ) : page === 'Personal settings' ? (
             <PersonalSettingsPage
               dark={dark}

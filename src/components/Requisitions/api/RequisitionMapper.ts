@@ -4,12 +4,19 @@ import type {
   RequisitionPayload,
   RequisitionValidationIssue,
 } from '../../../types';
-import { KIND_REQUIRED, amountKeyFor } from '../requisitionModel';
-import { ApiError } from './ApiClient';
+import { KIND_REQUIRED, amountKeyFor } from '../requisitionModel.ts';
+import { ApiError } from './ApiClient.ts';
+import type { RequisitionRecord } from '../../../api/requisitions';
 
 export interface RequisitionRequest {
   title: string;
-  department: number;
+  campus: string;
+  cost_centre: string;
+  category: string;
+  justification: string;
+  required_date: string | null;
+  comments: string;
+  department: number | null;
   request_type: RequestKind | '';
   is_emergency: boolean;
   emergency_justification: string;
@@ -17,6 +24,8 @@ export interface RequisitionRequest {
     catalogue_item: number | null;
     custom_name: string;
     quantity: number;
+    unit: string;
+    unit_price: number;
     notes: string;
   }[];
 }
@@ -47,7 +56,13 @@ export class RequisitionMapper {
     const amountKey = amountKeyFor(form.requestKind || 'goods');
     return {
       title: form.title,
-      department: Number(form.department),
+      campus: form.campus,
+      cost_centre: form.costCentre,
+      category: form.category,
+      justification: form.justification,
+      required_date: form.requiredDate || null,
+      comments: form.comments,
+      department: form.department ? Number(form.department) : null,
       request_type: form.requestKind,
       is_emergency: isEmergency,
       emergency_justification: isEmergency ? form.emergencyJustification : '',
@@ -55,8 +70,40 @@ export class RequisitionMapper {
         catalogue_item: item.isCustom ? null : item.catalogueItemId,
         custom_name: item.isCustom ? item.name.trim() : '',
         quantity: item[amountKey],
+        unit: item.unit,
+        unit_price: item.unitPrice,
         notes: item.specification,
       })),
+    };
+  }
+
+  static fromRecord(record: RequisitionRecord): RequisitionPayload {
+    return {
+      title: record.title,
+      campus: record.campus,
+      department: record.department === null ? '' : String(record.department),
+      costCentre: record.cost_centre,
+      category: record.category,
+      requestKind: record.request_type,
+      priority: record.is_emergency ? 'emergency' : 'normal',
+      emergencyJustification: record.emergency_justification,
+      justification: record.justification,
+      requiredDate: record.required_date ?? '',
+      supportingDocuments: [],
+      items: record.items.map((item) => ({
+        id: `draft-item-${item.id}`,
+        catalogueItemId: item.catalogue_item,
+        isCustom: item.catalogue_item === null && Boolean(item.custom_name),
+        name: item.custom_name || item.catalogue_item_name || '',
+        specification: item.notes,
+        quantity: item.quantity,
+        unitPrice: Number(item.unit_price) || 0,
+        duration: item.quantity,
+        unit: item.unit,
+      })),
+      clarificationRecipient: '',
+      clarificationMessage: '',
+      comments: record.comments,
     };
   }
 

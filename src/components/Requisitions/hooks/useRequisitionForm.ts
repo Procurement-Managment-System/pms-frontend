@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   MAX_SUPPORTING_DOCUMENT_SIZE,
   calculateItemTotal,
@@ -12,7 +12,11 @@ import type {
 } from '../../../types';
 import { ApiError } from '../api/ApiClient';
 import { RequisitionMapper } from '../api/RequisitionMapper';
-import { requisitionService, type RequisitionService } from '../api/RequisitionService';
+import {
+  requisitionService,
+  type RequisitionService,
+  type SavedRequisition,
+} from '../api/RequisitionService';
 import {
   KIND_REQUIRED,
   createEmptyForm,
@@ -28,14 +32,16 @@ type ClarificationRequest = Pick<
 
 interface Options {
   service?: RequisitionService;
+  draftId?: number;
   onSubmitted?: () => void;
-  onDraftSaved?: (form: RequisitionPayload, draftId: number) => Promise<void> | void;
+  onDraftSaved?: (draftId: number, status: SavedRequisition['status']) => Promise<void> | void;
   onRequestClarification?: (data: ClarificationRequest) => void;
 }
 
 /** Owns the form state and the save/submit workflow; the modal only renders. */
 export function useRequisitionForm({
   service = requisitionService,
+  draftId: initialDraftId,
   onSubmitted,
   onDraftSaved,
   onRequestClarification,
@@ -44,12 +50,48 @@ export function useRequisitionForm({
   const [issues, setIssues] = useState<RequisitionValidationIssue[]>([]);
   const [notice, setNotice] = useState('');
   const [actionError, setActionError] = useState('');
+  const [draftLoadError, setDraftLoadError] = useState('');
   const [documentError, setDocumentError] = useState('');
-  const [draftId, setDraftId] = useState<number>();
+  const [draftId, setDraftId] = useState<number | undefined>(initialDraftId);
+  const [isReturned, setIsReturned] = useState(false);
+  const [formLoading, setFormLoading] = useState(initialDraftId !== undefined);
+  const [loadRevision, setLoadRevision] = useState(0);
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
 
-  const setField = <K extends keyof RequisitionPayload>(key: K, value: RequisitionPayload[K]) =>
+  useEffect(() => {
+    if (draftId === undefined) return;
+    let active = true;
+    setFormLoading(true);
+    setDraftLoadError('');
+    service
+      .getDraft(draftId)
+      .then((record) => {
+        if (!active) return;
+        if (record.status !== 'DRAFT' && record.status !== 'RETURNED') {
+          throw new Error('This requisition is no longer an editable draft.');
+        }
+        setIsReturned(record.status === 'RETURNED');
+        setForm(RequisitionMapper.fromRecord(record));
+      })
+      .catch((reason: unknown) => {
+        if (active)
+          setDraftLoadError(
+            reason instanceof Error ? reason.message : 'The saved draft could not be loaded.',
+          );
+      })
+      .finally(() => {
+        if (active) setFormLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [draftId, loadRevision, service]);
+
+  const setField = <K extends keyof RequisitionPayload>(key: K, value: RequisitionPayload[K]) => {
+    setActionError('');
     setForm((current) => ({ ...current, [key]: value }));
+  };
 
   const getFieldError = (field: string) => issues.find((issue) => issue.field === field)?.message;
 
@@ -68,7 +110,9 @@ export function useRequisitionForm({
 
   const addItem = () => {
     if (!form.requestKind) {
-      setIssues((current) => uniqueByField([...current, { field: 'requestKind', message: KIND_REQUIRED }]));
+      setIssues((current) =>
+        uniqueByField([...current, { field: 'requestKind', message: KIND_REQUIRED }]),
+      );
       return;
     }
     setForm((current) => ({ ...current, items: [...current.items, createItem()] }));
@@ -107,20 +151,31 @@ export function useRequisitionForm({
       supportingDocuments: current.supportingDocuments.filter((_, i) => i !== index),
     }));
 
-  const run = async (action: () => Promise<void>, failureMessage: string) => {
+  const run = async (
+    action: () => Promise<void>,
+    failureMessage = 'The request could not be completed. Please try again.',
+  ) => {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setSubmitting(true);
     setActionError('');
     try {
       await action();
     } catch (error) {
-      const mapped = uniqueByField(
-        error instanceof Error && !(error instanceof ApiError)
-          ? [{ field: 'form', message: error.message }]
-          : RequisitionMapper.toIssues(error, form),
-      );
-      setIssues(mapped);
-      setActionError(mapped.map((issue) => issue.message).join(' ') || failureMessage);
+      const mapped =
+        error instanceof ApiError
+          ? RequisitionMapper.toIssues(error, form)
+          : [
+              {
+                field: 'form',
+                message: error instanceof Error ? error.message : 'The request failed.',
+              },
+            ];
+      const uniqueIssues = uniqueByField(mapped);
+      setIssues(uniqueIssues);
+      setActionError(uniqueIssues.map((issue) => issue.message).join(' ') || failureMessage);
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
@@ -133,12 +188,16 @@ export function useRequisitionForm({
 
   const saveDraft = () => {
     setNotice('');
-    setIssues([]);
     setActionError('');
+    setIssues([]);
     return run(async () => {
       const saved = await persistDraft();
-      await onDraftSaved?.(form, saved.id);
-      setNotice('Draft saved successfully');
+      await onDraftSaved?.(saved.id, saved.status);
+      setNotice(
+        saved.status === 'RETURNED'
+          ? 'Returned requisition changes saved.'
+          : 'Draft saved successfully',
+      );
     }, 'Your draft could not be saved. Please try again.');
   };
 
@@ -180,7 +239,10 @@ export function useRequisitionForm({
     issues,
     notice,
     actionError,
+    draftLoadError,
     documentError,
+    formLoading,
+    isReturned,
     submitting,
     grandTotal,
     getFieldError,
@@ -195,5 +257,6 @@ export function useRequisitionForm({
     saveDraft,
     submit,
     sendClarification,
+    retryDraftLoad: () => setLoadRevision((value) => value + 1),
   };
 }

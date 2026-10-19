@@ -1,34 +1,62 @@
 import { useMemo, useState } from 'react';
-import { LuPencil, LuSearch, LuTrash2 } from 'react-icons/lu';
-import type { StoredDraft } from '../../data/draftStorage';
+import { LuPencil, LuRefreshCw, LuSearch, LuTrash2 } from 'react-icons/lu';
+import type { RequisitionRecord } from '../../api/requisitions';
 
 const PAGE_SIZE = 5;
 
 interface Props {
-  drafts: StoredDraft[];
-  onEdit: (d: StoredDraft) => void;
-  onDelete: (d: StoredDraft) => void;
+  drafts: RequisitionRecord[];
+  loading: boolean;
+  deletingId: number | null;
+  onRefresh: () => void;
+  onEdit: (draftId: number) => void;
+  onDelete: (draft: RequisitionRecord) => void;
 }
 
-export default function DraftsTable({ drafts, onEdit, onDelete }: Props) {
+export default function DraftsTable({
+  drafts,
+  loading,
+  deletingId,
+  onRefresh,
+  onEdit,
+  onDelete,
+}: Props) {
   const [q, setQ] = useState('');
   const [page, setPage] = useState(1);
 
   const filtered = useMemo(
-    () => drafts.filter((d) => `${d.title} ${d.id}`.toLowerCase().includes(q.toLowerCase())),
+    () =>
+      drafts.filter((draft) =>
+        `${draft.title} ${draft.id} ${draft.requester_name} ${draft.department_name}`
+          .toLowerCase()
+          .includes(q.toLowerCase()),
+      ),
     [drafts, q],
   );
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, pages);
   const rows = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
-  const confirmDelete = (d: StoredDraft) => {
-    if (window.confirm(`Delete draft "${d.title}"? This can't be undone.`)) onDelete(d);
+  const confirmDelete = (draft: RequisitionRecord) => {
+    const title = draft.title || `REQ-${draft.id}`;
+    if (window.confirm(`Delete draft "${title}"? This can't be undone.`)) onDelete(draft);
   };
 
   return (
     <section className="card drafts-table-card">
-      <h2 className="mb-4">Drafts</h2>
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h2 className="m-0">Drafts</h2>
+        <button
+          type="button"
+          onClick={onRefresh}
+          disabled={loading}
+          aria-label="Refresh drafts"
+          className="inline-flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-content hover:bg-table disabled:cursor-wait disabled:opacity-50"
+        >
+          <LuRefreshCw size={15} className={loading ? 'animate-spin' : ''} aria-hidden />
+          Refresh
+        </button>
+      </div>
       <div className="relative mb-4 max-w-sm">
         <LuSearch
           size={16}
@@ -48,10 +76,18 @@ export default function DraftsTable({ drafts, onEdit, onDelete }: Props) {
       </div>
 
       <div className="overflow-x-auto">
-        <table className="drafts-table w-full min-w-[560px] text-left">
+        <table className="drafts-table w-full min-w-[850px] text-left">
           <thead className="text-muted">
             <tr>
-              {['Draft ID', 'Request', 'Last Updated', 'Items', 'Actions'].map((h) => (
+              {[
+                'Request ID',
+                'Request',
+                'Requester',
+                'Department',
+                'Date created',
+                'Items',
+                'Actions',
+              ].map((h) => (
                 <th key={h} className="py-3 font-medium">
                   {h}
                 </th>
@@ -61,21 +97,24 @@ export default function DraftsTable({ drafts, onEdit, onDelete }: Props) {
           <tbody className="text-content">
             {rows.map((d) => (
               <tr key={d.id} className="border-t border-line">
-                <td className="py-3">{d.id}</td>
-                <td>{d.title}</td>
+                <td className="py-3">REQ-{d.id}</td>
+                <td>{d.title || 'Untitled draft'}</td>
+                <td>{d.requester_name || `User ${d.requester}`}</td>
+                <td>{d.department_name || 'Not selected'}</td>
                 <td>
-                  {new Date(d.lastUpdated).toLocaleDateString('en-GB', {
+                  {new Date(d.created_at).toLocaleDateString('en-GB', {
                     day: '2-digit',
                     month: 'short',
                     year: 'numeric',
                   })}
                 </td>
-                <td>{d.itemCount}</td>
+                <td>{d.items.length}</td>
                 <td>
                   <div className="flex gap-3">
                     <button
                       aria-label={`Edit ${d.title}`}
-                      onClick={() => onEdit(d)}
+                      disabled={deletingId === d.id}
+                      onClick={() => onEdit(d.id)}
                       className="text-emerald-700 hover:text-emerald-600 dark:text-emerald-400 dark:hover:text-emerald-300"
                     >
                       <LuPencil size={16} />
@@ -83,6 +122,7 @@ export default function DraftsTable({ drafts, onEdit, onDelete }: Props) {
                     <button
                       aria-label={`Delete ${d.title}`}
                       onClick={() => confirmDelete(d)}
+                      disabled={deletingId === d.id}
                       className="text-rose-700 hover:text-rose-600 dark:text-rose-400 dark:hover:text-rose-300"
                     >
                       <LuTrash2 size={16} />
@@ -93,8 +133,12 @@ export default function DraftsTable({ drafts, onEdit, onDelete }: Props) {
             ))}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={5} className="py-8 text-center text-muted">
-                  No drafts match your search.
+                <td colSpan={7} className="py-8 text-center text-muted">
+                  {loading
+                    ? 'Loading saved drafts…'
+                    : q
+                      ? 'No drafts match your search.'
+                      : 'No saved drafts yet. Save a requisition as a draft to find it here.'}
                 </td>
               </tr>
             )}
