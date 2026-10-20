@@ -25,6 +25,8 @@ import {
 } from 'react-icons/lu';
 import '../styles/department-head/createPurchaseRequest.css';
 
+const REQUESTS_PER_PAGE = 10;
+
 function requestCode(id: number) {
   return `REQ-${String(id).padStart(4, '0')}`;
 }
@@ -49,6 +51,7 @@ function itemQuantity(record: RequisitionRecord) {
 export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onEditDraft, onOpenDelegations, onOpenDashboard, dark, toggleTheme, reloadToken }: { onCreateRequest: () => void; onEditDraft: (draftId: number) => void; onOpenDelegations?: () => void; onOpenDashboard?: () => void; dark: boolean; toggleTheme: () => void; reloadToken: number }) {
   const previewControl = useDepartmentHeadPreviewControl();
   const [filter, setFilter] = useState<RequestListFilter>('All');
+  const [currentPage, setCurrentPage] = useState(1);
   const [search, setSearch] = useState('');
   const [department, setDepartment] = useState('All departments');
   const [status, setStatus] = useState('All statuses');
@@ -151,8 +154,14 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onEditDraf
     });
   }, [department, filter, records, search, status, trackingById]);
 
+  const pageCount = Math.max(1, Math.ceil(visibleRequests.length / REQUESTS_PER_PAGE));
+  const activePage = Math.min(currentPage, pageCount);
+  const firstVisibleIndex = (activePage - 1) * REQUESTS_PER_PAGE;
+  const pageRequests = visibleRequests.slice(firstVisibleIndex, firstVisibleIndex + REQUESTS_PER_PAGE);
+
   function clearFilters() {
     setFilter('All');
+    setCurrentPage(1);
     setDepartment('All departments');
     setStatus('All statuses');
     setSearch('');
@@ -161,6 +170,7 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onEditDraf
 
   function setRequestFilter(nextFilter: RequestListFilter) {
     setFilter(nextFilter);
+    setCurrentPage(1);
     setNotice('');
   }
 
@@ -251,15 +261,15 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onEditDraf
 
           <div className="department-head-search-row">
             <label className="department-head-request-search"><LuSearch size={15} aria-hidden="true" /><span className="sr-only">Search requests</span>
-              <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search requests, items or requester ID..." />
+              <input value={search} onChange={(event) => { setSearch(event.target.value); setCurrentPage(1); }} placeholder="Search requests, items or requester ID..." />
             </label>
             <label className="sr-only" htmlFor="request-department-filter">Department</label>
-            <select id="request-department-filter" className="department-head-filter-control" value={department} onChange={(event) => setDepartment(event.target.value)}>
+            <select id="request-department-filter" className="department-head-filter-control" value={department} onChange={(event) => { setDepartment(event.target.value); setCurrentPage(1); }}>
               <option value="All departments">All departments</option>
               {departments.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
             </select>
             <label className="sr-only" htmlFor="request-status-filter">Status</label>
-            <select id="request-status-filter" className="department-head-filter-control" value={status} onChange={(event) => setStatus(event.target.value)}>
+            <select id="request-status-filter" className="department-head-filter-control" value={status} onChange={(event) => { setStatus(event.target.value); setCurrentPage(1); }}>
               <option>All statuses</option>
               {statuses.map((statusLabel) => <option key={statusLabel}>{statusLabel}</option>)}
             </select>
@@ -273,7 +283,7 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onEditDraf
             <div className="department-head-record-header" aria-hidden="true"><span>Request / items</span><span>Department</span><span>Quantity</span><span>Progress</span><span>Updated</span><span>Action</span></div>
             {loading ? <div className="department-head-empty" role="status"><strong>Loading purchase requests…</strong></div> :
               loadError ? <div className="department-head-empty" role="alert"><strong>Requests could not be loaded</strong><p>{loadError}</p></div> :
-              visibleRequests.length ? visibleRequests.map((request) => {
+              visibleRequests.length ? pageRequests.map((request) => {
                 const tracking = trackingById[request.id];
                 const statusLabel = requestStatusLabel(request, tracking);
                 return (
@@ -287,7 +297,22 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onEditDraf
               </div>
             );
               }) : <div className="department-head-empty department-head-no-results" role="status"><LuFileText size={22} aria-hidden="true" /><strong>No matching purchase requests</strong><p>Change your search or filters to see requests.</p><button className="purchase-button purchase-button-outline" type="button" onClick={clearFilters}>Clear filters</button></div>}
-            <div className="department-head-pagination"><span>Showing {visibleRequests.length} of {records.length} requests returned by the system</span></div>
+            {!loading && !loadError && visibleRequests.length > 0 && (
+              <div className="department-head-pagination">
+                <span>
+                  Showing {firstVisibleIndex + 1}–{Math.min(firstVisibleIndex + REQUESTS_PER_PAGE, visibleRequests.length)} of {visibleRequests.length} requests
+                </span>
+                <div className="department-head-page-controls" aria-label="Requests table pages">
+                  <button type="button" onClick={() => setCurrentPage(activePage - 1)} disabled={activePage <= 1}>
+                    Previous
+                  </button>
+                  <b aria-current="page">{activePage} / {pageCount}</b>
+                  <button type="button" onClick={() => setCurrentPage(activePage + 1)} disabled={activePage >= pageCount}>
+                    Next
+                  </button>
+                </div>
+              </div>
+            )}
           </section>
 
           <section className="department-head-guidance">

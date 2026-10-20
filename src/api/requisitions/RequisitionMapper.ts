@@ -88,35 +88,36 @@ export class RequisitionMapper {
   }
 
   static fromRecord(record: RequisitionRecord): RequisitionPayload {
+    const items = Array.isArray(record.items) ? record.items : [];
     return {
-      title: record.title,
-      campus: record.campus,
-      department: record.department === null ? '' : String(record.department),
-      costCentre: record.cost_centre,
-      category: record.category,
-      requestKind: record.request_type,
+      title: record.title ?? '',
+      campus: record.campus ?? '',
+      department: record.department == null ? '' : String(record.department),
+      costCentre: record.cost_centre ?? '',
+      category: record.category ?? '',
+      requestKind: record.request_type ?? '',
       priority: record.is_emergency ? 'emergency' : 'normal',
-      emergencyJustification: record.emergency_justification,
-      justification: record.justification,
+      emergencyJustification: record.emergency_justification ?? '',
+      justification: record.justification ?? '',
       requiredDate: record.required_date ?? '',
       supportingDocuments: [],
       items:
-        record.items.length > 0
-          ? record.items.map((item) => ({
+        items.length > 0
+          ? items.map((item) => ({
               id: `draft-item-${item.id}`,
               catalogueItemId: item.catalogue_item,
-              isCustom: item.catalogue_item === null && Boolean(item.custom_name),
+              isCustom: item.catalogue_item == null && Boolean(item.custom_name),
               name: item.custom_name || item.catalogue_item_name || '',
-              specification: item.notes,
-              quantity: item.quantity,
+              specification: item.notes ?? '',
+              quantity: Number(item.quantity) || 1,
               unitPrice: Number(item.unit_price) || 0,
-              duration: item.quantity,
-              unit: item.unit,
+              duration: Number(item.quantity) || 1,
+              unit: item.unit ?? '',
             }))
           : [createItem()],
       clarificationRecipient: '',
       clarificationMessage: '',
-      comments: record.comments,
+      comments: record.comments ?? '',
     };
   }
 

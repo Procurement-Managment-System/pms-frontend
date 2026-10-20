@@ -57,8 +57,8 @@ export interface RequisitionDraftItem {
   catalogue_item_name: string;
   custom_name: string;
   quantity: number;
-  unit: string;
-  unit_price: number | string | null;
+  unit?: string;
+  unit_price?: number | string | null;
   notes: string;
 }
 
@@ -67,12 +67,12 @@ export interface RequisitionRecord {
   requester: number;
   requester_name: string;
   title: string;
-  campus: string;
-  cost_centre: string;
-  category: string;
-  justification: string;
-  required_date: string | null;
-  comments: string;
+  campus?: string;
+  cost_centre?: string;
+  category?: string;
+  justification?: string;
+  required_date?: string | null;
+  comments?: string;
   department: number | null;
   department_name: string | null;
   request_type: RequisitionType | '';
