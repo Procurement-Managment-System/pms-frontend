@@ -34,9 +34,18 @@ const NETWORK_ERROR = "Couldn't reach the server. Check your connection and try 
 
 const TOP_LEVEL_FIELDS: Record<string, string> = {
   title: 'title',
+  campus: 'campus',
+  cost_centre: 'costCentre',
+  category: 'category',
+  justification: 'justification',
+  required_date: 'requiredDate',
+  comments: 'comments',
   department: 'department',
   request_type: 'requestKind',
+  is_emergency: 'priority',
   emergency_justification: 'emergencyJustification',
+  detail: 'form',
+  non_field_errors: 'form',
 };
 
 const toMessages = (value: unknown): string[] => {
@@ -124,7 +133,13 @@ export class RequisitionMapper {
     if (!(error instanceof ApiError)) return [{ field: 'form', message: NETWORK_ERROR }];
     if (!isRecord(error.body)) {
       return [
-        { field: 'form', message: `The server rejected the request (error ${error.status}). Please try again.` },
+        {
+          field: 'form',
+          message:
+            error.status === undefined
+              ? error.message
+              : `The server rejected the request (error ${error.status}). Please try again.`,
+        },
       ];
     }
     const issues = Object.entries(error.body).flatMap(([key, value]) =>
@@ -134,7 +149,15 @@ export class RequisitionMapper {
     );
     return issues.length > 0
       ? issues
-      : [{ field: 'form', message: `The server rejected the request (error ${error.status}). Please try again.` }];
+      : [
+          {
+            field: 'form',
+            message:
+              error.status === undefined
+                ? error.message
+                : `The server rejected the request (error ${error.status}). Please try again.`,
+          },
+        ];
   }
 
   private static fieldIssues(key: string, value: unknown): RequisitionValidationIssue[] {
