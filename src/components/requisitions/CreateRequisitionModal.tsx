@@ -30,6 +30,7 @@ import type { SavedRequisition } from '../../api/requisitions/RequisitionService
 export type { RequisitionPayload } from '../../types';
 
 interface CreateRequisitionModalProps {
+  dark: boolean;
   onClose: () => void;
   draftId?: number;
   onDraftSaved?: (draftId: number, status: SavedRequisition['status']) => Promise<void> | void;
@@ -41,6 +42,7 @@ interface CreateRequisitionModalProps {
 }
 
 export function CreateRequisitionModal({
+  dark,
   onClose,
   draftId,
   onDraftSaved,
@@ -103,7 +105,7 @@ export function CreateRequisitionModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-2 backdrop-blur-sm sm:p-5"
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-2 backdrop-blur-sm sm:p-5 ${dark ? 'dark' : ''}`}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -124,7 +126,7 @@ export function CreateRequisitionModal({
                 id="create-requisition-title"
                 className="text-lg font-bold text-slate-900 dark:text-white sm:text-xl"
               >
-                Create Requisition
+                Create Purchase Request
               </h2>
               <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
                 Raise a request for goods or services.
