@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { roleProfiles, type PreviewRoleId } from './roleProfiles';
+import { roleProfiles, type PreviewRoleId } from './roleProfiles.ts';
 
 const STORAGE_KEY = 'greenhill-dev-role-preview';
 

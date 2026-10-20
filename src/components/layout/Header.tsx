@@ -9,13 +9,13 @@ import {
   LuTruck,
 } from 'react-icons/lu';
 import type { DashboardData, Navigate } from '../../types';
-import { useApiCollection } from '../../hooks/useApiCollection';
+import { useApiCollection } from '../../hooks/useApiCollection.ts';
 import {
   notificationRequisitionId,
   notifyNotificationsChanged,
   notificationsApi,
   type NotificationRecord,
-} from '../../features/activity/api/notifications';
+} from '../../api/activity/notifications.ts';
 
 interface HeaderProps {
   data: DashboardData | null;

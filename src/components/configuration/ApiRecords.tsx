@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { useApiCollection } from '../../hooks/useApiCollection';
-import { ApiFeedback } from '../ui/ApiFeedback';
+import { useApiCollection } from '../../hooks/useApiCollection.ts';
+import { ApiFeedback } from '../ui/ApiFeedback.tsx';
 
 export interface RecordField {
   key: string;

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { LuEye, LuFileText } from 'react-icons/lu';
-import type { ProcurementRequest, RequestComment } from '../../types/requests';
+import type { ProcurementRequest, RequestComment } from '../../types/requests.ts';
 
 interface Props {
   request: ProcurementRequest;

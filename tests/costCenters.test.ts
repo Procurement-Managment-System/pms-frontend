@@ -4,7 +4,7 @@ import type { CostCenter, Department, User } from '../src/types/index.ts';
 import {
   buildCostCenter,
   filterCostCenters,
-} from '../src/features/organisations/components/cost-centers/costCenterUtils.ts';
+} from '../src/utils/costCenterUtils.ts';
 
 const users: User[] = [
   {

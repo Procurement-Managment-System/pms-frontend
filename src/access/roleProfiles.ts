@@ -1,4 +1,4 @@
-import { navigation, requestNavigation } from '../config/navigation';
+import { navigation, requestNavigation } from '../config/navigation.ts';
 
 export type PreviewRoleId =
   'system-admin' | 'general-user' | 'procurement-officer' | 'cfo' | 'store-manager';

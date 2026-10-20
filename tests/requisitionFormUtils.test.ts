@@ -4,12 +4,12 @@ import {
   calculateItemTotal,
   MAX_SUPPORTING_DOCUMENT_SIZE,
   validateRequisition,
-} from '../src/features/requisitions/requisitionFormUtils.ts';
-import { validateApiRules } from '../src/features/requisitions/requisitionModel.ts';
+} from '../src/utils/requisitionFormUtils.ts';
+import { validateApiRules } from '../src/types/requisition.ts';
 import type {
   RequisitionItem,
   RequisitionPayload,
-} from '../src/features/requisitions/requisitionFormUtils.ts';
+} from '../src/utils/requisitionFormUtils.ts';
 
 const item: RequisitionItem = {
   id: 'line-1',

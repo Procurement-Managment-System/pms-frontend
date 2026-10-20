@@ -1,4 +1,4 @@
-import { request } from './client';
+import { request } from './client.ts';
 
 export interface AuditActivityRecord {
   id: number;

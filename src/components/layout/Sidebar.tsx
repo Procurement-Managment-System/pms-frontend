@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { BrandLogo } from '../brand/BrandLogo.tsx';
+import { useState } from 'react';
 import { LuChevronDown, LuLayoutDashboard, LuLogOut, LuMoon, LuSettings } from 'react-icons/lu';
 import { LuFilePlus } from 'react-icons/lu';
 import {
@@ -6,11 +7,9 @@ import {
   requestNavigation,
   toggleNavigationGroup,
   type NavigationGroup,
-} from '../../config/navigation';
-import type { NavigationItem } from '../../config/navigation';
+} from '../../config/navigation.ts';
+import type { NavigationItem } from '../../config/navigation.ts';
 import type { Navigate } from '../../types';
-import logo from '../../assets/logo.png';
-
 interface SidebarProps {
   page: string;
   dark: boolean;
@@ -46,13 +45,14 @@ export function Sidebar({
 }: SidebarProps) {
   const isRequestPage =
     page === 'My Drafts' || requestNavigation.some((item) => item.label === page);
-  const [openGroup, setOpenGroup] = useState<NavigationGroup | null>(
-    isRequestPage ? 'requests' : 'administration',
-  );
-
-  useEffect(() => {
-    setOpenGroup(isRequestPage ? 'requests' : 'administration');
-  }, [page, isRequestPage]);
+  const defaultGroup: NavigationGroup = isRequestPage ? 'requests' : 'administration';
+  const [openGroupState, setOpenGroupState] = useState<{
+    page: string;
+    group: NavigationGroup | null;
+  }>({ page, group: defaultGroup });
+  const openGroup = openGroupState.page === page ? openGroupState.group : defaultGroup;
+  const toggleGroup = (group: NavigationGroup) =>
+    setOpenGroupState({ page, group: toggleNavigationGroup(openGroup, group) });
 
   return (
     <>
@@ -67,7 +67,7 @@ export function Sidebar({
         className={`app-sidebar fixed inset-y-0 left-0 z-30 grid w-[240px] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-shell px-3 py-3 transition-transform sm:sticky sm:top-0 sm:h-screen sm:translate-x-0 ${sidebar ? 'translate-x-0' : '-translate-x-full'}`}
       >
         <a className="brand" href="#" onClick={() => navigate('Dashboard')}>
-          <img className="brand-logo" src={logo} alt="GreenHill PMS" />
+          <BrandLogo className="brand-logo" />
           <div>
             <b>GreenHill PMS</b>
             <span>Smarter Procurement.</span>
@@ -108,9 +108,7 @@ export function Sidebar({
                     className="nav-group-toggle"
                     aria-expanded={openGroup === 'administration'}
                     aria-controls="administration-navigation"
-                    onClick={() =>
-                      setOpenGroup((group) => toggleNavigationGroup(group, 'administration'))
-                    }
+                    onClick={() => toggleGroup('administration')}
                   >
                     <span>{primaryGroupLabel}</span>
                     <LuChevronDown
@@ -155,9 +153,7 @@ export function Sidebar({
                     className="nav-group-toggle"
                     aria-expanded={openGroup === 'requests'}
                     aria-controls="requests-navigation"
-                    onClick={() =>
-                      setOpenGroup((group) => toggleNavigationGroup(group, 'requests'))
-                    }
+                    onClick={() => toggleGroup('requests')}
                   >
                     <span>REQUESTS</span>
                     <LuChevronDown

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { request } from '../api/client';
+import { request } from '../api/client.ts';
 
 export async function listRecords<T>(path: string, signal?: AbortSignal): Promise<T[]> {
   const records: T[] = [];
@@ -25,12 +25,7 @@ export function useApiCollection<T extends { id: string | number }>(path: string
   const key = `${path}:${revision}`;
   const loading = enabled && loadedKey !== key;
   useEffect(() => {
-    if (!enabled) {
-      setRecords([]);
-      setError('');
-      setLoadedKey(key);
-      return;
-    }
+    if (!enabled) return;
     const controller = new AbortController();
     listRecords<T>(path, controller.signal)
       .then((data) => {
@@ -127,5 +122,16 @@ export function useApiCollection<T extends { id: string | number }>(path: string
       setBusy(false);
     }
   }
-  return { records, setRecords, loading, busy, error, setError, save, remove, reload, run };
+  return {
+    records: enabled ? records : [],
+    setRecords,
+    loading,
+    busy,
+    error: enabled ? error : '',
+    setError,
+    save,
+    remove,
+    reload,
+    run,
+  };
 }

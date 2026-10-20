@@ -1,4 +1,4 @@
-import type { ProcurementRequest } from '../../types/requests';
+import type { ProcurementRequest } from '../../types/requests.ts';
 
 export default function RequestSummaryCard({ request }: { request: ProcurementRequest }) {
   const { summary } = request;

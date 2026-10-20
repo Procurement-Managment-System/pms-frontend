@@ -4,7 +4,7 @@
 @import '@fontsource/inter/600.css';
 @import '@fontsource/inter/700.css';
 @import 'tailwindcss';
-@import './features/admin-dashboard/styles/dashboard.css';
+@import './styles/admin-dashboard/dashboard.css';
 @import './styles/shell.css';
 @import './styles/uniformity.css';
 

@@ -1,5 +1,5 @@
 import { LuCheck, LuX } from 'react-icons/lu';
-import type { WorkflowStage } from '../../types/requests';
+import type { WorkflowStage } from '../../types/requests.ts';
 
 function Dot({ s, n }: { s: WorkflowStage['status']; n: number }) {
   if (s === 'completed') return <span className="grid h-9 w-9 place-items-center rounded-full bg-emerald-500 text-white"><LuCheck size={18} /></span>;
