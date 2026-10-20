@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { LuArrowLeft, LuRefreshCw } from 'react-icons/lu';
 import { deliveriesApi, type DeliveryRecord } from '../api/requests/deliveries.ts';
+import { ApprovalConfirmation } from '../components/Requests/ApprovalConfirmation.tsx';
 import {
   requisitionsApi,
   type RequisitionRecord,
@@ -75,6 +76,7 @@ export default function RequestDetailsPage({ requestId, onBack, onEditReturned }
   const error = requestLoadResult?.key === requestLoadKey ? requestLoadResult.error : '';
   const [comment, setComment] = useState('');
   const [reviewing, setReviewing] = useState(false);
+  const [confirmApproval, setConfirmApproval] = useState(false);
   const [actionError, setActionError] = useState('');
   const [success, setSuccess] = useState('');
 
@@ -172,6 +174,7 @@ export default function RequestDetailsPage({ requestId, onBack, onEditReturned }
             ? 'Requisition rejected.'
             : 'Requisition approved.',
       );
+      setConfirmApproval(false);
       window.dispatchEvent(
         new CustomEvent('greenhill:records-changed', {
           detail: { path: '/api/requisitions/' },
@@ -552,7 +555,7 @@ export default function RequestDetailsPage({ requestId, onBack, onEditReturned }
             <button
               type="button"
               disabled={reviewing}
-              onClick={() => void decide('APPROVED')}
+              onClick={() => setConfirmApproval(true)}
               className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
             >
               Approve
@@ -575,6 +578,14 @@ export default function RequestDetailsPage({ requestId, onBack, onEditReturned }
             </button>
           </div>
         </section>
+      )}
+      {confirmApproval && request.can_review && request.status === 'SUBMITTED' && (
+        <ApprovalConfirmation
+          busy={reviewing}
+          error={actionError}
+          onCancel={() => setConfirmApproval(false)}
+          onConfirm={() => void decide('APPROVED')}
+        />
       )}
     </div>
   );
