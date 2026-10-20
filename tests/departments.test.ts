@@ -4,8 +4,8 @@ import type { Department, User } from '../src/types/index.ts';
 import {
   buildDepartment,
   filterDepartments,
-} from '../src/features/organisations/components/departments/departmentUtils.ts';
-import { addUniqueCampus, filterByCampus } from '../src/features/organisations/utils/organisationUtils.ts';
+} from '../src/utils/departmentUtils.ts';
+import { addUniqueCampus, filterByCampus } from '../src/utils/organisationUtils.ts';
 
 const users: User[] = [
   {

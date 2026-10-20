@@ -3,7 +3,7 @@ import test from 'node:test';
 import {
   notificationRequisitionId,
   type NotificationRecord,
-} from '../src/features/activity/api/notificationsModel.ts';
+} from '../src/api/activity/notificationsModel.ts';
 
 const notification: NotificationRecord = {
   id: 12,

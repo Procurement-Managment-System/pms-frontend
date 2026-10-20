@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { parseDashboard } from '../src/features/admin-dashboard/api/schema.ts';
+import { parseDashboard } from '../src/api/admin-dashboard/schema.ts';
 
 const emptyDashboard = {
   stats: {

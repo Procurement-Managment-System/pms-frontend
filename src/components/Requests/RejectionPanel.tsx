@@ -1,4 +1,4 @@
-import type { ProcurementRequest } from '../../types/requests';
+import type { ProcurementRequest } from '../../types/requests.ts';
 
 interface Props { request: ProcurementRequest; onBack: () => void }
 

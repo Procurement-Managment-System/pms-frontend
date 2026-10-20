@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { LuPencil, LuRefreshCw, LuSearch, LuTrash2 } from 'react-icons/lu';
-import type { RequisitionRecord } from '../../features/requisitions/api/requisitions';
+import type { RequisitionRecord } from '../../api/requisitions/requisitions.ts';
 
 const PAGE_SIZE = 5;
 
