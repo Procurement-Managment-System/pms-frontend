@@ -3,6 +3,7 @@ import test from 'node:test';
 import type { RequisitionRecord } from '../src/api/requisitions/requisitions.ts';
 import { createEmptyForm } from '../src/types/requisition.ts';
 import { RequisitionMapper } from '../src/api/requisitions/RequisitionMapper.ts';
+import { ApiError } from '../src/api/requisitions/ApiClient.ts';
 
 test('incomplete requisition form maps to a valid draft payload shape', () => {
   const payload = RequisitionMapper.toRequest(createEmptyForm());
@@ -65,4 +66,23 @@ test('backend draft record maps back to editable requisition fields', () => {
   assert.equal(form.items[0].name, 'Microscope');
   assert.equal(form.items[0].unitPrice, 125000);
   assert.equal(form.items[0].specification, 'Student laboratory model');
+});
+
+test('backend validation details map to their requisition fields', () => {
+  const issues = RequisitionMapper.toIssues(
+    new ApiError('The server rejected the request.', 400, {
+      campus: ['Select a valid campus.'],
+      cost_centre: ['This field is required.'],
+      required_date: ['Use a valid date.'],
+      detail: 'The requisition could not be saved.',
+    }),
+    createEmptyForm(),
+  );
+
+  assert.deepEqual(issues, [
+    { field: 'campus', message: 'Select a valid campus.' },
+    { field: 'costCentre', message: 'This field is required.' },
+    { field: 'requiredDate', message: 'Use a valid date.' },
+    { field: 'form', message: 'The requisition could not be saved.' },
+  ]);
 });

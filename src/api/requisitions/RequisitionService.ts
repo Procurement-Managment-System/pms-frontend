@@ -27,14 +27,23 @@ export class RequisitionService {
     const saved = await (draftId === undefined
       ? this.client.post<SavedRequisition>(BASE_PATH, body)
       : this.client.patch<SavedRequisition>(`${BASE_PATH}${draftId}/`, body));
+    if (!Number.isSafeInteger(saved.id) || saved.id < 1) {
+      throw new Error('The server did not return a valid requisition ID.');
+    }
     if (saved.status !== 'DRAFT' && saved.status !== 'RETURNED') {
       throw new Error('The server did not save this requisition as a draft or returned request.');
     }
     return saved;
   }
 
-  submit(draftId: number): Promise<SavedRequisition> {
-    return this.client.post<SavedRequisition>(`${BASE_PATH}${draftId}/submit/`);
+  async submit(draftId: number): Promise<SavedRequisition> {
+    const submitted = await this.client.post<SavedRequisition>(
+      `${BASE_PATH}${draftId}/submit/`,
+    );
+    if (submitted.id !== draftId || submitted.status !== 'SUBMITTED') {
+      throw new Error('The server did not confirm that this requisition was submitted.');
+    }
+    return submitted;
   }
 }
 

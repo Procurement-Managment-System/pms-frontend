@@ -72,7 +72,7 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
         if (
       response.status === 401 ||
       (response.status === 403 &&
-        detail.includes('Authentication credentials were not provided'))
+        detail.includes('Authentication failed '))
     ) {
       window.dispatchEvent(new Event('greenhill:session-expired'));
     }

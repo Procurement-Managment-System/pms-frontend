@@ -37,6 +37,7 @@ export default function DraftsPage({ onEditDraft }: DraftsPageProps) {
         }
       } catch (reason: unknown) {
         if (active && !pending.signal.aborted) {
+          setDrafts([]);
           setError(reason instanceof Error ? reason.message : 'Saved drafts could not be loaded.');
         }
       } finally {
