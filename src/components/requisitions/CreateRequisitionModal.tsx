@@ -480,6 +480,7 @@ export function CreateRequisitionModal({
                   <ClarificationPanel
                     recipient={form.clarificationRecipient}
                     message={form.clarificationMessage}
+                    // sending={clarificationSending}
                     onRecipientChange={(value) => setField('clarificationRecipient', value)}
                     onMessageChange={(value) => setField('clarificationMessage', value)}
                     onSend={sendClarification}

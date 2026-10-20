@@ -360,16 +360,18 @@ export function AdminApp() {
     notify('Department saved successfully');
   }
 
-  if (rolePreview.enabled && access.id === 'department-head') {
+  if (access.id === 'department-head') {
     return (
-      <AccessProvider value={{ profile: access, isDevelopmentPreview: true }}>
+      <AccessProvider value={{ profile: access, isDevelopmentPreview: rolePreview.enabled }}>
         <DepartmentHeadPreviewContext.Provider
           value={
-            <RolePreviewControl
-              value={access.id}
-              onChange={selectPreviewRole}
-              className="department-head-role-preview"
-            />
+            rolePreview.enabled ? (
+              <RolePreviewControl
+                value={access.id}
+                onChange={selectPreviewRole}
+                className="department-head-role-preview"
+              />
+            ) : null
           }
         >
           <DepartmentHeadWorkspace />

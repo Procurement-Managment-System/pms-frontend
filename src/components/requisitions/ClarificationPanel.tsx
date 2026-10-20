@@ -5,6 +5,7 @@ import { FormField } from './formPrimitives.tsx';
 interface ClarificationPanelProps {
   recipient: string;
   message: string;
+  sending?: boolean;
   onRecipientChange: (value: string) => void;
   onMessageChange: (value: string) => void;
   onSend: () => void;
@@ -13,10 +14,12 @@ interface ClarificationPanelProps {
 export function ClarificationPanel({
   recipient,
   message,
+  sending = false,
   onRecipientChange,
   onMessageChange,
   onSend,
 }: ClarificationPanelProps) {
+  const canSend = !sending && recipient !== '' && message.trim() !== '';
   return (
     <div className="mt-4 space-y-4 rounded-xl border border-indigo-200 bg-indigo-50/60 p-4 dark:border-indigo-900 dark:bg-indigo-950/20">
       <div>
@@ -54,9 +57,12 @@ export function ClarificationPanel({
         )}
       </FormField>
 
-      <button type="button" onClick={onSend} className={primaryButtonClass}>
+      <button type="button" 
+        onClick={onSend} 
+        disabled={!canSend}
+        className={`${primaryButtonClass} disabled:cursor-not-allowed disabled:opacity-50`}>
         <LuSend size={16} />
-        Send clarification
+       {sending ? 'Sending...' : 'Send clarification'}
       </button>
     </div>
   );

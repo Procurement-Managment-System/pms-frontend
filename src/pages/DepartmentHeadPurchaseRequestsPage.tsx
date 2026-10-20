@@ -342,7 +342,7 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onEditDraf
             <li key={item.id}>{item.catalogue_item_name || 'Catalogue item'} · Quantity: {item.quantity}{item.notes ? ` · ${item.notes}` : ''}</li>
           )) : <li>No items added</li>}</ul>
           {selectedRequest.is_emergency && <p className="department-head-detail-note">{selectedRequest.emergency_justification || 'Emergency request. Availability checks and assigned approval authority still apply.'}</p>}
-          {trackingById[selectedRequest.id]?.reviews.map((review) => (
+          {trackingById[selectedRequest.id]?.reviews?.map((review) => (
             <p className="department-head-detail-note" key={review.id}>
               {review.decision_display}: {review.comment || 'No comment'} · {formatDate(review.created_at)}
             </p>

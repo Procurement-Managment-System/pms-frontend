@@ -4,6 +4,8 @@ import { listRecords } from '../../hooks/useApiCollection.ts';
 
 export type RequisitionType = Exclude<RequestKind, ''>;
 
+export type RequisitionStatus = string;
+
 export interface RequisitionReviewEvent {
   id: number;
   action: 'SUBMITTED' | 'RESUBMITTED' | 'APPROVED' | 'RETURNED' | 'REJECTED';
@@ -16,6 +18,18 @@ export interface RequisitionReviewEvent {
   created_at: string;
 }
 
+export interface RequisitionTrackingReview {
+  id: number;
+  decision_display: string;
+  comment: string;
+  created_at: string;
+}
+
+export interface RequisitionTracking {
+  needs_changes: boolean;
+  reviews?: RequisitionTrackingReview[];
+}
+
 export interface RequisitionDraftItem {
   id: number;
   catalogue_item: number | null;
@@ -26,6 +40,9 @@ export interface RequisitionDraftItem {
   unit_price: number | string | null;
   notes: string;
 }
+
+// Alias so any file still importing the old name keeps working.
+export type RequisitionItemRecord = RequisitionDraftItem;
 
 export interface RequisitionRecord {
   id: number;
@@ -52,8 +69,6 @@ export interface RequisitionRecord {
   current_level_name: string | null;
   workflow_route: number | null;
   workflow_route_name: string | null;
-  can_review: boolean;
-  can_edit: boolean;
   items: RequisitionItemRecord[];
   technical_specifications: string;
   submitted_at: string | null;
@@ -87,14 +102,6 @@ export interface DraftPayload {
   items?: DraftItemInput[];
 }
 
-export type RequisitionReviewEvent = {
-  id: number;
-  action: 'SUBMITTED' | 'RESUBMITTED' | 'APPROVED' | 'RETURNED';
-  actor_name: string | null;
-  created_at: string;
-  comment: string;
-};
-
 export interface WorkflowRouteStage {
   id: number;
   route: number;
@@ -116,40 +123,6 @@ export interface WorkflowRoute {
   is_emergency_path: boolean;
   is_active: boolean;
   stages: WorkflowRouteStage[];
-}
-
-interface AuditLogRecord {
-  id: number;
-  actor_name: string | null;
-  details: string;
-  created_at: string;
-}
-
-function toReviewEvent(
-  log: AuditLogRecord,
-  hasPriorSubmission: boolean,
-): RequisitionReviewEvent | null {
-  const details = log.details.toLowerCase();
-  let action: RequisitionReviewEvent['action'];
-
-  if (details.includes('submitted')) {
-    action = hasPriorSubmission ? 'RESUBMITTED' : 'SUBMITTED';
-  } else if (details.includes('approved')) {
-    action = 'APPROVED';
-  } else if (details.includes('rejected') || details.includes('returned')) {
-    action = 'RETURNED';
-  } else {
-    return null;
-  }
-
-  const reason = log.details.match(/reason:\s*([\s\S]*)$/i)?.[1]?.trim() ?? '';
-  return {
-    id: log.id,
-    action,
-    actor_name: log.actor_name,
-    created_at: log.created_at,
-    comment: reason,
-  };
 }
 
 export const requisitionsApi = {
@@ -184,6 +157,23 @@ export const requisitionsApi = {
   history: (id: number, signal?: AbortSignal) =>
     request<RequisitionReviewEvent[]>(`/api/requisitions/${id}/history/`, { signal }),
 
+  async tracking(id: number, signal?: AbortSignal): Promise<RequisitionTracking> {
+    const [record, events] = await Promise.all([
+      requisitionsApi.get(id, signal),
+      requisitionsApi.history(id, signal),
+    ]);
+    const latestEvent = events.at(-1);
+    return {
+      needs_changes: record.status === 'DRAFT' && latestEvent?.action === 'RETURNED',
+      reviews: events.map((event) => ({
+        id: event.id,
+        decision_display: event.status_display || event.action,
+        comment: event.comment,
+        created_at: event.created_at,
+      })),
+    };
+  },
+
   review: (id: number, decision: 'APPROVED' | 'RETURNED' | 'REJECTED', comment: string) =>
     request<{ requisition: RequisitionRecord; event: RequisitionReviewEvent }>(
       `/api/requisitions/${id}/review/`,
@@ -196,7 +186,7 @@ export const requisitionsApi = {
   getWorkflowRoute: (id: number, signal?: AbortSignal) =>
     request<WorkflowRoute>(`/api/workflow-routes/${id}/`, { signal }),
 
-  createDraft(
+  createDraft: (
     requestType: RequisitionType,
     departmentId: number,
     items: DraftItemInput[],
@@ -230,38 +220,6 @@ export const requisitionsApi = {
       method: 'PATCH',
       body: JSON.stringify({ items }),
     }),
-
-  async history(id: number, signal?: AbortSignal): Promise<RequisitionReviewEvent[]> {
-    const query = new URLSearchParams({
-      module: 'requisitions',
-      object_id: String(id),
-      page_size: '100',
-    });
-    const records = await listRecords<AuditLogRecord>(`/api/audit-logs/?${query}`, signal);
-    let hasPriorSubmission = false;
-    return records
-      .sort((left, right) => left.created_at.localeCompare(right.created_at))
-      .flatMap((record) => {
-        const event = toReviewEvent(record, hasPriorSubmission);
-        if (event?.action === 'SUBMITTED' || event?.action === 'RESUBMITTED')
-          hasPriorSubmission = true;
-        return event ? [event] : [];
-      });
-  },
-
-  review: (id: number, decision: 'APPROVED' | 'RETURNED', comment: string) =>
-    request<RequisitionRecord>(
-      `/api/requisitions/${id}/${decision === 'APPROVED' ? 'approve' : 'reject'}/`,
-      {
-        method: 'POST',
-        ...(decision === 'RETURNED' && {
-          body: JSON.stringify({ reason: comment }),
-        }),
-      },
-    ),
-
-  getWorkflowRoute: (id: number, signal?: AbortSignal) =>
-    request<WorkflowRoute>(`/api/workflow-routes/${id}/`, { signal }),
 
   deleteDraft: (draftId: number) =>
     request<void>(`/api/requisitions/${draftId}/`, { method: 'DELETE' }),

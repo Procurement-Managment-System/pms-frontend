@@ -47,6 +47,7 @@ const actionLabels: Record<RequisitionReviewEvent['action'], string> = {
   RESUBMITTED: 'Resubmitted for review',
   APPROVED: 'Approved',
   RETURNED: 'Returned for changes',
+  REJECTED: 'Rejected',
 };
 
 function formatStageDate(value: string | null | undefined) {
@@ -291,7 +292,7 @@ export default function RequestDetailsPage({ requestId, onBack, onEditReturned }
     setSuccess('');
     try {
       const result = await requisitionsApi.review(Number(requestId), decision, comment.trim());
-      setRequest(result);
+      setRequest(result.requisition);
       setComment('');
       setSuccess(
         decision === 'RETURNED'
