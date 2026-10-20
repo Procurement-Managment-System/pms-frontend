@@ -1,37 +1,99 @@
 import { LuCheck, LuX } from 'react-icons/lu';
 import type { WorkflowStage } from '../../types/requests.ts';
 
-function Dot({ s, n }: { s: WorkflowStage['status']; n: number }) {
-  if (s === 'completed') return <span className="grid h-9 w-9 place-items-center rounded-full bg-emerald-500 text-white"><LuCheck size={18} /></span>;
-  if (s === 'rejected') return <span className="grid h-9 w-9 place-items-center rounded-full bg-rose-500 text-white"><LuX size={18} /></span>;
-  return <span className="grid h-9 w-9 place-items-center rounded-full bg-slate-600 text-sm text-slate-200">{n}</span>;
+function StageMarker({ stage, number }: { stage: WorkflowStage; number: number }) {
+  if (stage.status === 'completed') {
+    return (
+      <span className="request-stage-marker request-stage-marker--complete">
+        <LuCheck size={14} aria-hidden="true" />
+        <span className="sr-only">Completed</span>
+      </span>
+    );
+  }
+  if (stage.status === 'rejected') {
+    return (
+      <span className="request-stage-marker request-stage-marker--rejected">
+        <LuX size={14} aria-hidden="true" />
+        <span className="sr-only">Rejected</span>
+      </span>
+    );
+  }
+  return (
+    <span
+      className={`request-stage-marker ${stage.status === 'in_progress' ? 'request-stage-marker--active' : ''}`}
+    >
+      {number}
+      <span className="sr-only">
+        {stage.status === 'in_progress' ? 'In progress' : 'Not reached'}
+      </span>
+    </span>
+  );
 }
 
-export default function ProgressTracker({ stages }: { stages: WorkflowStage[] }) {
+export default function ProgressTracker({
+  stages,
+  currentLabel,
+  emptyMessage = 'No workflow stages are configured for this request. Its current status is shown above.',
+}: {
+  stages: WorkflowStage[];
+  currentLabel?: string;
+  emptyMessage?: string;
+}) {
   return (
-    <section className="rounded-xl border border-white/5 bg-[#161b3d] p-5">
-      <h2 className="mb-5 text-lg font-semibold text-white">Request progress</h2>
-      <div className="overflow-x-auto pb-2">
-        <ol className="flex min-w-[900px]">
-          {stages.map((st, i) => (
-            <li key={st.name} className="relative flex flex-1 flex-col items-center px-1 text-center">
-              {i > 0 && (
-                <span className={`absolute right-1/2 top-[18px] h-0.5 w-full ${stages[i - 1].status === 'completed' && st.status !== 'not_reached' ? 'bg-emerald-500' : 'bg-slate-600'}`} />
-              )}
-              <span className="relative z-10"><Dot s={st.status} n={i + 1} /></span>
-              <p className="mt-2 text-xs font-medium text-slate-200">{st.name}</p>
-              {st.status !== 'not_reached' && (
-                <p className="mt-1 text-[11px] text-slate-400">{st.role}<br />{st.date}</p>
-              )}
-            </li>
-          ))}
-        </ol>
+    <section className="request-progress-card" aria-labelledby="request-progress-title">
+      <div className="request-progress-heading">
+        <h2 id="request-progress-title">Request progress</h2>
+        {currentLabel && (
+          <span className={/returned|rejected|problem/i.test(currentLabel) ? 'is-rejected' : ''}>
+            {currentLabel}
+          </span>
+        )}
       </div>
-      <div className="mt-4 flex gap-5 text-xs text-slate-400">
-        <span className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full bg-emerald-500" />Completed</span>
-        <span className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full bg-rose-500" />Rejected</span>
-        <span className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full bg-slate-600" />Not reached</span>
+      {stages.length ? (
+        <div className="request-stage-scroll">
+          <ol className="request-stage-list">
+            {stages.map((stage, index) => (
+              <li
+                key={`${stage.name}-${index}`}
+                className={`request-stage request-stage--${stage.status}`}
+                aria-current={stage.status === 'in_progress' ? 'step' : undefined}
+              >
+                {index > 0 && (
+                  <span
+                    aria-hidden="true"
+                    className={`request-stage-connector ${stages[index - 1].status === 'completed' ? 'is-complete' : ''}`}
+                  />
+                )}
+                <StageMarker stage={stage} number={index + 1} />
+                <span className="request-stage-name">{stage.name}</span>
+                <span className="request-stage-role">{stage.role || 'Procurement workflow'}</span>
+                <span className="request-stage-date">
+                  {stage.date ||
+                    (stage.status === 'in_progress'
+                      ? 'In progress'
+                      : stage.status === 'completed'
+                        ? 'Complete'
+                        : stage.status === 'rejected'
+                          ? 'Returned'
+                          : 'Not reached')}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      ) : (
+        <p className="request-progress-empty">{emptyMessage}</p>
+      )}
+      <div className="request-progress-legend" aria-label="Progress legend">
+        <span><i className="is-complete" />Completed</span>
+        <span><i className="is-current" />In progress</span>
+        <span><i className="is-rejected" />Rejected</span>
+        <span><i className="is-pending" />Not reached</span>
       </div>
+      <p className="request-progress-footnote">
+        Approval steps follow the current approval level. Procurement and delivery steps follow
+        status changes recorded by the system.
+      </p>
     </section>
   );
 }

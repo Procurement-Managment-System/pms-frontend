@@ -7,6 +7,8 @@ import {
   type RequisitionReviewEvent,
   type WorkflowRoute,
 } from '../api/requisitions/requisitions.ts';
+import ProgressTracker from '../components/Requests/ProgressTracker.tsx';
+import type { WorkflowStage } from '../types/requests.ts';
 import '../styles/requests/requests.css';
 
 interface Props {
@@ -22,7 +24,9 @@ const statusLabels: Record<string, string> = {
   RETURNED: 'Returned',
   REJECTED: 'Rejected',
   DELIVERED: 'Delivered',
+  RECEIVED: 'Received by procurement',
   VERIFIED: 'Delivered',
+  DISPUTED: 'Delivery issue reported',
 };
 
 const statusColors: Record<string, string> = {
@@ -32,6 +36,7 @@ const statusColors: Record<string, string> = {
   RETURNED: 'bg-orange-500/15 text-orange-300',
   REJECTED: 'bg-rose-500/15 text-rose-300',
   DELIVERED: 'bg-sky-500/15 text-sky-300',
+  RECEIVED: 'bg-cyan-500/15 text-cyan-300',
   VERIFIED: 'bg-sky-500/15 text-sky-300',
   DISPUTED: 'bg-rose-500/15 text-rose-300',
 };
@@ -41,8 +46,129 @@ const actionLabels: Record<RequisitionReviewEvent['action'], string> = {
   RESUBMITTED: 'Resubmitted for review',
   APPROVED: 'Approved',
   RETURNED: 'Returned for changes',
-  REJECTED: 'Rejected',
 };
+
+function formatStageDate(value: string | null | undefined) {
+  if (!value) return '';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? ''
+    : new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(date);
+}
+
+function buildStageProgress(
+  route: WorkflowRoute | null,
+  request: RequisitionRecord,
+  history: RequisitionReviewEvent[],
+  delivery: DeliveryRecord | null,
+): WorkflowStage[] {
+  if (!route) return [];
+  const latestReturn = [...history].reverse().find((event) => event.action === 'RETURNED');
+  const lastSubmitIndex = history.reduce(
+    (last, event, index) =>
+      event.action === 'SUBMITTED' || event.action === 'RESUBMITTED' ? index : last,
+    -1,
+  );
+  const currentCycle = history.slice(lastSubmitIndex + 1);
+  const approvalEvents = currentCycle.filter((event) => event.action === 'APPROVED');
+  const approvalStages = route.stages.filter((stage) => stage.approval_level !== null);
+  const matchedApprovalIndex = approvalStages.findIndex(
+    (stage) =>
+      stage.approval_level === request.current_level ||
+      stage.approval_level_name === request.current_level_name ||
+      stage.name === request.current_level_name,
+  );
+  const activeApprovalIndex =
+    matchedApprovalIndex >= 0
+      ? matchedApprovalIndex
+      : request.status === 'SUBMITTED' && approvalEvents.length < approvalStages.length
+        ? approvalEvents.length
+        : -1;
+  const isReturned = request.status === 'DRAFT' && latestReturn !== undefined;
+  const isApproved = ['APPROVED', 'RECEIVED', 'DELIVERED', 'VERIFIED', 'DISPUTED'].includes(
+    request.status,
+  );
+  const procurementComplete = ['RECEIVED', 'DELIVERED', 'VERIFIED', 'DISPUTED'].includes(
+    request.status,
+  );
+  const deliveryRecorded = ['DELIVERED', 'VERIFIED', 'DISPUTED'].includes(request.status);
+  const deliveryVerified = request.status === 'VERIFIED' || delivery?.verification === 'confirmed';
+  const deliveryDisputed = request.status === 'DISPUTED' || delivery?.verification === 'disputed';
+  let nextProcurementActive = false;
+  let nextDeliveryActive = false;
+  let approvalIndex = 0;
+
+  return route.stages.map((stage): WorkflowStage => {
+    const name = stage.name.toLowerCase();
+    const isProcurementStage =
+      stage.approval_level === null && /procurement/i.test(name);
+    const isReceiptStage =
+      stage.approval_level === null && /(receiv|goods.*accept|inspection)/i.test(name);
+    const isDeliveryStage =
+      stage.approval_level === null && /(deliver|service.*accept|verification|confirm)/i.test(name);
+    let status: WorkflowStage['status'] = 'not_reached';
+    let date = '';
+
+    if (stage.approval_level !== null) {
+      const index = approvalIndex++;
+      const approvalEvent = approvalEvents[index];
+      if (activeApprovalIndex >= 0 && index < activeApprovalIndex) {
+        status = 'completed';
+        date = formatStageDate(approvalEvent?.created_at);
+      } else if (
+        (activeApprovalIndex === index ||
+          stage.approval_level === request.current_level ||
+          stage.approval_level_name === request.current_level_name ||
+          stage.name === request.current_level_name) &&
+        request.status === 'SUBMITTED'
+      ) {
+        status = 'in_progress';
+        date = formatStageDate(approvalEvents[index - 1]?.created_at ?? request.submitted_at);
+      } else if (isReturned && index < approvalEvents.length) {
+        status = 'completed';
+        date = formatStageDate(approvalEvent?.created_at);
+      } else if (isReturned && index === approvalEvents.length) {
+        status = 'rejected';
+        date = formatStageDate(latestReturn?.created_at);
+      } else if (isApproved) {
+        status = 'completed';
+        date = formatStageDate(approvalEvent?.created_at);
+      }
+    } else if (isProcurementStage) {
+      if (procurementComplete) status = 'completed';
+      else if (request.status === 'APPROVED' && !nextProcurementActive) {
+        status = 'in_progress';
+        nextProcurementActive = true;
+      }
+    } else if (isReceiptStage) {
+      if (procurementComplete) status = 'completed';
+    } else if (isDeliveryStage) {
+      if (deliveryDisputed) {
+        status = 'rejected';
+        date = formatStageDate(delivery?.verified_at);
+      } else if (deliveryVerified) {
+        status = 'completed';
+        date = formatStageDate(delivery?.verified_at);
+      } else if (deliveryRecorded && !nextDeliveryActive) {
+        status = 'in_progress';
+        nextDeliveryActive = true;
+        date = formatStageDate(delivery?.delivered_at);
+      } else if (request.status === 'RECEIVED' && !nextDeliveryActive) {
+        status = 'in_progress';
+        nextDeliveryActive = true;
+      }
+    } else if (request.status === 'VERIFIED') {
+      status = 'completed';
+    }
+
+    return {
+      name: stage.name,
+      role: stage.approval_level_name || (isProcurementStage ? 'Procurement' : ''),
+      status,
+      date,
+    };
+  });
+}
 
 function formatDate(value: string | null) {
   if (!value) return '—';
@@ -157,20 +283,18 @@ export default function RequestDetailsPage({ requestId, onBack, onEditReturned }
     return () => window.removeEventListener('greenhill:records-changed', refresh);
   }, []);
 
-  const decide = async (decision: 'APPROVED' | 'RETURNED' | 'REJECTED') => {
+  const decide = async (decision: 'APPROVED' | 'RETURNED') => {
     setReviewing(true);
     setActionError('');
     setSuccess('');
     try {
       const result = await requisitionsApi.review(Number(requestId), decision, comment.trim());
-      setRequest(result.requisition);
+      setRequest(result);
       setComment('');
       setSuccess(
         decision === 'RETURNED'
           ? 'Requisition returned to the requester.'
-          : decision === 'REJECTED'
-            ? 'Requisition rejected.'
-            : 'Requisition approved.',
+          : 'Requisition approved.',
       );
       window.dispatchEvent(
         new CustomEvent('greenhill:records-changed', {
@@ -226,7 +350,11 @@ export default function RequestDetailsPage({ requestId, onBack, onEditReturned }
   }
   if (!request) return null;
 
-  const requestStatus = statusLabels[request.status] ?? request.status_display;
+  const latestReturn = [...history].reverse().find((event) => event.action === 'RETURNED');
+  const isReturnedDraft = request.status === 'DRAFT' && latestReturn !== undefined;
+  const requestStatus = isReturnedDraft
+    ? 'Returned for changes'
+    : statusLabels[request.status] ?? request.status_display;
   const isDeliveryRecorded = ['DELIVERED', 'VERIFIED', 'DISPUTED'].includes(request.status);
   const activeDelivery =
     delivery?.requisitionId === request.id && delivery.record?.requisition === request.id
@@ -236,26 +364,28 @@ export default function RequestDetailsPage({ requestId, onBack, onEditReturned }
   const routeError = routeLoadResult?.routeId === request.workflow_route ? routeLoadResult.error : '';
   const activeRoute =
     routeLoadResult?.routeId === request.workflow_route ? routeLoadResult.route : null;
-  const activeStageIndex =
-    activeRoute?.stages.findIndex(
-      (stage) =>
-        stage.approval_level_name === request.current_level_name ||
-        stage.name === request.current_level_name,
-    ) ?? -1;
+  const activeStageIndex = activeRoute?.stages.findIndex(
+    (stage) => stage.approval_level_name === request.current_level_name,
+  ) ?? -1;
+  const routeLoading = Boolean(
+    request.workflow_route && routeLoadResult?.routeId !== request.workflow_route,
+  );
+  const stageProgress = buildStageProgress(activeRoute, request, history, activeDelivery);
+  const currentStage = stageProgress.find((stage) => stage.status === 'in_progress');
 
   return (
-    <div className="space-y-5">
-      <header className="flex flex-wrap items-center justify-between gap-3">
+    <div className="request-details-page">
+      <header className="request-details-header">
         <div>
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1 text-sm text-accent hover:underline"
+            className="request-back-link"
           >
             <LuArrowLeft size={16} aria-hidden /> Back to Requests
           </button>
-          <h1 className="mt-2 text-2xl font-semibold text-content">Request details</h1>
-          <p className="text-sm text-muted">
+          <h1>Request Details</h1>
+          <p className="request-reference">
             REQ-{String(request.id).padStart(4, '0')} · {request.title || 'Untitled requisition'}
           </p>
         </div>
@@ -263,7 +393,7 @@ export default function RequestDetailsPage({ requestId, onBack, onEditReturned }
           type="button"
           onClick={() => setRevision((value) => value + 1)}
           disabled={loading}
-          className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-3 py-2 text-content hover:bg-table disabled:opacity-50"
+          className="request-refresh-button"
         >
           <LuRefreshCw size={15} className={loading ? 'animate-spin' : ''} aria-hidden />
           Refresh
@@ -287,17 +417,24 @@ export default function RequestDetailsPage({ requestId, onBack, onEditReturned }
         </p>
       )}
 
-      <section className="rounded-xl border border-line bg-panel p-5 text-content">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+      <section className="request-overview-card">
+        <div className="request-overview-top">
           <div>
             <h2 className="text-lg font-semibold">{request.title || 'Untitled requisition'}</h2>
-            <p className="mt-1 text-sm text-muted">
+            <p className="request-overview-byline">
+              Submitted by{' '}
               {request.requester_name} · {request.department_name || 'Department not selected'}
             </p>
+            <small className="request-overview-byline">
+              {request.submitted_at
+                ? `Submitted ${formatDate(request.submitted_at)}`
+                : `Created ${formatDate(request.created_at)}`}
+              {request.required_date ? ` · Required by ${formatStageDate(request.required_date)}` : ''}
+            </small>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="request-overview-actions">
             <span
-              className={`rounded-full px-3 py-1 text-xs font-semibold ${statusColors[request.status] ?? 'bg-slate-500/15 text-slate-300'}`}
+              className={`request-status-pill ${statusColors[isReturnedDraft ? 'RETURNED' : request.status] ?? 'bg-slate-500/15 text-slate-300'}`}
             >
               {requestStatus}
             </span>
@@ -306,7 +443,7 @@ export default function RequestDetailsPage({ requestId, onBack, onEditReturned }
                 Emergency
               </span>
             )}
-            {request.can_edit && request.status === 'RETURNED' && (
+            {request.can_edit && (request.status === 'RETURNED' || isReturnedDraft) && (
               <button
                 type="button"
                 onClick={() => onEditReturned(request.id)}
@@ -317,7 +454,7 @@ export default function RequestDetailsPage({ requestId, onBack, onEditReturned }
             )}
           </div>
         </div>
-        <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
+        <dl className="request-legacy-metadata mt-5 grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
           <div>
             <dt className="text-muted">Campus</dt>
             <dd>{request.campus || '—'}</dd>
@@ -361,7 +498,7 @@ export default function RequestDetailsPage({ requestId, onBack, onEditReturned }
         </dl>
       </section>
 
-      <section className="rounded-xl border border-line bg-panel p-5 text-content">
+      <section className="request-progress-legacy rounded-xl border border-line bg-panel p-5 text-content">
         <h2 className="text-lg font-semibold">Request progress</h2>
         <p className="mt-1 text-sm text-muted">
           {request.status === 'DISPUTED'
@@ -424,6 +561,62 @@ export default function RequestDetailsPage({ requestId, onBack, onEditReturned }
         )}
       </section>
 
+      <ProgressTracker
+        stages={stageProgress}
+        emptyMessage={
+          routeLoading
+            ? 'Loading the configured procurement stages…'
+            : undefined
+        }
+        currentLabel={
+          currentStage?.role ||
+          (request.status === 'DRAFT'
+            ? isReturnedDraft ? 'Returned for changes' : 'Draft · not submitted'
+            : request.status === 'APPROVED' ? 'Approved · awaiting procurement'
+              : request.status === 'RECEIVED' ? 'Received · awaiting delivery'
+                : request.status === 'DELIVERED' ? 'Delivery recorded · awaiting confirmation'
+                  : request.status === 'VERIFIED' ? 'Delivery confirmed'
+                    : request.status === 'DISPUTED' ? 'Delivery problem reported'
+                      : request.current_level_name || 'Submitted for review')
+        }
+      />
+      {routeError && <p role="alert" className="request-detail-error">Workflow stages could not be loaded: {routeError}</p>}
+
+      {isReturnedDraft && latestReturn && (
+        <section className="request-rejection-card">
+          <div>
+            <h2>Reason for return</h2>
+            <p>{latestReturn.actor_name || 'A reviewer'} · {formatDate(latestReturn.created_at)}</p>
+            {latestReturn.comment && <blockquote>{latestReturn.comment}</blockquote>}
+          </div>
+          {request.can_edit && <button type="button" onClick={() => onEditReturned(request.id)} className="request-primary-action">Edit and resubmit</button>}
+        </section>
+      )}
+
+      <div className="request-detail-columns">
+        <section className="request-detail-card">
+          <h2>Request summary</h2>
+          <dl className="request-summary-fields">
+            <div><dt>Purpose</dt><dd>{request.justification || 'No purpose provided.'}</dd></div>
+            <div><dt>Campus</dt><dd>{request.campus || '—'}</dd></div>
+            <div><dt>Request type</dt><dd>{request.request_type_display || '—'} · {request.category || 'No category'}</dd></div>
+            <div><dt>Cost centre</dt><dd>{request.cost_centre || '—'}</dd></div>
+            <div><dt>Required date</dt><dd>{request.required_date ? formatStageDate(request.required_date) : '—'}</dd></div>
+          </dl>
+          {request.is_emergency && request.emergency_justification && <p className="request-emergency-note"><strong>Emergency justification:</strong> {request.emergency_justification}</p>}
+          <h3>Items</h3>
+          {request.items.length ? <ul className="request-summary-items">{request.items.map((item) => <li key={item.id}><span><strong>{item.custom_name || item.catalogue_item_name || 'Unspecified item'}</strong>{item.notes && <small>{item.notes}</small>}</span><span>{item.quantity} {item.unit} · UGX {Number(item.unit_price).toLocaleString('en-UG')}</span></li>)}</ul> : <p className="request-detail-muted">No items have been added.</p>}
+        </section>
+        <section className="request-detail-card request-comments-card">
+          <h2>Documents &amp; comments</h2>
+          <h3>Supporting documents</h3>
+          <p className="request-detail-muted">Supporting document details are not available for this request.</p>
+          <h3>Request comments</h3>
+          {request.comments ? <p className="request-comment-entry">{request.comments}</p> : <p className="request-detail-muted">No comments were added to this request.</p>}
+          {history.filter((event) => event.comment).map((event) => <article key={event.id} className="request-comment-entry"><small>{event.actor_name || 'Reviewer'} · {formatDate(event.created_at)}</small><p>{event.comment}</p></article>)}
+        </section>
+      </div>
+
       {isDeliveryRecorded && (
         <section className="rounded-xl border border-line bg-panel p-5 text-content">
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -465,7 +658,7 @@ export default function RequestDetailsPage({ requestId, onBack, onEditReturned }
         </section>
       )}
 
-      <section className="rounded-xl border border-line bg-panel p-5 text-content">
+      <section className="request-items-legacy rounded-xl border border-line bg-panel p-5 text-content">
         <h2 className="mb-3 text-lg font-semibold">Items</h2>
         {request.items.length ? (
           <div className="overflow-x-auto">
@@ -564,14 +757,6 @@ export default function RequestDetailsPage({ requestId, onBack, onEditReturned }
               className="rounded-lg bg-amber-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
             >
               Return for changes
-            </button>
-            <button
-              type="button"
-              disabled={reviewing || !comment.trim()}
-              onClick={() => void decide('REJECTED')}
-              className="rounded-lg bg-rose-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-            >
-              Reject
             </button>
           </div>
         </section>

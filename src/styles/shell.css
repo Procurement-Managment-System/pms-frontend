@@ -147,11 +147,111 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* Keep every route inside the available viewport and give narrow screens a
+   single, predictable scrolling surface. */
+.app.app-shell,
+.app.app-shell > div {
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+.app.app-shell main {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  overscroll-behavior-x: contain;
+}
+.app.app-shell main > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.app.app-shell :is(input, select, textarea, button) {
+  max-width: 100%;
+}
+.app.app-shell :is(.overflow-x-auto, .settings-table-wrap, .support-table-wrap) {
+  max-width: 100%;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.app.app-shell table {
+  max-width: 100%;
+}
+.app.app-shell :is(.card-heading, .support-page-heading, .system-settings-heading) {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
 @media (max-width: 600px) {
-  .app-shell > aside {
-    width: 185px;
+  .app.app-shell,
+  .app.app-shell > div {
+    height: 100dvh;
+    max-height: 100dvh;
   }
-  .app-shell main {
-    padding: 14px;
+  .app.app-shell > div {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .app.app-shell main {
+    padding: 12px;
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  .app.app-shell .topbar {
+    min-width: 0;
+    padding-inline: 12px;
+    gap: 8px;
+  }
+  .app.app-shell .top-actions {
+    min-width: 0;
+    gap: 12px;
+  }
+  .app.app-shell .top-actions > :first-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .app.app-shell .app-sidebar {
+    width: min(280px, calc(100vw - 48px));
+    max-height: 100dvh;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .app.app-shell :is(.metric-grid, .requester-dashboard-stats) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .app.app-shell :is(.modal, [role='dialog'], [role='alertdialog']) {
+    max-width: calc(100vw - 16px);
+    max-height: calc(100dvh - 16px);
+  }
+}
+
+@media (max-width: 380px) {
+  .app.app-shell main {
+    padding-inline: 9px;
+  }
+  .app.app-shell .topbar {
+    padding-inline: 9px;
+  }
+  .app.app-shell :is(.metric-grid, .requester-dashboard-stats) {
+    gap: 8px;
+  }
+}
+
+@media (min-width: 601px) and (max-width: 900px) {
+  .app.app-shell main {
+    padding-inline: 14px;
+  }
+  .app.app-shell .app-sidebar {
+    width: 190px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app.app-shell *,
+  .app.app-shell *::before,
+  .app.app-shell *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

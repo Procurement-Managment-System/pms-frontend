@@ -47,10 +47,22 @@ export function CreateRequisitionModal({
   onSubmitted,
   onRequestClarification,
 }: CreateRequisitionModalProps) {
-  const handleDraftSaved = async (savedDraftId: number, status: SavedRequisition['status']) => {
+ const handleDraftSaved = async (
+  savedDraftId: number,
+  status: SavedRequisition['status'],
+): Promise<void> => {
+  try {
+    // Notify the parent component that the draft was saved.
     await onDraftSaved?.(savedDraftId, status);
+
+    // Close the modal only after the parent callback completes.
     onClose();
-  };
+  } catch (error) {
+    // Keep the modal open if the parent callback fails.
+    console.error('Failed to finish saving the draft:', error);
+    throw error;
+  }
+};
 
   const {
     form,

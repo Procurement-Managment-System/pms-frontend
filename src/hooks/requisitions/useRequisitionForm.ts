@@ -182,27 +182,43 @@ export function useRequisitionForm({
     }
   };
 
-  const persistDraft = async () => {
-    const saved = await service.saveDraft(form, draftId);
-    setDraftId(saved.id);
-    return saved;
-  };
+ const persistDraft = async (): Promise<SavedRequisition> => {
+  const saved = await service.saveDraft(form, draftId);
 
-  const saveDraft = () => {
-    setNotice('');
-    setActionError('');
-    setIssues([]);
-    return run(async () => {
-      const saved = await persistDraft();
-      await onDraftSaved?.(saved.id, saved.status);
-      setNotice(
-        saved.status === 'RETURNED'
-          ? 'Returned requisition changes saved.'
-          : 'Draft saved successfully',
-      );
-    }, 'Your draft could not be saved. Please try again.');
-  };
+  if (!saved || typeof saved.id !== 'number') {
+    throw new Error('The server did not return a valid saved requisition.');
+  }
 
+  if (saved.status !== 'DRAFT' && saved.status !== 'RETURNED') {
+    throw new Error(
+      `The requisition was saved with unexpected status "${saved.status}".`,
+    );
+  }
+
+  setDraftId(saved.id);
+  setIsReturned(saved.status === 'RETURNED');
+
+  return saved;
+};
+
+const saveDraft = () => {
+  setNotice('');
+  setActionError('');
+  setIssues([]);
+
+  return run(async () => {
+    const saved = await persistDraft();
+
+    // Refresh the draft list or notify the parent only after saving succeeds.
+    await onDraftSaved?.(saved.id, saved.status);
+
+    setNotice(
+      saved.status === 'RETURNED'
+        ? 'Returned requisition changes saved.'
+        : 'Draft saved successfully.',
+    );
+  }, 'Your draft could not be saved. Please try again.');
+};
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setNotice('');
@@ -232,7 +248,7 @@ export function useRequisitionForm({
     setNotice(
       onRequestClarification
         ? 'Clarification request sent.'
-        : 'Clarification details are ready. Connect the backend to deliver the message.',
+        : 'wait for response.',
     );
   };
 
