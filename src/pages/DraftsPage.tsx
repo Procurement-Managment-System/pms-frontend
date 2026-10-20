@@ -5,6 +5,7 @@ import StatCard from '../components/Requests/StatCard.tsx';
 import FilterCard from '../components/Requests/FilterCard.tsx';
 import DraftsTable from '../components/Requests/Draftstable.tsx';
 import { Calendar } from '../components/admin-dashboard/Calendar.tsx';
+import { requisitionService } from '../api/requisitions/RequisitionService.ts';
 
 interface DraftsPageProps {
   onEditDraft: (draftId: number) => void;
@@ -15,6 +16,7 @@ export default function DraftsPage({ onEditDraft }: DraftsPageProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [submittingId, setSubmittingId] = useState<number | null>(null);
   const [revision, setRevision] = useState(0);
   const [refreshSuccess, setRefreshSuccess] = useState('');
 
@@ -60,6 +62,7 @@ export default function DraftsPage({ onEditDraft }: DraftsPageProps) {
   }, [revision]);
 
   const deleteDraft = async (draftId: number) => {
+    if (!window.confirm('Delete this draft? This action cannot be undone.')) return;
     setDeletingId(draftId);
     setError('');
     try {
@@ -74,6 +77,27 @@ export default function DraftsPage({ onEditDraft }: DraftsPageProps) {
       setError(reason instanceof Error ? reason.message : 'Draft could not be deleted.');
     } finally {
       setDeletingId(null);
+    }
+  };
+
+  const submitDraft = async (draft: RequisitionRecord) => {
+    if (!window.confirm(`Submit '${draft.title || `Draft ${draft.id}`}' for approval?`)) return;
+    setSubmittingId(draft.id);
+    setError('');
+    setRefreshSuccess('');
+    try {
+      await requisitionService.submit(draft.id);
+      setDrafts((current) => current.filter((item) => item.id !== draft.id));
+      setRefreshSuccess('Requisition submitted successfully. It is now available in Requests.');
+      window.dispatchEvent(
+        new CustomEvent('greenhill:records-changed', {
+          detail: { path: '/api/requisitions/' },
+        }),
+      );
+    } catch (reason: unknown) {
+      setError(reason instanceof Error ? reason.message : 'Draft could not be submitted.');
+    } finally {
+      setSubmittingId(null);
     }
   };
 
@@ -135,10 +159,13 @@ export default function DraftsPage({ onEditDraft }: DraftsPageProps) {
         <DraftsTable
           drafts={drafts}
           loading={loading}
+          error={error}
           deletingId={deletingId}
+          submittingId={submittingId}
           onRefresh={refreshDrafts}
           onEdit={onEditDraft}
           onDelete={(draft) => void deleteDraft(draft.id)}
+          onSubmit={(draft) => void submitDraft(draft)}
         />
       </div>
     </div>

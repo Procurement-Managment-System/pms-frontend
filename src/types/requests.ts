@@ -1,5 +1,5 @@
 export type RequestStatus = 'Approved' | 'Pending' | 'Rejected';
-export type StageStatus = 'completed' | 'rejected' | 'not_reached';
+export type StageStatus = 'completed' | 'in_progress' | 'rejected' | 'not_reached';
 
 export interface Draft {
   id: string;
