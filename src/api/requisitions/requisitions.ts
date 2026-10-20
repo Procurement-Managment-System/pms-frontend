@@ -24,6 +24,33 @@ export interface RequisitionReviewEvent {
   created_at: string;
 }
 
+export interface RequisitionTrackingReview {
+  id: number;
+  decision: 'approved' | 'rejected';
+  decision_display: string;
+  comment: string;
+  reviewer: number | null;
+  reviewer_name: string | null;
+  level: number | null;
+  level_name: string | null;
+  created_at: string;
+}
+
+export interface RequisitionTracking {
+  id: number;
+  status: RequisitionStatus | 'RECEIVED';
+  status_display: string;
+  current_level: number | null;
+  current_level_name: string | null;
+  workflow_route: number | null;
+  workflow_route_name: string | null;
+  submitted_at: string | null;
+  updated_at: string;
+  needs_changes: boolean;
+  latest_review: RequisitionTrackingReview | null;
+  reviews: RequisitionTrackingReview[];
+}
+
 export interface RequisitionDraftItem {
   id: number;
   catalogue_item: number | null;
@@ -52,8 +79,8 @@ export interface RequisitionRecord {
   request_type_display: string;
   status: RequisitionStatus | 'RECEIVED';
   status_display: string;
-  can_review: boolean;
-  can_edit: boolean;
+  can_review?: boolean;
+  can_edit?: boolean;
   is_emergency: boolean;
   emergency_justification: string;
   current_level: number | null;
@@ -93,6 +120,9 @@ export const requisitionsApi = {
 
   get: (id: number, signal?: AbortSignal) =>
     request<RequisitionRecord>(`/api/requisitions/${id}/`, { signal }),
+
+  tracking: (id: number, signal?: AbortSignal) =>
+    request<RequisitionTracking>(`/api/requisitions/${id}/tracking/`, { signal }),
 
   history: (id: number, signal?: AbortSignal) =>
     request<RequisitionReviewEvent[]>(`/api/requisitions/${id}/history/`, { signal }),
