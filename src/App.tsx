@@ -28,6 +28,8 @@ import { DeliveryDetailsPage } from './pages/DeliveryDetailsPage.tsx';
 import DraftsPage from './pages/DraftsPage.tsx';
 import { ReportIssueModal } from './components/activity/ReportIssueModal.tsx';
 import { can, roleProfileOptions } from './access/roleProfiles.ts';
+import { RolePreviewControl } from './access/RolePreviewControl.tsx';
+import { DepartmentHeadPreviewContext } from './access/DepartmentHeadPreviewContext.ts';
 import { useRolePreview } from './access/useRolePreview.ts';
 import { AccessProvider } from './access/AccessContext.tsx';
 import { RequesterDashboardPage } from './pages/RequesterDashboardPage.tsx';
@@ -358,6 +360,24 @@ export function AdminApp() {
     notify('Department saved successfully');
   }
 
+  if (rolePreview.enabled && access.id === 'department-head') {
+    return (
+      <AccessProvider value={{ profile: access, isDevelopmentPreview: true }}>
+        <DepartmentHeadPreviewContext.Provider
+          value={
+            <RolePreviewControl
+              value={access.id}
+              onChange={selectPreviewRole}
+              className="department-head-role-preview"
+            />
+          }
+        >
+          <DepartmentHeadWorkspace />
+        </DepartmentHeadPreviewContext.Provider>
+      </AccessProvider>
+    );
+  }
+
   return (
     <AccessProvider value={{ profile: access, isDevelopmentPreview: rolePreview.enabled }}>
       <AppShell
@@ -386,25 +406,7 @@ export function AdminApp() {
           action: (
             <>
               {rolePreview.enabled && (
-                <label className="flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-2 py-1 text-xs font-medium text-indigo-900 dark:border-indigo-900 dark:bg-indigo-950/50 dark:text-indigo-200">
-                  <span>Preview role</span>
-                  <select
-                    aria-label="Preview application as role"
-                    value={access.id}
-                    onChange={(event) =>
-                      selectPreviewRole(
-                        event.target.value as (typeof roleProfileOptions)[number]['id'],
-                      )
-                    }
-                    className="max-w-40 bg-transparent text-xs font-semibold outline-none"
-                  >
-                    {roleProfileOptions.map((profile) => (
-                      <option key={profile.id} value={profile.id}>
-                        {profile.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <RolePreviewControl value={access.id} onChange={selectPreviewRole} />
               )}
               {canManageUsers && (
                 <button
@@ -447,6 +449,7 @@ export function AdminApp() {
             {requisitionModalOpen && (
               <CreateRequisitionModal
                 key={draftToEditId ?? 'new-requisition'}
+                dark={dark}
                 draftId={draftToEditId}
                 onClose={() => {
                   setRequisitionModalOpen(false);

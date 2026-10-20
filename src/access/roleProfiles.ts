@@ -1,7 +1,12 @@
 import { navigation, requestNavigation } from '../config/navigation.ts';
 
 export type PreviewRoleId =
-  'system-admin' | 'general-user' | 'procurement-officer' | 'cfo' | 'store-manager';
+  | 'system-admin'
+  | 'general-user'
+  | 'department-head'
+  | 'procurement-officer'
+  | 'cfo'
+  | 'store-manager';
 
 export type AccessCapability =
   | 'manageUsers'
@@ -54,6 +59,21 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
     pages: ['Dashboard', ...requestPages, ...personalPages],
     landingPage: 'Dashboard',
     capabilities: ['createRequisition'],
+  },
+  'department-head': {
+    id: 'department-head',
+    label: 'Department Head',
+    screenStatus: 'ready',
+    pages: [
+      'Dashboard',
+      'Purchase Requests',
+      'Requests',
+      'Create Purchase Request',
+      'Technical specifications',
+      ...personalPages,
+    ],
+    landingPage: 'Department Head Workspace',
+    capabilities: ['createRequisition', 'reviewRequests'],
   },
   'procurement-officer': {
     id: 'procurement-officer',
