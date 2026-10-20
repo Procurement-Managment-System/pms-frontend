@@ -82,7 +82,7 @@ function aggregateRequesterPeriod(
     const department = departmentById.get(departmentKey);
     const existingDepartment = departmentCounts.get(departmentKey);
     departmentCounts.set(departmentKey, {
-      name: department?.name ?? request.department_name,
+      name: department?.name ?? request.department_name ?? 'Not selected',
       campus: department?.campus ?? '',
       requests: (existingDepartment?.requests ?? 0) + 1,
     });

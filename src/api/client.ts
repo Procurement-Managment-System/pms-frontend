@@ -1,5 +1,5 @@
 const configuredBaseUrl =
-  (import.meta.env.VITE_API_BASE_URL ?? import.meta.env.VITE_API_URL)?.trim() || '/backend';
+  (import.meta.env?.VITE_API_BASE_URL ?? import.meta.env?.VITE_API_URL)?.trim() || '/backend';
 
 let sessionCsrfToken = '';
 
@@ -17,10 +17,12 @@ function csrfToken() {
 
 export class ApiError extends Error {
   public readonly status?: number;
+  public readonly body: unknown;
 
-  constructor(message: string, status?: number) {
+  constructor(message: string, status?: number, body?: unknown) {
     super(message);
     this.status = status;
+    this.body = body;
     this.name = 'ApiError';
   }
 }
@@ -47,16 +49,23 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
   });
   if (!response.ok) {
     let detail = '';
+    let errorBody: unknown;
     try {
-      const body = (await response.clone().json()) as { detail?: string; [key: string]: unknown };
+      errorBody = await response.clone().json();
+      const body =
+        errorBody && typeof errorBody === 'object'
+          ? (errorBody as { detail?: string; [key: string]: unknown })
+          : undefined;
       detail =
-        body.detail ??
-        Object.entries(body)
-          .map(
-            ([field, value]) =>
-              `${field}: ${Array.isArray(value) ? value.join(', ') : String(value)}`,
-          )
-          .join(' ');
+        body?.detail ??
+        (body
+          ? Object.entries(body)
+              .map(
+                ([field, value]) =>
+                  `${field}: ${Array.isArray(value) ? value.join(', ') : String(value)}`,
+              )
+              .join(' ')
+          : '');
     } catch {
       // Use the standard status-specific message when the server response is not JSON.
     }
@@ -74,7 +83,7 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
         : response.status === 403
           ? 'You do not have permission to access this data.'
           : 'The data service could not complete this request. Please try again.');
-    throw new ApiError(message, response.status);
+    throw new ApiError(message, response.status, errorBody);
   }
   if (response.status === 204) return undefined as T;
   if (!response.headers.get('content-type')?.includes('application/json')) {

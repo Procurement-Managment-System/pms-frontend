@@ -4,7 +4,7 @@ import type {
   RequisitionPayload,
   RequisitionValidationIssue,
 } from '../../../types';
-import { KIND_REQUIRED, amountKeyFor } from '../requisitionModel.ts';
+import { KIND_REQUIRED, amountKeyFor, createItem } from '../requisitionModel.ts';
 import { ApiError } from './ApiClient.ts';
 import type { RequisitionRecord } from './requisitions';
 
@@ -66,14 +66,24 @@ export class RequisitionMapper {
       request_type: form.requestKind,
       is_emergency: isEmergency,
       emergency_justification: isEmergency ? form.emergencyJustification : '',
-      items: form.items.map((item) => ({
-        catalogue_item: item.isCustom ? null : item.catalogueItemId,
-        custom_name: item.isCustom ? item.name.trim() : '',
-        quantity: item[amountKey],
-        unit: item.unit,
-        unit_price: item.unitPrice,
-        notes: item.specification,
-      })),
+      items: form.items
+        .filter(
+          (item) =>
+            item.catalogueItemId !== null ||
+            item.name.trim() !== '' ||
+            item.specification.trim() !== '' ||
+            item.unit.trim() !== '' ||
+            item.unitPrice !== 0 ||
+            item[amountKey] !== 1,
+        )
+        .map((item) => ({
+          catalogue_item: item.isCustom ? null : item.catalogueItemId,
+          custom_name: item.isCustom ? item.name.trim() : '',
+          quantity: item[amountKey],
+          unit: item.unit,
+          unit_price: item.unitPrice,
+          notes: item.specification,
+        })),
     };
   }
 
@@ -90,17 +100,20 @@ export class RequisitionMapper {
       justification: record.justification,
       requiredDate: record.required_date ?? '',
       supportingDocuments: [],
-      items: record.items.map((item) => ({
-        id: `draft-item-${item.id}`,
-        catalogueItemId: item.catalogue_item,
-        isCustom: item.catalogue_item === null && Boolean(item.custom_name),
-        name: item.custom_name || item.catalogue_item_name || '',
-        specification: item.notes,
-        quantity: item.quantity,
-        unitPrice: Number(item.unit_price) || 0,
-        duration: item.quantity,
-        unit: item.unit,
-      })),
+      items:
+        record.items.length > 0
+          ? record.items.map((item) => ({
+              id: `draft-item-${item.id}`,
+              catalogueItemId: item.catalogue_item,
+              isCustom: item.catalogue_item === null && Boolean(item.custom_name),
+              name: item.custom_name || item.catalogue_item_name || '',
+              specification: item.notes,
+              quantity: item.quantity,
+              unitPrice: Number(item.unit_price) || 0,
+              duration: item.quantity,
+              unit: item.unit,
+            }))
+          : [createItem()],
       clarificationRecipient: '',
       clarificationMessage: '',
       comments: record.comments,

@@ -47,6 +47,11 @@ export function CreateRequisitionModal({
   onSubmitted,
   onRequestClarification,
 }: CreateRequisitionModalProps) {
+  const handleDraftSaved = async (savedDraftId: number, status: SavedRequisition['status']) => {
+    await onDraftSaved?.(savedDraftId, status);
+    onClose();
+  };
+
   const {
     form,
     issues,
@@ -71,7 +76,12 @@ export function CreateRequisitionModal({
     retryDraftLoad,
     submit,
     sendClarification,
-  } = useRequisitionForm({ draftId, onSubmitted, onDraftSaved, onRequestClarification });
+  } = useRequisitionForm({
+    draftId,
+    onSubmitted,
+    onDraftSaved: handleDraftSaved,
+    onRequestClarification,
+  });
 
   const {
     campuses,

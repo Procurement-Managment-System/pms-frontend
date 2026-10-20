@@ -218,7 +218,7 @@ export function CatalogueSelectionPage({ onOtherRequest }: CatalogueSelectionPag
           quantity: draftItem.quantity,
           requisitionId: draft.id,
           departmentId,
-          departmentName: draft.department_name,
+          departmentName: draft.department_name ?? '',
         };
       });
   });

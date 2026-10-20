@@ -84,8 +84,9 @@ export default function DraftsTable({
                 'Request',
                 'Requester',
                 'Department',
-                'Date created',
+                'Last saved',
                 'Items',
+                'Status',
                 'Actions',
               ].map((h) => (
                 <th key={h} className="py-3 font-medium">
@@ -102,13 +103,14 @@ export default function DraftsTable({
                 <td>{d.requester_name || `User ${d.requester}`}</td>
                 <td>{d.department_name || 'Not selected'}</td>
                 <td>
-                  {new Date(d.created_at).toLocaleDateString('en-GB', {
+                  {new Date(d.updated_at).toLocaleDateString('en-GB', {
                     day: '2-digit',
                     month: 'short',
                     year: 'numeric',
                   })}
                 </td>
                 <td>{d.items.length}</td>
+                <td>{d.status_display || 'Draft'}</td>
                 <td>
                   <div className="flex gap-3">
                     <button
@@ -133,7 +135,7 @@ export default function DraftsTable({
             ))}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={7} className="py-8 text-center text-muted">
+                <td colSpan={8} className="py-8 text-center text-muted">
                   {loading
                     ? 'Loading saved drafts…'
                     : q

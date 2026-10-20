@@ -11,8 +11,7 @@ test('incomplete requisition form maps to a valid draft payload shape', () => {
   assert.equal(payload.department, null);
   assert.equal(payload.request_type, '');
   assert.equal(payload.required_date, null);
-  assert.equal(payload.items.length, 1);
-  assert.equal(payload.items[0].catalogue_item, null);
+  assert.deepEqual(payload.items, []);
 });
 
 test('backend draft record maps back to editable requisition fields', () => {

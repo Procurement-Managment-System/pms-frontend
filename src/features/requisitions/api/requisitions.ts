@@ -47,7 +47,7 @@ export interface RequisitionRecord {
   required_date: string | null;
   comments: string;
   department: number | null;
-  department_name: string;
+  department_name: string | null;
   request_type: RequisitionType | '';
   request_type_display: string;
   status: RequisitionStatus | 'RECEIVED';

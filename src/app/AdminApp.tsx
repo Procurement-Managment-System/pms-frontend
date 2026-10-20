@@ -460,13 +460,9 @@ export function AdminApp() {
                   );
                   if (status === 'RETURNED') {
                     notify(`Returned requisition REQ-${draftId} changes saved`);
-                    setRequisitionModalOpen(false);
-                    setDraftToEditId(undefined);
                     return;
                   }
                   notify(`Draft ${draftId} saved successfully`);
-                  setRequisitionModalOpen(false);
-                  setDraftToEditId(undefined);
                   navigate('My Drafts');
                 }}
               />
