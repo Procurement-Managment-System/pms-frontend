@@ -1,5 +1,13 @@
 import { BrandLogo } from '../components/brand/BrandLogo.tsx';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useDepartmentHeadPreviewControl } from '../access/DepartmentHeadPreviewContext.ts';
+import { requisitionsApi, type RequisitionRecord, type RequisitionTracking } from '../api/requisitions/requisitions.ts';
+import {
+  matchesRequestFilter,
+  requestListFilters,
+  requestStatusLabel,
+  type RequestListFilter,
+} from '../utils/departmentHeadRequisition.ts';
 import {
   LuBell,
   LuCalendarDays,
@@ -17,77 +25,105 @@ import {
 } from 'react-icons/lu';
 import '../styles/department-head/createPurchaseRequest.css';
 
-type RequestRecord = {
-  id: string;
-  item: string;
-  quantity: string;
-  department: string;
-  total: number;
-  status: 'Awaiting review' | 'Finance validation' | 'Pending Finance Approval' | 'Returned';
-  updated: string;
-  emergency: boolean;
-  nonCatalogue?: boolean;
-  delegateStatus?: 'Awaiting specifications' | 'Completed';
-};
-
-const requests: RequestRecord[] = [
-  { id: 'GHP-2601', item: 'Teaching laptops', quantity: '10 units', department: 'IT', total: 12500000, status: 'Awaiting review', updated: '12 Mar 2026', emergency: false },
-  { id: 'GHP-2602', item: 'Network switches', quantity: '4 units', department: 'IT', total: 8000000, status: 'Finance validation', updated: '11 Mar 2026', emergency: false },
-  { id: 'GHP-2603', item: 'Display monitors', quantity: '12 units', department: 'IT', total: 6000000, status: 'Returned', updated: '10 Mar 2026', emergency: false },
-  { id: 'GHP-2604', item: 'Backup power', quantity: 'Emergency', department: 'IT', total: 9000000, status: 'Awaiting review', updated: '10 Mar 2026', emergency: true },
-];
-
-const filters = ['All', 'Drafts', 'Returned', 'Emergency', 'Submitted'] as const;
-type RequestFilter = (typeof filters)[number];
-
-function formatMoney(value: number) {
-  return `UGX ${new Intl.NumberFormat('en-UG').format(value)}`;
+function requestCode(id: number) {
+  return `REQ-${String(id).padStart(4, '0')}`;
 }
 
-export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenDelegations, onOpenDashboard, dark, toggleTheme }: { onCreateRequest: () => void; onOpenDelegations?: () => void; onOpenDashboard?: () => void; dark: boolean; toggleTheme: () => void }) {
-  const [filter, setFilter] = useState<RequestFilter>('All');
+function formatDate(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? 'Unknown'
+    : date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+function itemSummary(record: RequisitionRecord) {
+  if (record.items.length === 0) return 'No items added';
+  return record.items.map((item) => item.catalogue_item_name || 'Catalogue item').join(', ');
+}
+
+function itemQuantity(record: RequisitionRecord) {
+  const quantity = record.items.reduce((total, item) => total + item.quantity, 0);
+  return `${quantity} ${quantity === 1 ? 'item' : 'items'}`;
+}
+
+export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onEditDraft, onOpenDelegations, onOpenDashboard, dark, toggleTheme, reloadToken }: { onCreateRequest: () => void; onEditDraft: (draftId: number) => void; onOpenDelegations?: () => void; onOpenDashboard?: () => void; dark: boolean; toggleTheme: () => void; reloadToken: number }) {
+  const previewControl = useDepartmentHeadPreviewControl();
+  const [filter, setFilter] = useState<RequestListFilter>('All');
   const [search, setSearch] = useState('');
   const [department, setDepartment] = useState('All departments');
   const [status, setStatus] = useState('All statuses');
-  const [selectedRequest, setSelectedRequest] = useState<RequestRecord | null>(() => {
-    const id = new URLSearchParams(window.location.search).get('request');
-    return requests.find((request) => request.id === id) || null;
-  });
+  const [records, setRecords] = useState<RequisitionRecord[]>([]);
+  const [trackingById, setTrackingById] = useState<Record<number, RequisitionTracking>>({});
+  const [selectedRequestId, setSelectedRequestId] = useState<number | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [trackingWarning, setTrackingWarning] = useState('');
   const [notice, setNotice] = useState('');
-  const [submittedNonCatalogue] = useState<RequestRecord[]>(() => {
-    try {
-      const saved = JSON.parse(window.localStorage.getItem('greenhill.non-catalogue-requests') || '[]') as Array<{
-        id?: string; title?: string; department?: string; status?: string; submittedAt?: string;
-        delegateStatus?: 'Awaiting specifications' | 'Completed';
-        items?: Array<{ description?: string; quantity?: number; unitCost?: number }>;
-      }>;
-      if (!Array.isArray(saved)) return [];
-      return saved.filter((request) => request.status === 'Pending Finance Approval').map((request) => {
-        const items = Array.isArray(request.items) ? request.items : [];
-        const quantity = items.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
-        const total = items.reduce((sum, item) => sum + Number(item.quantity || 0) * Number(item.unitCost || 0), 0);
-        return {
-          id: request.id || 'NCR-000000',
-          item: `${request.title || 'Non-catalogue request'}: ${items.map((item) => item.description).filter(Boolean).join(', ')}`,
-          quantity: `${quantity} units`,
-          department: request.department || 'IT',
-          total,
-          status: 'Pending Finance Approval' as const,
-          updated: request.submittedAt ? new Date(request.submittedAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Just now',
-          emergency: false,
-          nonCatalogue: true,
-          delegateStatus: request.delegateStatus,
-        };
+  const selectedRequest = records.find((record) => record.id === selectedRequestId) ?? null;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    setLoadError('');
+    setTrackingWarning('');
+
+    void requisitionsApi.list(controller.signal)
+      .then(async (requisitions) => {
+        if (controller.signal.aborted) return;
+        setRecords(requisitions);
+        const trackingResults = await Promise.allSettled(
+          requisitions.map((record) => requisitionsApi.tracking(record.id, controller.signal)),
+        );
+        if (controller.signal.aborted) return;
+
+        const tracking: Record<number, RequisitionTracking> = {};
+        let failedTrackingCount = 0;
+        trackingResults.forEach((result, index) => {
+          if (result.status === 'fulfilled') {
+            const record = requisitions[index];
+            if (record) tracking[record.id] = result.value;
+          } else {
+            failedTrackingCount += 1;
+          }
+        });
+        setTrackingById(tracking);
+        if (failedTrackingCount > 0) {
+          setTrackingWarning('Some tracking details could not be loaded. Returned-request filtering may be incomplete.');
+        }
+      })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          setLoadError(error instanceof Error ? error.message : 'Purchase requests could not be loaded.');
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
       });
-    } catch {
-      return [];
+
+    return () => controller.abort();
+  }, [reloadToken]);
+
+  useEffect(() => {
+    const id = Number(new URLSearchParams(window.location.search).get('request'));
+    if (Number.isInteger(id) && id > 0 && records.some((record) => record.id === id)) {
+      setSelectedRequestId(id);
     }
-  });
+  }, [records]);
+
+  const approvalCount = records.filter(
+    (record) => record.status === 'SUBMITTED' && record.current_level !== null,
+  ).length;
+  const departments = [...new Map(
+    records
+      .filter((record) => record.department !== null)
+      .map((record) => [String(record.department), record.department_name || `Department ${record.department}`]),
+  )];
+  const statuses = [...new Set(records.map((record) => requestStatusLabel(record, trackingById[record.id])))];
 
   const navigationGroups = [
     { title: 'MAIN', items: [
       { label: 'Overview', icon: LuLayoutDashboard },
-      { label: 'Approvals', icon: LuCircleCheck, badge: '8' },
+      { label: 'Approvals', icon: LuCircleCheck, badge: approvalCount },
       { label: 'Purchase Requests', icon: LuClipboardList, current: true },
         { label: 'Technical specifications', icon: LuFileText },
       { label: 'Purchase Orders', icon: LuShoppingCart },
@@ -98,18 +134,22 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenDele
 
   const visibleRequests = useMemo(() => {
     const query = search.trim().toLowerCase();
-    return [...submittedNonCatalogue, ...requests].filter((request) => {
-      const matchesTab = filter === 'All'
-        || (filter === 'Returned' && request.status === 'Returned')
-        || (filter === 'Emergency' && request.emergency)
-        || (filter === 'Submitted' && request.status !== 'Returned')
-        || (filter === 'Drafts' && false);
-      const matchesDepartment = department === 'All departments' || request.department === department;
-      const matchesStatus = status === 'All statuses' || request.status === status;
-      const matchesSearch = !query || [request.id, request.item, request.department, request.status, request.updated].some((value) => value.toLowerCase().includes(query));
-      return matchesTab && matchesDepartment && matchesStatus && matchesSearch;
+    return records.filter((record) => {
+      const tracking = trackingById[record.id];
+      const statusLabel = requestStatusLabel(record, tracking);
+      const matchesDepartment = department === 'All departments' || String(record.department) === department;
+      const matchesStatus = status === 'All statuses' || statusLabel === status;
+      const matchesSearch = !query || [
+        requestCode(record.id),
+        record.title,
+        record.department_name || '',
+        String(record.requester),
+        itemSummary(record),
+        statusLabel,
+      ].some((value) => value.toLowerCase().includes(query));
+      return matchesRequestFilter(record, filter, tracking) && matchesDepartment && matchesStatus && matchesSearch;
     });
-  }, [department, filter, search, status, submittedNonCatalogue]);
+  }, [department, filter, records, search, status, trackingById]);
 
   function clearFilters() {
     setFilter('All');
@@ -117,6 +157,11 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenDele
     setStatus('All statuses');
     setSearch('');
     setNotice('Filters cleared. Showing all purchase requests.');
+  }
+
+  function setRequestFilter(nextFilter: RequestListFilter) {
+    setFilter(nextFilter);
+    setNotice('');
   }
 
   function navigate(label: string) {
@@ -150,7 +195,7 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenDele
               {group.items.map(({ label, icon: Icon, current, badge }) => (
                 <button className={`purchase-nav-item${current ? ' is-current' : ''}`} type="button" key={label}
                   aria-current={current ? 'page' : undefined} onClick={() => navigate(label)}>
-                  <Icon size={16} aria-hidden="true" /><span>{label}</span>{badge && <b className="department-head-nav-badge">{badge}</b>}
+                  <Icon size={16} aria-hidden="true" /><span>{label}</span>{badge !== undefined && badge > 0 && <b className="department-head-nav-badge">{badge}</b>}
                 </button>
               ))}
               {group.title === 'FINANCE' && (
@@ -180,6 +225,7 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenDele
           <label className="purchase-global-search"><span className="sr-only">Search workspace</span>
             <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name, request ID, supplier..." />
           </label>
+          {previewControl}
           <button className="purchase-bell" type="button" aria-label="Notifications" onClick={() => setNotice('You have no notification details in the available Figma screen.')}><LuBell size={18} /></button>
           <div className="purchase-top-profile"><span className="purchase-avatar">AT</span><span><strong>Angella Tendo</strong><small>Department Head</small></span></div>
         </header>
@@ -192,25 +238,30 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenDele
 
           {notice && <div className="department-head-notice" role="status"><span>{notice}</span><button type="button" aria-label="Dismiss message" onClick={() => setNotice('')}><LuX size={14} /></button></div>}
 
+          {loadError && <div className="department-head-notice" role="alert">{loadError}</div>}
+          {trackingWarning && <div className="department-head-notice" role="status">{trackingWarning}</div>}
+
           <div className="department-head-filter-tabs" role="tablist" aria-label="Filter purchase requests">
-            {filters.map((item) => (
-              <button type="button" role="tab" aria-selected={filter === item} className={filter === item ? 'is-selected' : ''} key={item} onClick={() => setFilter(item)}>
-                {item}{item === 'All' ? ` (${requests.length})` : ''}
+            {requestListFilters.map((item) => (
+              <button type="button" role="tab" aria-selected={filter === item} className={filter === item ? 'is-selected' : ''} key={item} onClick={() => setRequestFilter(item)}>
+                {item}{item === 'All' ? ` (${records.length})` : ''}
               </button>
             ))}
           </div>
 
           <div className="department-head-search-row">
             <label className="department-head-request-search"><LuSearch size={15} aria-hidden="true" /><span className="sr-only">Search requests</span>
-              <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search requests, catalogue items or requester..." />
+              <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search requests, items or requester ID..." />
             </label>
             <label className="sr-only" htmlFor="request-department-filter">Department</label>
             <select id="request-department-filter" className="department-head-filter-control" value={department} onChange={(event) => setDepartment(event.target.value)}>
-              <option value="IT">IT department</option><option value="All departments">All departments</option><option>Clinical Services</option><option>Kitchen Department</option><option>Science Department</option>
+              <option value="All departments">All departments</option>
+              {departments.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
             </select>
             <label className="sr-only" htmlFor="request-status-filter">Status</label>
             <select id="request-status-filter" className="department-head-filter-control" value={status} onChange={(event) => setStatus(event.target.value)}>
-              <option>All statuses</option><option>Awaiting review</option><option>Finance validation</option><option>Pending Finance Approval</option><option>Returned</option>
+              <option>All statuses</option>
+              {statuses.map((statusLabel) => <option key={statusLabel}>{statusLabel}</option>)}
             </select>
             <button className="department-head-filter-control department-head-filter-button" type="button" onClick={() => {
               if (filter !== 'All' || department !== 'All departments' || status !== 'All statuses' || search) clearFilters();
@@ -219,36 +270,68 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenDele
           </div>
 
           <section className="department-head-records" aria-label="Purchase requests">
-            <div className="department-head-record-header" aria-hidden="true"><span>Request / items</span><span>Department</span><span>Estimated total</span><span>Progress</span><span>Updated</span><span>Action</span></div>
-            {visibleRequests.length ? visibleRequests.map((request) => (
+            <div className="department-head-record-header" aria-hidden="true"><span>Request / items</span><span>Department</span><span>Quantity</span><span>Progress</span><span>Updated</span><span>Action</span></div>
+            {loading ? <div className="department-head-empty" role="status"><strong>Loading purchase requests…</strong></div> :
+              loadError ? <div className="department-head-empty" role="alert"><strong>Requests could not be loaded</strong><p>{loadError}</p></div> :
+              visibleRequests.length ? visibleRequests.map((request) => {
+                const tracking = trackingById[request.id];
+                const statusLabel = requestStatusLabel(request, tracking);
+                return (
               <div className="department-head-record-row" key={request.id}>
-                <div className="department-head-request-name"><strong>{request.id}{request.nonCatalogue && <small className="department-head-non-catalogue-flag">Non-catalogue • Finance</small>}{request.delegateStatus && <small className="department-head-delegate-status">Technical specs: {request.delegateStatus}</small>}</strong><span>{request.item} • {request.quantity}</span></div>
-                <span>{request.department}</span>
-                <strong>{formatMoney(request.total)}</strong>
-                <span><b className={`department-head-status status-${request.status.toLowerCase().replaceAll(' ', '-')}`}>{request.status}</b></span>
-                <span>{request.updated}</span>
-                <button className="department-head-row-action" type="button" onClick={() => setSelectedRequest(request)}>{request.status === 'Returned' ? 'Read comments' : 'View request'}</button>
+                <div className="department-head-request-name"><strong>{requestCode(request.id)}</strong><span>{request.title} • {itemSummary(request)}</span></div>
+                <span>{request.department_name || 'Department not set'}</span>
+                <span>{itemQuantity(request)}</span>
+                <span><b className={`department-head-status status-${statusLabel.toLowerCase().replaceAll(' ', '-')}`}>{statusLabel}</b></span>
+                <span>{formatDate(request.updated_at)}</span>
+                <button className="department-head-row-action" type="button" onClick={() => setSelectedRequestId(request.id)}>{tracking?.needs_changes ? 'Read comments' : 'View request'}</button>
               </div>
-            )) : <div className="department-head-empty department-head-no-results" role="status"><LuFileText size={22} aria-hidden="true" /><strong>No matching purchase requests</strong><p>Change your search or filters to see requests.</p><button className="purchase-button purchase-button-outline" type="button" onClick={clearFilters}>Clear filters</button></div>}
-            <div className="department-head-pagination"><span>Showing {visibleRequests.length} of {requests.length} requests within your scope</span><div className="department-head-page-controls"><button type="button" disabled>Previous</button><b>1</b><button type="button" disabled>Next</button></div></div>
+            );
+              }) : <div className="department-head-empty department-head-no-results" role="status"><LuFileText size={22} aria-hidden="true" /><strong>No matching purchase requests</strong><p>Change your search or filters to see requests.</p><button className="purchase-button purchase-button-outline" type="button" onClick={clearFilters}>Clear filters</button></div>}
+            <div className="department-head-pagination"><span>Showing {visibleRequests.length} of {records.length} requests returned by the system</span></div>
           </section>
 
           <section className="department-head-guidance">
-            <article><h2>Drafts and returned requests</h2><div className="department-head-returned-request"><span>GHP-2603</span><strong>Returned • add monitor specifications</strong></div><p>Drafts and returned requests can be edited by the requester. Submitted requests retain their revision history.</p><button className="purchase-button purchase-button-outline" type="button" onClick={() => setSelectedRequest(requests[2])}>Revise returned request</button></article>
-            <article><h2>Progress and emergency handling</h2><p>Draft → Submitted → Department / Budget Holder → Finance → Further approval if required → Procurement → PO → Receipt</p><div className="department-head-warning"><strong>ⓘ Emergency is not an approval bypass</strong><p>GHP-2604 includes a service-continuity justification. Availability checks and assigned approval authority still apply.</p></div></article>
+            <article><h2>Drafts and returned requests</h2><p>Drafts and returned requests can be edited by the requester. Submitted requests retain their revision history.</p><button className="purchase-button purchase-button-outline" type="button" onClick={() => setRequestFilter('Returned')}>Show returned requests</button></article>
+            <article><h2>Progress and emergency handling</h2><p>Track each requisition from draft through submission, approval and receipt.</p><div className="department-head-warning"><strong>Emergency is not an approval bypass</strong><p>Emergency requisitions still follow the assigned approval process.</p></div></article>
           </section>
           <p className="department-head-note">Request creation and approval are separate; you cannot approve a request that you submitted.</p>
         </main>
       </div>
 
-      {selectedRequest && <div className="department-head-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedRequest(null); }}>
+      {selectedRequest && <div className="department-head-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedRequestId(null); }}>
         <section className="department-head-detail-modal" role="dialog" aria-modal="true" aria-labelledby="request-detail-title">
-          <button className="department-head-modal-close" type="button" aria-label="Close request details" onClick={() => setSelectedRequest(null)}><LuX size={18} /></button>
-          <p className="department-head-breadcrumb">Purchase Requests / {selectedRequest.id}</p><h2 id="request-detail-title">{selectedRequest.status === 'Returned' ? 'Returned request' : 'Request details'}</h2>
-          <dl><div><dt>Request ID</dt><dd>{selectedRequest.id}</dd></div><div><dt>Item</dt><dd>{selectedRequest.item} · {selectedRequest.quantity}</dd></div>{selectedRequest.nonCatalogue && <div><dt>Request type</dt><dd>Non-catalogue · Finance approval</dd></div>}{selectedRequest.delegateStatus && <div><dt>Technical specifications</dt><dd>{selectedRequest.delegateStatus}</dd></div>}<div><dt>Department</dt><dd>{selectedRequest.department}</dd></div><div><dt>Estimated total</dt><dd>{formatMoney(selectedRequest.total)}</dd></div><div><dt>Progress</dt><dd>{selectedRequest.status}</dd></div><div><dt>Updated</dt><dd>{selectedRequest.updated}</dd></div></dl>
-          {selectedRequest.status === 'Returned' && <p className="department-head-detail-note">This request is marked Returned in the Figma list. The returned comment text is not shown in the list design currently available.</p>}
-          {selectedRequest.emergency && <p className="department-head-detail-note">Emergency request. Availability checks and assigned approval authority still apply.</p>}
-          <button className="purchase-button purchase-button-primary" type="button" onClick={() => setSelectedRequest(null)}>Close</button>
+          <button className="department-head-modal-close" type="button" aria-label="Close request details" onClick={() => setSelectedRequestId(null)}><LuX size={18} /></button>
+          <p className="department-head-breadcrumb">Purchase Requests / {requestCode(selectedRequest.id)}</p><h2 id="request-detail-title">{selectedRequest.title}</h2>
+          <dl>
+            <div><dt>Request ID</dt><dd>{requestCode(selectedRequest.id)}</dd></div>
+            <div><dt>Department</dt><dd>{selectedRequest.department_name || 'Department not set'}</dd></div>
+            <div><dt>Request type</dt><dd>{selectedRequest.request_type_display || selectedRequest.request_type}</dd></div>
+            <div><dt>Status</dt><dd>{requestStatusLabel(selectedRequest, trackingById[selectedRequest.id])}</dd></div>
+            <div><dt>Approval stage</dt><dd>{selectedRequest.current_level_name || 'Not assigned'}</dd></div>
+            <div><dt>Emergency</dt><dd>{selectedRequest.is_emergency ? 'Yes' : 'No'}</dd></div>
+            <div><dt>Submitted</dt><dd>{selectedRequest.submitted_at ? formatDate(selectedRequest.submitted_at) : 'Not submitted'}</dd></div>
+            <div><dt>Last updated</dt><dd>{formatDate(selectedRequest.updated_at)}</dd></div>
+          </dl>
+          <h3>Items</h3>
+          <ul>{selectedRequest.items.length > 0 ? selectedRequest.items.map((item) => (
+            <li key={item.id}>{item.catalogue_item_name || 'Catalogue item'} · Quantity: {item.quantity}{item.notes ? ` · ${item.notes}` : ''}</li>
+          )) : <li>No items added</li>}</ul>
+          {selectedRequest.is_emergency && <p className="department-head-detail-note">{selectedRequest.emergency_justification || 'Emergency request. Availability checks and assigned approval authority still apply.'}</p>}
+          {trackingById[selectedRequest.id]?.reviews.map((review) => (
+            <p className="department-head-detail-note" key={review.id}>
+              {review.decision_display}: {review.comment || 'No comment'} · {formatDate(review.created_at)}
+            </p>
+          ))}
+          <div className="department-head-detail-actions">
+            {selectedRequest.status === 'DRAFT' && (
+              <button className="purchase-button purchase-button-primary" type="button" onClick={() => {
+                const draftId = selectedRequest.id;
+                setSelectedRequestId(null);
+                onEditDraft(draftId);
+              }}>Edit draft</button>
+            )}
+            <button className="purchase-button purchase-button-outline" type="button" onClick={() => setSelectedRequestId(null)}>Close</button>
+          </div>
         </section>
       </div>}
     </div>
