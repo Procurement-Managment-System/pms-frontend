@@ -222,15 +222,13 @@ export function CreateRequisitionModal({
                       <select
                         {...control}
                         value={form.department}
-                        disabled={lookupsLoading || !form.campus}
+                        disabled={lookupsLoading}
                         onChange={(e) => {
                           setField('department', e.target.value);
                           setField('costCentre', '');
                         }}
                       >
-                        <option value="">
-                          {form.campus ? 'Select department' : 'Select campus first'}
-                        </option>
+                        <option value="">Select department</option>
                         {departments.map((department) => (
                           <option key={department.id} value={department.id}>
                             {department.name}
@@ -249,12 +247,10 @@ export function CreateRequisitionModal({
                       <select
                         {...control}
                         value={form.costCentre}
-                        disabled={lookupsLoading || !form.department}
+                        disabled={lookupsLoading}
                         onChange={(e) => setField('costCentre', e.target.value)}
                       >
-                        <option value="">
-                          {form.department ? 'Select cost centre' : 'Select department first'}
-                        </option>
+                        <option value="">Select cost centre</option>
                         {costCenters.map((costCenter) => (
                           <option
                             key={costCenter.id}
