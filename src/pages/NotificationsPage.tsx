@@ -3,7 +3,8 @@ import { useApiCollection } from '../hooks/useApiCollection.ts';
 import { request } from '../api/client.ts';
 import { ApiFeedback } from '../components/ui/ApiFeedback.tsx';
 import {
-  notificationRequisitionId,
+  notificationIsDelivery,
+  notificationRelatedRequisitionId,
   notifyNotificationsChanged,
   type NotificationRecord,
 } from '../api/activity/notifications.ts';
@@ -24,7 +25,13 @@ import {
   LuX,
 } from 'react-icons/lu';
 
-export function ApiNotificationsList({ onOpenDelivery }: { onOpenDelivery: (id: number) => void }) {
+export function ApiNotificationsList({
+  onOpenRequest,
+  onOpenDelivery,
+}: {
+  onOpenRequest: (id: number) => void;
+  onOpenDelivery: (id: number) => void;
+}) {
   const api = useApiCollection<NotificationRecord>('/api/notifications/');
   async function mark(path: string) {
     const saved = await api.run(async () => {
@@ -55,27 +62,28 @@ export function ApiNotificationsList({ onOpenDelivery }: { onOpenDelivery: (id: 
             <div>
               <strong>
                 {item.title}
-                {notificationRequisitionId(item) !== null && (
+                {notificationRelatedRequisitionId(item) !== null && (
                   <span className="ml-2 rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs text-emerald-700 dark:text-emerald-300">
-                    Delivery
+                    {notificationIsDelivery(item) ? 'Delivery' : 'Requisition'}
                   </span>
                 )}
               </strong>
               <p>{item.message}</p>
               <small>{new Date(item.created_at).toLocaleString()}</small>
             </div>
-            {notificationRequisitionId(item) !== null && (
+            {notificationRelatedRequisitionId(item) !== null && (
               <button
                 className="text-button"
                 onClick={() => {
-                  const requisitionId = notificationRequisitionId(item);
+                  const requisitionId = notificationRelatedRequisitionId(item);
                   if (requisitionId !== null) {
                     if (!item.is_read) void mark(`/api/notifications/${item.id}/read/`);
-                    onOpenDelivery(requisitionId);
+                    if (notificationIsDelivery(item)) onOpenDelivery(requisitionId);
+                    else onOpenRequest(requisitionId);
                   }
                 }}
               >
-                Review delivery
+                {notificationIsDelivery(item) ? 'Review delivery' : 'View requisition'}
               </button>
             )}
             {!item.is_read && (

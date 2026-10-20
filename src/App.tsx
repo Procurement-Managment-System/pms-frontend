@@ -403,6 +403,7 @@ export function AdminApp() {
         header={{
           data,
           navigate,
+          onOpenRequest: openRequest,
           onOpenDelivery: openDelivery,
           openSidebar: () => setSidebar(true),
           action: (
@@ -651,6 +652,7 @@ export function AdminApp() {
               data={data}
               dark={dark}
               navigate={navigate}
+              onOpenRequest={openRequest}
               onOpenDelivery={openDelivery}
               onViewRequest={openRequest}
               toggleTheme={toggleTheme}

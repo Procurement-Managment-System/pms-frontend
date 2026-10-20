@@ -5,6 +5,7 @@ import { requisitionsApi, type RequisitionRecord, type RequisitionTracking } fro
 import {
   matchesRequestFilter,
   requestListFilters,
+  requestStatusDisplay,
   requestStatusLabel,
   type RequestListFilter,
 } from '../utils/departmentHeadRequisition.ts';
@@ -57,12 +58,10 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onEditDraf
   const [status, setStatus] = useState('All statuses');
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
   const [trackingById, setTrackingById] = useState<Record<number, RequisitionTracking>>({});
-  const [selectedRequestId, setSelectedRequestId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [trackingWarning, setTrackingWarning] = useState('');
   const [notice, setNotice] = useState('');
-  const selectedRequest = records.find((record) => record.id === selectedRequestId) ?? null;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -105,13 +104,6 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onEditDraf
 
     return () => controller.abort();
   }, [reloadToken]);
-
-  useEffect(() => {
-    const id = Number(new URLSearchParams(window.location.search).get('request'));
-    if (Number.isInteger(id) && id > 0 && records.some((record) => record.id === id)) {
-      setSelectedRequestId(id);
-    }
-  }, [records]);
 
   const approvalCount = records.filter(
     (record) => record.status === 'SUBMITTED' && record.current_level !== null,
@@ -285,15 +277,15 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onEditDraf
               loadError ? <div className="department-head-empty" role="alert"><strong>Requests could not be loaded</strong><p>{loadError}</p></div> :
               visibleRequests.length ? pageRequests.map((request) => {
                 const tracking = trackingById[request.id];
-                const statusLabel = requestStatusLabel(request, tracking);
+                const display = requestStatusDisplay(request, tracking);
                 return (
               <div className="department-head-record-row" key={request.id}>
                 <div className="department-head-request-name"><strong>{requestCode(request.id)}</strong><span>{request.title} • {itemSummary(request)}</span></div>
                 <span>{request.department_name || 'Department not set'}</span>
                 <span>{itemQuantity(request)}</span>
-                <span><b className={`department-head-status status-${statusLabel.toLowerCase().replaceAll(' ', '-')}`}>{statusLabel}</b></span>
+                <span><b className={`department-head-status status-${display.color}`}>{display.label}</b></span>
                 <span>{formatDate(request.updated_at)}</span>
-                <button className="department-head-row-action" type="button" onClick={() => setSelectedRequestId(request.id)}>{tracking?.needs_changes ? 'Read comments' : 'View request'}</button>
+                {tracking?.needs_changes ? <button className="department-head-row-action" type="button" onClick={() => setNotice(`Returned request ${requestCode(request.id)}: ${tracking.reviews?.at(-1)?.comment || 'No reviewer comment.'}`)}>Read comments</button> : request.status === 'SUBMITTED' && request.current_level !== null && request.can_review ? <a className="department-head-row-action" href={`?view=requests&request=${request.id}`}>View request</a> : <span />}
               </div>
             );
               }) : <div className="department-head-empty department-head-no-results" role="status"><LuFileText size={22} aria-hidden="true" /><strong>No matching purchase requests</strong><p>Change your search or filters to see requests.</p><button className="purchase-button purchase-button-outline" type="button" onClick={clearFilters}>Clear filters</button></div>}
@@ -323,42 +315,6 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onEditDraf
         </main>
       </div>
 
-      {selectedRequest && <div className="department-head-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedRequestId(null); }}>
-        <section className="department-head-detail-modal" role="dialog" aria-modal="true" aria-labelledby="request-detail-title">
-          <button className="department-head-modal-close" type="button" aria-label="Close request details" onClick={() => setSelectedRequestId(null)}><LuX size={18} /></button>
-          <p className="department-head-breadcrumb">Purchase Requests / {requestCode(selectedRequest.id)}</p><h2 id="request-detail-title">{selectedRequest.title}</h2>
-          <dl>
-            <div><dt>Request ID</dt><dd>{requestCode(selectedRequest.id)}</dd></div>
-            <div><dt>Department</dt><dd>{selectedRequest.department_name || 'Department not set'}</dd></div>
-            <div><dt>Request type</dt><dd>{selectedRequest.request_type_display || selectedRequest.request_type}</dd></div>
-            <div><dt>Status</dt><dd>{requestStatusLabel(selectedRequest, trackingById[selectedRequest.id])}</dd></div>
-            <div><dt>Approval stage</dt><dd>{selectedRequest.current_level_name || 'Not assigned'}</dd></div>
-            <div><dt>Emergency</dt><dd>{selectedRequest.is_emergency ? 'Yes' : 'No'}</dd></div>
-            <div><dt>Submitted</dt><dd>{selectedRequest.submitted_at ? formatDate(selectedRequest.submitted_at) : 'Not submitted'}</dd></div>
-            <div><dt>Last updated</dt><dd>{formatDate(selectedRequest.updated_at)}</dd></div>
-          </dl>
-          <h3>Items</h3>
-          <ul>{selectedRequest.items.length > 0 ? selectedRequest.items.map((item) => (
-            <li key={item.id}>{item.catalogue_item_name || 'Catalogue item'} · Quantity: {item.quantity}{item.notes ? ` · ${item.notes}` : ''}</li>
-          )) : <li>No items added</li>}</ul>
-          {selectedRequest.is_emergency && <p className="department-head-detail-note">{selectedRequest.emergency_justification || 'Emergency request. Availability checks and assigned approval authority still apply.'}</p>}
-          {trackingById[selectedRequest.id]?.reviews?.map((review) => (
-            <p className="department-head-detail-note" key={review.id}>
-              {review.decision_display}: {review.comment || 'No comment'} · {formatDate(review.created_at)}
-            </p>
-          ))}
-          <div className="department-head-detail-actions">
-            {selectedRequest.status === 'DRAFT' && (
-              <button className="purchase-button purchase-button-primary" type="button" onClick={() => {
-                const draftId = selectedRequest.id;
-                setSelectedRequestId(null);
-                onEditDraft(draftId);
-              }}>Edit draft</button>
-            )}
-            <button className="purchase-button purchase-button-outline" type="button" onClick={() => setSelectedRequestId(null)}>Close</button>
-          </div>
-        </section>
-      </div>}
     </div>
   );
 }

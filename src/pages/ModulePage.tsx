@@ -15,6 +15,7 @@ interface ModulePageProps {
   data: DashboardData;
   dark: boolean;
   navigate: Navigate;
+  onOpenRequest: (id: number) => void;
   onOpenDelivery: (id: number) => void;
   onViewRequest: (id: number) => void;
   toggleTheme: () => void;
@@ -42,6 +43,7 @@ export function ModulePage({
   data,
   dark,
   navigate,
+  onOpenRequest,
   onOpenDelivery,
   onViewRequest,
   toggleTheme,
@@ -112,7 +114,7 @@ export function ModulePage({
           </button>
         </>
       ) : page === 'Notifications' ? (
-        <ApiNotificationsList onOpenDelivery={onOpenDelivery} />
+        <ApiNotificationsList onOpenRequest={onOpenRequest} onOpenDelivery={onOpenDelivery} />
       ) : page === 'Emergencies' ? (
         <EmergenciesPage onViewRequest={onViewRequest} />
       ) : page === 'Log out' ? (

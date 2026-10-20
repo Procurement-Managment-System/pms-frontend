@@ -3711,3 +3711,16 @@
     display: block;
   }
 }
+.department-head-request-detail .department-head-breadcrumb a { color: inherit; text-decoration: underline; }
+.department-head-request-detail .department-head-guidance article dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 1rem 0 0; }
+.department-head-request-detail .department-head-guidance article dl > div { min-width: 0; }
+.department-head-request-detail dt { color: #64748b; font-size: .78rem; }
+.department-head-request-detail dd { margin: .25rem 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.department-head-screen.theme-dark .department-head-request-detail dt { color: #aab2c6; }
+.department-head-request-detail .department-head-detail-wide { grid-column: 1 / -1; }
+.department-head-detail-items { margin-top: 1rem; padding: 1.25rem; }
+.department-head-detail-items h2 { margin: 0 0 1rem; }
+.department-head-detail-total { display: flex; justify-content: space-between; padding: 1rem .5rem 0; }
+.department-head-request-detail .department-head-empty { display: grid; justify-items: start; gap: .75rem; padding: 2rem; }
+.department-head-request-detail .purchase-heading > .department-head-status { align-self: center; }
+@media (max-width: 700px) { .department-head-request-detail .department-head-guidance article dl { grid-template-columns: 1fr; } }

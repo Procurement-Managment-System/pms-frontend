@@ -11,7 +11,8 @@ import {
 import type { DashboardData, Navigate } from '../../types';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
 import {
-  notificationRequisitionId,
+  notificationIsDelivery,
+  notificationRelatedRequisitionId,
   notifyNotificationsChanged,
   notificationsApi,
   type NotificationRecord,
@@ -21,11 +22,19 @@ interface HeaderProps {
   data: DashboardData | null;
   navigate: Navigate;
   openSidebar: () => void;
+  onOpenRequest: (id: number) => void;
   onOpenDelivery: (id: number) => void;
   action?: ReactNode;
 }
 
-export function Header({ data, navigate, openSidebar, onOpenDelivery, action }: HeaderProps) {
+export function Header({
+  data,
+  navigate,
+  openSidebar,
+  onOpenRequest,
+  onOpenDelivery,
+  action,
+}: HeaderProps) {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [notificationActionError, setNotificationActionError] = useState('');
@@ -47,8 +56,9 @@ export function Header({ data, navigate, openSidebar, onOpenDelivery, action }: 
           );
         });
     }
-    const requisitionId = notificationRequisitionId(item);
-    if (requisitionId !== null) onOpenDelivery(requisitionId);
+    const requisitionId = notificationRelatedRequisitionId(item);
+    if (requisitionId !== null && notificationIsDelivery(item)) onOpenDelivery(requisitionId);
+    else if (requisitionId !== null) onOpenRequest(requisitionId);
     else navigate('Notifications');
   }
 
@@ -262,8 +272,12 @@ export function Header({ data, navigate, openSidebar, onOpenDelivery, action }: 
                       onClick={() => void openNotification(item)}
                     >
                       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-[#203468] dark:bg-[#282E43] dark:text-[#2AA4DD]">
-                        {notificationRequisitionId(item) !== null ? (
-                          <LuTruck size={20} />
+                        {notificationRelatedRequisitionId(item) !== null ? (
+                          notificationIsDelivery(item) ? (
+                            <LuTruck size={20} />
+                          ) : (
+                            <LuClipboardList size={20} />
+                          )
                         ) : (
                           <LuClipboardList size={20} />
                         )}

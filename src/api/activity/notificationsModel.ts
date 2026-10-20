@@ -9,12 +9,23 @@ export interface NotificationRecord {
   created_at: string;
 }
 
-export function notificationRequisitionId(notification: NotificationRecord): number | null {
-  const relatedType = notification.related_type.toLowerCase();
-  const isDeliveryRecorded = notification.event.toLowerCase() === 'delivered';
-  const relatesToRequisition = relatedType === 'requisitions.requisition';
+export function notificationRelatedRequisitionId(
+  notification: NotificationRecord,
+): number | null {
+  const relatedType = notification.related_type.trim().toLowerCase();
   const id = Number(notification.related_id);
-  return isDeliveryRecorded && relatesToRequisition && Number.isSafeInteger(id) && id > 0
+  return relatedType === 'requisitions.requisition' && Number.isSafeInteger(id) && id > 0
     ? id
+    : null;
+}
+
+export function notificationIsDelivery(notification: NotificationRecord): boolean {
+  return notification.event.trim().toLowerCase() === 'delivered';
+}
+
+/** Backwards-compatible helper for callers that specifically need delivery notifications. */
+export function notificationRequisitionId(notification: NotificationRecord): number | null {
+  return notificationIsDelivery(notification)
+    ? notificationRelatedRequisitionId(notification)
     : null;
 }

@@ -6,6 +6,14 @@ import type {
 export const requestListFilters = ['All', 'Drafts', 'Returned', 'Emergency', 'Submitted'] as const;
 export type RequestListFilter = (typeof requestListFilters)[number];
 
+export function requestStatusDisplay(record: RequisitionRecord, tracking?: RequisitionTracking) {
+  const label = requestStatusLabel(record, tracking);
+  const color = label === 'Returned' ? 'returned'
+    : label === 'Approved' || label === 'Received' || label === 'Delivered' || label === 'Verified' ? 'approved'
+      : label === 'Draft' ? 'draft' : 'submitted';
+  return { label, color };
+}
+
 export function requestStatusValue(
   record: RequisitionRecord,
   tracking?: RequisitionTracking,
