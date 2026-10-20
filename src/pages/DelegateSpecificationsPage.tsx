@@ -1,5 +1,6 @@
 import { BrandLogo } from '../components/brand/BrandLogo.tsx';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useDepartmentHeadPreviewControl } from '../access/DepartmentHeadPreviewContext.ts';
 import { LuArrowLeft, LuCheck, LuClipboardList, LuFileText, LuRefreshCw, LuSend } from 'react-icons/lu';
 import { delegationUsers, loadDelegations, saveDelegations, type DelegatedSpecificationRequest } from '../utils/delegationStore.ts';
 import '../styles/department-head/createPurchaseRequest.css';
@@ -20,6 +21,7 @@ export function DelegateSpecificationsPage({
   toggleTheme: () => void;
   onNavigate: (page: string) => void;
 }) {
+  const previewControl = useDepartmentHeadPreviewControl();
   const [delegate, setDelegate] = useState(() => {
     try { return window.localStorage.getItem(delegateUserKey) || delegationUsers[0]; }
     catch { return delegationUsers[0]; }
@@ -156,6 +158,7 @@ export function DelegateSpecificationsPage({
       <div className="purchase-content">
         <header className="purchase-topbar">
           <label className="purchase-global-search"><span className="sr-only">Search delegated requests</span><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search assigned requests..." /></label>
+          {previewControl}
           <label className="delegate-identity-select"><span>View as</span><select value={delegate} onChange={(event) => changeDelegate(event.target.value)}>{delegationUsers.map((user) => <option key={user} value={user}>{user}</option>)}</select></label>
         </header>
 

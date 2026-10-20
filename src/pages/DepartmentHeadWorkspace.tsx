@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CreatePurchaseRequestPage } from './CreatePurchaseRequestPage.tsx';
+import { CreateRequisitionModal } from '../components/requisitions/CreateRequisitionModal.tsx';
 import { DelegateSpecificationsPage } from './DelegateSpecificationsPage.tsx';
 import { DepartmentHeadPurchaseRequestsPage } from './DepartmentHeadPurchaseRequestsPage.tsx';
 import { DepartmentDashboardPage } from './DepartmentDashboardPage.tsx';
@@ -14,6 +14,9 @@ function readViewFromUrl(): WorkspaceView {
 export function DepartmentHeadWorkspace() {
   const [view, setView] = useState<WorkspaceView>(readViewFromUrl);
   const [dark, setDark] = useState(() => window.localStorage.getItem('greenhill.pms.theme') === 'dark');
+  const [createRequestOpen, setCreateRequestOpen] = useState(() => readViewFromUrl() === 'create');
+  const [draftToEditId, setDraftToEditId] = useState<number | undefined>();
+  const [requestsVersion, setRequestsVersion] = useState(0);
 
   useEffect(() => {
     window.localStorage.setItem('greenhill.pms.theme', dark ? 'dark' : 'light');
@@ -30,7 +33,11 @@ export function DepartmentHeadWorkspace() {
   }
 
   useEffect(() => {
-    const handleHistoryNavigation = () => setView(readViewFromUrl());
+    const handleHistoryNavigation = () => {
+      const nextView = readViewFromUrl();
+      setView(nextView);
+      setCreateRequestOpen(nextView === 'create');
+    };
     window.addEventListener('popstate', handleHistoryNavigation);
     return () => window.removeEventListener('popstate', handleHistoryNavigation);
   }, []);
@@ -42,38 +49,48 @@ export function DepartmentHeadWorkspace() {
     setView(nextView);
   }
 
-  if (view === 'create') {
-    return (
-      <CreatePurchaseRequestPage
-        key="new-purchase-request"
-        startFresh
-        dark={dark}
-        toggleTheme={toggleTheme}
-        onNavigate={(page) => {
-          if (page === 'Dashboard') navigateTo('dashboard');
-          if (page === 'Purchase Requests') navigateTo('requests');
-          if (page === 'Technical specifications') navigateTo('delegated');
-        }}
-      />
-    );
-  }
-
-  if (view === 'delegated') {
-    return <DelegateSpecificationsPage dark={dark} toggleTheme={toggleTheme} onNavigate={() => navigateTo('requests')} />;
-  }
-
-  if (view === 'dashboard') {
-    return <DepartmentDashboardPage dark={dark} toggleTheme={toggleTheme} onOpenRequests={() => navigateTo('requests')} onOpenRequest={(id) => openRequest(id)} />;
+  function closeCreateRequest() {
+    setCreateRequestOpen(false);
+    setDraftToEditId(undefined);
+    if (view === 'create') navigateTo('requests');
   }
 
   return (
-    <DepartmentHeadPurchaseRequestsPage
-      dark={dark}
-      toggleTheme={toggleTheme}
-      onCreateRequest={() => navigateTo('create')}
-      onOpenDelegations={() => navigateTo('delegated')}
-      onOpenDashboard={() => navigateTo('dashboard')}
-    />
+    <>
+      {view === 'delegated' ? (
+        <DelegateSpecificationsPage dark={dark} toggleTheme={toggleTheme} onNavigate={() => navigateTo('requests')} />
+      ) : view === 'dashboard' ? (
+        <DepartmentDashboardPage dark={dark} toggleTheme={toggleTheme} onOpenRequests={() => navigateTo('requests')} onOpenRequest={(id) => openRequest(id)} />
+      ) : (
+        <DepartmentHeadPurchaseRequestsPage
+          dark={dark}
+          toggleTheme={toggleTheme}
+          reloadToken={requestsVersion}
+          onCreateRequest={() => {
+            setDraftToEditId(undefined);
+            setCreateRequestOpen(true);
+          }}
+          onEditDraft={(draftId) => {
+            setDraftToEditId(draftId);
+            setCreateRequestOpen(true);
+          }}
+          onOpenDelegations={() => navigateTo('delegated')}
+          onOpenDashboard={() => navigateTo('dashboard')}
+        />
+      )}
+      {createRequestOpen && (
+        <CreateRequisitionModal
+          key={draftToEditId ?? 'department-head-new-requisition'}
+          dark={dark}
+          draftId={draftToEditId}
+          onClose={closeCreateRequest}
+          onSubmitted={() => {
+            closeCreateRequest();
+            setRequestsVersion((version) => version + 1);
+          }}
+          onDraftSaved={() => setRequestsVersion((version) => version + 1)}
+        />
+      )}
+    </>
   );
 }
-

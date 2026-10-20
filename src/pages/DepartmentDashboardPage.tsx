@@ -1,4 +1,6 @@
 import { BrandLogo } from '../components/brand/BrandLogo.tsx';
+import { useDepartmentHeadPreviewControl } from '../access/DepartmentHeadPreviewContext.ts';
+import { countPendingApprovals } from '../utils/departmentHeadApprovals.ts';
 import {
   LuActivity,
   LuArrowRight,
@@ -37,7 +39,9 @@ export function DepartmentDashboardPage({ dark, toggleTheme, onOpenRequests, onO
   onOpenRequests: () => void;
   onOpenRequest: (id: string) => void;
 }) {
+  const previewControl = useDepartmentHeadPreviewControl();
   const pending = previewRequests.filter((request) => ['Awaiting review', 'Finance validation', 'Pending Finance Approval'].includes(request.status));
+  const approvalCount = countPendingApprovals(previewRequests);
   const completed = previewRequests.filter((request) => request.status === 'Approved');
   const returned = previewRequests.filter((request) => request.status === 'Returned');
   const financeValidation = previewRequests.filter((request) => request.status === 'Finance validation' || request.status === 'Pending Finance Approval');
@@ -46,7 +50,7 @@ export function DepartmentDashboardPage({ dark, toggleTheme, onOpenRequests, onO
   const navigationGroups = [
     { title: 'MAIN', items: [
       { label: 'Overview', icon: LuLayoutDashboard, current: true, badge: undefined, onClick: undefined },
-      { label: 'Approvals', icon: LuCircleCheck, current: false, badge: String(pending.length), onClick: onOpenRequests },
+      { label: 'Approvals', icon: LuCircleCheck, current: false, badge: approvalCount, onClick: onOpenRequests },
       { label: 'Purchase Requests', icon: LuClipboardList, current: false, badge: undefined, onClick: onOpenRequests },
       { label: 'Purchase Orders', icon: LuShoppingCart, current: false, badge: undefined, onClick: onOpenRequests },
     ] },
@@ -67,7 +71,7 @@ export function DepartmentDashboardPage({ dark, toggleTheme, onOpenRequests, onO
         {navigationGroups.map((group) => <div className="purchase-nav-group" key={group.title}>
           <p className="purchase-nav-label">{group.title}</p>
           {group.items.map(({ label, icon: Icon, current, badge, onClick }) => <button className={`purchase-nav-item${current ? ' is-current' : ''}`} type="button" key={label} aria-current={current ? 'page' : undefined} onClick={onClick}>
-            <Icon size={16} aria-hidden="true" /><span>{label}</span>{badge && <b className="department-head-nav-badge">{badge}</b>}
+            <Icon size={16} aria-hidden="true" /><span>{label}</span>{badge !== undefined && badge > 0 && <b className="department-head-nav-badge">{badge}</b>}
           </button>)}
           {group.title === 'FINANCE' && <button className="purchase-theme-setting" type="button" aria-pressed={dark} onClick={toggleTheme}>
             <span>Dark Mode</span><span className={`purchase-mode-switch${dark ? ' is-on' : ''}`} aria-hidden="true"><i /></span>
@@ -80,6 +84,7 @@ export function DepartmentDashboardPage({ dark, toggleTheme, onOpenRequests, onO
     <div className="purchase-content">
       <header className="purchase-topbar">
         <label className="purchase-global-search"><span className="sr-only">Search workspace</span><input type="search" placeholder="Search by name, request ID, supplier..." /></label>
+        {previewControl}
         <button className="purchase-bell" type="button" aria-label="Notifications"><LuBell size={17} /></button>
         <div className="purchase-top-profile"><span className="purchase-avatar">AT</span><span><strong>Angella Tendo</strong><small>Department Head</small></span></div>
       </header>
