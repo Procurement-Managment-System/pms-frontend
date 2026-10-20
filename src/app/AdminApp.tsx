@@ -500,7 +500,7 @@ export function AdminApp() {
             page !== 'Notifications' && (
               <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
                 <div>
-                  <h1>{page}</h1>
+                  <h1 className={page === 'My Drafts' ? 'text-[12px]' : undefined}>{page}</h1>
                   <p>
                     {page === 'Procurement configuration'
                       ? 'Maintain catalogue records, categories and registered suppliers.'
@@ -512,6 +512,7 @@ export function AdminApp() {
                   </p>
                 </div>
                 {page !== 'Organisations' &&
+                  page !== 'My Drafts' &&
                   page !== 'Support & activity' &&
                   page !== 'Reports' && (
                     <button
