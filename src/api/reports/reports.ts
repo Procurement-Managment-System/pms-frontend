@@ -98,24 +98,24 @@ export const reportsApi = {
     }),
   get: (id: number) => request<ReportRun>(`/api/reports/${id}/`),
   download: async (id: number, format: 'csv' | 'json' | 'pdf') => {
+    const report = await request<ReportRun>(`/api/reports/${id}/`);
     if (format === 'pdf') {
-      downloadReportPdf(await request<ReportRun>(`/api/reports/${id}/`));
+      downloadReportPdf(report);
       return;
     }
-    const base = (import.meta.env.VITE_API_BASE_URL ?? import.meta.env.VITE_API_URL)?.trim();
-    if (!base) throw new Error('Set VITE_API_URL or VITE_API_BASE_URL to connect the data service.');
-    const response = await fetch(
-      `${base.replace(/\/$/, '')}/api/reports/${id}/export/?export_format=${format}`,
-      { credentials: 'include' },
-    );
-    if (!response.ok) throw new Error('Unable to download this report. Please try again.');
-    const blob = await response.blob();
-    const disposition = response.headers.get('content-disposition');
-    const filename = disposition?.match(/filename="?([^";]+)"?/i)?.[1] ?? `report-${id}.${format}`;
+    const columns = report.columns.length ? report.columns : ['message'];
+    const rows = report.results.length ? report.results : [{ message: 'No records matched the selected filters.' }];
+    const escapeCsv = (value: unknown) => {
+      const text = value == null ? '' : typeof value === 'object' ? JSON.stringify(value) : String(value);
+      return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+    };
+    const csv = [columns.map(escapeCsv).join(','), ...rows.map((row) => columns.map((column) => escapeCsv(row[column])).join(','))].join('\r\n');
+    const content = format === 'json' ? JSON.stringify(report.results, null, 2) : `\uFEFF${csv}`;
+    const blob = new Blob([content], { type: format === 'json' ? 'application/json' : 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = filename;
+    link.download = `${report.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${report.id}.${format}`;
     document.body.appendChild(link);
     link.click();
     link.remove();
