@@ -1,0 +1,38 @@
+import { BrandLogo } from '../brand/BrandLogo.tsx';
+import { LuCalendarDays, LuChartColumn, LuCircleCheck, LuClipboardList, LuFileText, LuSun, LuLayoutDashboard, LuShoppingCart, LuUserRound } from 'react-icons/lu';
+
+const navigationGroups = [
+  { title: 'MAIN', items: [
+    { label: 'Overview', icon: LuLayoutDashboard },
+    { label: 'Approvals', icon: LuCircleCheck, approvalBadge: true },
+    { label: 'Purchase Requests', icon: LuClipboardList, current: true },
+    { label: 'Technical specifications', icon: LuFileText },
+    { label: 'Purchase Orders', icon: LuShoppingCart },
+  ] },
+  { title: 'FINANCE', items: [{ label: 'Budgets', icon: LuCalendarDays }, { label: 'Reports', icon: LuChartColumn }] },
+  { title: 'SETTINGS', items: [{ label: 'Profile', icon: LuUserRound }, { label: 'Help & Support', icon: LuSun }] },
+];
+
+export function PurchaseRequestsSidebar({ dark, approvalCount, mobileOpen, onToggleTheme, onNavigate, onCloseMobile }: {
+  dark: boolean; approvalCount: number; mobileOpen: boolean; onToggleTheme: () => void;
+  onNavigate: (label: string) => void; onCloseMobile: () => void;
+}) {
+  return <>
+    <aside className={`purchase-sidebar${mobileOpen ? ' mobile-open' : ''}`}>
+      <div className="purchase-brand"><BrandLogo decorative /><span><strong>GreenHill PMS</strong><small>Smarter Procurement.</small></span></div>
+      <nav aria-label="Department Head navigation">
+        {navigationGroups.map((group) => <div className="purchase-nav-group" key={group.title}>
+          <p className="purchase-nav-label">{group.title}</p>
+          {group.items.map(({ label, icon: Icon, current, approvalBadge }) => <button className={`purchase-nav-item${current ? ' is-current' : ''}`} type="button" key={label} aria-current={current ? 'page' : undefined} onClick={() => onNavigate(label)}>
+            <Icon size={16} aria-hidden="true" /><span>{label}</span>{approvalBadge && approvalCount > 0 && <b className="department-head-nav-badge">{approvalCount}</b>}
+          </button>)}
+          {group.title === 'FINANCE' && <button className="purchase-theme-setting" type="button" aria-label={`Dark Mode. Switch to ${dark ? 'light' : 'dark'} mode`} aria-pressed={dark} onClick={onToggleTheme}>
+            <span>Dark Mode</span><span className={`purchase-mode-switch${dark ? ' is-on' : ''}`} aria-hidden="true"><i /></span>
+          </button>}
+        </div>)}
+      </nav>
+      <div className="purchase-sidebar-footer"><div className="purchase-profile" aria-label="Signed-in user"><span className="purchase-avatar">AT</span><span><strong>Angella Tendo</strong><small>Budget Holder</small></span></div></div>
+    </aside>
+    {mobileOpen && <button type="button" className="dh-nav-backdrop" aria-label="Close navigation" onClick={onCloseMobile} />}
+  </>;
+}

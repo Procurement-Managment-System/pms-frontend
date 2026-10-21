@@ -6,6 +6,31 @@ import type {
 export const requestListFilters = ['All', 'Drafts', 'Returned', 'Emergency', 'Submitted'] as const;
 export type RequestListFilter = (typeof requestListFilters)[number];
 
+export const sampleDepartmentHeadRequests: RequisitionRecord[] = [
+  {
+    id: 9901, requester: 14, requester_name: 'Sarah Namusoke', title: 'Science laboratory equipment',
+    campus: 'Main Campus', cost_centre: 'SCI-204', category: 'Teaching and learning',
+    justification: 'Replace worn laboratory equipment before the next practical term.', required_date: '2026-11-15', comments: '',
+    department: 4, department_name: 'Science', request_type: 'goods', request_type_display: 'Goods',
+    status: 'SUBMITTED', status_display: 'Submitted', can_review: true, can_edit: false,
+    is_emergency: false, emergency_justification: '', current_level: 2, current_level_name: 'Department Head Review',
+    workflow_route: 1, workflow_route_name: 'Goods Approval',
+    items: [{ id: 1, catalogue_item: null, catalogue_item_name: 'Digital thermometers', custom_name: '', quantity: 8, unit: 'each', unit_price: 45000, notes: '' }],
+    technical_specifications: '', submitted_at: '2026-10-18T09:30:00Z', created_at: '2026-10-17T11:00:00Z', updated_at: '2026-10-18T09:30:00Z',
+  },
+  {
+    id: 9902, requester: 27, requester_name: 'David Okello', title: 'Staff laptops for field training',
+    campus: 'East Campus', cost_centre: 'ICT-110', category: 'ICT',
+    justification: 'Provide portable computers for the upcoming digital skills training sessions.', required_date: '2026-11-28', comments: '',
+    department: 4, department_name: 'Science', request_type: 'goods', request_type_display: 'Goods',
+    status: 'SUBMITTED', status_display: 'Submitted', can_review: true, can_edit: false,
+    is_emergency: true, emergency_justification: 'Training begins before the next standard procurement cycle.', current_level: 2, current_level_name: 'Department Head Review',
+    workflow_route: 2, workflow_route_name: 'Emergency Goods Approval',
+    items: [{ id: 2, catalogue_item: null, catalogue_item_name: 'Laptop computer', custom_name: '', quantity: 3, unit: 'each', unit_price: 1850000, notes: '' }],
+    technical_specifications: '', submitted_at: '2026-10-20T08:15:00Z', created_at: '2026-10-19T14:00:00Z', updated_at: '2026-10-20T08:15:00Z',
+  },
+];
+
 export function requestStatusDisplay(record: RequisitionRecord, tracking?: RequisitionTracking) {
   const label = requestStatusLabel(record, tracking);
   const color = label === 'Returned' ? 'returned'

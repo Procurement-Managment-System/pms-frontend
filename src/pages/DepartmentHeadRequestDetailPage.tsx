@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { ApiError } from '../api/client.ts';
 import { formatUGX } from '../config/requisitions/formConfig.ts';
-import { requestStatusDisplay } from '../utils/departmentHeadRequisition.ts';
+import { requestStatusDisplay, sampleDepartmentHeadRequests } from '../utils/departmentHeadRequisition.ts';
 import '../styles/department-head/createPurchaseRequest.css';
 
 function code(id: number) { return `REQ-${String(id).padStart(4, '0')}`; }
@@ -26,7 +26,16 @@ export function DepartmentHeadRequestDetailPage({ id, dark, onBack }: { id: numb
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [id]);
-  useEffect(() => load(), [load]);
+  useEffect(() => {
+    const sample = sampleDepartmentHeadRequests.find((item) => item.id === id);
+    if (sample) {
+      setRecord(sample);
+      setError(null);
+      setLoading(false);
+      return;
+    }
+    return load();
+  }, [id, load]);
 
   const total = record?.items.reduce((sum, item) => sum + Number(item.unit_price || 0) * item.quantity, 0) ?? 0;
   const status = record ? requestStatusDisplay(record) : null;
