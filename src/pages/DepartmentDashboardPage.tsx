@@ -110,7 +110,7 @@ export function DepartmentDashboardPage({ dark, toggleTheme, onOpenRequests, onO
               <li><span className="process-dot is-finance" /><span><strong>{financeValidation.length} in Finance validation</strong><small>Finance is reviewing submitted requests.</small></span></li>
               {returned.map((request) => <li key={request.id}><span className="process-dot is-returned" /><span><strong>{request.id} returned for updates</strong><small>{request.title} needs attention.</small></span></li>)}
             </ul>
-            <button className="purchase-button purchase-button-primary department-dashboard-action" type="button" onClick={onOpenRequests}>Open assigned queue</button>
+            <button className="purchase-button purchase-button-primary department-dashboard-action" type="button" onClick={onOpenApprovals}>Open assigned queue</button>
           </section>
 
           <section className="department-dashboard-panel" aria-labelledby="department-workload-title">
@@ -135,11 +135,11 @@ export function DepartmentDashboardPage({ dark, toggleTheme, onOpenRequests, onO
         <div className="department-dashboard-columns">
           <section className="department-dashboard-panel" aria-labelledby="department-activity-title">
             <div className="department-dashboard-panel-heading"><div><h2 id="department-activity-title">Recent activity</h2><p>Latest updates on department requests</p></div><LuActivity size={18} aria-hidden="true" /></div>
-            {previewRequests.length ? <ul className="department-dashboard-list">{previewRequests.slice(0, 3).map((request) => <li key={request.id}><div><strong>{request.id} · {request.title}</strong><span>{request.date}</span></div><span className={`dashboard-badge ${request.status === 'Returned' ? 'is-returned' : request.status === 'Finance validation' ? 'is-finance' : 'is-pending'}`}>{request.status}</span></li>)}</ul> : <div className="department-dashboard-state"><strong>No recent activity</strong><span>Activity appears here when requests are updated.</span></div>}
+            {previewRequests.length ? <ul className="department-dashboard-list">{previewRequests.map((request) => <li key={request.id}><div><strong>{request.id} · {request.title}</strong><span>{request.date}</span></div><span className={`dashboard-badge ${request.status === 'Returned' ? 'is-returned' : request.status === 'Finance validation' ? 'is-finance' : 'is-pending'}`}>{request.status}</span></li>)}</ul> : <div className="department-dashboard-state"><strong>No recent activity</strong><span>Activity appears here when requests are updated.</span></div>}
           </section>
           <section className="department-dashboard-panel" aria-labelledby="department-followup-title">
             <div className="department-dashboard-panel-heading"><div><h2 id="department-followup-title">Follow-up list</h2><p>Items that may need your attention</p></div></div>
-            {pending.length || returned.length ? <ul className="department-dashboard-followups">{[...returned, ...pending].slice(0, 3).map((request) => <li key={request.id}><span><strong>{request.title}</strong><small>{request.id} · {request.date}</small></span><button type="button" onClick={() => onOpenRequest(request.id)} aria-label={`Open ${request.id}`}><LuArrowRight size={16} /></button></li>)}</ul> : <div className="department-dashboard-state"><strong>Nothing to follow up</strong><span>No pending department actions.</span></div>}
+            {pending.length || returned.length ? <ul className="department-dashboard-followups">{[...returned, ...pending].map((request) => <li key={request.id}><span><strong>{request.title}</strong><small>{request.id} · {request.date}</small></span><button type="button" onClick={() => onOpenRequest(request.id)} aria-label={`Open ${request.id}`}><LuArrowRight size={16} /></button></li>)}</ul> : <div className="department-dashboard-state"><strong>Nothing to follow up</strong><span>No pending department actions.</span></div>}
           </section>
         </div>
         <p className="department-dashboard-limitation">Live department-scoped request data and Department Head access checks require backend support.</p>

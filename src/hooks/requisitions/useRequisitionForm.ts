@@ -95,6 +95,27 @@ export function useRequisitionForm({
     setForm((current) => ({ ...current, [key]: value }));
   };
 
+  const chooseCategory = (category: string) => {
+    setActionError('');
+    setForm((current) => {
+      if (category !== 'Other') return { ...current, category };
+
+      return {
+        ...current,
+        category,
+        requestKind: current.requestKind || 'goods',
+        items: current.items.map((item) => ({
+          ...item,
+          catalogueItemId: null,
+          isCustom: true,
+          name: '',
+        })),
+      };
+    });
+    clearIssue('category');
+    clearIssue('requestKind');
+  };
+
   const getFieldError = (field: string) => issues.find((issue) => issue.field === field)?.message;
 
   const getItemTotal = (item: RequisitionItem) => calculateItemTotal(item, form.requestKind);
@@ -106,7 +127,11 @@ export function useRequisitionForm({
   // Items are tied to the request type (the backend rejects mixed types), so switching resets them.
   const chooseKind = (kind: RequestKind) => {
     if (kind === form.requestKind) return;
-    setForm((current) => ({ ...current, requestKind: kind, items: [createItem()] }));
+    setForm((current) => ({
+      ...current,
+      requestKind: kind,
+      items: [current.category === 'Other' ? { ...createItem(), isCustom: true } : createItem()],
+    }));
     clearIssue('requestKind');
   };
 
@@ -117,7 +142,10 @@ export function useRequisitionForm({
       );
       return;
     }
-    setForm((current) => ({ ...current, items: [...current.items, createItem()] }));
+    setForm((current) => ({
+      ...current,
+      items: [...current.items, current.category === 'Other' ? { ...createItem(), isCustom: true } : createItem()],
+    }));
   };
 
   const updateItem = (id: string, patch: Partial<RequisitionItem>) =>
@@ -266,6 +294,7 @@ const saveDraft = () => {
     getFieldError,
     getItemTotal,
     setField,
+    chooseCategory,
     chooseKind,
     addItem,
     updateItem,
