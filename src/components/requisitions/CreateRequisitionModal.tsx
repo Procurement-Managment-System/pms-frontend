@@ -80,6 +80,7 @@ export function CreateRequisitionModal({
     getFieldError,
     getItemTotal,
     setField,
+    chooseCategory,
     chooseKind,
     addItem,
     updateItem,
@@ -292,7 +293,7 @@ export function CreateRequisitionModal({
                       <select
                         {...control}
                         value={form.category}
-                        onChange={(e) => setField('category', e.target.value)}
+                        onChange={(e) => chooseCategory(e.target.value)}
                       >
                         <option value="">Select category</option>
                         {CATEGORIES.map((name) => (

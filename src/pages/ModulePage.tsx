@@ -128,13 +128,6 @@ export function ModulePage({
       ) : (
         <>
           <h2>{page}</h2>
-          <p>
-            {page === 'Notifications'
-              ? data.notifications.length
-                ? data.notifications.map((item) => item.message).join(' ')
-                : 'No notifications.'
-              : 'This module is ready for your school’s data. Connect the backend to manage records here.'}
-          </p>
           <button className="text-button" onClick={() => navigate('Dashboard')}>
             Return to dashboard <LuArrowRight size={14} />
           </button>

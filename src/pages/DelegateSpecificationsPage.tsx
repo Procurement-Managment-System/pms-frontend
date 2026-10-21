@@ -1,7 +1,7 @@
-import { BrandLogo } from '../components/brand/BrandLogo.tsx';
+import { DepartmentHeadSidebar } from '../components/department-head/DepartmentHeadSidebar.tsx';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useDepartmentHeadPreviewControl } from '../access/DepartmentHeadPreviewContext.ts';
-import { LuArrowLeft, LuCheck, LuChartColumn, LuClipboardList, LuFileText, LuRefreshCw, LuSend } from 'react-icons/lu';
+import { LuArrowLeft, LuCheck, LuClipboardList, LuFileText, LuRefreshCw, LuSend } from 'react-icons/lu';
 import { delegationUsers, loadDelegations, saveDelegations, type DelegatedSpecificationRequest } from '../utils/delegationStore.ts';
 import '../styles/department-head/createPurchaseRequest.css';
 
@@ -135,29 +135,15 @@ export function DelegateSpecificationsPage({
 
   return (
     <div className={`purchase-screen department-head-screen ${dark ? 'theme-dark' : 'theme-light'}`}>
-      <aside className="purchase-sidebar">
-        <button className="purchase-brand" type="button" onClick={() => onNavigate('Purchase Requests')}>
-          <BrandLogo decorative /><span><strong>GreenHill PMS</strong><small>Smarter Procurement.</small></span>
-        </button>
-        <nav aria-label="Technical staff navigation">
-          <div className="purchase-nav-group">
-            <p className="purchase-nav-label">MAIN</p>
-            <button className="purchase-nav-item" type="button" onClick={() => onNavigate('Purchase Requests')}><LuClipboardList size={16} /><span>Purchase Requests</span></button>
-            <button className="purchase-nav-item is-current" type="button" aria-current="page"><LuFileText size={16} /><span>Technical specifications</span></button>
-          </div>
-          <div className="purchase-nav-group">
-            <p className="purchase-nav-label">FINANCE</p>
-            <button className="purchase-nav-item" type="button" onClick={() => onNavigate('Reports')}><LuChartColumn size={16} /><span>Reports</span></button>
-          </div>
-          <div className="purchase-nav-group">
-            <p className="purchase-nav-label">SETTINGS</p>
-            <button className="purchase-theme-setting" type="button" aria-label={`Dark Mode. Switch to ${dark ? 'light' : 'dark'} mode`} aria-pressed={dark} onClick={toggleTheme}>
-              <span>{dark ? 'Dark Mode' : 'Light Mode'}</span><span className={`purchase-mode-switch${dark ? ' is-on' : ''}`} aria-hidden="true"><i /></span>
-            </button>
-          </div>
-        </nav>
-        <div className="purchase-sidebar-footer"><div className="purchase-profile"><span className="purchase-avatar">{delegate.split(' ').slice(0, 2).map((part) => part[0]).join('')}</span><span><strong>{delegate.split(' · ')[0]}</strong><small>Technical delegate</small></span></div></div>
-      </aside>
+      <DepartmentHeadSidebar activePage="requests" dark={dark} toggleTheme={toggleTheme} onNavigate={(page) => {
+        if (page === 'overview') onNavigate('Dashboard');
+        else if (page === 'approvals') onNavigate('Approvals');
+        else if (page === 'requests') onNavigate('Purchase Requests');
+        else if (page === 'reports') onNavigate('Reports');
+        else if (page === 'profile') onNavigate('Profile');
+        else if (page === 'help') onNavigate('Help & Support');
+        else onNavigate(page === 'purchase-orders' ? 'Purchase Orders' : page === 'budgets' ? 'Budgets' : 'Purchase Requests');
+      }} />
 
       <div className="purchase-content">
         <header className="purchase-topbar">

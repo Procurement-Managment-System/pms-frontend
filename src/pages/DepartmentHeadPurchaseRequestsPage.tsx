@@ -14,6 +14,7 @@ interface DepartmentHeadPurchaseRequestsPageProps {
   onEditDraft: (draftId: number) => void;
   onOpenDelegations?: () => void;
   onOpenDashboard?: () => void;
+  onOpenApprovals?: () => void;
   onOpenBudgets?: () => void;
   onOpenReports?: () => void;
   dark: boolean;
@@ -21,7 +22,7 @@ interface DepartmentHeadPurchaseRequestsPageProps {
   reloadToken: number;
 }
 
-export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenDelegations, onOpenDashboard, onOpenBudgets, onOpenReports, dark, toggleTheme, reloadToken }: DepartmentHeadPurchaseRequestsPageProps) {
+export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenDelegations, onOpenDashboard, onOpenApprovals, onOpenBudgets, onOpenReports, dark, toggleTheme, reloadToken }: DepartmentHeadPurchaseRequestsPageProps) {
   const requests = useDepartmentHeadPurchaseRequests(reloadToken);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
@@ -29,11 +30,12 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenDele
     setMobileNavOpen(false);
     if (label === 'Purchase Requests') return;
     if (label === 'Overview') { onOpenDashboard?.(); return; }
+    if (label === 'Approvals') { onOpenApprovals?.(); return; }
     if (label === 'Create purchase request') { onCreateRequest(); return; }
     if (label === 'Technical specifications') { onOpenDelegations?.(); return; }
     if (label === 'Budgets') { onOpenBudgets?.(); return; }
     if (label === 'Reports') { onOpenReports?.(); return; }
-    requests.setNotice(`${label} is shown in the Figma navigation, but its screen design is not available in the Figma context I can access right now. I have not created placeholder page content.`);
+    // Unfinished sidebar destinations do not display placeholder notices.
   }
 
   function handleFilterButton() {
