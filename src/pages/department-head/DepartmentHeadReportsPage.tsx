@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { LuChartColumn, LuFileText } from 'react-icons/lu';
+import { LuCalendarDays, LuDownload, LuFileText, LuListFilter, LuSearch } from 'react-icons/lu';
 import { PurchaseRequestsSidebar } from '../../components/department-head/PurchaseRequestsSidebar.tsx';
 import { PurchaseRequestsHeader } from '../../components/department-head/PurchaseRequestsHeader.tsx';
 import '../../styles/department-head/createPurchaseRequest.css';
@@ -27,24 +27,37 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme, onNavigate }: {
     <PurchaseRequestsSidebar dark={dark} approvalCount={0} currentPage="Reports" mobileOpen={mobileNavOpen} onToggleTheme={toggleTheme} onNavigate={navigate} onCloseMobile={() => setMobileNavOpen(false)} />
     <div className="purchase-content">
       <PurchaseRequestsHeader onOpenMenu={() => setMobileNavOpen((open) => !open)} onNotice={() => undefined} onOpenProfile={() => undefined} searchValue={search} onSearch={setSearch} />
-      <main className="purchase-main department-head-requests flex min-w-0 flex-col gap-4">
-        <div className="purchase-heading">
-          <div>
+      <main className="purchase-main department-head-requests flex min-w-0 flex-col gap-4 dh-reports-main">
+        <section className="dh-reports-page-heading" aria-labelledby="department-reports-title">
+          <div className="min-w-0">
             <p className="department-head-breadcrumb">Department Head / Reports</p>
-            <h1>Department Reports</h1>
-            <p>Generate and review department procurement reports.</p>
+            <h1 id="department-reports-title">Reports</h1>
+            <p>Review your department’s procurement activity for a selected reporting period.</p>
           </div>
-          <LuChartColumn className="hidden text-[#635bdb] sm:block dark:text-[#aaa3ff]" size={22} aria-hidden="true" />
-        </div>
+          <div className="dh-reports-export-actions" aria-label="Report export options">
+            <button type="button" aria-disabled="true" title="PDF export will be available later" className="dh-reports-placeholder-button"><LuDownload size={13} aria-hidden="true" />Export PDF</button>
+            <button type="button" aria-disabled="true" title="CSV export will be available later" className="dh-reports-placeholder-button"><LuDownload size={13} aria-hidden="true" />Export CSV</button>
+          </div>
+        </section>
 
-        <section className="rounded-xl border border-line bg-panel p-6 text-content shadow-sm sm:p-8" aria-labelledby="department-reports-empty-title">
-          <div className="mx-auto flex max-w-xl flex-col items-center text-center">
-            <span className="mb-3 inline-flex size-11 items-center justify-center rounded-full bg-[#635bdb]/10 text-[#635bdb] dark:bg-[#aaa3ff]/15 dark:text-[#aaa3ff]">
-              <LuFileText size={21} aria-hidden="true" />
-            </span>
-            <h2 id="department-reports-empty-title" className="m-0 text-[15px] font-semibold text-content">Your department reports will appear here</h2>
-            <p className="mt-2 max-w-lg text-[12px] leading-relaxed text-muted">You can generate and review procurement reports for your department from this page. There are no reports to display yet.</p>
-          </div>
+        <section className="dh-reports-toolbar" aria-label="Report filters">
+          <label className="dh-reports-search">
+            <LuSearch size={14} aria-hidden="true" />
+            <span className="sr-only">Search reports</span>
+            <input type="search" placeholder="Search report name or record..." />
+          </label>
+          <label className="sr-only" htmlFor="reports-period">Reporting period</label>
+          <div className="dh-reports-select-wrap"><LuCalendarDays size={13} aria-hidden="true" /><select id="reports-period" defaultValue=""><option value="">Select period</option><option>This month</option><option>Last month</option><option>This quarter</option><option>This year</option></select></div>
+          <label className="sr-only" htmlFor="reports-department">Department</label>
+          <select id="reports-department" className="dh-reports-select" defaultValue=""><option value="">Select department</option><option>My department</option></select>
+          <label className="sr-only" htmlFor="reports-category">Category</label>
+          <select id="reports-category" className="dh-reports-select" defaultValue=""><option value="">All categories</option></select>
+          <button type="button" aria-disabled="true" title="Filtering will be available later" className="dh-reports-filter-button"><LuListFilter size={14} aria-hidden="true" />Filter</button>
+        </section>
+
+        <section className="dh-reports-empty-state" aria-labelledby="department-reports-empty-title">
+          <LuFileText size={19} aria-hidden="true" />
+          <div><h2 id="department-reports-empty-title">No reports available</h2><p>Department procurement reports will appear here when available.</p></div>
         </section>
       </main>
     </div>
