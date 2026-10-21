@@ -14,12 +14,13 @@ interface DepartmentHeadPurchaseRequestsPageProps {
   onEditDraft: (draftId: number) => void;
   onOpenDelegations?: () => void;
   onOpenDashboard?: () => void;
+  onOpenBudgets?: () => void;
   dark: boolean;
   toggleTheme: () => void;
   reloadToken: number;
 }
 
-export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenDelegations, onOpenDashboard, dark, toggleTheme, reloadToken }: DepartmentHeadPurchaseRequestsPageProps) {
+export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenDelegations, onOpenDashboard, onOpenBudgets, dark, toggleTheme, reloadToken }: DepartmentHeadPurchaseRequestsPageProps) {
   const requests = useDepartmentHeadPurchaseRequests(reloadToken);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
@@ -29,6 +30,7 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenDele
     if (label === 'Overview') { onOpenDashboard?.(); return; }
     if (label === 'Create purchase request') { onCreateRequest(); return; }
     if (label === 'Technical specifications') { onOpenDelegations?.(); return; }
+    if (label === 'Budgets') { onOpenBudgets?.(); return; }
     requests.setNotice(`${label} is shown in the Figma navigation, but its screen design is not available in the Figma context I can access right now. I have not created placeholder page content.`);
   }
 
@@ -44,7 +46,7 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenDele
   return <div className={`purchase-screen department-head-screen dh-purchase-requests ${dark ? 'theme-dark' : 'theme-light'}`}>
     <PurchaseRequestsSidebar dark={dark} approvalCount={requests.approvalCount} mobileOpen={mobileNavOpen} onToggleTheme={toggleTheme} onNavigate={navigate} onCloseMobile={() => setMobileNavOpen(false)} />
     <div className="purchase-content">
-      <PurchaseRequestsHeader onOpenMenu={() => setMobileNavOpen((open) => !open)} onNotice={requests.setNotice} onOpenProfile={() => navigate('Profile')} />
+      <PurchaseRequestsHeader onOpenMenu={() => setMobileNavOpen((open) => !open)} onNotice={requests.setNotice} onOpenProfile={() => navigate('Profile')} searchValue={requests.search} onSearch={requests.updateSearch} />
       <main className="purchase-main department-head-requests">
         <div className="purchase-heading">
           <div><h1>Purchase Requests</h1><p>Information Technology department • Track requisitions from draft to receipt</p></div>

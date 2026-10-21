@@ -13,9 +13,9 @@ const navigationGroups = [
   { title: 'SETTINGS', items: [{ label: 'Profile', icon: LuUserRound }, { label: 'Help & Support', icon: LuSun }] },
 ];
 
-export function PurchaseRequestsSidebar({ dark, approvalCount, mobileOpen, onToggleTheme, onNavigate, onCloseMobile }: {
+export function PurchaseRequestsSidebar({ dark, approvalCount, mobileOpen, currentPage = 'Purchase Requests', onToggleTheme, onNavigate, onCloseMobile }: {
   dark: boolean; approvalCount: number; mobileOpen: boolean; onToggleTheme: () => void;
-  onNavigate: (label: string) => void; onCloseMobile: () => void;
+  currentPage?: string; onNavigate: (label: string) => void; onCloseMobile: () => void;
 }) {
   return <>
     <aside className={`purchase-sidebar${mobileOpen ? ' mobile-open' : ''}`}>
@@ -23,7 +23,7 @@ export function PurchaseRequestsSidebar({ dark, approvalCount, mobileOpen, onTog
       <nav aria-label="Department Head navigation">
         {navigationGroups.map((group) => <div className="purchase-nav-group" key={group.title}>
           <p className="purchase-nav-label">{group.title}</p>
-          {group.items.map(({ label, icon: Icon, current, approvalBadge }) => <button className={`purchase-nav-item${current ? ' is-current' : ''}`} type="button" key={label} aria-current={current ? 'page' : undefined} onClick={() => onNavigate(label)}>
+          {group.items.map(({ label, icon: Icon, approvalBadge }) => <button className={`purchase-nav-item${label === currentPage ? ' is-current' : ''}`} type="button" key={label} aria-current={label === currentPage ? 'page' : undefined} onClick={() => onNavigate(label)}>
             <Icon size={16} aria-hidden="true" /><span>{label}</span>{approvalBadge && approvalCount > 0 && <b className="department-head-nav-badge">{approvalCount}</b>}
           </button>)}
           {group.title === 'FINANCE' && <button className="purchase-theme-setting" type="button" aria-label={`Dark Mode. Switch to ${dark ? 'light' : 'dark'} mode`} aria-pressed={dark} onClick={onToggleTheme}>
