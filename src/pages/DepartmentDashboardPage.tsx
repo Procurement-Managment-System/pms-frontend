@@ -1,4 +1,3 @@
-import { BrandLogo } from '../components/brand/BrandLogo.tsx';
 import {
   LuActivity,
   LuArrowRight,
@@ -12,6 +11,7 @@ import {
   LuSun,
   LuUserRound,
 } from 'react-icons/lu';
+import { BrandLogo } from '../components/brand/BrandLogo.tsx';
 import '../styles/department-head/createPurchaseRequest.css';
 import '../styles/department-head/departmentDashboard.css';
 
@@ -31,10 +31,11 @@ const previewRequests: Request[] = [
   { id: 'GHP-2604', title: 'Backup power', amount: 9000000, status: 'Awaiting review', date: '10 Mar 2026' },
 ];
 
-export function DepartmentDashboardPage({ dark, toggleTheme, onOpenRequests, onOpenRequest }: {
+export function DepartmentDashboardPage({ dark, toggleTheme, onOpenRequests, onOpenApprovals, onOpenRequest }: {
   dark: boolean;
   toggleTheme: () => void;
   onOpenRequests: () => void;
+  onOpenApprovals: () => void;
   onOpenRequest: (id: string) => void;
 }) {
   const pending = previewRequests.filter((request) => ['Awaiting review', 'Finance validation', 'Pending Finance Approval'].includes(request.status));
@@ -46,7 +47,7 @@ export function DepartmentDashboardPage({ dark, toggleTheme, onOpenRequests, onO
   const navigationGroups = [
     { title: 'MAIN', items: [
       { label: 'Overview', icon: LuLayoutDashboard, current: true, badge: undefined, onClick: undefined },
-      { label: 'Approvals', icon: LuCircleCheck, current: false, badge: String(pending.length), onClick: onOpenRequests },
+      { label: 'Approvals', icon: LuCircleCheck, current: false, badge: String(pending.length), onClick: onOpenApprovals },
       { label: 'Purchase Requests', icon: LuClipboardList, current: false, badge: undefined, onClick: onOpenRequests },
       { label: 'Purchase Orders', icon: LuShoppingCart, current: false, badge: undefined, onClick: onOpenRequests },
     ] },

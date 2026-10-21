@@ -1,4 +1,4 @@
-import { BrandLogo } from '../components/brand/BrandLogo.tsx';
+import { DepartmentHeadSidebar } from '../components/department-head/DepartmentHeadSidebar.tsx';
 import { useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
 import { delegationUsers, loadDelegations, saveDelegations, type DelegatedSpecificationRequest } from '../utils/delegationStore.ts';
 import { useApiCollection } from '../hooks/useApiCollection.ts';
@@ -7,19 +7,13 @@ import {
   LuBell,
   LuArrowLeft,
   LuCalendarDays,
-  LuChartColumn,
   LuChevronDown,
   LuCircleCheck,
-  LuClipboardList,
   LuFileText,
-  LuLayoutDashboard,
   LuPaperclip,
   LuPlus,
   LuSend,
-  LuShoppingCart,
   LuTrash2,
-  LuUserRound,
-  LuSun,
 } from 'react-icons/lu';
 import '../styles/department-head/createPurchaseRequest.css';
 
@@ -289,86 +283,16 @@ export function CreatePurchaseRequestPage({
     setNoticeKind('info');
   }
 
-  const navigationGroups = [
-    {
-      title: 'MAIN',
-      items: [
-        { label: 'Overview', icon: LuLayoutDashboard },
-        { label: 'Approvals', icon: LuCircleCheck },
-        { label: 'Purchase Requests', icon: LuClipboardList, current: true },
-        { label: 'Technical specifications', icon: LuFileText },
-        { label: 'Purchase Orders', icon: LuShoppingCart },
-      ],
-    },
-    {
-      title: 'FINANCE',
-      items: [
-        { label: 'Budgets', icon: LuCalendarDays },
-        { label: 'Reports', icon: LuChartColumn },
-      ],
-    },
-    {
-      title: 'SETTINGS',
-      items: [
-        { label: 'Profile', icon: LuUserRound },
-        { label: 'Help & Support', icon: LuSun },
-      ],
-    },
-  ];
-
   return (
     <div className={`purchase-screen department-head-screen ${dark ? 'theme-dark' : 'theme-light'}`}>
-      <aside className="purchase-sidebar">
-        <button className="purchase-brand" type="button" onClick={() => onNavigate('Dashboard')}>
-          <BrandLogo decorative />
-          <span>
-            <strong>GreenHill PMS</strong>
-            <small>Smarter Procurement.</small>
-          </span>
-        </button>
-
-        <nav aria-label="Requester navigation">
-          {navigationGroups.map((group) => (
-            <div className="purchase-nav-group" key={group.title}>
-              <p className="purchase-nav-label">{group.title}</p>
-              {group.items.map(({ label, icon: Icon, current }) => (
-                <button
-                  className={`purchase-nav-item${current ? ' is-current' : ''}`}
-                  type="button"
-                  key={label}
-                  aria-current={current ? 'page' : undefined}
-                  onClick={() => onNavigate(label === 'Overview' ? 'Dashboard' : label)}
-                >
-                  <Icon size={16} aria-hidden="true" />
-                  <span>{label}</span>
-                </button>
-              ))}
-              {group.title === 'FINANCE' && (
-                <button
-                  className="purchase-theme-setting"
-                  type="button"
-                  aria-label={`Dark Mode. Switch to ${dark ? 'light' : 'dark'} mode`}
-                  aria-pressed={dark}
-                  onClick={toggleTheme}
-                >
-                  <span>Dark Mode</span>
-                  <span className={`purchase-mode-switch${dark ? ' is-on' : ''}`} aria-hidden="true"><i /></span>
-                </button>
-              )}
-            </div>
-          ))}
-        </nav>
-
-        <div className="purchase-sidebar-footer">
-          <button className="purchase-profile" type="button" onClick={() => onNavigate('Profile')}>
-            <span className="purchase-avatar">U</span>
-            <span>
-              <strong>Signed-in user</strong>
-              <small>Department Head</small>
-            </span>
-          </button>
-        </div>
-      </aside>
+      <DepartmentHeadSidebar activePage="requests" dark={dark} toggleTheme={toggleTheme} onNavigate={(page) => {
+        if (page === 'overview') onNavigate('Dashboard');
+        else if (page === 'approvals') onNavigate('Approvals');
+        else if (page === 'requests') onNavigate('Purchase Requests');
+        else if (page === 'profile') onNavigate('Profile');
+        else if (page === 'help') onNavigate('Help & Support');
+        else onNavigate(page === 'purchase-orders' ? 'Purchase Orders' : page === 'budgets' ? 'Budgets' : 'Reports');
+      }} />
 
       <div className="purchase-content">
         <header className="purchase-topbar">

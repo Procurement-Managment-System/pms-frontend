@@ -644,7 +644,6 @@ export function AdminApp() {
               page={page}
               data={data}
               dark={dark}
-              navigate={navigate}
               onOpenDelivery={openDelivery}
               onViewRequest={openRequest}
               toggleTheme={toggleTheme}

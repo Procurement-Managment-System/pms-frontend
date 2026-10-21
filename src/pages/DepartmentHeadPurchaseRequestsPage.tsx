@@ -1,18 +1,10 @@
-import { BrandLogo } from '../components/brand/BrandLogo.tsx';
+import { DepartmentHeadSidebar } from '../components/department-head/DepartmentHeadSidebar.tsx';
 import { useMemo, useState } from 'react';
 import {
   LuBell,
-  LuCalendarDays,
-  LuChartColumn,
-  LuCircleCheck,
-  LuClipboardList,
   LuFileText,
-  LuSun,
-  LuLayoutDashboard,
   LuListFilter,
   LuSearch,
-  LuShoppingCart,
-  LuUserRound,
   LuX,
 } from 'react-icons/lu';
 import '../styles/department-head/createPurchaseRequest.css';
@@ -28,6 +20,7 @@ type RequestRecord = {
   emergency: boolean;
   nonCatalogue?: boolean;
   delegateStatus?: 'Awaiting specifications' | 'Completed';
+  returnComment?: string;
 };
 
 const requests: RequestRecord[] = [
@@ -44,7 +37,7 @@ function formatMoney(value: number) {
   return `UGX ${new Intl.NumberFormat('en-UG').format(value)}`;
 }
 
-export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenDelegations, onOpenDashboard, dark, toggleTheme }: { onCreateRequest: () => void; onOpenDelegations?: () => void; onOpenDashboard?: () => void; dark: boolean; toggleTheme: () => void }) {
+export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenDelegations, onOpenDashboard, onOpenApprovals, dark, toggleTheme }: { onCreateRequest: () => void; onOpenDelegations?: () => void; onOpenDashboard?: () => void; onOpenApprovals?: () => void; dark: boolean; toggleTheme: () => void }) {
   const [filter, setFilter] = useState<RequestFilter>('All');
   const [search, setSearch] = useState('');
   const [department, setDepartment] = useState('All departments');
@@ -84,18 +77,6 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenDele
     }
   });
 
-  const navigationGroups = [
-    { title: 'MAIN', items: [
-      { label: 'Overview', icon: LuLayoutDashboard },
-      { label: 'Approvals', icon: LuCircleCheck, badge: '8' },
-      { label: 'Purchase Requests', icon: LuClipboardList, current: true },
-        { label: 'Technical specifications', icon: LuFileText },
-      { label: 'Purchase Orders', icon: LuShoppingCart },
-    ] },
-    { title: 'FINANCE', items: [{ label: 'Budgets', icon: LuCalendarDays }, { label: 'Reports', icon: LuChartColumn }] },
-    { title: 'SETTINGS', items: [{ label: 'Profile', icon: LuUserRound }, { label: 'Help & Support', icon: LuSun }] },
-  ];
-
   const visibleRequests = useMemo(() => {
     const query = search.trim().toLowerCase();
     return [...submittedNonCatalogue, ...requests].filter((request) => {
@@ -125,6 +106,10 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenDele
       onOpenDashboard?.();
       return;
     }
+    if (label === 'Approvals') {
+      onOpenApprovals?.();
+      return;
+    }
     if (label === 'Create purchase request') {
       onCreateRequest();
       return;
@@ -133,47 +118,23 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenDele
       onOpenDelegations?.();
       return;
     }
-    setNotice(`${label} is shown in the Figma navigation, but its screen design is not available in the Figma context I can access right now. I have not created placeholder page content.`);
+    // Unfinished sidebar destinations do not show a placeholder notice.
   }
 
   return (
     <div className={`purchase-screen department-head-screen ${dark ? 'theme-dark' : 'theme-light'}`}>
-      <aside className="purchase-sidebar">
-        <div className="purchase-brand">
-          <BrandLogo decorative />
-          <span><strong>GreenHill PMS</strong><small>Smarter Procurement.</small></span>
-        </div>
-        <nav aria-label="Department Head navigation">
-          {navigationGroups.map((group) => (
-            <div className="purchase-nav-group" key={group.title}>
-              <p className="purchase-nav-label">{group.title}</p>
-              {group.items.map(({ label, icon: Icon, current, badge }) => (
-                <button className={`purchase-nav-item${current ? ' is-current' : ''}`} type="button" key={label}
-                  aria-current={current ? 'page' : undefined} onClick={() => navigate(label)}>
-                  <Icon size={16} aria-hidden="true" /><span>{label}</span>{badge && <b className="department-head-nav-badge">{badge}</b>}
-                </button>
-              ))}
-              {group.title === 'FINANCE' && (
-                <button
-                  className="purchase-theme-setting"
-                  type="button"
-                  aria-label={`Dark Mode. Switch to ${dark ? 'light' : 'dark'} mode`}
-                  aria-pressed={dark}
-                  onClick={toggleTheme}
-                >
-                  <span>Dark Mode</span>
-                  <span className={`purchase-mode-switch${dark ? ' is-on' : ''}`} aria-hidden="true"><i /></span>
-                </button>
-              )}
-            </div>
-          ))}
-        </nav>
-        <div className="purchase-sidebar-footer">
-          <div className="purchase-profile" aria-label="Signed-in user">
-            <span className="purchase-avatar">AT</span><span><strong>Angella Tendo</strong><small>Budget Holder</small></span>
-          </div>
-        </div>
-      </aside>
+      <DepartmentHeadSidebar
+        activePage="requests"
+        dark={dark}
+        toggleTheme={toggleTheme}
+        approvalCount={requests.filter((request) => request.status !== 'Returned').length}
+        onNavigate={(page) => {
+          if (page === 'overview') onOpenDashboard?.();
+          else if (page === 'approvals') onOpenApprovals?.();
+          else if (page === 'requests') navigate('Purchase Requests');
+          else navigate(page === 'purchase-orders' ? 'Purchase Orders' : page === 'budgets' ? 'Budgets' : page === 'reports' ? 'Reports' : page === 'profile' ? 'Profile' : 'Help & Support');
+        }}
+      />
 
       <div className="purchase-content">
         <header className="purchase-topbar">
@@ -246,7 +207,7 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenDele
           <button className="department-head-modal-close" type="button" aria-label="Close request details" onClick={() => setSelectedRequest(null)}><LuX size={18} /></button>
           <p className="department-head-breadcrumb">Purchase Requests / {selectedRequest.id}</p><h2 id="request-detail-title">{selectedRequest.status === 'Returned' ? 'Returned request' : 'Request details'}</h2>
           <dl><div><dt>Request ID</dt><dd>{selectedRequest.id}</dd></div><div><dt>Item</dt><dd>{selectedRequest.item} · {selectedRequest.quantity}</dd></div>{selectedRequest.nonCatalogue && <div><dt>Request type</dt><dd>Non-catalogue · Finance approval</dd></div>}{selectedRequest.delegateStatus && <div><dt>Technical specifications</dt><dd>{selectedRequest.delegateStatus}</dd></div>}<div><dt>Department</dt><dd>{selectedRequest.department}</dd></div><div><dt>Estimated total</dt><dd>{formatMoney(selectedRequest.total)}</dd></div><div><dt>Progress</dt><dd>{selectedRequest.status}</dd></div><div><dt>Updated</dt><dd>{selectedRequest.updated}</dd></div></dl>
-          {selectedRequest.status === 'Returned' && <p className="department-head-detail-note">This request is marked Returned in the Figma list. The returned comment text is not shown in the list design currently available.</p>}
+          {selectedRequest.status === 'Returned' && <section className="department-head-detail-note" aria-label="Return comment"><strong>Return comment</strong>{selectedRequest.returnComment && <p>{selectedRequest.returnComment}</p>}</section>}
           {selectedRequest.emergency && <p className="department-head-detail-note">Emergency request. Availability checks and assigned approval authority still apply.</p>}
           <button className="purchase-button purchase-button-primary" type="button" onClick={() => setSelectedRequest(null)}>Close</button>
         </section>
