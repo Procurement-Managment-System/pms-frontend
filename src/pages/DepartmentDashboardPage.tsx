@@ -33,10 +33,11 @@ const previewRequests: Request[] = [
   { id: 'GHP-2604', title: 'Backup power', amount: 9000000, status: 'Awaiting review', date: '10 Mar 2026' },
 ];
 
-export function DepartmentDashboardPage({ dark, toggleTheme, onOpenRequests, onOpenReports, onOpenRequest }: {
+export function DepartmentDashboardPage({ dark, toggleTheme, onOpenRequests, onOpenApprovals, onOpenReports, onOpenRequest }: {
   dark: boolean;
   toggleTheme: () => void;
   onOpenRequests: () => void;
+  onOpenApprovals: () => void;
   onOpenReports: () => void;
   onOpenRequest: (id: string) => void;
 }) {
@@ -51,7 +52,7 @@ export function DepartmentDashboardPage({ dark, toggleTheme, onOpenRequests, onO
   const navigationGroups = [
     { title: 'MAIN', items: [
       { label: 'Overview', icon: LuLayoutDashboard, current: true, badge: undefined, onClick: undefined },
-      { label: 'Approvals', icon: LuCircleCheck, current: false, badge: approvalCount, onClick: onOpenRequests },
+      { label: 'Approvals', icon: LuCircleCheck, current: false, badge: approvalCount, onClick: onOpenApprovals },
       { label: 'Purchase Requests', icon: LuClipboardList, current: false, badge: undefined, onClick: onOpenRequests },
       { label: 'Purchase Orders', icon: LuShoppingCart, current: false, badge: undefined, onClick: onOpenRequests },
     ] },

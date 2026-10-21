@@ -3,13 +3,15 @@ import { CreateRequisitionModal } from '../components/requisitions/CreateRequisi
 import { DelegateSpecificationsPage } from './DelegateSpecificationsPage.tsx';
 import { DepartmentHeadPurchaseRequestsPage } from './DepartmentHeadPurchaseRequestsPage.tsx';
 import { DepartmentDashboardPage } from './DepartmentDashboardPage.tsx';
+import { DepartmentHeadApprovalsPage } from './DepartmentHeadApprovalsPage.tsx';
+import RequestDetailsPage from './RequestDetailsPage.tsx';
 import { DepartmentHeadRequestDetailsPage } from './department-head/DepartmentHeadRequestDetailsPage.tsx';
 import { DepartmentHeadBudgetsPage } from './department-head/DepartmentHeadBudgetsPage.tsx';
 import { DepartmentHeadBudgetDetailsPage } from './department-head/DepartmentHeadBudgetDetailsPage.tsx';
 import { DepartmentHeadReportsPage } from './department-head/DepartmentHeadReportsPage.tsx';
 import type { BudgetMetric } from '../api/budgets/budgetTypes.ts';
 
-type WorkspaceView = 'dashboard' | 'requests' | 'create' | 'delegated' | 'budgets' | 'budget-details' | 'reports';
+type WorkspaceView = 'dashboard' | 'requests' | 'approvals' | 'approval-detail' | 'create' | 'delegated' | 'budgets' | 'budget-details' | 'reports';
 const budgetMetrics: BudgetMetric[] = ['allocation', 'available', 'commitments', 'utilization'];
 
 function readViewFromUrl(): WorkspaceView {
@@ -17,14 +19,14 @@ function readViewFromUrl(): WorkspaceView {
   const params = new URLSearchParams(search);
   if (pathname === '/budgets') return 'budgets';
   if (pathname.startsWith('/budgets/')) return 'budget-details';
+  if (pathname === '/department-head/approvals') return params.get('view') === 'approval-detail' ? 'approval-detail' : 'approvals';
   if (pathname === '/department-head/purchase-requests' || /^\/department-head\/requests(?:\/\d+)?$/.test(pathname)) return 'requests';
   if (pathname === '/department-head/technical-specifications') return 'delegated';
   if (pathname === '/department-head/reports') return 'reports';
   if (pathname === '/department-head/create-request') return 'create';
-  if (pathname === '/department-head' || pathname === '/department-head/') return 'dashboard';
-
   const view = params.get('view');
-  return view === 'create' || view === 'delegated' || view === 'requests' || view === 'dashboard' || view === 'budgets' || view === 'budget-details' || view === 'reports' ? view : 'dashboard';
+  if (view === 'approvals' || view === 'approval-detail' || view === 'create' || view === 'delegated' || view === 'requests' || view === 'dashboard' || view === 'budgets' || view === 'budget-details' || view === 'reports') return view;
+  return 'dashboard';
 }
 
 function readRequestId() {
@@ -53,6 +55,8 @@ function workspaceUrl(pathname: string, options: { budgetMetric?: BudgetMetric }
 const viewPath: Record<WorkspaceView, string> = {
   dashboard: '/department-head',
   requests: '/department-head/purchase-requests',
+  approvals: '/department-head/approvals',
+  'approval-detail': '/department-head/approvals',
   create: '/department-head/create-request',
   delegated: '/department-head/technical-specifications',
   reports: '/department-head/reports',
@@ -103,6 +107,18 @@ export function DepartmentHeadWorkspace() {
     setCreateRequestOpen(false);
   }
 
+  function openApprovalDetail(requestId: number) {
+    const url = new URL(window.location.href);
+    url.pathname = viewPath.approvals;
+    url.searchParams.delete('budgetMetric');
+    url.searchParams.set('view', 'approval-detail');
+    url.searchParams.set('request', String(requestId));
+    window.history.pushState({ departmentHeadView: 'approval-detail', departmentHeadRequest: true }, '', `${url.pathname}${url.search}${url.hash}`);
+    setView('approval-detail');
+    setDetailId(null);
+    setCreateRequestOpen(false);
+  }
+
   function closeRequestDetails() {
     if (window.history.state?.departmentHeadRequest) {
       window.history.back();
@@ -125,12 +141,16 @@ export function DepartmentHeadWorkspace() {
 
   return (
     <>
-      {view === 'delegated' ? (
-        <DelegateSpecificationsPage dark={dark} toggleTheme={toggleTheme} onNavigate={(page) => navigateTo(page === 'Reports' ? 'reports' : 'requests')} />
+      {view === 'approvals' ? (
+        <DepartmentHeadApprovalsPage dark={dark} toggleTheme={toggleTheme} onOpenRequests={() => navigateTo('requests')} onOpenDashboard={() => navigateTo('dashboard')} onReviewRequest={openApprovalDetail} />
+      ) : view === 'approval-detail' && Number(new URLSearchParams(window.location.search).get('request')) > 0 ? (
+        <RequestDetailsPage requestId={new URLSearchParams(window.location.search).get('request') || ''} onBack={() => navigateTo('approvals')} onEditReturned={(id) => openRequest(String(id))} />
+      ) : view === 'delegated' ? (
+        <DelegateSpecificationsPage dark={dark} toggleTheme={toggleTheme} onNavigate={(page) => navigateTo(page === 'Reports' ? 'reports' : page === 'Approvals' ? 'approvals' : 'requests')} />
       ) : view === 'reports' ? (
         <DepartmentHeadReportsPage dark={dark} toggleTheme={toggleTheme} onNavigate={navigateTo} />
       ) : view === 'dashboard' ? (
-        <DepartmentDashboardPage dark={dark} toggleTheme={toggleTheme} onOpenRequests={() => navigateTo('requests')} onOpenReports={() => navigateTo('reports')} onOpenRequest={(id) => openRequest(String(id))} />
+        <DepartmentDashboardPage dark={dark} toggleTheme={toggleTheme} onOpenRequests={() => navigateTo('requests')} onOpenApprovals={() => navigateTo('approvals')} onOpenReports={() => navigateTo('reports')} onOpenRequest={(id) => openRequest(String(id))} />
       ) : view === 'budgets' ? (
         <DepartmentHeadBudgetsPage dark={dark} toggleTheme={toggleTheme} onBack={() => navigateTo('requests')} onOpenRequest={(id) => openRequest(String(id))} onOpenDetails={openBudgetDetails} onOpenDashboard={() => navigateTo('dashboard')} onOpenDelegations={() => navigateTo('delegated')} onOpenReports={() => navigateTo('reports')} />
       ) : view === 'budget-details' ? (
@@ -152,6 +172,7 @@ export function DepartmentHeadWorkspace() {
           }}
           onOpenDelegations={() => navigateTo('delegated')}
           onOpenDashboard={() => navigateTo('dashboard')}
+          onOpenApprovals={() => navigateTo('approvals')}
           onOpenBudgets={() => navigateTo('budgets')}
           onOpenReports={() => navigateTo('reports')}
         />
