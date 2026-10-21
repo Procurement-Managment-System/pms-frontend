@@ -3,8 +3,12 @@ import { roleProfiles, type PreviewRoleId } from './roleProfiles.ts';
 
 const STORAGE_KEY = 'greenhill-dev-role-preview';
 
+// On in local dev, or on any deployment that sets VITE_ENABLE_ROLE_PREVIEW=true.
+const PREVIEW_ENABLED =
+  import.meta.env.DEV || import.meta.env.VITE_ENABLE_ROLE_PREVIEW === 'true';
+
 function initialRole(): PreviewRoleId {
-  if (!import.meta.env.DEV || typeof window === 'undefined') return 'system-admin';
+  if (!PREVIEW_ENABLED || typeof window === 'undefined') return 'system-admin';
   try {
     const value = window.sessionStorage.getItem(STORAGE_KEY) as PreviewRoleId | null;
     return value && value in roleProfiles ? value : 'system-admin';
@@ -13,13 +17,13 @@ function initialRole(): PreviewRoleId {
   }
 }
 
-/** Development-only persona selection; it does not authenticate or authorize API calls. */
+/** Persona selection for dev/test builds; it does not authenticate or authorize API calls. */
 export function useRolePreview() {
   const [roleId, setRoleId] = useState<PreviewRoleId>(initialRole);
 
   function selectRole(nextRole: PreviewRoleId) {
     setRoleId(nextRole);
-    if (!import.meta.env.DEV) return;
+    if (!PREVIEW_ENABLED) return;
     try {
       window.sessionStorage.setItem(STORAGE_KEY, nextRole);
     } catch {
@@ -28,7 +32,7 @@ export function useRolePreview() {
   }
 
   return {
-    enabled: import.meta.env.DEV,
+    enabled: PREVIEW_ENABLED,
     profile: roleProfiles[roleId],
     selectRole,
   };
