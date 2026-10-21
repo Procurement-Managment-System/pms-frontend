@@ -1,0 +1,31 @@
+export interface NotificationRecord {
+  id: number;
+  event: string;
+  title: string;
+  message: string;
+  related_type: string;
+  related_id: string | number;
+  is_read: boolean;
+  created_at: string;
+}
+
+export function notificationRelatedRequisitionId(
+  notification: NotificationRecord,
+): number | null {
+  const relatedType = notification.related_type.trim().toLowerCase();
+  const id = Number(notification.related_id);
+  return relatedType === 'requisitions.requisition' && Number.isSafeInteger(id) && id > 0
+    ? id
+    : null;
+}
+
+export function notificationIsDelivery(notification: NotificationRecord): boolean {
+  return notification.event.trim().toLowerCase() === 'delivered';
+}
+
+/** Backwards-compatible helper for callers that specifically need delivery notifications. */
+export function notificationRequisitionId(notification: NotificationRecord): number | null {
+  return notificationIsDelivery(notification)
+    ? notificationRelatedRequisitionId(notification)
+    : null;
+}

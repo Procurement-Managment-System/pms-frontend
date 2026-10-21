@@ -1,0 +1,131 @@
+import { navigation, requestNavigation } from '../config/navigation.ts';
+
+export type PreviewRoleId =
+  | 'system-admin'
+  | 'general-user'
+  | 'department-head'
+  | 'procurement-officer'
+  | 'cfo'
+  | 'store-manager';
+
+export type AccessCapability =
+  | 'manageUsers'
+  | 'manageOrganisation'
+  | 'manageProcurement'
+  | 'manageWorkflow'
+  | 'viewReports'
+  | 'createRequisition'
+  | 'reviewRequests'
+  | 'manageDeliveries';
+
+export interface AccessProfile {
+  id: PreviewRoleId;
+  label: string;
+  screenStatus: 'ready' | 'coming-soon';
+  /** Pages this role can open in the frontend. Backend permissions remain authoritative. */
+  pages: readonly string[];
+  landingPage: string;
+  capabilities: readonly AccessCapability[];
+}
+
+const adminPages = navigation.map((item) => item.label);
+const requestPages = requestNavigation.map((item) =>
+  item.label === 'Drafts' ? 'My Drafts' : item.label,
+);
+const personalPages = ['Notifications', 'Personal settings'];
+
+export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
+  'system-admin': {
+    id: 'system-admin',
+    label: 'System Administrator',
+    screenStatus: 'ready',
+    pages: ['Dashboard', ...adminPages, ...requestPages, ...personalPages, 'Users & Permissions'],
+    landingPage: 'Dashboard',
+    capabilities: [
+      'manageUsers',
+      'manageOrganisation',
+      'manageProcurement',
+      'manageWorkflow',
+      'viewReports',
+      'createRequisition',
+      'reviewRequests',
+      'manageDeliveries',
+    ],
+  },
+  'general-user': {
+    id: 'general-user',
+    label: 'General User',
+    screenStatus: 'ready',
+    pages: ['Dashboard', ...requestPages, ...personalPages],
+    landingPage: 'Dashboard',
+    capabilities: ['createRequisition'],
+  },
+  'department-head': {
+    id: 'department-head',
+    label: 'Department Head',
+    screenStatus: 'ready',
+    pages: [
+      'Dashboard',
+      'Purchase Requests',
+      'Requests',
+      'Create Purchase Request',
+      'Technical specifications',
+      'Reports',
+      ...personalPages,
+    ],
+    landingPage: 'Department Head Workspace',
+    capabilities: ['createRequisition', 'reviewRequests'],
+  },
+  'procurement-officer': {
+    id: 'procurement-officer',
+    label: 'Procurement Officer',
+    screenStatus: 'coming-soon',
+    pages: personalPages,
+    landingPage: 'Coming soon',
+    capabilities: [],
+  },
+  cfo: {
+    id: 'cfo',
+    label: 'Chief Financial Officer',
+    screenStatus: 'coming-soon',
+    pages: personalPages,
+    landingPage: 'Coming soon',
+    capabilities: [],
+  },
+  'store-manager': {
+    id: 'store-manager',
+    label: 'Store Manager',
+    screenStatus: 'coming-soon',
+    pages: personalPages,
+    landingPage: 'Coming soon',
+    capabilities: [],
+  },
+};
+
+export const roleProfileOptions = Object.values(roleProfiles);
+
+/** Resolve backend role names through the same registry used by the preview switcher. */
+export function accessProfileForRoles(roles: readonly string[]): AccessProfile {
+  const names = new Set(roles.map((role) => role.trim().toLowerCase()));
+  if (
+    ['system administrator', 'system admin', 'administrator', 'admin'].some((name) =>
+      names.has(name),
+    )
+  )
+    return roleProfiles['system-admin'];
+  if (['general user', 'requester', 'staff'].some((name) => names.has(name)))
+    return roleProfiles['general-user'];
+  if (['department head', 'department_head', 'hod', 'head of department'].some((name) => names.has(name)))
+    return roleProfiles['department-head'];
+  if (['procurement officer', 'procurement'].some((name) => names.has(name)))
+    return roleProfiles['procurement-officer'];
+  if (['cfo', 'chief financial officer', 'finance officer'].some((name) => names.has(name)))
+    return roleProfiles.cfo;
+  if (['store manager', 'storekeeper', 'stores officer'].some((name) => names.has(name)))
+    return roleProfiles['store-manager'];
+  return roleProfiles['general-user'];
+}
+
+export function can(profile: AccessProfile, capability: AccessCapability): boolean {
+  return profile.capabilities.includes(capability);
+}

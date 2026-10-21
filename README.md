@@ -1,32 +1,25 @@
-# React + TypeScript + Vite
+# GreenHill PMS frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Frontend application for the GreenHill Procurement Management System, built with React, TypeScript, and Vite.
 
-Currently, two official plugins are available:
+## Project layout
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- `src/pages` contains the application pages and workspaces.
+- `src/components` contains reusable UI, form, layout, and domain components.
+- `src/api` contains API clients and domain services.
+- `src/hooks` contains reusable React hooks.
+- `src/data` contains frontend data and dashboard models.
+- `src/config` and `src/access` contain application configuration and role access logic.
+- `src/utils` contains shared utility functions.
+- `src/styles` contains global and feature stylesheets.
+- `src/assets` contains images and other imported frontend assets.
+- `public` contains files served as-is, including favicons and theme support.
+- `docs` contains the integration and layout guidance.
+- `tests` contains automated tests.
 
-## React Compiler
+## Development
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
-
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+- `npm run dev` starts the Vite development server.
+- `npm run build` type-checks and creates a production build in `dist`.
+- `npm test` runs the test suite.
+- `npm run lint` runs Oxlint.

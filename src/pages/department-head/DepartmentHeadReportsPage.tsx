@@ -1,0 +1,305 @@
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import {
+  LuCalendarDays,
+  LuDownload,
+  LuFileText,
+  LuListFilter,
+  LuRefreshCw,
+  LuSearch,
+  LuX,
+} from 'react-icons/lu';
+import { PurchaseRequestsSidebar } from '../../components/department-head/PurchaseRequestsSidebar.tsx';
+import { PurchaseRequestsHeader } from '../../components/department-head/PurchaseRequestsHeader.tsx';
+import { reportsApi, type ReportHistoryItem, type ReportRun, type ReportType } from '../../api/reports/reports.ts';
+import { useDepartmentBudget } from '../../hooks/department-head/budgets/useDepartmentBudget.ts';
+import type { SavedRequisition } from '../../api/requisitions/RequisitionService.ts';
+import '../../styles/department-head/createPurchaseRequest.css';
+
+type ReportsNavigationTarget = 'dashboard' | 'requests' | 'budgets' | 'delegated' | 'reports';
+type RequisitionStatus = SavedRequisition['status'];
+type ReportKind = 'requests' | 'spending' | 'procurement_activity';
+type ReportFilters = { reportType: ReportKind | ''; dateFrom: string; dateTo: string; status: 'ALL' | RequisitionStatus };
+type ValidationErrors = Partial<Record<'reportType' | 'dateFrom' | 'dateTo', string>>;
+type ReportPeriod = 'all' | '30' | '90' | 'year';
+type ExportFormat = 'pdf' | 'csv';
+
+const reportKinds: { id: ReportKind; label: string; matches: (type: ReportType) => boolean }[] = [
+  { id: 'requests', label: 'Requests', matches: (type) => /request|requisition/i.test(`${type.report_type} ${type.name}`) },
+  { id: 'spending', label: 'Spending', matches: (type) => /spend|budget|expenditure/i.test(`${type.report_type} ${type.name}`) },
+  { id: 'procurement_activity', label: 'Procurement Activity', matches: (type) => /procurement.*activ|activity.*procurement/i.test(`${type.report_type} ${type.name}`) },
+];
+
+const requisitionStatuses: { value: RequisitionStatus; label: string }[] = [
+  { value: 'DRAFT', label: 'Draft' },
+  { value: 'RETURNED', label: 'Returned' },
+  { value: 'SUBMITTED', label: 'Submitted' },
+  { value: 'APPROVED', label: 'Approved' },
+  { value: 'REJECTED', label: 'Rejected' },
+  { value: 'DELIVERED', label: 'Delivered' },
+];
+
+function reportKindFor(type: ReportType): ReportKind | null {
+  return reportKinds.find((kind) => kind.matches(type))?.id ?? null;
+}
+
+function formatDate(value: string | undefined) {
+  if (!value) return '—';
+  const date = new Date(value.length === 10 ? `${value}T12:00:00` : value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(date);
+}
+
+function reportPeriod(item: ReportHistoryItem) {
+  const from = item.filters.date_from;
+  const to = item.filters.date_to;
+  if (from && to) return `${formatDate(from)} – ${formatDate(to)}`;
+  if (from || to) return `${from ? `From ${formatDate(from)}` : `Until ${formatDate(to)}`}`;
+  return 'All available dates';
+}
+
+function matchesPeriod(item: ReportHistoryItem, period: ReportPeriod) {
+  if (period === 'all') return true;
+  const endValue = item.filters.date_to ?? item.generated_at;
+  const end = new Date(endValue.length === 10 ? `${endValue}T23:59:59` : endValue);
+  if (Number.isNaN(end.getTime())) return false;
+  const days = period === 'year' ? 365 : Number(period);
+  const start = new Date();
+  start.setDate(start.getDate() - days);
+  return end >= start && end <= new Date();
+}
+
+function reportScope(item: ReportHistoryItem) {
+  return item.filters.department_name || item.filters.department || 'Authorized records';
+}
+
+function displayValue(value: unknown) {
+  if (value == null || value === '') return '—';
+  if (typeof value === 'object') return JSON.stringify(value);
+  return String(value);
+}
+
+export function DepartmentHeadReportsPage({ dark, toggleTheme, onNavigate }: {
+  dark: boolean;
+  toggleTheme: () => void;
+  onNavigate: (view: ReportsNavigationTarget) => void;
+}) {
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [workspaceSearch, setWorkspaceSearch] = useState('');
+  const [types, setTypes] = useState<ReportType[]>([]);
+  const [history, setHistory] = useState<ReportHistoryItem[]>([]);
+  const [historyCount, setHistoryCount] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [typesError, setTypesError] = useState('');
+  const [historyError, setHistoryError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [reportSearch, setReportSearch] = useState('');
+  const [period, setPeriod] = useState<ReportPeriod>('all');
+  const [departmentFilter, setDepartmentFilter] = useState('all');
+  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [filters, setFilters] = useState<ReportFilters>({ reportType: '', dateFrom: '', dateTo: '', status: 'ALL' });
+  const [errors, setErrors] = useState<ValidationErrors>({});
+  const [showGenerator, setShowGenerator] = useState(false);
+  const [generating, setGenerating] = useState(false);
+  const [exporting, setExporting] = useState<ExportFormat | null>(null);
+  const [reportMessage, setReportMessage] = useState('');
+  const [selectedReport, setSelectedReport] = useState<ReportRun | null>(null);
+  const [openingReport, setOpeningReport] = useState(false);
+  const [historyPage, setHistoryPage] = useState(1);
+  const departmentBudget = useDepartmentBudget();
+  const departmentName = departmentBudget.data?.department.name;
+  const currentReportingPeriod = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' }).format(new Date());
+  const typeForKind = (kind: ReportKind | '') => types.find((type) => reportKindFor(type) === kind);
+  const selectedTypeDefinition = types.find((type) => type.report_type === typeForKind(filters.reportType)?.report_type);
+
+  async function loadReports(showSpinner = false) {
+    if (showSpinner) setRefreshing(true);
+    setTypesError('');
+    setHistoryError('');
+    const [typesResult, historyResult] = await Promise.allSettled([
+      reportsApi.types(),
+      reportsApi.history(historyPage),
+    ]);
+    if (typesResult.status === 'fulfilled') setTypes(typesResult.value);
+    else setTypesError(typesResult.reason instanceof Error ? typesResult.reason.message : 'Report types could not be loaded.');
+    if (historyResult.status === 'fulfilled') {
+      setHistory(historyResult.value.results);
+      setHistoryCount(historyResult.value.count);
+    } else setHistoryError(historyResult.reason instanceof Error ? historyResult.reason.message : 'Report history could not be loaded.');
+    setLoading(false);
+    setRefreshing(false);
+  }
+
+  useEffect(() => { void loadReports(); }, [historyPage]);
+
+  const statusFilterSupported = filters.reportType === 'requests' && Boolean(selectedTypeDefinition?.filters.includes('status'));
+  const categories = useMemo(() => [...new Set(history.map((item) => item.filters.category).filter((value): value is string => Boolean(value)))], [history]);
+  const availableDepartments = useMemo(() => [...new Set(history.map((item) => item.filters.department_name || item.filters.department).filter((value): value is string => Boolean(value)))], [history]);
+  const visibleReports = useMemo(() => {
+    const query = reportSearch.trim().toLowerCase();
+    return history.filter((item) => {
+      const scope = reportScope(item);
+      const matchesSearch = !query || 
+      [item.title, 
+        item.report_type_label, 
+        item.status, scope,
+         ...Object.values(item.filters)].some((value) => String(value).toLowerCase().includes(query));
+      const reportDepartment = 
+      item.filters.department_name || item.filters.department || '';
+      const matchesDepartment = departmentFilter === 'all' || reportDepartment === departmentFilter;
+      const matchesCategory = categoryFilter === 'all' || item.filters.category === categoryFilter;
+      return matchesSearch && matchesDepartment && matchesCategory && matchesPeriod(item, period);
+    });
+  }, [categoryFilter, departmentFilter, departmentName, history, period, reportSearch]);
+  const pageCount = Math.max(1, Math.ceil(historyCount / 20));
+
+  function navigate(label: string) {
+    setMobileNavOpen(false);
+    if (label === 'Overview') onNavigate('dashboard');
+    else if (label === 'Purchase Requests') onNavigate('requests');
+    else if (label === 'Budgets') onNavigate('budgets');
+    else if (label === 'Technical specifications') onNavigate('delegated');
+    else if (label === 'Reports') onNavigate('reports');
+  }
+
+  function changeForm<K extends keyof ReportFilters>(key: K, value: ReportFilters[K]) {
+    setFilters((current) => ({ ...current, [key]: value }));
+    setErrors((current) => {
+      const next = { ...current };
+      if (value && key === 'reportType') delete next.reportType;
+      if (value && key === 'dateFrom') delete next.dateFrom;
+      if (value && key === 'dateTo') delete next.dateTo;
+      if (key === 'dateFrom') {
+        const start = String(value);
+        next.dateTo = start && filters.dateTo && filters.dateTo < start
+          ? 'End date must be the same as or later than the start date.'
+          : filters.dateTo ? undefined : next.dateTo;
+      }
+      if (key === 'dateTo' && value) {
+        next.dateTo = filters.dateFrom && String(value) < filters.dateFrom
+          ? 'End date must be the same as or later than the start date.'
+          : undefined;
+      }
+      return next;
+    });
+    setReportMessage('');
+  }
+
+  async function generateReport(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const nextErrors: ValidationErrors = {};
+    if (!filters.reportType) nextErrors.reportType = 'Choose a report type.';
+    else if (!typeForKind(filters.reportType)) nextErrors.reportType = 'This report type is not available from the reporting service.';
+    if (!filters.dateFrom) nextErrors.dateFrom = 'Choose a start date.';
+    if (!filters.dateTo) nextErrors.dateTo = 'Choose an end date.';
+    else if (filters.dateFrom && filters.dateTo < filters.dateFrom) nextErrors.dateTo = 'End date must be the same as or later than the start date.';
+    setErrors(nextErrors);
+    setReportMessage('');
+    if (Object.keys(nextErrors).length) return;
+
+    const apiType = typeForKind(filters.reportType);
+    if (!apiType) return;
+    const payload: Record<string, string> = { report_type: apiType.report_type, date_from: filters.dateFrom, date_to: filters.dateTo };
+    if (statusFilterSupported && filters.status !== 'ALL') payload.status = filters.status;
+    setGenerating(true);
+    try {
+      const created = await reportsApi.generate(payload);
+      setSelectedReport(created);
+      setReportMessage(`Report “${created.title}” was generated from the reporting service (${created.record_count.toLocaleString()} records).`);
+      setHistoryPage(1);
+      const historyResult = await reportsApi.history(1);
+      setHistory(historyResult.results);
+      setHistoryCount(historyResult.count);
+    } catch (reason) {
+      setReportMessage(reason instanceof Error ? reason.message : 'The report could not be generated.');
+    } finally { setGenerating(false); }
+  }
+
+  async function openReport(item: ReportHistoryItem) {
+    setOpeningReport(true);
+    setReportMessage('');
+    try { setSelectedReport(await reportsApi.get(item.id)); }
+    catch (reason) { setReportMessage(reason instanceof Error ? reason.message : 'This report could not be opened.'); }
+    finally { setOpeningReport(false); }
+  }
+
+  async function exportReport(format: ExportFormat) {
+    const reportId = selectedReport?.id ?? history[0]?.id;
+    if (!reportId) return;
+    setExporting(format);
+    setReportMessage('');
+    try {
+      await reportsApi.download(reportId, format);
+      setReportMessage(`${format.toUpperCase()} export downloaded.`);
+    } catch (reason) {
+      setReportMessage(reason instanceof Error ? reason.message : 'The report export could not be downloaded.');
+    } finally { setExporting(null); }
+  }
+
+  const exportAvailable = Boolean(selectedReport || history.length);
+
+  return <div className={`purchase-screen department-head-screen dh-purchase-requests dh-reports-screen ${dark ? 'theme-dark dark' : 'theme-light'}`}>
+    <PurchaseRequestsSidebar dark={dark} approvalCount={0} currentPage="Reports" mobileOpen={mobileNavOpen} onToggleTheme={toggleTheme} onNavigate={navigate} onCloseMobile={() => setMobileNavOpen(false)} />
+    <div className="purchase-content">
+      <PurchaseRequestsHeader onOpenMenu={() => setMobileNavOpen((open) => !open)} onNotice={setReportMessage} onOpenProfile={() => undefined} searchValue={workspaceSearch} onSearch={setWorkspaceSearch} />
+      <main className="purchase-main department-head-requests flex min-w-0 flex-col gap-4 dh-reports-main">
+        <section className="dh-reports-page-heading" aria-labelledby="department-reports-title">
+          <div className="min-w-0">
+            <p className="department-head-breadcrumb">Department Head / Reports</p>
+            <h1 id="department-reports-title">Reports</h1>
+            <p>{departmentName ? `${departmentName} department` : 'Department'} · {currentReportingPeriod} reporting period</p>
+          </div>
+          <div className="dh-reports-export-actions" aria-label="Report actions">
+            <button type="button" className="dh-reports-generate-toggle" onClick={() => setShowGenerator((shown) => !shown)} aria-expanded={showGenerator}>Generate Report</button>
+            <button type="button" className="dh-reports-placeholder-button" onClick={() => void exportReport('pdf')} disabled={!exportAvailable || exporting !== null} title={exportAvailable ? 'Export selected or latest report as PDF' : 'Generate or open a report before exporting'}><LuDownload size={13} aria-hidden="true" />{exporting === 'pdf' ? 'Exporting…' : 'Export PDF'}</button>
+            <button type="button" className="dh-reports-placeholder-button" onClick={() => void exportReport('csv')} disabled={!exportAvailable || exporting !== null} title={exportAvailable ? 'Export selected or latest report as CSV' : 'Generate or open a report before exporting'}><LuDownload size={13} aria-hidden="true" />{exporting === 'csv' ? 'Exporting…' : 'Export CSV'}</button>
+          </div>
+        </section>
+
+        <section className="dh-reports-toolbar" aria-label="Report filters">
+          <label className="dh-reports-search"><LuSearch size={14} aria-hidden="true" /><span className="sr-only">Search reports</span><input type="search" value={reportSearch} onChange={(event) => setReportSearch(event.target.value)} placeholder="Search report name or record..." /></label>
+          <label className="sr-only" htmlFor="reports-period">Reporting period</label>
+          <div className="dh-reports-select-wrap"><LuCalendarDays size={13} aria-hidden="true" /><select id="reports-period" value={period} onChange={(event) => setPeriod(event.target.value as ReportPeriod)}><option value="all">All periods</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="year">Last year</option></select></div>
+          <label className="sr-only" htmlFor="reports-department">Department</label>
+          <select id="reports-department" className="dh-reports-select" value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)}><option value="all">All departments</option>{availableDepartments.map((department) => <option key={department} value={department}>{department}</option>)}</select>
+          <label className="sr-only" htmlFor="reports-category">Category</label>
+          <select id="reports-category" className="dh-reports-select" value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}><option value="all">All categories</option>{categories.map((category) => <option key={category} value={category}>{category}</option>)}</select>
+          <button type="button" className="dh-reports-filter-button" onClick={() => { setHistoryPage(1); setNotice(`Showing ${visibleReports.length} matching available reports.`); }}><LuListFilter size={14} aria-hidden="true" />Filter</button>
+        </section>
+
+        {showGenerator && <section className="dh-report-generator" aria-labelledby="dh-report-generator-title">
+          <div className="dh-report-generator-heading"><div><h2 id="dh-report-generator-title">Generate a report</h2><p>Build a report using the reporting service’s available report types.</p></div><button type="button" aria-label="Close report form" onClick={() => setShowGenerator(false)}><LuX size={16} /></button></div>
+          <form noValidate onSubmit={(event) => void generateReport(event)} className="dh-report-generator-form">
+            <div className="dh-report-field"><label htmlFor="dh-report-type">Report type <span aria-hidden="true">*</span></label><select id="dh-report-type" value={filters.reportType} onChange={(event) => changeForm('reportType', event.target.value as ReportKind | '')} aria-invalid={Boolean(errors.reportType)} aria-describedby={errors.reportType ? 'dh-report-type-error' : undefined}><option value="">Select report type</option>{reportKinds.map((kind) => <option key={kind.id} value={kind.id} disabled={!types.some((type) => kind.matches(type))}>{kind.label}{types.length && !types.some((type) => kind.matches(type)) ? ' — unavailable' : ''}</option>)}</select>{errors.reportType && <small id="dh-report-type-error" role="alert">{errors.reportType}</small>}{!types.length && !typesError && <small>{loading ? 'Loading available report types…' : 'No report types are available.'}</small>}</div>
+            <div className="dh-report-field"><label htmlFor="dh-report-date-from">Start date <span aria-hidden="true">*</span></label><input id="dh-report-date-from" type="date" value={filters.dateFrom} onChange={(event) => changeForm('dateFrom', event.target.value)} aria-invalid={Boolean(errors.dateFrom)} aria-describedby={errors.dateFrom ? 'dh-report-date-from-error' : undefined} />{errors.dateFrom && <small id="dh-report-date-from-error" role="alert">{errors.dateFrom}</small>}</div>
+            <div className="dh-report-field"><label htmlFor="dh-report-date-to">End date <span aria-hidden="true">*</span></label><input id="dh-report-date-to" type="date" min={filters.dateFrom || undefined} value={filters.dateTo} onChange={(event) => changeForm('dateTo', event.target.value)} aria-invalid={Boolean(errors.dateTo)} aria-describedby={errors.dateTo ? 'dh-report-date-to-error' : undefined} />{errors.dateTo && <small id="dh-report-date-to-error" role="alert">{errors.dateTo}</small>}</div>
+            <div className="dh-report-field"><label htmlFor="dh-report-status">Status</label><select id="dh-report-status" value={filters.status} disabled={!statusFilterSupported} onChange={(event) => changeForm('status', event.target.value as ReportFilters['status'])}><option value="ALL">All statuses</option>{requisitionStatuses.map((status) => <option key={status.value} value={status.value}>{status.label}</option>)}</select><small>{statusFilterSupported ? 'Optional request status filter.' : 'Status filtering is available for Requests only.'}</small></div>
+            <button type="submit" className="dh-reports-generate-submit" disabled={generating || loading}>{generating ? 'Generating…' : 'Generate Report'}</button>
+          </form>
+        </section>}
+
+        {(reportMessage || notice || typesError) && <div className="dh-reports-message" role={typesError ? 'alert' : 'status'}>{typesError || reportMessage || notice}</div>}
+
+        <div className="dh-reports-summary-grid">
+          <section className="dh-reports-card" aria-labelledby="dh-turnaround-title"><div className="dh-reports-card-heading"><div><h2 id="dh-turnaround-title">Review turnaround</h2><p>completed records only</p></div><span>Monthly</span></div><div className="dh-reports-unavailable"><span>—</span><p>Department review turnaround analytics are not available.</p></div></section>
+          <section className="dh-reports-card" aria-labelledby="dh-spend-title"><div className="dh-reports-card-heading"><div><h2 id="dh-spend-title">Department spend by category</h2><p>Recorded expenditure by category</p></div></div><div className="dh-reports-spend-value">—</div><p className="dh-reports-card-copy">The current service does not provide department expenditure totals by category.</p><button type="button" className="dh-reports-support-link" onClick={() => onNavigate('requests')}>
+            View supporting records</button><div className="dh-reports-permission-note"><strong>Export permissions</strong><p>Reports contain only records returned by the reporting service for your signed-in account. Restricted information may be excluded.</p></div></section>
+        </div>
+
+        <section className="dh-reports-table-section" aria-labelledby="dh-available-reports-title">
+          <div className="dh-reports-table-heading"><div><h2 id="dh-available-reports-title">Available reports</h2><p>Generated report records available to your account</p></div><button type="button" className="dh-reports-refresh" onClick={() => void loadReports(true)} disabled={refreshing}><LuRefreshCw size={13} aria-hidden="true" />{refreshing ? 'Refreshing…' : 'Refresh'}</button></div>
+          <div className="dh-reports-table-scroll"><table className="dh-reports-table"><thead><tr><th scope="col">Report</th><th scope="col">Scope</th><th scope="col">Period</th><th scope="col">Format</th><th scope="col">Prepared</th><th scope="col">Action</th></tr></thead><tbody>
+            {loading ? <tr><td colSpan={6} className="dh-reports-table-state">Loading available reports…</td></tr> : historyError ? <tr><td colSpan={6} className="dh-reports-table-state is-error">{historyError}</td></tr> : visibleReports.length ? visibleReports.map((item) => {
+              const formats = types.find((type) => type.report_type === item.report_type)?.export_formats ?? [];
+              return <tr key={item.id}><td><strong>{item.title}</strong><small>{item.record_count.toLocaleString()} records · {item.status}</small></td><td>{reportScope(item)}</td><td>{reportPeriod(item)}</td><td>{formats.length ? formats.map((format) => format.toUpperCase()).join(' / ') : '—'}</td><td>{formatDate(item.generated_at)}</td><td><button type="button" className="dh-reports-open-link" onClick={() => void openReport(item)} disabled={openingReport}>{openingReport ? 'Opening…' : 'Open report'}</button></td></tr>;
+            }) : <tr><td colSpan={6} className="dh-reports-table-state"><LuFileText size={18} aria-hidden="true" /><strong>{historyError ? 'Reports unavailable' : 'No available reports'}</strong><span>{historyError ? 'Report history could not be retrieved for this account.' : 'Reports generated and authorized for this account will appear here.'}</span></td></tr>}
+          </tbody></table></div>
+          {!loading && !historyError && historyCount > 0 && <div className="dh-reports-pagination"><span>Showing {visibleReports.length} of {historyCount} reports</span><div><button type="button" onClick={() => setHistoryPage((page) => Math.max(1, page - 1))} disabled={historyPage <= 1}>Previous</button><span>{historyPage} / {pageCount}</span><button type="button" onClick={() => setHistoryPage((page) => Math.min(pageCount, page + 1))} disabled={historyPage >= pageCount}>Next</button></div></div>}
+        </section>
+
+      </main>
+    </div>
+
+    {selectedReport && <div className="dh-report-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedReport(null); }}><section className="dh-report-dialog" role="dialog" aria-modal="true" aria-labelledby="dh-report-dialog-title"><div className="dh-report-dialog-heading"><div><h2 id="dh-report-dialog-title">{selectedReport.title}</h2><p>{selectedReport.record_count.toLocaleString()} records · Generated {formatDate(selectedReport.generated_at)}</p></div><button type="button" aria-label="Close report" onClick={() => setSelectedReport(null)}><LuX size={17} /></button></div><div className="dh-report-dialog-body">{selectedReport.is_truncated && <p className="dh-reports-truncated-note">This report reached the reporting service’s record limit. Narrow the date range for a more complete result.</p>}<div className="dh-report-results-scroll"><table className="dh-reports-table"><thead><tr>{(selectedReport.columns.length ? selectedReport.columns : ['message']).map((column) => <th scope="col" key={column}>{column.replaceAll('_', ' ')}</th>)}</tr></thead><tbody>{selectedReport.results.length ? selectedReport.results.map((row, index) => <tr key={`${selectedReport.id}-${index}`}>{(selectedReport.columns.length ? selectedReport.columns : ['message']).map((column) => <td key={column}>{displayValue(row[column])}</td>)}</tr>) : <tr><td colSpan={Math.max(selectedReport.columns.length, 1)} className="dh-reports-table-state">No records matched this report’s filters.</td></tr>}</tbody></table></div></div><div className="dh-report-dialog-actions"><button type="button" onClick={() => void exportReport('pdf')}>Export PDF</button><button type="button" onClick={() => void exportReport('csv')}>Export CSV</button></div></section></div>}
+  </div>;
+}
