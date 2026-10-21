@@ -8,6 +8,14 @@ import '../../styles/department-head/createPurchaseRequest.css';
 
 function code(id: number) { return `REQ-${String(id).padStart(4, '0')}`; }
 function display(value: string | number | null | undefined) { return value === null || value === undefined || value === '' ? 'Not provided' : String(value); }
+function purchaseRequestsHref() {
+  const url = new URL(window.location.href);
+  url.pathname = '/department-head/purchase-requests';
+  url.searchParams.delete('view');
+  url.searchParams.delete('request');
+  url.searchParams.delete('budgetMetric');
+  return `${url.pathname}${url.search}${url.hash}`;
+}
 
 export function DepartmentHeadRequestDetailsPage({ id, dark, onBack }: { id: number; dark: boolean; onBack: () => void }) {
   const [record, setRecord] = useState<RequisitionRecord | null>(null);
@@ -39,7 +47,7 @@ export function DepartmentHeadRequestDetailsPage({ id, dark, onBack }: { id: num
 
   return <div className={`purchase-screen department-head-screen ${dark ? 'theme-dark dark' : 'theme-light'}`}>
     <main className="purchase-main department-head-requests department-head-request-detail">
-      <p className="department-head-breadcrumb"><a href="?view=requests" onClick={(event) => { event.preventDefault(); onBack(); }}>Purchase Requests</a> / {code(id)}</p>
+      <p className="department-head-breadcrumb"><a href={purchaseRequestsHref()} onClick={(event) => { event.preventDefault(); onBack(); }}>Purchase Requests</a> / {code(id)}</p>
       {loading ? <section className="department-head-records" role="status"><div className="department-head-empty"><strong>Loading request details…</strong></div></section>
         : error ? <section className="department-head-records" role="alert"><div className="department-head-empty"><strong>{errorMessage}</strong>{error.status !== 403 && error.status !== 404 && <button className="purchase-button purchase-button-outline" type="button" onClick={load}>Retry</button>}</div></section>
           : record && <>

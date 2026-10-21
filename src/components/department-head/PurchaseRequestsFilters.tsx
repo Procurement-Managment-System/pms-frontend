@@ -1,7 +1,7 @@
 import { LuListFilter, LuSearch } from 'react-icons/lu';
 import { requestListFilters, type RequestListFilter } from '../../utils/departmentHeadRequisition.ts';
 
-export function PurchaseRequestsFilters({ filter, count, search, department, status, departments, statuses, onFilter, onSearch, onDepartment, onStatus, onFilterButton, onClear }: {
+export function PurchaseRequestsFilters({ filter, count, search, department, status, departments, statuses, onFilter, onSearch, onDepartment, onStatus, onFilterButton }: {
   filter: RequestListFilter; count: number; search: string; department: string; status: string;
   departments: [string, string][]; statuses: string[]; onFilter: (filter: RequestListFilter) => void;
   onSearch: (value: string) => void; onDepartment: (value: string) => void; onStatus: (value: string) => void;

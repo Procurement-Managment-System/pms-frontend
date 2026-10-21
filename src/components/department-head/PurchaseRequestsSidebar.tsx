@@ -1,5 +1,6 @@
 import { BrandLogo } from '../brand/BrandLogo.tsx';
 import { LuCalendarDays, LuChartColumn, LuCircleCheck, LuClipboardList, LuFileText, LuSun, LuLayoutDashboard, LuShoppingCart, LuUserRound } from 'react-icons/lu';
+import { roleProfiles } from '../../access/roleProfiles.ts';
 
 const navigationGroups = [
   { title: 'MAIN', items: [
@@ -17,11 +18,15 @@ export function PurchaseRequestsSidebar({ dark, approvalCount, mobileOpen, curre
   dark: boolean; approvalCount: number; mobileOpen: boolean; onToggleTheme: () => void;
   currentPage?: string; onNavigate: (label: string) => void; onCloseMobile: () => void;
 }) {
+  const visibleNavigationGroups = navigationGroups.map((group) => ({
+    ...group,
+    items: group.items.filter(({ label }) => label !== 'Reports' || roleProfiles['department-head'].pages.includes('Reports')),
+  }));
   return <>
     <aside className={`purchase-sidebar${mobileOpen ? ' mobile-open' : ''}`}>
       <div className="purchase-brand"><BrandLogo decorative /><span><strong>GreenHill PMS</strong><small>Smarter Procurement.</small></span></div>
       <nav aria-label="Department Head navigation">
-        {navigationGroups.map((group) => <div className="purchase-nav-group" key={group.title}>
+        {visibleNavigationGroups.map((group) => <div className="purchase-nav-group" key={group.title}>
           <p className="purchase-nav-label">{group.title}</p>
           {group.items.map(({ label, icon: Icon, approvalBadge }) => <button className={`purchase-nav-item${label === currentPage ? ' is-current' : ''}`} type="button" key={label} aria-current={label === currentPage ? 'page' : undefined} onClick={() => onNavigate(label)}>
             <Icon size={16} aria-hidden="true" /><span>{label}</span>{approvalBadge && approvalCount > 0 && <b className="department-head-nav-badge">{approvalCount}</b>}

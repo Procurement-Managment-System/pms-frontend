@@ -1,7 +1,7 @@
 import { BrandLogo } from '../components/brand/BrandLogo.tsx';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useDepartmentHeadPreviewControl } from '../access/DepartmentHeadPreviewContext.ts';
-import { LuArrowLeft, LuCheck, LuClipboardList, LuFileText, LuRefreshCw, LuSend } from 'react-icons/lu';
+import { LuArrowLeft, LuCheck, LuChartColumn, LuClipboardList, LuFileText, LuRefreshCw, LuSend } from 'react-icons/lu';
 import { delegationUsers, loadDelegations, saveDelegations, type DelegatedSpecificationRequest } from '../utils/delegationStore.ts';
 import '../styles/department-head/createPurchaseRequest.css';
 
@@ -144,6 +144,10 @@ export function DelegateSpecificationsPage({
             <p className="purchase-nav-label">MAIN</p>
             <button className="purchase-nav-item" type="button" onClick={() => onNavigate('Purchase Requests')}><LuClipboardList size={16} /><span>Purchase Requests</span></button>
             <button className="purchase-nav-item is-current" type="button" aria-current="page"><LuFileText size={16} /><span>Technical specifications</span></button>
+          </div>
+          <div className="purchase-nav-group">
+            <p className="purchase-nav-label">FINANCE</p>
+            <button className="purchase-nav-item" type="button" onClick={() => onNavigate('Reports')}><LuChartColumn size={16} /><span>Reports</span></button>
           </div>
           <div className="purchase-nav-group">
             <p className="purchase-nav-label">SETTINGS</p>

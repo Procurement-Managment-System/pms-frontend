@@ -37,7 +37,10 @@ import { RequesterDashboardPage } from './pages/RequesterDashboardPage.tsx';
 export default function App() {
   const supplierOnboarding = new URLSearchParams(window.location.search).has('supplierOnboarding');
   if (supplierOnboarding) return <SupplierOnboarding />;
-  if (window.location.pathname.startsWith('/department-head')) {
+  if (
+    window.location.pathname.startsWith('/department-head') ||
+    /^\/budgets(?:\/(?:allocation|available|commitments|utilization))?$/.test(window.location.pathname)
+  ) {
     return <DepartmentHeadWorkspace />;
   }
   return <AdminApp />;

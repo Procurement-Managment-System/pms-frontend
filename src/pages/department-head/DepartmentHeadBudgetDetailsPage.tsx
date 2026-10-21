@@ -15,19 +15,26 @@ const metricCopy: Record<BudgetMetric, { title: string; description: string }> =
   utilization: { title: 'Budget utilization', description: 'Reserved commitments as a percentage of the approved allocation.' },
 };
 
-export function DepartmentHeadBudgetDetailsPage({ metric, dark, toggleTheme, onBack, onOpenRequest }: { metric: BudgetMetric; dark: boolean; toggleTheme: () => void; onBack: () => void; onOpenRequest: (id: number) => void }) {
+export function DepartmentHeadBudgetDetailsPage({ metric, dark, toggleTheme, onBack, onOpenRequest, onOpenDashboard, onOpenDelegations, onOpenReports }: { metric: BudgetMetric; dark: boolean; toggleTheme: () => void; onBack: () => void; onOpenRequest: (id: number) => void; onOpenDashboard: () => void; onOpenDelegations: () => void; onOpenReports: () => void }) {
   const budget = useDepartmentBudget();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [navigationNotice, setNavigationNotice] = useState('');
   const copy = metricCopy[metric];
   const allocation = budget.data?.allocation ?? null;
   const commitments = budget.data ? commitmentTotal(budget.data.commitments) : 0;
   const available = availableBalance(allocation, commitments);
   const utilization = utilizationPercent(allocation, commitments);
 
-  function navigate(label: string) { setMobileNavOpen(false); 
-    if (label === 'Purchase Requests' || 
-    label === 'Overview' || 
-    label === 'Budgets') onBack(); }
+  function navigate(label: string) {
+    setMobileNavOpen(false);
+    if (label === 'Purchase Requests' || label === 'Budgets') onBack();
+    if (label === 'Overview') onOpenDashboard();
+    if (label === 'Technical specifications') onOpenDelegations();
+    if (label === 'Reports') onOpenReports();
+    if (!['Budgets', 'Purchase Requests', 'Overview', 'Technical specifications', 'Reports'].includes(label)) {
+      setNavigationNotice(`${label} is shown in the navigation, but its screen is not available here.`);
+    }
+  }
 
   return <div className={`purchase-screen department-head-screen dh-purchase-requests dh-budget-page ${dark ? 'theme-dark dark' : 'theme-light'}`}>
     <PurchaseRequestsSidebar dark={dark} approvalCount={0} currentPage="Budgets" mobileOpen={mobileNavOpen} onToggleTheme={toggleTheme} onNavigate={navigate} onCloseMobile={() => setMobileNavOpen(false)} />
@@ -42,6 +49,7 @@ export function DepartmentHeadBudgetDetailsPage({ metric, dark, toggleTheme, onB
         departmentName={budget.data?.department.name} 
         onBack={onBack} backLabel="Budgets" 
         />
+        {navigationNotice && <p className="m-0 rounded-lg border border-line bg-panel px-3 py-2 text-[10px] text-muted" role="status">{navigationNotice}</p>}
         {budget.loading ? <BudgetLoadingState 
         /> 
         : budget.error ? <BudgetErrorState status=

@@ -15,7 +15,14 @@ export function PurchaseRequestsNotifications({ onNotice }: { onNotice: (message
       catch { onNotice('Could not mark the notification as read.'); }
     }
     const id = notificationRelatedRequisitionId(item);
-    if (id !== null) window.location.href = `?view=requests&request=${id}`;
+    if (id !== null) {
+      const url = new URL(window.location.href);
+      url.pathname = `/department-head/requests/${id}`;
+      url.searchParams.delete('view');
+      url.searchParams.delete('request');
+      url.searchParams.delete('budgetMetric');
+      window.location.href = `${url.pathname}${url.search}${url.hash}`;
+    }
     else onNotice(item.message || item.title);
   }
 

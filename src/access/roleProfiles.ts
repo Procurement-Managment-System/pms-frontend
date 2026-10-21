@@ -70,6 +70,7 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
       'Requests',
       'Create Purchase Request',
       'Technical specifications',
+      'Reports',
       ...personalPages,
     ],
     landingPage: 'Department Head Workspace',

@@ -33,10 +33,11 @@ const previewRequests: Request[] = [
   { id: 'GHP-2604', title: 'Backup power', amount: 9000000, status: 'Awaiting review', date: '10 Mar 2026' },
 ];
 
-export function DepartmentDashboardPage({ dark, toggleTheme, onOpenRequests, onOpenRequest }: {
+export function DepartmentDashboardPage({ dark, toggleTheme, onOpenRequests, onOpenReports, onOpenRequest }: {
   dark: boolean;
   toggleTheme: () => void;
   onOpenRequests: () => void;
+  onOpenReports: () => void;
   onOpenRequest: (id: string) => void;
 }) {
   const previewControl = useDepartmentHeadPreviewControl();
@@ -56,7 +57,7 @@ export function DepartmentDashboardPage({ dark, toggleTheme, onOpenRequests, onO
     ] },
     { title: 'FINANCE', items: [
       { label: 'Budgets', icon: LuCalendarDays, current: false, badge: undefined, onClick: onOpenRequests },
-      { label: 'Reports', icon: LuChartColumn, current: false, badge: undefined, onClick: onOpenRequests },
+      { label: 'Reports', icon: LuChartColumn, current: false, badge: undefined, onClick: onOpenReports },
     ] },
     { title: 'SETTINGS', items: [
       { label: 'Profile', icon: LuUserRound, current: false, badge: undefined, onClick: onOpenRequests },
@@ -90,7 +91,7 @@ export function DepartmentDashboardPage({ dark, toggleTheme, onOpenRequests, onO
       </header>
 
       <main className="purchase-main department-head-requests department-dashboard-main">
-        <div className="purchase-heading"><div><p className="department-head-breadcrumb">Department Head / Overview</p><h1>Overview</h1><p>Information Technology department · March 2026</p></div><button className="purchase-button purchase-button-outline" type="button" onClick={onOpenRequests}><LuChartColumn size={15} /> View reports</button></div>
+        <div className="purchase-heading"><div><p className="department-head-breadcrumb">Department Head / Overview</p><h1>Overview</h1><p>Information Technology department · March 2026</p></div><button className="purchase-button purchase-button-outline" type="button" onClick={onOpenReports}><LuChartColumn size={15} /> View reports</button></div>
         <p className="department-dashboard-preview" role="status">Preview data · Dashboard records are sample data until a department dashboard API is connected.</p>
 
         <section className="department-dashboard-summary" aria-label="Department request summary">

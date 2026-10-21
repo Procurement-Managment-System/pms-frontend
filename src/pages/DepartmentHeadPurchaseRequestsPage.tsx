@@ -15,12 +15,13 @@ interface DepartmentHeadPurchaseRequestsPageProps {
   onOpenDelegations?: () => void;
   onOpenDashboard?: () => void;
   onOpenBudgets?: () => void;
+  onOpenReports?: () => void;
   dark: boolean;
   toggleTheme: () => void;
   reloadToken: number;
 }
 
-export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenDelegations, onOpenDashboard, onOpenBudgets, dark, toggleTheme, reloadToken }: DepartmentHeadPurchaseRequestsPageProps) {
+export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenDelegations, onOpenDashboard, onOpenBudgets, onOpenReports, dark, toggleTheme, reloadToken }: DepartmentHeadPurchaseRequestsPageProps) {
   const requests = useDepartmentHeadPurchaseRequests(reloadToken);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
@@ -31,6 +32,7 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenDele
     if (label === 'Create purchase request') { onCreateRequest(); return; }
     if (label === 'Technical specifications') { onOpenDelegations?.(); return; }
     if (label === 'Budgets') { onOpenBudgets?.(); return; }
+    if (label === 'Reports') { onOpenReports?.(); return; }
     requests.setNotice(`${label} is shown in the Figma navigation, but its screen design is not available in the Figma context I can access right now. I have not created placeholder page content.`);
   }
 

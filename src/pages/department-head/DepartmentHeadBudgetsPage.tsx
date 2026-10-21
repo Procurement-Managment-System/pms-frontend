@@ -14,11 +14,15 @@ export function DepartmentHeadBudgetsPage({
    toggleTheme, 
    onBack, 
    onOpenRequest, 
-   onOpenDetails }: {
-  dark: boolean; toggleTheme: () => void; onBack: () => void; onOpenRequest: (id: number) => void; onOpenDetails: (metric: BudgetMetric) => void;
+   onOpenDetails,
+   onOpenDashboard,
+   onOpenDelegations,
+   onOpenReports }: {
+  dark: boolean; toggleTheme: () => void; onBack: () => void; onOpenRequest: (id: number) => void; onOpenDetails: (metric: BudgetMetric) => void; onOpenDashboard: () => void; onOpenDelegations: () => void; onOpenReports: () => void;
 }) {
   const budget = useDepartmentBudget();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [navigationNotice, setNavigationNotice] = useState('');
   const [period, setPeriod] = useState('all');
   const [search, setSearch] = useState('');
   const periods = useMemo(() => availablePeriods(budget.data?.commitments || []), [budget.data]);
@@ -35,8 +39,13 @@ export function DepartmentHeadBudgetsPage({
 
   function navigate(label: string) {
     setMobileNavOpen(false);
-    if (label === 'Purchase Requests' || 
-      label === 'Overview') onBack();
+    if (label === 'Purchase Requests') onBack();
+    if (label === 'Overview') onOpenDashboard();
+    if (label === 'Technical specifications') onOpenDelegations();
+    if (label === 'Reports') onOpenReports();
+    if (!['Budgets', 'Purchase Requests', 'Overview', 'Technical specifications', 'Reports'].includes(label)) {
+      setNavigationNotice(`${label} is shown in the navigation, but its screen is not available here.`);
+    }
   }
 
   return <div className={`purchase-screen department-head-screen dh-purchase-requests dh-budget-page ${dark ? 'theme-dark dark' : 'theme-light'}`}>
@@ -50,6 +59,7 @@ export function DepartmentHeadBudgetsPage({
         onSearch={setSearch} />
       <main className="purchase-main department-head-requests flex min-w-0 animate-[budgetFadeIn_.28s_ease-out_both] flex-col gap-3.5">
         <div className="flex min-w-0 flex-col items-start justify-between gap-3.5 sm:flex-row sm:items-end"><BudgetPageHeader title="Budgets" departmentName={budget.data?.department.name} onBack={onBack} /><BudgetPeriodSelector value={period} periods={periods} onChange={setPeriod} /></div>
+        {navigationNotice && <p className="m-0 rounded-lg border border-line bg-panel px-3 py-2 text-[10px] text-muted" role="status">{navigationNotice}</p>}
         {budget.loading ? 
         <BudgetLoadingState /> : budget.error ? 
         <BudgetErrorState status={budget.error.status} 
