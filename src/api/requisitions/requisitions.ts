@@ -126,20 +126,14 @@ export interface WorkflowRoute {
 }
 
 export const requisitionsApi = {
+  // The backend's /my/ endpoint already returns only the current user's
+  // requests, so no session check or requester filter is needed here.
   async listDrafts(signal?: AbortSignal): Promise<RequisitionDraft[]> {
-    const session = await request<{
-      authenticated: boolean;
-      user: { id: string } | null;
-    }>('/auth/session/', { signal });
-    if (!session.authenticated || !session.user) return [];
-
     const records = await listRecords<RequisitionRecord>(
-      '/api/requisitions/?status=DRAFT&page_size=100',
+      '/api/requisitions/my/?status=DRAFT&page_size=100',
       signal,
     );
-    return records.filter(
-      (record) => record.status === 'DRAFT' && String(record.requester) === session.user?.id,
-    );
+    return records.filter((record) => record.status === 'DRAFT');
   },
 
   list: (signal?: AbortSignal) =>
