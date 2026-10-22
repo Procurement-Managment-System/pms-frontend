@@ -1,7 +1,3 @@
-@import '@fontsource/inter/400.css';
-@import '@fontsource/inter/500.css';
-@import '@fontsource/inter/600.css';
-@import '@fontsource/inter/700.css';
 
 .purchase-screen {
   --purchase-ink: #1c3d30;
@@ -17,7 +13,7 @@
   overflow: hidden;
   background: var(--purchase-canvas);
   color: var(--purchase-ink);
-  font-family: Inter, Arial, sans-serif;
+  font-family: Montserrat, Arial, sans-serif;
   font-synthesis: none;
   font-size: 12px;
 }
@@ -2174,7 +2170,7 @@
 
 /* Keep the requester workspace typography aligned with the admin dashboard. */
 .department-head-screen {
-  font-family: Inter, Arial, sans-serif;
+  font-family: Montserrat, Arial, sans-serif;
 }
 
 .department-head-screen .purchase-main {
@@ -2194,7 +2190,7 @@
 .department-head-screen .purchase-main .purchase-summary-list,
 .department-head-screen .purchase-main .purchase-audit-note,
 .department-head-screen .purchase-main .purchase-field-help {
-  font-family: Inter, Arial, sans-serif;
+  font-family: Montserrat, Arial, sans-serif;
   font-size: 13px !important;
   line-height: 1.5;
 }
@@ -2263,7 +2259,7 @@
   background: transparent;
   padding: 0 4px;
   color: var(--purchase-ink);
-  font: 400 12px/1.4 Inter, Arial, sans-serif;
+  font: 400 12px/1.4 Montserrat, Arial, sans-serif;
   text-align: left;
 }
 
@@ -2490,17 +2486,17 @@
 
 /* Dark theme tuned to the GreenHill PMS Figma reference. */
 .department-head-screen {
-  font-family: Inter, Arial, sans-serif;
+  font-family: Montserrat, Arial, sans-serif;
 }
 
 .department-head-screen .purchase-topbar,
 .department-head-screen .purchase-main {
-  font-family: Inter, Arial, sans-serif;
+  font-family: Montserrat, Arial, sans-serif;
 }
 
 .department-head-screen .purchase-global-search input,
 .department-head-screen .purchase-top-profile {
-  font-family: Inter, Arial, sans-serif;
+  font-family: Montserrat, Arial, sans-serif;
 }
 
 .department-head-screen .purchase-global-search input {

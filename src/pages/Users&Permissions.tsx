@@ -232,7 +232,7 @@ const [editingUser, setEditingUser] = useState<PMSUser | null>(null);
       .join('');
 
     printWindow.document.write(
-      `<!doctype html><html><head><title>GreenHill staff access</title><style>body{font:14px Arial,sans-serif;padding:24px}h1{font-size:20px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:8px;text-align:left}th{background:#f2f2f2}@media print{body{padding:0}}</style></head><body><h1>GreenHill staff access</h1><table><thead><tr><th>Name</th><th>Email</th><th>Roles</th><th>Scope</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table><script>window.onload=()=>{window.print();window.close()}</script></body></html>`,
+      `<!doctype html><html><head><title>GreenHill staff access</title><style>@import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@100..900&display=swap");body{font:14px Montserrat,Arial,sans-serif;padding:24px}h1{font-size:20px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:8px;text-align:left}th{background:#f2f2f2}@media print{body{padding:0}}</style></head><body><h1>GreenHill staff access</h1><table><thead><tr><th>Name</th><th>Email</th><th>Roles</th><th>Scope</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table><script>window.onload=()=>{window.print();window.close()}</script></body></html>`,
     );
     printWindow.document.close();
   }
