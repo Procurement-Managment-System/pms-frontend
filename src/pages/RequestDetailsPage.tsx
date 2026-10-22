@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { LuArrowLeft, LuRefreshCw } from 'react-icons/lu';
 import { deliveriesApi, type DeliveryRecord } from '../api/requests/deliveries.ts';
@@ -16,6 +17,7 @@ interface Props {
   requestId: string;
   onBack: () => void;
   onEditReturned: (requisitionId: number) => void;
+  headerAddon?: ReactNode;
 }
 
 const statusLabels: Record<string, string> = {
@@ -55,7 +57,9 @@ function formatStageDate(value: string | null | undefined) {
   const date = new Date(value);
   return Number.isNaN(date.getTime())
     ? ''
-    : new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(date);
+    : new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(
+        date,
+      );
 }
 
 function buildStageProgress(
@@ -102,8 +106,7 @@ function buildStageProgress(
 
   return route.stages.map((stage): WorkflowStage => {
     const name = stage.name.toLowerCase();
-    const isProcurementStage =
-      stage.approval_level === null && /procurement/i.test(name);
+    const isProcurementStage = stage.approval_level === null && /procurement/i.test(name);
     const isReceiptStage =
       stage.approval_level === null && /(receiv|goods.*accept|inspection)/i.test(name);
     const isDeliveryStage =
@@ -180,7 +183,12 @@ function formatDate(value: string | null) {
   });
 }
 
-export default function RequestDetailsPage({ requestId, onBack, onEditReturned }: Props) {
+export default function RequestDetailsPage({
+  requestId,
+  onBack,
+  onEditReturned,
+  headerAddon,
+}: Props) {
   const [request, setRequest] = useState<RequisitionRecord | null>(null);
   const [history, setHistory] = useState<RequisitionReviewEvent[]>([]);
   const [routeLoadResult, setRouteLoadResult] = useState<{
@@ -223,7 +231,8 @@ export default function RequestDetailsPage({ requestId, onBack, onEditReturned }
         }
       })
       .catch((reason: unknown) => {
-        loadError = reason instanceof Error ? reason.message : 'Request details could not be loaded.';
+        loadError =
+          reason instanceof Error ? reason.message : 'Request details could not be loaded.';
       })
       .finally(() => {
         if (!controller.signal.aborted) setRequestLoadResult({ key, error: loadError });
@@ -246,9 +255,10 @@ export default function RequestDetailsPage({ requestId, onBack, onEditReturned }
           setRouteLoadResult({
             routeId,
             route: null,
-            error: reason instanceof Error
-              ? reason.message
-              : 'Workflow stages could not be retrieved. Please try again.',
+            error:
+              reason instanceof Error
+                ? reason.message
+                : 'Workflow stages could not be retrieved. Please try again.',
           });
       });
     return () => controller.abort();
@@ -326,30 +336,36 @@ export default function RequestDetailsPage({ requestId, onBack, onEditReturned }
 
   if (loading && !request) {
     return (
-      <p role="status" className="rounded-lg bg-panel p-5 text-muted">
-        Loading request details…
-      </p>
+      <div className="request-details-page">
+        {headerAddon && <header className="request-details-header">{headerAddon}</header>}
+        <p role="status" className="rounded-lg bg-panel p-5 text-muted">
+          Loading request details…
+        </p>
+      </div>
     );
   }
   if (error && !request) {
     return (
-      <section className="space-y-4 rounded-xl border border-rose-500/30 bg-panel p-5">
-        <p role="alert" className="text-rose-600 dark:text-rose-300">
-          {error}
-        </p>
-        <div className="flex gap-3">
-          <button
-            type="button"
-            onClick={() => setRevision((value) => value + 1)}
-            className="secondary-button"
-          >
-            Try again
-          </button>
-          <button type="button" onClick={onBack} className="text-accent underline">
-            Back to Requests
-          </button>
-        </div>
-      </section>
+      <div className="request-details-page">
+        {headerAddon && <header className="request-details-header">{headerAddon}</header>}
+        <section className="space-y-4 rounded-xl border border-rose-500/30 bg-panel p-5">
+          <p role="alert" className="text-rose-600 dark:text-rose-300">
+            {error}
+          </p>
+          <div className="flex gap-3">
+            <button
+              type="button"
+              onClick={() => setRevision((value) => value + 1)}
+              className="secondary-button"
+            >
+              Try again
+            </button>
+            <button type="button" onClick={onBack} className="text-accent underline">
+              Back to Requests
+            </button>
+          </div>
+        </section>
+      </div>
     );
   }
   if (!request) return null;
@@ -358,19 +374,21 @@ export default function RequestDetailsPage({ requestId, onBack, onEditReturned }
   const isReturnedDraft = request.status === 'DRAFT' && latestReturn !== undefined;
   const requestStatus = isReturnedDraft
     ? 'Returned for changes'
-    : statusLabels[request.status] ?? request.status_display;
+    : (statusLabels[request.status] ?? request.status_display);
   const isDeliveryRecorded = ['DELIVERED', 'VERIFIED', 'DISPUTED'].includes(request.status);
   const activeDelivery =
     delivery?.requisitionId === request.id && delivery.record?.requisition === request.id
       ? delivery.record
       : null;
   const deliveryError = delivery?.requisitionId === request.id ? delivery.error : '';
-  const routeError = routeLoadResult?.routeId === request.workflow_route ? routeLoadResult.error : '';
+  const routeError =
+    routeLoadResult?.routeId === request.workflow_route ? routeLoadResult.error : '';
   const activeRoute =
     routeLoadResult?.routeId === request.workflow_route ? routeLoadResult.route : null;
-  const activeStageIndex = activeRoute?.stages.findIndex(
-    (stage) => stage.approval_level_name === request.current_level_name,
-  ) ?? -1;
+  const activeStageIndex =
+    activeRoute?.stages.findIndex(
+      (stage) => stage.approval_level_name === request.current_level_name,
+    ) ?? -1;
   const routeLoading = Boolean(
     request.workflow_route && routeLoadResult?.routeId !== request.workflow_route,
   );
@@ -381,11 +399,7 @@ export default function RequestDetailsPage({ requestId, onBack, onEditReturned }
     <div className="request-details-page">
       <header className="request-details-header">
         <div>
-          <button
-            type="button"
-            onClick={onBack}
-            className="request-back-link"
-          >
+          <button type="button" onClick={onBack} className="request-back-link">
             <LuArrowLeft size={16} aria-hidden /> Back to Requests
           </button>
           <h1>Request Details</h1>
@@ -393,15 +407,18 @@ export default function RequestDetailsPage({ requestId, onBack, onEditReturned }
             REQ-{String(request.id).padStart(4, '0')} · {request.title || 'Untitled requisition'}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setRevision((value) => value + 1)}
-          disabled={loading}
-          className="request-refresh-button"
-        >
-          <LuRefreshCw size={15} className={loading ? 'animate-spin' : ''} aria-hidden />
-          Refresh
-        </button>
+        <div className="flex items-center gap-3">
+          {headerAddon}
+          <button
+            type="button"
+            onClick={() => setRevision((value) => value + 1)}
+            disabled={loading}
+            className="request-refresh-button"
+          >
+            <LuRefreshCw size={15} className={loading ? 'animate-spin' : ''} aria-hidden />
+            Refresh
+          </button>
+        </div>
       </header>
 
       {error && (
@@ -426,14 +443,16 @@ export default function RequestDetailsPage({ requestId, onBack, onEditReturned }
           <div>
             <h2 className="text-lg font-semibold">{request.title || 'Untitled requisition'}</h2>
             <p className="request-overview-byline">
-              Submitted by{' '}
-              {request.requester_name} · {request.department_name || 'Department not selected'}
+              Submitted by {request.requester_name} ·{' '}
+              {request.department_name || 'Department not selected'}
             </p>
             <small className="request-overview-byline">
               {request.submitted_at
                 ? `Submitted ${formatDate(request.submitted_at)}`
                 : `Created ${formatDate(request.created_at)}`}
-              {request.required_date ? ` · Required by ${formatStageDate(request.required_date)}` : ''}
+              {request.required_date
+                ? ` · Required by ${formatStageDate(request.required_date)}`
+                : ''}
             </small>
           </div>
           <div className="request-overview-actions">
@@ -531,8 +550,7 @@ export default function RequestDetailsPage({ requestId, onBack, onEditReturned }
               const complete =
                 request.status !== 'DRAFT' &&
                 (isDeliveryRecorded || (activeStageIndex > index && activeStageIndex !== -1));
-              const current =
-                !complete && request.status !== 'DRAFT' && index === activeStageIndex;
+              const current = !complete && request.status !== 'DRAFT' && index === activeStageIndex;
               return (
                 <li key={stage.id} className="flex items-start gap-3 text-sm">
                   <span
@@ -567,33 +585,50 @@ export default function RequestDetailsPage({ requestId, onBack, onEditReturned }
 
       <ProgressTracker
         stages={stageProgress}
-        emptyMessage={
-          routeLoading
-            ? 'Loading the configured procurement stages…'
-            : undefined
-        }
+        emptyMessage={routeLoading ? 'Loading the configured procurement stages…' : undefined}
         currentLabel={
           currentStage?.role ||
           (request.status === 'DRAFT'
-            ? isReturnedDraft ? 'Returned for changes' : 'Draft · not submitted'
-            : request.status === 'APPROVED' ? 'Approved · awaiting procurement'
-              : request.status === 'RECEIVED' ? 'Received · awaiting delivery'
-                : request.status === 'DELIVERED' ? 'Delivery recorded · awaiting confirmation'
-                  : request.status === 'VERIFIED' ? 'Delivery confirmed'
-                    : request.status === 'DISPUTED' ? 'Delivery problem reported'
+            ? isReturnedDraft
+              ? 'Returned for changes'
+              : 'Draft · not submitted'
+            : request.status === 'APPROVED'
+              ? 'Approved · awaiting procurement'
+              : request.status === 'RECEIVED'
+                ? 'Received · awaiting delivery'
+                : request.status === 'DELIVERED'
+                  ? 'Delivery recorded · awaiting confirmation'
+                  : request.status === 'VERIFIED'
+                    ? 'Delivery confirmed'
+                    : request.status === 'DISPUTED'
+                      ? 'Delivery problem reported'
                       : request.current_level_name || 'Submitted for review')
         }
       />
-      {routeError && <p role="alert" className="request-detail-error">Workflow stages could not be loaded: {routeError}</p>}
+      {routeError && (
+        <p role="alert" className="request-detail-error">
+          Workflow stages could not be loaded: {routeError}
+        </p>
+      )}
 
       {isReturnedDraft && latestReturn && (
         <section className="request-rejection-card">
           <div>
             <h2>Reason for return</h2>
-            <p>{latestReturn.actor_name || 'A reviewer'} · {formatDate(latestReturn.created_at)}</p>
+            <p>
+              {latestReturn.actor_name || 'A reviewer'} · {formatDate(latestReturn.created_at)}
+            </p>
             {latestReturn.comment && <blockquote>{latestReturn.comment}</blockquote>}
           </div>
-          {request.can_edit && <button type="button" onClick={() => onEditReturned(request.id)} className="request-primary-action">Edit and resubmit</button>}
+          {request.can_edit && (
+            <button
+              type="button"
+              onClick={() => onEditReturned(request.id)}
+              className="request-primary-action"
+            >
+              Edit and resubmit
+            </button>
+          )}
         </section>
       )}
 
@@ -601,23 +636,78 @@ export default function RequestDetailsPage({ requestId, onBack, onEditReturned }
         <section className="request-detail-card">
           <h2>Request summary</h2>
           <dl className="request-summary-fields">
-            <div><dt>Purpose</dt><dd>{request.justification || 'No purpose provided.'}</dd></div>
-            <div><dt>Campus</dt><dd>{request.campus || '—'}</dd></div>
-            <div><dt>Request type</dt><dd>{request.request_type_display || '—'} · {request.category || 'No category'}</dd></div>
-            <div><dt>Cost centre</dt><dd>{request.cost_centre || '—'}</dd></div>
-            <div><dt>Required date</dt><dd>{request.required_date ? formatStageDate(request.required_date) : '—'}</dd></div>
+            <div>
+              <dt>Purpose</dt>
+              <dd>{request.justification || 'No purpose provided.'}</dd>
+            </div>
+            <div>
+              <dt>Campus</dt>
+              <dd>{request.campus || '—'}</dd>
+            </div>
+            <div>
+              <dt>Request type</dt>
+              <dd>
+                {request.request_type_display || '—'} · {request.category || 'No category'}
+              </dd>
+            </div>
+            <div>
+              <dt>Cost centre</dt>
+              <dd>{request.cost_centre || '—'}</dd>
+            </div>
+            <div>
+              <dt>Required date</dt>
+              <dd>{request.required_date ? formatStageDate(request.required_date) : '—'}</dd>
+            </div>
           </dl>
-          {request.is_emergency && request.emergency_justification && <p className="request-emergency-note"><strong>Emergency justification:</strong> {request.emergency_justification}</p>}
+          {request.is_emergency && request.emergency_justification && (
+            <p className="request-emergency-note">
+              <strong>Emergency justification:</strong> {request.emergency_justification}
+            </p>
+          )}
           <h3>Items</h3>
-          {request.items.length ? <ul className="request-summary-items">{request.items.map((item) => <li key={item.id}><span><strong>{item.custom_name || item.catalogue_item_name || 'Unspecified item'}</strong>{item.notes && <small>{item.notes}</small>}</span><span>{item.quantity} {item.unit} · UGX {Number(item.unit_price).toLocaleString('en-UG')}</span></li>)}</ul> : <p className="request-detail-muted">No items have been added.</p>}
+          {request.items.length ? (
+            <ul className="request-summary-items">
+              {request.items.map((item) => (
+                <li key={item.id}>
+                  <span>
+                    <strong>
+                      {item.custom_name || item.catalogue_item_name || 'Unspecified item'}
+                    </strong>
+                    {item.notes && <small>{item.notes}</small>}
+                  </span>
+                  <span>
+                    {item.quantity} {item.unit} · UGX{' '}
+                    {Number(item.unit_price).toLocaleString('en-UG')}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="request-detail-muted">No items have been added.</p>
+          )}
         </section>
         <section className="request-detail-card request-comments-card">
           <h2>Documents &amp; comments</h2>
           <h3>Supporting documents</h3>
-          <p className="request-detail-muted">Supporting document details are not available for this request.</p>
+          <p className="request-detail-muted">
+            Supporting document details are not available for this request.
+          </p>
           <h3>Request comments</h3>
-          {request.comments ? <p className="request-comment-entry">{request.comments}</p> : <p className="request-detail-muted">No comments were added to this request.</p>}
-          {history.filter((event) => event.comment).map((event) => <article key={event.id} className="request-comment-entry"><small>{event.actor_name || 'Reviewer'} · {formatDate(event.created_at)}</small><p>{event.comment}</p></article>)}
+          {request.comments ? (
+            <p className="request-comment-entry">{request.comments}</p>
+          ) : (
+            <p className="request-detail-muted">No comments were added to this request.</p>
+          )}
+          {history
+            .filter((event) => event.comment)
+            .map((event) => (
+              <article key={event.id} className="request-comment-entry">
+                <small>
+                  {event.actor_name || 'Reviewer'} · {formatDate(event.created_at)}
+                </small>
+                <p>{event.comment}</p>
+              </article>
+            ))}
         </section>
       </div>
 

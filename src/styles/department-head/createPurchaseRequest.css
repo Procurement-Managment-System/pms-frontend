@@ -3879,3 +3879,84 @@
 .department-head-screen.theme-dark .purchase-main .dh-report-field input,.department-head-screen.theme-dark .purchase-main .dh-report-field select,.department-head-screen.theme-dark .purchase-main .dh-reports-search input,.department-head-screen.theme-dark .purchase-main .dh-reports-select-wrap select,.department-head-screen.theme-dark .purchase-main .dh-reports-select { background:var(--purchase-panel); color:var(--purchase-ink); }
 @media(max-width:900px) { .dh-report-generator-form { grid-template-columns:repeat(2,minmax(0,1fr)); } .dh-reports-summary-grid { grid-template-columns:1fr 1fr; } }
 @media(max-width:620px) { .dh-reports-summary-grid { grid-template-columns:1fr; } .dh-report-generator-form { grid-template-columns:1fr; } .dh-reports-generate-submit { width:100%; margin-top:0; } .dh-reports-table { min-width:720px; } .dh-reports-pagination { align-items:flex-start; flex-direction:column; } }
+
+/* Keep Department Head sidebars consistent across workspace pages. */
+.department-head-screen .department-head-sidebar {
+  box-sizing: border-box;
+  width: 162px;
+  border-right: 1px solid #e0e8eb;
+  background: #eef3f9;
+  font-family: Inter, Arial, sans-serif;
+}
+
+.department-head-screen .department-head-sidebar .purchase-brand strong {
+  font-size: 11px !important;
+}
+
+.department-head-screen .department-head-sidebar .purchase-brand small {
+  font-size: 8px !important;
+}
+
+.department-head-screen .department-head-sidebar .purchase-nav-label {
+  font-size: 8px !important;
+}
+
+.department-head-screen .department-head-sidebar .purchase-nav-item {
+  min-height: 32px !important;
+  gap: 8px !important;
+  padding: 7px 8px !important;
+  font-size: 10px !important;
+}
+
+.department-head-screen .department-head-sidebar .purchase-nav-item svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+}
+
+.department-head-screen .department-head-sidebar .purchase-nav-item.is-current {
+  background: #1f446b !important;
+  color: #fff !important;
+}
+
+.department-head-screen .department-head-sidebar .purchase-sidebar-footer {
+  margin-top: auto;
+  border-top: 1px solid var(--purchase-line);
+  padding: 10px 0 0;
+}
+
+.department-head-screen .department-head-sidebar .purchase-profile {
+  gap: 8px;
+  border-top: 0 !important;
+  padding: 6px 2px !important;
+}
+
+.department-head-screen .department-head-sidebar .purchase-profile .purchase-avatar {
+  width: 28px !important;
+  height: 28px !important;
+  background: #cb9874;
+  font-size: 9px !important;
+}
+
+.department-head-screen .department-head-sidebar .purchase-profile strong {
+  font-size: 10px !important;
+}
+
+.department-head-screen .department-head-sidebar .purchase-profile small {
+  font-size: 8px !important;
+}
+
+.department-head-screen.theme-dark .department-head-sidebar {
+  background: var(--purchase-sidebar, #182635) !important;
+}
+
+.department-head-detail-role-preview {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 760px) {
+  .department-head-screen:not(.dh-purchase-requests) .department-head-sidebar {
+    width: auto;
+  }
+}
