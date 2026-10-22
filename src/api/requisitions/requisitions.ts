@@ -151,11 +151,21 @@ export const requisitionsApi = {
   history: (id: number, signal?: AbortSignal) =>
     request<RequisitionReviewEvent[]>(`/api/requisitions/${id}/history/`, { signal }),
 
+  // The requisition itself is required; its review history is secondary.
+  // If the history call fails (e.g. the endpoint is missing or returns 404),
+  // the page still loads with an empty history instead of a full-page error.
   async tracking(id: number, signal?: AbortSignal): Promise<RequisitionTracking> {
+    const historyRequest = requisitionsApi.history(id, signal).catch((err) => {
+      if (signal?.aborted) throw err;
+      console.warn(`Could not load history for requisition ${id}`, err);
+      return [] as RequisitionReviewEvent[];
+    });
+
     const [record, events] = await Promise.all([
       requisitionsApi.get(id, signal),
-      requisitionsApi.history(id, signal),
+      historyRequest,
     ]);
+
     const latestEvent = events.at(-1);
     return {
       needs_changes: record.status === 'DRAFT' && latestEvent?.action === 'RETURNED',
