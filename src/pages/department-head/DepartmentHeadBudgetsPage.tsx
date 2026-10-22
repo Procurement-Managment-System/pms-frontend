@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { PurchaseRequestsSidebar } from '../../components/department-head/PurchaseRequestsSidebar.tsx';
+import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from '../../components/department-head/DepartmentHeadSidebar.tsx';
 import { PurchaseRequestsHeader } from '../../components/department-head/PurchaseRequestsHeader.tsx';
 import { BudgetPageHeader, BudgetSummaryCards, BudgetUtilizationCard, BudgetCommitmentsTable, BudgetPeriodSelector, BudgetLoadingState, BudgetErrorState, OverBudgetWarning } from '../../components/department-head/budgets/BudgetComponents.tsx';
 import { formatBudgetAmount } from '../../utils/budgets/budgetFormatters.ts';
@@ -16,9 +16,8 @@ export function DepartmentHeadBudgetsPage({
    onOpenRequest, 
    onOpenDetails,
    onOpenDashboard,
-   onOpenDelegations,
    onOpenReports }: {
-  dark: boolean; toggleTheme: () => void; onBack: () => void; onOpenRequest: (id: number) => void; onOpenDetails: (metric: BudgetMetric) => void; onOpenDashboard: () => void; onOpenDelegations: () => void; onOpenReports: () => void;
+  dark: boolean; toggleTheme: () => void; onBack: () => void; onOpenRequest: (id: number) => void; onOpenDetails: (metric: BudgetMetric) => void; onOpenDashboard: () => void; onOpenReports: () => void;
 }) {
   const budget = useDepartmentBudget();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -37,19 +36,28 @@ export function DepartmentHeadBudgetsPage({
   const available = availableBalance(allocation, commitmentAmount);
   const utilization = utilizationPercent(allocation, commitmentAmount);
 
-  function navigate(label: string) {
+  function navigate(page: DepartmentHeadNavPage) {
     setMobileNavOpen(false);
-    if (label === 'Purchase Requests') onBack();
-    if (label === 'Overview') onOpenDashboard();
-    if (label === 'Technical specifications') onOpenDelegations();
-    if (label === 'Reports') onOpenReports();
-    if (!['Budgets', 'Purchase Requests', 'Overview', 'Technical specifications', 'Reports'].includes(label)) {
-      setNavigationNotice(`${label} is shown in the navigation, but its screen is not available here.`);
+    if (page === 'requests') onBack();
+    if (page === 'overview') onOpenDashboard();
+    if (page === 'reports') onOpenReports();
+    if (!['budgets', 'requests', 'overview', 'reports'].includes(page)) {
+      const labels: Record<DepartmentHeadNavPage, string> = {
+        overview: 'Overview',
+        approvals: 'Approvals',
+        requests: 'Purchase Requests',
+        'purchase-orders': 'Purchase Orders',
+        budgets: 'Budgets',
+        reports: 'Reports',
+        profile: 'Profile',
+        help: 'Help & Support',
+      };
+      setNavigationNotice(`${labels[page]} is shown in the navigation, but its screen is not available here.`);
     }
   }
 
   return <div className={`purchase-screen department-head-screen dh-purchase-requests dh-budget-page ${dark ? 'theme-dark dark' : 'theme-light'}`}>
-    <PurchaseRequestsSidebar dark={dark} approvalCount={0} currentPage="Budgets" mobileOpen={mobileNavOpen} onToggleTheme={toggleTheme} onNavigate={navigate} onCloseMobile={() => setMobileNavOpen(false)} />
+    <DepartmentHeadSidebar activePage="budgets" dark={dark} approvalCount={0} mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} toggleTheme={toggleTheme} onNavigate={navigate} />
     <div className="purchase-content">
       <PurchaseRequestsHeader onOpenMenu={() => 
         setMobileNavOpen((open) => !open)} 
