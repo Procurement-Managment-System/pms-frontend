@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import type { CostCenter, Department, DashboardData } from '../types';
-import { DepartmentManagement } from '../components/departments/DepartmentManagement';
-import { CostCenterManagement } from '../components/costCenters/CostCenterManagement';
-import { addUniqueCampus } from './organisationUtils';
-import { sequentialRecordCode } from '../utils/recordCodes';
+import { DepartmentManagement } from '../components/organisations/departments/DepartmentManagement.tsx';
+import { CostCenterManagement } from '../components/organisations/cost-centers/CostCenterManagement.tsx';
+import { addUniqueCampus } from '../utils/organisationUtils.ts';
+import { sequentialRecordCode } from '../utils/recordCodes.ts';
+import type { CampusDetails } from '../api/organisations/campuses.ts';
+
+export type { CampusDetails } from '../api/organisations/campuses.ts';
 
 interface Props {
   data: DashboardData;
@@ -21,15 +24,6 @@ interface Props {
 }
 
 type Campus = { name: string; code: string; region: string; owner: string; active: boolean };
-export type CampusDetails = {
-  id?: string;
-  code?: string;
-  region: string;
-  ownerId: string;
-  address: string;
-  phone: string;
-  active: boolean;
-};
 const regions = ['Central', 'Eastern', 'Northern', 'Western'];
 const regionCodes: Record<string, string> = {
   Central: 'CEN',
@@ -215,7 +209,7 @@ export function OrganisationsPage({
                   <div className="campus-form-heading">
                     <div>
                       <h2>Add campus / unit</h2>
-                      <p>Enter the campus details and assign an owner.</p>
+                      <p>Enter the campus details. You can assign an owner now or later.</p>
                     </div>
                   </div>
                   <label>
@@ -243,14 +237,14 @@ export function OrganisationsPage({
                     </select>
                   </label>
                   <label>
-                    Campus owner
+                    Campus owner <span className="text-muted">(optional)</span>
                     <select
                       value={newCampusDetails.ownerId}
                       onChange={(event) =>
                         setNewCampusDetails({ ...newCampusDetails, ownerId: event.target.value })
                       }
                     >
-                      <option value="">Unassigned</option>
+                      <option value="">Leave unassigned</option>
                       {owners.map((owner) => (
                         <option key={owner.id} value={owner.id}>
                           {owner.name}

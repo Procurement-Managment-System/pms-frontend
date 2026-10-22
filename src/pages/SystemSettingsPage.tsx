@@ -5,7 +5,7 @@ import {
   systemSettingsApi,
   type AlertTemplateRecord,
   type SystemParameterRecord,
-} from '../api/systemSettings';
+} from '../api/settings/systemSettings.ts';
 
 type PeriodStatus = 'Active' | 'Closed' | 'Upcoming';
 type PeriodKind = 'Financial year' | 'Budget period';
@@ -196,7 +196,6 @@ export function SystemSettingsPage({ onSaved }: { onSaved: (message: string) => 
   useEffect(() => {
     if (!isApiConfigured) return;
     const controller = new AbortController();
-    setApiLoading(true);
     Promise.all([
       systemSettingsApi.loadTemplates(controller.signal),
       systemSettingsApi.loadParameters(controller.signal),

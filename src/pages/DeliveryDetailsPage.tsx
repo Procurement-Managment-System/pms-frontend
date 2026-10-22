@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { LuArrowLeft, LuCheck, LuCircleAlert, LuPackageCheck, LuTruck } from 'react-icons/lu';
-import { deliveriesApi, type DeliveryRecord } from '../api/deliveries';
-import { requisitionsApi, type RequisitionRecord } from '../api/requisitions';
+import { deliveriesApi, type DeliveryRecord } from '../api/requests/deliveries.ts';
+import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 
 interface DeliveryDetailsPageProps {
   requisitionId: number;

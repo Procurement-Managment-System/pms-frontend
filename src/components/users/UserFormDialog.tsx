@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { LuX } from 'react-icons/lu';
-import type { PMSUser, UserFormData } from '../../types/user';
+import type { PMSUser, UserFormData } from '../../types/user.ts';
 
 interface UserFormDialogProps {
   isOpen: boolean;
@@ -76,7 +76,7 @@ export function UserFormDialog({
           <p className="mt-1 text-sm text-slate-400">
             {user
               ? 'Update this user’s details and access.'
-              : 'Add a user to the GreenHill procurement system.'}
+              : 'Add a user to the GreenHill procurement system. Campus assignment can be added later.'}
           </p>
         </div>
 
@@ -150,7 +150,7 @@ export function UserFormDialog({
 
           <div>
             <label htmlFor="user-organization" className="mb-2 block text-sm text-slate-300">
-              Organization
+              Campus / organization <span className="text-slate-400">(optional)</span>
             </label>
             <select
               id="user-organization"
@@ -158,7 +158,7 @@ export function UserFormDialog({
               defaultValue={user?.organization ?? ''}
               className="w-full rounded-lg border border-slate-600 bg-[#171B2B] px-3 py-2.5 text-sm outline-none focus:border-violet-500"
             >
-              <option value="">Unassigned</option>
+              <option value="">Leave unassigned</option>
               {organizations.map((organization) => (
                 <option key={organization} value={organization}>
                   {organization}

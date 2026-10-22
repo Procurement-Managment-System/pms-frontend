@@ -1,15 +1,15 @@
-import { DashboardLayout } from '../components/dashboard/DashboardLayout';
+import { DashboardLayout } from '../components/admin-dashboard/DashboardLayout.tsx';
 import { useState } from 'react';
 import { LuFilter, LuRotateCcw } from 'react-icons/lu';
 import type { DashboardData, Navigate } from '../types';
-import { StatsGrid } from '../components/dashboard/StatsGrid';
-import { Card } from '../components/ui/Card';
-import { ActivityChart } from '../components/dashboard/ActivityChart';
-import { Calendar } from '../components/dashboard/Calendar';
-import { DashboardUserActivity } from '../components/dashboard/DashboardUserActivity';
-import { AccountOverview } from '../components/dashboard/AccountOverview';
-import { AdminActivityCharts } from '../components/dashboard/AdminActivityCharts';
-import { activityPointDate } from '../components/dashboard/activityTimeline';
+import { StatsGrid } from '../components/admin-dashboard/StatsGrid.tsx';
+import { Card } from '../components/ui/Card.tsx';
+import { ActivityChart } from '../components/admin-dashboard/ActivityChart.tsx';
+import { Calendar } from '../components/admin-dashboard/Calendar.tsx';
+import { DashboardUserActivity } from '../components/admin-dashboard/DashboardUserActivity.tsx';
+import { AccountOverview } from '../components/admin-dashboard/AccountOverview.tsx';
+import { AdminActivityCharts } from '../components/admin-dashboard/AdminActivityCharts.tsx';
+import { activityPointDate } from '../utils/activityTimeline.ts';
 
 interface DashboardPageProps {
   data: DashboardData;
@@ -96,9 +96,10 @@ export function DashboardPage({
     } else setFilterError('Select a valid date range of at most 366 days.');
   }
   return (
-    <DashboardLayout
-      title="Administrator dashboard"
-      panels={{
+    <div>
+      <DashboardLayout
+        title="Administrator dashboard"
+        panels={{
         filters: (
           <section className="dashboard-filters" aria-labelledby="dashboard-filter-title">
             <h2 id="dashboard-filter-title">Filter By</h2>
@@ -303,7 +304,8 @@ export function DashboardPage({
             </div>
           </Card>
         ),
-      }}
-    />
+        }}
+      />
+    </div>
   );
 }

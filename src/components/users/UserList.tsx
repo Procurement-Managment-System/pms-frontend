@@ -6,7 +6,7 @@ import {
   LuUserX as UserX,
 } from 'react-icons/lu';
 import { useState } from 'react';
-import type { PMSUser } from '../../types/user';
+import type { PMSUser } from '../../types/user.ts';
 
 interface UserListProps {
   users: PMSUser[];

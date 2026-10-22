@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   LuBell,
   LuCheck,
@@ -261,25 +261,22 @@ export function PersonalSettingsPage({
   const [editingProfile, setEditingProfile] = useState(false);
   const [editValues, setEditValues] = useState<Profile>(profile);
 
-  const [notifications, setNotifications] =
-    useState<Record<NotificationKey, boolean>>(initialNotifications);
+  const [notifications, setNotifications] = useState<Record<NotificationKey, boolean>>(() => {
+    try {
+      const saved = localStorage.getItem('gh-notification-preferences');
+      return saved
+        ? {
+            ...initialNotifications,
+            ...(JSON.parse(saved) as Partial<Record<NotificationKey, boolean>>),
+          }
+        : initialNotifications;
+    } catch {
+      return initialNotifications;
+    }
+  });
 
   const [savedMessage, setSavedMessage] = useState('');
   const [draftMessage, setDraftMessage] = useState('');
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem('gh-notification-preferences');
-      if (saved) {
-        setNotifications({
-          ...initialNotifications,
-          ...(JSON.parse(saved) as Partial<Record<NotificationKey, boolean>>),
-        });
-      }
-    } catch {
-      setNotifications(initialNotifications);
-    }
-  }, []);
 
   const pageBg = dark
     ? 'bg-[#171B2B] text-white'

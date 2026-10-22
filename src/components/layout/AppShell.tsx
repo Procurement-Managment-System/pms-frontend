@@ -1,6 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react';
-import { Sidebar } from './Sidebar';
-import { Header } from './Header';
+import { Sidebar } from './Sidebar.tsx';
+import { Header } from './Header.tsx';
 
 interface AppShellProps {
   dark: boolean;

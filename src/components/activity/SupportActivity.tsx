@@ -1,15 +1,15 @@
-import { useApiCollection } from '../../hooks/useApiCollection';
-import { ApiFeedback } from '../ui/ApiFeedback';
-import { request } from '../../api/client';
+import { useApiCollection } from '../../hooks/useApiCollection.ts';
+import { ApiFeedback } from '../ui/ApiFeedback.tsx';
+import { request } from '../../api/client.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { LuArrowRight, LuDownload, LuRefreshCw, LuSearch, LuX } from 'react-icons/lu';
-import { activityApi, type AuditActivityRecord, type SystemActivitySummary } from '../../api/activity';
+import { activityApi, type AuditActivityRecord, type SystemActivitySummary } from '../../api/activity.ts';
 import {
   filterSupportMessages,
   type SupportMessage,
   type SupportMessageFilter,
   type SupportStatus,
-} from './supportUtils';
+} from '../../utils/supportUtils.ts';
 
 type Tab = 'Support inbox' | 'System activity';
 
@@ -20,9 +20,11 @@ function csvCell(value: string) {
 export function SupportActivity({
   campuses,
   onReplySent,
+  onOpenIssue,
 }: {
   campuses: string[];
   onReplySent: () => void;
+  onOpenIssue: () => void;
 }) {
   const auditApi = useApiCollection<{
     id: number;
@@ -33,16 +35,17 @@ export function SupportActivity({
     details: string;
     status: string;
   }>('/api/audit-logs/');
-  const [creating, setCreating] = useState(false);
   const [tab, setTab] = useState<Tab>('Support inbox');
   const api = useApiCollection<SupportMessage>('/api/frontend/support-tickets/');
   const messages = api.records;
   const [activityRecords, setActivityRecords] = useState<AuditActivityRecord[]>([]);
   const [activityCount, setActivityCount] = useState(0);
   const [activitySummary, setActivitySummary] = useState<SystemActivitySummary | null>(null);
-  const [activityLoading, setActivityLoading] = useState(false);
-  const [activityError, setActivityError] = useState('');
-  const [summaryError, setSummaryError] = useState('');
+  const [activityLoadState, setActivityLoadState] = useState<{
+    key: string;
+    activityError: string;
+    summaryError: string;
+  } | null>(null);
   const [activityPage, setActivityPage] = useState(1);
   const [activityModule, setActivityModule] = useState('');
   const [activityAction, setActivityAction] = useState('');
@@ -50,6 +53,19 @@ export function SupportActivity({
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
+  const activityKey = JSON.stringify([
+    tab,
+    activityPage,
+    activityModule,
+    activityAction,
+    activityQuery,
+    dateFrom,
+    dateTo,
+    refreshKey,
+  ]);
+  const activityLoading = tab === 'System activity' && activityLoadState?.key !== activityKey;
+  const activityError = activityLoadState?.key === activityKey ? activityLoadState.activityError : '';
+  const summaryError = activityLoadState?.key === activityKey ? activityLoadState.summaryError : '';
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [campus, setCampus] = useState('All campuses');
@@ -65,7 +81,9 @@ export function SupportActivity({
   const selected = messages.find((message) => message.id === selectedId);
   const pageSize = 20;
   const activityPages = Math.max(1, Math.ceil(activityCount / pageSize));
-  const actorsOnPage = new Set(activityRecords.filter((record) => record.actor !== null).map((record) => record.actor)).size;
+  const actorsOnPage = new Set(
+    activityRecords.filter((record) => record.actor !== null).map((record) => record.actor),
+  ).size;
 
   useEffect(() => {
     if (tab !== 'System activity') return;
@@ -78,31 +96,46 @@ export function SupportActivity({
       date_from: dateFrom,
       date_to: dateTo,
     };
-    setActivityLoading(true);
-    setActivityError('');
-    setSummaryError('');
+    const key = activityKey;
     Promise.allSettled([
       activityApi.auditLogs(params, controller.signal),
       activityApi.systemSummary(controller.signal),
-    ]).then(([logsResult, summaryResult]) => {
-      if (controller.signal.aborted) return;
-      if (logsResult.status === 'fulfilled') {
-        setActivityRecords(logsResult.value.results);
-        setActivityCount(logsResult.value.count);
-      } else {
-        setActivityError(logsResult.reason instanceof Error ? logsResult.reason.message : 'Unable to load system activity.');
-      }
-      if (summaryResult.status === 'fulfilled') {
-        setActivitySummary(summaryResult.value);
-      } else {
-        setActivitySummary(null);
-        setSummaryError(summaryResult.reason instanceof Error ? summaryResult.reason.message : 'Activity totals are unavailable.');
-      }
-    }).finally(() => {
-      if (!controller.signal.aborted) setActivityLoading(false);
-    });
+    ])
+      .then(([logsResult, summaryResult]) => {
+        if (controller.signal.aborted) return;
+        let logsError = '';
+        let totalsError = '';
+        if (logsResult.status === 'fulfilled') {
+          setActivityRecords(logsResult.value.results);
+          setActivityCount(logsResult.value.count);
+        } else {
+          logsError =
+            logsResult.reason instanceof Error
+              ? logsResult.reason.message
+              : 'Unable to load system activity.';
+        }
+        if (summaryResult.status === 'fulfilled') {
+          setActivitySummary(summaryResult.value);
+        } else {
+          setActivitySummary(null);
+          totalsError =
+            summaryResult.reason instanceof Error
+              ? summaryResult.reason.message
+              : 'Activity totals are unavailable.';
+        }
+        setActivityLoadState({ key, activityError: logsError, summaryError: totalsError });
+      });
     return () => controller.abort();
-  }, [tab, activityPage, activityModule, activityAction, activityQuery, dateFrom, dateTo, refreshKey]);
+  }, [
+    tab,
+    activityPage,
+    activityModule,
+    activityAction,
+    activityQuery,
+    dateFrom,
+    dateTo,
+    activityKey,
+  ]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -174,7 +207,7 @@ export function SupportActivity({
           <h1>Support &amp; activity</h1>
           <p>Respond to staff challenges and review read-only system activity.</p>
         </div>
-        <button className="secondary-button" onClick={() => setCreating(true)}>
+        <button className="secondary-button" onClick={onOpenIssue}>
           Report an issue
         </button>
         <button className="support-export primary-button" type="button" onClick={exportRows}>
@@ -182,82 +215,6 @@ export function SupportActivity({
           Export {tab === 'Support inbox' ? 'messages' : 'activity'}
         </button>
       </div>
-      {creating && (
-        <div className="dialog-backdrop">
-          <section
-            className="item-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="ticket-create-title"
-          >
-            <h2 id="ticket-create-title">Report an issue</h2>
-            <ApiFeedback {...api} />
-            <form
-              className="api-record-form"
-              onSubmit={async (event) => {
-                event.preventDefault();
-                const data = Object.fromEntries(new FormData(event.currentTarget));
-                const saved = await api.save({
-                  title: String(data.title),
-                  message: String(data.message),
-                  category: String(data.category),
-                  campus: String(data.campus),
-                });
-                if (saved) {
-                  setCreating(false);
-                  auditApi.reload();
-    setRefreshKey((value) => value + 1);
-                }
-              }}
-            >
-              <label>
-                Title
-                <input name="title" required maxLength={150} />
-              </label>
-              <label>
-                Category
-                <select name="category">
-                  {[
-                    'General',
-                    'Access',
-                    'Procurement',
-                    'Approvals',
-                    'Suppliers',
-                    'Notifications',
-                  ].map((value) => (
-                    <option key={value}>{value}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Campus
-                <select name="campus">
-                  <option value="">Unassigned</option>
-                  {campuses.map((value) => (
-                    <option key={value}>{value}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Issue
-                <textarea name="message" required />
-              </label>
-              <div className="dialog-actions">
-                <button
-                  type="button"
-                  className="secondary-button"
-                  onClick={() => setCreating(false)}
-                >
-                  Cancel
-                </button>
-                <button className="primary-button" disabled={api.busy}>
-                  Submit issue
-                </button>
-              </div>
-            </form>
-          </section>
-        </div>
-      )}
       <div className="support-tabs" role="tablist" aria-label="Support and activity views">
         {(['Support inbox', 'System activity'] as const).map((item) => (
           <button
@@ -367,16 +324,29 @@ export function SupportActivity({
               <h2>System activity</h2>
               <p>Read-only audit events recorded across the system.</p>
             </div>
-            <button className="secondary-button inline-flex items-center gap-2" type="button" onClick={() => setRefreshKey((value) => value + 1)} disabled={activityLoading}>
-              <LuRefreshCw size={15} className={activityLoading ? 'animate-spin' : ''} /> Refresh activity
+            <button
+              className="secondary-button inline-flex items-center gap-2"
+              type="button"
+              onClick={() => setRefreshKey((value) => value + 1)}
+              disabled={activityLoading}
+            >
+              <LuRefreshCw size={15} className={activityLoading ? 'animate-spin' : ''} /> Refresh
+              activity
             </button>
           </div>
 
           <div className="support-activity-stats my-4 grid gap-3 sm:grid-cols-3">
             <div className="rounded-lg border border-line bg-table p-3">
               <span>Recorded actions · last {activitySummary?.days ?? 30} days</span>
-              <strong>{activitySummary?.available ? activitySummary.total.toLocaleString() : '—'}</strong>
-              {activitySummary?.change_percent != null && <small>{activitySummary.change_percent > 0 ? '+' : ''}{activitySummary.change_percent}% vs previous period</small>}
+              <strong>
+                {activitySummary?.available ? activitySummary.total.toLocaleString() : '—'}
+              </strong>
+              {activitySummary?.change_percent != null && (
+                <small>
+                  {activitySummary.change_percent > 0 ? '+' : ''}
+                  {activitySummary.change_percent}% vs previous period
+                </small>
+              )}
             </div>
             <div className="rounded-lg border border-line bg-table p-3">
               <span>Users in displayed events</span>
@@ -394,12 +364,51 @@ export function SupportActivity({
           <div className="support-filters support-activity-filters">
             <label className="support-search">
               <LuSearch size={18} aria-hidden="true" />
-              <input aria-label="Search audit activity" placeholder="Search activity details" value={activityQuery} onChange={(event) => { setActivityQuery(event.target.value); setActivityPage(1); }} />
+              <input
+                aria-label="Search audit activity"
+                placeholder="Search activity details"
+                value={activityQuery}
+                onChange={(event) => {
+                  setActivityQuery(event.target.value);
+                  setActivityPage(1);
+                }}
+              />
             </label>
-            <input aria-label="Filter activity module" placeholder="Module" value={activityModule} onChange={(event) => { setActivityModule(event.target.value); setActivityPage(1); }} />
-            <select aria-label="Filter activity action" value={activityAction} onChange={(event) => { setActivityAction(event.target.value); setActivityPage(1); }}>
+            <input
+              aria-label="Filter activity module"
+              placeholder="Module"
+              value={activityModule}
+              onChange={(event) => {
+                setActivityModule(event.target.value);
+                setActivityPage(1);
+              }}
+            />
+            <select
+              aria-label="Filter activity action"
+              value={activityAction}
+              onChange={(event) => {
+                setActivityAction(event.target.value);
+                setActivityPage(1);
+              }}
+            >
               <option value="">All actions</option>
-              {['create', 'update', 'delete', 'view', 'approve', 'reject', 'return', 'login', 'logout', 'configure', 'other'].map((action) => <option key={action} value={action}>{action}</option>)}
+              {[
+                'create',
+                'update',
+                'delete',
+                'view',
+                'approve',
+                'reject',
+                'return',
+                'login',
+                'logout',
+                'configure',
+                'other',
+              ].map((action) => (
+                <option key={action} value={action}>
+                  {action}
+                </option>
+              ))}
             </select>
             <div className="support-activity-date-range">
               <label className="support-date-filter">
@@ -443,7 +452,13 @@ export function SupportActivity({
               <tbody>
                 {activityRecords.map((record) => (
                   <tr key={record.id}>
-                    <td>{new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Kampala' }).format(new Date(record.created_at))}</td>
+                    <td>
+                      {new Intl.DateTimeFormat('en-GB', {
+                        dateStyle: 'medium',
+                        timeStyle: 'short',
+                        timeZone: 'Africa/Kampala',
+                      }).format(new Date(record.created_at))}
+                    </td>
                     <td>{record.actor_name ?? 'System'}</td>
                     <td>{record.action}</td>
                     <td>{record.module}</td>
@@ -454,15 +469,40 @@ export function SupportActivity({
               </tbody>
             </table>
             {activityLoading && <p className="support-empty">Loading system activity…</p>}
-            {activityError && <p className="support-empty" role="alert">{activityError}</p>}
-            {!activityLoading && !activityError && !activityRecords.length && <p className="support-empty">No activity matches these filters.</p>}
+            {activityError && (
+              <p className="support-empty" role="alert">
+                {activityError}
+              </p>
+            )}
+            {!activityLoading && !activityError && !activityRecords.length && (
+              <p className="support-empty">No activity matches these filters.</p>
+            )}
           </div>
           <div className="support-count flex items-center justify-between gap-3">
-            <span>Showing {activityCount ? (activityPage - 1) * pageSize + 1 : 0}–{Math.min(activityPage * pageSize, activityCount)} of {activityCount} audit events</span>
+            <span>
+              Showing {activityCount ? (activityPage - 1) * pageSize + 1 : 0}–
+              {Math.min(activityPage * pageSize, activityCount)} of {activityCount} audit events
+            </span>
             <div className="flex items-center gap-2">
-              <button className="text-button" type="button" disabled={activityPage <= 1 || activityLoading} onClick={() => setActivityPage((value) => Math.max(1, value - 1))}>Previous</button>
-              <span>{activityPage} / {activityPages}</span>
-              <button className="text-button" type="button" disabled={activityPage >= activityPages || activityLoading} onClick={() => setActivityPage((value) => Math.min(activityPages, value + 1))}>Next</button>
+              <button
+                className="text-button"
+                type="button"
+                disabled={activityPage <= 1 || activityLoading}
+                onClick={() => setActivityPage((value) => Math.max(1, value - 1))}
+              >
+                Previous
+              </button>
+              <span>
+                {activityPage} / {activityPages}
+              </span>
+              <button
+                className="text-button"
+                type="button"
+                disabled={activityPage >= activityPages || activityLoading}
+                onClick={() => setActivityPage((value) => Math.min(activityPages, value + 1))}
+              >
+                Next
+              </button>
             </div>
           </div>
         </section>

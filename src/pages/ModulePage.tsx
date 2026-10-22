@@ -1,12 +1,13 @@
-import { ApiNotificationsList } from './NotificationsPage';
+import { ApiNotificationsList } from './NotificationsPage.tsx';
 import { LuArrowRight } from 'react-icons/lu';
 import type { DashboardData, Navigate } from '../types';
-import { SupportActivity } from '../components/activity/SupportActivity';
-import { OrganisationsPage } from './OrganisationsPage';
-import { ProcurementConfigurationPage } from './ProcurementConfigurationPage';
-import { SystemSettingsPage } from './SystemSettingsPage';
-import { WorkflowConfigurationPage } from './WorkflowConfigurationPage';
-import type { CampusDetails } from './OrganisationsPage';
+import { SupportActivity } from '../components/activity/SupportActivity.tsx';
+import { OrganisationsPage } from './OrganisationsPage.tsx';
+import { ProcurementConfigurationPage } from './ProcurementConfigurationPage.tsx';
+import { SystemSettingsPage } from './SystemSettingsPage.tsx';
+import { WorkflowConfigurationPage } from './WorkflowConfigurationPage.tsx';
+import { EmergenciesPage } from './EmergenciesPage.tsx';
+import type { CampusDetails } from '../api/organisations/campuses.ts';
 import type { CostCenter, Department } from '../types';
 
 interface ModulePageProps {
@@ -14,7 +15,9 @@ interface ModulePageProps {
   data: DashboardData;
   dark: boolean;
   navigate: Navigate;
+  onOpenRequest: (id: number) => void;
   onOpenDelivery: (id: number) => void;
+  onViewRequest: (id: number) => void;
   toggleTheme: () => void;
   departments: Department[];
   saveDepartment: (department: Department) => void | Promise<void>;
@@ -31,6 +34,7 @@ interface ModulePageProps {
   campusDetails: Record<string, CampusDetails>;
   saveCampusDetails: (name: string, details: CampusDetails) => void | Promise<void>;
   onSupportReplySent: () => void;
+  onOpenIssue: () => void;
   onSystemSettingsSaved: (message: string) => void;
 }
 
@@ -39,7 +43,9 @@ export function ModulePage({
   data,
   dark,
   navigate,
+  onOpenRequest,
   onOpenDelivery,
+  onViewRequest,
   toggleTheme,
   departments,
   saveDepartment,
@@ -56,6 +62,7 @@ export function ModulePage({
   campusDetails,
   saveCampusDetails,
   onSupportReplySent,
+  onOpenIssue,
   onSystemSettingsSaved,
 }: ModulePageProps) {
   return (
@@ -94,6 +101,7 @@ export function ModulePage({
         <SupportActivity
           campuses={data.workspaces.map((workspace) => workspace.name)}
           onReplySent={onSupportReplySent}
+          onOpenIssue={onOpenIssue}
         />
       ) : page === 'System settings' ? (
         <SystemSettingsPage onSaved={onSystemSettingsSaved} />
@@ -106,7 +114,9 @@ export function ModulePage({
           </button>
         </>
       ) : page === 'Notifications' ? (
-        <ApiNotificationsList onOpenDelivery={onOpenDelivery} />
+        <ApiNotificationsList onOpenRequest={onOpenRequest} onOpenDelivery={onOpenDelivery} />
+      ) : page === 'Emergencies' ? (
+        <EmergenciesPage onViewRequest={onViewRequest} />
       ) : page === 'Log out' ? (
         <>
           <h2>Sign out</h2>
@@ -118,13 +128,6 @@ export function ModulePage({
       ) : (
         <>
           <h2>{page}</h2>
-          <p>
-            {page === 'Notifications'
-              ? data.notifications.length
-                ? data.notifications.map((item) => item.message).join(' ')
-                : 'No notifications.'
-              : 'This module is ready for your school’s data. Connect the backend to manage records here.'}
-          </p>
           <button className="text-button" onClick={() => navigate('Dashboard')}>
             Return to dashboard <LuArrowRight size={14} />
           </button>
@@ -133,3 +136,4 @@ export function ModulePage({
     </section>
   );
 }
+

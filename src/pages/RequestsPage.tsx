@@ -8,8 +8,8 @@ import {
   LuSearch,
   LuTriangleAlert,
 } from 'react-icons/lu';
-import { requisitionsApi, type RequisitionRecord } from '../api/requisitions';
-import '../styles/requests.css';
+import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
+import '../styles/requests/requests.css';
 
 interface RequestsPageProps {
   onViewRequest: (id: number) => void;
@@ -28,10 +28,31 @@ function requestCode(id: number) {
 }
 
 function RequestStatus({ request }: { request: RequisitionRecord }) {
-  const label = request.status === 'DRAFT' ? 'Draft' : request.status_display;
+  const statusLabels: Record<string, string> = {
+    DRAFT: 'Draft',
+    SUBMITTED: 'Under review',
+    APPROVED: 'Approved',
+    RETURNED: 'Returned',
+    REJECTED: 'Rejected',
+    DELIVERED: 'Delivered',
+    VERIFIED: 'Delivered',
+  };
+  const statusClass =
+    request.status === 'SUBMITTED'
+      ? 'under-review'
+      : request.status === 'VERIFIED'
+        ? 'delivered'
+        : request.status.toLowerCase();
   return (
-    <span className={`request-status request-status--${request.status.toLowerCase()}`}>
-      {label}
+    <span className="request-status-group">
+      <span className={`request-status request-status--${statusClass}`}>
+        {statusLabels[request.status] ?? request.status_display}
+      </span>
+      {request.is_emergency && (
+        <span className="request-emergency-flag" aria-label="Emergency requisition">
+          Emergency
+        </span>
+      )}
     </span>
   );
 }
@@ -66,6 +87,15 @@ export function RequestsPage({ onViewRequest }: RequestsPageProps) {
     return () => controller.abort();
   }, [revision]);
 
+  useEffect(() => {
+    const refreshRequests = (event: Event) => {
+      if ((event as CustomEvent<{ path: string }>).detail?.path === '/api/requisitions/')
+        setRevision((current) => current + 1);
+    };
+    window.addEventListener('greenhill:records-changed', refreshRequests);
+    return () => window.removeEventListener('greenhill:records-changed', refreshRequests);
+  }, []);
+
   const visibleRequests = useMemo(() => {
     const query = search.trim().toLowerCase();
     return requests.filter((item) => {
@@ -77,8 +107,11 @@ export function RequestsPage({ onViewRequest }: RequestsPageProps) {
           .includes(query);
       const matchesStatus =
         status === 'All statuses' ||
-        (status === 'Drafts' && item.status === 'DRAFT') ||
-        (status === 'In progress' && ['SUBMITTED', 'APPROVED', 'RECEIVED'].includes(item.status)) ||
+        (status === 'Draft' && item.status === 'DRAFT') ||
+        (status === 'Under review' && item.status === 'SUBMITTED') ||
+        (status === 'Approved' && item.status === 'APPROVED') ||
+        (status === 'Returned' && item.status === 'RETURNED') ||
+        (status === 'Rejected' && item.status === 'REJECTED') ||
         (status === 'Delivered' && ['DELIVERED', 'VERIFIED', 'DISPUTED'].includes(item.status));
       const matchesType =
         requestType === 'All categories' || item.request_type_display === requestType;
@@ -161,8 +194,11 @@ export function RequestsPage({ onViewRequest }: RequestsPageProps) {
           <span className="sr-only">Filter by status</span>
           <select value={status} onChange={(event) => setStatus(event.target.value)}>
             <option>All statuses</option>
-            <option>In progress</option>
-            <option>Drafts</option>
+            <option>Under review</option>
+            <option>Approved</option>
+            <option>Returned</option>
+            <option>Rejected</option>
+            <option>Draft</option>
             <option>Delivered</option>
           </select>
         </label>
@@ -365,7 +401,6 @@ export function RequestsPage({ onViewRequest }: RequestsPageProps) {
                   <td>{requestCode(item.id)}</td>
                   <td>
                     <strong>{item.title}</strong>
-                    {item.is_emergency && <span className="requests-emergency-tag">Emergency</span>}
                   </td>
                   <td>{item.department_name}</td>
                   <td>{item.request_type_display}</td>

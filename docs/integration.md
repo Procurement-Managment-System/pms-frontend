@@ -45,29 +45,13 @@ The Item Categorization page reads active catalogue records from
 `category`, `type` (`goods` or `services`) and `is_active`; `code` and `unit`
 are displayed when supplied.
 
-The demand charts and request-count sorting require a backend endpoint:
-
-```http
-GET /api/catalogue/demand/?date_from=YYYY-MM-DD&date_to=YYYY-MM-DD&campus=<campus-name>&department=<department-id>
-```
-
-`campus` and `department` are optional. The endpoint returns the following JSON
-shape; `monthly_trend.month` uses `YYYY-MM` and `item_demand` contains one row
-per catalogue item:
-
-```json
-{
-  "total_requests": 128,
-  "goods_requests": 96,
-  "service_requests": 32,
-  "monthly_trend": [{ "month": "2026-09", "requests": 38 }],
-  "item_demand": [{ "catalogue_item_id": 42, "request_count": 32 }]
-}
-```
-
-The frontend shows an explicit unavailable state when demand data cannot be
-loaded. Adding items to “Your request draft” is currently browser-only; request
-creation and persistence are intentionally outside this frontend change.
+The demand charts and request-count sorting aggregate non-draft records returned
+by `GET /api/requisitions/`. Each catalogue item counts at most once per
+requisition, regardless of its quantity. Date, campus and department filters
+are applied in the frontend. The frontend shows an explicit unavailable state
+when demand data cannot be loaded. Adding items to
+“Your request draft” is currently browser-only; request creation and persistence
+are intentionally outside this frontend change.
 
 The shared GreenHill portal owns sign-in, account management and role assignment.
 Opening PMS (including from the portal workspace card) now renders the dashboard

@@ -24,6 +24,12 @@
 .app.app-shell .uniform-page :is(.text-2xl, .text-3xl, .text-4xl) {
   font-size: var(--font-metric);
 }
+.app.app-shell .requester-dashboard-stats .requester-kpi > div:first-child > p {
+  font-size: var(--font-label);
+}
+.app.app-shell .requester-dashboard-stats .requester-kpi > div:first-child {
+  display: contents;
+}
 .app.app-shell .uniform-page h1,
 .app.app-shell .uniform-page h1[class] {
   font-size: var(--font-page-title);

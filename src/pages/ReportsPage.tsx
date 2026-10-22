@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   LuActivity,
   LuArrowDownToLine,
@@ -18,7 +18,7 @@ import {
   type ReportOverview,
   type ReportRun,
   type ReportType,
-} from '../api/reports';
+} from '../api/reports/reports.ts';
 
 type ExportFormat = 'csv' | 'json' | 'pdf';
 type ModalState = 'details' | 'activity' | 'saved' | null;
@@ -51,6 +51,10 @@ function reportDateRange(filters: Record<string, string>) {
 }
 
 export function ReportsPage() {
+  const dateRangeSelectRef = useRef<HTMLSelectElement>(null);
+  const scopeSelectRef = useRef<HTMLSelectElement>(null);
+  const formatSelectRef = useRef<HTMLSelectElement>(null);
+  const [renderedAt] = useState(() => new Date());
   const [types, setTypes] = useState<ReportType[]>([]);
   const [overview, setOverview] = useState<ReportOverview | null>(null);
   const [history, setHistory] = useState<ReportHistoryItem[]>([]);
@@ -66,6 +70,7 @@ export function ReportsPage() {
   const [report, setReport] = useState<ReportRun | null>(null);
   const [modal, setModal] = useState<ModalState>(null);
   const [busy, setBusy] = useState(false);
+  const [refreshVersion, setRefreshVersion] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -81,7 +86,7 @@ export function ReportsPage() {
   const activityLine = activityCoordinates.map((point, index) => `${index ? 'L' : 'M'}${point.x} ${point.y}`).join(' ');
   const firstActivityPoint = activityCoordinates[0];
   const lastActivityPoint = activityCoordinates.at(-1);
-  async function loadOverview() {
+  const loadOverview = useCallback(async () => {
     // Keep report generation available even when the optional analytics endpoint
     // is missing or temporarily unavailable on the deployed backend.
     const available = await reportsApi.types();
@@ -93,29 +98,32 @@ export function ReportsPage() {
       setOverview(null);
       setError(reason instanceof Error ? `Report types loaded, but analytics could not be loaded: ${reason.message}` : 'Report types loaded, but analytics could not be loaded.');
     }
-  }
+  }, []);
 
-  async function loadHistory() {
+  const loadHistory = useCallback(async () => {
     const result = await reportsApi.history(page);
     setHistory(result.results);
     setHistoryCount(result.count);
-  }
+  }, [page]);
 
-  async function refresh() {
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      try { await Promise.all([loadOverview(), loadHistory()]); }
+      catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to load reports.'); }
+      finally { if (active) setLoading(false); }
+    }
+    void load();
+    return () => { active = false; };
+  }, [loadHistory, loadOverview, refreshVersion]);
+
+  const refresh = useCallback(async () => {
     setLoading(true);
     setError('');
     try { await Promise.all([loadOverview(), loadHistory()]); }
     catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to load reports.'); }
     finally { setLoading(false); }
-  }
-
-  useEffect(() => { void refresh(); }, []);
-
-  useEffect(() => {
-    reportsApi.history(page)
-      .then((result) => { setHistory(result.results); setHistoryCount(result.count); })
-      .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Unable to load report history.'));
-  }, [page]);
+  }, [loadHistory, loadOverview]);
 
   function chooseRange(value: string) {
     setRange(value);
@@ -154,7 +162,7 @@ export function ReportsPage() {
       const created = await reportsApi.generate(filters);
       setReport(created);
       setModal('details');
-      await Promise.all([refresh(), loadHistory()]);
+      await refresh();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Unable to generate this report.');
     } finally { setBusy(false); }
@@ -181,8 +189,8 @@ export function ReportsPage() {
           <p className="mt-1">Generate reports, review system activity and monitor report history.</p>
         </div>
         <div className="text-right text-xs text-muted">
-          <div>{new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: timezone }).format(new Date())} EAT</div>
-          <button type="button" className="report-link mt-1" onClick={() => void refresh()} disabled={loading}><LuRefreshCw size={13} /> Refresh overview</button>
+          <div>{new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: timezone }).format(renderedAt)} EAT</div>
+          <button type="button" className="report-link mt-1" onClick={() => { setError(''); setRefreshVersion((version) => version + 1); }} disabled={loading}><LuRefreshCw size={13} /> Refresh overview</button>
         </div>
       </div>
 
@@ -195,21 +203,21 @@ export function ReportsPage() {
         </div>
         <div className="mt-4 grid gap-3 xl:grid-cols-[1.1fr_1.2fr_1fr_.7fr_auto]">
           <label className="report-label">Report type
-            <select aria-label="Report type" value={selectedType} disabled={loading || !types.length} onChange={(event) => setSelectedType(event.target.value)}>
+            <select aria-label="Report type" value={selectedType} disabled={!types.length} onChange={(event) => setSelectedType(event.target.value)}>
               {!types.length && <option value="">{loading ? 'Loading report types…' : 'No report types available'}</option>}
               {types.map((item) => <option key={item.report_type} value={item.report_type}>{item.name}</option>)}
             </select>
           </label>
           <label className="report-label">Date range
-            <span className="report-input flex items-center gap-2"><LuCalendarDays size={16} /><select value={range} onChange={(event) => chooseRange(event.target.value)}>
+            <span className="report-input flex cursor-pointer items-center gap-2" onClick={(event) => { if (event.target !== dateRangeSelectRef.current) dateRangeSelectRef.current?.showPicker(); }}><LuCalendarDays size={16} /><select ref={dateRangeSelectRef} value={range} onChange={(event) => chooseRange(event.target.value)}>
               <option value="30">Last 30 days</option><option value="7">Last 7 days</option><option value="90">Last 90 days</option><option value="all">All available dates</option><option value="custom">Custom dates</option>
             </select><LuChevronDown size={14} /></span>
           </label>
           <label className="report-label">Scope
-            <span className="report-input"><select value="all" aria-label="Report scope"><option value="all">All records</option><option value="campus" disabled>Campus scope · coming soon</option><option value="department" disabled>Department scope · coming soon</option></select><LuChevronDown size={14} /></span>
+            <span className="report-input cursor-pointer" onClick={(event) => { if (event.target !== scopeSelectRef.current) scopeSelectRef.current?.showPicker(); }}><select ref={scopeSelectRef} value="all" aria-label="Report scope"><option value="all">All records</option><option value="campus" disabled>Campus scope · coming soon</option><option value="department" disabled>Department scope · coming soon</option></select><LuChevronDown size={14} /></span>
           </label>
           <label className="report-label">Format
-            <span className="report-input"><select value={format} onChange={(event) => setFormat(event.target.value as ExportFormat)}><option value="pdf">PDF · print-ready</option><option value="csv">CSV · spreadsheet</option><option value="json">JSON · data</option><option value="xlsx" disabled>Excel · coming soon</option></select><LuChevronDown size={14} /></span>
+            <span className="report-input cursor-pointer" onClick={(event) => { if (event.target !== formatSelectRef.current) formatSelectRef.current?.showPicker(); }}><select ref={formatSelectRef} value={format} onChange={(event) => setFormat(event.target.value as ExportFormat)}><option value="pdf">PDF · print-ready</option><option value="csv">CSV · spreadsheet</option><option value="json">JSON · data</option><option value="xlsx" disabled>Excel · coming soon</option></select><LuChevronDown size={14} /></span>
           </label>
           <div className="flex items-end"><button type="button" className="primary-button w-full xl:w-auto" onClick={() => void generate()} disabled={busy || !selectedType}>{busy ? 'Generating…' : 'Generate report'}</button></div>
         </div>

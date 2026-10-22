@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { request } from '../api/client';
+import { request } from '../api/client.ts';
 export function SupplierOnboarding() {
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');

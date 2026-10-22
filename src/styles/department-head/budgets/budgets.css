@@ -1,0 +1,5 @@
+/* Budget layouts use Tailwind utilities; this keyframe supports a brief page entry fade. */
+@keyframes budgetFadeIn {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}

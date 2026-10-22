@@ -1,6 +1,7 @@
-import { WorkflowRecords } from '../components/configuration/WorkflowRecords';
-import { useApiCollection } from '../hooks/useApiCollection';
-import { ApiFeedback } from '../components/ui/ApiFeedback';
+import { WorkflowRecords } from '../components/workflow/WorkflowRecords.tsx';
+import { useApiCollection } from '../hooks/useApiCollection.ts';
+import type { CampusApiRecord } from '../api/organisations/campuses.ts';
+import { ApiFeedback } from '../components/ui/ApiFeedback.tsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { LuArrowRight, LuX } from 'react-icons/lu';
 
@@ -55,7 +56,7 @@ export function WorkflowConfigurationPage({ createRequest }: { createRequest: nu
   const api = useApiCollection<ApprovalRule>('/api/frontend/approval-rules/');
   const rules = api.records;
   const roleApi = useApiCollection<{ id: string; role: string }>('/api/frontend/roles/');
-  const campusApi = useApiCollection<{ id: string; name: string }>('/api/frontend/campuses/');
+  const campusApi = useApiCollection<CampusApiRecord>('/api/campuses/');
   const roleNames = roleApi.records.map((item) => item.role);
   const reviewChoices = [
     ...new Set([

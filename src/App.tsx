@@ -1,44 +1,55 @@
-import { emptyDashboard } from './data/emptyDashboard';
-import { request } from './api/client';
-import { useApiCollection } from './hooks/useApiCollection';
+import { DepartmentHeadWorkspace } from './pages/DepartmentHeadWorkspace.tsx';
+import { SupplierOnboarding } from './pages/SupplierOnboardingPage.tsx';
+import { emptyDashboard } from './data/admin-dashboard/emptyDashboard.ts';
+import { request } from './api/client.ts';
+import { costCenterSavePayload, mapCostCenter, type CostCenterApiRecord } from './api/organisations/costCenters.ts';
+import { campusSavePayload, mapCampusDetails, type CampusApiRecord } from './api/organisations/campuses.ts';
+import { useApiCollection } from './hooks/useApiCollection.ts';
 import { useEffect, useRef, useState } from 'react';
 import { LuCircleCheck, LuPlus, LuUserRoundPlus } from 'react-icons/lu';
-import { AppShell } from './components/layout/AppShell';
-import { navigationForAccess, requestNavigation } from './config/navigation';
-import { AssignRoleDialog } from './components/users/AssignRoleDialog';
-import { DashboardPage } from './pages/DashboardPage';
-import { ReportsPage } from './pages/ReportsPage';
-import { DepartmentHeadWorkspace } from './pages/DepartmentHeadWorkspace';
-import { ModulePage } from './pages/ModulePage';
-import UsersPermissionsPage from './pages/Users&Permissions';
-import { CreateRequisitionModal } from './components/Requisitions/CreateRequisitionModal';
-import { PersonalSettingsPage } from './pages/PersonalSettings';
-import { useDashboard } from './hooks/useDashboard';
-import { useToast } from './hooks/useToast';
-import type { CostCenter, Department, User } from './types';
-import type { CampusDetails } from './pages/OrganisationsPage';
-import { organisationsApi } from './api/organisations';
-import { SupplierOnboarding } from './pages/SupplierOnboardingPage';
-import { CatalogueSelectionPage } from './pages/CatalogueSelectionPage';
-import { NonCatalogueRequestForm } from './components/purchase/NonCatalogueRequestForm';
-import { RequestsPage } from './pages/RequestsPage';
-import { RequestDetailsPage } from './pages/RequestDetailsPage';
-import { DeliveryDetailsPage } from './pages/DeliveryDetailsPage';
-type Language = 'en' | 'lg' | 'sw';
+import { AppShell } from './components/layout/AppShell.tsx';
+import { navigationForAccess, requestNavigation } from './config/navigation.ts';
+import { AssignRoleDialog } from './components/users/AssignRoleDialog.tsx';
+import { DashboardPage } from './pages/DashboardPage.tsx';
+import { ReportsPage } from './pages/ReportsPage.tsx';
+import { ModulePage } from './pages/ModulePage.tsx';
+import UsersPermissionsPage from './pages/Users&Permissions.tsx';
+import { CreateRequisitionModal } from './components/requisitions/CreateRequisitionModal.tsx';
+import { PersonalSettingsPage } from './pages/PersonalSettings.tsx';
+import { useDashboard } from './hooks/admin-dashboard/useDashboard.ts';
+import { useToast } from './hooks/useToast.ts';
+import type { Department, User } from './types';
+import { organisationsApi } from './api/organisations/organisations.ts';
+import { CatalogueSelectionPage } from './pages/CatalogueSelectionPage.tsx';
+import { NonCatalogueRequestForm } from './components/department-head/NonCatalogueRequestForm.tsx';
+import { RequestsPage } from './pages/RequestsPage.tsx';
+import RequestDetailsPage from './pages/RequestDetailsPage.tsx';
+import { DeliveryDetailsPage } from './pages/DeliveryDetailsPage.tsx';
+import DraftsPage from './pages/DraftsPage.tsx';
+import { ReportIssueModal } from './components/activity/ReportIssueModal.tsx';
+import { can, roleProfileOptions } from './access/roleProfiles.ts';
+import { RolePreviewControl } from './access/RolePreviewControl.tsx';
+import { DepartmentHeadPreviewContext } from './access/DepartmentHeadPreviewContext.ts';
+import { useRolePreview } from './access/useRolePreview.ts';
+import { AccessProvider } from './access/AccessContext.tsx';
+import { RequesterDashboardPage } from './pages/RequesterDashboardPage.tsx';
 
 export default function App() {
   const supplierOnboarding = new URLSearchParams(window.location.search).has('supplierOnboarding');
-
   if (supplierOnboarding) return <SupplierOnboarding />;
-
-  if (window.location.pathname.startsWith('/department-head')) {
+  if (
+    window.location.pathname.startsWith('/department-head') ||
+    /^\/budgets(?:\/(?:allocation|available|commitments|utilization))?$/.test(window.location.pathname)
+  ) {
     return <DepartmentHeadWorkspace />;
   }
-
   return <AdminApp />;
 }
 
-function AdminApp() {
+type Language = 'en' | 'lg' | 'sw';
+export function AdminApp() {
+  const rolePreview = useRolePreview();
+  const access = rolePreview.profile;
   const staffApi = useApiCollection<{
     id: number;
     name: string;
@@ -46,7 +57,7 @@ function AdminApp() {
     roles: string[];
     status: string;
     initials: string;
-  }>('/api/frontend/staff/');
+  }>('/api/frontend/staff/', access.id === 'system-admin');
   const assignUsers: User[] = staffApi.records.map((item) => ({
     id: String(item.id),
     name: item.name,
@@ -60,27 +71,34 @@ function AdminApp() {
   }));
   const [staffRevision, setStaffRevision] = useState(0);
   const [selectedRequestId, setSelectedRequestId] = useState<number | null>(() => {
+    if (!access.pages.includes('Requests')) return null;
     const value = new URLSearchParams(window.location.search).get('requestId');
     return value && /^\d+$/.test(value) ? Number(value) : null;
   });
   const [selectedDeliveryRequisitionId, setSelectedDeliveryRequisitionId] = useState<number | null>(
     () => {
+      if (!access.pages.includes('Requests')) return null;
       const value = new URLSearchParams(window.location.search).get('deliveryRequisitionId');
       return value && /^\d+$/.test(value) ? Number(value) : null;
     },
   );
-  const [page, setPage] = useState(() =>
-    new URLSearchParams(window.location.search).has('requestId') ||
-    new URLSearchParams(window.location.search).has('deliveryRequisitionId')
-      ? 'Requests'
-      : 'Dashboard',
-  );
+  const [page, setPage] = useState(() => {
+    const hasRequest =
+      new URLSearchParams(window.location.search).has('requestId') ||
+      new URLSearchParams(window.location.search).has('deliveryRequisitionId');
+    if (hasRequest && access.pages.includes('Requests')) return 'Requests';
+    if (window.location.pathname === '/drafts' && access.pages.includes('My Drafts'))
+      return 'My Drafts';
+    return access.landingPage;
+  });
   const mainRef = useRef<HTMLElement>(null);
   const [dark, setDark] = useState(true);
   const [sidebar, setSidebar] = useState(false);
   const [modal, setModal] = useState(false);
   const [requisitionModalOpen, setRequisitionModalOpen] = useState(false);
+  const [draftToEditId, setDraftToEditId] = useState<number>();
   const [nonCatalogueRequestOpen, setNonCatalogueRequestOpen] = useState(false);
+  const [reportIssueOpen, setReportIssueOpen] = useState(false);
   const [procurementCreateRequest, setProcurementCreateRequest] = useState(0);
   const [workflowCreateRequest, setWorkflowCreateRequest] = useState(0);
   const [procurementSection, setProcurementSection] = useState('Catalogue');
@@ -88,17 +106,16 @@ function AdminApp() {
   const [apiDepartmentUsers, setApiDepartmentUsers] = useState<User[]>([]);
   const [departmentApiLoading, setDepartmentApiLoading] = useState(true);
   const [departmentApiError, setDepartmentApiError] = useState('');
-  const costCenterApi = useApiCollection<CostCenter>('/api/frontend/cost-centers/');
-  const campusApi = useApiCollection<CampusDetails & { id: string; name: string }>(
-    '/api/frontend/campuses/',
+  const costCenterApi = useApiCollection<CostCenterApiRecord>(
+    '/api/cost-centers/',
+    access.id === 'system-admin',
   );
-  const costCenters = costCenterApi.records.map((item) => ({
-    ...item,
-    ownerId: item.ownerId ?? '',
-  }));
-  const campusDetails: Record<string, CampusDetails> = Object.fromEntries(
-    campusApi.records.map((item) => [item.name, { ...item, ownerId: item.ownerId ?? '' }]),
+  const campusApi = useApiCollection<CampusApiRecord>(
+    '/api/campuses/',
+    access.id === 'system-admin',
   );
+  const costCenters = costCenterApi.records.map(mapCostCenter);
+  const campusDetails = mapCampusDetails(campusApi.records);
   const {
     data: loadedData,
     loading,
@@ -109,10 +126,19 @@ function AdminApp() {
     setRange,
     assignRole,
     reload,
-  } = useDashboard();
+  } = useDashboard(access.id === 'system-admin');
   const data = loadedData ?? emptyDashboard;
   const { toast, notify } = useToast();
   const toggleTheme = () => setDark((current) => !current);
+
+  useEffect(() => {
+    const restoreRoute = () => {
+      const destination = window.location.pathname === '/drafts' ? 'My Drafts' : access.landingPage;
+      setPage(access.pages.includes(destination) ? destination : access.landingPage);
+    };
+    window.addEventListener('popstate', restoreRoute);
+    return () => window.removeEventListener('popstate', restoreRoute);
+  }, [access]);
 
   const [language, setLanguage] = useState<Language>(() => {
     try {
@@ -139,20 +165,29 @@ function AdminApp() {
     const handleHistoryNavigation = () => {
       const params = new URLSearchParams(window.location.search);
       const value = params.get('requestId');
-      setSelectedRequestId(value && /^\d+$/.test(value) ? Number(value) : null);
+      const canViewRequests = access.pages.includes('Requests');
+      setSelectedRequestId(canViewRequests && value && /^\d+$/.test(value) ? Number(value) : null);
       const deliveryValue = params.get('deliveryRequisitionId');
       setSelectedDeliveryRequisitionId(
-        deliveryValue && /^\d+$/.test(deliveryValue) ? Number(deliveryValue) : null,
+        canViewRequests && deliveryValue && /^\d+$/.test(deliveryValue)
+          ? Number(deliveryValue)
+          : null,
       );
-      if (value || deliveryValue) setPage('Requests');
-      else if (typeof window.history.state?.appPage === 'string')
-        setPage(window.history.state.appPage);
+      if ((value || deliveryValue) && canViewRequests) setPage('Requests');
+      else if (value || deliveryValue) setPage(access.landingPage);
+      else if (typeof window.history.state?.appPage === 'string') {
+        const destination = window.history.state.appPage as string;
+        setPage(access.pages.includes(destination) ? destination : access.landingPage);
+      } else setPage(access.landingPage);
     };
     window.addEventListener('popstate', handleHistoryNavigation);
     return () => window.removeEventListener('popstate', handleHistoryNavigation);
-  }, []);
+  }, [access]);
 
   useEffect(() => {
+    if (access.id !== 'system-admin') {
+      return;
+    }
     const controller = new AbortController();
     let candidatesController: AbortController | null = null;
     const refreshCandidates = (event: Event) => {
@@ -197,10 +232,27 @@ function AdminApp() {
       candidatesController?.abort();
       window.removeEventListener('greenhill:records-changed', refreshCandidates);
     };
-  }, []);
+  }, [access.id]);
 
-  const navigationItems = navigationForAccess(loadedData?.profile.allowedPages);
-  const canManageUsers = navigationItems.some((item) => item.label === 'Users & Permissions');
+  const navigationItems = navigationForAccess(access.pages);
+  const requestItems = requestNavigation.filter((item) =>
+    access.pages.includes(item.label === 'Drafts' ? 'My Drafts' : item.label),
+  );
+  const canManageUsers = can(access, 'manageUsers');
+
+  function selectPreviewRole(roleId: (typeof roleProfileOptions)[number]['id']) {
+    const nextProfile = roleProfileOptions.find((profile) => profile.id === roleId);
+    if (!nextProfile) return;
+    rolePreview.selectRole(roleId);
+    setPage(nextProfile.landingPage);
+    setSelectedRequestId(null);
+    setSelectedDeliveryRequisitionId(null);
+    const url = new URL(window.location.href);
+    url.searchParams.delete('requestId');
+    url.searchParams.delete('deliveryRequisitionId');
+    if (url.pathname === '/drafts') url.pathname = '/';
+    window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+  }
 
   function navigate(name: string) {
     if (name === 'Log out') {
@@ -216,15 +268,15 @@ function AdminApp() {
         });
       return;
     }
-    const commonPages = ['Dashboard', 'Personal settings', 'Notifications', 'Log out'];
     if (
-      !commonPages.includes(name) &&
-      !navigationItems.some((item) => item.label === name) &&
-      !requestNavigation.some((item) => item.label === name)
+      !access.pages.includes(name) &&
+      !(name === 'Other request' && can(access, 'createRequisition'))
     )
       return;
     if (name === 'Procurement configuration') setProcurementSection('Catalogue');
     if (name === 'Dashboard') reload();
+    if (name === 'My Drafts') window.history.pushState(null, '', '/drafts');
+    else if (window.location.pathname === '/drafts') window.history.pushState(null, '', '/');
     if (selectedRequestId !== null) {
       const url = new URL(window.location.href);
       url.searchParams.delete('requestId');
@@ -254,6 +306,21 @@ function AdminApp() {
     );
     setSelectedDeliveryRequisitionId(null);
     setSelectedRequestId(id);
+  }
+
+  function openNewRequisition() {
+    setDraftToEditId(undefined);
+    setRequisitionModalOpen(true);
+  }
+
+  function openDraft(draftId: number) {
+    setDraftToEditId(draftId);
+    setRequisitionModalOpen(true);
+  }
+
+  function openReturnedRequisition(requisitionId: number) {
+    setDraftToEditId(requisitionId);
+    setRequisitionModalOpen(true);
   }
 
   function openDelivery(requisitionId: number) {
@@ -296,242 +363,371 @@ function AdminApp() {
     notify('Department saved successfully');
   }
 
+  if (access.id === 'department-head') {
+    return (
+      <AccessProvider value={{ profile: access, isDevelopmentPreview: rolePreview.enabled }}>
+        <DepartmentHeadPreviewContext.Provider
+          value={
+            rolePreview.enabled ? (
+              <RolePreviewControl
+                value={access.id}
+                onChange={selectPreviewRole}
+                className="department-head-role-preview"
+              />
+            ) : null
+          }
+        >
+          <DepartmentHeadWorkspace />
+        </DepartmentHeadPreviewContext.Provider>
+      </AccessProvider>
+    );
+  }
+
   return (
-    <AppShell
-      dark={dark}
-      sidebar={{
-        page,
-        dark,
-        sidebar,
-        navigate,
-        setSidebar,
-        toggleTheme,
-        items: navigationItems,
-        showCreateRequisition: true,
-        onCreateRequisition: () => setRequisitionModalOpen(true),
-      }}
-      header={{
-        data,
-        navigate,
-        onOpenDelivery: openDelivery,
-        openSidebar: () => setSidebar(true),
-        action: canManageUsers ? (
-          <button
-            className="primary-button shell-header-action"
-            disabled={!loadedData || !assignUsers.length || !data.roles.length}
-            onClick={() => setModal(true)}
-          >
-            <LuUserRoundPlus size={12} />
-            Assign a role
-          </button>
-        ) : undefined,
-      }}
-      overlays={
-        <>
-          {modal && loadedData && (
-            <AssignRoleDialog
-              users={assignUsers}
-              roles={data.roles}
-              onClose={() => setModal(false)}
-              onAssign={async (userId, roleId) => {
-                await assignRole(userId, roleId);
-                staffApi.reload();
-                setStaffRevision((value) => value + 1);
-                setModal(false);
-                notify('Role assigned successfully');
+    <AccessProvider value={{ profile: access, isDevelopmentPreview: rolePreview.enabled }}>
+      <AppShell
+        dark={dark}
+        sidebar={{
+          page,
+          dark,
+          sidebar,
+          navigate,
+          setSidebar,
+          toggleTheme,
+          items: navigationItems,
+          requestItems,
+          showDashboard: access.pages.includes('Dashboard'),
+          primaryGroupLabel: access.id === 'general-user' ? 'MY WORKSPACE' : 'ADMINISTRATION',
+          singleWorkspaceGroup: access.id === 'general-user',
+          showCreateRequisition: can(access, 'createRequisition'),
+          onCreateRequisition: openNewRequisition,
+          onNeedHelp: () => setReportIssueOpen(true),
+        }}
+        header={{
+          data,
+          navigate,
+          onOpenRequest: openRequest,
+          onOpenDelivery: openDelivery,
+          openSidebar: () => setSidebar(true),
+          action: (
+            <>
+              {rolePreview.enabled && (
+                <RolePreviewControl value={access.id} onChange={selectPreviewRole} />
+              )}
+              {canManageUsers && (
+                <button
+                  className="primary-button shell-header-action"
+                  disabled={!loadedData || !assignUsers.length || !data.roles.length}
+                  onClick={() => setModal(true)}
+                >
+                  <LuUserRoundPlus size={12} />
+                  Assign a role
+                </button>
+              )}
+              {can(access, 'createRequisition') && (
+                <button
+                  type="button"
+                  className="primary-button whitespace-nowrap !px-4 !py-2 !text-[9px]"
+                  onClick={openNewRequisition}
+                >
+                  Create request
+                </button>
+              )}
+            </>
+          ),
+        }}
+        overlays={
+          <>
+            {modal && loadedData && (
+              <AssignRoleDialog
+                users={assignUsers}
+                roles={data.roles}
+                onClose={() => setModal(false)}
+                onAssign={async (userId, roleId) => {
+                  await assignRole(userId, roleId);
+                  staffApi.reload();
+                  setStaffRevision((value) => value + 1);
+                  setModal(false);
+                  notify('Role assigned successfully');
+                }}
+              />
+            )}
+            {requisitionModalOpen && (
+              <CreateRequisitionModal
+                key={draftToEditId ?? 'new-requisition'}
+                dark={dark}
+                draftId={draftToEditId}
+                onClose={() => {
+                  setRequisitionModalOpen(false);
+                  setDraftToEditId(undefined);
+                }}
+                onSubmitted={() => {
+                  window.dispatchEvent(
+                    new CustomEvent('greenhill:records-changed', {
+                      detail: { path: '/api/requisitions/' },
+                    }),
+                  );
+                  setRequisitionModalOpen(false);
+                  setDraftToEditId(undefined);
+                  setPage('Requests');
+                  notify('Requisition submitted successfully');
+                }}
+                onDraftSaved={(draftId, status) => {
+                  window.dispatchEvent(
+                    new CustomEvent('greenhill:records-changed', {
+                      detail: { path: '/api/requisitions/' },
+                    }),
+                  );
+                  if (status === 'RETURNED') {
+                    notify(`Returned requisition REQ-${draftId} changes saved`);
+                    setRequisitionModalOpen(false);
+                    setDraftToEditId(undefined);
+                    return;
+                  }
+                  notify(`Draft ${draftId} saved successfully`);
+                  setRequisitionModalOpen(false);
+                  setDraftToEditId(undefined);
+                  navigate('My Drafts');
+                }}
+              />
+            )}
+            <NonCatalogueRequestForm
+              open={nonCatalogueRequestOpen}
+              dark={dark}
+              onClose={() => setNonCatalogueRequestOpen(false)}
+            />
+            {toast && (
+              <div role="status" className="toast">
+                <LuCircleCheck size={19} aria-hidden="true" />
+                {toast}
+              </div>
+            )}
+          </>
+        }
+      >
+        <main
+          ref={mainRef}
+          className={`w-full px-4 pt-7 pb-6 ${page === 'Dashboard' || page === 'My Drafts' ? '' : 'uniform-page'}`}
+        >
+          {!selectedRequestId &&
+            page !== 'Requests' &&
+            page !== 'Dashboard' &&
+            page !== 'Support & activity' &&
+            page !== 'Users & Permissions' &&
+            page !== 'System settings' &&
+            page !== 'Personal settings' &&
+            page !== 'Item Categorization' &&
+            page !== 'Notifications' && (
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <h1 className={page === 'My Drafts' ? 'text-[12px]' : undefined}>{page}</h1>
+                  <p className={page === 'My Drafts' ? 'text-[9px]' : undefined}>
+                    {page === 'Procurement configuration'
+                      ? 'Maintain catalogue records, categories and registered suppliers.'
+                      : page === 'Workflow configuration'
+                        ? 'Define who approves each purchase, in which order and within what scope.'
+                        : page === 'Organisations'
+                          ? 'Manage campuses, departments, cost centre codes and accountable owners.'
+                          : 'Manage your school administration workspace.'}
+                  </p>
+                </div>
+                {page !== 'Organisations' &&
+                  page !== 'Support & activity' &&
+                  page !== 'My Drafts' &&
+                  page !== 'Reports' && (
+                    <button
+                      className="primary-button inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                      disabled={
+                        page !== 'Procurement configuration' &&
+                        page !== 'Workflow configuration' &&
+                        (!loadedData || !apiDepartmentUsers.length || !data.roles.length)
+                      }
+                      onClick={() =>
+                        page === 'Procurement configuration'
+                          ? setProcurementCreateRequest((request) => request + 1)
+                          : page === 'Workflow configuration'
+                            ? setWorkflowCreateRequest((request) => request + 1)
+                            : setModal(true)
+                      }
+                    >
+                      {page === 'Procurement configuration' || page === 'Workflow configuration' ? (
+                        <LuPlus size={18} aria-hidden="true" />
+                      ) : (
+                        <LuUserRoundPlus size={18} aria-hidden="true" />
+                      )}
+                      {page === 'Workflow configuration'
+                        ? 'Add approval rule'
+                        : page === 'Procurement configuration'
+                          ? procurementSection === 'Categories'
+                            ? 'Add category'
+                            : procurementSection === 'Supplier management & registry'
+                              ? 'Invite supplier'
+                              : 'Add item'
+                          : 'Assign a role'}
+                    </button>
+                  )}
+              </div>
+            )}
+          {access.id === 'system-admin' && page !== 'Requests' && (loading || error) && (
+            <section
+              className="card mb-4"
+              role={error ? 'alert' : 'status'}
+              aria-live={error ? 'assertive' : 'polite'}
+            >
+              <p>
+                {loading
+                  ? 'Loading live workspace data...'
+                  : `Live data unavailable: ${error} The workspace is showing its empty state until the connection is restored.`}
+              </p>
+              {error && (
+                <button type="button" className="primary-button" onClick={reload}>
+                  Retry connection
+                </button>
+              )}
+            </section>
+          )}
+          {selectedDeliveryRequisitionId !== null ? (
+            <DeliveryDetailsPage
+              requisitionId={selectedDeliveryRequisitionId}
+              onBack={returnToRequests}
+              onViewRequest={openRequest}
+            />
+          ) : selectedRequestId !== null ? (
+            <RequestDetailsPage
+              requestId={String(selectedRequestId)}
+              onBack={returnToRequests}
+              onEditReturned={openReturnedRequisition}
+            />
+          ) : page === 'Requests' ? (
+            <RequestsPage onViewRequest={openRequest} />
+          ) : page === 'Reports' ? (
+            <ReportsPage />
+          ) : page === 'Item Categorization' ? (
+            <CatalogueSelectionPage onOtherRequest={() => setNonCatalogueRequestOpen(true)} />
+          ) : page === 'Dashboard' ? (
+            access.id === 'general-user' ? (
+              <RequesterDashboardPage navigate={navigate} />
+            ) : (
+              <DashboardPage
+                data={data}
+                days={days}
+                onPeriodChange={setDays}
+                onRangeChange={setRange}
+                navigate={navigate}
+                onWorkspaceChange={setWorkspaceId}
+              />
+            )
+          ) : page === 'Coming soon' ? (
+            <section className="mx-auto mt-16 max-w-2xl rounded-2xl border border-line bg-surface p-8 text-center shadow-sm">
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-indigo-500">
+                Role preview
+              </p>
+              <h1 className="mt-3 text-2xl font-bold text-content">
+                {access.label} screens are coming soon
+              </h1>
+              <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-muted">
+                This role is listed for planning, but its workspace has not been built yet. When its
+                screens are ready, add their pages and capabilities to the shared role profile.
+              </p>
+            </section>
+          ) : page === 'My Drafts' ? (
+            <DraftsPage onEditDraft={openDraft} />
+          ) : page === 'Personal settings' ? (
+            <PersonalSettingsPage
+              dark={dark}
+              onToggleTheme={toggleTheme}
+              language={language}
+              onLanguageChange={setLanguage}
+              currentUser={data.users[0] ?? { fullName: data.profile.name }}
+              onManageAccess={() =>
+                window.location.assign(
+                  import.meta.env.VITE_AUTH_PORTAL_URL?.trim() ||
+                    'https://greenhill-auth-frontend2.onrender.com',
+                )
+              }
+            />
+          ) : page === 'Users & Permissions' ? (
+            <UsersPermissionsPage key={staffRevision} onAssignRole={() => setModal(true)} />
+          ) : (
+            <ModulePage
+              key={page}
+              page={page}
+              data={data}
+              dark={dark}
+              navigate={navigate}
+              onOpenRequest={openRequest}
+              onOpenDelivery={openDelivery}
+              onViewRequest={openRequest}
+              toggleTheme={toggleTheme}
+              departments={apiDepartments}
+              departmentUsers={apiDepartmentUsers}
+              departmentApiLoading={
+                access.id === 'system-admin' &&
+                (departmentApiLoading || campusApi.loading || costCenterApi.loading)
+              }
+              departmentApiError={departmentApiError || campusApi.error || costCenterApi.error}
+              campuses={campusApi.records.map((item) => item.name)}
+              costCenters={costCenters}
+              saveCostCenter={async (costCenter) => {
+                const existing = costCenterApi.records.find(
+                  (item) => String(item.id) === costCenter.id,
+                );
+                const saved = await costCenterApi.save(
+                  existing ? { id: existing.id } : {},
+                  costCenterSavePayload(costCenter),
+                );
+                if (!saved)
+                  throw new Error(
+                    'Cost centre could not be saved. Check its code, department and owner.',
+                  );
+                notify('Cost centre saved successfully');
+              }}
+              addCampus={() => campusApi.reload()}
+              procurementCreateRequest={procurementCreateRequest}
+              onProcurementSectionChange={setProcurementSection}
+              workflowCreateRequest={workflowCreateRequest}
+              saveDepartment={saveDepartment}
+              campusDetails={campusDetails}
+              saveCampusDetails={async (name, details) => {
+                const existing = campusApi.records.find((item) => item.name === name);
+                const payload = campusSavePayload(name, details);
+                const saved = await request<CampusApiRecord>(
+                  existing ? `/api/campuses/${existing.id}/` : '/api/campuses/',
+                  {
+                    method: existing ? 'PATCH' : 'POST',
+                    body: JSON.stringify(payload),
+                  },
+                );
+                campusApi.setRecords((records) =>
+                  existing
+                    ? records.map((campus) => (campus.id === existing.id ? saved : campus))
+                    : [...records, saved],
+                );
+                notify('Campus saved successfully');
+              }}
+              onSystemSettingsSaved={notify}
+              onOpenIssue={() => setReportIssueOpen(true)}
+              onSupportReplySent={() => {
+                setPage('Support & activity');
+                notify('Response sent successfully');
               }}
             />
           )}
-          {requisitionModalOpen && (
-            <CreateRequisitionModal onClose={() => setRequisitionModalOpen(false)} />
-          )}
-          <NonCatalogueRequestForm
-            open={nonCatalogueRequestOpen}
-            dark={dark}
-            onClose={() => setNonCatalogueRequestOpen(false)}
-          />
-          {toast && (
-            <div role="status" className="toast">
-              <LuCircleCheck size={19} aria-hidden="true" />
-              {toast}
-            </div>
-          )}
-        </>
-      }
-    >
-      <main
-        ref={mainRef}
-        className={`w-full px-4 pt-7 pb-6 ${page === 'Dashboard' ? '' : 'uniform-page'}`}
-      >
-        {!selectedRequestId &&
-          page !== 'Requests' &&
-          page !== 'Dashboard' &&
-          page !== 'Support & activity' &&
-          page !== 'Users & Permissions' &&
-          page !== 'System settings' &&
-          page !== 'Personal settings' &&
-          page !== 'Item Categorization' &&
-          page !== 'Notifications' && (
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <h1>{page}</h1>
-                <p>
-                  {page === 'Procurement configuration'
-                    ? 'Maintain catalogue records, categories and registered suppliers.'
-                    : page === 'Workflow configuration'
-                      ? 'Define who approves each purchase, in which order and within what scope.'
-                      : page === 'Organisations'
-                        ? 'Manage campuses, departments, cost centre codes and accountable owners.'
-                        : 'Manage your school administration workspace.'}
-                </p>
-              </div>
-              {page !== 'Organisations' &&
-                page !== 'Support & activity' &&
-                page !== 'Reports' && (
-                  <button
-                    className="primary-button inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                    disabled={
-                      page !== 'Procurement configuration' &&
-                      page !== 'Workflow configuration' &&
-                      (!loadedData || !apiDepartmentUsers.length || !data.roles.length)
-                    }
-                    onClick={() =>
-                      page === 'Procurement configuration'
-                        ? setProcurementCreateRequest((request) => request + 1)
-                        : page === 'Workflow configuration'
-                          ? setWorkflowCreateRequest((request) => request + 1)
-                          : setModal(true)
-                    }
-                  >
-                    {page === 'Procurement configuration' || page === 'Workflow configuration' ? (
-                      <LuPlus size={18} aria-hidden="true" />
-                    ) : (
-                      <LuUserRoundPlus size={18} aria-hidden="true" />
-                    )}
-                    {page === 'Workflow configuration'
-                      ? 'Add approval rule'
-                      : page === 'Procurement configuration'
-                        ? procurementSection === 'Categories'
-                          ? 'Add category'
-                          : procurementSection === 'Supplier management & registry'
-                            ? 'Invite supplier'
-                            : 'Add item'
-                        : 'Assign a role'}
-                  </button>
-                )}
-            </div>
-          )}
-        {page !== 'Requests' && (loading || error) && (
-          <section
-            className="card mb-4"
-            role={error ? 'alert' : 'status'}
-            aria-live={error ? 'assertive' : 'polite'}
-          >
-            <p>
-              {loading
-                ? 'Loading live workspace data...'
-                : `Live data unavailable: ${error} The workspace is showing its empty state until the connection is restored.`}
-            </p>
-            {error && (
-              <button type="button" className="primary-button" onClick={reload}>
-                Retry connection
-              </button>
-            )}
-          </section>
-        )}
-        {selectedDeliveryRequisitionId !== null ? (
-          <DeliveryDetailsPage
-            requisitionId={selectedDeliveryRequisitionId}
-            onBack={returnToRequests}
-            onViewRequest={openRequest}
-          />
-        ) : selectedRequestId !== null ? (
-          <RequestDetailsPage requestId={selectedRequestId} onBack={returnToRequests} />
-        ) : page === 'Requests' ? (
-          <RequestsPage onViewRequest={openRequest} />
-        ) : page === 'Reports' ? (
-          <ReportsPage />
-        ) : page === 'Item Categorization' ? (
-          <CatalogueSelectionPage onOtherRequest={() => setNonCatalogueRequestOpen(true)} />
-        ) : page === 'Dashboard' ? (
-          <DashboardPage
-            data={data}
-            days={days}
-            onPeriodChange={setDays}
-            onRangeChange={setRange}
-            navigate={navigate}
-            onWorkspaceChange={setWorkspaceId}
-          />
-        ) : page === 'Personal settings' ? (
-          <PersonalSettingsPage
-            dark={dark}
-            onToggleTheme={toggleTheme}
-            language={language}
-            onLanguageChange={setLanguage}
-            currentUser={data.users[0] ?? { fullName: data.profile.name }}
-            onManageAccess={() =>
-              window.location.assign(
-                import.meta.env.VITE_AUTH_PORTAL_URL?.trim() ||
-                  'https://greenhill-auth-frontend2.onrender.com',
-              )
-            }
-          />
-        ) : page === 'Users & Permissions' ? (
-          <UsersPermissionsPage key={staffRevision} onAssignRole={() => setModal(true)} />
-        ) : (
-          <ModulePage
-            key={page}
-            page={page}
-            data={data}
-            dark={dark}
-            navigate={navigate}
-            onOpenDelivery={openDelivery}
-            toggleTheme={toggleTheme}
-            departments={apiDepartments}
-            departmentUsers={apiDepartmentUsers}
-            departmentApiLoading={
-              departmentApiLoading || campusApi.loading || costCenterApi.loading
-            }
-            departmentApiError={departmentApiError || campusApi.error || costCenterApi.error}
+          <footer>
+            Greenhill Schools <span>Procurement Management System</span>
+          </footer>
+        </main>
+        {reportIssueOpen && (
+          <ReportIssueModal
             campuses={campusApi.records.map((item) => item.name)}
-            costCenters={costCenters}
-            saveCostCenter={async (costCenter) => {
-              const saved = await costCenterApi.save(costCenter, {
-                ...costCenter,
-                ownerId: costCenter.ownerId || null,
-              });
-              if (!saved)
-                throw new Error(
-                  'Cost centre could not be saved. Check its code, department and owner.',
-                );
-              notify('Cost centre saved successfully');
-            }}
-            addCampus={() => campusApi.reload()}
-            procurementCreateRequest={procurementCreateRequest}
-            onProcurementSectionChange={setProcurementSection}
-            workflowCreateRequest={workflowCreateRequest}
-            saveDepartment={saveDepartment}
-            campusDetails={campusDetails}
-            saveCampusDetails={async (name, details) => {
-              const id = campusApi.records.find((item) => item.name === name)?.id;
-              const saved = await campusApi.save(
-                { ...details, name, id },
-                { ...details, name, ownerId: details.ownerId || null },
-              );
-              if (!saved) throw new Error('Campus could not be saved. Check its code and owner.');
-              notify('Campus saved successfully');
-            }}
-            onSystemSettingsSaved={notify}
-            onSupportReplySent={() => {
-              setPage('Support & activity');
-              notify('Response sent successfully');
+            onClose={() => setReportIssueOpen(false)}
+            onSubmitted={() => {
+              setReportIssueOpen(false);
+              notify('Issue submitted successfully');
             }}
           />
         )}
-        <footer>
-          Greenhill Schools <span>Procurement Management System</span>
-        </footer>
-      </main>
-    </AppShell>
+      </AppShell>
+    </AccessProvider>
   );
 }

@@ -1,9 +1,9 @@
-import { useApiCollection } from '../hooks/useApiCollection';
-import { ApiFeedback } from '../components/ui/ApiFeedback';
+import { useApiCollection } from '../hooks/useApiCollection.ts';
+import { ApiFeedback } from '../components/ui/ApiFeedback.tsx';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { LuArrowRight, LuSearch, LuTrash2, LuX } from 'react-icons/lu';
-import { ProcurementCategoriesSection } from './ProcurementCategoriesSection';
-import { ProcurementSuppliersSection } from './ProcurementSuppliersSection';
+import { ProcurementCategoriesSection } from '../components/procurement/ProcurementCategoriesSection.tsx';
+import { ProcurementSuppliersSection } from '../components/procurement/ProcurementSuppliersSection.tsx';
 
 type ItemType = 'Goods' | 'Service';
 type ItemStatus = 'Approved' | 'Submitted to Finance' | 'Under review' | 'Rejected';
