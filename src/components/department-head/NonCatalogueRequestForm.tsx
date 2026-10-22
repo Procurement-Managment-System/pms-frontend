@@ -112,7 +112,7 @@ export function NonCatalogueRequestForm({ open, dark, onClose, onSubmitted, init
         ? { ...item, description: values.itemName, customDetails: values.details, quantity: Number(values.quantity), unitCost: Number(values.unitCost) }
         : item)
       : [{ source: 'Other (not in catalogue)' as const, description: values.itemName, customDetails: values.details, quantity: Number(values.quantity), unitCost: Number(values.unitCost) }];
-    const request = { id: `NCR-${Date.now().toString().slice(-6)}`, ...values, items: submittedItems, delegationId, delegateStatus: values.delegateTechnicalSpecifications ? 'Awaiting specifications' : 'Not requested', files: files.map(({ name, size }) => ({ name, size })), status: 'Pending Finance Approval', submittedAt: new Date().toISOString() };
+    const request = { id: `NCR-${Date.now().toString().slice(-6)}`, ...values, items: submittedItems, delegationId, delegateStatus: values.delegateTechnicalSpecifications ? 'Awaiting specifications' : 'Not requested', files: files.map(({ name, size }) => ({ name, size })), status: 'Pending Finance Approval', approvalRoute: 'Finance', submittedAt: new Date().toISOString() };
     try {
       if (values.delegateTechnicalSpecifications) {
         const record: DelegatedSpecificationRequest = {

@@ -2,16 +2,9 @@ import {
   LuActivity,
   LuArrowRight,
   LuBell,
-  LuCalendarDays,
   LuChartColumn,
-  LuCircleCheck,
-  LuClipboardList,
-  LuLayoutDashboard,
-  LuShoppingCart,
-  LuSun,
-  LuUserRound,
 } from 'react-icons/lu';
-import { BrandLogo } from '../components/brand/BrandLogo.tsx';
+import { DepartmentHeadSidebar } from '../components/department-head/DepartmentHeadSidebar.tsx';
 import '../styles/department-head/createPurchaseRequest.css';
 import '../styles/department-head/departmentDashboard.css';
 
@@ -44,39 +37,17 @@ export function DepartmentDashboardPage({ dark, toggleTheme, onOpenRequests, onO
   const financeValidation = previewRequests.filter((request) => request.status === 'Finance validation' || request.status === 'Pending Finance Approval');
   const departmentReview = previewRequests.filter((request) => request.status === 'Awaiting review');
 
-  const navigationGroups = [
-    { title: 'MAIN', items: [
-      { label: 'Overview', icon: LuLayoutDashboard, current: true, badge: undefined, onClick: undefined },
-      { label: 'Approvals', icon: LuCircleCheck, current: false, badge: String(pending.length), onClick: onOpenApprovals },
-      { label: 'Purchase Requests', icon: LuClipboardList, current: false, badge: undefined, onClick: onOpenRequests },
-      { label: 'Purchase Orders', icon: LuShoppingCart, current: false, badge: undefined, onClick: onOpenRequests },
-    ] },
-    { title: 'FINANCE', items: [
-      { label: 'Budgets', icon: LuCalendarDays, current: false, badge: undefined, onClick: onOpenRequests },
-      { label: 'Reports', icon: LuChartColumn, current: false, badge: undefined, onClick: onOpenRequests },
-    ] },
-    { title: 'SETTINGS', items: [
-      { label: 'Profile', icon: LuUserRound, current: false, badge: undefined, onClick: onOpenRequests },
-      { label: 'Help & Support', icon: LuSun, current: false, badge: undefined, onClick: onOpenRequests },
-    ] },
-  ];
-
   return <div className={`purchase-screen department-head-screen ${dark ? 'theme-dark' : 'theme-light'}`}>
-    <aside className="purchase-sidebar">
-      <div className="purchase-brand"><BrandLogo decorative /><span><strong>GreenHill PMS</strong><small>Smarter Procurement.</small></span></div>
-      <nav aria-label="Department Head navigation">
-        {navigationGroups.map((group) => <div className="purchase-nav-group" key={group.title}>
-          <p className="purchase-nav-label">{group.title}</p>
-          {group.items.map(({ label, icon: Icon, current, badge, onClick }) => <button className={`purchase-nav-item${current ? ' is-current' : ''}`} type="button" key={label} aria-current={current ? 'page' : undefined} onClick={onClick}>
-            <Icon size={16} aria-hidden="true" /><span>{label}</span>{badge && <b className="department-head-nav-badge">{badge}</b>}
-          </button>)}
-          {group.title === 'FINANCE' && <button className="purchase-theme-setting" type="button" aria-pressed={dark} onClick={toggleTheme}>
-            <span>Dark Mode</span><span className={`purchase-mode-switch${dark ? ' is-on' : ''}`} aria-hidden="true"><i /></span>
-          </button>}
-        </div>)}
-      </nav>
-      <div className="purchase-sidebar-footer"><div className="purchase-profile"><span className="purchase-avatar">AT</span><span><strong>Angella Tendo</strong><small>Department Head</small></span></div></div>
-    </aside>
+    <DepartmentHeadSidebar
+      activePage="overview"
+      dark={dark}
+      toggleTheme={toggleTheme}
+      approvalCount={pending.length}
+      onNavigate={(page) => {
+        if (page === 'approvals') onOpenApprovals();
+        else if (page !== 'overview') onOpenRequests();
+      }}
+    />
 
     <div className="purchase-content">
       <header className="purchase-topbar">

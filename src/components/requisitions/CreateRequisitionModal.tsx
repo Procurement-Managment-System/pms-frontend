@@ -11,6 +11,7 @@ import {
   LuZap,
 } from 'react-icons/lu';
 import type { RequisitionPayload } from '../../types';
+import { NonCatalogueRequestForm } from '../department-head/NonCatalogueRequestForm.tsx';
 import { ClarificationPanel } from './ClarificationPanel.tsx';
 import { FormField, SectionCard } from './formPrimitives.tsx';
 import { ItemRow } from './ItemRow.tsx';
@@ -31,6 +32,7 @@ export type { RequisitionPayload } from '../../types';
 
 interface CreateRequisitionModalProps {
   onClose: () => void;
+  dark?: boolean;
   draftId?: number;
   onDraftSaved?: (draftId: number, status: SavedRequisition['status']) => Promise<void> | void;
   /** Called after the requisition was saved and submitted. */
@@ -42,6 +44,7 @@ interface CreateRequisitionModalProps {
 
 export function CreateRequisitionModal({
   onClose,
+  dark = false,
   draftId,
   onDraftSaved,
   onSubmitted,
@@ -82,6 +85,12 @@ export function CreateRequisitionModal({
     loading: lookupsLoading,
   } = useLookups(form.requestKind, form.campus, form.department);
   const [showClarification, setShowClarification] = useState(false);
+  const [showOtherRequestForm, setShowOtherRequestForm] = useState(false);
+
+  const handleItemChange = (id: string, patch: Parameters<typeof updateItem>[1]) => {
+    updateItem(id, patch);
+    if (patch.isCustom === true) setShowOtherRequestForm(true);
+  };
 
   const handleDocuments = (event: ChangeEvent<HTMLInputElement>) => {
     addDocuments(Array.from(event.currentTarget.files ?? []));
@@ -398,7 +407,7 @@ export function CreateRequisitionModal({
                         lineTotal={getItemTotal(item)}
                         canRemove={form.items.length > 1}
                         getError={getFieldError}
-                        onChange={updateItem}
+                        onChange={handleItemChange}
                         onRemove={removeItem}
                       />
                     ))}
@@ -607,6 +616,39 @@ export function CreateRequisitionModal({
           </footer>
         </form>
       </section>
+      {showOtherRequestForm && (
+        <NonCatalogueRequestForm
+          open
+          dark={dark}
+          onClose={() => setShowOtherRequestForm(false)}
+          onSubmitted={onSubmitted}
+          userName="Angella Tendo"
+          userRole="Department Head"
+          requestItems={form.items.map((item) => ({
+            source: item.isCustom ? 'Other (not in catalogue)' : 'Catalogue',
+            description: item.name,
+            customDetails: item.specification,
+            quantity: item.quantity,
+            unitCost: item.unitPrice,
+          }))}
+          initialValues={{
+            title: form.title,
+            campus: form.campus,
+            department: form.department,
+            costCentre: form.costCentre,
+            category: 'Other',
+            priority: form.priority === 'emergency' ? 'Emergency' : 'Normal',
+            itemType: form.requestKind === 'services' ? 'Services' : 'Goods',
+            itemName: form.items.find((item) => item.isCustom)?.name ?? '',
+            details: form.items.find((item) => item.isCustom)?.specification ?? '',
+            quantity: String(form.items.find((item) => item.isCustom)?.quantity ?? 1),
+            unit: form.items.find((item) => item.isCustom)?.unit ?? '',
+            unitCost: String(form.items.find((item) => item.isCustom)?.unitPrice ?? ''),
+            businessNeed: form.justification,
+            requiredBy: form.requiredDate,
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -447,6 +447,7 @@ export function AdminApp() {
             {requisitionModalOpen && (
               <CreateRequisitionModal
                 key={draftToEditId ?? 'new-requisition'}
+                dark={dark}
                 draftId={draftToEditId}
                 onClose={() => {
                   setRequisitionModalOpen(false);

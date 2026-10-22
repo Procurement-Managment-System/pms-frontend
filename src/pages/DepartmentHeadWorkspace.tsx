@@ -64,6 +64,7 @@ export function DepartmentHeadWorkspace() {
         />
         <CreateRequisitionModal
           key="new-requisition"
+          dark={dark}
           onClose={() => navigateTo('requests')}
           onSubmitted={() => {
             window.dispatchEvent(new CustomEvent('greenhill:records-changed', {
