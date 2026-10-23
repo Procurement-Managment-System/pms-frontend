@@ -60,7 +60,7 @@ export function RequestKindSelector({ value, error, onChange }: RequestKindSelec
         })}
       </div>
       {error && (
-        <p id="request-kind-error" role="alert" className="mt-2 text-sm font-medium text-rose-600 dark:text-rose-400">
+        <p id="request-kind-error" role="alert" className="mt-1 text-xs text-rose-600 dark:text-rose-400">
           {error}
         </p>
       )}

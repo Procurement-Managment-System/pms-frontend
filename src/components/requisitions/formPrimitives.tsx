@@ -31,7 +31,7 @@ export function FormField({ id, label, error, className, children }: FormFieldPr
         'aria-describedby': error ? errorId : undefined,
       })}
       {error && (
-        <p id={errorId} className="mt-1 text-xs text-rose-600 dark:text-rose-400">
+        <p id={errorId} role="alert" className="mt-1 text-xs text-rose-600 dark:text-rose-400">
           {error}
         </p>
       )}
