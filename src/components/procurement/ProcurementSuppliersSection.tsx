@@ -11,8 +11,8 @@ import {
   LuX,
 } from 'react-icons/lu';
 
-type Qualification = 'Qualified' | 'Under review' | 'Documents expired';
-type PortalAccess = 'Active' | 'Suspended' | 'Invited';
+type Qualification = 'Qualified' | 'Under review' | 'Documents expired' | 'Not recorded';
+type PortalAccess = 'Active' | 'Suspended' | 'Inactive';
 
 interface SupplierDocument {
   id: string;
@@ -47,7 +47,7 @@ const emptySupplier: Supplier = {
   category: '',
   contact: '',
   qualification: 'Under review',
-  portalAccess: 'Invited',
+  portalAccess: 'Inactive',
   contactPerson: '',
   phone: '',
   registration: '',
@@ -103,20 +103,8 @@ export function ProcurementSuppliersSection({ createRequest }: { createRequest: 
 
   async function registerSupplier(event: React.FormEvent) {
     event.preventDefault();
-    const result = await api.run(() =>
-      request<{ supplier: Supplier; delivery: string }>('/api/frontend/supplier-invitations/', {
-        method: 'POST',
-        body: JSON.stringify({ email: draft.contact.trim() }),
-      }),
-    );
-    if (!result) return;
-    api.reload();
-    setEditing(false);
-    setInviteSent(
-      result.delivery === 'console'
-        ? 'The verification code was written to the backend console. SMTP inbox delivery is not configured yet.'
-        : `Invitation sent to ${result.supplier.contact}.`,
-    );
+    // Invitations require the supplier onboarding service, which is not connected yet.
+    return;
   }
 
   async function updateManaged(changes: Partial<Supplier>) {
@@ -188,7 +176,7 @@ export function ProcurementSuppliersSection({ createRequest }: { createRequest: 
         >
           <option>All account statuses</option>
           <option>Active</option>
-          <option>Invited</option>
+          <option>Inactive</option>
           <option>Suspended</option>
         </select>
       </div>
@@ -310,8 +298,8 @@ export function ProcurementSuppliersSection({ createRequest }: { createRequest: 
               <div>
                 <h2 id="supplier-dialog-title">Invite supplier</h2>
                 <p>
-                  Enter the supplier’s email address. We will send a one-time password so they can
-                  onboard and complete their own profile.
+                  Supplier invitations are not available yet. Existing supplier records can still be
+                  viewed.
                 </p>
               </div>
               <button className="icon-button" aria-label="Close" onClick={() => setEditing(false)}>
@@ -331,10 +319,7 @@ export function ProcurementSuppliersSection({ createRequest }: { createRequest: 
                   placeholder="supplier@example.com"
                 />
               </label>
-              <p>
-                The supplier will provide their business details, contacts, registration information
-                and qualification documents using their email and verification code.
-              </p>
+              <p>Email invitations will be available when supplier onboarding is connected.</p>
               <div className="modal-actions">
                 <button
                   type="button"
@@ -343,7 +328,7 @@ export function ProcurementSuppliersSection({ createRequest }: { createRequest: 
                 >
                   Cancel
                 </button>
-                <button className="primary-button" disabled={api.busy}>
+                <button className="primary-button" disabled>
                   Generate onboarding OTP
                 </button>
               </div>
@@ -437,6 +422,8 @@ export function ProcurementSuppliersSection({ createRequest }: { createRequest: 
                 Upload a PDF or image
                 <input
                   type="file"
+                  disabled
+                  title="Supplier document uploads are not available yet"
                   accept=".pdf,.png,.jpg,.jpeg"
                   onChange={async (event) => {
                     const file = event.target.files?.[0];
@@ -468,15 +455,18 @@ export function ProcurementSuppliersSection({ createRequest }: { createRequest: 
                 <dd className={managed.qualification === 'Qualified' ? 'success' : ''}>
                   <select
                     aria-label="Qualification status"
-                    disabled={api.busy}
+                    disabled
+                    title="Qualification reviews are not available yet"
                     value={managed.qualification}
                     onChange={(event) =>
                       updateManaged({ qualification: event.target.value as Qualification })
                     }
                   >
-                    {['Qualified', 'Under review', 'Documents expired'].map((value) => (
-                      <option key={value}>{value}</option>
-                    ))}
+                    {['Not recorded', 'Qualified', 'Under review', 'Documents expired'].map(
+                      (value) => (
+                        <option key={value}>{value}</option>
+                      ),
+                    )}
                   </select>
                 </dd>
               </div>

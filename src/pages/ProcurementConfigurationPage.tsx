@@ -38,10 +38,14 @@ export function ProcurementConfigurationPage({
 }) {
   const lastCreateRequest = useRef(createRequest);
   const [tab, setTab] = useState('Catalogue');
-  const api = useApiCollection<CatalogueItem>('/api/frontend/catalogue/');
+  const api = useApiCollection<CatalogueItem>(
+    '/api/frontend/catalogue/',
+    tab !== 'Supplier management & registry',
+  );
   const items = api.records;
   const categoryApi = useApiCollection<{ id: string; name: string; status: string }>(
     '/api/frontend/categories/',
+    tab === 'Catalogue',
   );
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All categories');
@@ -124,8 +128,12 @@ export function ProcurementConfigurationPage({
 
   return (
     <section className="procurement-page">
-      <ApiFeedback {...api} />
-      <ApiFeedback {...categoryApi} />
+      {tab === 'Catalogue' && (
+        <>
+          <ApiFeedback {...api} />
+          <ApiFeedback {...categoryApi} />
+        </>
+      )}
       <div
         className="procurement-tabs"
         role="tablist"
@@ -247,8 +255,9 @@ export function ProcurementConfigurationPage({
               </table>
             </div>
             <div className="catalogue-pagination">
-              <span>Showing 1–{visibleItems.length} of 86</span>
-              <span>‹ 1 2 ... 18</span>
+              <span>
+                Showing {visibleItems.length ? 1 : 0} to {visibleItems.length} of {items.length}
+              </span>
             </div>
           </section>
 
