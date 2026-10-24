@@ -1,7 +1,37 @@
 import type { RequestKind } from '../../types';
 import { request } from '../client.ts';
 import { listRecords } from '../../hooks/useApiCollection.ts';
+import { sampleDepartmentHeadRequests } from '../../utils/departmentHeadRequisition.ts';
 
+// Set to false when you're done designing.
+const USE_SAMPLE_DATA = true;
+const sampleFor = (id: number) =>
+  USE_SAMPLE_DATA ? sampleDepartmentHeadRequests.find((r) => r.id === id) : undefined;
+
+const sampleTracking = (r: RequisitionRecord): RequisitionTracking => ({
+  id: r.id,
+  title: r.title,
+  status: r.status,
+  status_display: r.status_display,
+  is_emergency: r.is_emergency,
+  current_level: r.current_level,
+  current_level_name: r.current_level_name,
+  workflow_route: r.workflow_route,
+  workflow_route_name: r.workflow_route_name,
+  submitted_at: r.submitted_at,
+  updated_at: r.updated_at,
+  needs_changes: r.status === 'RETURNED_FOR_REVISION',
+  latest_review: null,
+  reviews: [],
+});
+
+const sampleDecision = (r: RequisitionRecord, status: string, reason = ''): RequisitionRecord => ({
+  ...r,
+  status,
+  status_display: status,
+  return_reason: reason,
+  returned_at: new Date().toISOString(),
+});
 export type RequisitionType = Exclude<RequestKind, ''>;
 
 export type RequisitionStatus = string;
@@ -51,11 +81,11 @@ export interface RequisitionDraftItem {
   id: number;
   catalogue_item: number | null;
   catalogue_item_name: string;
-  custom_name: string;
+  custom_name?: string;
   quantity: number;
-  unit: string;
-  unit_price: number | string | null;
-  notes: string;
+  unit?: string;
+  unit_price?: number | string | null;
+  notes?: string;
 }
 
 // Alias so any file still importing the old name keeps working.
@@ -64,24 +94,24 @@ export type RequisitionItemRecord = RequisitionDraftItem;
 export interface RequisitionRecord {
   id: number;
   requester: number;
-  requester_name: string;
+  requester_name?: string;
   title: string;
-  campus: string;
-  cost_centre: string;
-  category: string;
-  justification: string;
-  required_date: string | null;
-  comments: string;
-  department: number | null;
-  department_name: string | null;
+  campus?: string;
+  cost_centre?: string;
+  category?: string;
+  justification?: string;
+  required_date?: string | null;
+  comments?: string;
+  department?: number | null;
+  department_name?: string | null;
   request_type: RequisitionType | '';
   request_type_display: string;
   status: string;
   status_display: string;
   return_reason?: string;
   returned_at?: string | null;
-  can_review: boolean;
-  can_edit: boolean;
+  can_review?: boolean;
+  can_edit?: boolean;
   is_emergency: boolean;
   emergency_justification: string;
   current_level: number | null;
@@ -143,6 +173,60 @@ export interface WorkflowRoute {
   is_active: boolean;
   stages: WorkflowRouteStage[];
 }
+type RawItem = Partial<RequisitionDraftItem>;
+export type RawRequisition = Partial<Omit<RequisitionRecord, 'items'>> & {
+  id: number;
+  items?: RawItem[];
+};
+
+function normalizeItem(raw: RawItem): RequisitionDraftItem {
+  return {
+    id: raw.id ?? 0,
+    catalogue_item: raw.catalogue_item ?? null,
+    catalogue_item_name: raw.catalogue_item_name ?? '',
+    custom_name: raw.custom_name ?? '',
+    quantity: raw.quantity ?? 1,
+    unit: raw.unit ?? '',
+    unit_price: raw.unit_price ?? null,
+    notes: raw.notes ?? '',
+  };
+}
+
+function normalize(raw: RawRequisition): RequisitionRecord {
+  const status = raw.status ?? 'DRAFT';
+  return {
+    ...raw,
+    id: raw.id,
+    requester: raw.requester ?? 0,
+    requester_name: raw.requester_name ?? '',
+    title: raw.title ?? '',
+    campus: raw.campus ?? '',
+    cost_centre: raw.cost_centre ?? '',
+    category: raw.category ?? '',
+    justification: raw.justification ?? '',
+    required_date: raw.required_date ?? null,
+    comments: raw.comments ?? '',
+    department: raw.department ?? null,
+    department_name: raw.department_name ?? null,
+    request_type: raw.request_type ?? '',
+    request_type_display: raw.request_type_display ?? '',
+    status,
+    status_display: raw.status_display ?? status,
+    can_review: raw.can_review ?? status === 'SUBMITTED',
+    can_edit: raw.can_edit ?? ['DRAFT', 'RETURNED_FOR_REVISION'].includes(status),
+    is_emergency: raw.is_emergency ?? false,
+    emergency_justification: raw.emergency_justification ?? '',
+    current_level: raw.current_level ?? null,
+    current_level_name: raw.current_level_name ?? null,
+    workflow_route: raw.workflow_route ?? null,
+    workflow_route_name: raw.workflow_route_name ?? null,
+    items: (raw.items ?? []).map(normalizeItem),
+    technical_specifications: raw.technical_specifications ?? '',
+    submitted_at: raw.submitted_at ?? null,
+    created_at: raw.created_at ?? '',
+    updated_at: raw.updated_at ?? '',
+  };
+}
 
 export const requisitionsApi = {
   // The backend's /my/ endpoint already returns only the current user's
@@ -164,28 +248,46 @@ export const requisitionsApi = {
       signal,
     ),
 
-  get: (id: number, signal?: AbortSignal) =>
-    request<RequisitionRecord>(`/api/requisitions/${id}/`, { signal }),
+ get: async (id: number, signal?: AbortSignal) => {
+  const sample = sampleFor(id);
+  if (sample) return normalize(sample as RawRequisition);
+  return normalize(await request<RawRequisition>(`/api/requisitions/${id}/`, { signal }));
+},
 
-  tracking: (id: number, signal?: AbortSignal) =>
-    request<RequisitionTracking>(`/api/requisitions/${id}/tracking/`, { signal }),
+tracking: async (id: number, signal?: AbortSignal) => {
+  const sample = sampleFor(id);
+  if (sample) return sampleTracking(sample);
+  return request<RequisitionTracking>(`/api/requisitions/${id}/tracking/`, { signal });
+},
 
-  approve: (id: number) =>
-    request<RequisitionRecord>(`/api/requisitions/${id}/approve/`, { method: 'POST' }),
+approve: async (id: number) => {
+  const sample = sampleFor(id);
+  if (sample) return sampleDecision(sample, 'APPROVED');
+  return normalize(await request<RawRequisition>(`/api/requisitions/${id}/approve/`, { method: 'POST' }));
+},
 
-  reject: (id: number, reason: string) =>
-    request<RequisitionRecord>(`/api/requisitions/${id}/reject/`, {
+returnForRevision: async (id: number, reason: string) => {
+  const sample = sampleFor(id);
+  if (sample) return sampleDecision(sample, 'RETURNED_FOR_REVISION', reason);
+  return normalize(
+    await request<RawRequisition>(`/api/requisitions/${id}/return/`, {
       method: 'POST',
       body: JSON.stringify({ reason }),
     }),
+  );
+},
 
-  returnForRevision: (id: number, reason: string) =>
-    request<RequisitionRecord>(`/api/requisitions/${id}/return/`, {
+reject: async (id: number, reason: string) => {
+  const sample = sampleFor(id);
+  if (sample) return sampleDecision(sample, 'DRAFT', reason);
+  return normalize(
+    await request<RawRequisition>(`/api/requisitions/${id}/reject/`, {
       method: 'POST',
       body: JSON.stringify({ reason }),
     }),
-
-  getWorkflowRoute: (id: number, signal?: AbortSignal) =>
+  );
+},
+  getWorkflowRoute: async (id: number, signal?: AbortSignal) =>
     request<WorkflowRoute>(`/api/workflow-routes/${id}/`, { signal }),
 
   createDraft: (
