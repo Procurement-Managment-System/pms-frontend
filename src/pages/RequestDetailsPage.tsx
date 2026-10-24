@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
-import { LuArrowLeft, LuRefreshCw } from 'react-icons/lu';
+import { LuArrowLeft } from 'react-icons/lu';
 import { deliveriesApi, type DeliveryRecord } from '../api/requests/deliveries.ts';
 import { ApprovalConfirmation } from '../components/Requests/ApprovalConfirmation.tsx';
 import {
@@ -378,8 +378,13 @@ export default function RequestDetailsPage({
   }
   if (!request) return null;
 
+  const latestRejection = [...history]
+    .reverse()
+    .find((event) => event.action === 'RETURNED' || event.action === 'REJECTED');
   const latestReturn = [...history].reverse().find((event) => event.action === 'RETURNED');
   const isReturnedDraft = request.status === 'DRAFT' && latestReturn !== undefined;
+  const isRejectedRequest = request.status === 'REJECTED';
+  const showRejection = isReturnedDraft || isRejectedRequest;
   const requestStatus = isReturnedDraft
     ? 'Returned for changes'
     : (statusLabels[request.status] ?? request.status_display);
@@ -402,6 +407,10 @@ export default function RequestDetailsPage({
   );
   const stageProgress = buildStageProgress(activeRoute, request, history, activeDelivery);
   const currentStage = stageProgress.find((stage) => stage.status === 'in_progress');
+  const requestTotal = request.items.reduce(
+    (total, item) => total + Number(item.quantity || 0) * Number(item.unit_price || 0),
+    0,
+  );
 
   return (
     <div className="request-details-page">
@@ -415,18 +424,7 @@ export default function RequestDetailsPage({
             REQ-{String(request.id).padStart(4, '0')} · {request.title || 'Untitled requisition'}
           </p>
         </div>
-        <div className="flex items-center gap-3">
-          {headerAddon}
-          <button
-            type="button"
-            onClick={() => setRevision((value) => value + 1)}
-            disabled={loading}
-            className="request-refresh-button"
-          >
-            <LuRefreshCw size={15} className={loading ? 'animate-spin' : ''} aria-hidden />
-            Refresh
-          </button>
-        </div>
+        {headerAddon && <div className="flex items-center gap-3">{headerAddon}</div>}
       </header>
 
       {error && (
@@ -474,6 +472,10 @@ export default function RequestDetailsPage({
                 Emergency
               </span>
             )}
+            <p className="request-overview-total">
+              {request.request_type_display || 'Goods & services'} · UGX{' '}
+              {requestTotal.toLocaleString('en-UG')}
+            </p>
             {request.can_edit && (request.status === 'RETURNED' || isReturnedDraft) && (
               <button
                 type="button"
@@ -619,16 +621,20 @@ export default function RequestDetailsPage({
         </p>
       )}
 
-      {isReturnedDraft && latestReturn && (
+      {showRejection && latestRejection && (
         <section className="request-rejection-card">
           <div>
-            <h2>Reason for return</h2>
+            <h2>Reason for rejection</h2>
             <p>
-              {latestReturn.actor_name || 'A reviewer'} · {formatDate(latestReturn.created_at)}
+              {latestRejection.actor_name || 'A reviewer'} · {formatDate(latestRejection.created_at)}
             </p>
-            {latestReturn.comment && <blockquote>{latestReturn.comment}</blockquote>}
+            {latestRejection.comment && <blockquote>{latestRejection.comment}</blockquote>}
           </div>
-          {request.can_edit && (
+          {isRejectedRequest ? (
+            <button type="button" onClick={onBack} className="request-primary-action">
+              Back to Requests
+            </button>
+          ) : request.can_edit ? (
             <button
               type="button"
               onClick={() => onEditReturned(request.id)}
@@ -636,7 +642,7 @@ export default function RequestDetailsPage({
             >
               Edit and resubmit
             </button>
-          )}
+          ) : null}
         </section>
       )}
 

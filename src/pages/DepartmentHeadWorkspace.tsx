@@ -6,7 +6,6 @@ import { DepartmentDashboardPage } from './DepartmentDashboardPage.tsx';
 import { DepartmentHeadRolePreview } from '../components/department-head/DepartmentHeadRolePreview.tsx';
 import { DepartmentHeadApprovalsPage } from './DepartmentHeadApprovalsPage.tsx';
 import RequestDetailsPage from './RequestDetailsPage.tsx';
-import { DepartmentHeadRequestDetailsPage } from './department-head/DepartmentHeadRequestDetailsPage.tsx';
 import { DepartmentHeadBudgetsPage } from './department-head/DepartmentHeadBudgetsPage.tsx';
 import { DepartmentHeadBudgetDetailsPage } from './department-head/DepartmentHeadBudgetDetailsPage.tsx';
 import { DepartmentHeadReportsPage } from './department-head/DepartmentHeadReportsPage.tsx';
@@ -276,7 +275,11 @@ export function DepartmentHeadWorkspace() {
           onOpenReports={() => navigateTo('reports')}
         />
       ) : detailId ? (
-        <DepartmentHeadRequestDetailsPage id={detailId} dark={dark} onBack={closeRequestDetails} />
+        <RequestDetailsPage
+          requestId={String(detailId)}
+          onBack={closeRequestDetails}
+          onEditReturned={(id) => openCreateRequest(id)}
+        />
       ) : (
         <DepartmentHeadPurchaseRequestsPage
           dark={dark}
