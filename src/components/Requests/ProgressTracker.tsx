@@ -1,4 +1,9 @@
 import { LuCheck, LuX } from 'react-icons/lu';
+import type {
+     RequisitionRecord,
+  RequisitionTracking,
+  WorkflowRoute,
+}
 import type { WorkflowStage } from '../../types/requests.ts';
 
 function StageMarker({ stage, number }: { stage: WorkflowStage; number: number }) {
