@@ -619,6 +619,8 @@ export function AdminApp() {
               requestId={String(selectedRequestId)}
               onBack={returnToRequests}
               onEditReturned={openReturnedRequisition}
+              canReview={can(access, 'reviewRequests')}
+              canReturn={access.id === 'department-head'}
             />
           ) : page === 'Requests' ? (
             <RequestsPage onViewRequest={openRequest} />

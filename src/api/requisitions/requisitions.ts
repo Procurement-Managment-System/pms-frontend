@@ -20,13 +20,30 @@ export interface RequisitionReviewEvent {
 
 export interface RequisitionTrackingReview {
   id: number;
+  decision: 'approved' | 'rejected';
   decision_display: string;
   comment: string;
+  reviewer: number | null;
+  reviewer_name: string | null;
+  level: number | null;
+  level_name: string | null;
   created_at: string;
 }
 
 export interface RequisitionTracking {
+  id: number;
+  title: string;
+  status: string;
+  status_display: string;
+  is_emergency: boolean;
+  current_level: number | null;
+  current_level_name: string | null;
+  workflow_route: number | null;
+  workflow_route_name: string | null;
+  submitted_at: string | null;
+  updated_at: string;
   needs_changes: boolean;
+  latest_review: RequisitionTrackingReview | null;
   reviews?: RequisitionTrackingReview[];
 }
 
@@ -61,6 +78,8 @@ export interface RequisitionRecord {
   request_type_display: string;
   status: string;
   status_display: string;
+  return_reason?: string;
+  returned_at?: string | null;
   can_review: boolean;
   can_edit: boolean;
   is_emergency: boolean;
@@ -148,44 +167,23 @@ export const requisitionsApi = {
   get: (id: number, signal?: AbortSignal) =>
     request<RequisitionRecord>(`/api/requisitions/${id}/`, { signal }),
 
-  history: (id: number, signal?: AbortSignal) =>
-    request<RequisitionReviewEvent[]>(`/api/requisitions/${id}/history/`, { signal }),
+  tracking: (id: number, signal?: AbortSignal) =>
+    request<RequisitionTracking>(`/api/requisitions/${id}/tracking/`, { signal }),
 
-  // The requisition itself is required; its review history is secondary.
-  // If the history call fails (e.g. the endpoint is missing or returns 404),
-  // the page still loads with an empty history instead of a full-page error.
-  async tracking(id: number, signal?: AbortSignal): Promise<RequisitionTracking> {
-    const historyRequest = requisitionsApi.history(id, signal).catch((err) => {
-      if (signal?.aborted) throw err;
-      console.warn(`Could not load history for requisition ${id}`, err);
-      return [] as RequisitionReviewEvent[];
-    });
+  approve: (id: number) =>
+    request<RequisitionRecord>(`/api/requisitions/${id}/approve/`, { method: 'POST' }),
 
-    const [record, events] = await Promise.all([
-      requisitionsApi.get(id, signal),
-      historyRequest,
-    ]);
+  reject: (id: number, reason: string) =>
+    request<RequisitionRecord>(`/api/requisitions/${id}/reject/`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    }),
 
-    const latestEvent = events.at(-1);
-    return {
-      needs_changes: record.status === 'DRAFT' && latestEvent?.action === 'RETURNED',
-      reviews: events.map((event) => ({
-        id: event.id,
-        decision_display: event.status_display || event.action,
-        comment: event.comment,
-        created_at: event.created_at,
-      })),
-    };
-  },
-
-  review: (id: number, decision: 'APPROVED' | 'RETURNED' | 'REJECTED', comment: string) =>
-    request<{ requisition: RequisitionRecord; event: RequisitionReviewEvent }>(
-      `/api/requisitions/${id}/review/`,
-      {
-        method: 'POST',
-        body: JSON.stringify({ decision, comment }),
-      },
-    ),
+  returnForRevision: (id: number, reason: string) =>
+    request<RequisitionRecord>(`/api/requisitions/${id}/return/`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    }),
 
   getWorkflowRoute: (id: number, signal?: AbortSignal) =>
     request<WorkflowRoute>(`/api/workflow-routes/${id}/`, { signal }),
