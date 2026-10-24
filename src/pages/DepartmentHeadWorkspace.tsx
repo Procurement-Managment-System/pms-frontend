@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CreateRequisitionModal } from '../components/requisitions/CreateRequisitionModal.tsx';
+import { CreateRequisitionPage } from './requisitions/CreateRequisitionPage.tsx';
 import { DelegateSpecificationsPage } from './DelegateSpecificationsPage.tsx';
 import { DepartmentHeadPurchaseRequestsPage } from './DepartmentHeadPurchaseRequestsPage.tsx';
 import { DepartmentDashboardPage } from './DepartmentDashboardPage.tsx';
@@ -96,7 +96,10 @@ export function DepartmentHeadWorkspace() {
     () => window.localStorage.getItem('greenhill.pms.theme') === 'dark',
   );
   const [createRequestOpen, setCreateRequestOpen] = useState(() => readViewFromUrl() === 'create');
-  const [draftToEditId, setDraftToEditId] = useState<number | undefined>();
+  const [draftToEditId, setDraftToEditId] = useState<number | undefined>(() => {
+    const value = Number(new URLSearchParams(window.location.search).get('draft'));
+    return value > 0 ? value : undefined;
+  });
   const [requestsVersion, setRequestsVersion] = useState(0);
   const [detailId, setDetailId] = useState<number | null>(readRequestId);
   const [budgetMetric, setBudgetMetric] = useState<BudgetMetric>(readBudgetMetric);
@@ -114,6 +117,8 @@ export function DepartmentHeadWorkspace() {
       setDetailId(readRequestId());
       setBudgetMetric(readBudgetMetric());
       setCreateRequestOpen(nextView === 'create');
+      const draftId = Number(new URLSearchParams(window.location.search).get('draft'));
+      setDraftToEditId(draftId > 0 ? draftId : undefined);
     };
     window.addEventListener('popstate', handleHistoryNavigation);
     return () => window.removeEventListener('popstate', handleHistoryNavigation);
@@ -124,7 +129,8 @@ export function DepartmentHeadWorkspace() {
     window.history.pushState({ departmentHeadView: nextView }, '', workspaceUrl(path));
     setView(nextView);
     setDetailId(null);
-    if (nextView === 'create') setCreateRequestOpen(true);
+    setCreateRequestOpen(nextView === 'create');
+    if (nextView !== 'create') setDraftToEditId(undefined);
   }
 
   function openRequest(id?: string) {
@@ -169,6 +175,16 @@ export function DepartmentHeadWorkspace() {
     if (view === 'create') navigateTo('requests');
   }
 
+  function openCreateRequest(draftId?: number) {
+    const url = new URL(workspaceUrl(viewPath.create), window.location.origin);
+    if (draftId) url.searchParams.set('draft', String(draftId));
+    window.history.pushState({ departmentHeadView: 'create' }, '', `${url.pathname}${url.search}`);
+    setView('create');
+    setDetailId(null);
+    setDraftToEditId(draftId);
+    setCreateRequestOpen(true);
+  }
+
   function openBudgetDetails(metric: BudgetMetric) {
     window.history.pushState(
       { departmentHeadView: 'budget-details' },
@@ -181,7 +197,28 @@ export function DepartmentHeadWorkspace() {
 
   return (
     <>
-      {view === 'approvals' ? (
+      {createRequestOpen ? (
+        <CreateRequisitionPage
+          key={draftToEditId ?? 'department-head-new-requisition'}
+          dark={dark}
+          draftId={draftToEditId}
+          departmentHeadLayout
+          toggleTheme={toggleTheme}
+          onCancel={closeCreateRequest}
+          onDepartmentNavigate={(page) => {
+            if (page === 'overview') navigateTo('dashboard');
+            else if (page === 'approvals') navigateTo('approvals');
+            else if (page === 'budgets') navigateTo('budgets');
+            else if (page === 'reports') navigateTo('reports');
+            else if (page === 'requests') navigateTo('requests');
+          }}
+          onSubmitted={() => {
+            closeCreateRequest();
+            setRequestsVersion((version) => version + 1);
+          }}
+          onDraftSaved={() => setRequestsVersion((version) => version + 1)}
+        />
+      ) : view === 'approvals' ? (
         <DepartmentHeadApprovalsPage
           dark={dark}
           toggleTheme={toggleTheme}
@@ -245,31 +282,12 @@ export function DepartmentHeadWorkspace() {
           dark={dark}
           toggleTheme={toggleTheme}
           reloadToken={requestsVersion}
-          onCreateRequest={() => {
-            setDraftToEditId(undefined);
-            setCreateRequestOpen(true);
-          }}
-          onEditDraft={(draftId) => {
-            setDraftToEditId(draftId);
-            setCreateRequestOpen(true);
-          }}
+          onCreateRequest={() => openCreateRequest()}
+          onEditDraft={(draftId) => openCreateRequest(draftId)}
           onOpenDashboard={() => navigateTo('dashboard')}
           onOpenApprovals={() => navigateTo('approvals')}
           onOpenBudgets={() => navigateTo('budgets')}
           onOpenReports={() => navigateTo('reports')}
-        />
-      )}
-      {createRequestOpen && (
-        <CreateRequisitionModal
-          key={draftToEditId ?? 'department-head-new-requisition'}
-          dark={dark}
-          draftId={draftToEditId}
-          onClose={closeCreateRequest}
-          onSubmitted={() => {
-            closeCreateRequest();
-            setRequestsVersion((version) => version + 1);
-          }}
-          onDraftSaved={() => setRequestsVersion((version) => version + 1)}
         />
       )}
     </>
