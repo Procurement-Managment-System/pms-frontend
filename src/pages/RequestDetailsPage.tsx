@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { LuArrowLeft } from 'react-icons/lu';
 import { ApprovalConfirmation } from '../components/Requests/ApprovalConfirmation.tsx';
+import ProgressTracker, { buildTrackerStages } from '../components/Requests/ProgressTracker.tsx';
 import {
   requisitionsApi,
   type RequisitionRecord,
