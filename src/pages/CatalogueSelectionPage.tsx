@@ -200,7 +200,7 @@ export function CatalogueSelectionPage({ onOtherRequest }: CatalogueSelectionPag
   }, [campus, dateRange.from, dateRange.to, department, departments.records, demandState]);
   const selected: SelectedItem[] = drafts.flatMap((draft) => {
     const departmentId = draft.department;
-    if (departmentId === null || !draft.request_type) return [];
+    if (departmentId == null || !draft.request_type) return [];
     return draft.items
       .filter((draftItem) => draftItem.catalogue_item !== null)
       .map((draftItem) => {
@@ -210,7 +210,7 @@ export function CatalogueSelectionPage({ onOtherRequest }: CatalogueSelectionPag
           catalogueItemId: draftItem.catalogue_item,
           draftItemId: draftItem.id,
           name: catalogueItem?.name ?? draftItem.catalogue_item_name,
-          description: catalogueItem?.description ?? draftItem.notes,
+          description: catalogueItem?.description ?? draftItem.notes ?? '',
           category: catalogueItem?.category ?? '',
           type: draft.request_type === 'services' ? 'Service' : 'Goods',
           code: catalogueItem?.code ?? '',
