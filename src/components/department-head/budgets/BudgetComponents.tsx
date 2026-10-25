@@ -3,6 +3,7 @@ import { formatBudgetAmount, formatBudgetDate } from '../../../utils/budgets/bud
 import { labelPeriod } from '../../../utils/budgets/budgetPeriods.ts';
 import { budgetStatus, type BudgetStatus } from '../../../utils/budgets/budgetStatus.ts';
 import { useRequestBudgetImpact } from '../../../hooks/department-head/budgets/useRequestBudgetImpact.ts';
+import { useMemo } from 'react';
 
 export function BudgetPageHeader({ title, departmentName, onBack, backLabel = 'Purchase Requests' }: { title: string; departmentName?: string; onBack: () => void; backLabel?: string }) {
   return <div className="flex min-w-0 flex-col gap-1">
@@ -90,8 +91,16 @@ export function OverBudgetWarning({ exceeds, amount }: { exceeds: boolean; amoun
   return <div className="mt-3 grid gap-1 rounded-lg border border-[#efbebe] bg-[#fff0f0] px-3 py-2.5 text-[10px] text-[#9c3232] dark:border-[#6e3438] dark:bg-[#43252b] dark:text-[#ffb1b1]" role="alert"><strong>Request exceeds available budget</strong><span>This request would exceed the current available balance by {amount}.</span></div>;
 }
 
-export function RequestBudgetImpact({ items }: { items: { unit_price: string | number | null; quantity: number }[] }) {
-  const { data, loading, error } = useRequestBudgetImpact(items);
+export function RequestBudgetImpact({ 
+  items, 
+}: {
+     items: { unit_price?: string | number | null; quantity: number }[] 
+    }) {
+      const normalizedItems = useMemo(() => items.map((item) => ({ unit_price: item.unit_price ?? null, quantity: item.quantity })),
+       [items],
+      );
+
+  const { data, loading, error } = useRequestBudgetImpact(normalizedItems);
   const panel = 'my-3 rounded-xl border border-line bg-panel p-4 text-content';
   if (loading) return <section className={`${panel} text-[11px] text-muted`} role="status"><strong>Loading budget impact…</strong></section>;
   if (error) return <section className={panel} role="status"><h2 className="m-0 text-[13px] font-semibold">Budget impact</h2><p className="mt-2 text-[10px] text-muted">{error.status === 403 ? "You don't have permission to view budget details." : error.status === 401 ? 'Your session has expired.' : error.message}</p></section>;

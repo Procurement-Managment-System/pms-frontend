@@ -29,7 +29,7 @@ export class BudgetService {
     };
     const commitments: BudgetCommitment[] = requisitions
       .filter((record) => record.department === department.id && reservedStatus(record.status))
-      .map((record) => ({ id: record.id, reference: `REQ-${String(record.id).padStart(4, '0')}`, title: record.title || 'Purchase request', requester: record.requester_name, costCentre: costCentreLabel(record.cost_centre), status: record.status_display || record.status, amount: requestAmount(record), date: record.submitted_at || record.updated_at }));
+      .map((record) => ({ id: record.id, reference: `REQ-${String(record.id).padStart(4, '0')}`, title: record.title || 'Purchase request', requester: record.requester_name || 'Unknown', costCentre: costCentreLabel(record.cost_centre??''), status: record.status_display || record.status, amount: requestAmount(record), date: record.submitted_at || record.updated_at }));
     return { department, commitments, allocation: null, allocationUnavailableReason: 'The backend has no department budget allocation field or budget endpoint yet.', costCentreCount: departmentCostCentres.length };
   }
 }

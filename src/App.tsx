@@ -14,7 +14,7 @@ import { DashboardPage } from './pages/DashboardPage.tsx';
 import { ReportsPage } from './pages/ReportsPage.tsx';
 import { ModulePage } from './pages/ModulePage.tsx';
 import UsersPermissionsPage from './pages/Users&Permissions.tsx';
-import { CreateRequisitionModal } from './components/requisitions/CreateRequisitionModal.tsx';
+import { CreateRequisitionPage } from './pages/requisitions/CreateRequisitionPage.tsx';
 import { PersonalSettingsPage } from './pages/PersonalSettings.tsx';
 import { useDashboard } from './hooks/admin-dashboard/useDashboard.ts';
 import { useToast } from './hooks/useToast.ts';
@@ -84,6 +84,8 @@ export function AdminApp() {
     },
   );
   const [page, setPage] = useState(() => {
+    const requisitionPath = /^\/requisitions\/(?:new|\d+\/edit)$/.test(window.location.pathname);
+    if (requisitionPath && can(access, 'createRequisition')) return 'Create Requisition';
     const hasRequest =
       new URLSearchParams(window.location.search).has('requestId') ||
       new URLSearchParams(window.location.search).has('deliveryRequisitionId');
@@ -96,8 +98,6 @@ export function AdminApp() {
   const [dark, setDark] = useState(true);
   const [sidebar, setSidebar] = useState(false);
   const [modal, setModal] = useState(false);
-  const [requisitionModalOpen, setRequisitionModalOpen] = useState(false);
-  const [draftToEditId, setDraftToEditId] = useState<number>();
   const [nonCatalogueRequestOpen, setNonCatalogueRequestOpen] = useState(false);
   const [reportIssueOpen, setReportIssueOpen] = useState(false);
   const [procurementCreateRequest, setProcurementCreateRequest] = useState(0);
@@ -134,7 +134,11 @@ export function AdminApp() {
 
   useEffect(() => {
     const restoreRoute = () => {
-      const destination = window.location.pathname === '/drafts' ? 'My Drafts' : access.landingPage;
+      const destination = /^\/requisitions\/(?:new|\d+\/edit)$/.test(window.location.pathname)
+        ? 'Create Requisition'
+        : window.location.pathname === '/drafts'
+          ? 'My Drafts'
+          : access.landingPage;
       setPage(access.pages.includes(destination) ? destination : access.landingPage);
     };
     window.addEventListener('popstate', restoreRoute);
@@ -174,7 +178,11 @@ export function AdminApp() {
           ? Number(deliveryValue)
           : null,
       );
-      if ((value || deliveryValue) && canViewRequests) setPage('Requests');
+      if (/^\/requisitions\/(?:new|\d+\/edit)$/.test(window.location.pathname) && can(access, 'createRequisition'))
+        setPage('Create Requisition');
+      else if (window.location.pathname === '/drafts' && access.pages.includes('My Drafts'))
+        setPage('My Drafts');
+      else if ((value || deliveryValue) && canViewRequests) setPage('Requests');
       else if (value || deliveryValue) setPage(access.landingPage);
       else if (typeof window.history.state?.appPage === 'string') {
         const destination = window.history.state.appPage as string;
@@ -277,7 +285,10 @@ export function AdminApp() {
     if (name === 'Procurement configuration') setProcurementSection('Catalogue');
     if (name === 'Dashboard') reload();
     if (name === 'My Drafts') window.history.pushState(null, '', '/drafts');
-    else if (window.location.pathname === '/drafts') window.history.pushState(null, '', '/');
+    else if (
+      window.location.pathname === '/drafts' ||
+      /^\/requisitions\/(?:new|\d+\/edit)$/.test(window.location.pathname)
+    ) window.history.pushState(null, '', '/');
     if (selectedRequestId !== null) {
       const url = new URL(window.location.href);
       url.searchParams.delete('requestId');
@@ -310,18 +321,37 @@ export function AdminApp() {
   }
 
   function openNewRequisition() {
-    setDraftToEditId(undefined);
-    setRequisitionModalOpen(true);
+    window.history.replaceState({ appPage: page }, '', window.location.href);
+    window.history.pushState({ requisitionPage: true, appPage: page }, '', '/requisitions/new');
+    setPage('Create Requisition');
+    setSidebar(false);
   }
 
   function openDraft(draftId: number) {
-    setDraftToEditId(draftId);
-    setRequisitionModalOpen(true);
+    window.history.replaceState({ appPage: page }, '', window.location.href);
+    window.history.pushState(
+      { requisitionPage: true, appPage: page },
+      '',
+      `/requisitions/${draftId}/edit`,
+    );
+    setPage('Create Requisition');
   }
 
   function openReturnedRequisition(requisitionId: number) {
-    setDraftToEditId(requisitionId);
-    setRequisitionModalOpen(true);
+    window.history.replaceState({ appPage: page }, '', window.location.href);
+    window.history.pushState(
+      { requisitionPage: true, appPage: page },
+      '',
+      `/requisitions/${requisitionId}/edit`,
+    );
+    setPage('Create Requisition');
+  }
+
+  function closeRequisitionPage() {
+    if (/^\/requisitions\/(?:new|\d+\/edit)$/.test(window.location.pathname)) {
+      if (window.history.state?.requisitionPage) window.history.back();
+      else navigate('My Drafts');
+    }
   }
 
   function openDelivery(requisitionId: number) {
@@ -454,45 +484,6 @@ export function AdminApp() {
                 }}
               />
             )}
-            {requisitionModalOpen && (
-              <CreateRequisitionModal
-                key={draftToEditId ?? 'new-requisition'}
-                dark={dark}
-                draftId={draftToEditId}
-                onClose={() => {
-                  setRequisitionModalOpen(false);
-                  setDraftToEditId(undefined);
-                }}
-                onSubmitted={() => {
-                  window.dispatchEvent(
-                    new CustomEvent('greenhill:records-changed', {
-                      detail: { path: '/api/requisitions/' },
-                    }),
-                  );
-                  setRequisitionModalOpen(false);
-                  setDraftToEditId(undefined);
-                  setPage('Requests');
-                  notify('Requisition submitted successfully');
-                }}
-                onDraftSaved={(draftId, status) => {
-                  window.dispatchEvent(
-                    new CustomEvent('greenhill:records-changed', {
-                      detail: { path: '/api/requisitions/' },
-                    }),
-                  );
-                  if (status === 'RETURNED') {
-                    notify(`Returned requisition REQ-${draftId} changes saved`);
-                    setRequisitionModalOpen(false);
-                    setDraftToEditId(undefined);
-                    return;
-                  }
-                  notify(`Draft ${draftId} saved successfully`);
-                  setRequisitionModalOpen(false);
-                  setDraftToEditId(undefined);
-                  navigate('My Drafts');
-                }}
-              />
-            )}
             <NonCatalogueRequestForm
               open={nonCatalogueRequestOpen}
               dark={dark}
@@ -520,7 +511,8 @@ export function AdminApp() {
             page !== 'System settings' &&
             page !== 'Personal settings' &&
             page !== 'Item Categorization' &&
-            page !== 'Notifications' && (
+            page !== 'Notifications' &&
+            page !== 'Create Requisition' && (
               <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <h1 className={page === 'My Drafts' ? 'text-[12px]' : undefined}>{page}</h1>
@@ -589,7 +581,37 @@ export function AdminApp() {
               )}
             </section>
           )}
-          {selectedDeliveryRequisitionId !== null ? (
+          {page === 'Create Requisition' ? (
+            <CreateRequisitionPage
+              key={window.location.pathname}
+              dark={dark}
+              draftId={Number(window.location.pathname.match(/^\/requisitions\/(\d+)\/edit$/)?.[1]) || undefined}
+              onCancel={closeRequisitionPage}
+              onSubmitted={() => {
+                window.dispatchEvent(
+                  new CustomEvent('greenhill:records-changed', {
+                    detail: { path: '/api/requisitions/' },
+                  }),
+                );
+                navigate('Requests');
+                notify('Requisition submitted successfully');
+              }}
+              onDraftSaved={(draftId, status) => {
+                window.dispatchEvent(
+                  new CustomEvent('greenhill:records-changed', {
+                    detail: { path: '/api/requisitions/' },
+                  }),
+                );
+                if (status === 'RETURNED') {
+                  notify(`Returned requisition REQ-${draftId} changes saved`);
+                  navigate('Requests');
+                  return;
+                }
+                notify(`Draft ${draftId} saved successfully`);
+                navigate('My Drafts');
+              }}
+            />
+          ) : selectedDeliveryRequisitionId !== null ? (
             <DeliveryDetailsPage
               requisitionId={selectedDeliveryRequisitionId}
               onBack={returnToRequests}
@@ -600,6 +622,8 @@ export function AdminApp() {
               requestId={String(selectedRequestId)}
               onBack={returnToRequests}
               onEditReturned={openReturnedRequisition}
+              canReview={can(access, 'reviewRequests')}
+              canReturn={false}
             />
           ) : page === 'Requests' ? (
             <RequestsPage onViewRequest={openRequest} />

@@ -167,9 +167,9 @@ export function CatalogueSelectionPage({ onOtherRequest }: CatalogueSelectionPag
       return (
         submittedDate >= dateRange.from &&
         submittedDate <= dateRange.to &&
-        (!campus || campusByDepartment.get(entry.department) === campus) &&
+        (!campus || (entry.department != null && campusByDepartment.get(entry.department) === campus) &&
         (!department || entry.department === Number(department))
-      );
+       ) );
     });
     const itemCounts = new Map<number, number>();
     const monthlyCounts = new Map<string, number>();
@@ -200,7 +200,7 @@ export function CatalogueSelectionPage({ onOtherRequest }: CatalogueSelectionPag
   }, [campus, dateRange.from, dateRange.to, department, departments.records, demandState]);
   const selected: SelectedItem[] = drafts.flatMap((draft) => {
     const departmentId = draft.department;
-    if (departmentId === null || !draft.request_type) return [];
+    if (departmentId == null || !draft.request_type) return [];
     return draft.items
       .filter((draftItem) => draftItem.catalogue_item !== null)
       .map((draftItem) => {
@@ -210,7 +210,7 @@ export function CatalogueSelectionPage({ onOtherRequest }: CatalogueSelectionPag
           catalogueItemId: draftItem.catalogue_item,
           draftItemId: draftItem.id,
           name: catalogueItem?.name ?? draftItem.catalogue_item_name,
-          description: catalogueItem?.description ?? draftItem.notes,
+          description: catalogueItem?.description ?? draftItem.notes ?? '',
           category: catalogueItem?.category ?? '',
           type: draft.request_type === 'services' ? 'Service' : 'Goods',
           code: catalogueItem?.code ?? '',
@@ -379,9 +379,9 @@ export function CatalogueSelectionPage({ onOtherRequest }: CatalogueSelectionPag
         draft,
         draft.items.map((entry) => ({
           catalogue_item: entry.catalogue_item,
-          custom_name: entry.custom_name,
+          custom_name: entry.custom_name ?? '',
           quantity: entry.id === item.draftItemId ? quantity : entry.quantity,
-          notes: entry.notes,
+          notes: entry.notes ?? '',
         })),
       );
       setDrafts((current) => current.map((entry) => (entry.id === updated.id ? updated : entry)));
@@ -417,9 +417,9 @@ export function CatalogueSelectionPage({ onOtherRequest }: CatalogueSelectionPag
             .filter((entry) => entry.id !== item.draftItemId)
             .map((entry) => ({
               catalogue_item: entry.catalogue_item,
-              custom_name: entry.custom_name,
+              custom_name: entry.custom_name ?? '',
               quantity: entry.quantity,
-              notes: entry.notes,
+              notes: entry.notes ?? '',
             })),
         );
         setDrafts((current) => current.map((entry) => (entry.id === updated.id ? updated : entry)));

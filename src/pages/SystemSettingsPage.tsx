@@ -1,22 +1,28 @@
 import { useEffect, useMemo, useState } from 'react';
 import { LuArrowRight, LuPlus, LuSearch, LuX } from 'react-icons/lu';
-const isApiConfigured = import.meta.env.VITE_DATA_SOURCE !== 'demo';
+import { ApiError } from '../api/client.ts';
 import {
   systemSettingsApi,
   type AlertTemplateRecord,
+  type FinancialPeriodKind,
+  type FinancialPeriodRecord,
+  type FinancialPeriodStatus,
   type SystemParameterRecord,
 } from '../api/settings/systemSettings.ts';
 
-type PeriodStatus = 'Active' | 'Closed' | 'Upcoming';
-type PeriodKind = 'Financial year' | 'Budget period';
+const isApiConfigured = import.meta.env.VITE_DATA_SOURCE !== 'demo';
+
 interface FinancialPeriod {
   id: string;
   name: string;
   code: string;
-  kind: PeriodKind;
+  kind: 'Financial year' | 'Budget period';
+  status: 'Active' | 'Closed' | 'Upcoming';
   startDate: string;
   endDate: string;
-  status: PeriodStatus;
+  parentId?: string | null;
+  isClosed?: boolean;
+  termCount?: number | null;
 }
 const initialPeriods: FinancialPeriod[] = [
   {
@@ -27,33 +33,42 @@ const initialPeriods: FinancialPeriod[] = [
     startDate: '2026-01-01',
     endDate: '2026-12-31',
     status: 'Active',
+    parentId: null,
+    isClosed: false,
+    termCount: 3,
   },
   {
     id: 'term-1-2026',
-    name: 'Term 1 Â· 2026',
-    code: 'Budget period Â· FY-2026',
+    name: 'Term 1, 2026',
+    code: 'Budget period, FY-2026',
     kind: 'Budget period',
     startDate: '2026-01-01',
     endDate: '2026-04-30',
     status: 'Closed',
+    parentId: 'fy-2026',
+    isClosed: false,
   },
   {
     id: 'term-2-2026',
-    name: 'Term 2 Â· 2026',
-    code: 'Budget period Â· FY-2026',
+    name: 'Term 2, 2026',
+    code: 'Budget period, FY-2026',
     kind: 'Budget period',
     startDate: '2026-05-01',
     endDate: '2026-08-31',
     status: 'Closed',
+    parentId: 'fy-2026',
+    isClosed: false,
   },
   {
     id: 'term-3-2026',
-    name: 'Term 3 Â· 2026',
-    code: 'Budget period Â· FY-2026',
+    name: 'Term 3, 2026',
+    code: 'Budget period, FY-2026',
     kind: 'Budget period',
     startDate: '2026-09-01',
     endDate: '2026-12-31',
     status: 'Active',
+    parentId: 'fy-2026',
+    isClosed: false,
   },
   {
     id: 'fy-2027',
@@ -63,6 +78,9 @@ const initialPeriods: FinancialPeriod[] = [
     startDate: '2027-01-01',
     endDate: '2027-12-31',
     status: 'Upcoming',
+    parentId: null,
+    isClosed: false,
+    termCount: 0,
   },
 ];
 const initialTemplates: AlertTemplateRecord[] = [
@@ -143,7 +161,7 @@ const initialParameters: SystemParameterRecord[] = [
 
 type SettingsTab = 'Financial periods' | 'Alert templates' | 'System parameters';
 type Editor =
-  | { type: 'period'; item?: FinancialPeriod }
+  | { type: 'period'; item?: FinancialPeriod | FinancialPeriodRecord }
   | { type: 'template'; item?: AlertTemplateRecord }
   | { type: 'parameter'; item?: SystemParameterRecord };
 
@@ -168,6 +186,27 @@ function displayChannel(channel: string) {
   return channel === 'in_app' ? 'In-app' : channel.toUpperCase();
 }
 
+function toDisplayPeriod(period: FinancialPeriodRecord): FinancialPeriod {
+  return {
+    ...period,
+    kind: period.kind === 'financial_year' ? 'Financial year' : 'Budget period',
+    status: (period.status.charAt(0).toUpperCase() + period.status.slice(1)) as FinancialPeriod['status'],
+  };
+}
+
+function periodFieldKey(key: string) {
+  return ({ start_date: 'startDate', end_date: 'endDate', parent: 'parentId', __all__: 'general' } as Record<string, string>)[key] ?? key;
+}
+
+function fieldErrorsFrom(reason: unknown): Record<string, string> {
+  const body = reason instanceof ApiError ? reason.body : undefined;
+  if (!body || typeof body !== 'object') return {};
+  return Object.fromEntries(Object.entries(body).flatMap(([key, value]) => {
+    const message = Array.isArray(value) ? value.join(' ') : typeof value === 'string' ? value : '';
+    return message ? [[key, message]] : [];
+  }));
+}
+
 const notificationEvents = [
   ['approval_request', 'Approval request'],
   ['rfq_closing', 'RFQ closing'],
@@ -183,7 +222,23 @@ const notificationEvents = [
 
 export function SystemSettingsPage({ onSaved }: { onSaved: (message: string) => void }) {
   const [tab, setTab] = useState<SettingsTab>('Financial periods');
-  const [periods, setPeriods] = useState(initialPeriods);
+  const [periods, setPeriods] = useState(() => isApiConfigured ? [] : initialPeriods);
+  const [serverPeriods, setServerPeriods] = useState<FinancialPeriodRecord[]>([]);
+  const [periodCount, setPeriodCount] = useState(0);
+  const [periodNext, setPeriodNext] = useState<string | null>(null);
+  const [periodPrevious, setPeriodPrevious] = useState<string | null>(null);
+  const [periodPage, setPeriodPage] = useState(1);
+  const [periodError, setPeriodError] = useState('');
+  const [periodLoadedKey, setPeriodLoadedKey] = useState('');
+  const [periodReload, setPeriodReload] = useState(0);
+  const [financialYears, setFinancialYears] = useState<FinancialPeriodRecord[]>([]);
+  const [debouncedQuery, setDebouncedQuery] = useState('');
+  const [periodSaving, setPeriodSaving] = useState(false);
+  const [periodDeleting, setPeriodDeleting] = useState(false);
+  const [periodModalError, setPeriodModalError] = useState('');
+  const [periodFieldErrors, setPeriodFieldErrors] = useState<Record<string, string>>({});
+  const [periodKind, setPeriodKind] = useState<FinancialPeriodKind>('financial_year');
+  const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [templates, setTemplates] = useState<AlertTemplateRecord[]>(initialTemplates);
   const [parameters, setParameters] = useState<SystemParameterRecord[]>(initialParameters);
   const [query, setQuery] = useState('');
@@ -192,6 +247,45 @@ export function SystemSettingsPage({ onSaved }: { onSaved: (message: string) => 
   const [editor, setEditor] = useState<Editor | null>(null);
   const [apiLoading, setApiLoading] = useState(isApiConfigured);
   const [apiError, setApiError] = useState('');
+  const periodRequestKey = JSON.stringify([periodPage, debouncedQuery, yearFilter, statusFilter, periodReload]);
+  const periodLoading = isApiConfigured && periodLoadedKey !== periodRequestKey;
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedQuery(query.trim()), 300);
+    return () => window.clearTimeout(timer);
+  }, [query]);
+
+  useEffect(() => {
+    if (!isApiConfigured) return;
+    const controller = new AbortController();
+    systemSettingsApi.loadFinancialYears(controller.signal)
+      .then((loaded) => { if (!controller.signal.aborted) setFinancialYears(loaded); })
+      .catch((reason) => { if (!controller.signal.aborted) setPeriodError(reason instanceof Error ? reason.message : 'Unable to load financial years.'); });
+    return () => controller.abort();
+  }, [periodReload, periods]);
+
+  useEffect(() => {
+    if (!isApiConfigured) return;
+    const controller = new AbortController();
+    systemSettingsApi.listFinancialPeriods({
+      page: periodPage,
+      search: debouncedQuery,
+      year: yearFilter === 'All years' ? undefined : yearFilter,
+      status: statusFilter === 'All statuses' ? undefined : statusFilter.toLowerCase(),
+      signal: controller.signal,
+    })
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        setPeriodError('');
+        setServerPeriods(result.results);
+        setPeriodCount(result.count);
+        setPeriodNext(result.next);
+        setPeriodPrevious(result.previous);
+      })
+      .catch((reason) => { if (!controller.signal.aborted) setPeriodError(reason instanceof Error ? reason.message : 'Unable to load financial periods.'); })
+      .finally(() => { if (!controller.signal.aborted) setPeriodLoadedKey(periodRequestKey); });
+    return () => controller.abort();
+  }, [periodPage, debouncedQuery, yearFilter, statusFilter, periodReload, periodRequestKey]);
 
   useEffect(() => {
     if (!isApiConfigured) return;
@@ -216,9 +310,19 @@ export function SystemSettingsPage({ onSaved }: { onSaved: (message: string) => 
     return () => controller.abort();
   }, []);
 
+  const availableFinancialYears = useMemo(() => isApiConfigured
+    ? financialYears
+    : periods.filter((period) => period.kind === 'Financial year').map((period) => ({
+      ...period,
+      kind: 'financial_year' as const,
+      status: period.status.toLowerCase() as FinancialPeriodStatus,
+      parentId: period.parentId ?? null,
+      isClosed: period.isClosed ?? false,
+      termCount: period.termCount ?? 0,
+    })), [financialYears, periods]);
   const years = useMemo(
-    () => ['All years', ...new Set(periods.map((period) => period.startDate.slice(0, 4)))],
-    [periods],
+    () => ['All years', ...new Set(availableFinancialYears.map((period) => period.startDate.slice(0, 4)))],
+    [availableFinancialYears],
   );
   const filteredPeriods = useMemo(
     () =>
@@ -232,11 +336,27 @@ export function SystemSettingsPage({ onSaved }: { onSaved: (message: string) => 
       }),
     [periods, query, yearFilter, statusFilter],
   );
+  const displayedPeriods = isApiConfigured ? serverPeriods.map(toDisplayPeriod) : filteredPeriods;
+  const displayedCount = isApiConfigured ? periodCount : filteredPeriods.length;
 
   function openAdd() {
-    if (tab === 'Financial periods') setEditor({ type: 'period' });
+    if (tab === 'Financial periods') {
+      setPeriodKind('financial_year');
+      setPeriodModalError('');
+      setPeriodFieldErrors({});
+      setDeleteConfirm(false);
+      setEditor({ type: 'period' });
+    }
     else if (tab === 'Alert templates') setEditor({ type: 'template' });
     else setEditor({ type: 'parameter' });
+  }
+
+  function openPeriod(item?: FinancialPeriod | FinancialPeriodRecord) {
+    setPeriodKind(item?.kind === 'budget_period' || item?.kind === 'Budget period' ? 'budget_period' : 'financial_year');
+    setPeriodModalError('');
+    setPeriodFieldErrors({});
+    setDeleteConfirm(false);
+    setEditor({ type: 'period', item });
   }
 
   async function saveForm(event: React.FormEvent<HTMLFormElement>) {
@@ -244,22 +364,51 @@ export function SystemSettingsPage({ onSaved }: { onSaved: (message: string) => 
     if (!editor) return;
     const form = new FormData(event.currentTarget);
     if (editor.type === 'period') {
-      const kind = String(form.get('kind')) as PeriodKind;
+      const kind = String(form.get('kind')) as FinancialPeriodKind;
       const name = String(form.get('name')).trim();
       const period: FinancialPeriod = {
         id: editor.item?.id ?? `period-${crypto.randomUUID()}`,
         name,
-        kind,
+        kind: kind === 'financial_year' ? 'Financial year' : 'Budget period',
         code: String(form.get('code')).trim(),
         startDate: String(form.get('startDate')),
         endDate: String(form.get('endDate')),
-        status: String(form.get('status')) as PeriodStatus,
+        status: editor.item?.status
+          ? (editor.item.status.charAt(0).toUpperCase() + editor.item.status.slice(1)) as FinancialPeriod['status']
+          : 'Upcoming',
+        parentId: kind === 'budget_period' ? String(form.get('parentId')) : null,
+        isClosed: editor.item?.isClosed ?? false,
       };
-      setPeriods((current) =>
-        editor.item
-          ? current.map((item) => (item.id === period.id ? period : item))
-          : [...current, period].sort((a, b) => a.startDate.localeCompare(b.startDate)),
-      );
+      if (isApiConfigured) {
+        setPeriodSaving(true);
+        setPeriodModalError('');
+        setPeriodFieldErrors({});
+        try {
+          await systemSettingsApi.saveFinancialPeriod({
+            id: editor.item?.id,
+            name: period.name,
+            code: period.code,
+            kind,
+            parentId: period.parentId ?? null,
+            startDate: period.startDate,
+            endDate: period.endDate,
+            isClosed: period.isClosed ?? false,
+          }, Boolean(editor.item));
+          setPeriodPage(1);
+          setPeriodReload((value) => value + 1);
+        } catch (reason) {
+          const errors = fieldErrorsFrom(reason);
+          setPeriodFieldErrors(Object.fromEntries(Object.entries(errors).map(([key, value]) => [periodFieldKey(key), value])));
+          setPeriodModalError(errors.detail ?? errors.__all__ ?? (Object.keys(errors).length ? '' : reason instanceof Error ? reason.message : 'Unable to save financial period.'));
+          return;
+        } finally {
+          setPeriodSaving(false);
+        }
+      } else {
+        setPeriods((current) => editor.item
+          ? current.map((item) => item.id === period.id ? period : item)
+          : [...current, period].sort((a, b) => a.startDate.localeCompare(b.startDate)));
+      }
     } else if (editor.type === 'template') {
       const template: AlertTemplateRecord = {
         id: editor.item?.id ?? `template-${crypto.randomUUID()}`,
@@ -327,13 +476,36 @@ export function SystemSettingsPage({ onSaved }: { onSaved: (message: string) => 
     }
     const savedType = editor.type;
     setEditor(null);
+    setPeriodFieldErrors({});
+    setPeriodModalError('');
+    setDeleteConfirm(false);
     onSaved(
       savedType === 'period'
-        ? 'Financial period saved successfully'
+        ? 'Financial period saved.'
         : savedType === 'template'
           ? 'Alert template saved successfully'
           : 'System parameter saved successfully',
     );
+  }
+
+  async function deletePeriod() {
+    if (editor?.type !== 'period' || !editor.item) return;
+    setPeriodDeleting(true);
+    setPeriodModalError('');
+    setPeriodFieldErrors({});
+    try {
+      await systemSettingsApi.deleteFinancialPeriod(editor.item.id);
+      setEditor(null);
+      setDeleteConfirm(false);
+      setPeriodPage(1);
+      setPeriodReload((value) => value + 1);
+      onSaved('Financial period deleted.');
+    } catch (reason) {
+      const errors = fieldErrorsFrom(reason);
+      setPeriodModalError(errors.detail ?? (reason instanceof Error ? reason.message : 'Unable to delete financial period.'));
+    } finally {
+      setPeriodDeleting(false);
+    }
   }
 
   const actionText =
@@ -348,7 +520,7 @@ export function SystemSettingsPage({ onSaved }: { onSaved: (message: string) => 
       <div className="system-settings-heading">
         <div>
           <h1>System settings</h1>
-          <p>Configure financial periods, alerts and procurement-wide defaults.</p>
+          <p>Define financial years and the budget periods (terms) inside them.</p>
         </div>
         <button className="primary-button" type="button" onClick={openAdd}>
           <LuPlus size={16} aria-hidden="true" />
@@ -371,15 +543,25 @@ export function SystemSettingsPage({ onSaved }: { onSaved: (message: string) => 
           </button>
         ))}
       </div>
-      {apiLoading && (
+      {tab !== 'Financial periods' && apiLoading && (
         <p role="status" className="settings-api-message">
-          Loading alert templates and system parametersâ€¦
+          Loading alert templates and system parameters…
         </p>
       )}
-      {apiError && (
+      {tab !== 'Financial periods' && apiError && (
         <p role="alert" className="settings-api-error">
           {apiError}
         </p>
+      )}
+
+      {tab === 'Financial periods' && periodLoading && (
+        <p role="status" className="settings-api-message">Loading financial periods…</p>
+      )}
+      {tab === 'Financial periods' && periodError && (
+        <div role="alert" className="settings-api-error">
+          <span>{periodError}</span>
+          <button type="button" className="text-button" onClick={() => setPeriodReload((value) => value + 1)}>Retry</button>
+        </div>
       )}
 
       {tab === 'Financial periods' ? (
@@ -391,13 +573,13 @@ export function SystemSettingsPage({ onSaved }: { onSaved: (message: string) => 
                 aria-label="Search year or period"
                 placeholder="Search year or period"
                 value={query}
-                onChange={(event) => setQuery(event.target.value)}
+                onChange={(event) => { setQuery(event.target.value); setPeriodPage(1); }}
               />
             </label>
             <select
               aria-label="Filter by year"
               value={yearFilter}
-              onChange={(event) => setYearFilter(event.target.value)}
+              onChange={(event) => { setYearFilter(event.target.value); setPeriodPage(1); }}
             >
               {years.map((year) => (
                 <option key={year}>{year}</option>
@@ -406,7 +588,7 @@ export function SystemSettingsPage({ onSaved }: { onSaved: (message: string) => 
             <select
               aria-label="Filter by status"
               value={statusFilter}
-              onChange={(event) => setStatusFilter(event.target.value)}
+              onChange={(event) => { setStatusFilter(event.target.value); setPeriodPage(1); }}
             >
               <option>All statuses</option>
               <option>Active</option>
@@ -428,11 +610,16 @@ export function SystemSettingsPage({ onSaved }: { onSaved: (message: string) => 
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredPeriods.map((period) => (
+                  {displayedPeriods.map((period) => (
                     <tr key={period.id}>
                       <td>
-                        <strong>{period.name}</strong>
-                        <small>{period.code}</small>
+                        <div className={period.kind === 'Budget period' ? 'settings-period-term' : undefined}>
+                          <strong>{period.name}</strong>
+                          <small>{period.kind === 'Budget period'
+                            ? `Budget period, ${availableFinancialYears.find((year) => year.id === period.parentId)?.code ?? period.code}`
+                            : period.code}</small>
+                          {period.kind === 'Financial year' && <small>{period.termCount ?? 0} terms</small>}
+                        </div>
                       </td>
                       <td>{formatDate(period.startDate)}</td>
                       <td>{formatDate(period.endDate)}</td>
@@ -445,7 +632,7 @@ export function SystemSettingsPage({ onSaved }: { onSaved: (message: string) => 
                         <button
                           className="text-button"
                           type="button"
-                          onClick={() => setEditor({ type: 'period', item: period })}
+                          onClick={() => openPeriod(period)}
                         >
                           Manage <LuArrowRight size={14} aria-hidden="true" />
                         </button>
@@ -454,13 +641,19 @@ export function SystemSettingsPage({ onSaved }: { onSaved: (message: string) => 
                   ))}
                 </tbody>
               </table>
-              {!filteredPeriods.length && (
-                <p className="settings-empty">No financial periods match these filters.</p>
+              {!periodLoading && !periodError && !displayedPeriods.length && (
+                <div className="settings-empty">
+                  <p>No financial years yet</p>
+                  <button className="primary-button" type="button" onClick={openAdd}>Add year / period</button>
+                </div>
               )}
             </div>
             <div className="settings-count">
-              Showing {filteredPeriods.length ? `1â€“${filteredPeriods.length}` : '0'} of{' '}
-              {filteredPeriods.length}
+              <span>Showing {displayedCount ? `${(periodPage - 1) * 20 + 1}–${(periodPage - 1) * 20 + displayedPeriods.length}` : '0'} of {displayedCount}</span>
+              {isApiConfigured && <span className="settings-pagination">
+                <button className="secondary-button" type="button" disabled={!periodPrevious || periodLoading} onClick={() => setPeriodPage((page) => Math.max(1, page - 1))}>Previous</button>
+                <button className="secondary-button" type="button" disabled={!periodNext || periodLoading} onClick={() => setPeriodPage((page) => page + 1)}>Next</button>
+              </span>}
             </div>
           </section>
           <section className="settings-panel settings-calendar">
@@ -469,19 +662,12 @@ export function SystemSettingsPage({ onSaved }: { onSaved: (message: string) => 
               <p>
                 Authorised finance administrators configure years, periods and transaction controls.
               </p>
-              <small>
-                Term dates are illustrative. Budget amounts stay with authorised budget roles.
-              </small>
+              <small>Budget amounts stay with authorised budget roles.</small>
             </div>
             <button
               className="secondary-button"
               type="button"
-              onClick={() =>
-                setEditor({
-                  type: 'period',
-                  item: periods.find((period) => period.kind === 'Budget period'),
-                })
-              }
+              onClick={() => openPeriod(displayedPeriods.find((period) => period.kind === 'Budget period'))}
             >
               Manage period <LuArrowRight size={14} aria-hidden="true" />
             </button>
@@ -557,7 +743,7 @@ export function SystemSettingsPage({ onSaved }: { onSaved: (message: string) => 
                       <strong>{parameter.label}</strong>
                       <small>{parameter.key}</small>
                     </td>
-                    <td>{parameter.isSecret ? 'â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢' : parameter.value}</td>
+                    <td>{parameter.isSecret ? '••••••••' : parameter.value}</td>
                     <td>{displayGroup(parameter.group)}</td>
                     <td className="settings-description">{parameter.description}</td>
                     <td>
@@ -615,59 +801,44 @@ export function SystemSettingsPage({ onSaved }: { onSaved: (message: string) => 
             <form onSubmit={saveForm} className="settings-form">
               {editor.type === 'period' && (
                 <>
-                  <label>
-                    Type
-                    <select name="kind" defaultValue={editor.item?.kind ?? 'Financial year'}>
-                      <option>Financial year</option>
-                      <option>Budget period</option>
+                  {periodModalError && <p role="alert" className="settings-api-error">{periodModalError}</p>}
+                  <label>Type
+                    <select name="kind" value={periodKind} onChange={(event) => setPeriodKind(event.target.value as FinancialPeriodKind)}>
+                      <option value="financial_year">Financial year</option>
+                      <option value="budget_period">Budget period</option>
                     </select>
+                    <small>Choose a year or a term within a financial year.</small>
                   </label>
-                  <label>
-                    Name
-                    <input
-                      name="name"
-                      required
-                      defaultValue={editor.item?.name ?? ''}
-                      placeholder="e.g. Financial year 2028"
-                    />
+                  <label>Name
+                    <input name="name" required defaultValue={editor.item?.name ?? ''} />
+                    <small>Use a clear name for this financial period.</small>
+                    {periodFieldErrors.name && <small className="settings-field-error" role="alert">{periodFieldErrors.name}</small>}
                   </label>
-                  <label>
-                    Code / parent year
-                    <input
-                      name="code"
-                      required
-                      defaultValue={editor.item?.code ?? ''}
-                      placeholder="e.g. FY-2028"
-                    />
+                  <label>Code
+                    <input name="code" required defaultValue={editor.item?.code ?? ''} placeholder="e.g. FY-2028 or FY28-T1" />
+                    <small>Codes must be unique.</small>
+                    {periodFieldErrors.code && <small className="settings-field-error" role="alert">{periodFieldErrors.code}</small>}
                   </label>
+                  {periodKind === 'budget_period' && <label>Parent financial year
+                    <select name="parentId" required defaultValue={editor.item && 'parentId' in editor.item ? editor.item.parentId ?? '' : ''}>
+                      <option value="">Select a financial year</option>
+                      {availableFinancialYears.map((year) => <option key={year.id} value={year.id}>{year.name} ({year.code})</option>)}
+                    </select>
+                    <small>Terms must fall inside their financial year.</small>
+                    {periodFieldErrors.parentId && <small className="settings-field-error" role="alert">{periodFieldErrors.parentId}</small>}
+                  </label>}
                   <div className="settings-date-fields">
-                    <label>
-                      Start date
-                      <input
-                        name="startDate"
-                        type="date"
-                        required
-                        defaultValue={editor.item?.startDate ?? ''}
-                      />
+                    <label>Start date
+                      <input name="startDate" type="date" required defaultValue={editor.item?.startDate ?? ''} />
+                      <small>Must be before the end date.</small>
+                      {periodFieldErrors.startDate && <small className="settings-field-error" role="alert">{periodFieldErrors.startDate}</small>}
                     </label>
-                    <label>
-                      End date
-                      <input
-                        name="endDate"
-                        type="date"
-                        required
-                        defaultValue={editor.item?.endDate ?? ''}
-                      />
+                    <label>End date
+                      <input name="endDate" type="date" required defaultValue={editor.item?.endDate ?? ''} />
+                      <small>Terms must stay within the parent year dates.</small>
+                      {periodFieldErrors.endDate && <small className="settings-field-error" role="alert">{periodFieldErrors.endDate}</small>}
                     </label>
                   </div>
-                  <label>
-                    Status
-                    <select name="status" defaultValue={editor.item?.status ?? 'Upcoming'}>
-                      <option>Active</option>
-                      <option>Closed</option>
-                      <option>Upcoming</option>
-                    </select>
-                  </label>
                 </>
               )}
               {editor.type === 'template' && (
@@ -774,12 +945,21 @@ export function SystemSettingsPage({ onSaved }: { onSaved: (message: string) => 
                   </label>
                 </>
               )}
+              {editor.type === 'period' && editor.item && isApiConfigured && (
+                <div className="settings-delete-row">
+                  {deleteConfirm ? <>
+                    <span>Delete this financial period?</span>
+                    <button className="secondary-button" type="button" onClick={() => setDeleteConfirm(false)}>Cancel</button>
+                    <button className="danger-button" type="button" disabled={periodDeleting} onClick={() => void deletePeriod()}>{periodDeleting ? 'Deleting…' : 'Confirm delete'}</button>
+                  </> : <button className="danger-button" type="button" onClick={() => { setPeriodModalError(''); setDeleteConfirm(true); }}>Delete period</button>}
+                </div>
+              )}
               <div className="settings-modal-actions">
                 <button className="secondary-button" type="button" onClick={() => setEditor(null)}>
                   Cancel
                 </button>
-                <button className="primary-button" type="submit">
-                  Save changes
+                <button className="primary-button" type="submit" disabled={periodSaving || periodDeleting}>
+                  {periodSaving ? 'Saving…' : 'Save changes'}
                 </button>
               </div>
             </form>
