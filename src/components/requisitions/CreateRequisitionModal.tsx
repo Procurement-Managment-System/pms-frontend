@@ -123,7 +123,7 @@ export function CreateRequisitionForm({
     <div className={dark ? 'dark' : ''}>
       <section
         aria-labelledby="create-requisition-title"
-        className="flex min-h-[70vh] w-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 shadow-sm dark:border-[#353C55] dark:bg-[#171B2B]"
+        className="flex w-full flex-col rounded-2xl border border-slate-200 bg-slate-50 shadow-sm dark:border-[#353C55] dark:bg-[#171B2B]"
       >
         <header className="flex shrink-0 items-center justify-between border-b border-slate-200 bg-white px-5 py-4 dark:border-[#353C55] dark:bg-[#20263A] sm:px-7">
           <div className="flex items-center gap-3">
