@@ -19,6 +19,7 @@ import {
 } from 'react-icons/lu';
 import { referenceRecords, referenceSections } from '../../data/system-admin/reference.ts';
 import { schools, supplierPolicy, notificationEvents } from '../../data/system-admin/workspaces.ts';
+import { configurationPageAreas as pageAreas } from '../../data/system-admin/navigation.ts';
 import type { Navigate } from '../../types';
 import './workspace.css';
 
@@ -58,14 +59,6 @@ const icons = {
   changes: LuShield,
   access: LuShield,
 };
-const pageAreas: Record<string, Area> = {
-  Organisations: 'organisation',
-  'Procurement configuration': 'policies',
-  'Workflow configuration': 'workflows',
-  'System settings': 'services',
-  'Support & activity': 'changes',
-  'Users & Permissions': 'access',
-};
 const areaPages: Record<Area, string> = {
   organisation: 'Organisations',
   policies: 'Procurement configuration',
@@ -98,11 +91,12 @@ function readChanges(): Change[] {
 }
 function go(area: Area, navigate: Navigate, tab?: string) {
   window.dispatchEvent(new CustomEvent('greenhill:admin-area', { detail: { area, tab } }));
-  sessionStorage.setItem('greenhill-admin-area', JSON.stringify({ area, tab }));
+  try {
+    sessionStorage.setItem('greenhill-admin-area', JSON.stringify({ area, tab }));
+  } catch {
+    /* Navigation remains available without browser storage. */
+  }
   navigate(areaPages[area]);
-}
-export function isConfigurationPage(page: string) {
-  return page in pageAreas;
 }
 function Badge({ children }: { children: ReactNode }) {
   const value = String(children);
@@ -235,12 +229,51 @@ export function ConfigurationStats() {
   const [changes] = useState(readChanges);
   const allocation = records['Cost centres'].reduce((sum, row) => sum + (row.budget || 0), 0);
   const cards = [
-    { label: 'Organisational units', value: schools.length, note: 'Campuses and central services', icon: LuBuilding2, color: 'purple' },
-    { label: 'Budget allocation', value: `UGX ${allocation / 1000000}M`, note: 'FY 2026/27 · Sample allocations', icon: LuLayers, color: 'green' },
-    { label: 'Configuration drafts', value: changes.filter(change => change.status === 'Draft').length, note: 'Proposals awaiting submission', icon: LuFileText, color: 'yellow' },
-    { label: 'Independent review', value: changes.filter(change => change.status === 'Pending review').length, note: 'Proposals queued for review', icon: LuShield, color: 'lavender' },
+    {
+      label: 'Organisational units',
+      value: schools.length,
+      note: 'Campuses and central services',
+      icon: LuBuilding2,
+      color: 'purple',
+    },
+    {
+      label: 'Budget allocation',
+      value: `UGX ${allocation / 1000000}M`,
+      note: 'FY 2026/27 · Sample allocations',
+      icon: LuLayers,
+      color: 'green',
+    },
+    {
+      label: 'Configuration drafts',
+      value: changes.filter((change) => change.status === 'Draft').length,
+      note: 'Proposals awaiting submission',
+      icon: LuFileText,
+      color: 'yellow',
+    },
+    {
+      label: 'Independent review',
+      value: changes.filter((change) => change.status === 'Pending review').length,
+      note: 'Proposals queued for review',
+      icon: LuShield,
+      color: 'lavender',
+    },
   ];
-  return <section className="dashboard-stats" aria-label="Configuration statistics">{cards.map(({ icon: Icon, ...card }) => <article className={`stat metric-card ${card.color}`} title={card.note} key={card.label}><span>{card.label}</span><div className="dashboard-stat-value"><strong>{card.value}</strong><span className="dashboard-stat-icon"><Icon size={18} aria-hidden="true" /></span></div><small>{card.note}</small></article>)}</section>;
+  return (
+    <section className="dashboard-stats" aria-label="Configuration statistics">
+      {cards.map(({ icon: Icon, ...card }) => (
+        <article className={`stat metric-card ${card.color}`} title={card.note} key={card.label}>
+          <span>{card.label}</span>
+          <div className="dashboard-stat-value">
+            <strong>{card.value}</strong>
+            <span className="dashboard-stat-icon">
+              <Icon size={18} aria-hidden="true" />
+            </span>
+          </div>
+          <small>{card.note}</small>
+        </article>
+      ))}
+    </section>
+  );
 }
 
 export function ConfigurationWorkspace({ page, navigate }: { page: string; navigate: Navigate }) {
@@ -371,10 +404,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
           </button>
           <button
             className="primary-button"
-            onClick={() => {
-              setArea('changes');
-              setTab('Change requests');
-            }}
+            onClick={() => go('changes', navigate, 'Change requests')}
           >
             <LuLayers />
             Review changes <span>{changes.length}</span>
@@ -386,7 +416,13 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
         <label>
           <LuBuilding2 />
           Procurement scope
-          <select value={scope} onChange={(e) => setScope(e.target.value)}>
+          <select
+            value={scope}
+            onChange={(e) => {
+              setScope(e.target.value);
+              if (e.target.value !== 'All schools') setSelected(e.target.value);
+            }}
+          >
             {['All schools', 'Kibuli', 'Buwaate', 'Central'].map((s) => (
               <option key={s}>{s}</option>
             ))}
@@ -511,12 +547,12 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                     <LuBuilding2 />
                     {school === 'Central' ? 'Central services' : `${school} campus`}
                   </button>
-                  {(schools.find(s => s.id === school)?.departments || []).map((department) => (
+                  {(schools.find((s) => s.id === school)?.departments || []).map((department) => (
                     <button
                       key={department.id}
                       onClick={() => {
                         setSelected(school);
-                        setNotice(`${department} department · ${school} selected`);
+                        setNotice(`${department.name} department · ${school} selected`);
                       }}
                     >
                       <span />
@@ -542,7 +578,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               <div className="sa-metrics">
                 <div>
                   <small>Departments</small>
-                  <strong>{schools.find(s => s.id === selected)?.departments.length || 0}</strong>
+                  <strong>{schools.find((s) => s.id === selected)?.departments.length || 0}</strong>
                 </div>
                 <div>
                   <small>Cost centres</small>
@@ -564,7 +600,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                   Accountable owner<b>Central procurement</b>
                 </span>
                 <span>
-                  Receiving location<b>{selected} main store</b>
+                  Receiving location<b>{schools.find((s) => s.id === selected)?.address}</b>
                 </span>
               </div>
             </Surface>
@@ -579,7 +615,30 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               }
             >
               <RecordTable
-                rows={(schools.find(s => s.id === selected)?.departments || []).map(department => ({ id: `department-${selected}-${department.id}`, name: department.name, scope: selected, owner: department.head, value: department.centres.join(' · '), status: 'Active' }))}
+                rows={(schools.find((s) => s.id === selected)?.departments || [])
+                  .map(
+                    (department) =>
+                      drafts.find(
+                        (change) => change.record.id === `department-${selected}-${department.id}`,
+                      )?.record || {
+                        id: `department-${selected}-${department.id}`,
+                        name: department.name,
+                        scope: selected,
+                        owner: department.head,
+                        value: department.centres.join(' · '),
+                        status: 'Active',
+                      },
+                  )
+                  .concat(
+                    drafts
+                      .filter(
+                        (change) =>
+                          change.record.scope === selected &&
+                          !(records[tab] || []).some((record) => record.id === change.record.id) &&
+                          !change.record.id.startsWith('department-'),
+                      )
+                      .map((change) => change.record),
+                  )}
                 onEdit={edit}
                 readOnly={false}
               />
@@ -608,8 +667,29 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
         <SupplierGovernance key={tab} tab={tab} onSave={edit} />
       ) : tab === 'Notifications' ? (
         <NotificationTemplates onSave={edit} />
+      ) : tab === 'Budget controls' ? (
+        <BudgetControls onSave={edit} scope={scope} />
+      ) : tab === 'Delegation' || tab === 'Escalation' ? (
+        <ContinuityControls key={tab} tab={tab} scope={scope} onSave={edit} />
       ) : tab === 'Cost centres' ? (
-        <BudgetAllocations rows={filtered} onEdit={edit} onCreate={() => edit({ id: crypto.randomUUID(), name: '', code: '', scope: scope === 'All schools' ? 'Kibuli' : scope, owner: 'Budget Holder', value: '', status: 'Draft', budget: 0, reserved: 0, spent: 0 })} />
+        <BudgetAllocations
+          rows={filtered}
+          onEdit={edit}
+          onCreate={() =>
+            edit({
+              id: crypto.randomUUID(),
+              name: '',
+              code: '',
+              scope: scope === 'All schools' ? 'Kibuli' : scope,
+              owner: 'Budget Holder',
+              value: '',
+              status: 'Draft',
+              budget: 0,
+              reserved: 0,
+              spent: 0,
+            })
+          }
+        />
       ) : (
         <div className="sa-content-grid">
           <Surface
@@ -808,6 +888,18 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                   />
                 </label>
               )}
+              {editing.code !== undefined && (
+                <label>
+                  Cost centre code
+                  <input
+                    required
+                    value={editing.code}
+                    onChange={(event) =>
+                      setEditing({ ...editing, code: event.target.value.toUpperCase() })
+                    }
+                  />
+                </label>
+              )}
               {editing.min !== undefined && (
                 <>
                   <label>
@@ -932,15 +1024,528 @@ function RecordTable({
   );
 }
 
-function BudgetAllocations({ rows, onEdit, onCreate }: { rows: RecordItem[]; onEdit: (row: RecordItem) => void; onCreate: () => void }) {
+function BudgetControls({ onSave, scope }: { onSave: (row: RecordItem) => void; scope: string }) {
+  const [warning, setWarning] = useState(80);
+  const [reserve, setReserve] = useState(true);
+  const [block, setBlock] = useState(true);
+  const [release, setRelease] = useState(true);
+  const [independent, setIndependent] = useState(true);
+  const [amount, setAmount] = useState(2500000);
+  const [available, setAvailable] = useState(12000000);
+  const enough = amount <= available;
+  return (
+    <div className="sa-content-grid">
+      <Surface
+        title="Budget protection policy"
+        note="Control when funds are reserved, released and independently reviewed."
+        action={<Badge>Proposed</Badge>}
+      >
+        <div className="sa-policy-banner">
+          <LuShield size={28} />
+          <div>
+            <h3>Protect funding before a commitment is made</h3>
+            <p>
+              Apply controls consistently across requisitions, purchase orders and approved
+              exceptions.
+            </p>
+          </div>
+        </div>
+        <div className="sa-control-grid">
+          {(
+            [
+              [
+                'Reserve funds at submission',
+                'Create a reservation only after available funds have been checked.',
+                reserve,
+                setReserve,
+              ],
+              [
+                'Block insufficient funds',
+                'Hold the request for an independently approved exception.',
+                block,
+                setBlock,
+              ],
+              [
+                'Release cancelled commitments',
+                'Return reserved funds after rejection or cancellation.',
+                release,
+                setRelease,
+              ],
+              [
+                'Independent transfer approval',
+                'Require Finance and the authorised reviewer for budget movements.',
+                independent,
+                setIndependent,
+              ],
+            ] as const
+          ).map(([title, note, value, setValue]) => (
+            <label className="sa-control-card" key={title}>
+              <div className="flex items-center justify-between gap-3">
+                <h3>{title}</h3>
+                <input
+                  type="checkbox"
+                  checked={value}
+                  onChange={(event) => setValue(event.target.checked)}
+                />
+              </div>
+              <p>{note}</p>
+            </label>
+          ))}
+        </div>
+        <div className="sa-form-grid">
+          <label>
+            Utilisation warning (%)
+            <input
+              type="number"
+              min={1}
+              max={100}
+              value={warning}
+              onChange={(event) => setWarning(Number(event.target.value))}
+            />
+          </label>
+          <label>
+            Exception authority
+            <select>
+              <option>Budget Holder + Finance → CFO</option>
+              <option>Finance → CFO</option>
+            </select>
+          </label>
+        </div>
+        <button
+          className="primary-button"
+          disabled={warning < 1 || warning > 100}
+          onClick={() =>
+            onSave({
+              id: 'budget-protection-policy',
+              name: 'Budget protection policy',
+              scope,
+              owner: 'Finance',
+              status: 'Draft',
+              value: JSON.stringify({
+                warning,
+                reserveAtSubmission: reserve,
+                blockInsufficient: block,
+                releaseOnCancellation: release,
+                independentTransfer: independent,
+              }),
+            })
+          }
+        >
+          Review budget control proposal <LuArrowRight />
+        </button>
+      </Surface>
+      <aside className="sa-rail">
+        <Surface title="Budget check preview" note="Test the funding decision">
+          <div className="sa-form-grid grid-cols-1!">
+            <label>
+              Request amount (UGX)
+              <input
+                type="number"
+                min={1}
+                value={amount}
+                onChange={(event) => setAmount(Number(event.target.value))}
+              />
+            </label>
+            <label>
+              Available funds (UGX)
+              <input
+                type="number"
+                min={0}
+                value={available}
+                onChange={(event) => setAvailable(Number(event.target.value))}
+              />
+            </label>
+          </div>
+          <Badge>{!enough && block ? 'Blocked' : 'Proposed route'}</Badge>
+          <p>
+            {enough
+              ? `Available after reservation: ${money(available - amount)}`
+              : 'Funds are insufficient. Resolve a budget exception before commitment.'}
+          </p>
+          <div className="sa-trace">
+            {[
+              'Validate available budget',
+              reserve ? 'Reserve approved amount' : 'No reservation proposed',
+              enough ? 'Continue eligible approval route' : 'Independent exception review',
+            ].map((label, index) => (
+              <div key={label}>
+                <span>{index + 1}</span>
+                <b>{label}</b>
+              </div>
+            ))}
+          </div>
+        </Surface>
+        <Surface title="Control boundaries">
+          <p>
+            Budget approval does not grant purchasing authority. Each commitment must still satisfy
+            sourcing, approval and receipt controls.
+          </p>
+        </Surface>
+      </aside>
+    </div>
+  );
+}
+
+function ContinuityControls({
+  tab,
+  scope,
+  onSave,
+}: {
+  tab: string;
+  scope: string;
+  onSave: (row: RecordItem) => void;
+}) {
+  const delegation = tab === 'Delegation';
+  const [owner, setOwner] = useState(delegation ? 'Budget Holder' : 'Procurement');
+  const [delegate, setDelegate] = useState('Finance');
+  const [ceiling, setCeiling] = useState(5000000);
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [hours, setHours] = useState(24);
+  const [action, setAction] = useState('Escalate and hold');
+  const [trigger, setTrigger] = useState('Requisition approval');
+  return (
+    <div className="sa-content-grid">
+      <Surface
+        title={delegation ? 'Scoped delegation' : 'Escalation & response'}
+        note={
+          delegation
+            ? 'Provide controlled cover for an absence without extending approval authority.'
+            : 'Define response deadlines and resolve missing or overdue reviewers.'
+        }
+        action={<Badge>Proposed</Badge>}
+      >
+        <div className="sa-form-grid">
+          <label>
+            {delegation ? 'Delegating role' : 'Accountable role'}
+            <select value={owner} onChange={(event) => setOwner(event.target.value)}>
+              {[
+                'Budget Holder',
+                'Finance',
+                'Procurement',
+                'Department Head',
+                'CFO',
+                'Evaluation Board',
+              ].map((role) => (
+                <option key={role}>{role}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            {delegation ? 'Covering role' : 'Escalate to'}
+            <select value={delegate} onChange={(event) => setDelegate(event.target.value)}>
+              {['Finance', 'Budget Holder', 'Procurement', 'CFO', 'Evaluation Board'].map(
+                (role) => (
+                  <option key={role}>{role}</option>
+                ),
+              )}
+            </select>
+          </label>
+          <label>
+            Action / trigger
+            <select value={trigger} onChange={(event) => setTrigger(event.target.value)}>
+              <option>Requisition approval</option>
+              <option>Purchase order approval</option>
+              <option>Budget exception</option>
+              <option>Supplier evaluation</option>
+            </select>
+          </label>
+          {delegation ? (
+            <>
+              <label>
+                Maximum delegated amount (UGX)
+                <input
+                  type="number"
+                  min={1}
+                  value={ceiling}
+                  onChange={(event) => setCeiling(Number(event.target.value))}
+                />
+              </label>
+              <label>
+                Start date
+                <input
+                  type="date"
+                  value={from}
+                  max={to || undefined}
+                  onChange={(event) => setFrom(event.target.value)}
+                />
+              </label>
+              <label>
+                End date
+                <input
+                  type="date"
+                  value={to}
+                  min={from || undefined}
+                  onChange={(event) => setTo(event.target.value)}
+                />
+              </label>
+            </>
+          ) : (
+            <>
+              <label>
+                Response deadline (hours)
+                <input
+                  type="number"
+                  min={1}
+                  max={720}
+                  value={hours}
+                  onChange={(event) => setHours(Number(event.target.value))}
+                />
+              </label>
+              <label>
+                When deadline is exceeded
+                <select value={action} onChange={(event) => setAction(event.target.value)}>
+                  <option>Escalate and hold</option>
+                  <option>Notify owner and hold</option>
+                  <option>Return for correction</option>
+                </select>
+              </label>
+              <label>
+                Missing eligible approver
+                <select>
+                  <option>Block and request identity resolution</option>
+                  <option>Request approved delegation</option>
+                </select>
+              </label>
+            </>
+          )}
+        </div>
+        <div className="sa-policy-banner">
+          <LuShield size={28} />
+          <div>
+            <h3>
+              {delegation
+                ? 'Authority stays within approved boundaries'
+                : 'A timeout never grants approval'}
+            </h3>
+            <p>
+              {delegation
+                ? 'Delegation cannot grant a role, exceed either authority, bypass conflicts or permit self-approval.'
+                : 'The original control remains in force until an eligible reviewer records a decision.'}
+            </p>
+          </div>
+        </div>
+        <button
+          className="primary-button"
+          disabled={
+            delegation
+              ? !from || !to || from > to || ceiling <= 0 || owner === delegate
+              : hours < 1 || hours > 720
+          }
+          onClick={() =>
+            onSave({
+              id: `${tab.toLowerCase()}-${owner.toLowerCase().replaceAll(' ', '-')}`,
+              name: delegation ? `${owner} absence cover` : `${owner} overdue review`,
+              scope,
+              owner,
+              status: 'Draft',
+              value: delegation
+                ? `${owner} → ${delegate} · ${money(ceiling)} · ${from} to ${to} · ${trigger}`
+                : `${hours} hours → ${delegate} · ${action} · ${trigger}`,
+            })
+          }
+        >
+          Review {delegation ? 'delegation' : 'escalation'} proposal <LuArrowRight />
+        </button>
+      </Surface>
+      <aside className="sa-rail">
+        <Surface title={delegation ? 'Coverage preview' : 'Escalation preview'} note={scope}>
+          <div className="sa-trace">
+            {[
+              owner,
+              delegation ? `${from || 'Start date'} → ${to || 'End date'}` : `Wait ${hours} hours`,
+              `${delegate} · ${delegation ? money(ceiling) : action}`,
+              'Independent eligibility check',
+            ].map((label, index) => (
+              <div key={label}>
+                <span>{index + 1}</span>
+                <b>{label}</b>
+              </div>
+            ))}
+          </div>
+        </Surface>
+        <Surface title="Continuity safeguards">
+          <ul className="sa-checklist">
+            <li>Resolve existing eligible identities</li>
+            <li>Keep school and financial scope</li>
+            <li>Preserve original authority limits</li>
+            <li>Prevent conflicts and self approval</li>
+            <li>Record every delegated decision</li>
+          </ul>
+        </Surface>
+      </aside>
+    </div>
+  );
+}
+
+function BudgetAllocations({
+  rows,
+  onEdit,
+  onCreate,
+}: {
+  rows: RecordItem[];
+  onEdit: (row: RecordItem) => void;
+  onCreate: () => void;
+}) {
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState(rows[0]?.id || '');
-  const visible = rows.filter(row => `${row.name} ${row.code} ${row.owner}`.toLowerCase().includes(query.toLowerCase()));
-  const current = rows.find(row => row.id === selectedId) || rows[0];
+  const visible = rows.filter((row) =>
+    `${row.name} ${row.code} ${row.owner}`.toLowerCase().includes(query.toLowerCase()),
+  );
+  const current = rows.find((row) => row.id === selectedId) || rows[0];
   const allocation = rows.reduce((sum, row) => sum + (row.budget || 0), 0);
   const committed = rows.reduce((sum, row) => sum + (row.reserved || 0), 0);
   const spent = rows.reduce((sum, row) => sum + (row.spent || 0), 0);
-  return <><div className="sa-metrics sa-four-metrics">{[['Allocated', allocation], ['Reserved', committed], ['Spent', spent], ['Available', allocation - committed - spent]].map(([label, value]) => <div key={label}><small>{label}</small><strong>{money(Number(value))}</strong><small>FY 2026/27 · Current scope</small></div>)}</div><div className="sa-content-grid"><Surface title="Cost centres & allocations" note="Connect every allocation to its school, department and accountable owner." action={<button className="primary-button" onClick={onCreate}><LuPlus />Add cost centre</button>}><div className="sa-toolbar"><label className="sa-search"><LuSearch /><input aria-label="Search cost centres" placeholder="Search cost centres…" value={query} onChange={e => setQuery(e.target.value)} /></label><small>{visible.length} cost centres</small></div><div className="sa-table-wrap"><table><thead><tr><th>Cost centre</th><th>School / owner</th><th>Allocation</th><th>Utilisation</th><th>Status</th></tr></thead><tbody>{visible.map(row => <tr key={row.id} className={current?.id === row.id ? 'sa-selected-row' : ''}><td><button className="text-left" onClick={() => setSelectedId(row.id)}><b>{row.name}</b><small>{row.code}</small></button></td><td>{row.scope}<small>{row.owner}</small></td><td>{money(row.budget || 0)}<small>Available {money((row.budget || 0) - (row.reserved || 0) - (row.spent || 0))}</small></td><td><div className="sa-budget"><progress max={row.budget || 1} value={(row.spent || 0) + (row.reserved || 0)} /><small>{row.budget ? Math.round(((row.reserved || 0) + (row.spent || 0)) / row.budget * 100) : 0}% committed</small></div></td><td><Badge>{row.status}</Badge><button className="text-button mt-2" onClick={() => onEdit(row)}>Edit allocation <LuArrowUpRight /></button></td></tr>)}</tbody></table>{!visible.length && <div className="sa-empty"><p>No cost centres match this search.</p></div>}</div></Surface><aside className="sa-rail"><Surface title={current?.name || 'Allocation details'} note={current?.code || 'Select a cost centre'}>{current ? <><Badge>{current.status}</Badge><div className="sa-profile mt-5"><span>Accountable owner<b>{current.owner}</b></span><span>School / scope<b>{current.scope}</b></span><span>Allocation<b>{money(current.budget || 0)}</b></span><span>Funds available<b>{money((current.budget || 0) - (current.reserved || 0) - (current.spent || 0))}</b></span></div><button className="primary-button w-full" onClick={() => onEdit(current)}>Propose allocation change</button></> : <p>No allocation in the selected scope.</p>}</Surface><Surface title="Financial controls"><ul className="sa-checklist"><li>Reserve funds at requisition submission</li><li>Release reservations on rejection or cancellation</li><li>Block purchases exceeding available funds</li><li>Require independent approval for transfers</li></ul></Surface></aside></div></>;
+  return (
+    <>
+      <div className="sa-metrics sa-four-metrics">
+        {[
+          ['Allocated', allocation],
+          ['Reserved', committed],
+          ['Spent', spent],
+          ['Available', allocation - committed - spent],
+        ].map(([label, value]) => (
+          <div key={label}>
+            <small>{label}</small>
+            <strong>{money(Number(value))}</strong>
+            <small>FY 2026/27 · Current scope</small>
+          </div>
+        ))}
+      </div>
+      <div className="sa-content-grid">
+        <Surface
+          title="Cost centres & allocations"
+          note="Connect every allocation to its school, department and accountable owner."
+          action={
+            <button className="primary-button" onClick={onCreate}>
+              <LuPlus />
+              Add cost centre
+            </button>
+          }
+        >
+          <div className="sa-toolbar">
+            <label className="sa-search">
+              <LuSearch />
+              <input
+                aria-label="Search cost centres"
+                placeholder="Search cost centres…"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </label>
+            <small>{visible.length} cost centres</small>
+          </div>
+          <div className="sa-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Cost centre</th>
+                  <th>School / owner</th>
+                  <th>Allocation</th>
+                  <th>Utilisation</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visible.map((row) => (
+                  <tr key={row.id} className={current?.id === row.id ? 'sa-selected-row' : ''}>
+                    <td>
+                      <button className="text-left" onClick={() => setSelectedId(row.id)}>
+                        <b>{row.name}</b>
+                        <small>{row.code}</small>
+                      </button>
+                    </td>
+                    <td>
+                      {row.scope}
+                      <small>{row.owner}</small>
+                    </td>
+                    <td>
+                      {money(row.budget || 0)}
+                      <small>
+                        Available{' '}
+                        {money((row.budget || 0) - (row.reserved || 0) - (row.spent || 0))}
+                      </small>
+                    </td>
+                    <td>
+                      <div className="sa-budget">
+                        <progress
+                          max={row.budget || 1}
+                          value={(row.spent || 0) + (row.reserved || 0)}
+                        />
+                        <small>
+                          {row.budget
+                            ? Math.round(
+                                (((row.reserved || 0) + (row.spent || 0)) / row.budget) * 100,
+                              )
+                            : 0}
+                          % committed
+                        </small>
+                      </div>
+                    </td>
+                    <td>
+                      <Badge>{row.status}</Badge>
+                      <button className="text-button mt-2" onClick={() => onEdit(row)}>
+                        Edit allocation <LuArrowUpRight />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {!visible.length && (
+              <div className="sa-empty">
+                <p>No cost centres match this search.</p>
+              </div>
+            )}
+          </div>
+        </Surface>
+        <aside className="sa-rail">
+          <Surface
+            title={current?.name || 'Allocation details'}
+            note={current?.code || 'Select a cost centre'}
+          >
+            {current ? (
+              <>
+                <Badge>{current.status}</Badge>
+                <div className="sa-profile mt-5">
+                  <span>
+                    Accountable owner<b>{current.owner}</b>
+                  </span>
+                  <span>
+                    School / scope<b>{current.scope}</b>
+                  </span>
+                  <span>
+                    Allocation<b>{money(current.budget || 0)}</b>
+                  </span>
+                  <span>
+                    Funds available
+                    <b>
+                      {money(
+                        (current.budget || 0) - (current.reserved || 0) - (current.spent || 0),
+                      )}
+                    </b>
+                  </span>
+                </div>
+                <button className="primary-button w-full" onClick={() => onEdit(current)}>
+                  Propose allocation change
+                </button>
+              </>
+            ) : (
+              <p>No allocation in the selected scope.</p>
+            )}
+          </Surface>
+          <Surface title="Financial controls">
+            <ul className="sa-checklist">
+              <li>Reserve funds at requisition submission</li>
+              <li>Release reservations on rejection or cancellation</li>
+              <li>Block purchases exceeding available funds</li>
+              <li>Require independent approval for transfers</li>
+            </ul>
+          </Surface>
+        </aside>
+      </div>
+    </>
+  );
 }
 
 function SupplierGovernance({ tab, onSave }: { tab: string; onSave: (row: RecordItem) => void }) {
@@ -949,26 +1554,474 @@ function SupplierGovernance({ tab, onSave }: { tab: string; onSave: (row: Record
   const performance = tab === 'Performance';
   const rfq = tab === 'RFQ rules';
   const total = policy.weights.reduce((sum, weight) => sum + weight.weight, 0);
-  const title = evaluation ? 'Evaluation model' : performance ? 'Performance & remediation' : rfq ? 'Competition & RFQ safeguards' : 'Qualification policy';
-  const value = evaluation ? policy.weights.map(weight => `${weight.name}: ${weight.weight}%`).join(' · ') : performance ? `Minimum score ${policy.scorePass}% · Quarterly review` : `${policy.requirements.filter(requirement => requirement.required).length} required evidence types · Expiry warning ${policy.expiryDays} days · Independent bank review ${policy.bankReview ? 'required' : 'disabled'}`;
-  return <div className="sa-content-grid"><Surface title={title} note={evaluation ? 'Define published evaluation criteria before quotations are opened.' : 'Define the evidence and review gates a supplier must pass before activation.'} action={<Badge>Proposed</Badge>}><div className="sa-lifecycle">{['Application', 'Evidence review', 'Independent checks', 'Qualified', 'Ongoing review'].map((label, index) => <div key={label}><span>{index + 1}</span><b>{label}</b></div>)}</div>{evaluation ? <><div className="sa-policy-banner"><LuLayers /><div><h3>Published evaluation weights</h3><p>Total must equal 100% before saving a proposal.</p></div><strong className={total === 100 ? 'text-success' : 'text-rose-400'}>{total}%</strong></div>{policy.weights.map(weight => <label className="sa-weight" key={weight.id}><b>{weight.name}</b><input type="number" min={0} max={100} value={weight.weight} onChange={e => setPolicy({ ...policy, weights: policy.weights.map(w => w.id === weight.id ? { ...w, weight: Number(e.target.value) } : w) })} /><span>%</span><progress value={weight.weight} max={100} /></label>)}</> : performance ? <div className="sa-form-grid"><label>Minimum performance score (%)<input type="number" min={0} max={100} value={policy.scorePass} onChange={e => setPolicy({ ...policy, scorePass: Number(e.target.value) })} /></label><label>Review frequency<select><option>Quarterly</option><option>Every six months</option><option>Annually</option></select></label><label className="sa-wide">Remediation response<textarea defaultValue="Require a corrective action plan. Suspend new awards until independent review confirms resolution." /></label></div> : rfq ? <><div className="sa-control-grid">{['Minimum three invited suppliers', 'Sealed quotations until closing', 'Independent evaluation board', 'Record exceptions and justification'].map(label => <label key={label} className="sa-control-card sa-checkbox"><input type="checkbox" defaultChecked />{label}</label>)}</div><div className="sa-form-grid"><label>Evaluation quorum<input type="number" min={2} value={policy.quorum} onChange={e => setPolicy({ ...policy, quorum: Number(e.target.value) })} /></label><label>Competition method<select><option>Request for quotation</option><option>Formal evaluation</option></select></label></div></> : <div className="sa-table-wrap"><table><thead><tr><th>Evidence requirement</th><th>Required</th><th>Expiry check</th><th>Reviewer</th></tr></thead><tbody>{policy.requirements.map(requirement => <tr key={requirement.id}><td><b>{requirement.name}</b></td><td><input aria-label={`${requirement.name} required`} type="checkbox" checked={requirement.required} onChange={e => setPolicy({ ...policy, requirements: policy.requirements.map(r => r.id === requirement.id ? { ...r, required: e.target.checked } : r) })} /></td><td>{requirement.expiry ? 'Required' : 'Not applicable'}</td><td>{requirement.reviewer}</td></tr>)}</tbody></table></div>}
-      <div className="sa-divider" /><h3>Independent review & eligibility</h3><div className="sa-form-grid"><label className="sa-checkbox"><input type="checkbox" checked={policy.bankReview} onChange={e => setPolicy({ ...policy, bankReview: e.target.checked })} />Independent bank account review</label><label className="sa-checkbox"><input type="checkbox" checked={policy.blockExpired} onChange={e => setPolicy({ ...policy, blockExpired: e.target.checked })} />Block suppliers with expired evidence</label><label className="sa-checkbox"><input type="checkbox" checked={policy.coi} onChange={e => setPolicy({ ...policy, coi: e.target.checked })} />Conflict of interest declaration</label><label>Expiry warning (days)<input type="number" min={1} value={policy.expiryDays} onChange={e => setPolicy({ ...policy, expiryDays: Number(e.target.value) })} /></label></div><button className="primary-button disabled:opacity-40" disabled={(evaluation && total !== 100) || policy.expiryDays < 1 || policy.scorePass < 0 || policy.scorePass > 100} onClick={() => onSave({ id: policy.id, name: title, scope: policy.scope, owner: policy.owner, value, status: 'Draft' })}>Review policy proposal <LuArrowRight /></button></Surface><aside className="sa-rail"><Surface title="Qualification gate" note="Before a supplier becomes eligible"><LuShield size={26} className="text-accent" /><ul className="sa-checklist"><li>Required evidence is present and valid</li><li>Financial details are independently checked</li><li>Conflicts of interest are declared</li><li>Evaluation criteria are published before opening</li><li>Outstanding remediation is resolved</li></ul></Surface><Surface title="Policy summary"><div className="sa-profile"><span>Policy owner<b>{policy.owner}</b></span><span>Evidence types<b>{policy.requirements.filter(r => r.required).length} required</b></span><span>Expiry warning<b>{policy.expiryDays} days</b></span><span>Evaluation threshold<b>{policy.scorePass}%</b></span></div></Surface></aside></div>;
+  const title = evaluation
+    ? 'Evaluation model'
+    : performance
+      ? 'Performance & remediation'
+      : rfq
+        ? 'Competition & RFQ safeguards'
+        : 'Qualification policy';
+  const value = evaluation
+    ? policy.weights.map((weight) => `${weight.name}: ${weight.weight}%`).join(' · ')
+    : performance
+      ? `Minimum score ${policy.scorePass}% · Quarterly review`
+      : `${policy.requirements.filter((requirement) => requirement.required).length} required evidence types · Expiry warning ${policy.expiryDays} days · Independent bank review ${policy.bankReview ? 'required' : 'disabled'}`;
+  return (
+    <div className="sa-content-grid">
+      <Surface
+        title={title}
+        note={
+          evaluation
+            ? 'Define published evaluation criteria before quotations are opened.'
+            : 'Define the evidence and review gates a supplier must pass before activation.'
+        }
+        action={<Badge>Proposed</Badge>}
+      >
+        <div className="sa-lifecycle">
+          {[
+            'Application',
+            'Evidence review',
+            'Independent checks',
+            'Qualified',
+            'Ongoing review',
+          ].map((label, index) => (
+            <div key={label}>
+              <span>{index + 1}</span>
+              <b>{label}</b>
+            </div>
+          ))}
+        </div>
+        {evaluation ? (
+          <>
+            <div className="sa-policy-banner">
+              <LuLayers />
+              <div>
+                <h3>Published evaluation weights</h3>
+                <p>Total must equal 100% before saving a proposal.</p>
+              </div>
+              <strong className={total === 100 ? 'text-success' : 'text-rose-400'}>{total}%</strong>
+            </div>
+            {policy.weights.map((weight) => (
+              <label className="sa-weight" key={weight.id}>
+                <b>{weight.name}</b>
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={weight.weight}
+                  onChange={(e) =>
+                    setPolicy({
+                      ...policy,
+                      weights: policy.weights.map((w) =>
+                        w.id === weight.id ? { ...w, weight: Number(e.target.value) } : w,
+                      ),
+                    })
+                  }
+                />
+                <span>%</span>
+                <progress value={weight.weight} max={100} />
+              </label>
+            ))}
+          </>
+        ) : performance ? (
+          <div className="sa-form-grid">
+            <label>
+              Minimum performance score (%)
+              <input
+                type="number"
+                min={0}
+                max={100}
+                value={policy.scorePass}
+                onChange={(e) => setPolicy({ ...policy, scorePass: Number(e.target.value) })}
+              />
+            </label>
+            <label>
+              Review frequency
+              <select>
+                <option>Quarterly</option>
+                <option>Every six months</option>
+                <option>Annually</option>
+              </select>
+            </label>
+            <label className="sa-wide">
+              Remediation response
+              <textarea defaultValue="Require a corrective action plan. Suspend new awards until independent review confirms resolution." />
+            </label>
+          </div>
+        ) : rfq ? (
+          <>
+            <div className="sa-control-grid">
+              {[
+                'Minimum three invited suppliers',
+                'Sealed quotations until closing',
+                'Independent evaluation board',
+                'Record exceptions and justification',
+              ].map((label) => (
+                <label key={label} className="sa-control-card sa-checkbox">
+                  <input type="checkbox" defaultChecked />
+                  {label}
+                </label>
+              ))}
+            </div>
+            <div className="sa-form-grid">
+              <label>
+                Evaluation quorum
+                <input
+                  type="number"
+                  min={2}
+                  value={policy.quorum}
+                  onChange={(e) => setPolicy({ ...policy, quorum: Number(e.target.value) })}
+                />
+              </label>
+              <label>
+                Competition method
+                <select>
+                  <option>Request for quotation</option>
+                  <option>Formal evaluation</option>
+                </select>
+              </label>
+            </div>
+          </>
+        ) : (
+          <div className="sa-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Evidence requirement</th>
+                  <th>Required</th>
+                  <th>Expiry check</th>
+                  <th>Reviewer</th>
+                </tr>
+              </thead>
+              <tbody>
+                {policy.requirements.map((requirement) => (
+                  <tr key={requirement.id}>
+                    <td>
+                      <b>{requirement.name}</b>
+                    </td>
+                    <td>
+                      <input
+                        aria-label={`${requirement.name} required`}
+                        type="checkbox"
+                        checked={requirement.required}
+                        onChange={(e) =>
+                          setPolicy({
+                            ...policy,
+                            requirements: policy.requirements.map((r) =>
+                              r.id === requirement.id ? { ...r, required: e.target.checked } : r,
+                            ),
+                          })
+                        }
+                      />
+                    </td>
+                    <td>{requirement.expiry ? 'Required' : 'Not applicable'}</td>
+                    <td>{requirement.reviewer}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <div className="sa-divider" />
+        <h3>Independent review & eligibility</h3>
+        <div className="sa-form-grid">
+          <label className="sa-checkbox">
+            <input
+              type="checkbox"
+              checked={policy.bankReview}
+              onChange={(e) => setPolicy({ ...policy, bankReview: e.target.checked })}
+            />
+            Independent bank account review
+          </label>
+          <label className="sa-checkbox">
+            <input
+              type="checkbox"
+              checked={policy.blockExpired}
+              onChange={(e) => setPolicy({ ...policy, blockExpired: e.target.checked })}
+            />
+            Block suppliers with expired evidence
+          </label>
+          <label className="sa-checkbox">
+            <input
+              type="checkbox"
+              checked={policy.coi}
+              onChange={(e) => setPolicy({ ...policy, coi: e.target.checked })}
+            />
+            Conflict of interest declaration
+          </label>
+          <label>
+            Expiry warning (days)
+            <input
+              type="number"
+              min={1}
+              value={policy.expiryDays}
+              onChange={(e) => setPolicy({ ...policy, expiryDays: Number(e.target.value) })}
+            />
+          </label>
+        </div>
+        <button
+          className="primary-button disabled:opacity-40"
+          disabled={
+            (evaluation && total !== 100) ||
+            policy.expiryDays < 1 ||
+            policy.scorePass < 0 ||
+            policy.scorePass > 100
+          }
+          onClick={() =>
+            onSave({
+              id: policy.id,
+              name: title,
+              scope: policy.scope,
+              owner: policy.owner,
+              value,
+              status: 'Draft',
+            })
+          }
+        >
+          Review policy proposal <LuArrowRight />
+        </button>
+      </Surface>
+      <aside className="sa-rail">
+        <Surface title="Qualification gate" note="Before a supplier becomes eligible">
+          <LuShield size={26} className="text-accent" />
+          <ul className="sa-checklist">
+            <li>Required evidence is present and valid</li>
+            <li>Financial details are independently checked</li>
+            <li>Conflicts of interest are declared</li>
+            <li>Evaluation criteria are published before opening</li>
+            <li>Outstanding remediation is resolved</li>
+          </ul>
+        </Surface>
+        <Surface title="Policy summary">
+          <div className="sa-profile">
+            <span>
+              Policy owner<b>{policy.owner}</b>
+            </span>
+            <span>
+              Evidence types<b>{policy.requirements.filter((r) => r.required).length} required</b>
+            </span>
+            <span>
+              Expiry warning<b>{policy.expiryDays} days</b>
+            </span>
+            <span>
+              Evaluation threshold<b>{policy.scorePass}%</b>
+            </span>
+          </div>
+        </Surface>
+      </aside>
+    </div>
+  );
 }
 
 function NotificationTemplates({ onSave }: { onSave: (row: RecordItem) => void }) {
   const [eventId, setEventId] = useState(notificationEvents[0].id);
   const [query, setQuery] = useState('');
   const [view, setView] = useState('Templates');
-  const event = notificationEvents.find(item => item.id === eventId)!;
+  const event = notificationEvents.find((item) => item.id === eventId)!;
   const [subject, setSubject] = useState(event.subject);
   const [body, setBody] = useState(event.body);
   const [email, setEmail] = useState(true);
   const [inApp, setInApp] = useState(true);
   const [outbox, setOutbox] = useState<{ id: string; subject: string; body: string }[]>([]);
-  const variables: Record<string, string> = { organisation_name: 'GreenHill Schools', school_name: 'Kibuli', recipient_name: 'Demo recipient', document_reference: 'PR-2026-KIB-00124', event_time: '25 Oct 2026, 12:30 EAT', action_url: '#', ...Object.fromEntries(Object.entries(event.vars).filter(([, value]) => typeof value === 'string')) };
-  const render = (text: string) => text.replace(/\{\{([\w]+)\}\}/g, (match, key: string) => variables[key] || match);
-  function select(id: string) { const next = notificationEvents.find(item => item.id === id)!; setEventId(id); setSubject(next.subject); setBody(next.body); }
-  return <><div className="sa-subareas">{['Templates', 'Delivery rules', 'Local outbox'].map(label => <button aria-pressed={view === label} key={label} onClick={() => setView(label)}>{label}{label === 'Local outbox' && ` (${outbox.length})`}</button>)}</div>{view === 'Local outbox' ? <Surface title="Local notification outbox" note="Preview messages generated in this browser session.">{outbox.length ? outbox.map(item => <div className="sa-change" key={item.id}><LuFileText /><div><h3>{item.subject}</h3><p className="whitespace-pre-line">{item.body}</p></div><Badge>Preview only</Badge></div>) : <div className="sa-empty"><LuFileText size={30} /><p>No local preview messages. Open a template and queue a preview.</p></div>}</Surface> : <div className="sa-designer-grid"><Surface title="Notification events" note={`${notificationEvents.length} configured event templates`}><label className="sa-search mb-4"><LuSearch /><input placeholder="Search events…" aria-label="Search notification events" value={query} onChange={e => setQuery(e.target.value)} /></label><div className="sa-event-list">{notificationEvents.filter(item => `${item.name} ${item.category}`.toLowerCase().includes(query.toLowerCase())).map(item => <button key={item.id} aria-pressed={eventId === item.id} onClick={() => select(item.id)}><small>{item.category}</small><b>{item.name}</b><span>{item.recipients.map(recipient => recipient.replaceAll('_', ' ')).join(', ')}</span></button>)}</div></Surface><Surface title={event.name} note={event.description} action={<Badge>Proposed</Badge>}><div className="sa-form-grid"><label className="sa-checkbox"><input type="checkbox" checked={email} onChange={e => setEmail(e.target.checked)} />Email delivery</label><label className="sa-checkbox"><input type="checkbox" checked={inApp} onChange={e => setInApp(e.target.checked)} />In-app notification</label>{view === 'Delivery rules' ? <><label className="sa-wide">Recipients<select>{event.allowed.map(role => <option key={role}>{role.replaceAll('_', ' ')}</option>)}</select></label><label>Retry attempts<input type="number" min={0} max={10} defaultValue={3} /></label><label>Quiet hours<select><option>Respect recipient preferences</option><option>Urgent events only</option></select></label><label className="sa-checkbox sa-wide"><input type="checkbox" defaultChecked />Prevent duplicate event delivery</label></> : <><label className="sa-wide">Email subject<input value={subject} onChange={e => setSubject(e.target.value)} /></label><label className="sa-wide">Message body<textarea className="min-h-64!" value={body} onChange={e => setBody(e.target.value)} /></label></>}</div><h3>Available variables</h3><div className="sa-variables">{Object.keys(variables).map(variable => <button key={variable} onClick={() => setBody(`${body} {{${variable}}}`)}>{`{{${variable}}}`}</button>)}</div><button className="primary-button mt-5" disabled={!subject.trim() || !body.trim() || (!email && !inApp)} onClick={() => onSave({ id: event.id, name: event.name, owner: 'System Administrator', scope: 'All schools', value: JSON.stringify({ subject, body, email, inApp }), status: 'Draft' })}>Review template proposal <LuArrowRight /></button></Surface><Surface title="Message preview" note="Rendered with sample event data"><div className="sa-message-preview"><small>{email ? 'Email' : 'In-app'} · Demo recipient</small><h3>{render(subject)}</h3><p className="whitespace-pre-line">{render(body)}</p></div><button className="sa-button mt-4 w-full" onClick={() => setOutbox([...outbox, { id: crypto.randomUUID(), subject: render(subject), body: render(body) }])}>Queue local preview <LuArrowRight /></button><p>No email or in-app message is sent by this preview.</p></Surface></div>}</>;
+  const variables: Record<string, string> = {
+    organisation_name: 'GreenHill Schools',
+    school_name: 'Kibuli',
+    recipient_name: 'Demo recipient',
+    document_reference: 'PR-2026-KIB-00124',
+    event_time: '25 Oct 2026, 12:30 EAT',
+    action_url: '#',
+    ...Object.fromEntries(
+      Object.entries(event.vars).filter(([, value]) => typeof value === 'string'),
+    ),
+  };
+  const render = (text: string) =>
+    text.replace(/\{\{([\w]+)\}\}/g, (match, key: string) => variables[key] || match);
+  function select(id: string) {
+    const next = notificationEvents.find((item) => item.id === id)!;
+    setEventId(id);
+    setSubject(next.subject);
+    setBody(next.body);
+  }
+  return (
+    <>
+      <div className="sa-subareas">
+        {['Templates', 'Delivery rules', 'Local outbox'].map((label) => (
+          <button aria-pressed={view === label} key={label} onClick={() => setView(label)}>
+            {label}
+            {label === 'Local outbox' && ` (${outbox.length})`}
+          </button>
+        ))}
+      </div>
+      {view === 'Local outbox' ? (
+        <Surface
+          title="Local notification outbox"
+          note="Preview messages generated in this browser session."
+        >
+          {outbox.length ? (
+            outbox.map((item) => (
+              <div className="sa-change" key={item.id}>
+                <LuFileText />
+                <div>
+                  <h3>{item.subject}</h3>
+                  <p className="whitespace-pre-line">{item.body}</p>
+                </div>
+                <Badge>Preview only</Badge>
+              </div>
+            ))
+          ) : (
+            <div className="sa-empty">
+              <LuFileText size={30} />
+              <p>No local preview messages. Open a template and queue a preview.</p>
+            </div>
+          )}
+        </Surface>
+      ) : (
+        <div className="sa-designer-grid">
+          <Surface
+            title="Notification events"
+            note={`${notificationEvents.length} configured event templates`}
+          >
+            <label className="sa-search mb-4">
+              <LuSearch />
+              <input
+                placeholder="Search events…"
+                aria-label="Search notification events"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </label>
+            <div className="sa-event-list">
+              {notificationEvents
+                .filter((item) =>
+                  `${item.name} ${item.category}`.toLowerCase().includes(query.toLowerCase()),
+                )
+                .map((item) => (
+                  <button
+                    key={item.id}
+                    aria-pressed={eventId === item.id}
+                    onClick={() => select(item.id)}
+                  >
+                    <small>{item.category}</small>
+                    <b>{item.name}</b>
+                    <span>
+                      {item.recipients
+                        .map((recipient) => recipient.replaceAll('_', ' '))
+                        .join(', ')}
+                    </span>
+                  </button>
+                ))}
+            </div>
+          </Surface>
+          <Surface title={event.name} note={event.description} action={<Badge>Proposed</Badge>}>
+            <div className="sa-form-grid">
+              <label className="sa-checkbox">
+                <input
+                  type="checkbox"
+                  checked={email}
+                  onChange={(e) => setEmail(e.target.checked)}
+                />
+                Email delivery
+              </label>
+              <label className="sa-checkbox">
+                <input
+                  type="checkbox"
+                  checked={inApp}
+                  onChange={(e) => setInApp(e.target.checked)}
+                />
+                In-app notification
+              </label>
+              {view === 'Delivery rules' ? (
+                <>
+                  <label className="sa-wide">
+                    Recipients
+                    <select>
+                      {event.allowed.map((role) => (
+                        <option key={role}>{role.replaceAll('_', ' ')}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Retry attempts
+                    <input type="number" min={0} max={10} defaultValue={3} />
+                  </label>
+                  <label>
+                    Quiet hours
+                    <select>
+                      <option>Respect recipient preferences</option>
+                      <option>Urgent events only</option>
+                    </select>
+                  </label>
+                  <label className="sa-checkbox sa-wide">
+                    <input type="checkbox" defaultChecked />
+                    Prevent duplicate event delivery
+                  </label>
+                </>
+              ) : (
+                <>
+                  <label className="sa-wide">
+                    Email subject
+                    <input value={subject} onChange={(e) => setSubject(e.target.value)} />
+                  </label>
+                  <label className="sa-wide">
+                    Message body
+                    <textarea
+                      className="min-h-64!"
+                      value={body}
+                      onChange={(e) => setBody(e.target.value)}
+                    />
+                  </label>
+                </>
+              )}
+            </div>
+            <h3>Available variables</h3>
+            <div className="sa-variables">
+              {Object.keys(variables).map((variable) => (
+                <button
+                  key={variable}
+                  onClick={() => setBody(`${body} {{${variable}}}`)}
+                >{`{{${variable}}}`}</button>
+              ))}
+            </div>
+            <button
+              className="primary-button mt-5"
+              disabled={!subject.trim() || !body.trim() || (!email && !inApp)}
+              onClick={() =>
+                onSave({
+                  id: event.id,
+                  name: event.name,
+                  owner: 'System Administrator',
+                  scope: 'All schools',
+                  value: JSON.stringify({ subject, body, email, inApp }),
+                  status: 'Draft',
+                })
+              }
+            >
+              Review template proposal <LuArrowRight />
+            </button>
+          </Surface>
+          <Surface title="Message preview" note="Rendered with sample event data">
+            <div className="sa-message-preview">
+              <small>{email ? 'Email' : 'In-app'} · Demo recipient</small>
+              <h3>{render(subject)}</h3>
+              <p className="whitespace-pre-line">{render(body)}</p>
+            </div>
+            <button
+              className="sa-button mt-4 w-full"
+              onClick={() =>
+                setOutbox([
+                  ...outbox,
+                  { id: crypto.randomUUID(), subject: render(subject), body: render(body) },
+                ])
+              }
+            >
+              Queue local preview <LuArrowRight />
+            </button>
+            <p>No email or in-app message is sent by this preview.</p>
+          </Surface>
+        </div>
+      )}
+    </>
+  );
 }
 function PolicyWorkbench({
   onNavigate,

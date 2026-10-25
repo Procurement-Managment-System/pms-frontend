@@ -1,378 +1,416 @@
 @reference '../../styles.css';
 
-  .sa-workspace {
-    @apply min-w-0 text-xs text-content;
-  }
-  .sa-workspace button {
-    @apply transition-colors;
-  }
-  .sa-workspace button:hover {
-    @apply brightness-110;
-  }
-  .sa-workspace h1 {
-    @apply mt-2 mb-2 text-[24px];
-  }
-  .sa-workspace h2 {
-    @apply text-[17px];
-  }
-  .sa-workspace h3 {
-    @apply text-xs font-semibold;
-  }
-  .sa-workspace p {
-    @apply my-2 leading-6;
-  }
-  .sa-workspace small {
-    @apply text-[10px] text-muted;
-  }
-  .sa-workspace .primary-button,
-  .sa-button {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-xs font-semibold;
-  }
-  .sa-button {
-    @apply border border-line bg-panel text-content;
-  }
-  .sa-breadcrumb {
-    @apply mb-6 flex items-center gap-3 text-muted;
-  }
-  .sa-breadcrumb span {
-    @apply text-content;
-  }
-  .sa-page-heading,
-  .sa-section-heading {
-    @apply mb-5 flex flex-wrap items-center justify-between gap-4;
-  }
-  .sa-eyebrow {
-    @apply text-[9px] font-semibold tracking-[0.18em] uppercase text-accent;
-  }
-  .sa-actions {
-    @apply flex flex-wrap items-center gap-2;
-  }
-  .sa-scope {
-    @apply mb-5 flex flex-wrap items-center gap-5 rounded-xl border border-line bg-panel px-4 py-3;
-  }
-  .sa-scope label {
-    @apply flex items-center gap-3 text-muted;
-  }
-  .sa-scope select {
-    @apply rounded-md bg-surface px-3 py-2 font-semibold text-content;
-  }
-  .sa-scope > small {
-    @apply ml-auto;
-  }
-  .sa-scope i {
-    @apply mr-2 inline-block h-1.5 w-1.5 rounded-full bg-accent;
-  }
-  .sa-tabs {
-    @apply mb-6 flex gap-5 overflow-x-auto border-b border-line;
-  }
-  .sa-tabs button {
-    @apply shrink-0 border-b-2 border-transparent px-1 py-3 text-muted;
-  }
-  .sa-tabs button[aria-selected='true'] {
-    @apply border-accent font-semibold text-accent;
-  }
-  .sa-subareas {
-    @apply mb-3 flex gap-3;
-  }
-  .sa-subareas button {
-    @apply inline-flex items-center gap-2 rounded-lg px-4 py-2 text-muted;
-  }
-  .sa-subareas button[aria-pressed='true'] {
-    @apply bg-accent/15 text-accent;
-  }
-  .sa-surface {
-    @apply min-w-0 rounded-xl border border-line bg-panel p-5;
-  }
-  .sa-home-grid {
-    @apply grid items-start gap-5 xl:grid-cols-[minmax(0,2.2fr)_minmax(260px,1fr)];
-  }
-  .sa-area-grid {
-    @apply grid gap-3 md:grid-cols-2;
-  }
-  .sa-area-card {
-    @apply relative flex min-h-44 items-center gap-4 rounded-lg border border-line p-4 text-left hover:border-accent/70 hover:bg-accent/5;
-  }
-  .sa-area-card p {
-    @apply text-[11px];
-  }
-  .sa-area-card small {
-    @apply text-[9px] text-accent;
-  }
-  .sa-area-number {
-    @apply absolute right-4 top-3 text-[9px] tracking-widest text-accent;
-  }
-  .sa-area-arrow {
-    @apply absolute bottom-3 right-4 text-accent;
-  }
-  .sa-symbol {
-    @apply inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent/15 text-accent;
-  }
-  .sa-rail {
-    @apply grid min-w-0 content-start gap-5;
-  }
-  .sa-decision {
-    @apply flex w-full gap-3 border-b border-line py-4 text-left last:border-0;
-  }
-  .sa-decision > span {
-    @apply h-fit rounded bg-warning/10 px-2 py-1 text-[9px] text-warning;
-  }
-  .sa-decision small {
-    @apply inline-flex items-center gap-2 text-accent;
-  }
-  .sa-content-grid {
-    @apply grid items-start gap-5 xl:grid-cols-[minmax(0,2.5fr)_minmax(250px,1fr)];
-  }
-  .sa-org-grid {
-    @apply grid items-start gap-5 lg:grid-cols-[260px_minmax(0,1fr)];
-  }
-  .sa-tree-root {
-    @apply mb-3 flex items-center gap-3 rounded-lg bg-surface p-3 font-semibold;
-  }
-  .sa-tree {
-    @apply mb-3;
-  }
-  .sa-tree button {
-    @apply flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-muted;
-  }
-  .sa-tree button[aria-pressed='true'] {
-    @apply bg-accent/15 text-accent;
-  }
-  .sa-tree button:not(:first-child) {
-    @apply ml-5 w-[calc(100%-20px)] text-[11px];
-  }
-  .sa-tree button span {
-    @apply h-3 w-3 border-b border-l border-line;
-  }
-  .sa-metrics {
-    @apply mb-5 grid gap-3 sm:grid-cols-3;
-  }
-  .sa-metrics > div {
-    @apply flex min-w-0 flex-col gap-3 rounded-lg border border-line bg-surface/50 p-4;
-  }
-  .sa-metrics strong {
-    @apply text-[17px] font-semibold;
-  }
-  .sa-profile {
-    @apply mb-5 grid gap-4;
-  }
-  .sa-profile span {
-    @apply flex flex-col gap-2 border-b border-line pb-3 text-muted;
-  }
-  .sa-profile b {
-    @apply font-medium text-content;
-  }
-  .sa-linked {
-    @apply flex flex-wrap items-center gap-4;
-  }
-  .sa-linked > svg {
-    @apply text-accent;
-  }
-  .sa-linked button {
-    @apply ml-auto;
-  }
-  .sa-toolbar {
-    @apply mb-4 flex flex-wrap items-center gap-3;
-  }
-  .sa-toolbar > small {
-    @apply ml-auto;
-  }
-  .sa-search {
-    @apply flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-line bg-surface px-3;
-  }
-  .sa-search input {
-    @apply w-full min-w-0 border-0 bg-transparent py-2.5 text-xs outline-none;
-  }
-  .sa-toolbar select {
-    @apply rounded-lg border border-line px-3 py-2;
-  }
-  .sa-table-wrap {
-    @apply max-w-full overflow-x-auto;
-  }
-  .sa-table-wrap table {
-    @apply w-full border-collapse text-left text-[11px];
-  }
-  .sa-table-wrap th {
-    @apply whitespace-nowrap border-y border-line bg-surface/60 px-3 py-3 text-[10px] font-medium text-muted;
-  }
-  .sa-table-wrap td {
-    @apply border-b border-line px-3 py-4 align-top;
-  }
-  .sa-table-wrap td:first-child {
-    @apply min-w-36;
-  }
-  .sa-table-wrap td:nth-child(3) {
-    @apply min-w-44 max-w-72 leading-5 text-muted;
-  }
-  .sa-table-wrap td small {
-    @apply mt-1 block;
-  }
-  .sa-badge {
-    @apply inline-flex w-fit shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-warning/10 px-2 py-1 text-[9px] text-warning;
-  }
-  .sa-badge i {
-    @apply h-1 w-1 rounded-full bg-current;
-  }
-  .sa-badge.sa-good {
-    @apply bg-success/10 text-success;
-  }
-  .sa-badge.sa-danger {
-    @apply bg-rose-400/10 text-rose-400;
-  }
-  .sa-divider {
-    @apply my-5 border-t border-line;
-  }
-  .sa-checklist {
-    @apply mt-4 grid list-disc gap-3 pl-4 text-[11px] leading-5 text-muted marker:text-accent;
-  }
-  .sa-callout {
-    @apply mb-5 flex items-center justify-between gap-4 rounded-lg border border-accent/30 bg-accent/10 p-4;
-  }
-  .sa-budget {
-    @apply my-4;
-  }
-  .sa-budget > div {
-    @apply mb-2 flex flex-wrap justify-between gap-2 text-[10px];
-  }
-  .sa-budget progress {
-    @apply h-1.5 w-full overflow-hidden rounded-full accent-accent;
-  }
-  .sa-empty {
-    @apply flex min-h-48 flex-col items-center justify-center gap-3 p-6 text-center text-muted;
-  }
-  .sa-dialog {
-    @apply fixed m-auto max-h-[90vh] w-[min(680px,calc(100vw-32px))] overflow-auto rounded-xl border border-line bg-panel p-6 text-content shadow-xl;
-  }
-  .sa-dialog::backdrop {
-    @apply bg-black/60;
-  }
-  .sa-form-grid {
-    @apply my-5 grid gap-4 sm:grid-cols-2;
-  }
-  .sa-form-grid label,
-  .sa-field {
-    @apply grid gap-2 text-[11px] font-medium text-muted;
-  }
-  .sa-form-grid input,
-  .sa-form-grid select,
-  .sa-form-grid textarea,
-  .sa-field input {
-    @apply w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-xs text-content;
-  }
-  .sa-form-grid textarea {
-    @apply min-h-20 resize-y;
-  }
-  .sa-wide {
-    @apply sm:col-span-2;
-  }
-  .sa-change {
-    @apply flex flex-wrap items-center gap-4 border-b border-line py-5;
-  }
-  .sa-change > svg {
-    @apply text-accent;
-  }
-  .sa-change > div {
-    @apply flex-1;
-  }
-  .sa-workbench-heading {
-    @apply mb-5 flex flex-wrap items-center gap-3;
-  }
-  .sa-workbench-heading > .sa-badge {
-    @apply ml-auto;
-  }
-  .sa-policy-flow {
-    @apply mb-5 grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6;
-  }
-  .sa-policy-flow button {
-    @apply flex items-center gap-2 rounded-lg border border-line bg-panel p-3 text-left text-[10px];
-  }
-  .sa-policy-flow button[aria-pressed='true'] {
-    @apply border-accent bg-accent/10 text-accent;
-  }
-  .sa-policy-flow button > span {
-    @apply text-[9px] text-accent;
-  }
-  .sa-policy-flow svg {
-    @apply ml-auto shrink-0;
-  }
-  .sa-policy-banner {
-    @apply mb-5 flex items-center gap-4 rounded-lg border border-accent/20 bg-accent/10 p-5;
-  }
-  .sa-policy-banner > svg {
-    @apply shrink-0 text-accent;
-  }
-  .sa-control-grid {
-    @apply grid gap-4 md:grid-cols-2;
-  }
-  .sa-control-card {
-    @apply rounded-lg border border-line p-4 text-left;
-  }
-  .sa-control-card > svg {
-    @apply mb-4 text-accent;
-  }
-  .sa-control-card small {
-    @apply inline-flex items-center gap-2 text-accent;
-  }
-  .sa-trace {
-    @apply mt-5 grid gap-0;
-  }
-  .sa-trace > div {
-    @apply flex items-start gap-3 border-l border-line pb-6 pl-4 last:border-0;
-  }
-  .sa-trace > div > span {
-    @apply -ml-7 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line bg-panel text-[10px] text-accent;
-  }
-  .sa-trace small {
-    @apply mt-1 block;
-  }
-  .sa-designer-grid {
-    @apply grid items-start gap-4 xl:grid-cols-[220px_minmax(0,1fr)_250px];
-  }
-  .sa-route-list {
-    @apply grid gap-3;
-  }
-  .sa-route-list button {
-    @apply grid gap-3 rounded-lg border border-line p-4 text-left;
-  }
-  .sa-route-list button[aria-pressed='true'] {
-    @apply border-accent bg-accent/10;
-  }
-  .sa-route-list svg {
-    @apply text-accent;
-  }
-  .sa-route-canvas {
-    @apply rounded-lg bg-surface p-5;
-  }
-  .sa-route-canvas button {
-    @apply flex w-full items-center gap-3 rounded-lg border border-line bg-panel p-4 text-left;
-  }
-  .sa-route-canvas button[aria-pressed='true'] {
-    @apply border-accent;
-  }
-  .sa-route-canvas button > svg {
-    @apply ml-auto;
-  }
-  .sa-connector {
-    @apply mx-auto block h-7 w-px bg-accent/50;
-  }
-  .sa-checkbox {
-    @apply flex! flex-row! items-center gap-2;
-  }
-  .sa-checkbox input {
-    @apply h-4! w-4! accent-accent;
-  }
-  .sa-four-metrics { @apply sm:grid-cols-2 xl:grid-cols-4; }
-  .sa-selected-row { @apply bg-accent/5; }
-  .sa-lifecycle { @apply mb-6 grid grid-cols-2 gap-2 rounded-lg border border-line bg-surface p-4 md:grid-cols-5; }
-  .sa-lifecycle > div { @apply flex flex-col items-center gap-2 text-center text-[10px] text-muted; }
-  .sa-lifecycle span { @apply flex h-6 w-6 items-center justify-center rounded-full bg-accent/15 text-accent; }
-  .sa-weight { @apply my-5 grid grid-cols-[1fr_64px_auto] items-center gap-3 text-[11px]; }
-  .sa-weight input { @apply w-full rounded-lg border border-line bg-surface p-2; }
-  .sa-weight progress { @apply col-span-3 h-2 w-full accent-accent; }
-  .sa-event-list { @apply grid max-h-[650px] gap-2 overflow-y-auto; }
-  .sa-event-list button { @apply grid gap-2 rounded-lg border border-line p-3 text-left; }
-  .sa-event-list button[aria-pressed=true] { @apply border-accent bg-accent/10; }
-  .sa-event-list button > span { @apply text-[9px] capitalize text-muted; }
-  .sa-variables { @apply mt-3 flex flex-wrap gap-2; }
-  .sa-variables button { @apply rounded border border-line bg-surface px-2 py-1 font-mono text-[9px] text-accent; }
-  .sa-message-preview { @apply rounded-lg border border-line bg-surface p-4; }
-  .sa-message-preview h3 { @apply mt-4 border-b border-line pb-3; }
+.sa-workspace {
+  @apply min-w-0 text-xs text-content;
+  font-size: var(--font-body);
+}
+.sa-workspace button {
+  @apply transition-colors;
+}
+.sa-workspace button:hover {
+  @apply brightness-110;
+}
+.sa-workspace h1 {
+  @apply mt-2 mb-2 text-[24px];
+  font-size: var(--font-page-title);
+}
+.sa-workspace h2 {
+  @apply text-[17px];
+  font-size: var(--font-card-title);
+}
+.sa-workspace h3 {
+  @apply text-xs font-semibold;
+  font-size: var(--font-card-title);
+}
+.sa-workspace p {
+  @apply my-2 leading-6;
+  font-size: var(--font-body);
+}
+.sa-workspace small {
+  @apply text-[10px] text-muted;
+  font-size: var(--font-caption);
+}
+.sa-workspace .primary-button,
+.sa-button {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-xs font-semibold;
+}
+.sa-button {
+  @apply border border-line bg-panel text-content;
+}
+.sa-breadcrumb {
+  @apply mb-6 flex items-center gap-3 text-muted;
+}
+.sa-breadcrumb span {
+  @apply text-content;
+}
+.sa-page-heading,
+.sa-section-heading {
+  @apply mb-5 flex flex-wrap items-center justify-between gap-4;
+}
+.sa-eyebrow {
+  @apply text-[9px] font-semibold tracking-[0.18em] uppercase text-accent;
+}
+.sa-actions {
+  @apply flex flex-wrap items-center gap-2;
+}
+.sa-scope {
+  @apply mb-5 flex flex-wrap items-center gap-5 rounded-xl border border-line bg-panel px-4 py-3;
+}
+.sa-scope label {
+  @apply flex items-center gap-3 text-muted;
+}
+.sa-scope select {
+  @apply rounded-md bg-surface px-3 py-2 font-semibold text-content;
+}
+.sa-scope > small {
+  @apply ml-auto;
+}
+.sa-scope i {
+  @apply mr-2 inline-block h-1.5 w-1.5 rounded-full bg-accent;
+}
+.sa-tabs {
+  @apply mb-6 flex gap-5 overflow-x-auto border-b border-line;
+}
+.sa-tabs button {
+  @apply shrink-0 border-b-2 border-transparent px-1 py-3 text-muted;
+}
+.sa-tabs button[aria-selected='true'] {
+  @apply border-accent font-semibold text-accent;
+}
+.sa-subareas {
+  @apply mb-3 flex gap-3;
+}
+.sa-subareas button {
+  @apply inline-flex items-center gap-2 rounded-lg px-4 py-2 text-muted;
+}
+.sa-subareas button[aria-pressed='true'] {
+  @apply bg-accent/15 text-accent;
+}
+.sa-surface {
+  @apply min-w-0 rounded-xl border border-line bg-panel p-5;
+}
+.sa-home-grid {
+  @apply grid items-start gap-5 xl:grid-cols-[minmax(0,2.2fr)_minmax(260px,1fr)];
+}
+.sa-area-grid {
+  @apply grid gap-3 md:grid-cols-2;
+}
+.sa-area-card {
+  @apply relative flex min-h-44 items-center gap-4 rounded-lg border border-line p-4 text-left hover:border-accent/70 hover:bg-accent/5;
+}
+.sa-area-card p {
+  @apply text-[11px];
+}
+.sa-area-card small {
+  @apply text-[9px] text-accent;
+}
+.sa-area-number {
+  @apply absolute right-4 top-3 text-[9px] tracking-widest text-accent;
+}
+.sa-area-arrow {
+  @apply absolute bottom-3 right-4 text-accent;
+}
+.sa-symbol {
+  @apply inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent/15 text-accent;
+}
+.sa-rail {
+  @apply grid min-w-0 content-start gap-5;
+}
+.sa-decision {
+  @apply flex w-full gap-3 border-b border-line py-4 text-left last:border-0;
+}
+.sa-decision > span {
+  @apply h-fit rounded bg-warning/10 px-2 py-1 text-[9px] text-warning;
+}
+.sa-decision small {
+  @apply inline-flex items-center gap-2 text-accent;
+}
+.sa-content-grid {
+  @apply grid items-start gap-5 xl:grid-cols-[minmax(0,2.5fr)_minmax(250px,1fr)];
+}
+.sa-org-grid {
+  @apply grid items-start gap-5 lg:grid-cols-[260px_minmax(0,1fr)];
+}
+.sa-tree-root {
+  @apply mb-3 flex items-center gap-3 rounded-lg bg-surface p-3 font-semibold;
+}
+.sa-tree {
+  @apply mb-3;
+}
+.sa-tree button {
+  @apply flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-muted;
+}
+.sa-tree button[aria-pressed='true'] {
+  @apply bg-accent/15 text-accent;
+}
+.sa-tree button:not(:first-child) {
+  @apply ml-5 w-[calc(100%-20px)] text-[11px];
+}
+.sa-tree button span {
+  @apply h-3 w-3 border-b border-l border-line;
+}
+.sa-metrics {
+  @apply mb-5 grid gap-3 sm:grid-cols-3;
+}
+.sa-metrics > div {
+  @apply flex min-w-0 flex-col gap-3 rounded-lg border border-line bg-surface/50 p-4;
+}
+.sa-metrics strong {
+  @apply text-[17px] font-semibold;
+}
+.sa-profile {
+  @apply mb-5 grid gap-4;
+}
+.sa-profile span {
+  @apply flex flex-col gap-2 border-b border-line pb-3 text-muted;
+}
+.sa-profile b {
+  @apply font-medium text-content;
+}
+.sa-linked {
+  @apply flex flex-wrap items-center gap-4;
+}
+.sa-linked > svg {
+  @apply text-accent;
+}
+.sa-linked button {
+  @apply ml-auto;
+}
+.sa-toolbar {
+  @apply mb-4 flex flex-wrap items-center gap-3;
+}
+.sa-toolbar > small {
+  @apply ml-auto;
+}
+.sa-search {
+  @apply flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-line bg-surface px-3;
+}
+.sa-search input {
+  @apply w-full min-w-0 border-0 bg-transparent py-2.5 text-xs outline-none;
+}
+.sa-toolbar select {
+  @apply rounded-lg border border-line px-3 py-2;
+}
+.sa-table-wrap {
+  @apply max-w-full overflow-x-auto;
+}
+.sa-table-wrap table {
+  @apply w-full border-collapse text-left text-[11px];
+}
+.sa-table-wrap th {
+  @apply whitespace-nowrap border-y border-line bg-surface/60 px-3 py-3 text-[10px] font-medium text-muted;
+}
+.sa-table-wrap td {
+  @apply border-b border-line px-3 py-4 align-top;
+}
+.sa-table-wrap td:first-child {
+  @apply min-w-36;
+}
+.sa-table-wrap td:nth-child(3) {
+  @apply min-w-44 max-w-72 leading-5 text-muted;
+}
+.sa-table-wrap td small {
+  @apply mt-1 block;
+}
+.sa-badge {
+  @apply inline-flex w-fit shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-warning/10 px-2 py-1 text-[9px] text-warning;
+}
+.sa-badge i {
+  @apply h-1 w-1 rounded-full bg-current;
+}
+.sa-badge.sa-good {
+  @apply bg-success/10 text-success;
+}
+.sa-badge.sa-danger {
+  @apply bg-rose-400/10 text-rose-400;
+}
+.sa-divider {
+  @apply my-5 border-t border-line;
+}
+.sa-checklist {
+  @apply mt-4 grid list-disc gap-3 pl-4 text-[11px] leading-5 text-muted marker:text-accent;
+}
+.sa-callout {
+  @apply mb-5 flex items-center justify-between gap-4 rounded-lg border border-accent/30 bg-accent/10 p-4;
+}
+.sa-budget {
+  @apply my-4;
+}
+.sa-budget > div {
+  @apply mb-2 flex flex-wrap justify-between gap-2 text-[10px];
+}
+.sa-budget progress {
+  @apply h-1.5 w-full overflow-hidden rounded-full accent-accent;
+}
+.sa-empty {
+  @apply flex min-h-48 flex-col items-center justify-center gap-3 p-6 text-center text-muted;
+}
+.sa-dialog {
+  @apply fixed m-auto max-h-[90vh] w-[min(680px,calc(100vw-32px))] overflow-auto rounded-xl border border-line bg-panel p-6 text-content shadow-xl;
+}
+.sa-dialog::backdrop {
+  @apply bg-black/60;
+}
+.sa-form-grid {
+  @apply my-5 grid gap-4 sm:grid-cols-2;
+}
+.sa-form-grid label,
+.sa-field {
+  @apply grid gap-2 text-[11px] font-medium text-muted;
+}
+.sa-form-grid input,
+.sa-form-grid select,
+.sa-form-grid textarea,
+.sa-field input {
+  @apply w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-xs text-content;
+}
+.sa-form-grid textarea {
+  @apply min-h-20 resize-y;
+}
+.sa-wide {
+  @apply sm:col-span-2;
+}
+.sa-change {
+  @apply flex flex-wrap items-center gap-4 border-b border-line py-5;
+}
+.sa-change > svg {
+  @apply text-accent;
+}
+.sa-change > div {
+  @apply flex-1;
+}
+.sa-workbench-heading {
+  @apply mb-5 flex flex-wrap items-center gap-3;
+}
+.sa-workbench-heading > .sa-badge {
+  @apply ml-auto;
+}
+.sa-policy-flow {
+  @apply mb-5 grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6;
+}
+.sa-policy-flow button {
+  @apply flex items-center gap-2 rounded-lg border border-line bg-panel p-3 text-left text-[10px];
+}
+.sa-policy-flow button[aria-pressed='true'] {
+  @apply border-accent bg-accent/10 text-accent;
+}
+.sa-policy-flow button > span {
+  @apply text-[9px] text-accent;
+}
+.sa-policy-flow svg {
+  @apply ml-auto shrink-0;
+}
+.sa-policy-banner {
+  @apply mb-5 flex items-center gap-4 rounded-lg border border-accent/20 bg-accent/10 p-5;
+}
+.sa-policy-banner > svg {
+  @apply shrink-0 text-accent;
+}
+.sa-control-grid {
+  @apply grid gap-4 md:grid-cols-2;
+}
+.sa-control-card {
+  @apply rounded-lg border border-line p-4 text-left;
+}
+.sa-control-card > svg {
+  @apply mb-4 text-accent;
+}
+.sa-control-card small {
+  @apply inline-flex items-center gap-2 text-accent;
+}
+.sa-trace {
+  @apply mt-5 grid gap-0;
+}
+.sa-trace > div {
+  @apply flex items-start gap-3 border-l border-line pb-6 pl-4 last:border-0;
+}
+.sa-trace > div > span {
+  @apply -ml-7 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line bg-panel text-[10px] text-accent;
+}
+.sa-trace small {
+  @apply mt-1 block;
+}
+.sa-designer-grid {
+  @apply grid items-start gap-4 xl:grid-cols-[220px_minmax(0,1fr)_250px];
+}
+.sa-route-list {
+  @apply grid gap-3;
+}
+.sa-route-list button {
+  @apply grid gap-3 rounded-lg border border-line p-4 text-left;
+}
+.sa-route-list button[aria-pressed='true'] {
+  @apply border-accent bg-accent/10;
+}
+.sa-route-list svg {
+  @apply text-accent;
+}
+.sa-route-canvas {
+  @apply rounded-lg bg-surface p-5;
+}
+.sa-route-canvas button {
+  @apply flex w-full items-center gap-3 rounded-lg border border-line bg-panel p-4 text-left;
+}
+.sa-route-canvas button[aria-pressed='true'] {
+  @apply border-accent;
+}
+.sa-route-canvas button > svg {
+  @apply ml-auto;
+}
+.sa-connector {
+  @apply mx-auto block h-7 w-px bg-accent/50;
+}
+.sa-checkbox {
+  @apply flex! flex-row! items-center gap-2;
+}
+.sa-checkbox input {
+  @apply h-4! w-4! accent-accent;
+}
+.sa-four-metrics {
+  @apply sm:grid-cols-2 xl:grid-cols-4;
+}
+.sa-selected-row {
+  @apply bg-accent/5;
+}
+.sa-lifecycle {
+  @apply mb-6 grid grid-cols-2 gap-2 rounded-lg border border-line bg-surface p-4 md:grid-cols-5;
+}
+.sa-lifecycle > div {
+  @apply flex flex-col items-center gap-2 text-center text-[10px] text-muted;
+}
+.sa-lifecycle span {
+  @apply flex h-6 w-6 items-center justify-center rounded-full bg-accent/15 text-accent;
+}
+.sa-weight {
+  @apply my-5 grid grid-cols-[1fr_64px_auto] items-center gap-3 text-[11px];
+}
+.sa-weight input {
+  @apply w-full rounded-lg border border-line bg-surface p-2;
+}
+.sa-weight progress {
+  @apply col-span-3 h-2 w-full accent-accent;
+}
+.sa-event-list {
+  @apply grid max-h-[650px] gap-2 overflow-y-auto;
+}
+.sa-event-list button {
+  @apply grid gap-2 rounded-lg border border-line p-3 text-left;
+}
+.sa-event-list button[aria-pressed='true'] {
+  @apply border-accent bg-accent/10;
+}
+.sa-event-list button > span {
+  @apply text-[9px] capitalize text-muted;
+}
+.sa-variables {
+  @apply mt-3 flex flex-wrap gap-2;
+}
+.sa-variables button {
+  @apply rounded border border-line bg-surface px-2 py-1 font-mono text-[9px] text-accent;
+}
+.sa-message-preview {
+  @apply rounded-lg border border-line bg-surface p-4;
+}
+.sa-message-preview h3 {
+  @apply mt-4 border-b border-line pb-3;
+}
