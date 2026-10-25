@@ -131,9 +131,6 @@ export function buildTrackerStages({
   return { stages, currentLabel: '', tone: 'neutral' };
 }
 
-/* ---------------------------------------------------------------- */
-/*  Component (same props as before, plus an optional tone)          */
-/* ---------------------------------------------------------------- */
 
 const circle: Record<Status, string> = {
   completed: 'bg-emerald-500 text-white',

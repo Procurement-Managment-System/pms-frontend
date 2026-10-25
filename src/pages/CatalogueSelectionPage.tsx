@@ -167,9 +167,9 @@ export function CatalogueSelectionPage({ onOtherRequest }: CatalogueSelectionPag
       return (
         submittedDate >= dateRange.from &&
         submittedDate <= dateRange.to &&
-        (!campus || campusByDepartment.get(entry.department) === campus) &&
+        (!campus || (entry.department != null && campusByDepartment.get(entry.department) === campus) &&
         (!department || entry.department === Number(department))
-      );
+       ) );
     });
     const itemCounts = new Map<number, number>();
     const monthlyCounts = new Map<string, number>();
