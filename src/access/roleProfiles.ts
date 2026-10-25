@@ -87,9 +87,9 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
   cfo: {
     id: 'cfo',
     label: 'Chief Financial Officer',
-    screenStatus: 'coming-soon',
-    pages: personalPages,
-    landingPage: 'Coming soon',
+    screenStatus: 'ready',
+    pages: ['Executive Dashboard', 'Reports', ...personalPages],
+    landingPage: 'Executive Dashboard',
     capabilities: [],
   },
   'store-manager': {

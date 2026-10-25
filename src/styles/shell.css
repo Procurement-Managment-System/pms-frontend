@@ -106,6 +106,200 @@
   font-size: 9px;
   line-height: 1.4;
 }
+.app-shell .app-sidebar--executive {
+  width: 248px;
+  padding: 18px 14px;
+  border-right: 1px solid #e5e7eb;
+  background: #fff;
+  color: #111827;
+}
+.app-shell .app-sidebar--executive .sidebar-heading {
+  min-width: 0;
+}
+.app-shell .app-sidebar--executive .brand {
+  gap: 10px;
+  margin: 0 4px 18px;
+}
+.app-shell .app-sidebar--executive .brand-logo {
+  width: 34px;
+  height: 38px;
+}
+.app-shell .app-sidebar--executive .brand b {
+  color: #14532d;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.app-shell .app-sidebar--executive .brand span {
+  margin-top: 2px;
+  color: #64748b;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+}
+.executive-sidebar-profile {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 18px;
+  padding: 11px 10px;
+  border: 1px solid #e5e7eb;
+  border-radius: 11px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(15 23 42 / 5%);
+}
+.executive-sidebar-avatar {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: #e8f5ec;
+  color: #166534;
+  font-size: 11px;
+  font-weight: 700;
+}
+.executive-sidebar-user {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+.executive-sidebar-user strong,
+.executive-sidebar-user small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.executive-sidebar-user strong {
+  color: #111827;
+  font-size: 11px;
+  font-weight: 700;
+}
+.executive-sidebar-user small {
+  color: #64748b;
+  font-size: 9px;
+}
+.app-shell .app-sidebar--executive .sidebar-navigation {
+  padding: 0 2px;
+}
+.app-shell .app-sidebar--executive .nav-group-toggle {
+  padding: 10px 10px;
+  color: #64748b;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+}
+.app-shell .app-sidebar--executive .nav-item {
+  min-height: 39px;
+  margin: 2px 0;
+  padding: 8px 10px;
+  gap: 11px;
+  border-radius: 8px;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 500;
+}
+.app-shell .app-sidebar--executive .nav-item svg {
+  width: 16px;
+  height: 16px;
+  color: #64748b;
+}
+.app-shell .app-sidebar--executive .nav-item.selected,
+.app-shell .app-sidebar--executive .nav-item.selected span,
+.app-shell .app-sidebar--executive .nav-item.selected svg {
+  background: #e9f6ed;
+  color: #166534;
+}
+.app-shell .app-sidebar--executive .sidebar-footer {
+  gap: 8px;
+}
+.executive-sidebar-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 8px;
+  padding: 9px 10px;
+  border: 1px solid #dcfce7;
+  border-radius: 9px;
+  background: #f0fdf4;
+  color: #166534;
+  font-size: 10px;
+  font-weight: 600;
+}
+.executive-sidebar-status > span {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #22c55e;
+}
+.app-shell .app-sidebar--executive .sidebar-bottom {
+  margin: 0;
+  padding: 8px 4px 0;
+  border-color: #e5e7eb;
+}
+.app-shell .app-sidebar--executive .sidebar-bottom button {
+  padding: 8px 4px;
+  color: #475569;
+  font-size: 10px;
+}
+.app-shell .app-sidebar--executive .sidebar-bottom svg {
+  width: 15px;
+  height: 15px;
+  color: #64748b;
+}
+.app-shell .app-sidebar--executive .shell-help {
+  margin: 0;
+  background: #166534;
+}
+.app:not(.light) .app-sidebar--executive {
+  border-right-color: #343b50;
+  background: #202638;
+  color: #f3f3fb;
+}
+.app:not(.light) .app-sidebar--executive .brand b {
+  color: #86efac;
+}
+.app:not(.light) .app-sidebar--executive .brand span,
+.app:not(.light) .app-sidebar--executive .executive-sidebar-user small {
+  color: #aab1c5;
+}
+.app:not(.light) .executive-sidebar-profile {
+  border-color: #343b50;
+  background: #23293b;
+}
+.app:not(.light) .executive-sidebar-avatar {
+  background: #173b2a;
+  color: #86efac;
+}
+.app:not(.light) .executive-sidebar-user strong {
+  color: #f3f3fb;
+}
+.app:not(.light) .app-sidebar--executive .nav-item {
+  color: #c3c6d3;
+}
+.app:not(.light) .app-sidebar--executive .nav-item.selected,
+.app:not(.light) .app-sidebar--executive .nav-item.selected span,
+.app:not(.light) .app-sidebar--executive .nav-item.selected svg {
+  background: #173b2a;
+  color: #86efac;
+}
+.app:not(.light) .executive-sidebar-status {
+  border-color: #244b34;
+  background: #173b2a;
+  color: #86efac;
+}
+.app:not(.light) .app-sidebar--executive .sidebar-bottom {
+  border-color: #343b50;
+}
+.app:not(.light) .app-sidebar--executive .sidebar-bottom button {
+  color: #c3c6d3;
+}
+.app:not(.light) .app-sidebar--executive .shell-help {
+  background: #166534;
+}
 .app-shell .topbar {
   height: 52px;
   padding: 0 22px;
@@ -215,6 +409,9 @@
     max-height: 100dvh;
     padding-bottom: max(12px, env(safe-area-inset-bottom));
   }
+  .app.app-shell .app-sidebar--executive {
+    width: min(280px, calc(100vw - 48px));
+  }
   .app.app-shell :is(.metric-grid, .requester-dashboard-stats) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -242,6 +439,9 @@
   }
   .app.app-shell .app-sidebar {
     width: 190px;
+  }
+  .app.app-shell .app-sidebar--executive {
+    width: 220px;
   }
 }
 

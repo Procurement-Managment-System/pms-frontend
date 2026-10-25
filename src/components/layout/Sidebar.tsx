@@ -22,6 +22,10 @@ interface SidebarProps {
   showDashboard?: boolean;
   primaryGroupLabel?: string;
   singleWorkspaceGroup?: boolean;
+  executiveStyle?: boolean;
+  profileName?: string;
+  profileInitials?: string;
+  profileRole?: string;
   showCreateRequisition: boolean;
   onCreateRequisition: () => void;
   onNeedHelp: () => void;
@@ -39,6 +43,10 @@ export function Sidebar({
   showDashboard = true,
   primaryGroupLabel = 'ADMINISTRATION',
   singleWorkspaceGroup = false,
+  executiveStyle = false,
+  profileName = 'GreenHill user',
+  profileInitials = 'GH',
+  profileRole = 'Workspace user',
   showCreateRequisition,
   onCreateRequisition,
   onNeedHelp,
@@ -64,15 +72,35 @@ export function Sidebar({
         />
       )}
       <aside
-        className={`app-sidebar fixed inset-y-0 left-0 z-30 grid w-[240px] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-shell px-3 py-3 transition-transform sm:sticky sm:top-0 sm:h-screen sm:translate-x-0 ${sidebar ? 'translate-x-0' : '-translate-x-full'}`}
+        className={`app-sidebar ${executiveStyle ? 'app-sidebar--executive' : ''} fixed inset-y-0 left-0 z-30 grid w-[240px] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-shell px-3 py-3 transition-transform sm:sticky sm:top-0 sm:h-screen sm:translate-x-0 ${sidebar ? 'translate-x-0' : '-translate-x-full'}`}
       >
-        <a className="brand" href="#" onClick={() => navigate('Dashboard')}>
-          <BrandLogo className="brand-logo" />
-          <div>
-            <b>GreenHill PMS</b>
-            <span>Smarter Procurement.</span>
-          </div>
-        </a>
+        <div className="sidebar-heading">
+          <a
+            className="brand"
+            href="#"
+            onClick={(event) => {
+              event.preventDefault();
+              navigate(showDashboard ? 'Dashboard' : (items[0]?.label ?? page));
+            }}
+          >
+            <BrandLogo className="brand-logo" />
+            <div>
+              <b>{executiveStyle ? 'GREENHILL' : 'GreenHill PMS'}</b>
+              <span>{executiveStyle ? 'PROCUREMENT' : 'Smarter Procurement.'}</span>
+            </div>
+          </a>
+          {executiveStyle && (
+            <section className="executive-sidebar-profile" aria-label="Signed-in user">
+              <span className="executive-sidebar-avatar" aria-hidden="true">
+                {profileInitials}
+              </span>
+              <span className="executive-sidebar-user">
+                <strong>{profileName}</strong>
+                <small>{profileRole}</small>
+              </span>
+            </section>
+          )}
+        </div>
         <nav className="sidebar-navigation">
           {singleWorkspaceGroup ? (
             <div className="requester-workspace-navigation">
@@ -197,6 +225,12 @@ export function Sidebar({
           )}
         </nav>
         <div className="sidebar-footer">
+          {executiveStyle && (
+            <div className="executive-sidebar-status" role="status">
+              <span aria-hidden="true" />
+              Workspace connected
+            </div>
+          )}
           <div className="sidebar-bottom">
             <button onClick={() => toggleTheme()} aria-pressed={dark}>
               <span className="flex items-center gap-3">

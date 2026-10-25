@@ -2,8 +2,16 @@ import { DepartmentHeadWorkspace } from './pages/DepartmentHeadWorkspace.tsx';
 import { SupplierOnboarding } from './pages/SupplierOnboardingPage.tsx';
 import { emptyDashboard } from './data/admin-dashboard/emptyDashboard.ts';
 import { request } from './api/client.ts';
-import { costCenterSavePayload, mapCostCenter, type CostCenterApiRecord } from './api/organisations/costCenters.ts';
-import { campusSavePayload, mapCampusDetails, type CampusApiRecord } from './api/organisations/campuses.ts';
+import {
+  costCenterSavePayload,
+  mapCostCenter,
+  type CostCenterApiRecord,
+} from './api/organisations/costCenters.ts';
+import {
+  campusSavePayload,
+  mapCampusDetails,
+  type CampusApiRecord,
+} from './api/organisations/campuses.ts';
 import { useApiCollection } from './hooks/useApiCollection.ts';
 import { useEffect, useRef, useState } from 'react';
 import { LuCircleCheck, LuPlus, LuUserRoundPlus } from 'react-icons/lu';
@@ -40,7 +48,9 @@ export default function App() {
   if (supplierOnboarding) return <SupplierOnboarding />;
   if (
     window.location.pathname.startsWith('/department-head') ||
-    /^\/budgets(?:\/(?:allocation|available|commitments|utilization))?$/.test(window.location.pathname)
+    /^\/budgets(?:\/(?:allocation|available|commitments|utilization))?$/.test(
+      window.location.pathname,
+    )
   ) {
     return <DepartmentHeadWorkspace />;
   }
@@ -400,6 +410,10 @@ export function AdminApp() {
           showDashboard: access.pages.includes('Dashboard'),
           primaryGroupLabel: access.id === 'general-user' ? 'MY WORKSPACE' : 'ADMINISTRATION',
           singleWorkspaceGroup: access.id === 'general-user',
+          executiveStyle: access.id === 'cfo',
+          profileName: data.profile.name,
+          profileInitials: data.profile.initials,
+          profileRole: access.label,
           showCreateRequisition: can(access, 'createRequisition'),
           onCreateRequisition: openNewRequisition,
           onNeedHelp: () => setReportIssueOpen(true),

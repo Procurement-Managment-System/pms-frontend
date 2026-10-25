@@ -23,6 +23,7 @@ export const navigation: NavigationItem[] = [
   { label: 'Workflow configuration', icon: LuWorkflow },
   { label: 'System settings', icon: LuSettings },
   { label: 'Support & activity', icon: LuLifeBuoy },
+  { label: 'Executive Dashboard', icon: LuChartNoAxesCombined },
   { label: 'Reports', icon: LuChartNoAxesCombined },
 ];
 

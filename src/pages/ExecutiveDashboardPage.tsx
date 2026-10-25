@@ -1,66 +1,111 @@
+import { useState } from 'react';
 import {
   LuActivity,
-  LuArrowRight,
   LuChartColumn,
   LuCircleCheck,
   LuClock3,
   LuWallet,
 } from 'react-icons/lu';
 
-const metrics = [
+const kpiMetrics = [
   {
-    label: 'Total procurement spend',
-    value: 'UGX 2.48B',
-    detail: 'This financial year',
+    id: 'monthly-spend',
+    title: 'Monthly spend',
+    value: 'UGX 486.5M',
+    subtitle: 'Monthly trend · all units',
     icon: LuWallet,
-    accent: 'bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300',
+    iconClass: 'bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300',
   },
   {
-    label: 'Requests approved',
-    value: '142',
-    detail: 'Across all departments',
-    icon: LuCircleCheck,
-    accent: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
-  },
-  {
-    label: 'Awaiting approval',
-    value: '38',
-    detail: 'Require a decision',
-    icon: LuClock3,
-    accent: 'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300',
-  },
-  {
-    label: 'Budget utilized',
-    value: '68%',
-    detail: 'Of allocated budget',
+    id: 'budget-used',
+    title: 'Budget used',
+    value: '76%',
+    subtitle: 'View by department',
     icon: LuChartColumn,
-    accent: 'bg-violet-50 text-violet-700 dark:bg-violet-950 dark:text-violet-300',
+    iconClass: 'bg-violet-50 text-violet-700 dark:bg-violet-950 dark:text-violet-300',
+  },
+  {
+    id: 'supplier-score',
+    title: 'Supplier score',
+    value: '91 / 100',
+    subtitle: 'Performance ranking',
+    icon: LuCircleCheck,
+    iconClass: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
+  },
+  {
+    id: 'assigned-actions',
+    title: 'Assigned actions',
+    value: '12',
+    subtitle: 'Approvals and alerts',
+    icon: LuClock3,
+    iconClass: 'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300',
   },
 ];
 
-const monthlySpend = [
-  { month: 'May', amount: 'UGX 180M', width: 48 },
-  { month: 'Jun', amount: 'UGX 225M', width: 60 },
-  { month: 'Jul', amount: 'UGX 195M', width: 52 },
-  { month: 'Aug', amount: 'UGX 290M', width: 78 },
-  { month: 'Sep', amount: 'UGX 245M', width: 66 },
-  { month: 'Oct', amount: 'UGX 320M', width: 86 },
+const spendMonths = [
+  { month: 'Jan', value: 20, displayAmount: 'UGX 18.2M' },
+  { month: 'Feb', value: 28, displayAmount: 'UGX 24.5M' },
+  { month: 'Mar', value: 24, displayAmount: 'UGX 21.0M' },
+  { month: 'Apr', value: 38, displayAmount: 'UGX 33.5M' },
+  { month: 'May', value: 32, displayAmount: 'UGX 29.1M' },
+  { month: 'Jun', value: 48, displayAmount: 'UGX 42.0M' },
+  { month: 'Jul', value: 42, displayAmount: 'UGX 38.6M' },
+  { month: 'Aug', value: 62, displayAmount: 'UGX 51.2M' },
+  { month: 'Sep', value: 58, displayAmount: 'UGX 49.0M' },
+  { month: 'Oct', value: 68, displayAmount: 'UGX 58.4M' },
+  { month: 'Nov', value: 80, displayAmount: 'UGX 68.2M', projected: true },
+  { month: 'Dec', value: 95, displayAmount: 'UGX 78.5M', projected: true },
 ];
 
-const departments = [
-  { name: 'Information Technology', budget: 'UGX 850M', spent: 'UGX 612M', usage: 72 },
-  { name: 'Facilities', budget: 'UGX 620M', spent: 'UGX 384M', usage: 62 },
-  { name: 'Academic Affairs', budget: 'UGX 540M', spent: 'UGX 351M', usage: 65 },
-  { name: 'Finance', budget: 'UGX 310M', spent: 'UGX 186M', usage: 60 },
+const healthMetrics = [
+  { id: 'within-budget', label: 'Requests within budget', percentage: 92 },
+  { id: 'on-time-delivery', label: 'On-time delivery', percentage: 84 },
+  { id: 'po-coverage', label: 'PO coverage', percentage: 91 },
+  { id: 'invoice-match', label: 'Invoice match rate', percentage: 76 },
 ];
 
-const recentActivity = [
-  { title: 'Laptop procurement approved', department: 'Information Technology', time: 'Today' },
-  { title: 'Office supplies request submitted', department: 'Facilities', time: 'Yesterday' },
-  { title: 'Network equipment awaiting review', department: 'Information Technology', time: '2 days ago' },
+const recentActivities = [
+  {
+    id: 'act-1',
+    reference: 'REQ-2418',
+    requestSupplier: 'Medical supplies · Ward A',
+    owner: 'J. Okello',
+    amount: 'UGX 12.4M',
+    statusLabel: 'In review',
+    updated: 'Today',
+  },
+  {
+    id: 'act-2',
+    reference: 'PO-1083',
+    requestSupplier: 'IT equipment · Byteworks',
+    owner: 'P. Nansubuga',
+    amount: 'UGX 48.8M',
+    statusLabel: 'Ordered',
+    updated: 'Today',
+  },
+  {
+    id: 'act-3',
+    reference: 'BUD-4102',
+    requestSupplier: 'Clinical supplies · Ward A',
+    owner: 'Finance',
+    amount: 'UGX 38.6M',
+    statusLabel: 'Available',
+    updated: 'Today',
+  },
+  {
+    id: 'act-4',
+    reference: 'ALERT-019',
+    requestSupplier: 'Supplier delivery · Crestline',
+    owner: 'Procurement',
+    amount: '—',
+    statusLabel: 'Review',
+    updated: 'Yesterday',
+  },
 ];
 
 export function ExecutiveDashboardPage() {
+  const [activeMonth, setActiveMonth] = useState<string | null>(null);
+
   return (
     <main className="space-y-6 p-4 text-content sm:p-6 lg:p-8">
       <header className="flex flex-wrap items-start justify-between gap-4">
@@ -69,35 +114,36 @@ export function ExecutiveDashboardPage() {
             Executive overview
           </p>
           <h1 className="m-0 text-2xl font-bold">Procurement dashboard</h1>
-          <p className="mt-2 text-sm text-muted">
-            A high-level view of spending, approvals, and departmental budgets.
+          <p className="mb-0 mt-2 text-sm text-muted">
+            Monitor spending, procurement health, and actions across the organization.
           </p>
         </div>
-
         <span className="rounded-full border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
           Sample preview data
         </span>
       </header>
 
       <section
-        aria-label="Procurement key performance indicators"
+        aria-label="Executive procurement key performance indicators"
         className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
       >
-        {metrics.map((metric) => {
+        {kpiMetrics.map((metric) => {
           const Icon = metric.icon;
 
           return (
             <article
-              key={metric.label}
+              key={metric.id}
               className="rounded-xl border border-line bg-panel p-5 shadow-sm"
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="m-0 text-sm font-medium text-muted">{metric.label}</p>
+                  <p className="m-0 text-xs font-semibold uppercase tracking-wide text-muted">
+                    {metric.title}
+                  </p>
                   <p className="mb-1 mt-3 text-2xl font-bold">{metric.value}</p>
-                  <p className="m-0 text-xs text-muted">{metric.detail}</p>
+                  <p className="m-0 text-xs text-muted">{metric.subtitle}</p>
                 </div>
-                <span className={`rounded-lg p-2.5 ${metric.accent}`}>
+                <span className={`rounded-lg p-2.5 ${metric.iconClass}`}>
                   <Icon size={20} aria-hidden="true" />
                 </span>
               </div>
@@ -110,154 +156,150 @@ export function ExecutiveDashboardPage() {
         <article className="rounded-xl border border-line bg-panel p-5 shadow-sm xl:col-span-3">
           <div className="mb-5 flex items-start justify-between gap-3">
             <div>
-              <h2 className="m-0 text-base font-semibold">Monthly procurement spend</h2>
-              <p className="mb-0 mt-1 text-xs text-muted">Spend over the last six months</p>
+              <h2 className="m-0 text-base font-semibold">Spend by month</h2>
+              <p className="mb-0 mt-1 text-xs text-muted">
+                Monthly spend across all units · November and December are projections
+              </p>
             </div>
             <LuActivity className="text-muted" size={20} aria-hidden="true" />
           </div>
 
-          <div className="space-y-4">
-            {monthlySpend.map((item) => (
-              <div
-                key={item.month}
-                className="grid grid-cols-[2.5rem_minmax(0,1fr)_6.5rem] items-center gap-3"
-              >
-                <span className="text-xs text-muted">{item.month}</span>
-                <div
-                  className="h-2.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
-                  role="img"
-                  aria-label={`${item.month}: ${item.amount}`}
-                >
-                  <div
-                    className="h-full rounded-full bg-blue-600"
-                    style={{ width: `${item.width}%` }}
-                  />
-                </div>
-                <span className="text-right text-xs font-medium">{item.amount}</span>
-              </div>
-            ))}
-          </div>
+          <div className="overflow-x-auto">
+            <div
+              className="flex h-56 min-w-[560px] items-end justify-between gap-1 px-1 pt-8 sm:gap-2"
+              aria-label="Monthly procurement spend bar chart"
+              role="group"
+            >
+              {spendMonths.map((item) => {
+                const isActive = activeMonth === item.month;
 
+                return (
+                  <button
+                    key={item.month}
+                    type="button"
+                    className="group relative flex h-full min-w-0 flex-1 flex-col items-center justify-end rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    aria-label={`${item.month}: ${item.displayAmount}${item.projected ? ', projected' : ''}`}
+                    onMouseEnter={() => setActiveMonth(item.month)}
+                    onMouseLeave={() => setActiveMonth(null)}
+                    onFocus={() => setActiveMonth(item.month)}
+                    onBlur={() => setActiveMonth(null)}
+                  >
+                    {isActive && (
+                      <span
+                        className="pointer-events-none absolute z-10 -translate-x-1/2 whitespace-nowrap rounded bg-slate-900 px-2 py-1 text-[10px] font-semibold text-white shadow-lg dark:bg-slate-100 dark:text-slate-900"
+                        style={{
+                          left: '50%',
+                          bottom: `calc(${item.value}% + 8px)`,
+                        }}
+                        aria-hidden="true"
+                      >
+                        {item.displayAmount}
+                        {item.projected ? ' · Projected' : ''}
+                      </span>
+                    )}
+                    <span
+                      className={`w-full rounded-t-sm transition-colors duration-200 ${
+                        item.projected
+                          ? item.month === 'Dec'
+                            ? 'bg-blue-800 group-hover:bg-blue-700 dark:bg-blue-500 dark:group-hover:bg-blue-400'
+                            : 'bg-blue-500 group-hover:bg-blue-400 dark:bg-blue-400 dark:group-hover:bg-blue-300'
+                          : 'bg-blue-600 group-hover:bg-blue-500 dark:bg-blue-500 dark:group-hover:bg-blue-400'
+                      }`}
+                      style={{ height: `${item.value}%` }}
+                      aria-hidden="true"
+                    />
+                    <span
+                      className={`mt-2 text-[11px] font-medium ${
+                        isActive ? 'text-content' : 'text-muted'
+                      }`}
+                    >
+                      {item.month}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
           <p className="mb-0 mt-5 border-t border-line pt-4 text-xs text-muted">
-            Monthly values are illustrative and are not live financial records.
+            Sample figures only; connect verified financial data before making decisions.
           </p>
         </article>
 
         <article className="rounded-xl border border-line bg-panel p-5 shadow-sm xl:col-span-2">
           <div className="mb-5">
-            <h2 className="m-0 text-base font-semibold">Budget overview</h2>
-            <p className="mb-0 mt-1 text-xs text-muted">Overall allocation utilization</p>
+            <h2 className="m-0 text-base font-semibold">Procurement health</h2>
+            <p className="mb-0 mt-1 text-xs text-muted">Performance indicators</p>
           </div>
 
-          <div className="mb-5 rounded-lg bg-surface p-4">
-            <div className="flex items-end justify-between gap-3">
-              <div>
-                <p className="m-0 text-xs text-muted">Utilized</p>
-                <p className="mb-0 mt-1 text-3xl font-bold">68%</p>
-              </div>
-              <p className="m-0 text-right text-xs text-muted">UGX 2.48B spent<br />of UGX 3.65B</p>
-            </div>
-            <div
-              className="mt-4 h-2.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"
-              role="img"
-              aria-label="68 percent of the budget utilized"
-            >
-              <div className="h-full rounded-full bg-emerald-600" style={{ width: '68%' }} />
-            </div>
-          </div>
-
-          <div className="space-y-3 text-sm">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-muted">Remaining budget</span>
-              <strong>UGX 1.17B</strong>
-            </div>
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-muted">Departments tracked</span>
-              <strong>12</strong>
-            </div>
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-muted">Approval rate</span>
-              <strong>91%</strong>
-            </div>
-          </div>
-        </article>
-      </section>
-
-      <section className="grid grid-cols-1 gap-6 xl:grid-cols-5">
-        <article className="overflow-hidden rounded-xl border border-line bg-panel shadow-sm xl:col-span-3">
-          <div className="flex items-start justify-between gap-3 p-5">
-            <div>
-              <h2 className="m-0 text-base font-semibold">Department budgets</h2>
-              <p className="mb-0 mt-1 text-xs text-muted">Sample allocation and spending by department</p>
-            </div>
-            <LuChartColumn className="text-muted" size={20} aria-hidden="true" />
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[560px] border-collapse text-left text-sm">
-              <thead>
-                <tr className="border-y border-line bg-surface text-xs text-muted">
-                  <th className="px-5 py-3 font-medium">Department</th>
-                  <th className="px-5 py-3 font-medium">Budget</th>
-                  <th className="px-5 py-3 font-medium">Spent</th>
-                  <th className="px-5 py-3 font-medium">Utilized</th>
-                </tr>
-              </thead>
-              <tbody>
-                {departments.map((department) => (
-                  <tr key={department.name} className="border-b border-line last:border-0">
-                    <td className="px-5 py-3 font-medium">{department.name}</td>
-                    <td className="px-5 py-3 text-muted">{department.budget}</td>
-                    <td className="px-5 py-3 text-muted">{department.spent}</td>
-                    <td className="px-5 py-3">
-                      <div className="flex items-center gap-2">
-                        <div className="h-2 w-16 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                          <div
-                            className="h-full rounded-full bg-blue-600"
-                            style={{ width: `${department.usage}%` }}
-                          />
-                        </div>
-                        <span className="text-xs text-muted">{department.usage}%</span>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </article>
-
-        <article className="rounded-xl border border-line bg-panel p-5 shadow-sm xl:col-span-2">
-          <div className="mb-4 flex items-start justify-between gap-3">
-            <div>
-              <h2 className="m-0 text-base font-semibold">Recent activity</h2>
-              <p className="mb-0 mt-1 text-xs text-muted">Latest procurement updates</p>
-            </div>
-            <LuArrowRight className="text-muted" size={20} aria-hidden="true" />
-          </div>
-
-          <ul className="m-0 list-none space-y-4 p-0">
-            {recentActivity.map((activity) => (
-              <li key={activity.title} className="flex gap-3">
-                <span className="mt-0.5 rounded-full bg-blue-50 p-2 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
-                  <LuCircleCheck size={16} aria-hidden="true" />
-                </span>
-                <div className="min-w-0">
-                  <p className="m-0 text-sm font-medium">{activity.title}</p>
-                  <p className="mb-0 mt-1 text-xs text-muted">
-                    {activity.department} · {activity.time}
-                  </p>
+          <div className="space-y-5">
+            {healthMetrics.map((metric) => (
+              <div key={metric.id}>
+                <div className="mb-2 flex items-center justify-between gap-3">
+                  <span className="text-sm text-muted">{metric.label}</span>
+                  <strong className="text-sm">{metric.percentage}%</strong>
                 </div>
-              </li>
+                <div
+                  className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
+                  role="img"
+                  aria-label={`${metric.label}: ${metric.percentage}%`}
+                >
+                  <div
+                    className="h-full rounded-full bg-emerald-600"
+                    style={{ width: `${metric.percentage}%` }}
+                  />
+                </div>
+              </div>
             ))}
-          </ul>
+          </div>
         </article>
       </section>
 
-      <p className="m-0 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100">
-        Preview only: these example figures are hard-coded for layout demonstration. Connect the
-        dashboard to verified procurement and finance data before using it for decisions.
-      </p>
+      <section className="overflow-hidden rounded-xl border border-line bg-panel shadow-sm">
+        <div className="flex flex-wrap items-start justify-between gap-3 p-5">
+          <div>
+            <h2 className="m-0 text-base font-semibold">Recent activity</h2>
+            <p className="mb-0 mt-1 text-xs text-muted">
+              Recent requests, purchase orders, budgets, and alerts
+            </p>
+          </div>
+          <LuActivity className="text-muted" size={20} aria-hidden="true" />
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[720px] border-collapse text-left text-sm">
+            <thead>
+              <tr className="border-y border-line bg-surface text-xs text-muted">
+                <th scope="col" className="px-5 py-3 font-medium">Reference</th>
+                <th scope="col" className="px-5 py-3 font-medium">Request / supplier</th>
+                <th scope="col" className="px-5 py-3 font-medium">Owner</th>
+                <th scope="col" className="px-5 py-3 font-medium">Amount</th>
+                <th scope="col" className="px-5 py-3 font-medium">Status</th>
+                <th scope="col" className="px-5 py-3 font-medium">Updated</th>
+              </tr>
+            </thead>
+            <tbody>
+              {recentActivities.map((activity) => (
+                <tr key={activity.id} className="border-b border-line last:border-0">
+                  <td className="whitespace-nowrap px-5 py-3 font-semibold">{activity.reference}</td>
+                  <td className="px-5 py-3">{activity.requestSupplier}</td>
+                  <td className="whitespace-nowrap px-5 py-3 text-muted">{activity.owner}</td>
+                  <td className="whitespace-nowrap px-5 py-3 text-muted">{activity.amount}</td>
+                  <td className="px-5 py-3">
+                    <span className="inline-flex rounded-full border border-line bg-surface px-2.5 py-1 text-xs font-medium">
+                      {activity.statusLabel}
+                    </span>
+                  </td>
+                  <td className="whitespace-nowrap px-5 py-3 text-muted">{activity.updated}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <p className="m-0 border-t border-line px-5 py-3 text-xs text-muted">
+          Preview data is illustrative and is not connected to live procurement records.
+        </p>
+      </section>
     </main>
   );
 }
