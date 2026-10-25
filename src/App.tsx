@@ -33,6 +33,7 @@ import { DepartmentHeadPreviewContext } from './access/DepartmentHeadPreviewCont
 import { useRolePreview } from './access/useRolePreview.ts';
 import { AccessProvider } from './access/AccessContext.tsx';
 import { RequesterDashboardPage } from './pages/RequesterDashboardPage.tsx';
+import { ConfigurationWorkspace, isConfigurationPage } from './components/system-admin/ConfigurationWorkspace.tsx';
 
 export default function App() {
   const supplierOnboarding = new URLSearchParams(window.location.search).has('supplierOnboarding');
@@ -510,6 +511,7 @@ export function AdminApp() {
           className={`w-full px-4 pt-7 pb-6 ${page === 'Dashboard' || page === 'My Drafts' ? '' : 'uniform-page'}`}
         >
           {!selectedRequestId &&
+            !(access.id === 'system-admin' && isConfigurationPage(page)) &&
             page !== 'Requests' &&
             page !== 'Dashboard' &&
             page !== 'Support & activity' &&
@@ -568,7 +570,7 @@ export function AdminApp() {
                   )}
               </div>
             )}
-          {access.id === 'system-admin' && page !== 'Requests' && (loading || error) && (
+          {access.id === 'system-admin' && page === 'Dashboard' && (loading || error) && (
             <section
               className="card mb-4"
               role={error ? 'alert' : 'status'}
@@ -600,6 +602,8 @@ export function AdminApp() {
             />
           ) : page === 'Requests' ? (
             <RequestsPage onViewRequest={openRequest} />
+          ) : access.id === 'system-admin' && isConfigurationPage(page) ? (
+            <ConfigurationWorkspace key={page} page={page} navigate={navigate} />
           ) : page === 'Reports' ? (
             <ReportsPage />
           ) : page === 'Item Categorization' ? (

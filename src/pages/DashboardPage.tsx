@@ -2,7 +2,6 @@ import { DashboardLayout } from '../components/admin-dashboard/DashboardLayout.t
 import { useState } from 'react';
 import { LuFilter, LuRotateCcw } from 'react-icons/lu';
 import type { DashboardData, Navigate } from '../types';
-import { StatsGrid } from '../components/admin-dashboard/StatsGrid.tsx';
 import { Card } from '../components/ui/Card.tsx';
 import { ActivityChart } from '../components/admin-dashboard/ActivityChart.tsx';
 import { Calendar } from '../components/admin-dashboard/Calendar.tsx';
@@ -10,6 +9,7 @@ import { DashboardUserActivity } from '../components/admin-dashboard/DashboardUs
 import { AccountOverview } from '../components/admin-dashboard/AccountOverview.tsx';
 import { AdminActivityCharts } from '../components/admin-dashboard/AdminActivityCharts.tsx';
 import { activityPointDate } from '../utils/activityTimeline.ts';
+import { ConfigurationOverview, ConfigurationStats } from '../components/system-admin/ConfigurationWorkspace.tsx';
 
 interface DashboardPageProps {
   data: DashboardData;
@@ -197,7 +197,7 @@ export function DashboardPage({
             </div>
           </section>
         ),
-        statistics: <StatsGrid stats={data.stats} />,
+        statistics: <ConfigurationStats />,
         calendar: <Calendar />,
         activity: (
           <ActivityChart
@@ -306,6 +306,7 @@ export function DashboardPage({
         ),
         }}
       />
+      <ConfigurationOverview navigate={navigate} />
     </div>
   );
 }
