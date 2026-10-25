@@ -35,6 +35,7 @@ import {
   type RouteSimulationResult,
 } from '../../api/settings/systemSettings.ts';
 import { configurationPageAreas as pageAreas } from '../../data/system-admin/navigation.ts';
+import { notifyNotificationsChanged } from '../../api/activity/notifications.ts';
 import type { Navigate } from '../../types';
 import './workspace.css';
 
@@ -136,6 +137,12 @@ export function ConfigurationProvider({
       await action();
       const workspace = await adminConfigurationApi.loadWorkspace(financialYear);
       setData({ ...workspace, records: { ...emptyWorkspace.records, ...workspace.records } });
+      window.dispatchEvent(
+        new CustomEvent('greenhill:records-changed', {
+          detail: { path: '/api/configuration/workspace/' },
+        }),
+      );
+      notifyNotificationsChanged();
       return true;
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'The configuration could not be saved.');
@@ -425,7 +432,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
         .toLowerCase()
         .includes(search.toLowerCase()),
   );
-  function edit(record?: RecordItem) {
+  function edit(record?: RecordItem, preferDraft = true) {
     const existing = changes.find(
       (change) =>
         change.tab === (tab === 'Purchasing policies' ? 'Sourcing thresholds' : tab) &&
@@ -435,7 +442,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
     );
     setEditingChangeId(existing?.id);
     setEditing(
-      existing
+      existing && preferDraft
         ? structuredClone(existing.record)
         : record
           ? { ...record }
@@ -453,7 +460,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 'Sourcing thresholds',
                 'Purchasing policies',
                 'Approval matrix',
-                'Financial years',
                 'Budget lines',
                 'Catalogue & categories',
               ].includes(tab)
@@ -484,6 +490,13 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
     URL.revokeObjectURL(url);
   }
   const readOnly = area === 'access';
+  const scopedCentres = records['Cost centres'].filter(
+    (record) => scope === 'All schools' || record.scope === scope,
+  );
+  const scopedAllocation = scopedCentres.reduce((sum, record) => sum + (record.budget || 0), 0);
+  const scopedLineTotal = records['Budget lines']
+    .filter((record) => scope === 'All schools' || record.scope === scope)
+    .reduce((sum, record) => sum + (record.budget || 0), 0);
   if (loading) return <ConfigurationStatus />;
   return (
     <div className="sa-workspace">
@@ -678,7 +691,10 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 </div>
                 <div>
                   <small>Status</small>
-                  <Badge>{rows.find(row => row.kind === 'School' && row.scope === selected)?.status || 'Not configured'}</Badge>
+                  <Badge>
+                    {rows.find((row) => row.kind === 'School' && row.scope === selected)?.status ||
+                      'Not configured'}
+                  </Badge>
                 </div>
               </div>
               <div className="sa-profile">
@@ -687,7 +703,11 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                   <b>{schools.find((school) => school.id === selected)?.code || '—'}</b>
                 </span>
                 <span>
-                  Accountable owner<b>{rows.find(row => row.kind === 'School' && row.scope === selected)?.owner || 'Unassigned'}</b>
+                  Accountable owner
+                  <b>
+                    {rows.find((row) => row.kind === 'School' && row.scope === selected)?.owner ||
+                      'Unassigned'}
+                  </b>
                 </span>
                 <span>
                   Receiving location<b>{schools.find((s) => s.id === selected)?.address}</b>
@@ -746,9 +766,14 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
           onSimulate={() => chooseTab('Route simulator')}
         />
       ) : area === 'suppliers' ? (
-        <SupplierGovernance key={tab + scope} tab={tab} scope={scope} onSave={edit} />
+        <SupplierGovernance
+          key={tab + scope}
+          tab={tab}
+          scope={scope}
+          onSave={(record) => edit(record, false)}
+        />
       ) : tab === 'Notifications' ? (
-        <NotificationTemplates onSave={edit} />
+        <NotificationTemplates onSave={(record) => edit(record, false)} />
       ) : tab === 'SAGE integration' ? (
         <Surface
           title="SAGE integration"
@@ -757,9 +782,14 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
           <Badge>Not connected</Badge>
         </Surface>
       ) : tab === 'Budget controls' ? (
-        <BudgetControls key={scope} onSave={edit} scope={scope} />
+        <BudgetControls key={scope} onSave={(record) => edit(record, false)} scope={scope} />
       ) : tab === 'Delegation' || tab === 'Escalation' ? (
-        <ContinuityControls key={tab} tab={tab} scope={scope} onSave={edit} />
+        <ContinuityControls
+          key={tab}
+          tab={tab}
+          scope={scope}
+          onSave={(record) => edit(record, false)}
+        />
       ) : tab === 'Cost centres' ? (
         <BudgetAllocations
           rows={filtered}
@@ -799,13 +829,13 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
             {(tab === 'Cost centres' || tab === 'Budget lines') && (
               <div className="sa-metrics">
                 {[
-                  ['Allocation', records['Cost centres'].reduce((s, r) => s + (r.budget || 0), 0)],
-                  ['Committed', records['Cost centres'].reduce((s, r) => s + (r.reserved || 0), 0)],
-                  ['Spent', records['Cost centres'].reduce((s, r) => s + (r.spent || 0), 0)],
+                  ['Allocation', scopedAllocation],
+                  ['Budget lines', scopedLineTotal],
+                  ['Unassigned allocation', scopedAllocation - scopedLineTotal],
                 ].map(([label, value]) => (
                   <div key={label}>
                     <small>{label}</small>
-                    <strong>{money(Number(value))}</strong>
+                    <strong>{data.financial_year ? money(Number(value)) : '—'}</strong>
                   </div>
                 ))}
               </div>
@@ -946,6 +976,18 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 Accountable owner
                 <input
                   required
+                  disabled={[
+                    'Schools & departments',
+                    'Cost centres',
+                    'Financial years',
+                    'Budget lines',
+                    'Sourcing thresholds',
+                    'Purchasing policies',
+                    'Catalogue & categories',
+                    'Approval matrix',
+                    'Notifications',
+                    'Delegation',
+                  ].includes(tab)}
                   value={editing.owner}
                   onChange={(e) => setEditing({ ...editing, owner: e.target.value })}
                 />
@@ -1018,16 +1060,18 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 </>
               )}
               <WorkspaceFields tab={tab} record={editing} onChange={setEditing} />
-              <label>
-                Record state
-                <select
-                  value={editing.status === 'Inactive' ? 'Inactive' : 'Active'}
-                  onChange={(event) => setEditing({ ...editing, status: event.target.value })}
-                >
-                  <option>Active</option>
-                  <option>Inactive</option>
-                </select>
-              </label>
+              {!['Financial years', 'Budget lines'].includes(tab) && (
+                <label>
+                  Record state
+                  <select
+                    value={editing.status === 'Inactive' ? 'Inactive' : 'Active'}
+                    onChange={(event) => setEditing({ ...editing, status: event.target.value })}
+                  >
+                    <option>Active</option>
+                    <option>Inactive</option>
+                  </select>
+                </label>
+              )}
               <label className="sa-wide">
                 Control / configuration value
                 <textarea
@@ -1072,7 +1116,13 @@ function WorkspaceFields({
   const { data } = useConfiguration();
   const details = record.details || {};
   const setDetail = (key: string, value: unknown) =>
-    onChange({ ...record, details: { ...details, [key]: value } });
+    onChange({
+      ...record,
+      details: { ...details, [key]: value },
+      ...(['owner_id', 'head_id', 'delegator_id'].includes(key)
+        ? { owner: data.users.find((user) => user.id === Number(value))?.name || 'Unassigned' }
+        : {}),
+    });
   const select = (
     label: string,
     key: string,
@@ -1433,6 +1483,56 @@ function WorkspaceFields({
           </label>
         </>
       )}
+      {tab === 'Delegation' && (
+        <>
+          {select('Delegating user', 'delegator_id', data.users)}
+          {select('Covering user', 'delegate_id', data.users)}
+          <label>
+            Start date
+            <input
+              type="date"
+              required
+              value={String(details.start_date || '')}
+              onChange={(event) => setDetail('start_date', event.target.value)}
+            />
+          </label>
+          <label>
+            End date
+            <input
+              type="date"
+              required
+              min={String(details.start_date || '')}
+              value={String(details.end_date || '')}
+              onChange={(event) => setDetail('end_date', event.target.value)}
+            />
+          </label>
+        </>
+      )}
+      {tab === 'Escalation' && (
+        <>
+          {select(
+            'Workflow route',
+            'route_id',
+            data.records['Approval matrix'].map((route) => ({
+              id: route.id.split(':')[1],
+              name: route.name,
+            })),
+            false,
+          )}
+          {select('Approval level', 'approval_level_id', data.approval_levels, false)}
+          <label>
+            Response deadline (hours)
+            <input
+              required
+              type="number"
+              min={1}
+              max={720}
+              value={record.deadline || 24}
+              onChange={(event) => onChange({ ...record, deadline: Number(event.target.value) })}
+            />
+          </label>
+        </>
+      )}
       {tab === 'Approval levels' && (
         <label>
           Approval order
@@ -1698,7 +1798,9 @@ function BudgetControls({ onSave, scope }: { onSave: (row: RecordItem) => void; 
   const [block, setBlock] = useState(savedDetails.blockInsufficient !== false);
   const [release, setRelease] = useState(savedDetails.releaseOnCancellation !== false);
   const [independent, setIndependent] = useState(savedDetails.independentTransfer !== false);
-  const [authority, setAuthority] = useState(String(savedDetails.exceptionAuthority || 'Budget Holder + Finance → CFO'));
+  const [authority, setAuthority] = useState(
+    String(savedDetails.exceptionAuthority || 'Budget Holder + Finance → CFO'),
+  );
   const [amount, setAmount] = useState(2500000);
   const [available, setAvailable] = useState(12000000);
   const enough = amount <= available;
@@ -1774,7 +1876,7 @@ function BudgetControls({ onSave, scope }: { onSave: (row: RecordItem) => void; 
           </label>
           <label>
             Exception authority
-            <select value={authority} onChange={event => setAuthority(event.target.value)}>
+            <select value={authority} onChange={(event) => setAuthority(event.target.value)}>
               <option>Budget Holder + Finance → CFO</option>
               <option>Finance → CFO</option>
             </select>
@@ -2287,7 +2389,7 @@ function SupplierGovernance({
   const value = evaluation
     ? policy.weights.map((weight) => `${weight.name}: ${weight.weight}%`).join(' · ')
     : performance
-      ? `Minimum score ${policy.scorePass}% · Quarterly review`
+      ? `Minimum score ${policy.scorePass}% · ${policy.reviewFrequency} review`
       : `${policy.requirements.filter((requirement) => requirement.required).length} required evidence types · Expiry warning ${policy.expiryDays} days · Independent bank review ${policy.bankReview ? 'required' : 'disabled'}`;
   return (
     <div className="sa-content-grid">
@@ -2360,7 +2462,10 @@ function SupplierGovernance({
             </label>
             <label>
               Review frequency
-              <select value={policy.reviewFrequency} onChange={event => setPolicy({ ...policy, reviewFrequency: event.target.value })}>
+              <select
+                value={policy.reviewFrequency}
+                onChange={(event) => setPolicy({ ...policy, reviewFrequency: event.target.value })}
+              >
                 <option>Quarterly</option>
                 <option>Every six months</option>
                 <option>Annually</option>
@@ -2368,7 +2473,10 @@ function SupplierGovernance({
             </label>
             <label className="sa-wide">
               Remediation response
-              <textarea value={policy.remediation} onChange={event => setPolicy({ ...policy, remediation: event.target.value })} />
+              <textarea
+                value={policy.remediation}
+                onChange={(event) => setPolicy({ ...policy, remediation: event.target.value })}
+              />
             </label>
           </div>
         ) : rfq ? (
@@ -2381,7 +2489,18 @@ function SupplierGovernance({
                 'Record exceptions and justification',
               ].map((label, index) => (
                 <label key={label} className="sa-control-card sa-checkbox">
-                  <input type="checkbox" checked={policy.safeguards[index]} onChange={event => setPolicy({ ...policy, safeguards: policy.safeguards.map((value, i) => i === index ? event.target.checked : value) })} />
+                  <input
+                    type="checkbox"
+                    checked={policy.safeguards[index]}
+                    onChange={(event) =>
+                      setPolicy({
+                        ...policy,
+                        safeguards: policy.safeguards.map((value, i) =>
+                          i === index ? event.target.checked : value,
+                        ),
+                      })
+                    }
+                  />
                   {label}
                 </label>
               ))}
@@ -2398,7 +2517,12 @@ function SupplierGovernance({
               </label>
               <label>
                 Competition method
-                <select value={policy.competitionMethod} onChange={event => setPolicy({ ...policy, competitionMethod: event.target.value })}>
+                <select
+                  value={policy.competitionMethod}
+                  onChange={(event) =>
+                    setPolicy({ ...policy, competitionMethod: event.target.value })
+                  }
+                >
                   <option>Request for quotation</option>
                   <option>Formal evaluation</option>
                 </select>
@@ -2600,7 +2724,7 @@ function NotificationTemplates({ onSave }: { onSave: (row: RecordItem) => void }
       if (send) {
         await loadTests();
         setView('Sent tests');
-        window.dispatchEvent(new Event('greenhill:notifications-changed'));
+        notifyNotificationsChanged();
       }
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Unable to render the message.');

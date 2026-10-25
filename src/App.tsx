@@ -54,20 +54,19 @@ export function AdminApp() {
   const access = rolePreview.profile;
   const staffApi = useApiCollection<{
     id: number;
-    name: string;
+    full_name: string;
     email: string;
-    roles: string[];
+    role: string | null;
     status: string;
-    initials: string;
-  }>('/api/frontend/staff/', access.id === 'system-admin');
+  }>('/api/users/', access.id === 'system-admin');
   const assignUsers: User[] = staffApi.records.map((item) => ({
     id: String(item.id),
-    name: item.name,
+    name: item.full_name,
     email: item.email,
-    role: item.roles.join(' + '),
+    role: item.role || 'Unassigned',
     status:
-      item.status === 'Active' ? 'Active' : item.status === 'Pending' ? 'Pending' : 'Inactive',
-    initials: item.initials,
+      item.status === 'active' ? 'Active' : item.status === 'pending' ? 'Pending' : 'Inactive',
+    initials: item.full_name.split(/\s+/).map(part => part[0]).slice(0, 2).join('').toUpperCase(),
     time: '',
     color: 'purple',
   }));
@@ -193,7 +192,7 @@ export function AdminApp() {
     const controller = new AbortController();
     let candidatesController: AbortController | null = null;
     const refreshCandidates = (event: Event) => {
-      if ((event as CustomEvent<{ path: string }>).detail?.path !== '/api/frontend/staff/') return;
+      if (!['/api/users/', '/api/frontend/staff/'].includes((event as CustomEvent<{ path: string }>).detail?.path)) return;
       candidatesController?.abort();
       const pending = new AbortController();
       candidatesController = pending;
