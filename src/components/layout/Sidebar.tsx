@@ -1,4 +1,4 @@
-import { BrandLogo } from '../brand/BrandLogo.tsx';
+import { BrandIdentity } from '../brand/BrandIdentity.tsx';
 import { useState } from 'react';
 import { LuChevronDown, LuLayoutDashboard, LuLogOut, LuMoon, LuSettings } from 'react-icons/lu';
 import { LuFilePlus } from 'react-icons/lu';
@@ -67,11 +67,7 @@ export function Sidebar({
         className={`app-sidebar fixed inset-y-0 left-0 z-30 grid w-[240px] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-shell px-3 py-3 transition-transform sm:sticky sm:top-0 sm:h-screen sm:translate-x-0 ${sidebar ? 'translate-x-0' : '-translate-x-full'}`}
       >
         <a className="brand" href="#" onClick={() => navigate('Dashboard')}>
-          <BrandLogo className="brand-logo" />
-          <div>
-            <b>GreenHill PMS</b>
-            <span>Smarter Procurement.</span>
-          </div>
+          <BrandIdentity />
         </a>
         <nav className="sidebar-navigation">
           {singleWorkspaceGroup ? (

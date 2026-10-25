@@ -8,7 +8,7 @@ import {
   LuSun,
   LuUserRound,
 } from 'react-icons/lu';
-import { BrandLogo } from '../brand/BrandLogo.tsx';
+import { BrandIdentity } from '../brand/BrandIdentity.tsx';
 
 export type DepartmentHeadNavPage =
   | 'overview'
@@ -71,11 +71,7 @@ export function DepartmentHeadSidebar({
         className={`purchase-sidebar department-head-sidebar${mobileOpen ? ' mobile-open' : ''}`}
       >
         <div className="purchase-brand">
-          <BrandLogo decorative />
-          <span>
-            <strong>GreenHill PMS</strong>
-            <small>Smarter Procurement.</small>
-          </span>
+          <BrandIdentity />
         </div>
 
         <nav aria-label="Department Head navigation">
