@@ -1,4 +1,12 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import {
   LuArrowRight,
   LuArrowUpRight,
@@ -17,39 +25,20 @@ import {
   LuTruck,
   LuX,
 } from 'react-icons/lu';
-import { referenceRecords, referenceSections } from '../../data/system-admin/reference.ts';
-import { schools, supplierPolicy, notificationEvents } from '../../data/system-admin/workspaces.ts';
+import { referenceSections } from '../../data/system-admin/reference.ts';
+import { supplierPolicy } from '../../data/system-admin/workspaces.ts';
+import {
+  adminConfigurationApi,
+  type AdminWorkspace,
+  type AdminWorkspaceRecord as RecordItem,
+  type AdminConfigurationChange as Change,
+  type RouteSimulationResult,
+} from '../../api/settings/systemSettings.ts';
 import { configurationPageAreas as pageAreas } from '../../data/system-admin/navigation.ts';
 import type { Navigate } from '../../types';
 import './workspace.css';
 
 type Area = (typeof referenceSections)[number]['id'];
-interface RecordItem {
-  id: string;
-  name: string;
-  scope: string;
-  owner: string;
-  value: string;
-  status: string;
-  code?: string;
-  budget?: number;
-  spent?: number;
-  reserved?: number;
-  min?: number;
-  max?: number | null;
-  quotes?: number;
-  method?: string;
-  deadline?: number;
-}
-interface Change {
-  id: string;
-  tab: string;
-  record: RecordItem;
-  reason: string;
-  effective: string;
-  status: 'Draft' | 'Pending review';
-}
-const records: Record<string, RecordItem[]> = referenceRecords;
 const icons = {
   organisation: LuBuilding2,
   policies: LuSlidersHorizontal,
@@ -68,26 +57,115 @@ const areaPages: Record<Area, string> = {
   changes: 'Support & activity',
   access: 'Users & Permissions',
 };
-const storeKey = 'greenhill-system-admin-design-drafts-v1';
 const money = (value: number) => `UGX ${value.toLocaleString('en-UG')}`;
-function readChanges(): Change[] {
-  try {
-    const value: unknown = JSON.parse(localStorage.getItem(storeKey) || '[]');
-    return Array.isArray(value)
-      ? value.filter((item): item is Change =>
-          Boolean(
-            item &&
-            typeof item.id === 'string' &&
-            typeof item.tab === 'string' &&
-            item.record &&
-            typeof item.record.name === 'string' &&
-            ['Draft', 'Pending review'].includes(item.status),
-          ),
-        )
-      : [];
-  } catch {
-    return [];
+const balance = (value: number | null | undefined) => (value == null ? '—' : money(value));
+const emptyWorkspace: AdminWorkspace = {
+  records: Object.fromEntries(
+    [...referenceSections.flatMap((section) => [...section.tabs]), 'Sourcing thresholds'].map(
+      (tab) => [tab, []],
+    ),
+  ),
+  schools: [],
+  changes: [],
+  financial_year: null,
+  summary: { organisational_units: 0, allocation: '0', drafts: 0, pending_review: 0 },
+  users: [],
+  approval_levels: [],
+  notification_events: [],
+  audit: [],
+  current_user_id: null,
+  open_access: false,
+};
+interface ConfigurationContextValue {
+  data: AdminWorkspace;
+  loading: boolean;
+  busy: boolean;
+  error: string;
+  financialYear: number | undefined;
+  setFinancialYear: (id: number | undefined) => void;
+  reload: () => void;
+  mutate: (action: () => Promise<unknown>) => Promise<boolean>;
+}
+const ConfigurationContext = createContext<ConfigurationContextValue | null>(null);
+function useConfiguration() {
+  const context = useContext(ConfigurationContext);
+  if (!context) throw new Error('The admin workspace requires its configuration provider.');
+  return context;
+}
+export function ConfigurationProvider({
+  enabled,
+  children,
+}: {
+  enabled: boolean;
+  children: ReactNode;
+}) {
+  const [data, setData] = useState(emptyWorkspace);
+  const [loading, setLoading] = useState(enabled);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [financialYear, setFinancialYear] = useState<number>();
+  const [revision, setRevision] = useState(0);
+  const reload = useCallback(() => setRevision((value) => value + 1), []);
+  useEffect(() => {
+    if (!enabled) return;
+    const controller = new AbortController();
+    adminConfigurationApi
+      .loadWorkspace(financialYear, controller.signal)
+      .then((workspace) => {
+        if (!controller.signal.aborted) {
+          setData({ ...workspace, records: { ...emptyWorkspace.records, ...workspace.records } });
+          setError('');
+          setLoading(false);
+        }
+      })
+      .catch((reason: unknown) => {
+        if (!controller.signal.aborted) {
+          setError(
+            reason instanceof Error ? reason.message : 'Unable to load admin configuration.',
+          );
+          setLoading(false);
+        }
+      });
+    return () => controller.abort();
+  }, [enabled, financialYear, revision]);
+  async function mutate(action: () => Promise<unknown>) {
+    if (busy) return false;
+    setBusy(true);
+    setError('');
+    try {
+      await action();
+      const workspace = await adminConfigurationApi.loadWorkspace(financialYear);
+      setData({ ...workspace, records: { ...emptyWorkspace.records, ...workspace.records } });
+      return true;
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'The configuration could not be saved.');
+      return false;
+    } finally {
+      setBusy(false);
+    }
   }
+  return (
+    <ConfigurationContext.Provider
+      value={{ data, loading, busy, error, financialYear, setFinancialYear, reload, mutate }}
+    >
+      {children}
+    </ConfigurationContext.Provider>
+  );
+}
+function ConfigurationStatus() {
+  const { loading, error, reload } = useConfiguration();
+  return loading ? (
+    <div role="status" className="sa-callout">
+      Loading configuration…
+    </div>
+  ) : error ? (
+    <div role="alert" className="sa-callout">
+      <span>{error}</span>
+      <button className="sa-button" onClick={reload}>
+        Retry
+      </button>
+    </div>
+  ) : null;
 }
 function go(area: Area, navigate: Navigate, tab?: string) {
   window.dispatchEvent(new CustomEvent('greenhill:admin-area', { detail: { area, tab } }));
@@ -151,6 +229,7 @@ export function ConfigurationOverview({ navigate }: { navigate: Navigate }) {
         note="Follow the setup sequence, or go directly to the control you need."
         action={<small>6 connected areas</small>}
       >
+        <ConfigurationStatus />
         <div className="sa-area-grid">
           {referenceSections
             .filter((s) => s.id !== 'access')
@@ -226,33 +305,36 @@ export function ConfigurationOverview({ navigate }: { navigate: Navigate }) {
 }
 
 export function ConfigurationStats() {
-  const [changes] = useState(readChanges);
-  const allocation = records['Cost centres'].reduce((sum, row) => sum + (row.budget || 0), 0);
+  const {
+    data: { summary, financial_year },
+    loading,
+    error,
+  } = useConfiguration();
   const cards = [
     {
       label: 'Organisational units',
-      value: schools.length,
+      value: loading || error ? '—' : summary.organisational_units,
       note: 'Campuses and central services',
       icon: LuBuilding2,
       color: 'purple',
     },
     {
       label: 'Budget allocation',
-      value: `UGX ${allocation / 1000000}M`,
-      note: 'FY 2026/27 · Sample allocations',
+      value: !error && financial_year ? money(Number(summary.allocation)) : '—',
+      note: financial_year?.name || 'Select or configure a financial year',
       icon: LuLayers,
       color: 'green',
     },
     {
       label: 'Configuration drafts',
-      value: changes.filter((change) => change.status === 'Draft').length,
+      value: loading || error ? '—' : summary.drafts,
       note: 'Proposals awaiting submission',
       icon: LuFileText,
       color: 'yellow',
     },
     {
       label: 'Independent review',
-      value: changes.filter((change) => change.status === 'Pending review').length,
+      value: loading || error ? '—' : summary.pending_review,
       note: 'Proposals queued for review',
       icon: LuShield,
       color: 'lavender',
@@ -277,6 +359,8 @@ export function ConfigurationStats() {
 }
 
 export function ConfigurationWorkspace({ page, navigate }: { page: string; navigate: Navigate }) {
+  const { data, loading, busy, mutate, setFinancialYear } = useConfiguration();
+  const { records, schools, changes } = data;
   const [area, setArea] = useState<Area>(() => {
     try {
       const saved = JSON.parse(sessionStorage.getItem('greenhill-admin-area') || '{}');
@@ -299,12 +383,15 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
   const [scope, setScope] = useState('All schools');
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('All statuses');
-  const [changes, setChanges] = useState<Change[]>(readChanges);
   const [editing, setEditing] = useState<RecordItem | null>(null);
   const [reason, setReason] = useState('');
   const [effective, setEffective] = useState('');
   const [notice, setNotice] = useState('');
-  const [selected, setSelected] = useState('Kibuli');
+  const [selectedSchool, setSelected] = useState('');
+  const selected = schools.some((school) => school.id === selectedSchool)
+    ? selectedSchool
+    : schools[0]?.id || '';
+  const [editingChangeId, setEditingChangeId] = useState<string>();
   const dialogRef = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const handler = (event: Event) => {
@@ -324,29 +411,12 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
       dialogRef.current?.showModal();
     } else dialogRef.current?.close();
   }, [editing]);
-  function persist(next: Change[]) {
-    setChanges(next);
-    try {
-      localStorage.setItem(storeKey, JSON.stringify(next));
-    } catch {
-      setNotice(
-        'Browser storage is unavailable. Drafts will remain available during this session.',
-      );
-    }
-  }
   function chooseTab(value: string) {
     setTab(value);
     setSearch('');
     setStatus('All statuses');
   }
-  const drafts = changes.filter((c) => c.tab === tab);
-  const rows = (records[tab] || [])
-    .map((row) => drafts.find((c) => c.record.id === row.id)?.record || row)
-    .concat(
-      drafts
-        .filter((c) => !(records[tab] || []).some((r) => r.id === c.record.id))
-        .map((c) => c.record),
-    );
+  const rows = records[tab] || [];
   const filtered = rows.filter(
     (r) =>
       (scope === 'All schools' || r.scope === scope || r.scope === 'All schools') &&
@@ -356,13 +426,43 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
         .includes(search.toLowerCase()),
   );
   function edit(record?: RecordItem) {
-    setEditing(
-      record
-        ? { ...record }
-        : { id: crypto.randomUUID(), name: '', owner: '', scope, value: '', status: 'Draft' },
+    const existing = changes.find(
+      (change) =>
+        change.tab === (tab === 'Purchasing policies' ? 'Sourcing thresholds' : tab) &&
+        change.record.id === record?.id &&
+        change.status === 'Draft' &&
+        change.proposed_by === data.current_user_id,
     );
-    setReason('');
-    setEffective('');
+    setEditingChangeId(existing?.id);
+    setEditing(
+      existing
+        ? structuredClone(existing.record)
+        : record
+          ? { ...record }
+          : {
+              id: crypto.randomUUID(),
+              name: '',
+              owner: 'System Administrator',
+              scope,
+              value: '',
+              status: 'Draft',
+              details: {},
+              code: [
+                'Schools & departments',
+                'Cost centres',
+                'Sourcing thresholds',
+                'Purchasing policies',
+                'Approval matrix',
+                'Financial years',
+                'Budget lines',
+                'Catalogue & categories',
+              ].includes(tab)
+                ? ''
+                : undefined,
+            },
+    );
+    setReason(existing?.reason || '');
+    setEffective(existing?.effective || '');
   }
   function exportData() {
     const url = URL.createObjectURL(
@@ -384,8 +484,10 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
     URL.revokeObjectURL(url);
   }
   const readOnly = area === 'access';
+  if (loading) return <ConfigurationStatus />;
   return (
     <div className="sa-workspace">
+      <ConfigurationStatus />
       <nav aria-label="Breadcrumb" className="sa-breadcrumb">
         <button onClick={() => navigate('Dashboard')}>Administration</button>
         <LuChevronRight size={13} />
@@ -423,15 +525,28 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               if (e.target.value !== 'All schools') setSelected(e.target.value);
             }}
           >
-            {['All schools', 'Kibuli', 'Buwaate', 'Central'].map((s) => (
+            {['All schools', ...schools.map((school) => school.id)].map((s) => (
               <option key={s}>{s}</option>
             ))}
           </select>
         </label>
-        <span>FY 2026/27</span>
+        <select
+          aria-label="Financial year"
+          value={data.financial_year?.id || ''}
+          onChange={(event) =>
+            setFinancialYear(event.target.value ? Number(event.target.value) : undefined)
+          }
+        >
+          <option value="">No current financial year</option>
+          {records['Financial years'].map((year) => (
+            <option key={year.id} value={year.id.split(':')[1]}>
+              {year.name}
+            </option>
+          ))}
+        </select>
         <small>
           <i />
-          Sample configuration · Local drafts
+          Database configuration · Changes require approval
         </small>
       </div>
       {page === 'Procurement configuration' && (
@@ -481,56 +596,16 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
       ) : tab === 'Route simulator' ? (
         <RouteSimulator />
       ) : tab === 'Change requests' || tab === 'Audit trail' ? (
-        <Surface
-          title={tab}
-          note="Review local proposals and their impact before connecting an approval service."
-        >
-          <div className="sa-toolbar">
-            <span>{changes.length} proposed changes</span>
-          </div>
-          {changes.length ? (
-            changes.map((change) => (
-              <div className="sa-change" key={change.id}>
-                <LuFileText />
-                <div>
-                  <h3>{change.record.name}</h3>
-                  <p>
-                    {change.tab} · {change.reason}
-                  </p>
-                  <small>
-                    Effective {change.effective} · {change.record.scope}
-                  </small>
-                </div>
-                <Badge>{change.status}</Badge>
-                {change.status === 'Draft' && (
-                  <button
-                    className="sa-button"
-                    onClick={() => {
-                      persist(
-                        changes.map((c) =>
-                          c.id === change.id ? { ...c, status: 'Pending review' } : c,
-                        ),
-                      );
-                      setNotice(
-                        'Proposal queued locally for review. A connected reviewer is required for activation.',
-                      );
-                    }}
-                  >
-                    Submit for review
-                  </button>
-                )}
-              </div>
-            ))
-          ) : (
-            <div className="sa-empty">
-              <LuLayers size={30} />
-              <h3>No configuration changes yet</h3>
-              <p>
-                Save a draft in any workspace to review its reason, scope and effective date here.
-              </p>
-            </div>
-          )}
-        </Surface>
+        <ChangeReview
+          audit={tab === 'Audit trail'}
+          onEdit={(change) => {
+            setTab(change.tab);
+            setEditing(structuredClone(change.record));
+            setEditingChangeId(change.id);
+            setReason(change.reason);
+            setEffective(change.effective);
+          }}
+        />
       ) : tab === 'Schools & departments' ? (
         <div className="sa-org-grid">
           <Surface title="Schools & departments" note="Organisation structure">
@@ -538,14 +613,15 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               <LuBuilding2 />
               GreenHill Schools
             </div>
-            {['Kibuli', 'Buwaate', 'Central']
+            {schools
+              .map((school) => school.id)
               .filter((s) => scope === 'All schools' || scope === s)
               .map((school) => (
                 <div className="sa-tree" key={school}>
                   <button aria-pressed={selected === school} onClick={() => setSelected(school)}>
                     <LuChevronDown />
                     <LuBuilding2 />
-                    {school === 'Central' ? 'Central services' : `${school} campus`}
+                    {school}
                   </button>
                   {(schools.find((s) => s.id === school)?.departments || []).map((department) => (
                     <button
@@ -564,14 +640,28 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
           </Surface>
           <div className="sa-rail">
             <Surface
-              title={selected === 'Central' ? 'Central services' : `${selected} campus`}
+              title={selected || 'Schools & departments'}
               note="School profile and financial structure"
               action={
                 <button
                   className="sa-button"
-                  onClick={() => edit(rows.find((r) => r.scope === selected))}
+                  onClick={() =>
+                    edit(
+                      rows.find((r) => r.scope === selected && r.kind === 'School') || {
+                        id: crypto.randomUUID(),
+                        name: '',
+                        kind: 'School',
+                        code: '',
+                        scope: 'All schools',
+                        owner: 'System Administrator',
+                        value: '',
+                        status: 'Draft',
+                        details: {},
+                      },
+                    )
+                  }
                 >
-                  Edit school
+                  {selected ? 'Edit school' : 'Add school'}
                 </button>
               }
             >
@@ -588,16 +678,16 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 </div>
                 <div>
                   <small>Status</small>
-                  <Badge>Active</Badge>
+                  <Badge>{rows.find(row => row.kind === 'School' && row.scope === selected)?.status || 'Not configured'}</Badge>
                 </div>
               </div>
               <div className="sa-profile">
                 <span>
                   School code
-                  <b>{selected === 'Kibuli' ? 'KIB' : selected === 'Buwaate' ? 'BWA' : 'CTR'}</b>
+                  <b>{schools.find((school) => school.id === selected)?.code || '—'}</b>
                 </span>
                 <span>
-                  Accountable owner<b>Central procurement</b>
+                  Accountable owner<b>{rows.find(row => row.kind === 'School' && row.scope === selected)?.owner || 'Unassigned'}</b>
                 </span>
                 <span>
                   Receiving location<b>{schools.find((s) => s.id === selected)?.address}</b>
@@ -608,37 +698,29 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               title="Departments"
               note="Each department connects an accountable owner to its funding."
               action={
-                <button className="sa-button" onClick={() => edit()}>
+                <button
+                  className="sa-button"
+                  onClick={() =>
+                    edit({
+                      id: crypto.randomUUID(),
+                      name: '',
+                      kind: 'Department',
+                      scope: selected || 'All schools',
+                      owner: 'Unassigned',
+                      value: '',
+                      code: '',
+                      status: 'Draft',
+                      details: {},
+                    })
+                  }
+                >
                   <LuPlus />
                   Add department
                 </button>
               }
             >
               <RecordTable
-                rows={(schools.find((s) => s.id === selected)?.departments || [])
-                  .map(
-                    (department) =>
-                      drafts.find(
-                        (change) => change.record.id === `department-${selected}-${department.id}`,
-                      )?.record || {
-                        id: `department-${selected}-${department.id}`,
-                        name: department.name,
-                        scope: selected,
-                        owner: department.head,
-                        value: department.centres.join(' · '),
-                        status: 'Active',
-                      },
-                  )
-                  .concat(
-                    drafts
-                      .filter(
-                        (change) =>
-                          change.record.scope === selected &&
-                          !(records[tab] || []).some((record) => record.id === change.record.id) &&
-                          !change.record.id.startsWith('department-'),
-                      )
-                      .map((change) => change.record),
-                  )}
+                rows={rows.filter((row) => row.kind === 'Department' && row.scope === selected)}
                 onEdit={edit}
                 readOnly={false}
               />
@@ -664,11 +746,18 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
           onSimulate={() => chooseTab('Route simulator')}
         />
       ) : area === 'suppliers' ? (
-        <SupplierGovernance key={tab} tab={tab} onSave={edit} />
+        <SupplierGovernance key={tab + scope} tab={tab} scope={scope} onSave={edit} />
       ) : tab === 'Notifications' ? (
         <NotificationTemplates onSave={edit} />
+      ) : tab === 'SAGE integration' ? (
+        <Surface
+          title="SAGE integration"
+          note="Live financial integration will be connected in a later phase."
+        >
+          <Badge>Not connected</Badge>
+        </Surface>
       ) : tab === 'Budget controls' ? (
-        <BudgetControls onSave={edit} scope={scope} />
+        <BudgetControls key={scope} onSave={edit} scope={scope} />
       ) : tab === 'Delegation' || tab === 'Escalation' ? (
         <ContinuityControls key={tab} tab={tab} scope={scope} onSave={edit} />
       ) : tab === 'Cost centres' ? (
@@ -680,13 +769,12 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               id: crypto.randomUUID(),
               name: '',
               code: '',
-              scope: scope === 'All schools' ? 'Kibuli' : scope,
+              scope: scope === 'All schools' ? schools[0]?.id || 'All schools' : scope,
               owner: 'Budget Holder',
               value: '',
               status: 'Draft',
               budget: 0,
-              reserved: 0,
-              spent: 0,
+              details: { financial_year_id: data.financial_year?.id },
             })
           }
         />
@@ -796,29 +884,29 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
       >
         {editing && (
           <form
-            onSubmit={(event) => {
+            onSubmit={async (event) => {
               event.preventDefault();
               const draft = {
                 ...editing,
                 name: editing.name.trim(),
                 owner: editing.owner.trim(),
-                status: 'Draft',
               };
               if (!draft.name || !draft.owner || !reason.trim()) return;
-              persist([
-                ...changes.filter((c) => !(c.record.id === draft.id && c.tab === tab)),
-                {
-                  id: crypto.randomUUID(),
-                  tab: tab === 'Purchasing policies' ? 'Sourcing thresholds' : tab,
-                  record: draft,
-                  reason: reason.trim(),
-                  effective,
-                  status: 'Draft',
-                },
-              ]);
+              const saved = await mutate(() =>
+                adminConfigurationApi.saveChange(
+                  {
+                    tab: tab === 'Purchasing policies' ? 'Sourcing thresholds' : tab,
+                    record: draft,
+                    reason: reason.trim(),
+                    effective,
+                  },
+                  editingChangeId,
+                ),
+              );
+              if (!saved) return;
               setEditing(null);
               setNotice(
-                'Configuration draft saved locally. Review changes to inspect the proposal.',
+                'Configuration draft saved. Open Review changes to submit it for independent approval.',
               );
             }}
           >
@@ -832,6 +920,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               </button>
             </div>
             <p>{tab} · Changes remain proposals until independently approved.</p>
+            <ConfigurationStatus />
             <div className="sa-form-grid">
               <label>
                 Name
@@ -848,7 +937,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                   value={editing.scope}
                   onChange={(e) => setEditing({ ...editing, scope: e.target.value })}
                 >
-                  {['All schools', 'Kibuli', 'Buwaate', 'Central'].map((s) => (
+                  {['All schools', ...schools.map((school) => school.id)].map((s) => (
                     <option key={s}>{s}</option>
                   ))}
                 </select>
@@ -874,14 +963,13 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 <label>
                   Budget allocation (UGX)
                   <input
-                    required
                     type="number"
                     min={0}
-                    value={editing.budget}
+                    value={editing.budget ?? ''}
                     onChange={(e) =>
                       setEditing({
                         ...editing,
-                        budget: Number(e.target.value),
+                        budget: e.target.value ? Number(e.target.value) : null,
                         value: money(Number(e.target.value)),
                       })
                     }
@@ -890,7 +978,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               )}
               {editing.code !== undefined && (
                 <label>
-                  Cost centre code
+                  Code
                   <input
                     required
                     value={editing.code}
@@ -929,10 +1017,20 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                   </label>
                 </>
               )}
+              <WorkspaceFields tab={tab} record={editing} onChange={setEditing} />
+              <label>
+                Record state
+                <select
+                  value={editing.status === 'Inactive' ? 'Inactive' : 'Active'}
+                  onChange={(event) => setEditing({ ...editing, status: event.target.value })}
+                >
+                  <option>Active</option>
+                  <option>Inactive</option>
+                </select>
+              </label>
               <label className="sa-wide">
                 Control / configuration value
                 <textarea
-                  required
                   value={editing.value}
                   onChange={(e) => setEditing({ ...editing, value: e.target.value })}
                 />
@@ -951,7 +1049,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               <button type="button" className="sa-button" onClick={() => setEditing(null)}>
                 Cancel
               </button>
-              <button type="submit" className="primary-button">
+              <button type="submit" className="primary-button" disabled={busy}>
                 Save draft <LuArrowRight />
               </button>
             </div>
@@ -959,6 +1057,573 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
         )}
       </dialog>
     </div>
+  );
+}
+
+function WorkspaceFields({
+  tab,
+  record,
+  onChange,
+}: {
+  tab: string;
+  record: RecordItem;
+  onChange: (record: RecordItem) => void;
+}) {
+  const { data } = useConfiguration();
+  const details = record.details || {};
+  const setDetail = (key: string, value: unknown) =>
+    onChange({ ...record, details: { ...details, [key]: value } });
+  const select = (
+    label: string,
+    key: string,
+    options: { id: string | number; name: string }[],
+    required = true,
+  ) => (
+    <label>
+      {label}
+      <select
+        required={required}
+        value={String(details[key] ?? '')}
+        onChange={(event) => setDetail(key, event.target.value ? Number(event.target.value) : null)}
+      >
+        <option value="">{required ? 'Select an option' : 'Unassigned'}</option>
+        {options.map((option) => (
+          <option key={option.id} value={option.id}>
+            {option.name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+  const isRule = tab === 'Sourcing thresholds' || tab === 'Purchasing policies';
+  const stages = (Array.isArray(details.stages) ? details.stages : []) as {
+    name: string;
+    order: number;
+    approval_level: number | null;
+    is_parallel: boolean;
+    is_required: boolean;
+  }[];
+  return (
+    <>
+      {tab === 'Schools & departments' && (
+        <>
+          <label>
+            Organisation type
+            <select
+              value={record.kind || 'Department'}
+              disabled={record.id.includes(':')}
+              onChange={(event) =>
+                onChange({ ...record, kind: event.target.value as 'School' | 'Department' })
+              }
+            >
+              <option>Department</option>
+              <option>School</option>
+            </select>
+          </label>
+          {select(
+            record.kind === 'School' ? 'Campus owner' : 'Department head',
+            record.kind === 'School' ? 'owner_id' : 'head_id',
+            data.users,
+            false,
+          )}
+        </>
+      )}
+      {tab === 'Cost centres' && (
+        <>
+          {select(
+            'Department',
+            'department_id',
+            data.records['Schools & departments']
+              .filter((row) => row.kind === 'Department')
+              .map((row) => ({ id: row.id.split(':')[1], name: `${row.name} · ${row.scope}` })),
+          )}
+          {select('Accountable user', 'owner_id', data.users, false)}
+          {select(
+            'Financial year',
+            'financial_year_id',
+            data.records['Financial years']
+              .filter((year) => year.status !== 'Closed')
+              .map((year) => ({ id: year.id.split(':')[1], name: year.name })),
+            record.budget != null,
+          )}
+        </>
+      )}
+      {tab === 'Financial years' && (
+        <>
+          <label>
+            Start date
+            <input
+              required
+              type="date"
+              value={String(details.start_date || '')}
+              onChange={(event) => setDetail('start_date', event.target.value)}
+            />
+          </label>
+          <label>
+            End date
+            <input
+              required
+              type="date"
+              min={String(details.start_date || '')}
+              value={String(details.end_date || '')}
+              onChange={(event) => setDetail('end_date', event.target.value)}
+            />
+          </label>
+          <label className="sa-checkbox">
+            <input
+              type="checkbox"
+              checked={details.is_closed === true}
+              onChange={(event) => setDetail('is_closed', event.target.checked)}
+            />
+            Close financial year
+          </label>
+        </>
+      )}
+      {tab === 'Budget lines' && (
+        <>
+          {select(
+            'Parent allocation',
+            'allocation_id',
+            data.records['Cost centres']
+              .filter((row) => row.details?.allocation_id)
+              .map((row) => ({
+                id: Number(row.details!.allocation_id),
+                name: `${row.code} · ${row.name}`,
+              })),
+          )}
+          <label>
+            General ledger code
+            <input
+              value={String(details.gl_code || '')}
+              onChange={(event) => setDetail('gl_code', event.target.value)}
+            />
+          </label>
+          {record.budget === undefined && (
+            <label>
+              Budget line amount (UGX)
+              <input
+                required
+                type="number"
+                min={0}
+                step="0.01"
+                value={record.budget ?? ''}
+                onChange={(event) => onChange({ ...record, budget: Number(event.target.value) })}
+              />
+            </label>
+          )}
+        </>
+      )}
+      {isRule && (
+        <>
+          {record.min === undefined && (
+            <label>
+              Minimum amount (UGX)
+              <input
+                required
+                type="number"
+                min={0}
+                value={record.min ?? ''}
+                onChange={(event) => onChange({ ...record, min: Number(event.target.value) })}
+              />
+            </label>
+          )}
+          <label>
+            Sourcing method
+            <select
+              value={record.method || 'direct'}
+              onChange={(event) => onChange({ ...record, method: event.target.value })}
+            >
+              {[
+                ['direct', 'Direct procurement'],
+                ['rfq', 'Request for quotation'],
+                ['open_tender', 'Open tender'],
+                ['restricted_tender', 'Restricted tender'],
+                ['single_source', 'Single source'],
+              ].map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Minimum quotations
+            <input
+              required
+              type="number"
+              min={1}
+              max={100}
+              value={record.quotes ?? 1}
+              onChange={(event) => onChange({ ...record, quotes: Number(event.target.value) })}
+            />
+          </label>
+          <label className="sa-checkbox">
+            <input
+              type="checkbox"
+              checked={details.requires_board_approval === true}
+              onChange={(event) => setDetail('requires_board_approval', event.target.checked)}
+            />
+            Require evaluation board approval
+          </label>
+        </>
+      )}
+      {tab === 'Catalogue & categories' && (
+        <label>
+          Category type
+          <select
+            value={String(details.type || 'goods')}
+            onChange={(event) => setDetail('type', event.target.value)}
+          >
+            <option value="goods">Goods</option>
+            <option value="services">Services</option>
+          </select>
+        </label>
+      )}
+      {tab === 'Approval matrix' && (
+        <>
+          <label>
+            Requisition type
+            <select
+              value={String(details.requisition_type || 'any')}
+              onChange={(event) => setDetail('requisition_type', event.target.value)}
+            >
+              <option value="any">Any</option>
+              <option value="goods">Goods</option>
+              <option value="services">Services</option>
+            </select>
+          </label>
+          <label className="sa-checkbox">
+            <input
+              type="checkbox"
+              checked={details.is_emergency_path === true}
+              onChange={(event) => setDetail('is_emergency_path', event.target.checked)}
+            />
+            Emergency route
+          </label>
+          <div className="sa-wide">
+            <h3>Approval stages</h3>
+            {stages.map((stage, index) => (
+              <div className="sa-form-grid" key={index}>
+                <label>
+                  Stage {index + 1} name
+                  <input
+                    required
+                    value={stage.name}
+                    onChange={(event) =>
+                      setDetail(
+                        'stages',
+                        stages.map((item, i) =>
+                          i === index ? { ...item, name: event.target.value } : item,
+                        ),
+                      )
+                    }
+                  />
+                </label>
+                <label>
+                  Approval authority
+                  <select
+                    required
+                    value={stage.approval_level || ''}
+                    onChange={(event) =>
+                      setDetail(
+                        'stages',
+                        stages.map((item, i) =>
+                          i === index
+                            ? { ...item, approval_level: Number(event.target.value) }
+                            : item,
+                        ),
+                      )
+                    }
+                  >
+                    <option value="">Select an approval level</option>
+                    {data.approval_levels.map((level) => (
+                      <option key={level.id} value={level.id}>
+                        {level.name} · {level.role}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="sa-checkbox">
+                  <input
+                    type="checkbox"
+                    checked={stage.is_parallel}
+                    onChange={(event) =>
+                      setDetail(
+                        'stages',
+                        stages.map((item, i) =>
+                          i === index ? { ...item, is_parallel: event.target.checked } : item,
+                        ),
+                      )
+                    }
+                  />
+                  Parallel review
+                </label>
+                <button
+                  type="button"
+                  className="text-button"
+                  onClick={() =>
+                    setDetail(
+                      'stages',
+                      stages
+                        .filter((_, i) => i !== index)
+                        .map((item, i) => ({ ...item, order: i + 1 })),
+                    )
+                  }
+                >
+                  Remove stage
+                </button>
+              </div>
+            ))}
+            <button
+              type="button"
+              className="sa-button"
+              onClick={() =>
+                setDetail('stages', [
+                  ...stages,
+                  {
+                    name: '',
+                    order: stages.length + 1,
+                    approval_level: null,
+                    is_parallel: false,
+                    is_required: true,
+                  },
+                ])
+              }
+            >
+              <LuPlus />
+              Add stage
+            </button>
+          </div>
+        </>
+      )}
+      {tab === 'Notifications' && (
+        <>
+          <label>
+            Event
+            <select
+              required
+              value={String(details.event || '')}
+              onChange={(event) => setDetail('event', event.target.value)}
+            >
+              <option value="">Choose an event</option>
+              {data.notification_events.map((event) => (
+                <option key={event.id} value={event.id}>
+                  {event.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Delivery channel
+            <select
+              value={String(details.channel || 'in_app')}
+              onChange={(event) => setDetail('channel', event.target.value)}
+            >
+              <option value="in_app">In-app</option>
+              <option value="email">Email</option>
+              <option value="sms">SMS</option>
+            </select>
+          </label>
+          <label className="sa-wide">
+            Subject
+            <input
+              value={String(details.subject || '')}
+              onChange={(event) => setDetail('subject', event.target.value)}
+            />
+          </label>
+        </>
+      )}
+      {tab === 'Approval levels' && (
+        <label>
+          Approval order
+          <input
+            type="number"
+            min={1}
+            required
+            value={Number(details.order || 1)}
+            onChange={(event) => setDetail('order', Number(event.target.value))}
+          />
+        </label>
+      )}
+      {tab === 'Notification delivery' && (
+        <>
+          <label>
+            Event
+            <select
+              required
+              value={String(details.event || '')}
+              onChange={(event) => setDetail('event', event.target.value)}
+            >
+              <option value="">Select an event</option>
+              {data.notification_events.map((event) => (
+                <option key={event.id} value={event.id}>
+                  {event.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {select(
+            'Message template',
+            'template_id',
+            data.records['Notifications'].map((template) => ({
+              id: template.id.split(':')[1],
+              name: template.name,
+            })),
+          )}
+        </>
+      )}
+    </>
+  );
+}
+
+function ChangeReview({ audit, onEdit }: { audit: boolean; onEdit: (change: Change) => void }) {
+  const { data, busy, mutate } = useConfiguration();
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [status, setStatus] = useState('All changes');
+  return (
+    <Surface
+      title={audit ? 'Audit trail' : 'Change requests'}
+      note={
+        audit
+          ? 'Recorded actions from the configuration audit log.'
+          : data.open_access
+            ? 'Temporary access mode: proposals and approvals use the current PMS user.'
+            : 'Drafts are stored on the server. An independent administrator must approve activation.'
+      }
+    >
+      {audit ? (
+        data.audit.map((log) => (
+          <div className="sa-change" key={log.id}>
+            <LuFileText />
+            <div>
+              <h3>{log.name || log.action}</h3>
+              <p>
+                {log.actor} · {log.details}
+              </p>
+              <small>
+                {new Date(log.date).toLocaleString('en-UG', { timeZone: 'Africa/Kampala' })}
+              </small>
+            </div>
+            <Badge>{log.action}</Badge>
+          </div>
+        ))
+      ) : (
+        <>
+          <div className="sa-toolbar">
+            <select value={status} onChange={(event) => setStatus(event.target.value)}>
+              {['All changes', 'Draft', 'Pending review', 'Approved', 'Rejected'].map((value) => (
+                <option key={value}>{value}</option>
+              ))}
+            </select>
+            <small>{data.changes.length} proposals</small>
+          </div>
+          {data.changes
+            .filter((change) => status === 'All changes' || change.status === status)
+            .map((change) => (
+              <div className="sa-change" key={change.id}>
+                <LuFileText />
+                <div>
+                  <h3>{change.record.name}</h3>
+                  <p>
+                    {change.tab} · {change.reason}
+                  </p>
+                  <small>
+                    Proposed by {change.proposed_by_name || 'Unknown user'} · Effective{' '}
+                    {change.effective} · {change.record.scope}
+                  </small>
+                  {change.review_note && <p>Review: {change.review_note}</p>}
+                  <details className="mt-3">
+                    <summary>Inspect proposed configuration</summary>
+                    <pre className="mt-3 max-w-full overflow-x-auto whitespace-pre-wrap text-[10px]">
+                      {JSON.stringify(change.record, null, 2)}
+                    </pre>
+                  </details>
+                </div>
+                <Badge>{change.status}</Badge>
+                {change.status === 'Draft' && change.proposed_by === data.current_user_id && (
+                  <div className="sa-actions">
+                    <button className="sa-button" disabled={busy} onClick={() => onEdit(change)}>
+                      Edit draft
+                    </button>
+                    <button
+                      className="primary-button"
+                      disabled={busy}
+                      onClick={() =>
+                        void mutate(() => adminConfigurationApi.reviewChange(change.id, 'submit'))
+                      }
+                    >
+                      Submit for review
+                    </button>
+                    <button
+                      className="text-button"
+                      disabled={busy}
+                      onClick={() =>
+                        void mutate(() => adminConfigurationApi.discardChange(change.id))
+                      }
+                    >
+                      Discard draft
+                    </button>
+                  </div>
+                )}
+                {change.status === 'Pending review' &&
+                  (data.open_access || change.proposed_by !== data.current_user_id) &&
+                  data.current_user_id !== null && (
+                    <div className="sa-rail">
+                      <label className="sa-field">
+                        Review note
+                        <input
+                          value={notes[change.id] || ''}
+                          onChange={(event) =>
+                            setNotes({ ...notes, [change.id]: event.target.value })
+                          }
+                        />
+                      </label>
+                      <div className="sa-actions">
+                        <button
+                          className="primary-button"
+                          disabled={busy}
+                          onClick={() =>
+                            void mutate(() =>
+                              adminConfigurationApi.reviewChange(
+                                change.id,
+                                'approve',
+                                notes[change.id],
+                              ),
+                            )
+                          }
+                        >
+                          Approve & apply
+                        </button>
+                        <button
+                          className="sa-button"
+                          disabled={busy || !notes[change.id]?.trim()}
+                          onClick={() =>
+                            void mutate(() =>
+                              adminConfigurationApi.reviewChange(
+                                change.id,
+                                'reject',
+                                notes[change.id],
+                              ),
+                            )
+                          }
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    </div>
+                  )}
+              </div>
+            ))}
+        </>
+      )}
+      {!(audit ? data.audit.length : data.changes.length) && (
+        <div className="sa-empty">
+          <LuLayers size={30} />
+          <h3>{audit ? 'No configuration audit events yet' : 'No configuration changes yet'}</h3>
+          <p>Saved proposals and their review history will appear here.</p>
+        </div>
+      )}
+    </Surface>
   );
 }
 
@@ -1025,11 +1690,15 @@ function RecordTable({
 }
 
 function BudgetControls({ onSave, scope }: { onSave: (row: RecordItem) => void; scope: string }) {
-  const [warning, setWarning] = useState(80);
-  const [reserve, setReserve] = useState(true);
-  const [block, setBlock] = useState(true);
-  const [release, setRelease] = useState(true);
-  const [independent, setIndependent] = useState(true);
+  const { data } = useConfiguration();
+  const saved = data.records['Budget controls'].find((record) => record.scope === scope);
+  const savedDetails = saved?.details || {};
+  const [warning, setWarning] = useState(Number(savedDetails.warning ?? 80));
+  const [reserve, setReserve] = useState(savedDetails.reserveAtSubmission !== false);
+  const [block, setBlock] = useState(savedDetails.blockInsufficient !== false);
+  const [release, setRelease] = useState(savedDetails.releaseOnCancellation !== false);
+  const [independent, setIndependent] = useState(savedDetails.independentTransfer !== false);
+  const [authority, setAuthority] = useState(String(savedDetails.exceptionAuthority || 'Budget Holder + Finance → CFO'));
   const [amount, setAmount] = useState(2500000);
   const [available, setAvailable] = useState(12000000);
   const enough = amount <= available;
@@ -1105,7 +1774,7 @@ function BudgetControls({ onSave, scope }: { onSave: (row: RecordItem) => void; 
           </label>
           <label>
             Exception authority
-            <select>
+            <select value={authority} onChange={event => setAuthority(event.target.value)}>
               <option>Budget Holder + Finance → CFO</option>
               <option>Finance → CFO</option>
             </select>
@@ -1116,11 +1785,19 @@ function BudgetControls({ onSave, scope }: { onSave: (row: RecordItem) => void; 
           disabled={warning < 1 || warning > 100}
           onClick={() =>
             onSave({
-              id: 'budget-protection-policy',
+              id: saved?.id || crypto.randomUUID(),
               name: 'Budget protection policy',
               scope,
               owner: 'Finance',
               status: 'Draft',
+              details: {
+                warning,
+                exceptionAuthority: authority,
+                reserveAtSubmission: reserve,
+                blockInsufficient: block,
+                releaseOnCancellation: release,
+                independentTransfer: independent,
+              },
               value: JSON.stringify({
                 warning,
                 reserveAtSubmission: reserve,
@@ -1195,182 +1872,201 @@ function ContinuityControls({
   scope: string;
   onSave: (row: RecordItem) => void;
 }) {
+  const { data } = useConfiguration();
   const delegation = tab === 'Delegation';
-  const [owner, setOwner] = useState(delegation ? 'Budget Holder' : 'Procurement');
-  const [delegate, setDelegate] = useState('Finance');
-  const [ceiling, setCeiling] = useState(5000000);
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
-  const [hours, setHours] = useState(24);
-  const [action, setAction] = useState('Escalate and hold');
-  const [trigger, setTrigger] = useState('Requisition approval');
+  const existing = data.records[tab][0];
+  const [record, setRecord] = useState<RecordItem>(() =>
+    structuredClone(
+      existing || {
+        id: crypto.randomUUID(),
+        name: '',
+        scope,
+        owner: 'Unassigned',
+        value: '',
+        status: 'Draft',
+        details: {},
+        deadline: 24,
+      },
+    ),
+  );
+  const details = record.details || {};
+  const setDetail = (key: string, value: unknown) =>
+    setRecord({ ...record, details: { ...details, [key]: value } });
   return (
     <div className="sa-content-grid">
       <Surface
         title={delegation ? 'Scoped delegation' : 'Escalation & response'}
         note={
           delegation
-            ? 'Provide controlled cover for an absence without extending approval authority.'
-            : 'Define response deadlines and resolve missing or overdue reviewers.'
+            ? 'Assign cover to existing eligible users for a defined period.'
+            : 'Configure response deadlines against existing routes and approval levels.'
         }
-        action={<Badge>Proposed</Badge>}
+        action={<Badge>{existing ? existing.status : 'New proposal'}</Badge>}
       >
         <div className="sa-form-grid">
           <label>
-            {delegation ? 'Delegating role' : 'Accountable role'}
-            <select value={owner} onChange={(event) => setOwner(event.target.value)}>
-              {[
-                'Budget Holder',
-                'Finance',
-                'Procurement',
-                'Department Head',
-                'CFO',
-                'Evaluation Board',
-              ].map((role) => (
-                <option key={role}>{role}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            {delegation ? 'Covering role' : 'Escalate to'}
-            <select value={delegate} onChange={(event) => setDelegate(event.target.value)}>
-              {['Finance', 'Budget Holder', 'Procurement', 'CFO', 'Evaluation Board'].map(
-                (role) => (
-                  <option key={role}>{role}</option>
-                ),
-              )}
-            </select>
-          </label>
-          <label>
-            Action / trigger
-            <select value={trigger} onChange={(event) => setTrigger(event.target.value)}>
-              <option>Requisition approval</option>
-              <option>Purchase order approval</option>
-              <option>Budget exception</option>
-              <option>Supplier evaluation</option>
-            </select>
+            Name
+            <input
+              value={record.name}
+              onChange={(event) => setRecord({ ...record, name: event.target.value })}
+            />
           </label>
           {delegation ? (
             <>
               <label>
-                Maximum delegated amount (UGX)
-                <input
-                  type="number"
-                  min={1}
-                  value={ceiling}
-                  onChange={(event) => setCeiling(Number(event.target.value))}
-                />
+                Delegating user
+                <select
+                  value={String(details.delegator_id || '')}
+                  onChange={(event) => {
+                    const user = data.users.find((user) => user.id === Number(event.target.value));
+                    setRecord({
+                      ...record,
+                      owner: user?.name || 'Unassigned',
+                      details: { ...details, delegator_id: user?.id },
+                    });
+                  }}
+                >
+                  <option value="">Select a user</option>
+                  {data.users.map((user) => (
+                    <option key={user.id} value={user.id}>
+                      {user.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Covering user
+                <select
+                  value={String(details.delegate_id || '')}
+                  onChange={(event) => setDetail('delegate_id', Number(event.target.value))}
+                >
+                  <option value="">Select a user</option>
+                  {data.users.map((user) => (
+                    <option key={user.id} value={user.id}>
+                      {user.name}
+                    </option>
+                  ))}
+                </select>
               </label>
               <label>
                 Start date
                 <input
                   type="date"
-                  value={from}
-                  max={to || undefined}
-                  onChange={(event) => setFrom(event.target.value)}
+                  value={String(details.start_date || '')}
+                  onChange={(event) => setDetail('start_date', event.target.value)}
                 />
               </label>
               <label>
                 End date
                 <input
                   type="date"
-                  value={to}
-                  min={from || undefined}
-                  onChange={(event) => setTo(event.target.value)}
+                  min={String(details.start_date || '')}
+                  value={String(details.end_date || '')}
+                  onChange={(event) => setDetail('end_date', event.target.value)}
                 />
               </label>
             </>
           ) : (
             <>
               <label>
+                Escalate to role
+                <input
+                  value={record.owner}
+                  onChange={(event) => setRecord({ ...record, owner: event.target.value })}
+                />
+              </label>
+              <label>
+                Workflow route
+                <select
+                  value={String(details.route_id || '')}
+                  onChange={(event) =>
+                    setDetail('route_id', event.target.value ? Number(event.target.value) : null)
+                  }
+                >
+                  <option value="">All routes</option>
+                  {data.records['Approval matrix'].map((route) => (
+                    <option key={route.id} value={route.id.split(':')[1]}>
+                      {route.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Approval level
+                <select
+                  value={String(details.approval_level_id || '')}
+                  onChange={(event) =>
+                    setDetail(
+                      'approval_level_id',
+                      event.target.value ? Number(event.target.value) : null,
+                    )
+                  }
+                >
+                  <option value="">All levels</option>
+                  {data.approval_levels.map((level) => (
+                    <option key={level.id} value={level.id}>
+                      {level.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
                 Response deadline (hours)
                 <input
                   type="number"
                   min={1}
                   max={720}
-                  value={hours}
-                  onChange={(event) => setHours(Number(event.target.value))}
+                  value={record.deadline || 24}
+                  onChange={(event) =>
+                    setRecord({ ...record, deadline: Number(event.target.value) })
+                  }
                 />
               </label>
-              <label>
-                When deadline is exceeded
-                <select value={action} onChange={(event) => setAction(event.target.value)}>
-                  <option>Escalate and hold</option>
-                  <option>Notify owner and hold</option>
-                  <option>Return for correction</option>
-                </select>
-              </label>
-              <label>
-                Missing eligible approver
-                <select>
-                  <option>Block and request identity resolution</option>
-                  <option>Request approved delegation</option>
-                </select>
+              <label className="sa-checkbox">
+                <input
+                  type="checkbox"
+                  checked={details.notify_delegator !== false}
+                  onChange={(event) => setDetail('notify_delegator', event.target.checked)}
+                />
+                Notify delegator
               </label>
             </>
           )}
-        </div>
-        <div className="sa-policy-banner">
-          <LuShield size={28} />
-          <div>
-            <h3>
-              {delegation
-                ? 'Authority stays within approved boundaries'
-                : 'A timeout never grants approval'}
-            </h3>
-            <p>
-              {delegation
-                ? 'Delegation cannot grant a role, exceed either authority, bypass conflicts or permit self-approval.'
-                : 'The original control remains in force until an eligible reviewer records a decision.'}
-            </p>
-          </div>
+          <label className="sa-wide">
+            Control / justification
+            <textarea
+              value={record.value}
+              onChange={(event) => setRecord({ ...record, value: event.target.value })}
+            />
+          </label>
         </div>
         <button
           className="primary-button"
           disabled={
-            delegation
-              ? !from || !to || from > to || ceiling <= 0 || owner === delegate
-              : hours < 1 || hours > 720
+            !record.name.trim() ||
+            !record.value.trim() ||
+            (delegation &&
+              (!details.delegator_id ||
+                !details.delegate_id ||
+                details.delegator_id === details.delegate_id ||
+                !details.start_date ||
+                !details.end_date))
           }
-          onClick={() =>
-            onSave({
-              id: `${tab.toLowerCase()}-${owner.toLowerCase().replaceAll(' ', '-')}`,
-              name: delegation ? `${owner} absence cover` : `${owner} overdue review`,
-              scope,
-              owner,
-              status: 'Draft',
-              value: delegation
-                ? `${owner} → ${delegate} · ${money(ceiling)} · ${from} to ${to} · ${trigger}`
-                : `${hours} hours → ${delegate} · ${action} · ${trigger}`,
-            })
-          }
+          onClick={() => onSave(record)}
         >
-          Review {delegation ? 'delegation' : 'escalation'} proposal <LuArrowRight />
+          Review proposal <LuArrowRight />
         </button>
+        <div className="sa-divider" />
+        <RecordTable rows={data.records[tab]} onEdit={setRecord} readOnly={false} />
       </Surface>
       <aside className="sa-rail">
-        <Surface title={delegation ? 'Coverage preview' : 'Escalation preview'} note={scope}>
-          <div className="sa-trace">
-            {[
-              owner,
-              delegation ? `${from || 'Start date'} → ${to || 'End date'}` : `Wait ${hours} hours`,
-              `${delegate} · ${delegation ? money(ceiling) : action}`,
-              'Independent eligibility check',
-            ].map((label, index) => (
-              <div key={label}>
-                <span>{index + 1}</span>
-                <b>{label}</b>
-              </div>
-            ))}
-          </div>
-        </Surface>
         <Surface title="Continuity safeguards">
           <ul className="sa-checklist">
-            <li>Resolve existing eligible identities</li>
-            <li>Keep school and financial scope</li>
-            <li>Preserve original authority limits</li>
-            <li>Prevent conflicts and self approval</li>
-            <li>Record every delegated decision</li>
+            <li>Use existing active identities</li>
+            <li>Keep the configured scope</li>
+            <li>Prevent self delegation</li>
+            <li>Review start and end dates</li>
+            <li>Record each configuration decision</li>
           </ul>
         </Surface>
       </aside>
@@ -1387,6 +2083,9 @@ function BudgetAllocations({
   onEdit: (row: RecordItem) => void;
   onCreate: () => void;
 }) {
+  const {
+    data: { financial_year },
+  } = useConfiguration();
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState(rows[0]?.id || '');
   const visible = rows.filter((row) =>
@@ -1394,8 +2093,12 @@ function BudgetAllocations({
   );
   const current = rows.find((row) => row.id === selectedId) || rows[0];
   const allocation = rows.reduce((sum, row) => sum + (row.budget || 0), 0);
-  const committed = rows.reduce((sum, row) => sum + (row.reserved || 0), 0);
-  const spent = rows.reduce((sum, row) => sum + (row.spent || 0), 0);
+  const committed = rows.some((row) => row.reserved == null)
+    ? null
+    : rows.reduce((sum, row) => sum + (row.reserved || 0), 0);
+  const spent = rows.some((row) => row.spent == null)
+    ? null
+    : rows.reduce((sum, row) => sum + (row.spent || 0), 0);
   return (
     <>
       <div className="sa-metrics sa-four-metrics">
@@ -1403,12 +2106,12 @@ function BudgetAllocations({
           ['Allocated', allocation],
           ['Reserved', committed],
           ['Spent', spent],
-          ['Available', allocation - committed - spent],
+          ['Available', committed == null || spent == null ? null : allocation - committed - spent],
         ].map(([label, value]) => (
           <div key={label}>
             <small>{label}</small>
-            <strong>{money(Number(value))}</strong>
-            <small>FY 2026/27 · Current scope</small>
+            <strong>{value == null ? '—' : money(Number(value))}</strong>
+            <small>{financial_year?.name || 'No current financial year'} · Current scope</small>
           </div>
         ))}
       </div>
@@ -1460,27 +2163,33 @@ function BudgetAllocations({
                       <small>{row.owner}</small>
                     </td>
                     <td>
-                      {money(row.budget || 0)}
+                      {balance(row.budget)}
                       <small>
                         Available{' '}
-                        {money((row.budget || 0) - (row.reserved || 0) - (row.spent || 0))}
+                        {row.budget == null || row.reserved == null || row.spent == null
+                          ? '—'
+                          : money(row.budget - row.reserved - row.spent)}
                       </small>
                     </td>
                     <td>
-                      <div className="sa-budget">
-                        <progress
-                          max={row.budget || 1}
-                          value={(row.spent || 0) + (row.reserved || 0)}
-                        />
-                        <small>
-                          {row.budget
-                            ? Math.round(
-                                (((row.reserved || 0) + (row.spent || 0)) / row.budget) * 100,
-                              )
-                            : 0}
-                          % committed
-                        </small>
-                      </div>
+                      {row.reserved == null || row.spent == null ? (
+                        <small>No expenditure feed</small>
+                      ) : (
+                        <div className="sa-budget">
+                          <progress
+                            max={row.budget || 1}
+                            value={(row.spent || 0) + (row.reserved || 0)}
+                          />
+                          <small>
+                            {row.budget
+                              ? Math.round(
+                                  (((row.reserved || 0) + (row.spent || 0)) / row.budget) * 100,
+                                )
+                              : 0}
+                            % committed
+                          </small>
+                        </div>
+                      )}
                     </td>
                     <td>
                       <Badge>{row.status}</Badge>
@@ -1515,14 +2224,14 @@ function BudgetAllocations({
                     School / scope<b>{current.scope}</b>
                   </span>
                   <span>
-                    Allocation<b>{money(current.budget || 0)}</b>
+                    Allocation<b>{balance(current.budget)}</b>
                   </span>
                   <span>
                     Funds available
                     <b>
-                      {money(
-                        (current.budget || 0) - (current.reserved || 0) - (current.spent || 0),
-                      )}
+                      {current.budget == null || current.reserved == null || current.spent == null
+                        ? '—'
+                        : money(current.budget - current.reserved - current.spent)}
                     </b>
                   </span>
                 </div>
@@ -1548,8 +2257,22 @@ function BudgetAllocations({
   );
 }
 
-function SupplierGovernance({ tab, onSave }: { tab: string; onSave: (row: RecordItem) => void }) {
-  const [policy, setPolicy] = useState(() => structuredClone(supplierPolicy));
+function SupplierGovernance({
+  tab,
+  scope,
+  onSave,
+}: {
+  tab: string;
+  scope: string;
+  onSave: (row: RecordItem) => void;
+}) {
+  const { data } = useConfiguration();
+  const saved = data.records[tab].find((record) => record.scope === scope);
+  const [policy, setPolicy] = useState(() => ({
+    ...structuredClone(supplierPolicy),
+    ...saved?.details,
+    scope,
+  }));
   const evaluation = tab === 'Evaluation criteria';
   const performance = tab === 'Performance';
   const rfq = tab === 'RFQ rules';
@@ -1637,7 +2360,7 @@ function SupplierGovernance({ tab, onSave }: { tab: string; onSave: (row: Record
             </label>
             <label>
               Review frequency
-              <select>
+              <select value={policy.reviewFrequency} onChange={event => setPolicy({ ...policy, reviewFrequency: event.target.value })}>
                 <option>Quarterly</option>
                 <option>Every six months</option>
                 <option>Annually</option>
@@ -1645,7 +2368,7 @@ function SupplierGovernance({ tab, onSave }: { tab: string; onSave: (row: Record
             </label>
             <label className="sa-wide">
               Remediation response
-              <textarea defaultValue="Require a corrective action plan. Suspend new awards until independent review confirms resolution." />
+              <textarea value={policy.remediation} onChange={event => setPolicy({ ...policy, remediation: event.target.value })} />
             </label>
           </div>
         ) : rfq ? (
@@ -1656,9 +2379,9 @@ function SupplierGovernance({ tab, onSave }: { tab: string; onSave: (row: Record
                 'Sealed quotations until closing',
                 'Independent evaluation board',
                 'Record exceptions and justification',
-              ].map((label) => (
+              ].map((label, index) => (
                 <label key={label} className="sa-control-card sa-checkbox">
-                  <input type="checkbox" defaultChecked />
+                  <input type="checkbox" checked={policy.safeguards[index]} onChange={event => setPolicy({ ...policy, safeguards: policy.safeguards.map((value, i) => i === index ? event.target.checked : value) })} />
                   {label}
                 </label>
               ))}
@@ -1675,7 +2398,7 @@ function SupplierGovernance({ tab, onSave }: { tab: string; onSave: (row: Record
               </label>
               <label>
                 Competition method
-                <select>
+                <select value={policy.competitionMethod} onChange={event => setPolicy({ ...policy, competitionMethod: event.target.value })}>
                   <option>Request for quotation</option>
                   <option>Formal evaluation</option>
                 </select>
@@ -1769,11 +2492,12 @@ function SupplierGovernance({ tab, onSave }: { tab: string; onSave: (row: Record
           }
           onClick={() =>
             onSave({
-              id: policy.id,
+              id: saved?.id || crypto.randomUUID(),
               name: title,
               scope: policy.scope,
               owner: policy.owner,
               value,
+              details: policy,
               status: 'Draft',
             })
           }
@@ -1814,209 +2538,234 @@ function SupplierGovernance({ tab, onSave }: { tab: string; onSave: (row: Record
 }
 
 function NotificationTemplates({ onSave }: { onSave: (row: RecordItem) => void }) {
-  const [eventId, setEventId] = useState(notificationEvents[0].id);
+  const { data } = useConfiguration();
+  const templates = data.records['Notifications'];
+  const blank = (): RecordItem => ({
+    id: crypto.randomUUID(),
+    name: '',
+    scope: 'All schools',
+    owner: 'System Administrator',
+    value: '',
+    status: 'Draft',
+    details: { event: '', channel: 'in_app', subject: '', body: '' },
+  });
+  const [draft, setDraft] = useState<RecordItem>(() => structuredClone(templates[0] || blank()));
   const [query, setQuery] = useState('');
   const [view, setView] = useState('Templates');
-  const event = notificationEvents.find((item) => item.id === eventId)!;
-  const [subject, setSubject] = useState(event.subject);
-  const [body, setBody] = useState(event.body);
-  const [email, setEmail] = useState(true);
-  const [inApp, setInApp] = useState(true);
-  const [outbox, setOutbox] = useState<{ id: string; subject: string; body: string }[]>([]);
-  const variables: Record<string, string> = {
-    organisation_name: 'GreenHill Schools',
-    school_name: 'Kibuli',
-    recipient_name: 'Demo recipient',
-    document_reference: 'PR-2026-KIB-00124',
-    event_time: '25 Oct 2026, 12:30 EAT',
-    action_url: '#',
-    ...Object.fromEntries(
-      Object.entries(event.vars).filter(([, value]) => typeof value === 'string'),
-    ),
-  };
-  const render = (text: string) =>
-    text.replace(/\{\{([\w]+)\}\}/g, (match, key: string) => variables[key] || match);
-  function select(id: string) {
-    const next = notificationEvents.find((item) => item.id === id)!;
-    setEventId(id);
-    setSubject(next.subject);
-    setBody(next.body);
+  const [contextText, setContextText] = useState('{}');
+  const [preview, setPreview] = useState<{
+    subject: string;
+    body: string;
+    missing: string[];
+  } | null>(null);
+  const [tests, setTests] = useState<{ id: string; subject: string; body: string }[]>([]);
+  const [error, setError] = useState('');
+  const [running, setRunning] = useState(false);
+  const details = draft.details || {};
+  const subject = String(details.subject || '');
+  const body = String(details.body ?? draft.value);
+  const setDetail = (key: string, value: string) =>
+    setDraft({
+      ...draft,
+      details: { ...details, [key]: value },
+      ...(key === 'body' ? { value } : {}),
+    });
+  async function loadTests() {
+    try {
+      setTests(await adminConfigurationApi.loadNotificationTests());
+      setError('');
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to load sent tests.');
+    }
+  }
+  async function renderPreview(send: boolean) {
+    setRunning(true);
+    setError('');
+    try {
+      const context: unknown = JSON.parse(contextText);
+      if (
+        !context ||
+        typeof context !== 'object' ||
+        Array.isArray(context) ||
+        Object.values(context).some((value) => typeof value !== 'string')
+      )
+        throw new Error('Preview context must be a JSON object containing text values.');
+      const result = await adminConfigurationApi.previewNotification(
+        subject,
+        body,
+        context as Record<string, string>,
+        send,
+      );
+      setPreview(result);
+      if (send) {
+        await loadTests();
+        setView('Sent tests');
+        window.dispatchEvent(new Event('greenhill:notifications-changed'));
+      }
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to render the message.');
+    } finally {
+      setRunning(false);
+    }
   }
   return (
     <>
       <div className="sa-subareas">
-        {['Templates', 'Delivery rules', 'Local outbox'].map((label) => (
-          <button aria-pressed={view === label} key={label} onClick={() => setView(label)}>
-            {label}
-            {label === 'Local outbox' && ` (${outbox.length})`}
-          </button>
-        ))}
-      </div>
-      {view === 'Local outbox' ? (
-        <Surface
-          title="Local notification outbox"
-          note="Preview messages generated in this browser session."
+        <button aria-pressed={view === 'Templates'} onClick={() => setView('Templates')}>
+          Templates
+        </button>
+        <button
+          aria-pressed={view === 'Sent tests'}
+          onClick={() => {
+            setView('Sent tests');
+            void loadTests();
+          }}
         >
-          {outbox.length ? (
-            outbox.map((item) => (
-              <div className="sa-change" key={item.id}>
+          Sent tests
+        </button>
+      </div>
+      {error && (
+        <p role="alert" className="api-error">
+          {error}
+        </p>
+      )}
+      {view === 'Sent tests' ? (
+        <Surface
+          title="Notification tests"
+          note="In-app tests delivered only to the current PMS user."
+        >
+          {tests.length ? (
+            tests.map((test) => (
+              <div className="sa-change" key={test.id}>
                 <LuFileText />
                 <div>
-                  <h3>{item.subject}</h3>
-                  <p className="whitespace-pre-line">{item.body}</p>
+                  <h3>{test.subject}</h3>
+                  <p className="whitespace-pre-line">{test.body}</p>
                 </div>
-                <Badge>Preview only</Badge>
+                <Badge>In-app</Badge>
               </div>
             ))
           ) : (
             <div className="sa-empty">
-              <LuFileText size={30} />
-              <p>No local preview messages. Open a template and queue a preview.</p>
+              <p>No test notifications have been sent.</p>
             </div>
           )}
         </Surface>
       ) : (
         <div className="sa-designer-grid">
           <Surface
-            title="Notification events"
-            note={`${notificationEvents.length} configured event templates`}
+            title="Notification templates"
+            note={String(templates.length) + ' saved templates'}
+            action={
+              <button
+                className="sa-button"
+                onClick={() => {
+                  setDraft(blank());
+                  setPreview(null);
+                }}
+              >
+                New template
+              </button>
+            }
           >
             <label className="sa-search mb-4">
               <LuSearch />
               <input
-                placeholder="Search events…"
-                aria-label="Search notification events"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search templates…"
+                aria-label="Search notification templates"
               />
             </label>
             <div className="sa-event-list">
-              {notificationEvents
-                .filter((item) =>
-                  `${item.name} ${item.category}`.toLowerCase().includes(query.toLowerCase()),
-                )
-                .map((item) => (
+              {templates
+                .filter((template) => template.name.toLowerCase().includes(query.toLowerCase()))
+                .map((template) => (
                   <button
-                    key={item.id}
-                    aria-pressed={eventId === item.id}
-                    onClick={() => select(item.id)}
+                    key={template.id}
+                    aria-pressed={draft.id === template.id}
+                    onClick={() => {
+                      setDraft(structuredClone(template));
+                      setPreview(null);
+                    }}
                   >
-                    <small>{item.category}</small>
-                    <b>{item.name}</b>
-                    <span>
-                      {item.recipients
-                        .map((recipient) => recipient.replaceAll('_', ' '))
-                        .join(', ')}
-                    </span>
+                    <small>{String(template.details?.event || '')}</small>
+                    <b>{template.name}</b>
+                    <span>{String(template.details?.channel || '')}</span>
                   </button>
                 ))}
             </div>
           </Surface>
-          <Surface title={event.name} note={event.description} action={<Badge>Proposed</Badge>}>
+          <Surface
+            title={draft.name || 'New notification template'}
+            note="Store the event, delivery channel and message template."
+          >
             <div className="sa-form-grid">
-              <label className="sa-checkbox">
+              <label className="sa-wide">
+                Template name
                 <input
-                  type="checkbox"
-                  checked={email}
-                  onChange={(e) => setEmail(e.target.checked)}
+                  value={draft.name}
+                  onChange={(event) => setDraft({ ...draft, name: event.target.value })}
                 />
-                Email delivery
               </label>
-              <label className="sa-checkbox">
-                <input
-                  type="checkbox"
-                  checked={inApp}
-                  onChange={(e) => setInApp(e.target.checked)}
+              <WorkspaceFields tab="Notifications" record={draft} onChange={setDraft} />
+              <label className="sa-wide">
+                Message body
+                <textarea
+                  className="min-h-64!"
+                  value={body}
+                  onChange={(event) => setDetail('body', event.target.value)}
                 />
-                In-app notification
               </label>
-              {view === 'Delivery rules' ? (
-                <>
-                  <label className="sa-wide">
-                    Recipients
-                    <select>
-                      {event.allowed.map((role) => (
-                        <option key={role}>{role.replaceAll('_', ' ')}</option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    Retry attempts
-                    <input type="number" min={0} max={10} defaultValue={3} />
-                  </label>
-                  <label>
-                    Quiet hours
-                    <select>
-                      <option>Respect recipient preferences</option>
-                      <option>Urgent events only</option>
-                    </select>
-                  </label>
-                  <label className="sa-checkbox sa-wide">
-                    <input type="checkbox" defaultChecked />
-                    Prevent duplicate event delivery
-                  </label>
-                </>
-              ) : (
-                <>
-                  <label className="sa-wide">
-                    Email subject
-                    <input value={subject} onChange={(e) => setSubject(e.target.value)} />
-                  </label>
-                  <label className="sa-wide">
-                    Message body
-                    <textarea
-                      className="min-h-64!"
-                      value={body}
-                      onChange={(e) => setBody(e.target.value)}
-                    />
-                  </label>
-                </>
-              )}
-            </div>
-            <h3>Available variables</h3>
-            <div className="sa-variables">
-              {Object.keys(variables).map((variable) => (
-                <button
-                  key={variable}
-                  onClick={() => setBody(`${body} {{${variable}}}`)}
-                >{`{{${variable}}}`}</button>
-              ))}
             </div>
             <button
-              className="primary-button mt-5"
-              disabled={!subject.trim() || !body.trim() || (!email && !inApp)}
-              onClick={() =>
-                onSave({
-                  id: event.id,
-                  name: event.name,
-                  owner: 'System Administrator',
-                  scope: 'All schools',
-                  value: JSON.stringify({ subject, body, email, inApp }),
-                  status: 'Draft',
-                })
-              }
+              className="primary-button"
+              disabled={!draft.name.trim() || !body.trim() || !details.event}
+              onClick={() => onSave({ ...draft, value: body })}
             >
               Review template proposal <LuArrowRight />
             </button>
           </Surface>
-          <Surface title="Message preview" note="Rendered with sample event data">
-            <div className="sa-message-preview">
-              <small>{email ? 'Email' : 'In-app'} · Demo recipient</small>
-              <h3>{render(subject)}</h3>
-              <p className="whitespace-pre-line">{render(body)}</p>
-            </div>
+          <Surface
+            title="Message preview"
+            note="Preview on the server using explicit event context."
+          >
+            <label className="sa-field">
+              Placeholder values (JSON)
+              <textarea
+                className="min-h-32 rounded-lg border border-line bg-surface p-3"
+                value={contextText}
+                onChange={(event) => setContextText(event.target.value)}
+                placeholder='{"recipient_name": "Your name"}'
+              />
+            </label>
             <button
               className="sa-button mt-4 w-full"
-              onClick={() =>
-                setOutbox([
-                  ...outbox,
-                  { id: crypto.randomUUID(), subject: render(subject), body: render(body) },
-                ])
-              }
+              disabled={running || !body.trim()}
+              onClick={() => void renderPreview(false)}
             >
-              Queue local preview <LuArrowRight />
+              Render preview
             </button>
-            <p>No email or in-app message is sent by this preview.</p>
+            {preview && (
+              <div className="sa-message-preview mt-4">
+                <h3>{preview.subject}</h3>
+                <p className="whitespace-pre-line">{preview.body}</p>
+                {preview.missing.length > 0 && (
+                  <p className="api-error">Missing context: {preview.missing.join(', ')}</p>
+                )}
+              </div>
+            )}
+            <button
+              className="primary-button mt-4 w-full"
+              disabled={running || !body.trim() || data.current_user_id === null}
+              onClick={() => void renderPreview(true)}
+            >
+              Send in-app test to me <LuArrowRight />
+            </button>
+            <p>
+              In-app tests do not send email or SMS. External delivery uses the server's configured
+              provider.
+            </p>
           </Surface>
         </div>
       )}
@@ -2030,6 +2779,9 @@ function PolicyWorkbench({
   onNavigate: (tab: string) => void;
   onEdit: () => void;
 }) {
+  const {
+    data: { records },
+  } = useConfiguration();
   const [stage, setStage] = useState(0);
   const stages = [
     'Request & evidence',
@@ -2041,7 +2793,7 @@ function PolicyWorkbench({
   ];
   const [amount, setAmount] = useState(2500000);
   const policy = records['Sourcing thresholds'].find(
-    (r) => amount >= (r.min || 0) && (r.max == null || amount <= r.max),
+    (r) => r.status === 'Active' && amount >= (r.min || 0) && (r.max == null || amount < r.max),
   );
   return (
     <>
@@ -2145,18 +2897,15 @@ function PolicyWorkbench({
             </label>
             <div className="sa-trace">
               {[
-                'Budget validation',
-                policy?.method || 'No matching sourcing policy',
-                'Budget Holder + Finance',
-                'Procurement review',
-                'Approved purchase order',
+                policy?.name || 'No matching active sourcing policy',
+                policy?.method || 'Configure a sourcing method',
               ].map((step, index) => (
                 <div key={step}>
                   <span>{index + 1}</span>
                   <div>
                     <b>{step}</b>
                     <small>
-                      {index === 1
+                      {index === 0
                         ? `${policy?.quotes || 0} quotation(s) required`
                         : 'Connected control'}
                     </small>
@@ -2164,7 +2913,10 @@ function PolicyWorkbench({
                 </div>
               ))}
             </div>
-            <p>Sample rules for design preview. Proposed limits require institutional approval.</p>
+            <p>
+              These are active database rules. Use the route simulator to check the full approval
+              path.
+            </p>
           </Surface>
           <button className="sa-button" onClick={() => onNavigate('Sourcing thresholds')}>
             View sourcing thresholds <LuArrowRight />
@@ -2183,30 +2935,67 @@ function WorkflowDesigner({
   onEdit: (row: RecordItem) => void;
   onSimulate: () => void;
 }) {
-  const [ruleIndex, setRuleIndex] = useState(0);
-  const [stage, setStage] = useState(1);
-  const rule = rows[ruleIndex] || rows[0];
+  const { data } = useConfiguration();
+  const [routeId, setRouteId] = useState(rows[0]?.id || '');
+  const [selectedStage, setSelectedStage] = useState(0);
+  const route = rows.find((row) => row.id === routeId) || rows[0];
+  const stages = (route?.details?.stages || []) as {
+    name: string;
+    order: number;
+    approval_level: number | null;
+    is_parallel: boolean;
+    is_required: boolean;
+  }[];
+  const stage = stages[selectedStage];
+  const level = data.approval_levels.find((level) => level.id === stage?.approval_level);
   return (
     <div className="sa-designer-grid">
-      <Surface title="Approval routes" note="Conditions and authority">
+      <Surface
+        title="Approval routes"
+        note="Existing configured workflow routes"
+        action={
+          <button
+            className="sa-button"
+            onClick={() =>
+              onEdit({
+                id: crypto.randomUUID(),
+                name: '',
+                code: '',
+                scope: 'All schools',
+                owner: 'System Administrator',
+                value: '',
+                status: 'Draft',
+                details: { requisition_type: 'any', is_emergency_path: false, stages: [] },
+              })
+            }
+          >
+            <LuPlus />
+            New route
+          </button>
+        }
+      >
         <div className="sa-route-list">
-          {rows.map((row, index) => (
+          {rows.map((row) => (
             <button
               key={row.id}
-              aria-pressed={ruleIndex === index}
-              onClick={() => setRuleIndex(index)}
+              aria-pressed={route?.id === row.id}
+              onClick={() => {
+                setRouteId(row.id);
+                setSelectedStage(0);
+              }}
             >
               <LuGitBranch />
               <h3>{row.name}</h3>
-              <small>{row.min ? `${money(row.min)} and above` : 'Standard purchase route'}</small>
+              <small>{row.code}</small>
               <Badge>{row.status}</Badge>
             </button>
           ))}
         </div>
+        {!rows.length && <p>No routes are configured. Create approval levels, then add a route.</p>}
       </Surface>
       <Surface
-        title={rule?.name || 'Approval designer'}
-        note="A controlled route from submission to final authority"
+        title={route?.name || 'Approval designer'}
+        note="Stages are loaded from the selected route."
         action={
           <button className="sa-button" onClick={onSimulate}>
             Test route <LuArrowRight />
@@ -2214,55 +3003,56 @@ function WorkflowDesigner({
         }
       >
         <div className="sa-route-canvas">
-          {[
-            'Request submitted',
-            'Budget Holder + Finance',
-            'Procurement review',
-            ruleIndex === 1 ? 'Evaluation Board → CFO' : 'Final authorisation',
-            'Approved purchase order',
-          ].map((label, index) => (
-            <div key={label}>
-              <button aria-pressed={stage === index} onClick={() => setStage(index)}>
+          {stages.map((stage, index) => (
+            <div key={stage.order}>
+              <button
+                aria-pressed={selectedStage === index}
+                onClick={() => setSelectedStage(index)}
+              >
                 <span className="sa-symbol">
                   <LuGitBranch />
                 </span>
                 <div>
-                  <small>Stage 0{index + 1}</small>
-                  <h3>{label}</h3>
+                  <small>Stage {stage.order}</small>
+                  <h3>{stage.name}</h3>
                   <p>
-                    {index === 1
-                      ? 'Parallel review · All required approvals'
-                      : index === 4
-                        ? 'Release only after successful checks'
-                        : 'Sequential · Eligible authority required'}
+                    {stage.is_parallel ? 'Parallel' : 'Sequential'} ·{' '}
+                    {stage.is_required ? 'Required' : 'Optional'}
                   </p>
                 </div>
                 <LuChevronRight />
               </button>
-              {index < 4 && <span className="sa-connector" />}
+              {index < stages.length - 1 && <span className="sa-connector" />}
             </div>
           ))}
         </div>
+        {!stages.length && (
+          <div className="sa-empty">
+            <LuGitBranch size={30} />
+            <p>No stages have been configured for this route.</p>
+          </div>
+        )}
       </Surface>
-      <Surface title="Stage configuration" note={`Stage 0${stage + 1}`}>
+      <Surface title="Stage configuration" note={stage?.name || 'Select an approval stage'}>
         <div className="sa-profile">
           <span>
-            Approval mode<b>{stage === 1 ? 'Parallel' : 'Sequential'}</b>
+            Approval authority<b>{level ? level.name + ' · ' + level.role : 'Unassigned'}</b>
           </span>
           <span>
-            Authority<b>{stage === 1 ? 'Budget Holder + Finance' : rule?.owner}</b>
+            Mode<b>{stage?.is_parallel ? 'Parallel' : 'Sequential'}</b>
           </span>
           <span>
-            Decision deadline<b>{rule?.deadline || 24} hours</b>
+            Requisition type<b>{String(route?.details?.requisition_type || 'Any')}</b>
           </span>
           <span>
-            On missing approver<b>Block and resolve identity</b>
-          </span>
-          <span>
-            Self approval<b>Not permitted</b>
+            Emergency route<b>{route?.details?.is_emergency_path ? 'Yes' : 'No'}</b>
           </span>
         </div>
-        <button className="primary-button w-full" onClick={() => rule && onEdit(rule)}>
+        <button
+          className="primary-button w-full"
+          disabled={!route}
+          onClick={() => route && onEdit(route)}
+        >
           Edit route proposal
         </button>
       </Surface>
@@ -2270,62 +3060,50 @@ function WorkflowDesigner({
   );
 }
 function RouteSimulator() {
-  const [amount, setAmount] = useState(2500000);
-  const [budget, setBudget] = useState(12000000);
+  const { data } = useConfiguration();
+  const [amount, setAmount] = useState(1);
+  const [budget, setBudget] = useState(0);
+  const [centreId, setCentreId] = useState('');
+  const [type, setType] = useState('goods');
   const [eligible, setEligible] = useState(true);
   const [emergency, setEmergency] = useState(false);
-  const [result, setResult] = useState<{
-    blocked: boolean;
-    reason: string;
-    steps: string[];
-  } | null>(null);
+  const [result, setResult] = useState<RouteSimulationResult | null>(null);
+  const [error, setError] = useState('');
+  const [running, setRunning] = useState(false);
   return (
     <div className="sa-content-grid">
       <Surface
         title="Route simulator"
-        note="Test the proposed controls before activating a purchasing route."
+        note="Trace the active sourcing policy and configured approval route without changing a requisition."
       >
         <form
-          onSubmit={(event) => {
+          onSubmit={async (event) => {
             event.preventDefault();
-            const policy = records['Sourcing thresholds'].find(
-              (r) => amount >= (r.min || 0) && (r.max == null || amount <= r.max),
-            );
-            setResult(
-              amount <= 0 || !Number.isFinite(amount) || budget < 0 || !Number.isFinite(budget)
-                ? {
-                    blocked: true,
-                    reason: 'Enter a valid purchase amount and available budget.',
-                    steps: [],
-                  }
-                : !eligible
-                  ? {
-                      blocked: true,
-                      reason:
-                        'No eligible Budget Holder. Resolve the identity assignment before routing.',
-                      steps: [],
-                    }
-                  : amount > budget
+            setRunning(true);
+            setError('');
+            setResult(null);
+            try {
+              setResult(
+                await adminConfigurationApi.simulate({
+                  amount,
+                  available: budget,
+                  eligible,
+                  emergency,
+                  requisition_type: type,
+                  scope: 'All schools',
+                  ...(centreId
                     ? {
-                        blocked: true,
-                        reason:
-                          'Insufficient funds. An independently approved budget exception is required.',
-                        steps: ['Budget exception', 'Budget Holder + Finance', 'CFO decision'],
+                        cost_center_id: Number(centreId),
+                        financial_year_id: data.financial_year?.id,
                       }
-                    : {
-                        blocked: false,
-                        reason: 'Illustrative route resolved. Proposed rules are not live.',
-                        steps: [
-                          'Budget validation',
-                          'Budget Holder + Finance',
-                          emergency
-                            ? 'Emergency justification + CFO'
-                            : policy?.method || 'Resolve sourcing policy',
-                          ...(amount >= 10000000 ? ['Evaluation Board', 'CFO e-signature'] : []),
-                          'Approved purchase order',
-                        ],
-                      },
-            );
+                    : {}),
+                }),
+              );
+            } catch (reason) {
+              setError(reason instanceof Error ? reason.message : 'Simulation failed.');
+            } finally {
+              setRunning(false);
+            }
           }}
         >
           <div className="sa-form-grid">
@@ -2334,44 +3112,73 @@ function RouteSimulator() {
               <input
                 type="number"
                 required
-                min={1}
+                min={0.01}
+                step="0.01"
                 value={amount}
-                onChange={(e) => setAmount(Number(e.target.value))}
+                onChange={(event) => setAmount(Number(event.target.value))}
               />
             </label>
             <label>
-              Available budget (UGX)
-              <input
-                type="number"
-                required
-                min={0}
-                value={budget}
-                onChange={(e) => setBudget(Number(e.target.value))}
-              />
+              Requisition type
+              <select value={type} onChange={(event) => setType(event.target.value)}>
+                <option value="goods">Goods</option>
+                <option value="services">Services</option>
+              </select>
             </label>
+            <label>
+              Cost centre allocation
+              <select value={centreId} onChange={(event) => setCentreId(event.target.value)}>
+                <option value="">Use a scenario budget</option>
+                {data.records['Cost centres']
+                  .filter((row) => row.details?.allocation_id)
+                  .map((row) => (
+                    <option key={row.id} value={row.id.split(':')[1]}>
+                      {row.name}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            {!centreId && (
+              <label>
+                Scenario budget (UGX)
+                <input
+                  type="number"
+                  required
+                  min={0}
+                  step="0.01"
+                  value={budget}
+                  onChange={(event) => setBudget(Number(event.target.value))}
+                />
+              </label>
+            )}
             <label className="sa-checkbox">
               <input
                 type="checkbox"
                 checked={eligible}
-                onChange={(e) => setEligible(e.target.checked)}
+                onChange={(event) => setEligible(event.target.checked)}
               />
-              Eligible Budget Holder available
+              Eligible Budget Holder scenario
             </label>
             <label className="sa-checkbox">
               <input
                 type="checkbox"
                 checked={emergency}
-                onChange={(e) => setEmergency(e.target.checked)}
+                onChange={(event) => setEmergency(event.target.checked)}
               />
               Emergency purchase
             </label>
           </div>
-          <button className="primary-button mt-5" type="submit">
-            Run simulation <LuArrowRight />
+          {error && (
+            <p role="alert" className="api-error">
+              {error}
+            </p>
+          )}
+          <button className="primary-button mt-5" type="submit" disabled={running}>
+            {running ? 'Resolving route…' : 'Run simulation'} <LuArrowRight />
           </button>
         </form>
       </Surface>
-      <Surface title="Simulation result" note="Decision trace">
+      <Surface title="Simulation result" note="Database decision trace">
         <div aria-live="polite">
           {result ? (
             <>
@@ -2379,7 +3186,7 @@ function RouteSimulator() {
               <p className="my-4">{result.reason}</p>
               <div className="sa-trace">
                 {result.steps.map((step, index) => (
-                  <div key={step}>
+                  <div key={index}>
                     <span>{index + 1}</span>
                     <b>{step}</b>
                   </div>
@@ -2389,7 +3196,7 @@ function RouteSimulator() {
           ) : (
             <div className="sa-empty">
               <LuGitBranch size={30} />
-              <p>Enter a scenario and run the simulation to inspect its route.</p>
+              <p>Enter a scenario and run the simulation.</p>
             </div>
           )}
         </div>
