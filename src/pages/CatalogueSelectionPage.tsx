@@ -379,9 +379,9 @@ export function CatalogueSelectionPage({ onOtherRequest }: CatalogueSelectionPag
         draft,
         draft.items.map((entry) => ({
           catalogue_item: entry.catalogue_item,
-          custom_name: entry.custom_name,
+          custom_name: entry.custom_name ?? '',
           quantity: entry.id === item.draftItemId ? quantity : entry.quantity,
-          notes: entry.notes,
+          notes: entry.notes ?? '',
         })),
       );
       setDrafts((current) => current.map((entry) => (entry.id === updated.id ? updated : entry)));
@@ -417,9 +417,9 @@ export function CatalogueSelectionPage({ onOtherRequest }: CatalogueSelectionPag
             .filter((entry) => entry.id !== item.draftItemId)
             .map((entry) => ({
               catalogue_item: entry.catalogue_item,
-              custom_name: entry.custom_name,
+              custom_name: entry.custom_name ?? '',
               quantity: entry.quantity,
-              notes: entry.notes,
+              notes: entry.notes ?? '',
             })),
         );
         setDrafts((current) => current.map((entry) => (entry.id === updated.id ? updated : entry)));
