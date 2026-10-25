@@ -220,9 +220,17 @@ export default function RequestDetailsPage({
     const key = requestLoadKey;
     let loadError = '';
     const id = Number(requestId);
+    // History is secondary: if it fails, the page still loads with an empty history.
+    const historyRequest = requisitionsApi
+      .history(id, controller.signal)
+      .catch((reason: unknown) => {
+        if (controller.signal.aborted) throw reason;
+        console.warn(`Could not load history for requisition ${id}`, reason);
+        return [] as RequisitionReviewEvent[];
+      });
     Promise.all([
       requisitionsApi.get(id, controller.signal),
-      requisitionsApi.history(id, controller.signal),
+      historyRequest,
     ])
       .then(([record, events]) => {
         if (!controller.signal.aborted) {
