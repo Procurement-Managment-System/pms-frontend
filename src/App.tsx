@@ -33,6 +33,7 @@ import { DepartmentHeadPreviewContext } from './access/DepartmentHeadPreviewCont
 import { useRolePreview } from './access/useRolePreview.ts';
 import { AccessProvider } from './access/AccessContext.tsx';
 import { RequesterDashboardPage } from './pages/RequesterDashboardPage.tsx';
+import { ExecutiveDashboard } from './pages/ExecutiveDasboardPage.tsx';
 
 export default function App() {
   const supplierOnboarding = new URLSearchParams(window.location.search).has('supplierOnboarding');
