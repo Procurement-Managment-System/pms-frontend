@@ -2,8 +2,16 @@ import { DepartmentHeadWorkspace } from './pages/DepartmentHeadWorkspace.tsx';
 import { SupplierOnboarding } from './pages/SupplierOnboardingPage.tsx';
 import { emptyDashboard } from './data/admin-dashboard/emptyDashboard.ts';
 import { request } from './api/client.ts';
-import { costCenterSavePayload, mapCostCenter, type CostCenterApiRecord } from './api/organisations/costCenters.ts';
-import { campusSavePayload, mapCampusDetails, type CampusApiRecord } from './api/organisations/campuses.ts';
+import {
+  costCenterSavePayload,
+  mapCostCenter,
+  type CostCenterApiRecord,
+} from './api/organisations/costCenters.ts';
+import {
+  campusSavePayload,
+  mapCampusDetails,
+  type CampusApiRecord,
+} from './api/organisations/campuses.ts';
 import { useApiCollection } from './hooks/useApiCollection.ts';
 import { useEffect, useRef, useState } from 'react';
 import { LuCircleCheck, LuPlus, LuUserRoundPlus } from 'react-icons/lu';
@@ -35,13 +43,16 @@ import { AccessProvider } from './access/AccessContext.tsx';
 import { RequesterDashboardPage } from './pages/RequesterDashboardPage.tsx';
 import { ConfigurationWorkspace, ConfigurationProvider } from './components/system-admin/ConfigurationWorkspace.tsx';
 import { isConfigurationPage } from './data/system-admin/navigation.ts';
+import { ExecutiveDashboardPage } from './pages/ExecutiveDashboardPage.tsx';
 
 export default function App() {
   const supplierOnboarding = new URLSearchParams(window.location.search).has('supplierOnboarding');
   if (supplierOnboarding) return <SupplierOnboarding />;
   if (
     window.location.pathname.startsWith('/department-head') ||
-    /^\/budgets(?:\/(?:allocation|available|commitments|utilization))?$/.test(window.location.pathname)
+    /^\/budgets(?:\/(?:allocation|available|commitments|utilization))?$/.test(
+      window.location.pathname,
+    )
   ) {
     return <DepartmentHeadWorkspace />;
   }
@@ -431,6 +442,10 @@ export function AdminApp() {
           showDashboard: access.pages.includes('Dashboard'),
           primaryGroupLabel: access.id === 'general-user' ? 'MY WORKSPACE' : 'ADMINISTRATION',
           singleWorkspaceGroup: access.id === 'general-user',
+          executiveStyle: access.id === 'cfo',
+          profileName: data.profile.name,
+          profileInitials: data.profile.initials,
+          profileRole: access.label,
           showCreateRequisition: can(access, 'createRequisition'),
           onCreateRequisition: openNewRequisition,
           onNeedHelp: () => setReportIssueOpen(true),
@@ -506,6 +521,7 @@ export function AdminApp() {
             !(access.id === 'system-admin' && isConfigurationPage(page)) &&
             page !== 'Requests' &&
             page !== 'Dashboard' &&
+            page !== 'Executive Dashboard' &&
             page !== 'Support & activity' &&
             page !== 'Users & Permissions' &&
             page !== 'System settings' &&
@@ -629,6 +645,8 @@ export function AdminApp() {
             <RequestsPage onViewRequest={openRequest} />
           ) : access.id === 'system-admin' && isConfigurationPage(page) ? (
             <ConfigurationWorkspace key={page} page={page} navigate={navigate} />
+          ) : page === 'Executive Dashboard' ? (
+            <ExecutiveDashboardPage onViewAll={() => navigate('Reports')} />
           ) : page === 'Reports' ? (
             <ReportsPage />
           ) : page === 'Item Categorization' ? (

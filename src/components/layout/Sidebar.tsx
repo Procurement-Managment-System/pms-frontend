@@ -1,4 +1,5 @@
 import { BrandIdentity } from '../brand/BrandIdentity.tsx';
+import { BrandLogo } from '../brand/BrandLogo.tsx';
 import { useState } from 'react';
 import { LuChevronDown, LuLayoutDashboard, LuLogOut, LuMoon, LuSettings } from 'react-icons/lu';
 import { LuFilePlus } from 'react-icons/lu';
@@ -22,6 +23,10 @@ interface SidebarProps {
   showDashboard?: boolean;
   primaryGroupLabel?: string;
   singleWorkspaceGroup?: boolean;
+  executiveStyle?: boolean;
+  profileName?: string;
+  profileInitials?: string;
+  profileRole?: string;
   showCreateRequisition: boolean;
   onCreateRequisition: () => void;
   onNeedHelp: () => void;
@@ -39,6 +44,8 @@ export function Sidebar({
   showDashboard = true,
   primaryGroupLabel = 'ADMINISTRATION',
   singleWorkspaceGroup = false,
+  executiveStyle = false,
+  profileName = 'GreenHill user',
   showCreateRequisition,
   onCreateRequisition,
   onNeedHelp,
@@ -64,13 +71,59 @@ export function Sidebar({
         />
       )}
       <aside
-        className={`app-sidebar fixed inset-y-0 left-0 z-30 grid w-[240px] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-shell px-3 py-3 transition-transform sm:sticky sm:top-0 sm:h-screen sm:translate-x-0 ${sidebar ? 'translate-x-0' : '-translate-x-full'}`}
+        className={`app-sidebar ${executiveStyle ? 'app-sidebar--executive' : ''} fixed inset-y-0 left-0 z-30 grid w-[240px] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-shell px-3 py-3 transition-transform sm:sticky sm:top-0 sm:h-screen sm:translate-x-0 ${sidebar ? 'translate-x-0' : '-translate-x-full'}`}
       >
-        <a className="brand" href="#" onClick={() => navigate('Dashboard')}>
-          <BrandIdentity />
-        </a>
+        <div className="sidebar-heading">
+          <a
+            className="brand"
+            href="#"
+            onClick={(event) => {
+              event.preventDefault();
+              navigate(showDashboard ? 'Dashboard' : (items[0]?.label ?? page));
+            }}
+          >
+            {executiveStyle ? (
+              <>
+                <BrandLogo className="brand-logo" />
+                <div>
+                  <b>GREENHILL PROCUREMENT</b>
+                  <span>Smarter Procurement</span>
+                </div>
+              </>
+            ) : (
+              <BrandIdentity />
+            )}
+          </a>
+          {executiveStyle && (
+            <section className="executive-sidebar-profile" aria-label="Signed-in user">
+              <span className="executive-sidebar-user">
+                <small>EXECUTIVE</small>
+                <strong>{profileName}</strong>
+              </span>
+            </section>
+          )}
+        </div>
         <nav className="sidebar-navigation">
-          {singleWorkspaceGroup ? (
+          {executiveStyle ? (
+            <div className="executive-navigation">
+              {items.map(({ label: name, icon: NavIcon }) => {
+                const isDashboard = name === 'Executive Dashboard';
+                const visibleName = isDashboard ? 'Dashboard' : name;
+
+                return (
+                  <button
+                    key={name}
+                    type="button"
+                    className={`nav-item ${page === name ? 'selected' : ''}`}
+                    onClick={() => navigate(name)}
+                  >
+                    <NavIcon size={20} aria-hidden="true" />
+                    <span>{visibleName}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : singleWorkspaceGroup ? (
             <div className="requester-workspace-navigation">
               <p className="requester-workspace-heading">MY WORKSPACE</p>
               <button
@@ -216,20 +269,28 @@ export function Sidebar({
               </span>
             </button>
           </div>
-          <button
-            className="shell-help"
-            onClick={() => {
-              onNeedHelp();
-              setSidebar(false);
-            }}
-          >
-            <strong>Need Help?</strong>
-            <span>
-              Contact our team to
-              <br />
-              get support
-            </span>
-          </button>
+          {executiveStyle && (
+            <div className="executive-sidebar-status" role="status">
+              <span aria-hidden="true" />
+              Workspace connected
+            </div>
+          )}
+          {!executiveStyle && (
+            <button
+              className="shell-help"
+              onClick={() => {
+                onNeedHelp();
+                setSidebar(false);
+              }}
+            >
+              <strong>Need Help?</strong>
+              <span>
+                Contact our team to
+                <br />
+                get support
+              </span>
+            </button>
+          )}
         </div>
       </aside>
     </>

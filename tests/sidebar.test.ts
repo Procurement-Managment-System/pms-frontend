@@ -8,6 +8,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import test, { after } from 'node:test';
 import { createServer, type ViteDevServer } from 'vite';
 import {
+  executiveNavigation,
   navigation,
   requestNavigation,
   toggleNavigationGroup,
@@ -23,6 +24,7 @@ interface SidebarProps {
   setSidebar: (open: boolean) => void;
   toggleTheme: () => void;
   items: NavigationItem[];
+  executiveStyle?: boolean;
   showCreateRequisition: boolean;
   onCreateRequisition: () => void;
 }
@@ -52,7 +54,7 @@ async function getSidebar() {
   return sidebarComponent;
 }
 
-async function renderSidebar(page: string) {
+async function renderSidebar(page: string, executiveStyle = false) {
   const Sidebar = await getSidebar();
   return renderToStaticMarkup(
     createElement(Sidebar, {
@@ -62,7 +64,8 @@ async function renderSidebar(page: string) {
       navigate: () => {},
       setSidebar: () => {},
       toggleTheme: () => {},
-      items: navigation,
+      items: executiveStyle ? executiveNavigation : navigation,
+      executiveStyle,
       showCreateRequisition: true,
       onCreateRequisition: () => {},
     }),
@@ -138,4 +141,29 @@ test('sidebar footer places the help card in a separate row after the account co
   assert.match(styles, /\.shell-help\s*\{[^}]*w-auto/s);
   assert.match(styles, /\.shell-help\s*\{[^}]*margin:\s*0 8px/s);
   assert.doesNotMatch(shellStyles, /\.shell-help\s*\{[^}]*position:\s*absolute/s);
+});
+
+test('executive sidebar shows the requested navigation and preserves account controls', async () => {
+  const markup = await renderSidebar('Executive Dashboard', true);
+  const labels = [
+    'Dashboard',
+    'Spend trends',
+    'Approval queue',
+    'Budget utilization',
+    'Supplier performance',
+    'Procurement pipeline',
+    'Reports',
+    'Alerts',
+    'Export report',
+    'Audit trail',
+  ];
+  const positions = labels.map((label) => markup.indexOf(`>${label}</span>`));
+
+  assert.ok(positions.every((position) => position >= 0));
+  assert.deepEqual(positions, [...positions].sort((first, second) => first - second));
+  assert.match(markup, /Dark Mode/);
+  assert.match(markup, /Personal settings/);
+  assert.match(markup, /Log out/);
+  assert.match(markup, /Workspace connected/);
+  assert.doesNotMatch(markup, /Need Help\?/);
 });
