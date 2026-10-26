@@ -166,10 +166,6 @@ export function DepartmentHeadHelpSupportPage({
   function navigate(page: DepartmentHeadNavPage) {
     setMobileNavOpen(false);
     if (page === 'help') return;
-    if (page === 'profile') {
-      setNotice('Profile settings are not available from this preview.');
-      return;
-    }
     onNavigate(page);
   }
 
@@ -300,7 +296,7 @@ export function DepartmentHeadHelpSupportPage({
           onSearch={setSearch}
           onOpenMenu={() => setMobileNavOpen((open) => !open)}
           onNotice={setNotice}
-          onOpenProfile={() => setNotice('Profile settings are not available from this preview.')}
+          onOpenProfile={() => navigate('profile')}
         />
         <main className="min-h-0 overflow-y-auto overscroll-contain bg-surface px-3 py-3.5 lg:px-5">
           <div className="mx-auto grid max-w-[1420px] gap-3">

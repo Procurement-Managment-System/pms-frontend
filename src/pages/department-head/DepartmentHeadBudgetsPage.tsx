@@ -20,8 +20,9 @@ export function DepartmentHeadBudgetsPage({
    onOpenReports,
    onOpenPurchaseOrders,
    onOpenApprovals,
-   onOpenHelp }: {
-  dark: boolean; toggleTheme: () => void; onBack: () => void; onOpenRequests: () => void; onOpenRequest: (id: number) => void; onOpenDetails: (metric: BudgetMetric) => void; onOpenDashboard: () => void; onOpenReports: () => void; onOpenPurchaseOrders: () => void; onOpenApprovals: () => void; onOpenHelp: () => void;
+   onOpenHelp,
+   onOpenProfile }: {
+  dark: boolean; toggleTheme: () => void; onBack: () => void; onOpenRequests: () => void; onOpenRequest: (id: number) => void; onOpenDetails: (metric: BudgetMetric) => void; onOpenDashboard: () => void; onOpenReports: () => void; onOpenPurchaseOrders: () => void; onOpenApprovals: () => void; onOpenHelp: () => void; onOpenProfile: () => void;
 }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [navigationNotice, setNavigationNotice] = useState('');
@@ -48,6 +49,7 @@ export function DepartmentHeadBudgetsPage({
     if (page === 'purchase-orders') onOpenPurchaseOrders();
     if (page === 'approvals') onOpenApprovals();
     if (page === 'help') onOpenHelp();
+    if (page === 'profile') { onOpenProfile(); return; }
     if (!['budgets', 'requests', 'overview', 'reports', 'purchase-orders', 'approvals', 'help'].includes(page)) {
       const labels: Record<DepartmentHeadNavPage, string> = {
         overview: 'Overview',
@@ -69,7 +71,7 @@ export function DepartmentHeadBudgetsPage({
       <PurchaseRequestsHeader onOpenMenu={() => 
         setMobileNavOpen((open) => !open)} 
         onNotice={() => undefined} 
-        onOpenProfile={() => undefined} 
+        onOpenProfile={onOpenProfile} 
         searchValue={search} 
         onSearch={setSearch} />
       <main className="purchase-main department-head-requests flex min-w-0 animate-[budgetFadeIn_.28s_ease-out_both] flex-col gap-3.5">

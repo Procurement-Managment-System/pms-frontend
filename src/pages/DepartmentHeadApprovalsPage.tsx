@@ -18,6 +18,7 @@ interface DepartmentHeadApprovalsPageProps {
   onOpenBudgets: () => void;
   onOpenReports: () => void;
   onOpenHelp: () => void;
+  onOpenProfile: () => void;
   onReviewRequest: (requestId: number) => void;
 }
 
@@ -61,6 +62,7 @@ export function DepartmentHeadApprovalsPage({
   onOpenBudgets,
   onOpenReports,
   onOpenHelp,
+  onOpenProfile,
   onReviewRequest,
 }: DepartmentHeadApprovalsPageProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -108,6 +110,7 @@ export function DepartmentHeadApprovalsPage({
     if (page === 'budgets') onOpenBudgets();
     if (page === 'reports') onOpenReports();
     if (page === 'help') onOpenHelp();
+    if (page === 'profile') onOpenProfile();
   };
 
   return (
@@ -125,7 +128,7 @@ export function DepartmentHeadApprovalsPage({
       />
 
       <div className="purchase-content">
-        <DepartmentHeadHeader onOpenMenu={() => setMobileNavOpen((open) => !open)} />
+        <DepartmentHeadHeader onOpenMenu={() => setMobileNavOpen((open) => !open)} onOpenProfile={onOpenProfile} />
         <main className="purchase-main department-head-requests">
           <div className="purchase-heading">
             <div>

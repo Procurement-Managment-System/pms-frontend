@@ -56,6 +56,7 @@ export function DepartmentDashboardPage({
   onOpenPurchaseOrders,
   onOpenBudgets,
   onOpenHelp,
+  onOpenProfile,
   onOpenRequest,
 }: {
   dark: boolean;
@@ -66,6 +67,7 @@ export function DepartmentDashboardPage({
   onOpenPurchaseOrders: () => void;
   onOpenBudgets: () => void;
   onOpenHelp: () => void;
+  onOpenProfile: () => void;
   onOpenRequest: (id: string) => void;
 }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -120,7 +122,7 @@ export function DepartmentDashboardPage({
         onOpenBudgets();
         break;
       case 'profile':
-        // Connect these pages separately.
+        onOpenProfile();
         break;
       case 'help':
         onOpenHelp();
@@ -131,7 +133,7 @@ export function DepartmentDashboardPage({
 
 
       <div className="purchase-content">
-        <DepartmentHeadHeader onOpenMenu={() => setMobileNavOpen((open) => !open)} />
+        <DepartmentHeadHeader onOpenMenu={() => setMobileNavOpen((open) => !open)} onOpenProfile={onOpenProfile} />
 
         <main className="purchase-main department-head-requests department-dashboard-main">
           <div className="purchase-heading">

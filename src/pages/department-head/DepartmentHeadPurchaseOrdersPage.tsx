@@ -151,7 +151,7 @@ export function DepartmentHeadPurchaseOrdersPage({
           onSearch={setQuery}
           onOpenMenu={() => setMobileNavOpen((open) => !open)}
           onNotice={setToast}
-          onOpenProfile={() => setToast('Profile settings are not available from this preview.')}
+          onOpenProfile={() => onNavigate('profile')}
         />
 
         <main className="mx-auto flex min-h-0 w-full min-w-0 max-w-[1400px] flex-col gap-3 overflow-y-auto overscroll-contain px-3 py-4 lg:px-6">

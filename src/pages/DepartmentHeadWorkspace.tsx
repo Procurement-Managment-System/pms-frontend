@@ -12,6 +12,7 @@ import { DepartmentHeadReportsPage } from './department-head/DepartmentHeadRepor
 import type { BudgetMetric } from '../api/budgets/budgetTypes.ts';
 import { DepartmentHeadPurchaseOrdersPage } from './department-head/DepartmentHeadPurchaseOrdersPage.tsx';
 import { DepartmentHeadHelpSupportPage } from './department-head/DepartmentHeadHelpSupportPage.tsx';
+import { DepartmentHeadProfilePage } from './department-head/DepartmentHeadProfilePage.tsx';
 
 type WorkspaceView =
   | 'dashboard'
@@ -24,6 +25,7 @@ type WorkspaceView =
   | 'budget-details'
   | 'reports'
   | 'purchase-orders'
+  | 'profile'
   | 'help-support';
 const budgetMetrics: BudgetMetric[] = ['allocation', 'available', 'commitments', 'utilization'];
 
@@ -43,6 +45,7 @@ function readViewFromUrl(): WorkspaceView {
   if (pathname === '/department-head/reports') return 'reports';
   if (pathname === '/department-head/purchase-orders') return 'purchase-orders';
   if (pathname === '/department-head/help-support') return 'help-support';
+  if (pathname === '/department-head/profile') return 'profile';
   if (pathname === '/department-head/create-request') return 'create';
   const view = params.get('view');
   if (
@@ -56,6 +59,7 @@ function readViewFromUrl(): WorkspaceView {
     view === 'budget-details' ||
     view === 'reports' ||
     view === 'purchase-orders' ||
+    view === 'profile' ||
     view === 'help-support'
   )
     return view;
@@ -95,6 +99,7 @@ const viewPath: Record<WorkspaceView, string> = {
   reports: '/department-head/reports',
   'purchase-orders': '/department-head/purchase-orders',
   'help-support': '/department-head/help-support',
+  profile: '/department-head/profile',
   budgets: '/budgets',
   'budget-details': '/budgets',
 };
@@ -221,6 +226,7 @@ export function DepartmentHeadWorkspace() {
             else if (page === 'reports') navigateTo('reports');
             else if (page === 'requests') navigateTo('requests');
             else if (page === 'purchase-orders') navigateTo('purchase-orders');
+            else if (page === 'profile') navigateTo('profile');
             else if (page === 'help') navigateTo('help-support');
           }}
           onSubmitted={() => {
@@ -239,6 +245,7 @@ export function DepartmentHeadWorkspace() {
           onOpenBudgets={() => navigateTo('budgets')}
           onOpenReports={() => navigateTo('reports')}
           onOpenHelp={() => navigateTo('help-support')}
+          onOpenProfile={() => navigateTo('profile')}
           onReviewRequest={openApprovalDetail}
         />
       ) : view === 'approval-detail' &&
@@ -254,11 +261,21 @@ export function DepartmentHeadWorkspace() {
           dark={dark}
           toggleTheme={toggleTheme}
           onNavigate={(page) =>
-            navigateTo(page === 'Help & Support' ? 'help-support' : page === 'Reports' ? 'reports' : page === 'Approvals' ? 'approvals' : page === 'Purchase Orders' ? 'purchase-orders' : 'requests')
+            navigateTo(page === 'Profile' ? 'profile' : page === 'Help & Support' ? 'help-support' : page === 'Reports' ? 'reports' : page === 'Approvals' ? 'approvals' : page === 'Purchase Orders' ? 'purchase-orders' : 'requests')
           }
         />
       ) : view === 'reports' ? (
         <DepartmentHeadReportsPage dark={dark} toggleTheme={toggleTheme} onNavigate={navigateTo} />
+      ) : view === 'profile' ? (
+        <DepartmentHeadProfilePage
+          dark={dark}
+          toggleTheme={toggleTheme}
+          onNavigate={(page) => {
+            if (page === 'overview') navigateTo('dashboard');
+            else if (page === 'help') navigateTo('help-support');
+            else navigateTo(page === 'profile' ? 'profile' : page);
+          }}
+        />
       ) : view === 'help-support' ? (
         <DepartmentHeadHelpSupportPage
           dark={dark}
@@ -266,7 +283,7 @@ export function DepartmentHeadWorkspace() {
           onNavigate={(page) => {
             if (page === 'overview') navigateTo('dashboard');
             else if (page === 'help') navigateTo('help-support');
-            else if (page !== 'profile') navigateTo(page);
+            else navigateTo(page === 'profile' ? 'profile' : page);
           }}
         />
       ) : view === 'purchase-orders' ? (
@@ -280,6 +297,7 @@ export function DepartmentHeadWorkspace() {
             else if (page === 'budgets') navigateTo('budgets');
             else if (page === 'reports') navigateTo('reports');
             else if (page === 'help') navigateTo('help-support');
+            else if (page === 'profile') navigateTo('profile');
           }}
         />
       ) : view === 'dashboard' ? (
@@ -292,6 +310,7 @@ export function DepartmentHeadWorkspace() {
           onOpenPurchaseOrders={() => navigateTo('purchase-orders')}
           onOpenBudgets={() => navigateTo('budgets')}
           onOpenHelp={() => navigateTo('help-support')}
+          onOpenProfile={() => navigateTo('profile')}
           onOpenRequest={(id) => openRequest(String(id))}
         />
       ) : view === 'budgets' ? (
@@ -307,6 +326,7 @@ export function DepartmentHeadWorkspace() {
           onOpenPurchaseOrders={() => navigateTo('purchase-orders')}
           onOpenApprovals={() => navigateTo('approvals')}
           onOpenHelp={() => navigateTo('help-support')}
+          onOpenProfile={() => navigateTo('profile')}
         />
       ) : view === 'budget-details' ? (
         <DepartmentHeadBudgetDetailsPage
@@ -321,6 +341,7 @@ export function DepartmentHeadWorkspace() {
           onOpenPurchaseOrders={() => navigateTo('purchase-orders')}
           onOpenApprovals={() => navigateTo('approvals')}
           onOpenHelp={() => navigateTo('help-support')}
+          onOpenProfile={() => navigateTo('profile')}
         />
       ) : detailId ? (
         <RequestDetailsPage
@@ -342,6 +363,7 @@ export function DepartmentHeadWorkspace() {
           onOpenReports={() => navigateTo('reports')}
           onOpenPurchaseOrders={() => navigateTo('purchase-orders')}
           onOpenHelp={() => navigateTo('help-support')}
+          onOpenProfile={() => navigateTo('profile')}
         />
       )}
     </>

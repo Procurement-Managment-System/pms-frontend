@@ -19,12 +19,13 @@ interface DepartmentHeadPurchaseRequestsPageProps {
   onOpenReports?: () => void;
   onOpenPurchaseOrders?: () => void;
   onOpenHelp?: () => void;
+  onOpenProfile?: () => void;
   dark: boolean;
   toggleTheme: () => void;
   reloadToken: number;
 }
 
-export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenRequests, onOpenDashboard, onOpenApprovals, onOpenBudgets, onOpenReports, onOpenPurchaseOrders, onOpenHelp, dark, toggleTheme, reloadToken }: DepartmentHeadPurchaseRequestsPageProps) {
+export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenRequests, onOpenDashboard, onOpenApprovals, onOpenBudgets, onOpenReports, onOpenPurchaseOrders, onOpenHelp, onOpenProfile, dark, toggleTheme, reloadToken }: DepartmentHeadPurchaseRequestsPageProps) {
   const requests = useDepartmentHeadPurchaseRequests(reloadToken);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
@@ -37,6 +38,7 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenRequ
     if (page === 'reports') { onOpenReports?.(); return; }
     if (page === 'purchase-orders') { onOpenPurchaseOrders?.(); return; }
     if (page === 'help') { onOpenHelp?.(); return; }
+    if (page === 'profile') { onOpenProfile?.(); return; }
     // Unfinished sidebar destinations do not display placeholder notices.
   }
 
