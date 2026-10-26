@@ -3,7 +3,6 @@ import {
   LuArrowDownWideNarrow,
   LuArrowUpDown,
   LuCheck,
-  LuClock3,
   LuDownload,
   LuFileText,
   LuFilter,
@@ -70,10 +69,9 @@ export function DepartmentHeadApprovalsPage({
   const [draftFilters, setDraftFilters] = useState<Filters>(emptyFilters);
   const [filterOpen, setFilterOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [notice, setNotice] = useState('');
-  const [sessionReviewed, setSessionReviewed] = useState(() => {
+  const [sessionApproved] = useState(() => {
     try {
-      const ids: unknown = JSON.parse(window.sessionStorage.getItem('greenhill.department-head.approvals-opened') ?? '[]');
+      const ids: unknown = JSON.parse(window.sessionStorage.getItem('greenhill.department-head.approvals-completed') ?? '[]');
       return Array.isArray(ids) ? ids.length : 0;
     } catch { return 0; }
   });
@@ -91,9 +89,13 @@ export function DepartmentHeadApprovalsPage({
   const approved = useMemo(() => records.filter((record) => record.status === 'APPROVED'), [records]);
   const rejected = useMemo(() => records.filter((record) => record.status === 'REJECTED'), [records]);
   const returned = useMemo(() => records.filter((record) => record.status === 'RETURNED_FOR_REVISION'), [records]);
-  const completedCount = approved.length + rejected.length;
+  const actionTotal = pending.reduce((sum, record) => sum + requestAmount(record), 0);
   const displayedBase = tab === 'pending' ? pending : tab === 'approved' ? approved : tab === 'rejected' ? rejected : records;
   const departments = useMemo(() => [...new Set(records.map((record) => record.department_name).filter((name): name is string => Boolean(name)))].sort(), [records]);
+  const departmentShares = useMemo(() => departments.slice(0, 3).map((department) => {
+    const amount = pending.filter((record) => record.department_name === department).reduce((sum, record) => sum + requestAmount(record), 0);
+    return { department, amount, share: actionTotal ? amount / actionTotal * 100 : 0 };
+  }), [departments, pending, actionTotal]);
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
     const matches = displayedBase.filter((record) => {
@@ -106,7 +108,7 @@ export function DepartmentHeadApprovalsPage({
         && (!filters.requestType || record.request_type_display === filters.requestType)
         && (!filters.submitted || (Date.now() - new Date(requestDate(record)).getTime()) <= Number(filters.submitted) * 86_400_000);
     });
-    return filtered.sort((a, b) => {
+    return matches.sort((a, b) => {
       if (sort === 'highest') return requestAmount(b) - requestAmount(a);
       if (sort === 'lowest') return requestAmount(a) - requestAmount(b);
       if (sort === 'priority') return Number(b.is_emergency) - Number(a.is_emergency) || new Date(requestDate(a)).getTime() - new Date(requestDate(b)).getTime();
@@ -115,12 +117,11 @@ export function DepartmentHeadApprovalsPage({
     });
   }, [displayedBase, filters, search, sort]);
   const allCount = records.length;
-  const actionTotal = pending.reduce((sum, record) => sum + requestAmount(record), 0);
   const distributionTotal = approved.length + pending.length + rejected.length;
   const approvedPercent = distributionTotal ? Math.round(approved.length / distributionTotal * 100) : 0;
-  const reviewedTotal = completedCount + pending.length;
-  const sessionCapacity = Math.max(reviewedTotal, 1);
-  const sessionPercent = Math.min(100, Math.round(sessionReviewed / sessionCapacity * 100));
+  const sessionRemaining = pending.length;
+  const sessionCapacity = sessionApproved + sessionRemaining;
+  const sessionPercent = sessionCapacity ? Math.round(sessionApproved / sessionCapacity * 100) : 0;
   const historyRows = records.filter((record) => ['APPROVED', 'REJECTED', 'RETURNED_FOR_REVISION'].includes(record.status));
 
   const handleNavigation = (page: DepartmentHeadNavPage) => {
@@ -135,15 +136,6 @@ export function DepartmentHeadApprovalsPage({
   };
 
   const review = (record: RequisitionRecord) => {
-    try {
-      const stored: unknown = JSON.parse(window.sessionStorage.getItem('greenhill.department-head.approvals-opened') ?? '[]');
-      const ids = Array.isArray(stored) ? stored as number[] : [];
-      if (!ids.includes(record.id)) {
-        const next = [...ids, record.id];
-        window.sessionStorage.setItem('greenhill.department-head.approvals-opened', JSON.stringify(next));
-        setSessionReviewed(next.length);
-      }
-    } catch { /* Session progress is optional; request review still opens. */ }
     onReviewRequest(record.id);
   };
 
@@ -180,8 +172,6 @@ export function DepartmentHeadApprovalsPage({
             <button className="approval-history-button" type="button" onClick={() => setHistoryOpen(true)}><LuHistory size={17} />View Approval History</button>
           </header>
 
-          {notice && <div className="approval-notice" role="status"><span>{notice}</span><button type="button" onClick={() => setNotice('')} aria-label="Dismiss"><LuX size={15} /></button></div>}
-
           <nav className="approval-tabs" aria-label="Approval status">
             {tabItems.map((item) => <button type="button" key={item.key} className={tab === item.key ? 'is-active' : ''} onClick={() => setTab(item.key)}>{item.label} <span>({item.count})</span></button>)}
           </nav>
@@ -194,15 +184,18 @@ export function DepartmentHeadApprovalsPage({
             </article>
             <article className="approval-summary-card">
               <h2>Pending Value</h2><strong className="approval-total">{formatMoney(actionTotal)}</strong><p className="approval-muted">Estimated value awaiting your decision</p>
-              <div className="approval-category-bar" aria-label="Pending requests by department">{departments.slice(0, 3).map((department, index) => { const amount = pending.filter((record) => record.department_name === department).reduce((sum, record) => sum + requestAmount(record), 0); const share = actionTotal ? amount / actionTotal * 100 : 0; return <span className={`category-${index + 1}`} key={department} style={{ width: `${share}%` }} title={`${department}: ${formatMoney(amount)}`} />; })}</div>
-              <div className="approval-category-legend">{departments.slice(0, 3).map((department, index) => <span key={department}><i className={`category-dot category-${index + 1}`} />{department}</span>)}</div>
+              <div className="approval-category-percentages">{departmentShares.map(({ department, share }) => <span key={department} style={{ width: `${share}%` }}>{Math.round(share)}%</span>)}</div>
+              <div className="approval-category-bar" aria-label="Pending requests by department">{departmentShares.map(({ department, amount, share }, index) => <span className={`category-${index + 1}`} key={department} style={{ width: `${share}%` }} title={`${department}: ${formatMoney(amount)}`} />)}</div>
+              <div className="approval-category-legend">{departmentShares.map(({ department }, index) => <span key={department}><i className={`category-dot category-${index + 1}`} />{department}</span>)}</div>
               {!departments.length && <p className="approval-muted">Department distribution appears when pending requests are available.</p>}
             </article>
             <article className="approval-summary-card approval-session-card">
-              <h2>Review Session <span className="approval-demo-label">On this page</span></h2>
-              <div className="approval-session-counts"><div><span>Opened for review</span><strong>{sessionReviewed}</strong></div><div><span>Awaiting review</span><strong>{pending.length}</strong></div></div>
-              <div className="approval-progress-track" role="img" aria-label={`${sessionPercent}% of requests opened for review in this browser session relative to current review workload`}><span style={{ width: `${sessionPercent}%` }} /><b>{sessionPercent}%</b></div>
-              <button type="button" className="approval-session-hint" onClick={() => setNotice('This counter tracks distinct requests opened from this approvals page in this browser session. It is not a server activity metric.')}><LuClock3 size={13} />Browser session review count</button>
+              <h2>This Session</h2>
+              <div className="approval-session-counts"><div><span>Approved</span><strong>{sessionApproved}</strong></div><div><span>Remaining</span><strong>{sessionRemaining}</strong></div></div>
+              <div className="approval-gauge" role="img" aria-label={`${sessionPercent}% complete: ${sessionApproved} approved and ${sessionRemaining} remaining in this browser session`}>
+                <svg viewBox="0 0 220 120" aria-hidden="true"><path className="gauge-track" pathLength="100" d="M 18 106 A 92 92 0 0 1 202 106" /><path className="gauge-value" pathLength="100" strokeDasharray="100" strokeDashoffset={100 - sessionPercent} d="M 18 106 A 92 92 0 0 1 202 106" /></svg>
+                <strong>{sessionPercent}%</strong><span className="gauge-min">0</span><span className="gauge-max">{sessionCapacity}</span>
+              </div>
             </article>
           </section>
 
