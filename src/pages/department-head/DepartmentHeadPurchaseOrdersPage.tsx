@@ -125,7 +125,7 @@ export function DepartmentHeadPurchaseOrdersPage({
   }
 
   return (
-    <div className={`purchase-screen department-head-screen grid min-h-screen w-full grid-cols-[208px_minmax(0,1fr)] bg-[#f7f9fc] font-sans text-xs text-[#18332e] ${dark ? 'theme-dark' : 'theme-light'} dh-orders-screen`}>
+    <div className={`purchase-screen department-head-screen grid min-h-screen w-full grid-cols-[208px_minmax(0,1fr)] bg-[var(--purchase-canvas)] font-sans text-xs text-[var(--purchase-ink)] ${dark ? 'theme-dark' : 'theme-light'} dh-orders-screen`}>
       <DepartmentHeadSidebar
         activePage="purchase-orders"
         dark={dark}
