@@ -98,26 +98,39 @@
 .approvals-workspace { grid-template-columns: 200px minmax(0, 1fr); font-family: Inter, Arial, sans-serif; }
 .approvals-workspace .department-head-sidebar { width: 200px; }
 .approvals-workspace .purchase-content { grid-template-rows: 56px minmax(0, 1fr); }
-.approval-page-heading h1 { font-size: 32px; }
-.approval-page-heading p:last-child { font-size: 15px; }
-.approval-history-button { min-height: 46px; padding-inline: 17px; font-size: 14px; }
-.approval-tabs button { min-height: 44px; padding-inline: 20px; font-size: 14px; }
-.approval-summary-card h2 { font-size: 19px; }
-.approval-legend { font-size: 14px; }
-.approval-summary-foot, .approval-muted { font-size: 12px; }
-.approval-total { font-size: 30px; }
-.approval-category-percentages, .approval-category-legend { font-size: 12px; }
-.approval-session-counts span { font-size: 13px; }
-.approval-table-heading { font-size: 13px; }
-.approval-row { min-height: 70px; font-size: 13px; }
-.approval-request-link { font-size: 15px; }
-.approval-request-title { font-size: 13px; }
-.approval-amount { font-size: 14px; }
-.approval-priority, .approval-status { font-size: 12px; }
-.approval-button-primary, .approval-button-secondary { font-size: 13px; }
-.approval-pending-panel > header h2 { font-size: 18px; }
-.approval-pending-panel > header p, .approval-workflow-request small { font-size: 11px; }
-.approval-steps > span { font-size: 10px; }
+.approval-page-heading h1 { font-size: 17px; }
+.approval-page-heading p:last-child { font-size: 9px; }
+.approval-history-button { min-height: 46px; padding-inline: 17px; font-size: 9px; }
+.approval-tabs button { min-height: 38px; padding-inline: 16px; font-size: 9px; }
+.approval-summary-card h2 { font-size: 11px; }
+.approval-legend { font-size: 9px; }
+.approval-summary-foot, .approval-muted { font-size: 8px; }
+.approval-total { font-size: 16px; }
+.approval-category-percentages, .approval-category-legend { font-size: 8px; }
+.approval-session-counts span { font-size: 8px; }
+.approval-table-heading { font-size: 8px; }
+.approval-row { min-height: 70px; font-size: 9px; }
+.approval-request-link { font-size: 10px; }
+.approval-request-title { font-size: 8px; }
+.approval-amount { font-size: 9px; }
+.approval-priority, .approval-status { font-size: 7px; }
+.approval-button-primary, .approval-button-secondary { font-size: 9px; }
+.approval-pending-panel > header h2 { font-size: 11px; }
+.approval-pending-panel > header p, .approval-workflow-request small { font-size: 8px; }
+.approval-steps > span { font-size: 7px; }
+.approval-donut strong, .approval-session-counts strong, .approval-gauge > strong { font-size: 16px; }
+.approval-gauge .gauge-min, .approval-gauge .gauge-max { font-size: 7px; }
+.approval-search input, .approval-sort select { font-size: 9px; }
+.approval-filter-button, .approval-sort { font-size: 9px; }
+.approval-filter-button > span { font-size: 7px; }
+.approval-popover-heading strong { font-size: 11px; }
+.approval-filter-popover label { font-size: 8px; }
+.approval-filter-popover select, .approval-filter-popover input { font-size: 9px; }
+.approval-popover-actions button { font-size: 8px; }
+.approval-empty { font-size: 9px; }
+.approval-empty strong { font-size: 10px; }
+.approval-history-modal > header h2 { font-size: 14px; }
+.approval-footer { font-size: 8px; }
 @media (max-width: 1100px) { .approval-summary-card { min-height: 230px; } }
 @media (max-width: 760px) { .approvals-workspace .approval-main { padding: 16px; }.approval-donut-layout { min-height: 130px; }.approval-donut { width: 120px; height: 120px; flex-basis: 120px; }.approval-donut::before { width: 84px; height: 84px; } }
 @media (max-width: 520px) { .approval-summary-card { min-height: auto; }.approval-total { margin-top: 8px; }.approval-tabs { overflow-x: auto; padding-bottom: 3px; }.approval-tabs button { padding-inline: 13px; } }
