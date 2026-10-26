@@ -82,7 +82,7 @@ export function DepartmentHeadSidebar({
               <div className="grid gap-1">
               {group.items.map(({ page, label, icon: Icon }) => (
                 <button
-                  className={`flex min-h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[11px] transition-colors hover:bg-table focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${activePage === page ? 'bg-[var(--dh-nav-active)] font-semibold text-white hover:bg-[var(--dh-nav-active)]' : 'text-content'}`}
+                  className={`purchase-nav-item flex min-h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[11px] transition-colors hover:bg-table focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${page === 'requests' ? 'whitespace-nowrap' : ''} ${activePage === page ? 'is-current bg-[var(--dh-nav-active)] font-semibold text-white hover:bg-[var(--dh-nav-active)]' : 'text-content'}`}
                   type="button"
                   key={page}
                   aria-current={activePage === page ? 'page' : undefined}
