@@ -294,6 +294,7 @@ export function DepartmentHeadWorkspace() {
           toggleTheme={toggleTheme}
           onBack={() => navigateTo('budgets')}
           onOpenRequest={(id) => openRequest(String(id))}
+          onOpenRequests={() => navigateTo('requests')}
           onOpenDashboard={() => navigateTo('dashboard')}
           onOpenReports={() => navigateTo('reports')}
           onOpenPurchaseOrders={() => navigateTo('purchase-orders')}

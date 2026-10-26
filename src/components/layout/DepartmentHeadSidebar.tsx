@@ -69,15 +69,20 @@ export function DepartmentHeadSidebar({
 }: DepartmentHeadSidebarProps) {
   return (
     <>
-      <aside className={`purchase-sidebar department-head-sidebar${mobileOpen ? ' mobile-open' : ''}`}>
-        <div className="purchase-brand"><BrandIdentity /></div>
-        <nav aria-label="Department Head navigation">
+      <aside
+        className={`department-head-sidebar sticky top-0 z-30 flex h-screen w-[200px] shrink-0 flex-col border-r border-line bg-shell px-3 py-4 text-content transition-transform duration-200 max-[760px]:fixed max-[760px]:inset-y-0 max-[760px]:left-0 max-[760px]:h-dvh max-[760px]:w-[230px] ${mobileOpen ? 'max-[760px]:translate-x-0' : 'max-[760px]:-translate-x-full'}`}
+      >
+        <div className="mb-5 flex min-h-10 items-center border-b border-line px-1 pb-4">
+          <BrandIdentity />
+        </div>
+        <nav className="min-h-0 flex-1 overflow-y-auto" aria-label="Department Head navigation">
           {navigationGroups.map((group) => (
-            <div className="purchase-nav-group" key={group.title}>
-              <p className="purchase-nav-label">{group.title}</p>
+            <div className="mb-4" key={group.title}>
+              <p className="mb-1 px-2 text-[9px] font-semibold tracking-[0.08em] text-muted">{group.title}</p>
+              <div className="grid gap-1">
               {group.items.map(({ page, label, icon: Icon }) => (
                 <button
-                  className={`purchase-nav-item${activePage === page ? ' is-current' : ''}`}
+                  className={`flex min-h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[11px] transition-colors hover:bg-table focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${activePage === page ? 'bg-[var(--dh-nav-active)] font-semibold text-white hover:bg-[var(--dh-nav-active)]' : 'text-content'}`}
                   type="button"
                   key={page}
                   aria-current={activePage === page ? 'page' : undefined}
@@ -90,30 +95,33 @@ export function DepartmentHeadSidebar({
                   )}
                 </button>
               ))}
+              </div>
               {group.title === 'FINANCE' && (
                 <button
-                  className="purchase-theme-setting"
+                  className="mt-3 flex min-h-9 w-full items-center justify-between border-t border-line px-2 pt-2 text-left text-[10px] text-content"
                   type="button"
                   aria-label={`Dark Mode. Switch to ${dark ? 'light' : 'dark'} mode`}
                   aria-pressed={dark}
                   onClick={toggleTheme}
                 >
                   <span>Dark Mode</span>
-                  <span className={`purchase-mode-switch${dark ? ' is-on' : ''}`} aria-hidden="true"><i /></span>
+                  <span className={`flex h-4 w-7 items-center rounded-full p-0.5 transition-colors ${dark ? 'justify-end bg-accent' : 'justify-start bg-subtle'}`} aria-hidden="true">
+                    <i className="size-3 rounded-full bg-white shadow-sm" />
+                  </span>
                 </button>
               )}
             </div>
           ))}
         </nav>
-        <div className="purchase-sidebar-footer">
-          <div className="purchase-profile" aria-label="Signed-in user">
-            <span className="purchase-avatar">AT</span>
-            <span><strong>Angella Tendo</strong><small>{profileRole}</small></span>
+        <div className="mt-3 border-t border-line pt-3">
+          <div className="flex items-center gap-2.5 px-1" aria-label="Signed-in user">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#c8916b] text-[10px] font-bold text-white">AT</span>
+            <span className="min-w-0"><strong className="block truncate text-[10px] font-semibold">Angella Tendo</strong><small className="mt-0.5 block truncate text-[9px] text-muted">{profileRole}</small></span>
           </div>
         </div>
       </aside>
       {mobileOpen && onCloseMobile && (
-        <button type="button" className="dh-nav-backdrop" aria-label="Close navigation" onClick={onCloseMobile} />
+        <button type="button" className="fixed inset-0 z-20 bg-black/40 min-[761px]:hidden" aria-label="Close navigation" onClick={onCloseMobile} />
       )}
     </>
   );

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { LuArrowLeft } from 'react-icons/lu';
 import { CreateRequisitionForm } from '../../components/requisitions/CreateRequisitionModal.tsx';
-import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from '../../components/department-head/DepartmentHeadSidebar.tsx';
+import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from '../../components/layout/DepartmentHeadSidebar.tsx';
 import { PurchaseRequestsHeader } from '../../components/department-head/PurchaseRequestsHeader.tsx';
 import type { RequisitionPayload } from '../../types';
 import type { SavedRequisition } from '../../api/requisitions/RequisitionService.ts';

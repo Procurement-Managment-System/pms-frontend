@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { countPendingApprovals } from '../utils/departmentHeadApprovals.ts';
 import { DepartmentHeadHeader } from '../components/department-head/DepartmentHeadHeader.tsx';
 import { LuActivity, LuArrowRight, LuChartColumn } from 'react-icons/lu';
-import { DepartmentHeadSidebar } from '../components/department-head/DepartmentHeadSidebar.tsx';
+import { DepartmentHeadSidebar } from '../components/layout/DepartmentHeadSidebar.tsx';
 import '../styles/department-head/createPurchaseRequest.css';
 import '../styles/department-head/departmentDashboard.css';
 

@@ -29,6 +29,38 @@
   --color-success: #46c77d;
   --color-warning: #f1c744;
 }
+
+/* Shared Department Head theme tokens for Tailwind based page and layout components. */
+@layer base {
+  .department-head-screen.theme-light {
+    --surface: #f8fafa;
+    --shell: #edf2f8;
+    --panel: #fff;
+    --table: #f0f4f7;
+    --content: #203f34;
+    --muted: #6b7a73;
+    --subtle: #8a9992;
+    --line: #e3ece8;
+    --dh-nav-active: #193e63;
+    --dh-notice-bg: #eaf2fc;
+    --dh-notice-text: #183b56;
+    color-scheme: light;
+  }
+  .department-head-screen.theme-dark {
+    --surface: #111a24;
+    --shell: #182635;
+    --panel: #1a2938;
+    --table: #223446;
+    --content: #e7eef5;
+    --muted: #aebdca;
+    --subtle: #94a5b4;
+    --line: #34495b;
+    --dh-nav-active: #1f5681;
+    --dh-notice-bg: #1d2a40;
+    --dh-notice-text: #c3d4ef;
+    color-scheme: dark;
+  }
+}
 @layer base {
   :root {
     @apply font-sans antialiased;
@@ -2581,6 +2613,37 @@
       transform: translateX(0);
     }
   }
+}
+
+/* Shared Department Head dropdown surfaces also work outside request-list pages. */
+.department-head-screen.theme-dark .dh-dropdown {
+  border-color: var(--line);
+  background: var(--panel);
+  color: var(--content);
+}
+.department-head-screen.theme-dark .dh-dropdown-title,
+.department-head-screen.theme-dark .dh-notification-item {
+  border-color: var(--line);
+  color: var(--content);
+}
+.department-head-screen.theme-dark .dh-profile-description,
+.department-head-screen.theme-dark .dh-notifications-empty {
+  color: var(--muted);
+}
+.department-head-screen.theme-dark .dh-profile-action:hover,
+.department-head-screen.theme-dark .dh-notification-item:hover {
+  background: var(--table);
+}
+
+/* Keep legacy page-level button resets from changing the shared Tailwind sidebar. */
+.department-head-screen .department-head-sidebar nav button {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--content);
+}
+.department-head-screen .department-head-sidebar nav button[aria-current='page'] {
+  color: #fff;
+  font-weight: 600;
 }
 
 /* Dashboard-specific sizing overrides follow the legacy unlayered dashboard stylesheet. */

@@ -4,7 +4,7 @@ import { DepartmentHeadHeader } from '../components/department-head/DepartmentHe
 import {
   DepartmentHeadSidebar,
   type DepartmentHeadNavPage,
-} from '../components/department-head/DepartmentHeadSidebar.tsx';
+} from '../components/layout/DepartmentHeadSidebar.tsx';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import '../styles/department-head/createPurchaseRequest.css';
 import '../styles/department-head/departmentCharts.css';

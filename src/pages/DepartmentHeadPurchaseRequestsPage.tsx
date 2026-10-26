@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { LuX } from 'react-icons/lu';
-import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from '../components/department-head/DepartmentHeadSidebar.tsx';
+import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from '../components/layout/DepartmentHeadSidebar.tsx';
 import { PurchaseRequestsHeader } from '../components/department-head/PurchaseRequestsHeader.tsx';
 import { PurchaseRequestsFilters } from '../components/department-head/PurchaseRequestsFilters.tsx';
 import { PurchaseRequestsTable } from '../components/department-head/PurchaseRequestsTable.tsx';
