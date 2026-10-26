@@ -254,6 +254,8 @@ export function DepartmentHeadWorkspace() {
           requestId={new URLSearchParams(window.location.search).get('request') || ''}
           onBack={() => navigateTo('approvals')}
           onEditReturned={(id) => openRequest(String(id))}
+          canReview
+          canReturn
           headerAddon={<DepartmentHeadRolePreview />}
         />
       ) : view === 'delegated' ? (

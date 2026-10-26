@@ -487,7 +487,7 @@ export default function RequestDetailsPage({
       </div>
 
       {/* 5. Reviewer decision (reviewers only, while under review) */}
-      {canReview && request.status === 'SUBMITTED' && (
+      {canReview && request.can_review === true && request.status === 'SUBMITTED' && (
         <section className="rounded-xl border border-line bg-panel p-5 text-content">
           <h2 className="text-lg font-semibold">Reviewer decision</h2>
           <label htmlFor="review-comment" className="mt-3 block text-sm text-muted">
@@ -519,7 +519,7 @@ export default function RequestDetailsPage({
             >
               Approve
             </button>
-            {canReturn ? (
+            {canReturn && (
               <button
                 type="button"
                 disabled={reviewing || !comment.trim()}
@@ -528,21 +528,20 @@ export default function RequestDetailsPage({
               >
                 Return for changes
               </button>
-            ) : (
-              <button
-                type="button"
-                disabled={reviewing || !comment.trim()}
-                onClick={() => void decide('REJECTED')}
-                className="rounded-lg bg-rose-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-              >
-                Reject
-              </button>
             )}
+            <button
+              type="button"
+              disabled={reviewing || !comment.trim()}
+              onClick={() => void decide('REJECTED')}
+              className="rounded-lg bg-rose-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+            >
+              Reject
+            </button>
           </div>
         </section>
       )}
 
-      {confirmApproval && canReview && request.status === 'SUBMITTED' && (
+      {confirmApproval && canReview && request.can_review === true && request.status === 'SUBMITTED' && (
         <ApprovalConfirmation
           busy={reviewing}
           error={actionError}
