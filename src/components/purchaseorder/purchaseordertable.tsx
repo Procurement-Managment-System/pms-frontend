@@ -16,15 +16,15 @@ const COLUMNS = [
 
 export function PurchaseOrderTable({ orders }: Props) {
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800">
+    <div className="overflow-hidden rounded-xl border border-line bg-panel">
       <div className="overflow-x-auto">
         <table className="w-full min-w-[820px] text-left text-xs">
-          <thead className="bg-slate-50 dark:bg-slate-800/60">
+          <thead className="bg-table">
             <tr>
               {COLUMNS.map((c) => (
                 <th
                   key={c}
-                  className="px-4 py-2.5 text-[10px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400"
+                  className="px-4 py-2.5 text-[10px] font-medium uppercase tracking-wide text-muted"
                 >
                   {c}
                 </th>
@@ -34,13 +34,13 @@ export function PurchaseOrderTable({ orders }: Props) {
           <tbody>
             {orders.length === 0 ? (
               <tr>
-                <td colSpan={COLUMNS.length} className="px-4 py-8 text-center text-slate-500">
+                <td colSpan={COLUMNS.length} className="px-4 py-8 text-center text-muted">
                   No purchase orders match these filters.
                 </td>
               </tr>
             ) : (
               orders.map((po) => (
-                <tr key={po.code} className="border-t border-slate-200 dark:border-slate-800">
+                <tr key={po.code} className="border-t border-line">
                   <td className="px-4 py-3.5">
                     <p className="font-semibold">{po.code}</p>
                     <p className="mt-0.5 font-semibold">{po.description}</p>
@@ -53,7 +53,7 @@ export function PurchaseOrderTable({ orders }: Props) {
                   <td className="px-4 py-3.5">
                     <button
                       type="button"
-                      className="font-semibold text-accent hover:underline dark:text-accent-dark"
+                      className="font-semibold text-accent hover:underline"
                     >
                       View PO
                     </button>
@@ -65,12 +65,12 @@ export function PurchaseOrderTable({ orders }: Props) {
         </table>
       </div>
 
-      <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-4 py-2.5 text-[10px] text-slate-500 dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-400">
+      <div className="flex items-center justify-between border-t border-line bg-table px-4 py-2.5 text-[10px] text-muted">
         <span>Showing {orders.length} purchase orders • current versions</span>
         <span className="flex items-center gap-3">
           <button type="button">Previous</button>
           <span>1</span>
-          <button type="button" className="font-semibold text-accent dark:text-accent-dark">
+          <button type="button" className="font-semibold text-accent">
             Next
           </button>
         </span>

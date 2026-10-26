@@ -80,9 +80,9 @@ button.dashboard-badge { cursor: pointer; }
 .department-dashboard-progress span { display: block; height: 100%; background: #6254ff; }
 
 .department-head-screen.theme-dark .department-dashboard-summary article,
-.department-head-screen.theme-dark .department-dashboard-panel { background: #20283b; border-color: #37415a; color: #e0e6f2; }
-.department-head-screen.theme-dark .department-dashboard-list li { border-color: #37415a; }
-.department-head-screen.theme-dark .department-dashboard-state { background: #283147; }
+.department-head-screen.theme-dark .department-dashboard-panel { background: var(--panel); border-color: var(--line); color: var(--content); }
+.department-head-screen.theme-dark .department-dashboard-list li { border-color: var(--line); }
+.department-head-screen.theme-dark .department-dashboard-state { background: var(--table); }
 .department-head-screen.theme-dark .department-dashboard-state.is-error { background: #372f26; border-color: #745c35; color: #ffdf9b; }
 
 .department-dashboard-main .purchase-heading { margin-bottom: 12px; }
@@ -146,12 +146,12 @@ button.dashboard-badge { cursor: pointer; }
 .department-head-screen.theme-dark .department-dashboard-budget h2,
 .department-head-screen.theme-dark .department-dashboard-budget-values strong,
 .department-head-screen.theme-dark .department-dashboard-list li > div strong,
-.department-head-screen.theme-dark .department-dashboard-followups strong { color: #e0e6f2; }
+.department-head-screen.theme-dark .department-dashboard-followups strong { color: var(--content); }
 .department-head-screen.theme-dark .department-dashboard-preview,
-.department-head-screen.theme-dark .department-dashboard-budget { color: #aab8cf; background: #20283b; border-color: #37415a; }
+.department-head-screen.theme-dark .department-dashboard-budget { color: var(--muted); background: var(--panel); border-color: var(--line); }
 .department-head-screen.theme-dark .department-dashboard-process-list li + li,
-.department-head-screen.theme-dark .department-dashboard-followups li { border-color: #37415a; }
-.department-head-screen.theme-dark .department-dashboard-followups button { color: #a6dfbe; background: #20283b; border-color: #37415a; }
+.department-head-screen.theme-dark .department-dashboard-followups li { border-color: var(--line); }
+.department-head-screen.theme-dark .department-dashboard-followups button { color: #a6dfbe; background: var(--panel); border-color: var(--line); }
 .department-head-screen.theme-dark .department-dashboard-process-list small,
 .department-head-screen.theme-dark .department-dashboard-workload li span,
 .department-head-screen.theme-dark .department-dashboard-budget p,
@@ -160,15 +160,15 @@ button.dashboard-badge { cursor: pointer; }
 .department-head-screen.theme-dark .department-dashboard-list li > div span,
 .department-head-screen.theme-dark .department-dashboard-followups small,
 .department-head-screen.theme-dark .department-dashboard-footnote,
-.department-head-screen.theme-dark .department-dashboard-limitation { color: #aab8cf; }
+.department-head-screen.theme-dark .department-dashboard-limitation { color: var(--muted); }
 .department-head-screen.theme-dark .department-dashboard-workload li > div,
-.department-head-screen.theme-dark .department-dashboard-budget-progress > i { background: #37415a; }
-.department-head-screen.theme-dark .department-dashboard-budget-values strong { color: #e0e6f2; }
+.department-head-screen.theme-dark .department-dashboard-budget-progress > i { background: var(--table); }
+.department-head-screen.theme-dark .department-dashboard-budget-values strong { color: var(--content); }
 .department-head-screen.theme-dark .dashboard-badge.is-finance { color: #c5e8fb; background: #24445a; }
 .department-head-screen.theme-dark .dashboard-badge.is-pending { color: #ffe09a; background: #59491f; }
 .department-head-screen.theme-dark .dashboard-badge.is-approved { color: #a6e6bf; background: #214a3c; }
 .department-head-screen.theme-dark .dashboard-badge.is-returned { color: #ffb1bc; background: #552c39; }
-.department-head-screen.theme-dark .department-dashboard-state { color: #e0e6f2; }
+.department-head-screen.theme-dark .department-dashboard-state { color: var(--content); }
 
 @media (max-width: 900px) {
   .department-dashboard-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }

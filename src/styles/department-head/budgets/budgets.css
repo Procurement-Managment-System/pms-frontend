@@ -1,7 +1,7 @@
 /* Budget layouts use Tailwind utilities; this keyframe supports a brief page entry fade. */
 .dh-budget-page {
   display: grid !important;
-  grid-template-columns: 200px minmax(0, 1fr) !important;
+  grid-template-columns: 162px minmax(0, 1fr) !important;
   height: 100dvh !important;
   min-height: 0 !important;
   overflow: hidden !important;
@@ -10,7 +10,7 @@
 .dh-budget-page .department-head-sidebar {
   position: sticky !important;
   top: 0 !important;
-  width: 200px !important;
+  width: 162px !important;
   height: 100dvh !important;
   min-height: 0 !important;
   transform: none !important;

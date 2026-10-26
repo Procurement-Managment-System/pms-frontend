@@ -25,7 +25,7 @@
   --color-subtle: var(--subtle);
   --color-line: var(--line);
   --color-table: var(--table);
-  --color-accent: #8980ff;
+  --color-accent: #6fa7e8;
   --color-success: #46c77d;
   --color-warning: #f1c744;
 }
@@ -33,31 +33,31 @@
 /* Shared Department Head theme tokens for Tailwind based page and layout components. */
 @layer base {
   .department-head-screen.theme-light {
-    --surface: #f8fafa;
+    --surface: #f2f4fa;
     --shell: #edf2f8;
     --panel: #fff;
-    --table: #f0f4f7;
-    --content: #203f34;
-    --muted: #6b7a73;
-    --subtle: #8a9992;
-    --line: #e3ece8;
-    --dh-nav-active: #193e63;
-    --dh-notice-bg: #eaf2fc;
-    --dh-notice-text: #183b56;
+    --table: #edf0f8;
+    --content: #222a40;
+    --muted: #616b82;
+    --subtle: #737e94;
+    --line: #dce1ec;
+    --dh-nav-active: #214c77;
+    --dh-notice-bg: #eaf1fb;
+    --dh-notice-text: #1d3555;
     color-scheme: light;
   }
   .department-head-screen.theme-dark {
-    --surface: #111a24;
-    --shell: #182635;
-    --panel: #1a2938;
-    --table: #223446;
-    --content: #e7eef5;
-    --muted: #aebdca;
-    --subtle: #94a5b4;
-    --line: #34495b;
-    --dh-nav-active: #1f5681;
-    --dh-notice-bg: #1d2a40;
-    --dh-notice-text: #c3d4ef;
+    --surface: #191d2c;
+    --shell: #171d31;
+    --panel: #222738;
+    --table: #30384f;
+    --content: #f1f3fa;
+    --muted: #c3c6d3;
+    --subtle: #989db0;
+    --line: #3a4258;
+    --dh-nav-active: #214c77;
+    --dh-notice-bg: #202b42;
+    --dh-notice-text: #c4d4f4;
     color-scheme: dark;
   }
 }
@@ -99,14 +99,14 @@
 }
 @layer components {
   .app {
-    --surface: #191e2e;
-    --shell: #202638;
-    --panel: #23293b;
-    --table: #2c3349;
-    --content: #f3f3fb;
-    --muted: #aab1c5;
-    --subtle: #8c98b4;
-    --line: #343b50;
+    --surface: #191d2c;
+    --shell: #171d31;
+    --panel: #222738;
+    --table: #30384f;
+    --content: #f1f3fa;
+    --muted: #c3c6d3;
+    --subtle: #989db0;
+    --line: #3a4258;
     color-scheme: dark;
     @apply h-screen overflow-hidden bg-surface text-content;
   }
@@ -118,7 +118,7 @@
   }
   .app.light {
     --surface: #f2f4fa;
-    --shell: #fff;
+    --shell: #edf2f8;
     --panel: #fff;
     --table: #edf0f8;
     --content: #222a40;
