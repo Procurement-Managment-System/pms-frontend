@@ -48,7 +48,6 @@ export const requestNavigation: NavigationItem[] = [
   { label: 'Item Categorization', icon: LuListFilter },
   { label: 'Requests', icon: LuClipboardList },
   { label: 'Drafts', icon: LuFileText },
-  { label: 'Emergencies', icon: LuTriangleAlert },
 ];
 
 export type NavigationGroup = 'administration' | 'requests';

@@ -244,8 +244,8 @@
     @apply flex items-center justify-between gap-3 rounded-lg border border-line bg-table/40 px-3 py-3 text-sm;
   }
   .app.app-shell .requester-dashboard-page {
-    --requester-panel: #202638;
-    --requester-panel-edge: #2b3347;
+    --requester-panel: var(--panel);
+    --requester-panel-edge: transparent;
     color: #f5f6fb;
     font-size: 10px;
   }
@@ -356,6 +356,37 @@
     min-width: 0;
     margin: -5px 0;
   }
+  .requester-recent-request {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 1px solid #343b4d;
+    padding-bottom: 9px;
+  }
+  .requester-status {
+    flex: 0 0 auto;
+    border-radius: 999px;
+    background: #353b4b;
+    padding: 4px 8px;
+    color: #e3e5ec;
+    font-size: 10px;
+    font-weight: 600;
+  }
+  .requester-status--approved,
+  .requester-status--received,
+  .requester-status--delivered {
+    background: #173f36;
+    color: #8ce3c3;
+  }
+  .requester-status--submitted {
+    background: #493d1d;
+    color: #f4d77c;
+  }
+  .requester-status--rejected {
+    background: #4b2935;
+    color: #ff9aac;
+  }
   .requester-donut-wrap {
     position: relative;
     width: 100%;
@@ -423,7 +454,7 @@
     min-width: 0;
     min-height: 0;
     padding: 16px;
-    border: 1px solid var(--requester-panel-edge);
+    border: 0;
     border-radius: 9px;
     background: var(--requester-panel);
     box-shadow: none;
@@ -456,7 +487,10 @@
   }
   .app.app-shell .requester-dashboard-page .requester-time-row > span:last-child {
     flex: 0 1 auto;
-    text-align: right;
+    text-align: center;
+  }
+  .dashboard-layout--requester .dashboard-slot--calendar {
+    height: 214px;
   }
   .app.app-shell .requester-dashboard-page .requester-time-row {
     gap: 6px;
@@ -465,7 +499,7 @@
   .app.app-shell .requester-dashboard-page .calendar-card {
     min-height: 0;
     padding: 8px 10px;
-    border: 1px solid var(--requester-panel-edge);
+    border: 0;
     border-radius: 9px;
     background: var(--requester-panel);
   }
@@ -493,6 +527,7 @@
   }
   .app.app-shell .requester-dashboard-page .calendar-grid {
     gap: 0;
+    margin-top: 0;
   }
   .app.app-shell .requester-dashboard-page .calendar-grid > span,
   .app.app-shell .requester-dashboard-page .calendar-grid > button {
@@ -500,7 +535,7 @@
     font-size: 9px;
   }
   .app.app-shell .requester-dashboard-page .calendar-grid .weekday {
-    height: 14px;
+    height: 16px;
     font-size: 8px;
     color: #aeb5c7;
   }
@@ -597,13 +632,18 @@
   }
   .requester-line-chart {
     width: 100%;
-    height: 150px;
+    flex: 1 1 0;
+    min-height: 0;
+    height: auto;
   }
   .requester-line-chart svg {
     display: block;
     width: 100%;
     height: 100%;
     overflow: visible;
+  }
+  .dashboard-page .activity-card .chart svg {
+    height: 112px;
   }
   .requester-chart-gridline {
     stroke: #697186;
@@ -643,6 +683,33 @@
     height: 100%;
     border-radius: inherit;
     background: #7654f6;
+  }
+  .requester-overview-chart {
+    display: flex;
+    min-height: 0;
+    flex: 1 1 0;
+    flex-direction: column;
+    width: 100%;
+  }
+  .requester-overview-chart svg {
+    display: block;
+    min-height: 0;
+    flex: 1 1 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .requester-overview-bar {
+    fill: #777984;
+    transition: fill 120ms;
+  }
+  .requester-overview-bar:hover {
+    fill: #7455e8;
+  }
+  .requester-overview-total {
+    margin-top: 6px;
+    color: #aeb5c7;
+    font-size: 10px;
   }
   .requester-dashboard-page .requester-bar-track {
     background: #3a4052;
@@ -2514,6 +2581,37 @@
       transform: translateX(0);
     }
   }
+}
+
+/* Dashboard-specific sizing overrides follow the legacy unlayered dashboard stylesheet. */
+.dashboard-layout--requester .dashboard-slot--calendar {
+  height: 214px;
+}
+.dashboard-layout--requester .dashboard-slot--calendar .calendar-card {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 8px 10px;
+  text-align: center;
+}
+.app.app-shell .requester-dashboard-page .calendar-grid {
+  gap: 0;
+  margin-top: 0;
+}
+.app.app-shell .requester-dashboard-page .calendar-grid > span,
+.app.app-shell .requester-dashboard-page .calendar-grid > button {
+  height: 22px;
+}
+.app.app-shell .requester-dashboard-page .calendar-grid .weekday {
+  height: 16px;
+}
+.dashboard-page .activity-card .chart svg {
+  height: 112px;
+}
+.app.app-shell .requester-dashboard-page .requester-line-chart {
+  flex: 1 1 0;
+  min-height: 0;
+  height: auto;
 }
 .workflow-tabs button {
   border-bottom: 2px solid transparent;

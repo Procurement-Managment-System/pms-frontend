@@ -2,12 +2,11 @@ import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import {
   LuChartNoAxesCombined,
   LuArrowRight,
-  LuClipboardList,
   LuClock3,
   LuCircleCheck,
   LuPackage,
   LuTruck,
-  LuX,
+  LuTriangleAlert,
 } from 'react-icons/lu';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import type { Navigate } from '../types';
@@ -20,6 +19,7 @@ import {
   PieChart,
   PolarAngleAxis,
   PolarGrid,
+  PolarRadiusAxis,
   Radar,
   RadarChart,
   ResponsiveContainer,
@@ -36,25 +36,22 @@ const dashboardDateFormatter = new Intl.DateTimeFormat('en-CA', {
 const approvedStatuses = new Set(['APPROVED', 'RECEIVED', 'DELIVERED', 'VERIFIED', 'DISPUTED']);
 
 type DashboardCatalogueItem = { id: number; name: string; category: string };
-type DashboardDepartment = { id: number | string; name: string; campus: string };
+type DashboardCategory = { id: string; name: string; status: 'Active' | 'Inactive' };
 
 function aggregateRequesterPeriod(
   requests: RequisitionRecord[],
   catalogueItems: DashboardCatalogueItem[],
-  departments: DashboardDepartment[],
+  registeredCategories: DashboardCategory[],
   startDate: string,
   endDate: string,
 ) {
   const inPeriod = requests.filter((request) => {
     if (request.status === 'DRAFT') return false;
-    const date = dashboardDateKey(request.created_at);
+    const date = dashboardDateKey(request.submitted_at || request.created_at);
     return date >= startDate && date <= endDate;
   });
   const months = periodMonths(startDate, endDate);
   const monthlyRequestCounts = new Map<string, number>();
-  const monthlyItemCounts = new Map<string, number>();
-  const departmentCounts = new Map<string, { name: string; campus: string; requests: number }>();
-  const requesterCounts = new Map<number, number>();
   const itemGroups = new Map<
     string,
     {
@@ -66,26 +63,16 @@ function aggregateRequesterPeriod(
     }
   >();
   const catalogueById = new Map(catalogueItems.map((item) => [String(item.id), item]));
-  const departmentById = new Map(
-    departments.map((department) => [String(department.id), department]),
+  const categoryCounts = new Map(
+    registeredCategories
+      .filter((category) => category.status === 'Active')
+      .map(({ name }) => [name, 0]),
   );
-  const categoryCounts = new Map<string, number>();
 
   for (const request of inPeriod) {
-    const date = dashboardDateKey(request.created_at);
+    const date = dashboardDateKey(request.submitted_at || request.created_at);
     const month = date.slice(0, 7);
     monthlyRequestCounts.set(month, (monthlyRequestCounts.get(month) ?? 0) + 1);
-
-    requesterCounts.set(request.requester, (requesterCounts.get(request.requester) ?? 0) + 1);
-
-    const departmentKey = String(request.department);
-    const department = departmentById.get(departmentKey);
-    const existingDepartment = departmentCounts.get(departmentKey);
-    departmentCounts.set(departmentKey, {
-      name: department?.name ?? request.department_name ?? 'Not selected',
-      campus: department?.campus ?? '',
-      requests: (existingDepartment?.requests ?? 0) + 1,
-    });
 
     for (const item of request.items) {
       const catalogueItem = item.catalogue_item
@@ -110,7 +97,6 @@ function aggregateRequesterPeriod(
       }
       itemGroups.set(itemKey, itemGroup);
       categoryCounts.set(category, (categoryCounts.get(category) ?? 0) + item.quantity);
-      monthlyItemCounts.set(month, (monthlyItemCounts.get(month) ?? 0) + item.quantity);
     }
   }
 
@@ -122,26 +108,21 @@ function aggregateRequesterPeriod(
     total: inPeriod.length,
     approved: inPeriod.filter((request) => approvedStatuses.has(request.status)).length,
     pending: inPeriod.filter((request) => request.status === 'SUBMITTED').length,
+    emergencies: inPeriod.filter((request) => request.is_emergency).length,
     activity: months.map(({ key, label }) => ({
       month: label,
       requests: monthlyRequestCounts.get(key) ?? 0,
     })),
-    monthlyItems: months.map(({ key, label }) => ({
-      month: label,
-      quantity: monthlyItemCounts.get(key) ?? 0,
-    })),
-    departments: [...departmentCounts.values()]
-      .sort((a, b) => b.requests - a.requests || a.name.localeCompare(b.name))
-      .slice(0, 6),
-    requesters: [...requesterCounts.entries()]
-      .map(([id, count]) => ({ id, requests: count }))
-      .sort((a, b) => b.requests - a.requests || a.id - b.id)
-      .slice(0, 5),
     items: sortedItems.slice(0, 6),
     categories: [...categoryCounts.entries()]
       .map(([name, quantity]) => ({ name, quantity }))
-      .sort((a, b) => b.quantity - a.quantity || a.name.localeCompare(b.name))
-      .slice(0, 6),
+      .sort((a, b) => b.quantity - a.quantity || a.name.localeCompare(b.name)),
+    recentRequests: [...inPeriod]
+      .sort(
+        (a, b) =>
+          Date.parse(b.submitted_at || b.created_at) - Date.parse(a.submitted_at || a.created_at),
+      )
+      .slice(0, 4),
   };
 }
 
@@ -194,7 +175,7 @@ function periodMonths(startDate: string, endDate: string) {
 function useRequesterDashboardData() {
   const [requests, setRequests] = useState<RequisitionRecord[]>([]);
   const [catalogueItems, setCatalogueItems] = useState<DashboardCatalogueItem[]>([]);
-  const [departments, setDepartments] = useState<DashboardDepartment[]>([]);
+  const [categories, setCategories] = useState<DashboardCategory[]>([]);
   const [revision, setRevision] = useState(0);
   const [loadedRevision, setLoadedRevision] = useState<number | null>(null);
   const loading = loadedRevision !== revision;
@@ -202,17 +183,35 @@ function useRequesterDashboardData() {
 
   useEffect(() => {
     const controller = new AbortController();
+    let catalogueError = '';
     Promise.all([
-      requisitionsApi.list(controller.signal),
-      listRecords<DashboardCatalogueItem>('/api/catalogue/items/?page_size=100', controller.signal),
-      listRecords<DashboardDepartment>('/api/departments/?page_size=100', controller.signal),
+      requisitionsApi.listMine(controller.signal),
+      listRecords<DashboardCatalogueItem>(
+        '/api/catalogue/items/?page_size=100',
+        controller.signal,
+      ).catch((reason: unknown) => {
+        catalogueError = reason instanceof Error ? reason.message : 'Catalogue request failed.';
+        return [];
+      }),
+      listRecords<DashboardCategory>(
+        '/api/frontend/categories/?page_size=100',
+        controller.signal,
+      ).catch((reason: unknown) => {
+        catalogueError =
+          catalogueError || (reason instanceof Error ? reason.message : 'Category request failed.');
+        return [];
+      }),
     ])
-      .then(([records, catalogue, departmentRecords]) => {
+      .then(([records, catalogue, categoryRecords]) => {
         if (!controller.signal.aborted) {
           setRequests(records);
           setCatalogueItems(catalogue);
-          setDepartments(departmentRecords);
-          setError('');
+          setCategories(categoryRecords);
+          setError(
+            catalogueError
+              ? `Requests loaded, but some category analytics may be incomplete: ${catalogueError}`
+              : '',
+          );
         }
       })
       .catch((reason: unknown) => {
@@ -230,7 +229,7 @@ function useRequesterDashboardData() {
   return {
     requests,
     catalogueItems,
-    departments,
+    categories,
     loading,
     error,
     retry: () => setRevision((value) => value + 1),
@@ -241,7 +240,7 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
   const [filterValues, setFilterValues] = useState(defaultDashboardFilters);
   const [appliedFilters, setAppliedFilters] = useState(filterValues);
   const [filterError, setFilterError] = useState('');
-  const { requests, catalogueItems, departments, loading, error, retry } =
+  const { requests, catalogueItems, categories, loading, error, retry } =
     useRequesterDashboardData();
   const dashboardMonthRange = currentDashboardMonths();
   const periodSummary = useMemo(
@@ -249,13 +248,12 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
       aggregateRequesterPeriod(
         requests,
         catalogueItems,
-        departments,
+        categories,
         appliedFilters.startDate,
         appliedFilters.endDate,
       ),
-    [requests, catalogueItems, departments, appliedFilters.startDate, appliedFilters.endDate],
+    [requests, catalogueItems, categories, appliedFilters.startDate, appliedFilters.endDate],
   );
-  const monthlyItems = periodSummary.monthlyItems;
   const metrics = [
     {
       label: 'Total requests',
@@ -276,14 +274,13 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
       tone: 'amber',
     },
     {
-      label: 'Rejected requests',
-      value: null,
-      icon: LuX,
+      label: 'Emergency requests',
+      value: periodSummary.emergencies,
+      icon: LuTriangleAlert,
       tone: 'rose',
     },
   ];
   const maxItem = Math.max(1, ...periodSummary.items.map((item) => item.quantity));
-  const maxMonthItems = Math.max(1, ...monthlyItems.map((item) => item.quantity));
   const categoryTotal = periodSummary.categories.reduce(
     (sum, category) => sum + category.quantity,
     0,
@@ -418,20 +415,42 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
               <div className="dashboard-slot dashboard-slot--modules">
                 <section className="requester-analytics-panel requester-department-panel rounded-xl border border-line bg-surface p-5 shadow-sm">
                   <div className="mb-4">
-                    <h2 className="text-lg font-semibold text-content">Requests by department</h2>
+                    <h2 className="text-lg font-semibold text-content">Requests by category</h2>
                   </div>
                   {loading ? (
                     <LoadingRows />
-                  ) : periodSummary.departments.length ? (
+                  ) : periodSummary.categories.length ? (
                     <div
                       className="requester-radar-chart"
                       role="img"
-                      aria-label="Requests by department radar graph"
+                      aria-label={`Requests by category: ${periodSummary.categories
+                        .map(({ name, quantity }) => `${name}: ${quantity} items`)
+                        .join(', ')}`}
                     >
                       <ResponsiveContainer width="100%" height="100%">
-                        <RadarChart data={periodSummary.departments} outerRadius="68%">
+                        <RadarChart
+                          data={periodSummary.categories.map(({ name, quantity }) => ({
+                            name,
+                            requests: quantity,
+                          }))}
+                          outerRadius="68%"
+                        >
                           <PolarGrid stroke="#566076" />
-                          <PolarAngleAxis dataKey="name" tick={{ fill: '#c3c8d5', fontSize: 8 }} />
+                          <PolarAngleAxis
+                            dataKey="name"
+                            tick={{
+                              fill: '#c3c8d5',
+                              fontSize: periodSummary.categories.length > 10 ? 6 : 8,
+                            }}
+                            tickLine={false}
+                          />
+                          <PolarRadiusAxis
+                            angle={90}
+                            domain={[0, 'auto']}
+                            tick={false}
+                            tickLine={false}
+                            axisLine={false}
+                          />
                           <Tooltip
                             contentStyle={{
                               background: '#171d2c',
@@ -440,11 +459,7 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
                               color: '#f5f6fb',
                               fontSize: 10,
                             }}
-                            formatter={(value) => [`${value ?? 0} requests`, 'Requests']}
-                            labelFormatter={(_, payload) => {
-                              const row = payload?.[0]?.payload as { campus?: string } | undefined;
-                              return row?.campus ?? '';
-                            }}
+                            formatter={(value) => [`${value ?? 0} items`, 'Requested']}
                           />
                           <Radar
                             dataKey="requests"
@@ -456,7 +471,7 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
                       </ResponsiveContainer>
                     </div>
                   ) : (
-                    <EmptyInsight text="No department totals to show yet." />
+                    <EmptyInsight text="No category totals to show yet." />
                   )}
                 </section>
               </div>
@@ -470,24 +485,14 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
             <div className="dashboard-slot dashboard-slot--overview">
               <section className="requester-analytics-panel requester-monthly-overview rounded-xl border border-line bg-surface p-5 shadow-sm">
                 <div className="mb-4">
-                  <h2 className="text-lg font-semibold text-content">Monthly order overview</h2>
+                  <h2 className="text-lg font-semibold text-content">Activity overview</h2>
                 </div>
                 {loading ? (
                   <LoadingRows />
-                ) : monthlyItems.length ? (
-                  <ul className="space-y-3">
-                    {monthlyItems.map((month) => (
-                      <li className="requester-month-row" key={month.month}>
-                        <span className="text-xs text-muted">{month.month}</span>
-                        <span className="requester-month-row-track">
-                          <span style={{ width: `${(month.quantity / maxMonthItems) * 100}%` }} />
-                        </span>
-                        <strong className="text-xs text-content">{month.quantity}</strong>
-                      </li>
-                    ))}
-                  </ul>
+                ) : periodSummary.activity.length ? (
+                  <RequesterActivityOverview data={periodSummary.activity} />
                 ) : (
-                  <EmptyInsight text="No item requests in this period." />
+                  <EmptyInsight text="No request activity in this period." />
                 )}
               </section>
             </div>
@@ -499,38 +504,7 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
             <section className="requester-analytics-panel rounded-xl border border-line bg-surface p-5 shadow-sm">
               <div className="mb-4 flex items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-lg font-semibold text-content">Top requesters</h2>
-                </div>
-                <span className="requester-panel-icon">
-                  <LuClipboardList size={19} />
-                </span>
-              </div>
-              {loading ? (
-                <LoadingRows />
-              ) : periodSummary.requesters.length ? (
-                <ol className="space-y-3">
-                  {periodSummary.requesters.map((item, index) => (
-                    <li key={item.id} className="requester-ranking-row">
-                      <span className="requester-rank">{String(index + 1).padStart(2, '0')}</span>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate font-medium text-content">Requester #{item.id}</p>
-                        <p className="truncate text-xs text-muted">Requester ID</p>
-                      </div>
-                      <span className="requester-count">{item.requests} requests</span>
-                    </li>
-                  ))}
-                </ol>
-              ) : (
-                <EmptyInsight text="No requester activity to show yet." />
-              )}
-            </section>
-          </div>
-
-          <div className="dashboard-slot dashboard-slot--recent">
-            <section className="requester-analytics-panel rounded-xl border border-line bg-surface p-5 shadow-sm">
-              <div className="mb-4 flex items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-lg font-semibold text-content">Most requested items</h2>
+                  <h2 className="text-lg font-semibold text-content">Your most requested items</h2>
                 </div>
                 <span className="requester-panel-icon">
                   <LuPackage size={19} />
@@ -540,7 +514,7 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
                 <LoadingRows />
               ) : periodSummary.items.length ? (
                 <ul className="space-y-4">
-                  {periodSummary.items.map((item) => (
+                  {periodSummary.items.slice(0, 5).map((item) => (
                     <li key={`${item.name}-${item.category}`}>
                       <div className="mb-1 flex items-start justify-between gap-3">
                         <div className="min-w-0">
@@ -549,9 +523,7 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
                             {item.category} · {item.requests} requests
                           </p>
                         </div>
-                        <span className="shrink-0 text-sm font-semibold text-content">
-                          {item.quantity}
-                        </span>
+                        <strong className="shrink-0 text-sm text-content">{item.quantity}</strong>
                       </div>
                       <div className="requester-bar-track">
                         <span style={{ width: `${(item.quantity / maxItem) * 100}%` }} />
@@ -561,6 +533,49 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
                 </ul>
               ) : (
                 <EmptyInsight text="No requested items to show yet." />
+              )}
+            </section>
+          </div>
+
+          <div className="dashboard-slot dashboard-slot--recent">
+            <section className="requester-analytics-panel rounded-xl border border-line bg-surface p-5 shadow-sm">
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-semibold text-content">Recent requests</h2>
+                </div>
+                <span className="requester-panel-icon">
+                  <LuPackage size={19} />
+                </span>
+              </div>
+              {loading ? (
+                <LoadingRows />
+              ) : periodSummary.recentRequests.length ? (
+                <ul className="space-y-4">
+                  {periodSummary.recentRequests.map((request) => (
+                    <li key={request.id} className="requester-recent-request">
+                      <div className="min-w-0">
+                        <p className="truncate font-medium text-content">
+                          {request.title || 'Untitled request'}
+                        </p>
+                        <p className="text-xs text-muted">
+                          {new Intl.DateTimeFormat('en-GB', {
+                            timeZone: 'Africa/Kampala',
+                            day: 'numeric',
+                            month: 'short',
+                            year: 'numeric',
+                          }).format(new Date(request.submitted_at || request.created_at))}
+                        </p>
+                      </div>
+                      <span
+                        className={`requester-status requester-status--${request.status.toLowerCase()}`}
+                      >
+                        {request.status_display || request.status}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <EmptyInsight text="No recent requests in this period." />
               )}
             </section>
           </div>
@@ -677,6 +692,60 @@ function LoadingRows() {
 
 function EmptyInsight({ text }: { text: string }) {
   return <p className="py-8 text-center text-sm text-muted">{text}</p>;
+}
+
+function RequesterActivityOverview({ data }: { data: { month: string; requests: number }[] }) {
+  const maximum = Math.max(1, ...data.map((point) => point.requests));
+  return (
+    <div
+      className="requester-overview-chart"
+      role="img"
+      aria-label={`Monthly request activity: ${data
+        .map(({ month, requests }) => `${month}, ${requests} requests`)
+        .join('; ')}`}
+    >
+      <svg viewBox="0 0 600 200" preserveAspectRatio="none">
+        {[0, 1, 2, 3].map((step) => {
+          const y = 160 - step * 45;
+          return (
+            <g key={step}>
+              <line x1="30" x2="590" y1={y} y2={y} className="requester-chart-gridline" />
+              <text x="22" y={y + 3} textAnchor="end" className="requester-chart-axis">
+                {Math.round((maximum * step) / 3)}
+              </text>
+            </g>
+          );
+        })}
+        {data.map((point, index) => {
+          const width = 540 / Math.max(data.length, 1);
+          const height = (point.requests / maximum) * 135;
+          const x = 35 + index * width;
+          return (
+            <g key={point.month}>
+              <rect
+                x={x + 4}
+                y={160 - height}
+                width={Math.max(5, width - 9)}
+                height={height}
+                rx="5"
+                className="requester-overview-bar"
+              >
+                <title>
+                  {point.month}: {point.requests} requests
+                </title>
+              </rect>
+              <text x={x + width / 2} y="185" textAnchor="middle" className="requester-chart-axis">
+                {point.month.slice(0, 3)}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+      <p className="requester-overview-total">
+        {data.reduce((total, point) => total + point.requests, 0)} requests in this period
+      </p>
+    </div>
+  );
 }
 
 function RequestActivityLineChart({ data }: { data: { month: string; requests: number }[] }) {
