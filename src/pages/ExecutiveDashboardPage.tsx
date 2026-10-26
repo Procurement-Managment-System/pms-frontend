@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import {
-  LuActivity,
+  LuArrowUpRight,
   LuChartColumn,
   LuCircleCheck,
   LuClock3,
+  LuSearch,
   LuWallet,
 } from 'react-icons/lu';
 
@@ -14,7 +15,7 @@ const kpiMetrics = [
     value: 'UGX 486.5M',
     subtitle: 'Monthly trend · all units',
     icon: LuWallet,
-    iconClass: 'bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300',
+    iconClass: 'bg-sky-50 text-sky-700',
   },
   {
     id: 'budget-used',
@@ -22,7 +23,7 @@ const kpiMetrics = [
     value: '76%',
     subtitle: 'View by department',
     icon: LuChartColumn,
-    iconClass: 'bg-violet-50 text-violet-700 dark:bg-violet-950 dark:text-violet-300',
+    iconClass: 'bg-emerald-50 text-emerald-700',
   },
   {
     id: 'supplier-score',
@@ -30,7 +31,7 @@ const kpiMetrics = [
     value: '91 / 100',
     subtitle: 'Performance ranking',
     icon: LuCircleCheck,
-    iconClass: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
+    iconClass: 'bg-amber-50 text-amber-700',
   },
   {
     id: 'assigned-actions',
@@ -38,7 +39,7 @@ const kpiMetrics = [
     value: '12',
     subtitle: 'Approvals and alerts',
     icon: LuClock3,
-    iconClass: 'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300',
+    iconClass: 'bg-rose-50 text-rose-700',
   },
 ];
 
@@ -103,29 +104,28 @@ const recentActivities = [
   },
 ];
 
-export function ExecutiveDashboardPage() {
+export function ExecutiveDashboardPage({ onViewAll }: { onViewAll?: () => void } = {}) {
   const [activeMonth, setActiveMonth] = useState<string | null>(null);
 
   return (
-    <main className="space-y-6 p-4 text-content sm:p-6 lg:p-8">
-      <header className="flex flex-wrap items-start justify-between gap-4">
+    <main className="executive-dashboard space-y-4 p-4 text-content sm:p-5 lg:p-6">
+      <header className="executive-dashboard-header">
         <div>
-          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">
-            Executive overview
-          </p>
-          <h1 className="m-0 text-2xl font-bold">Procurement dashboard</h1>
-          <p className="mb-0 mt-2 text-sm text-muted">
-            Monitor spending, procurement health, and actions across the organization.
+          <p className="mb-2 text-xs text-muted">Home / Dashboard</p>
+          <h1 className="m-0 text-2xl font-bold">Executive procurement dashboard</h1>
+          <p className="mb-0 mt-1 text-sm text-muted">
+            Monitor institutional spend, approvals, suppliers and procurement performance.
           </p>
         </div>
-        <span className="rounded-full border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
-          Sample preview data
-        </span>
+        <label className="executive-search">
+          <LuSearch size={15} aria-hidden="true" />
+          <input aria-label="Search anything" placeholder="Search anything" />
+        </label>
       </header>
 
       <section
         aria-label="Executive procurement key performance indicators"
-        className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+        className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
       >
         {kpiMetrics.map((metric) => {
           const Icon = metric.icon;
@@ -133,40 +133,38 @@ export function ExecutiveDashboardPage() {
           return (
             <article
               key={metric.id}
-              className="rounded-xl border border-line bg-panel p-5 shadow-sm"
+              className="executive-kpi rounded-xl border border-line bg-panel p-4"
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="m-0 text-xs font-semibold uppercase tracking-wide text-muted">
                     {metric.title}
                   </p>
-                  <p className="mb-1 mt-3 text-2xl font-bold">{metric.value}</p>
-                  <p className="m-0 text-xs text-muted">{metric.subtitle}</p>
+                  <p className="mb-0 mt-2 text-2xl font-bold">{metric.value}</p>
                 </div>
                 <span className={`rounded-lg p-2.5 ${metric.iconClass}`}>
                   <Icon size={20} aria-hidden="true" />
                 </span>
               </div>
+              <p className="mb-0 mt-3 text-xs text-muted">{metric.subtitle}</p>
             </article>
           );
         })}
       </section>
 
-      <section className="grid grid-cols-1 gap-6 xl:grid-cols-5">
-        <article className="rounded-xl border border-line bg-panel p-5 shadow-sm xl:col-span-3">
-          <div className="mb-5 flex items-start justify-between gap-3">
+      <section className="grid grid-cols-1 gap-3 xl:grid-cols-5">
+        <article className="executive-panel rounded-xl border border-line bg-panel p-4 xl:col-span-3">
+          <div className="mb-3 flex items-start justify-between gap-3">
             <div>
               <h2 className="m-0 text-base font-semibold">Spend by month</h2>
-              <p className="mb-0 mt-1 text-xs text-muted">
-                Monthly spend across all units · November and December are projections
-              </p>
+              <p className="mb-0 mt-1 text-xs text-muted">Actual spend · UGX</p>
             </div>
-            <LuActivity className="text-muted" size={20} aria-hidden="true" />
+            <span className="text-xs text-muted">This year</span>
           </div>
 
           <div className="overflow-x-auto">
             <div
-              className="flex h-56 min-w-[560px] items-end justify-between gap-1 px-1 pt-8 sm:gap-2"
+              className="executive-chart flex h-40 min-w-[460px] items-end justify-between gap-1 px-1 pt-6 sm:gap-2"
               aria-label="Monthly procurement spend bar chart"
               role="group"
             >
@@ -186,7 +184,7 @@ export function ExecutiveDashboardPage() {
                   >
                     {isActive && (
                       <span
-                        className="pointer-events-none absolute z-10 -translate-x-1/2 whitespace-nowrap rounded bg-slate-900 px-2 py-1 text-[10px] font-semibold text-white shadow-lg dark:bg-slate-100 dark:text-slate-900"
+                        className="pointer-events-none absolute z-10 -translate-x-1/2 whitespace-nowrap rounded bg-slate-900 px-2 py-1 text-[10px] font-semibold text-white shadow-lg"
                         style={{
                           left: '50%',
                           bottom: `calc(${item.value}% + 8px)`,
@@ -201,9 +199,9 @@ export function ExecutiveDashboardPage() {
                       className={`w-full rounded-t-sm transition-colors duration-200 ${
                         item.projected
                           ? item.month === 'Dec'
-                            ? 'bg-blue-800 group-hover:bg-blue-700 dark:bg-blue-500 dark:group-hover:bg-blue-400'
-                            : 'bg-blue-500 group-hover:bg-blue-400 dark:bg-blue-400 dark:group-hover:bg-blue-300'
-                          : 'bg-blue-600 group-hover:bg-blue-500 dark:bg-blue-500 dark:group-hover:bg-blue-400'
+                            ? 'bg-sky-700 group-hover:bg-sky-600'
+                            : 'bg-sky-600 group-hover:bg-sky-500'
+                          : 'bg-sky-600 group-hover:bg-sky-500'
                       }`}
                       style={{ height: `${item.value}%` }}
                       aria-hidden="true"
@@ -220,31 +218,33 @@ export function ExecutiveDashboardPage() {
               })}
             </div>
           </div>
-          <p className="mb-0 mt-5 border-t border-line pt-4 text-xs text-muted">
-            Sample figures only; connect verified financial data before making decisions.
+          <p className="mb-0 mt-2 text-center text-[10px] text-muted">
+            Illustrative preview figures
           </p>
         </article>
 
-        <article className="rounded-xl border border-line bg-panel p-5 shadow-sm xl:col-span-2">
-          <div className="mb-5">
+        <article className="executive-panel rounded-xl border border-line bg-panel p-4 xl:col-span-2">
+          <div className="mb-4 flex items-center justify-between gap-3">
             <h2 className="m-0 text-base font-semibold">Procurement health</h2>
-            <p className="mb-0 mt-1 text-xs text-muted">Performance indicators</p>
+            <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700">
+              ON TRACK
+            </span>
           </div>
 
-          <div className="space-y-5">
+          <div className="space-y-3">
             {healthMetrics.map((metric) => (
               <div key={metric.id}>
-                <div className="mb-2 flex items-center justify-between gap-3">
-                  <span className="text-sm text-muted">{metric.label}</span>
-                  <strong className="text-sm">{metric.percentage}%</strong>
+                <div className="mb-1 flex items-center justify-between gap-3">
+                  <span className="text-xs text-muted">{metric.label}</span>
+                  <strong className="text-xs">{metric.percentage}%</strong>
                 </div>
                 <div
-                  className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
+                  className="h-1.5 overflow-hidden rounded-full bg-slate-100"
                   role="img"
                   aria-label={`${metric.label}: ${metric.percentage}%`}
                 >
                   <div
-                    className="h-full rounded-full bg-emerald-600"
+                    className="h-full rounded-full bg-sky-600"
                     style={{ width: `${metric.percentage}%` }}
                   />
                 </div>
@@ -254,51 +254,51 @@ export function ExecutiveDashboardPage() {
         </article>
       </section>
 
-      <section className="overflow-hidden rounded-xl border border-line bg-panel shadow-sm">
-        <div className="flex flex-wrap items-start justify-between gap-3 p-5">
+      <section className="executive-activity overflow-hidden rounded-xl border border-line bg-panel">
+        <div className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
           <div>
             <h2 className="m-0 text-base font-semibold">Recent activity</h2>
-            <p className="mb-0 mt-1 text-xs text-muted">
-              Recent requests, purchase orders, budgets, and alerts
-            </p>
           </div>
-          <LuActivity className="text-muted" size={20} aria-hidden="true" />
+          <button type="button" className="executive-view-all" onClick={onViewAll}>
+            View all
+            <LuArrowUpRight size={14} aria-hidden="true" />
+          </button>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px] border-collapse text-left text-sm">
+          <table className="w-full min-w-[720px] border-collapse text-left">
             <thead>
-              <tr className="border-y border-line bg-surface text-xs text-muted">
-                <th scope="col" className="px-5 py-3 font-medium">Reference</th>
-                <th scope="col" className="px-5 py-3 font-medium">Request / supplier</th>
-                <th scope="col" className="px-5 py-3 font-medium">Owner</th>
-                <th scope="col" className="px-5 py-3 font-medium">Amount</th>
-                <th scope="col" className="px-5 py-3 font-medium">Status</th>
-                <th scope="col" className="px-5 py-3 font-medium">Updated</th>
+              <tr className="border-y border-line text-[9px] uppercase text-muted">
+                <th scope="col" className="px-4 py-2 font-semibold">Reference</th>
+                <th scope="col" className="px-4 py-2 font-semibold">Request / supplier</th>
+                <th scope="col" className="px-4 py-2 font-semibold">Owner</th>
+                <th scope="col" className="px-4 py-2 font-semibold">Amount</th>
+                <th scope="col" className="px-4 py-2 font-semibold">Status</th>
+                <th scope="col" className="px-4 py-2 font-semibold">Updated</th>
               </tr>
             </thead>
             <tbody>
               {recentActivities.map((activity) => (
-                <tr key={activity.id} className="border-b border-line last:border-0">
-                  <td className="whitespace-nowrap px-5 py-3 font-semibold">{activity.reference}</td>
-                  <td className="px-5 py-3">{activity.requestSupplier}</td>
-                  <td className="whitespace-nowrap px-5 py-3 text-muted">{activity.owner}</td>
-                  <td className="whitespace-nowrap px-5 py-3 text-muted">{activity.amount}</td>
-                  <td className="px-5 py-3">
-                    <span className="inline-flex rounded-full border border-line bg-surface px-2.5 py-1 text-xs font-medium">
+                <tr key={activity.id} className="border-b border-line last:border-0 text-[10px]">
+                  <td className="whitespace-nowrap px-4 py-2.5 font-semibold">{activity.reference}</td>
+                  <td className="px-4 py-2.5">{activity.requestSupplier}</td>
+                  <td className="whitespace-nowrap px-4 py-2.5 text-muted">{activity.owner}</td>
+                  <td className="whitespace-nowrap px-4 py-2.5 text-muted">{activity.amount}</td>
+                  <td className="px-4 py-2.5">
+                    <span className={`inline-flex rounded-full px-2.5 py-1 text-[9px] font-semibold ${
+                      activity.statusLabel === 'Ordered'
+                        ? 'bg-emerald-50 text-emerald-700'
+                        : 'bg-amber-50 text-amber-800'
+                    }`}>
                       {activity.statusLabel}
                     </span>
                   </td>
-                  <td className="whitespace-nowrap px-5 py-3 text-muted">{activity.updated}</td>
+                  <td className="whitespace-nowrap px-4 py-2.5 text-muted">{activity.updated}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-
-        <p className="m-0 border-t border-line px-5 py-3 text-xs text-muted">
-          Preview data is illustrative and is not connected to live procurement records.
-        </p>
       </section>
     </main>
   );

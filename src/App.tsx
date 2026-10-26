@@ -527,6 +527,7 @@ export function AdminApp() {
           {!selectedRequestId &&
             page !== 'Requests' &&
             page !== 'Dashboard' &&
+            page !== 'Executive Dashboard' &&
             page !== 'Support & activity' &&
             page !== 'Users & Permissions' &&
             page !== 'System settings' &&
@@ -616,7 +617,7 @@ export function AdminApp() {
           ) : page === 'Requests' ? (
             <RequestsPage onViewRequest={openRequest} />
           ) : page === 'Executive Dashboard' ? (
-            <ExecutiveDashboardPage />
+            <ExecutiveDashboardPage onViewAll={() => navigate('Reports')} />
           ) : page === 'Reports' ? (
             <ReportsPage />
           ) : page === 'Item Categorization' ? (

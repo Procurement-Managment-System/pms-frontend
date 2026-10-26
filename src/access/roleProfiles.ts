@@ -1,4 +1,4 @@
-import { navigation, requestNavigation } from '../config/navigation.ts';
+import { executiveNavigation, navigation, requestNavigation } from '../config/navigation.ts';
 
 export type PreviewRoleId =
   | 'system-admin'
@@ -88,7 +88,7 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
     id: 'cfo',
     label: 'Chief Financial Officer',
     screenStatus: 'ready',
-    pages: ['Executive Dashboard', 'Reports', ...personalPages],
+    pages: [...executiveNavigation.map((item) => item.label), ...personalPages],
     landingPage: 'Executive Dashboard',
     capabilities: [],
   },

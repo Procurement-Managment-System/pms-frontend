@@ -45,8 +45,6 @@ export function Sidebar({
   singleWorkspaceGroup = false,
   executiveStyle = false,
   profileName = 'GreenHill user',
-  profileInitials = 'GH',
-  profileRole = 'Workspace user',
   showCreateRequisition,
   onCreateRequisition,
   onNeedHelp,
@@ -85,24 +83,40 @@ export function Sidebar({
           >
             <BrandLogo className="brand-logo" />
             <div>
-              <b>{executiveStyle ? 'GREENHILL' : 'GreenHill PMS'}</b>
-              <span>{executiveStyle ? 'PROCUREMENT' : 'Smarter Procurement.'}</span>
+              <b>{executiveStyle ? 'GREENHILL PROCUREMENT' : 'GreenHill PMS'}</b>
+              <span>{executiveStyle ? 'Smarter Procurement' : 'Smarter Procurement.'}</span>
             </div>
           </a>
           {executiveStyle && (
             <section className="executive-sidebar-profile" aria-label="Signed-in user">
-              <span className="executive-sidebar-avatar" aria-hidden="true">
-                {profileInitials}
-              </span>
               <span className="executive-sidebar-user">
+                <small>EXECUTIVE</small>
                 <strong>{profileName}</strong>
-                <small>{profileRole}</small>
               </span>
             </section>
           )}
         </div>
         <nav className="sidebar-navigation">
-          {singleWorkspaceGroup ? (
+          {executiveStyle ? (
+            <div className="executive-navigation">
+              {items.map(({ label: name, icon: NavIcon }) => {
+                const isDashboard = name === 'Executive Dashboard';
+                const visibleName = isDashboard ? 'Dashboard' : name;
+
+                return (
+                  <button
+                    key={name}
+                    type="button"
+                    className={`nav-item ${page === name ? 'selected' : ''}`}
+                    onClick={() => navigate(name)}
+                  >
+                    <NavIcon size={20} aria-hidden="true" />
+                    <span>{visibleName}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : singleWorkspaceGroup ? (
             <div className="requester-workspace-navigation">
               <p className="requester-workspace-heading">MY WORKSPACE</p>
               <button
@@ -225,12 +239,6 @@ export function Sidebar({
           )}
         </nav>
         <div className="sidebar-footer">
-          {executiveStyle && (
-            <div className="executive-sidebar-status" role="status">
-              <span aria-hidden="true" />
-              Workspace connected
-            </div>
-          )}
           <div className="sidebar-bottom">
             <button onClick={() => toggleTheme()} aria-pressed={dark}>
               <span className="flex items-center gap-3">
@@ -254,20 +262,28 @@ export function Sidebar({
               </span>
             </button>
           </div>
-          <button
-            className="shell-help"
-            onClick={() => {
-              onNeedHelp();
-              setSidebar(false);
-            }}
-          >
-            <strong>Need Help?</strong>
-            <span>
-              Contact our team to
-              <br />
-              get support
-            </span>
-          </button>
+          {executiveStyle && (
+            <div className="executive-sidebar-status" role="status">
+              <span aria-hidden="true" />
+              Workspace connected
+            </div>
+          )}
+          {!executiveStyle && (
+            <button
+              className="shell-help"
+              onClick={() => {
+                onNeedHelp();
+                setSidebar(false);
+              }}
+            >
+              <strong>Need Help?</strong>
+              <span>
+                Contact our team to
+                <br />
+                get support
+              </span>
+            </button>
+          )}
         </div>
       </aside>
     </>

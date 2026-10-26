@@ -1,7 +1,12 @@
 import {
   LuBuilding2,
   LuLifeBuoy,
+  LuCircleCheck,
+  LuChartColumn,
+  LuDownload,
   LuSettings,
+  LuSettings2,
+  LuWallet,
   LuSlidersHorizontal,
   LuWorkflow,
   LuChartNoAxesCombined,
@@ -27,6 +32,19 @@ export const navigation: NavigationItem[] = [
   { label: 'Reports', icon: LuChartNoAxesCombined },
 ];
 
+export const executiveNavigation: NavigationItem[] = [
+  { label: 'Executive Dashboard', icon: LuChartNoAxesCombined },
+  { label: 'Spend trends', icon: LuChartColumn },
+  { label: 'Approval queue', icon: LuCircleCheck },
+  { label: 'Budget utilization', icon: LuWallet },
+  { label: 'Supplier performance', icon: LuBuilding2 },
+  { label: 'Procurement pipeline', icon: LuClipboardList },
+  { label: 'Reports', icon: LuChartNoAxesCombined },
+  { label: 'Alerts', icon: LuTriangleAlert },
+  { label: 'Export report', icon: LuDownload },
+  { label: 'Audit trail', icon: LuSettings2 },
+];
+
 export const requestNavigation: NavigationItem[] = [
   { label: 'Item Categorization', icon: LuListFilter },
   { label: 'Requests', icon: LuClipboardList },
@@ -45,7 +63,7 @@ export function toggleNavigationGroup(
 
 // Account access is supplied by the authenticated user, not by duplicating sidebars.
 export function navigationForAccess(allowedPages?: readonly string[]): NavigationItem[] {
-  return allowedPages === undefined
-    ? navigation
-    : navigation.filter((item) => allowedPages.includes(item.label));
+  if (allowedPages === undefined) return navigation;
+  const source = allowedPages.includes('Executive Dashboard') ? executiveNavigation : navigation;
+  return source.filter((item) => allowedPages.includes(item.label));
 }
