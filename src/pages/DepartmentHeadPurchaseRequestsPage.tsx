@@ -8,6 +8,7 @@ import { PurchaseRequestsGuidance } from '../components/department-head/Purchase
 import { useDepartmentHeadPurchaseRequests } from '../hooks/department-head/useDepartmentHeadPurchaseRequests.ts';
 import type { RequisitionRecord, RequisitionTracking } from '../api/requisitions/requisitions.ts';
 import '../styles/department-head/createPurchaseRequest.css';
+import '../styles/department-head/compactWorkspaceTypography.css';
 
 interface DepartmentHeadPurchaseRequestsPageProps {
   onCreateRequest: () => void;
@@ -51,7 +52,7 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenRequ
     requests.setNotice(`Returned request REQ-${String(record.id).padStart(4, '0')}: ${tracking.reviews?.at(-1)?.comment || 'No reviewer comment.'}`);
   }
 
-  return <div className={`purchase-screen department-head-screen ${dark ? 'theme-dark' : 'theme-light'}`}>
+  return <div className={`purchase-screen department-head-screen dh-purchase-requests-page ${dark ? 'theme-dark' : 'theme-light'}`}>
     <DepartmentHeadSidebar activePage="requests" dark={dark} approvalCount={requests.approvalCount} mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} toggleTheme={toggleTheme} onNavigate={navigate} />
     <div className="purchase-content">
       <PurchaseRequestsHeader onOpenMenu={() => setMobileNavOpen((open) => !open)} onNotice={requests.setNotice} onOpenProfile={() => navigate('profile')} searchValue={requests.search} onSearch={requests.updateSearch} />

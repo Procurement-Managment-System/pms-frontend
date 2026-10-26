@@ -7,6 +7,7 @@ import { formatBudgetAmount } from '../../utils/budgets/budgetFormatters.ts';
 import type { BudgetMetric } from '../../api/budgets/budgetTypes.ts';
 import { departmentHeadBudgetSample } from '../../data/departmentHeadBudgetSample.ts';
 import '../../styles/department-head/budgets/budgets.css';
+import '../../styles/department-head/compactWorkspaceTypography.css';
 
 const metricCopy: Record<BudgetMetric, { title: string; description: string }> = {
   allocation: { title: 'Total budget', description: 'The approved allocation for this department and budget period.' },

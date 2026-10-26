@@ -12,7 +12,7 @@
 .approval-tabs button.is-active { color: var(--approval-navy); font-weight: 650; }
 .approval-tabs button.is-active::after { position: absolute; right: 12px; bottom: -1px; left: 12px; height: 3px; border-radius: 4px 4px 0 0; background: var(--approval-navy); content: ''; }
 .approval-tabs button span { font-variant-numeric: tabular-nums; }
-.approval-summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.approval-summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .approval-summary-card { min-width: 0; min-height: 198px; border: 1px solid var(--approval-border); border-radius: 10px; background: var(--approval-panel, #fff); padding: 16px; color: var(--approval-text); box-shadow: 0 2px 8px rgb(15 23 42 / 4%); }
 .approval-summary-card h2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 14px; font-size: 15px; font-weight: 650; }
 .approval-donut-layout { display: flex; min-height: 106px; align-items: center; justify-content: space-around; gap: 12px; }
@@ -61,8 +61,8 @@
 
 /* Reference alignment: pill filters, larger summary cards, and a half-ring session gauge. */
 .approvals-workspace .purchase-content { background: #f5f8fb; }
-.approvals-workspace .approval-main { gap: 16px; background: #f5f8fb; padding: 22px; }
-.approval-tabs { gap: 10px; overflow: visible; border: 0; }
+.approvals-workspace .approval-main { gap: 8px; background: #f5f8fb; padding: 22px; }
+.approval-tabs { gap: 8px; overflow: visible; border: 0; }
 .approval-tabs button { min-height: 36px; gap: 5px; border: 1px solid var(--approval-border); border-radius: 999px; background: var(--approval-panel, #fff); padding: 0 18px; color: var(--approval-text); }
 .approval-tabs button.is-active { border-color: var(--approval-navy); background: var(--approval-navy); color: white; }
 .approval-tabs button.is-active::after { display: none; }

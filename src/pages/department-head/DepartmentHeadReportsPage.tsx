@@ -14,6 +14,7 @@ import { reportsApi, type ReportHistoryItem, type ReportRun, type ReportType } f
 import { useDepartmentBudget } from '../../hooks/department-head/budgets/useDepartmentBudget.ts';
 import type { SavedRequisition } from '../../api/requisitions/RequisitionService.ts';
 import '../../styles/department-head/createPurchaseRequest.css';
+import '../../styles/department-head/compactWorkspaceTypography.css';
 
 type ReportsNavigationTarget = 'dashboard' | 'requests' | 'approvals' | 'budgets' | 'delegated' | 'reports' | 'purchase-orders' | 'profile' | 'help-support';
 type RequisitionStatus = SavedRequisition['status'];

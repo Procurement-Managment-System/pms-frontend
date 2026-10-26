@@ -8,6 +8,7 @@ import { availableBalance, commitmentTotal, utilizationPercent } from '../../uti
 import type { BudgetMetric } from '../../api/budgets/budgetTypes.ts';
 import { departmentHeadBudgetSample } from '../../data/departmentHeadBudgetSample.ts';
 import '../../styles/department-head/budgets/budgets.css';
+import '../../styles/department-head/compactWorkspaceTypography.css';
 
 export function DepartmentHeadBudgetsPage({
    dark, 

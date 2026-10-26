@@ -65,7 +65,7 @@ function formatMoney(amount: number) {
 }
 
 const surfaceClass = 'rounded-lg border border-line bg-panel text-content';
-const controlClass = 'h-9 min-w-0 rounded-md border border-line bg-panel px-3 text-xs text-content placeholder:text-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
+const controlClass = 'h-9 min-w-0 rounded-md border border-line bg-panel px-3 text-[9px] text-content placeholder:text-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
 
 export function DepartmentHeadPurchaseOrdersPage({
   dark,
@@ -154,15 +154,15 @@ export function DepartmentHeadPurchaseOrdersPage({
           onOpenProfile={() => onNavigate('profile')}
         />
 
-        <main className="mx-auto flex min-h-0 w-full min-w-0 max-w-[1400px] flex-col gap-3 overflow-y-auto overscroll-contain px-3 py-4 lg:px-6">
-          <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-end">
+        <main className="mx-auto flex min-h-0 w-full min-w-0 max-w-[1400px] flex-col gap-2 overflow-y-auto overscroll-contain px-3 py-4 lg:px-6">
+          <div className="flex flex-col items-start justify-between gap-2 sm:flex-row sm:items-end">
             <div className="min-w-0">
-              <p className="mb-1 text-[10px] text-muted">Department Head / Purchase Orders</p>
-              <h1 className="m-0 text-xl font-bold leading-tight text-content">Purchase Orders</h1>
-              <p className="mt-1 text-[11px] text-muted">Information Technology department · Versioned orders, delivery and finance exchange</p>
+              <p className="mb-1 text-[9px] text-muted">Department Head / Purchase Orders</p>
+              <h1 className="m-0 text-[17px] font-bold leading-tight text-content">Purchase Orders</h1>
+              <p className="mt-1 text-[9px] text-muted">Information Technology department · Versioned orders, delivery and finance exchange</p>
             </div>
             <button
-              className="inline-flex h-9 shrink-0 items-center gap-2 rounded-md border border-line bg-panel px-3 text-xs font-medium text-content hover:bg-table"
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-line bg-panel px-2.5 text-[9px] font-medium text-content hover:bg-table"
               type="button"
               onClick={exportCsv}
             >
@@ -170,22 +170,22 @@ export function DepartmentHeadPurchaseOrdersPage({
             </button>
           </div>
 
-          <section className="flex items-start gap-2.5 rounded-lg border border-line bg-[var(--dh-notice-bg)] px-3 py-2.5 text-[var(--dh-notice-text)]" aria-label="Monitoring access">
-            <LuShieldCheck className="mt-0.5 shrink-0" size={17} aria-hidden="true" />
+          <section className="flex items-start gap-2 rounded-lg border border-line bg-[var(--dh-notice-bg)] px-3 py-2 text-[var(--dh-notice-text)]" aria-label="Monitoring access">
+            <LuShieldCheck className="mt-0.5 shrink-0" size={14} aria-hidden="true" />
             <div className="min-w-0">
-              <strong className="block text-xs font-semibold">Monitoring access</strong>
-              <p className="mt-0.5 text-[10px] leading-relaxed text-inherit">Order creation and version amendments belong to Procurement. Assigned approvals remain available through your Approvals queue.</p>
+              <strong className="block text-[11px] font-semibold">Monitoring access</strong>
+              <p className="mt-0.5 text-[9px] leading-relaxed text-inherit">Order creation and version amendments belong to Procurement. Assigned approvals remain available through your Approvals queue.</p>
             </div>
           </section>
 
-          <div className="flex gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label="Filter purchase orders by status">
+          <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Filter purchase orders by status">
             {tabs.map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 role="tab"
                 aria-selected={stage === tab.id}
-                className={`min-h-8 shrink-0 rounded-full border px-3 text-[10px] font-medium transition-colors ${stage === tab.id ? 'border-[var(--dh-nav-active)] bg-[var(--dh-nav-active)] text-white' : 'border-line bg-panel text-content hover:bg-table'}`}
+                className={`min-h-8 shrink-0 rounded-full border px-3 text-[9px] font-medium transition-colors ${stage === tab.id ? 'border-[var(--dh-nav-active)] bg-[var(--dh-nav-active)] text-white' : 'border-line bg-panel text-content hover:bg-table'}`}
                 onClick={() => setStage(tab.id)}
               >
                 {tab.label}{tab.id === 'all' ? ` (${sampleOrders.length})` : ''}
@@ -212,7 +212,7 @@ export function DepartmentHeadPurchaseOrdersPage({
             </button>
           </div>
           {showFilters && (
-            <div className="flex items-center justify-between gap-3 text-[10px] text-muted">
+            <div className="flex items-center justify-between gap-2 text-[8px] text-muted">
               <span>Showing current order versions</span>
               <button className="text-[var(--purchase-green)] hover:underline" type="button" onClick={clearFilters}>Clear all filters</button>
             </div>
@@ -220,8 +220,8 @@ export function DepartmentHeadPurchaseOrdersPage({
 
           <section className={`${surfaceClass} min-w-0 overflow-hidden`} aria-label="Purchase orders">
             <div className="min-w-0 overflow-x-auto">
-              <table className="w-full min-w-[790px] border-collapse text-left text-[10px]">
-                <thead className="bg-table text-[9px] uppercase tracking-wide text-muted">
+              <table className="w-full min-w-[790px] border-collapse text-left text-[9px]">
+                <thead className="bg-table text-[8px] uppercase tracking-wide text-muted">
                   <tr>{['PO / Requisition', 'Supplier', 'Total', 'Lifecycle', 'Receipt', 'SAGE exchange', 'Action'].map((heading) => <th className="px-3 py-2 font-semibold" key={heading}>{heading}</th>)}</tr>
                 </thead>
                 <tbody>
@@ -247,27 +247,27 @@ export function DepartmentHeadPurchaseOrdersPage({
             </div>
           </section>
 
-          <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2">
+          <div className="grid min-w-0 grid-cols-1 gap-2 md:grid-cols-2">
             <section className={`${surfaceClass} min-w-0 p-3`}>
-              <h2 className="mb-2 text-sm font-semibold">Delivery evidence</h2>
-              <dl className="grid grid-cols-[minmax(72px,1fr)_2fr] gap-x-3 text-[10px]"><dt className="text-muted">PO-2602 v2</dt><dd className="m-0 font-semibold">2 of 4 switches accepted; 1 damaged, 1 outstanding</dd></dl>
-              <p className="mt-2 text-[10px] leading-relaxed text-muted">Inspection checklist, damage photos and the GRN are recorded by Store Manager. Procurement can view but not alter receipt evidence.</p>
-              <button className="mt-2 rounded-md border border-line bg-panel px-2.5 py-1.5 text-[10px] font-medium hover:bg-table" type="button" onClick={() => setSelectedOrder(sampleOrders[0])}>Open fulfilment detail</button>
+              <h2 className="mb-2 text-[11px] font-semibold">Delivery evidence</h2>
+              <dl className="grid grid-cols-[minmax(72px,1fr)_2fr] gap-x-3 text-[9px]"><dt className="text-muted">PO-2602 v2</dt><dd className="m-0 font-semibold">2 of 4 switches accepted; 1 damaged, 1 outstanding</dd></dl>
+              <p className="mt-2 text-[9px] leading-relaxed text-muted">Inspection checklist, damage photos and the GRN are recorded by Store Manager. Procurement can view but not alter receipt evidence.</p>
+              <button className="mt-2 rounded-md border border-line bg-panel px-2.5 py-1.5 text-[8px] font-medium hover:bg-table" type="button" onClick={() => setSelectedOrder(sampleOrders[0])}>Open fulfilment detail</button>
             </section>
             <section className={`${surfaceClass} min-w-0 p-3`}>
-              <h2 className="mb-2 flex items-center gap-1.5 text-sm font-semibold"><LuRefreshCw size={14} aria-hidden="true" /> Versions and exchange state</h2>
-              <p className="text-[10px] leading-relaxed text-muted">PO-2602 v1 was superseded after an authorized specification amendment. Version 2 carries its own approval and supplier acceptance record.</p>
-              <dl className="mt-2 grid grid-cols-[minmax(95px,1fr)_2fr] gap-x-3 gap-y-1.5 text-[10px]"><dt className="text-muted">Pending</dt><dd className="m-0">Exchange sent; confirmation not yet received</dd><dt className="text-muted">Confirmed / Failed</dt><dd className="m-0">SAGE reference retained / error logged for retry</dd></dl>
+              <h2 className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold"><LuRefreshCw size={12} aria-hidden="true" /> Versions and exchange state</h2>
+              <p className="text-[9px] leading-relaxed text-muted">PO-2602 v1 was superseded after an authorized specification amendment. Version 2 carries its own approval and supplier acceptance record.</p>
+              <dl className="mt-2 grid grid-cols-[minmax(95px,1fr)_2fr] gap-x-3 gap-y-1.5 text-[9px]"><dt className="text-muted">Pending</dt><dd className="m-0">Exchange sent; confirmation not yet received</dd><dt className="text-muted">Confirmed / Failed</dt><dd className="m-0">SAGE reference retained / error logged for retry</dd></dl>
             </section>
           </div>
-          <footer className="flex flex-col justify-between gap-1 pt-1 text-[10px] text-muted sm:flex-row sm:items-center">
+          <footer className="flex flex-col justify-between gap-1 pt-1 text-[8px] text-muted sm:flex-row sm:items-center">
             <span>GreenHill PMS · Purchase Orders</span><span>Access is limited by your assigned role and permissions.</span>
           </footer>
         </main>
       </div>
 
       {toast && (
-        <div className="fixed bottom-4 right-4 z-30 flex items-center gap-2 rounded-lg border border-line bg-panel px-3 py-2 text-xs text-content shadow-lg" role="status">
+        <div className="fixed bottom-4 right-4 z-30 flex items-center gap-2 rounded-lg border border-line bg-panel px-3 py-2 text-[9px] text-content shadow-lg" role="status">
           <LuInfo size={15} aria-hidden="true" />{toast}<button className="ml-1" type="button" aria-label="Dismiss message" onClick={() => setToast('')}><LuX size={14} /></button>
         </div>
       )}
@@ -275,8 +275,8 @@ export function DepartmentHeadPurchaseOrdersPage({
         <div className="fixed inset-0 z-40 grid place-items-center bg-black/50 p-4" onClick={() => setSelectedOrder(null)} role="presentation">
           <section className="relative max-h-[85vh] w-full max-w-md overflow-y-auto rounded-xl border border-line bg-panel p-5 text-content shadow-xl" role="dialog" aria-modal="true" aria-labelledby="dh-order-modal-title" onClick={(event) => event.stopPropagation()}>
             <button className="absolute right-3 top-3 rounded p-1 text-muted hover:bg-table" type="button" aria-label="Close details" onClick={() => setSelectedOrder(null)}><LuX size={18} /></button>
-            <p className="text-[10px] text-muted">Purchase order details</p><h2 className="mt-1 text-lg font-bold" id="dh-order-modal-title">{selectedOrder.code}</h2><p className="mt-1 text-xs text-muted">{selectedOrder.description}</p>
-            <dl className="mt-4 grid grid-cols-[120px_1fr] gap-x-3 gap-y-2 text-xs"><dt className="text-muted">Supplier</dt><dd className="m-0">{selectedOrder.supplier}</dd><dt className="text-muted">Total</dt><dd className="m-0">{formatMoney(selectedOrder.total)}</dd><dt className="text-muted">Lifecycle</dt><dd className="m-0">{selectedOrder.lifecycle}</dd><dt className="text-muted">Receipt</dt><dd className="m-0">{selectedOrder.receipt}</dd><dt className="text-muted">SAGE exchange</dt><dd className="m-0">{selectedOrder.exchange}</dd></dl>
+            <p className="text-[9px] text-muted">Purchase order details</p><h2 className="mt-1 text-sm font-bold" id="dh-order-modal-title">{selectedOrder.code}</h2><p className="mt-1 text-[9px] text-muted">{selectedOrder.description}</p>
+            <dl className="mt-4 grid grid-cols-[120px_1fr] gap-x-3 gap-y-2 text-[9px]"><dt className="text-muted">Supplier</dt><dd className="m-0">{selectedOrder.supplier}</dd><dt className="text-muted">Total</dt><dd className="m-0">{formatMoney(selectedOrder.total)}</dd><dt className="text-muted">Lifecycle</dt><dd className="m-0">{selectedOrder.lifecycle}</dd><dt className="text-muted">Receipt</dt><dd className="m-0">{selectedOrder.receipt}</dd><dt className="text-muted">SAGE exchange</dt><dd className="m-0">{selectedOrder.exchange}</dd></dl>
           </section>
         </div>
       )}
