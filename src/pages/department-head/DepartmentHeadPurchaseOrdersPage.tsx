@@ -10,8 +10,8 @@ import {
 import {
   DepartmentHeadSidebar,
   type DepartmentHeadNavPage,
-} from '../../components/department-head/DepartmentHeadSidebar.tsx';
-import { DepartmentHeadHeader } from '../../components/department-head/DepartmentHeadHeader.tsx';
+} from '../../components/layout/DepartmentHeadSidebar.tsx';
+import { DepartmentHeadHeader } from '../../components/layout/DepartmentHeadHeader.tsx';
 import '../../styles/department-head/createPurchaseRequest.css';
 import '../../styles/department-head/purchaseOrders.css';
 
@@ -145,6 +145,8 @@ export function DepartmentHeadPurchaseOrdersPage({
           searchValue={query}
           onSearch={setQuery}
           onOpenMenu={() => setMobileNavOpen((open) => !open)}
+          onNotice={setToast}
+          onOpenProfile={() => setToast('Profile settings are not available from this preview.')}
         />
         <main className="purchase-main dh-orders-main mx-auto flex w-full max-w-[1400px] min-w-0 flex-col gap-3 overflow-y-auto px-3 py-4 lg:px-6">
           <div className="dh-orders-heading">
