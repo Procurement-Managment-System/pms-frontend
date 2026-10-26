@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { LuFileText } from 'react-icons/lu';
+import { DepartmentHeadHeader } from '../components/department-head/DepartmentHeadHeader.tsx';
 import {
   DepartmentHeadSidebar,
   type DepartmentHeadNavPage,
 } from '../components/department-head/DepartmentHeadSidebar.tsx';
-import { DepartmentHeadRolePreview } from '../components/department-head/DepartmentHeadRolePreview.tsx';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import '../styles/department-head/createPurchaseRequest.css';
 import '../styles/department-head/departmentCharts.css';
@@ -14,6 +14,9 @@ interface DepartmentHeadApprovalsPageProps {
   toggleTheme: () => void;
   onOpenRequests: () => void;
   onOpenDashboard: () => void;
+  onOpenPurchaseOrders: () => void;
+  onOpenBudgets: () => void;
+  onOpenReports: () => void;
   onReviewRequest: (requestId: number) => void;
 }
 
@@ -53,8 +56,12 @@ export function DepartmentHeadApprovalsPage({
   toggleTheme,
   onOpenRequests,
   onOpenDashboard,
+  onOpenPurchaseOrders,
+  onOpenBudgets,
+  onOpenReports,
   onReviewRequest,
 }: DepartmentHeadApprovalsPageProps) {
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -95,6 +102,9 @@ export function DepartmentHeadApprovalsPage({
   const handleNavigation = (page: DepartmentHeadNavPage) => {
     if (page === 'overview') onOpenDashboard();
     if (page === 'requests') onOpenRequests();
+    if (page === 'purchase-orders') onOpenPurchaseOrders();
+    if (page === 'budgets') onOpenBudgets();
+    if (page === 'reports') onOpenReports();
   };
 
   return (
@@ -104,26 +114,15 @@ export function DepartmentHeadApprovalsPage({
       <DepartmentHeadSidebar
         activePage="approvals"
         dark={dark}
+        mobileOpen={mobileNavOpen}
+        onCloseMobile={() => setMobileNavOpen(false)}
         toggleTheme={toggleTheme}
         approvalCount={approvals.length}
         onNavigate={handleNavigation}
       />
 
       <div className="purchase-content">
-        <header className="purchase-topbar">
-          <label className="purchase-global-search">
-            <span className="sr-only">Search workspace</span>
-            <input type="search" placeholder="Search by name, request ID, supplier..." />
-          </label>
-          <DepartmentHeadRolePreview />
-          <div className="purchase-top-profile">
-            <span className="purchase-avatar">AT</span>
-            <span>
-              <strong>Angella Tendo</strong>
-              <small>Department Head</small>
-            </span>
-          </div>
-        </header>
+        <DepartmentHeadHeader onOpenMenu={() => setMobileNavOpen((open) => !open)} />
         <main className="purchase-main department-head-requests">
           <div className="purchase-heading">
             <div>

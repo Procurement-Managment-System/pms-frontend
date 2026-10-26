@@ -15,7 +15,7 @@ import { useDepartmentBudget } from '../../hooks/department-head/budgets/useDepa
 import type { SavedRequisition } from '../../api/requisitions/RequisitionService.ts';
 import '../../styles/department-head/createPurchaseRequest.css';
 
-type ReportsNavigationTarget = 'dashboard' | 'requests' | 'budgets' | 'delegated' | 'reports';
+type ReportsNavigationTarget = 'dashboard' | 'requests' | 'approvals' | 'budgets' | 'delegated' | 'reports' | 'purchase-orders';
 type RequisitionStatus = SavedRequisition['status'];
 type ReportKind = 'requests' | 'spending' | 'procurement_activity';
 type ReportFilters = { reportType: ReportKind | ''; dateFrom: string; dateTo: string; status: 'ALL' | RequisitionStatus };
@@ -159,6 +159,8 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme, onNavigate }: {
     else if (page === 'requests') onNavigate('requests');
     else if (page === 'budgets') onNavigate('budgets');
     else if (page === 'reports') onNavigate('reports');
+    else if (page === 'purchase-orders') onNavigate('purchase-orders');
+    else if (page === 'approvals') onNavigate('approvals');
   }
 
   function changeForm<K extends keyof ReportFilters>(key: K, value: ReportFilters[K]) {

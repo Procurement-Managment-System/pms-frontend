@@ -10,6 +10,7 @@ import { DepartmentHeadBudgetsPage } from './department-head/DepartmentHeadBudge
 import { DepartmentHeadBudgetDetailsPage } from './department-head/DepartmentHeadBudgetDetailsPage.tsx';
 import { DepartmentHeadReportsPage } from './department-head/DepartmentHeadReportsPage.tsx';
 import type { BudgetMetric } from '../api/budgets/budgetTypes.ts';
+import { DepartmentHeadPurchaseOrdersPage } from './department-head/DepartmentHeadPurchaseOrdersPage.tsx';
 
 type WorkspaceView =
   | 'dashboard'
@@ -20,7 +21,8 @@ type WorkspaceView =
   | 'delegated'
   | 'budgets'
   | 'budget-details'
-  | 'reports';
+  | 'reports'
+  | 'purchase-orders';
 const budgetMetrics: BudgetMetric[] = ['allocation', 'available', 'commitments', 'utilization'];
 
 function readViewFromUrl(): WorkspaceView {
@@ -37,6 +39,7 @@ function readViewFromUrl(): WorkspaceView {
     return 'requests';
   if (pathname === '/department-head/technical-specifications') return 'delegated';
   if (pathname === '/department-head/reports') return 'reports';
+  if (pathname === '/department-head/purchase-orders') return 'purchase-orders';
   if (pathname === '/department-head/create-request') return 'create';
   const view = params.get('view');
   if (
@@ -48,7 +51,8 @@ function readViewFromUrl(): WorkspaceView {
     view === 'dashboard' ||
     view === 'budgets' ||
     view === 'budget-details' ||
-    view === 'reports'
+    view === 'reports' ||
+    view === 'purchase-orders'
   )
     return view;
   return 'dashboard';
@@ -85,6 +89,7 @@ const viewPath: Record<WorkspaceView, string> = {
   create: '/department-head/create-request',
   delegated: '/department-head/technical-specifications',
   reports: '/department-head/reports',
+  'purchase-orders': '/department-head/purchase-orders',
   budgets: '/budgets',
   'budget-details': '/budgets',
 };
@@ -210,6 +215,7 @@ export function DepartmentHeadWorkspace() {
             else if (page === 'budgets') navigateTo('budgets');
             else if (page === 'reports') navigateTo('reports');
             else if (page === 'requests') navigateTo('requests');
+            else if (page === 'purchase-orders') navigateTo('purchase-orders');
           }}
           onSubmitted={() => {
             closeCreateRequest();
@@ -223,6 +229,9 @@ export function DepartmentHeadWorkspace() {
           toggleTheme={toggleTheme}
           onOpenRequests={() => navigateTo('requests')}
           onOpenDashboard={() => navigateTo('dashboard')}
+          onOpenPurchaseOrders={() => navigateTo('purchase-orders')}
+          onOpenBudgets={() => navigateTo('budgets')}
+          onOpenReports={() => navigateTo('reports')}
           onReviewRequest={openApprovalDetail}
         />
       ) : view === 'approval-detail' &&
@@ -238,13 +247,23 @@ export function DepartmentHeadWorkspace() {
           dark={dark}
           toggleTheme={toggleTheme}
           onNavigate={(page) =>
-            navigateTo(
-              page === 'Reports' ? 'reports' : page === 'Approvals' ? 'approvals' : 'requests',
-            )
+            navigateTo(page === 'Reports' ? 'reports' : page === 'Approvals' ? 'approvals' : page === 'Purchase Orders' ? 'purchase-orders' : 'requests')
           }
         />
       ) : view === 'reports' ? (
         <DepartmentHeadReportsPage dark={dark} toggleTheme={toggleTheme} onNavigate={navigateTo} />
+      ) : view === 'purchase-orders' ? (
+        <DepartmentHeadPurchaseOrdersPage
+          dark={dark}
+          toggleTheme={toggleTheme}
+          onNavigate={(page) => {
+            if (page === 'overview') navigateTo('dashboard');
+            else if (page === 'approvals') navigateTo('approvals');
+            else if (page === 'requests') navigateTo('requests');
+            else if (page === 'budgets') navigateTo('budgets');
+            else if (page === 'reports') navigateTo('reports');
+          }}
+        />
       ) : view === 'dashboard' ? (
         <DepartmentDashboardPage
           dark={dark}
@@ -252,6 +271,8 @@ export function DepartmentHeadWorkspace() {
           onOpenRequests={() => navigateTo('requests')}
           onOpenApprovals={() => navigateTo('approvals')}
           onOpenReports={() => navigateTo('reports')}
+          onOpenPurchaseOrders={() => navigateTo('purchase-orders')}
+          onOpenBudgets={() => navigateTo('budgets')}
           onOpenRequest={(id) => openRequest(String(id))}
         />
       ) : view === 'budgets' ? (
@@ -263,6 +284,8 @@ export function DepartmentHeadWorkspace() {
           onOpenDetails={openBudgetDetails}
           onOpenDashboard={() => navigateTo('dashboard')}
           onOpenReports={() => navigateTo('reports')}
+          onOpenPurchaseOrders={() => navigateTo('purchase-orders')}
+          onOpenApprovals={() => navigateTo('approvals')}
         />
       ) : view === 'budget-details' ? (
         <DepartmentHeadBudgetDetailsPage
@@ -273,6 +296,8 @@ export function DepartmentHeadWorkspace() {
           onOpenRequest={(id) => openRequest(String(id))}
           onOpenDashboard={() => navigateTo('dashboard')}
           onOpenReports={() => navigateTo('reports')}
+          onOpenPurchaseOrders={() => navigateTo('purchase-orders')}
+          onOpenApprovals={() => navigateTo('approvals')}
         />
       ) : detailId ? (
         <RequestDetailsPage
@@ -291,6 +316,7 @@ export function DepartmentHeadWorkspace() {
           onOpenApprovals={() => navigateTo('approvals')}
           onOpenBudgets={() => navigateTo('budgets')}
           onOpenReports={() => navigateTo('reports')}
+          onOpenPurchaseOrders={() => navigateTo('purchase-orders')}
         />
       )}
     </>

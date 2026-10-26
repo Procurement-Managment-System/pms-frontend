@@ -16,8 +16,10 @@ export function DepartmentHeadBudgetsPage({
    onOpenRequest, 
    onOpenDetails,
    onOpenDashboard,
-   onOpenReports }: {
-  dark: boolean; toggleTheme: () => void; onBack: () => void; onOpenRequest: (id: number) => void; onOpenDetails: (metric: BudgetMetric) => void; onOpenDashboard: () => void; onOpenReports: () => void;
+   onOpenReports,
+   onOpenPurchaseOrders,
+   onOpenApprovals }: {
+  dark: boolean; toggleTheme: () => void; onBack: () => void; onOpenRequest: (id: number) => void; onOpenDetails: (metric: BudgetMetric) => void; onOpenDashboard: () => void; onOpenReports: () => void; onOpenPurchaseOrders: () => void; onOpenApprovals: () => void;
 }) {
   const budget = useDepartmentBudget();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -41,7 +43,9 @@ export function DepartmentHeadBudgetsPage({
     if (page === 'requests') onBack();
     if (page === 'overview') onOpenDashboard();
     if (page === 'reports') onOpenReports();
-    if (!['budgets', 'requests', 'overview', 'reports'].includes(page)) {
+    if (page === 'purchase-orders') onOpenPurchaseOrders();
+    if (page === 'approvals') onOpenApprovals();
+    if (!['budgets', 'requests', 'overview', 'reports', 'purchase-orders', 'approvals'].includes(page)) {
       const labels: Record<DepartmentHeadNavPage, string> = {
         overview: 'Overview',
         approvals: 'Approvals',

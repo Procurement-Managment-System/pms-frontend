@@ -15,7 +15,7 @@ const metricCopy: Record<BudgetMetric, { title: string; description: string }> =
   utilization: { title: 'Budget utilization', description: 'Reserved commitments as a percentage of the approved allocation.' },
 };
 
-export function DepartmentHeadBudgetDetailsPage({ metric, dark, toggleTheme, onBack, onOpenRequest, onOpenDashboard, onOpenReports }: { metric: BudgetMetric; dark: boolean; toggleTheme: () => void; onBack: () => void; onOpenRequest: (id: number) => void; onOpenDashboard: () => void; onOpenReports: () => void }) {
+export function DepartmentHeadBudgetDetailsPage({ metric, dark, toggleTheme, onBack, onOpenRequest, onOpenDashboard, onOpenReports, onOpenPurchaseOrders, onOpenApprovals }: { metric: BudgetMetric; dark: boolean; toggleTheme: () => void; onBack: () => void; onOpenRequest: (id: number) => void; onOpenDashboard: () => void; onOpenReports: () => void; onOpenPurchaseOrders: () => void; onOpenApprovals: () => void }) {
   const budget = useDepartmentBudget();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [navigationNotice, setNavigationNotice] = useState('');
@@ -30,7 +30,9 @@ export function DepartmentHeadBudgetDetailsPage({ metric, dark, toggleTheme, onB
     if (page === 'requests' || page === 'budgets') onBack();
     if (page === 'overview') onOpenDashboard();
     if (page === 'reports') onOpenReports();
-    if (!['budgets', 'requests', 'overview', 'reports'].includes(page)) {
+    if (page === 'purchase-orders') onOpenPurchaseOrders();
+    if (page === 'approvals') onOpenApprovals();
+    if (!['budgets', 'requests', 'overview', 'reports', 'purchase-orders', 'approvals'].includes(page)) {
       const labels: Record<DepartmentHeadNavPage, string> = {
         overview: 'Overview',
         approvals: 'Approvals',

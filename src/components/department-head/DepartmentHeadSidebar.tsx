@@ -26,6 +26,7 @@ interface DepartmentHeadSidebarProps {
   toggleTheme: () => void;
   onNavigate: (page: DepartmentHeadNavPage) => void;
   approvalCount?: number;
+  profileRole?: string;
   mobileOpen?: boolean;
   onCloseMobile?: () => void;
 }
@@ -62,6 +63,7 @@ export function DepartmentHeadSidebar({
   toggleTheme,
   onNavigate,
   approvalCount = 0,
+  profileRole = 'Department Head',
   mobileOpen = false,
   onCloseMobile,
 }: DepartmentHeadSidebarProps) {
@@ -119,7 +121,7 @@ export function DepartmentHeadSidebar({
             <span className="purchase-avatar">AT</span>
             <span>
               <strong>Angella Tendo</strong>
-              <small>Department Head</small>
+              <small>{profileRole}</small>
             </span>
           </div>
         </div>
