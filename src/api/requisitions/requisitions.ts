@@ -82,6 +82,7 @@ export interface RequisitionDraftItem {
   catalogue_item: number | null;
   catalogue_item_name: string;
   custom_name?: string;
+  custom_details?: string;
   quantity: number;
   unit?: string;
   unit_price?: number | string | null;
@@ -113,6 +114,7 @@ export interface RequisitionRecord {
   can_review?: boolean;
   can_edit?: boolean;
   is_emergency: boolean;
+  is_non_catalogue?: boolean;
   emergency_justification: string;
   current_level: number | null;
   current_level_name: string | null;
@@ -130,6 +132,7 @@ export type RequisitionDraft = RequisitionRecord;
 export interface DraftItemInput {
   catalogue_item?: number | null;
   custom_name?: string;
+  custom_details?: string;
   quantity: number;
   unit?: string;
   unit_price?: number | string | null;
@@ -147,6 +150,7 @@ export interface DraftPayload {
   department?: number | null;
   request_type: RequisitionType;
   is_emergency?: boolean;
+  is_non_catalogue?: boolean;
   emergency_justification?: string;
   items?: DraftItemInput[];
 }
@@ -185,6 +189,7 @@ function normalizeItem(raw: RawItem): RequisitionDraftItem {
     catalogue_item: raw.catalogue_item ?? null,
     catalogue_item_name: raw.catalogue_item_name ?? '',
     custom_name: raw.custom_name ?? '',
+    custom_details: raw.custom_details ?? '',
     quantity: raw.quantity ?? 1,
     unit: raw.unit ?? '',
     unit_price: raw.unit_price ?? null,
@@ -242,6 +247,9 @@ export const requisitionsApi = {
   list: (signal?: AbortSignal) =>
     listRecords<RequisitionRecord>('/api/requisitions/?page_size=100', signal),
 
+  listMine: (signal?: AbortSignal) =>
+    listRecords<RequisitionRecord>('/api/requisitions/my/?page_size=100', signal),
+
   listEmergencies: (signal?: AbortSignal) =>
     listRecords<RequisitionRecord>(
       '/api/requisitions/?is_emergency=true&page_size=100',
@@ -290,19 +298,19 @@ reject: async (id: number, reason: string) => {
   getWorkflowRoute: async (id: number, signal?: AbortSignal) =>
     request<WorkflowRoute>(`/api/workflow-routes/${id}/`, { signal }),
 
-  createDraft: (
-    requestType: RequisitionType,
-    departmentId: number,
-    items: DraftItemInput[],
-  ) =>
+  createDraft: (payload: DraftPayload) =>
     request<RequisitionDraft>('/api/requisitions/', {
       method: 'POST',
-      body: JSON.stringify({
-        request_type: requestType,
-        department: departmentId,
-        items,
-        status: 'DRAFT',
-      }),
+      body: JSON.stringify({ ...payload, status: 'DRAFT' }),
+    }),
+
+  submitDraft: (draftId: number) =>
+    request<RequisitionDraft>(`/api/requisitions/${draftId}/submit/`, { method: 'POST' }),
+
+  delegateDraft: (draftId: number, delegatedTo: number, note: string) =>
+    request<unknown>(`/api/requisitions/${draftId}/delegate/`, {
+      method: 'POST',
+      body: JSON.stringify({ delegated_to: delegatedTo, note }),
     }),
 
   updateDraft: (draftId: number, payload: Partial<DraftPayload>) =>
