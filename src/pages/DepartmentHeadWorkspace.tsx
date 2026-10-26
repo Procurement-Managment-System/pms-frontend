@@ -262,9 +262,16 @@ export function DepartmentHeadWorkspace() {
         <DelegateSpecificationsPage
           dark={dark}
           toggleTheme={toggleTheme}
-          onNavigate={(page) =>
-            navigateTo(page === 'Profile' ? 'profile' : page === 'Help & Support' ? 'help-support' : page === 'Reports' ? 'reports' : page === 'Approvals' ? 'approvals' : page === 'Purchase Orders' ? 'purchase-orders' : 'requests')
-          }
+          onNavigate={(page) => {
+            if (page === 'Profile') navigateTo('profile');
+            else if (page === 'Help & Support') navigateTo('help-support');
+            else if (page === 'Reports') navigateTo('reports');
+            else if (page === 'Approvals') navigateTo('approvals');
+            else if (page === 'Purchase Orders') navigateTo('purchase-orders');
+            else if (page === 'Budgets') navigateTo('budgets');
+            else if (page === 'Dashboard') navigateTo('dashboard');
+            else navigateTo('requests');
+          }}
         />
       ) : view === 'reports' ? (
         <DepartmentHeadReportsPage dark={dark} toggleTheme={toggleTheme} onNavigate={navigateTo} />
@@ -324,6 +331,7 @@ export function DepartmentHeadWorkspace() {
           onOpenRequest={(id) => openRequest(String(id))}
           onOpenDetails={openBudgetDetails}
           onOpenDashboard={() => navigateTo('dashboard')}
+          onOpenBudgets={() => navigateTo('budgets')}
           onOpenReports={() => navigateTo('reports')}
           onOpenPurchaseOrders={() => navigateTo('purchase-orders')}
           onOpenApprovals={() => navigateTo('approvals')}

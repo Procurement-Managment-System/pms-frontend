@@ -17,12 +17,13 @@ export function DepartmentHeadBudgetsPage({
    onOpenRequest, 
    onOpenDetails,
    onOpenDashboard,
+   onOpenBudgets,
    onOpenReports,
    onOpenPurchaseOrders,
    onOpenApprovals,
    onOpenHelp,
    onOpenProfile }: {
-  dark: boolean; toggleTheme: () => void; onBack: () => void; onOpenRequests: () => void; onOpenRequest: (id: number) => void; onOpenDetails: (metric: BudgetMetric) => void; onOpenDashboard: () => void; onOpenReports: () => void; onOpenPurchaseOrders: () => void; onOpenApprovals: () => void; onOpenHelp: () => void; onOpenProfile: () => void;
+  dark: boolean; toggleTheme: () => void; onBack: () => void; onOpenRequests: () => void; onOpenRequest: (id: number) => void; onOpenDetails: (metric: BudgetMetric) => void; onOpenDashboard: () => void; onOpenBudgets: () => void; onOpenReports: () => void; onOpenPurchaseOrders: () => void; onOpenApprovals: () => void; onOpenHelp: () => void; onOpenProfile: () => void;
 }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [navigationNotice, setNavigationNotice] = useState('');
@@ -45,6 +46,7 @@ export function DepartmentHeadBudgetsPage({
     setMobileNavOpen(false);
     if (page === 'requests') onOpenRequests();
     if (page === 'overview') onOpenDashboard();
+    if (page === 'budgets') { onOpenBudgets(); return; }
     if (page === 'reports') onOpenReports();
     if (page === 'purchase-orders') onOpenPurchaseOrders();
     if (page === 'approvals') onOpenApprovals();
@@ -65,7 +67,7 @@ export function DepartmentHeadBudgetsPage({
     }
   }
 
-  return <div className={`purchase-screen department-head-screen dh-purchase-requests dh-budget-page ${dark ? 'theme-dark dark' : 'theme-light'}`}>
+  return <div className={`purchase-screen department-head-screen dh-budget-page ${dark ? 'theme-dark dark' : 'theme-light'}`}>
     <DepartmentHeadSidebar activePage="budgets" dark={dark} approvalCount={0} mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} toggleTheme={toggleTheme} onNavigate={navigate} />
     <div className="purchase-content">
       <PurchaseRequestsHeader onOpenMenu={() => 

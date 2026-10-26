@@ -1,4 +1,60 @@
 /* Budget layouts use Tailwind utilities; this keyframe supports a brief page entry fade. */
+.dh-budget-page {
+  display: grid !important;
+  grid-template-columns: 200px minmax(0, 1fr) !important;
+  height: 100dvh !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+
+.dh-budget-page .department-head-sidebar {
+  position: sticky !important;
+  top: 0 !important;
+  width: 200px !important;
+  height: 100dvh !important;
+  min-height: 0 !important;
+  transform: none !important;
+}
+
+.dh-budget-page .purchase-content {
+  display: grid !important;
+  width: auto !important;
+  height: 100dvh !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  grid-template-rows: 56px minmax(0, 1fr) !important;
+  overflow: hidden !important;
+}
+
+.dh-budget-page .purchase-main {
+  min-width: 0 !important;
+  min-height: 0 !important;
+  overflow: auto !important;
+}
+
+@media (max-width: 760px) {
+  .dh-budget-page {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .dh-budget-page .department-head-sidebar {
+    position: fixed !important;
+    z-index: 30 !important;
+    width: 230px !important;
+    max-width: 85vw !important;
+    transform: translateX(-105%) !important;
+  }
+
+  .dh-budget-page .department-head-sidebar.mobile-open {
+    transform: translateX(0) !important;
+  }
+
+  .dh-budget-page .purchase-content {
+    width: 100% !important;
+  }
+}
+
 @keyframes budgetFadeIn {
   from { opacity: 0; transform: translateY(5px); }
   to { opacity: 1; transform: translateY(0); }
