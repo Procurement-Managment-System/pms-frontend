@@ -283,7 +283,7 @@ export function DepartmentHeadHelpSupportPage({
   };
 
   return (
-    <div className={`department-head-screen theme-${dark ? 'dark dark' : 'light'} grid h-screen min-h-0 w-full grid-cols-[200px_minmax(0,1fr)] overflow-hidden bg-surface font-sans text-content max-[760px]:grid-cols-1`}>
+    <div className={`help-support-page department-head-screen theme-${dark ? 'dark dark' : 'light'} grid h-screen min-h-0 w-full grid-cols-[200px_minmax(0,1fr)] overflow-hidden bg-surface font-sans text-content max-[760px]:grid-cols-1`}>
       <DepartmentHeadSidebar
         activePage="help"
         dark={dark}
@@ -337,7 +337,7 @@ export function DepartmentHeadHelpSupportPage({
                 { title: 'Resolved This Month', value: '12', detail: '9 budget-related issues', icon: LuCheck },
                 { title: 'Knowledge Base', value: '24', detail: 'Budget-holder articles', icon: LuFileText },
               ].map(({ title, value, detail, icon: Icon }) => (
-                <article className={`${cardClass} min-h-[61px] px-2.5 py-2`} key={title}>
+                <article className={`${cardClass} min-h-[66px] px-3 py-2.5`} key={title}>
                   <div className="flex items-center justify-between"><h2 className="m-0 text-[8px] font-medium text-muted">{title}</h2><Icon className="text-[#18835c]" size={12} aria-hidden="true" /></div>
                   <strong className="mt-0.5 block text-[16px] font-bold leading-none text-content">{value}</strong>
                   <p className="mt-1 text-[8px] text-muted">{detail}</p>
@@ -347,7 +347,7 @@ export function DepartmentHeadHelpSupportPage({
 
             <div className="grid items-start gap-2.5 xl:grid-cols-[minmax(0,1.45fr)_minmax(290px,1fr)]">
               <div className="grid min-w-0 content-start gap-2.5">
-                <section ref={topicsRef} className={`${cardClass} scroll-mt-3 p-2.5`} aria-labelledby="help-topics-title">
+                <section ref={topicsRef} className={`${cardClass} scroll-mt-3 p-3`} aria-labelledby="help-topics-title">
                   <div className="mb-2 flex items-start justify-between gap-2">
                     <div><h2 id="help-topics-title" className={`m-0 ${panelHeadingClass}`}>Common Budget-Holder Topics</h2><p className={panelSubheadingClass}>Start with frequently reviewed guidance for approvals, budgets and procurement.</p></div>
                     <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-1 text-[7px] font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-200">Updated today</span>
@@ -362,13 +362,13 @@ export function DepartmentHeadHelpSupportPage({
                     ))}
                     {!visibleTopics.length && <p className="m-0 px-2 py-3 text-[9px] text-muted">No topics match this search.</p>}
                   </div>
-                  {selectedTopic && <div className="mt-2 rounded-md border border-line bg-surface p-2.5">
+                  {selectedTopic && <div className="mt-2 rounded-md border border-line bg-surface p-3">
                     <div className="flex items-start justify-between gap-2"><div><h3 className="m-0 text-[10px] font-semibold">{selectedTopic.title}</h3><p className="mt-0.5 text-[8px] text-muted">Demonstration guidance · verify against current approved procedures.</p></div><button type="button" className="rounded p-1 text-muted hover:bg-table" aria-label="Close topic details" onClick={() => setSelectedTopic(null)}><LuX size={13} /></button></div>
                     <ul className="mt-2 grid gap-1.5 pl-4 text-[9px] leading-relaxed text-muted">{selectedTopic.details.map((detail) => <li key={detail}>{detail}</li>)}</ul>
                   </div>}
                 </section>
 
-                <section ref={faqRef} className={`${cardClass} scroll-mt-3 p-2.5`} aria-labelledby="help-faq-title">
+                <section ref={faqRef} className={`${cardClass} scroll-mt-3 p-3`} aria-labelledby="help-faq-title">
                   <div className="mb-2 flex items-start justify-between gap-2"><div><h2 id="help-faq-title" className={`m-0 ${panelHeadingClass}`}>Frequently Asked Questions</h2><p className={panelSubheadingClass}>Quick answers before opening a support ticket.</p></div><span className="shrink-0 rounded-full bg-emerald-50 px-2 py-1 text-[7px] font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-200">{visibleFaqs.length} FAQs</span></div>
                   <div className="divide-y divide-line">
                     {visibleFaqs.map((faq) => <div key={faq.id}>
@@ -381,7 +381,7 @@ export function DepartmentHeadHelpSupportPage({
               </div>
 
               <div className="grid min-w-0 content-start gap-2.5">
-                <section className={`${cardClass} p-2.5`} aria-labelledby="help-channels-title">
+                <section className={`${cardClass} p-3`} aria-labelledby="help-channels-title">
                   <h2 id="help-channels-title" className={`m-0 ${panelHeadingClass}`}>Contact Channels</h2><p className={panelSubheadingClass}>Choose the fastest way to reach support.</p>
                   <div className="mt-2 grid gap-1">
                     {helpContactChannels.map((channel, index) => {
@@ -395,7 +395,7 @@ export function DepartmentHeadHelpSupportPage({
                   </div>
                 </section>
 
-                <section ref={formRef} className={`${cardClass} scroll-mt-3 p-2.5`} aria-labelledby="help-form-title">
+                <section ref={formRef} className={`${cardClass} scroll-mt-3 p-3`} aria-labelledby="help-form-title">
                   <div className="flex items-start justify-between gap-2"><div><h2 id="help-form-title" className={`m-0 ${panelHeadingClass}`}>Submit Support Request</h2><p className={panelSubheadingClass}>Capture the details so the support team can review your issue.</p></div>{draft && <button className="shrink-0 text-[7px] font-semibold text-emerald-700 underline dark:text-emerald-300" type="button" onClick={resumeDraft}>Resume draft</button>}</div>
                   <form className="mt-2 grid gap-1.5" onSubmit={(event) => void submitSupportRequest(event)}>
                     <label className="grid gap-1 text-[7px] font-semibold text-muted">SUBJECT<input ref={subjectRef} className="h-7 rounded-md border border-line bg-panel px-2 text-[8px] font-normal text-content placeholder:text-subtle" value={subject} onChange={(event) => setSubject(event.target.value)} placeholder="Enter a clear subject" maxLength={150} aria-required="true" aria-invalid={Boolean(errors.subject)} /></label>
@@ -408,7 +408,7 @@ export function DepartmentHeadHelpSupportPage({
                   </form>
                 </section>
 
-                <section ref={requestsRef} className={`${cardClass} scroll-mt-3 p-2.5`} aria-labelledby="help-track-title">
+                <section ref={requestsRef} className={`${cardClass} scroll-mt-3 p-3`} aria-labelledby="help-track-title">
                   <div className="mb-2 flex items-start justify-between gap-2"><div><h2 id="help-track-title" className={`m-0 ${panelHeadingClass}`}>Track Requests</h2><p className={panelSubheadingClass}>Monitor the status of your open support tickets.</p></div><span className="shrink-0 rounded-full bg-emerald-50 px-2 py-1 text-[7px] font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-200">{openCount} open</span></div>
                   <div className="grid gap-1">
                     {visibleRequests.filter((request) => !['Resolved', 'Closed'].includes(request.status)).slice(0, 4).map((request) => <button className="flex w-full items-center gap-2 rounded-md border border-line bg-panel px-2 py-1.5 text-left hover:bg-table" type="button" key={request.id} onClick={() => setSelectedRequest(request)}>

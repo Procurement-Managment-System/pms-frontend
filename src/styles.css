@@ -2646,6 +2646,22 @@
   font-weight: 600;
 }
 
+/* Help & Support typography is intentionally a little larger than the compact workspace pages. */
+.help-support-page main [class~="text-[7px]"],
+.help-support-page [role="dialog"] [class~="text-[7px]"] { font-size: 9px !important; }
+.help-support-page main [class~="text-[8px]"],
+.help-support-page [role="dialog"] [class~="text-[8px]"] { font-size: 10px !important; }
+.help-support-page main [class~="text-[9px]"],
+.help-support-page [role="dialog"] [class~="text-[9px]"] { font-size: 11px !important; }
+.help-support-page main [class~="text-[10px]"],
+.help-support-page [role="dialog"] [class~="text-[10px]"] { font-size: 12px !important; }
+.help-support-page main [class~="text-[11px]"],
+.help-support-page [role="dialog"] [class~="text-[11px]"] { font-size: 13px !important; }
+.help-support-page main [class~="text-[16px]"],
+.help-support-page [role="dialog"] [class~="text-[16px]"] { font-size: 18px !important; }
+.help-support-page main [class~="text-[17px]"],
+.help-support-page [role="dialog"] [class~="text-[17px]"] { font-size: 19px !important; }
+
 /* Dashboard-specific sizing overrides follow the legacy unlayered dashboard stylesheet. */
 .dashboard-layout--requester .dashboard-slot--calendar {
   height: 214px;
