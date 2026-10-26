@@ -5,7 +5,10 @@ export function BrandIdentity() {
   return (
     <div className="brand-identity">
       <BrandLogo className="brand-identity-logo" />
-      <p className="brand-identity-statement">GreenHill Procurement</p>
+      <span className="brand-identity-copy">
+        <b>GreenHill PMS</b>
+        <span>Smarter Procurement</span>
+      </span>
     </div>
   );
 }

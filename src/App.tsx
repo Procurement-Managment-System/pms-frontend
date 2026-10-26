@@ -443,7 +443,7 @@ export function AdminApp() {
           primaryGroupLabel: access.id === 'general-user' ? 'MY WORKSPACE' : 'ADMINISTRATION',
           singleWorkspaceGroup: access.id === 'general-user',
           executiveStyle: access.id === 'cfo',
-          profileName: data.profile.name,
+          profileName: access.id === 'cfo' ? 'Amina N.' : data.profile.name,
           profileInitials: data.profile.initials,
           profileRole: access.label,
           showCreateRequisition: can(access, 'createRequisition'),
@@ -647,7 +647,7 @@ export function AdminApp() {
             <ConfigurationWorkspace key={page} page={page} navigate={navigate} />
           ) : page === 'Executive Dashboard' ? (
             <ExecutiveDashboardPage onViewAll={() => navigate('Reports')} />
-          ) : page === 'Reports' ? (
+          ) : page === 'Reports' && access.id === 'cfo' ? null : page === 'Reports' ? (
             <ReportsPage />
           ) : page === 'Item Categorization' ? (
             <CatalogueSelectionPage onOtherRequest={() => setNonCatalogueRequestOpen(true)} />

@@ -1,5 +1,4 @@
 import { BrandIdentity } from '../brand/BrandIdentity.tsx';
-import { BrandLogo } from '../brand/BrandLogo.tsx';
 import { useState } from 'react';
 import { LuChevronDown, LuLayoutDashboard, LuLogOut, LuMoon, LuSettings } from 'react-icons/lu';
 import { LuFilePlus } from 'react-icons/lu';
@@ -74,33 +73,36 @@ export function Sidebar({
         className={`app-sidebar ${executiveStyle ? 'app-sidebar--executive' : ''} fixed inset-y-0 left-0 z-30 grid w-[240px] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-shell px-3 py-3 transition-transform sm:sticky sm:top-0 sm:h-screen sm:translate-x-0 ${sidebar ? 'translate-x-0' : '-translate-x-full'}`}
       >
         <div className="sidebar-heading">
-          <a
-            className="brand"
-            href="#"
-            onClick={(event) => {
-              event.preventDefault();
-              navigate(showDashboard ? 'Dashboard' : (items[0]?.label ?? page));
-            }}
-          >
-            {executiveStyle ? (
-              <>
-                <BrandLogo className="brand-logo" />
-                <div>
-                  <b>GREENHILL PROCUREMENT</b>
-                  <span>Smarter Procurement</span>
-                </div>
-              </>
-            ) : (
+          {executiveStyle ? (
+            <>
+              <a
+                className="brand executive-brand"
+                href="#"
+                onClick={(event) => {
+                  event.preventDefault();
+                  navigate(items[0]?.label ?? page);
+                }}
+              >
+                <BrandIdentity />
+              </a>
+              <section className="executive-sidebar-profile" aria-label="Signed-in user">
+                <span className="executive-sidebar-user">
+                  <small>EXECUTIVE</small>
+                  <strong>{profileName}</strong>
+                </span>
+              </section>
+            </>
+          ) : (
+            <a
+              className="brand"
+              href="#"
+              onClick={(event) => {
+                event.preventDefault();
+                navigate(showDashboard ? 'Dashboard' : (items[0]?.label ?? page));
+              }}
+            >
               <BrandIdentity />
-            )}
-          </a>
-          {executiveStyle && (
-            <section className="executive-sidebar-profile" aria-label="Signed-in user">
-              <span className="executive-sidebar-user">
-                <small>EXECUTIVE</small>
-                <strong>{profileName}</strong>
-              </span>
-            </section>
+            </a>
           )}
         </div>
         <nav className="sidebar-navigation">
