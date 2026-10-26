@@ -341,6 +341,11 @@ export default function RequestDetailsPage({
                 Emergency
               </span>
             )}
+            {request.is_non_catalogue && (
+              <span className="rounded-full bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                Non-catalogue · Finance review
+              </span>
+            )}
             <p className="request-overview-total">
               {request.request_type_display || 'Goods & services'} · UGX{' '}
               {total.toLocaleString('en-UG')}

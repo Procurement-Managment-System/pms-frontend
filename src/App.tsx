@@ -503,6 +503,11 @@ export function AdminApp() {
               open={nonCatalogueRequestOpen}
               dark={dark}
               onClose={() => setNonCatalogueRequestOpen(false)}
+              onSubmitted={() => {
+                setNonCatalogueRequestOpen(false);
+                notify('Non-catalogue requisition submitted to Finance');
+                navigate('Requests');
+              }}
             />
             {toast && (
               <div role="status" className="toast">
@@ -650,7 +655,7 @@ export function AdminApp() {
           ) : page === 'Reports' && access.id === 'cfo' ? null : page === 'Reports' ? (
             <ReportsPage />
           ) : page === 'Item Categorization' ? (
-            <CatalogueSelectionPage onOtherRequest={() => setNonCatalogueRequestOpen(true)} />
+            <CatalogueSelectionPage onOtherRequest={() => setNonCatalogueRequestOpen(true)} onEditDraft={openDraft} />
           ) : page === 'Dashboard' ? (
             access.id === 'general-user' ? (
               <RequesterDashboardPage navigate={navigate} />
