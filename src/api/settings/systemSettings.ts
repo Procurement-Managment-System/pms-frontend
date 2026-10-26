@@ -22,7 +22,6 @@ export interface AlertTemplateRecord {
   active: boolean;
 }
 
-<<<<<<< HEAD
 export type FinancialPeriodKind = 'financial_year' | 'budget_period';
 export type FinancialPeriodStatus = 'active' | 'closed' | 'upcoming';
 
@@ -39,9 +38,6 @@ export interface FinancialPeriodRecord {
   termCount: number | null;
 }
 
-export interface Page<T> {
-  count?: number;
-=======
 export interface CatalogueItem {
   id: number | string;
   name: string;
@@ -62,8 +58,8 @@ export interface CatalogueItemPayload {
   is_active: boolean;
 }
 
-interface Page<T> {
->>>>>>> f07de96 (Editting items)
+export interface Page<T> {
+  count?: number;
   next: string | null;
   previous?: string | null;
   results: T[];
