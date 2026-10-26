@@ -88,7 +88,7 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
     id: 'cfo',
     label: 'Chief Financial Officer',
     screenStatus: 'ready',
-    pages: [...executiveNavigation.map((item) => item.label), ...personalPages],
+    pages: [...executiveNavigation.map((item) => item.label), 'Reports', ...personalPages],
     landingPage: 'Executive Dashboard',
     capabilities: [],
   },

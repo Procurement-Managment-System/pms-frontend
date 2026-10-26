@@ -25,6 +25,7 @@ interface SidebarProps {
   toggleTheme: () => void;
   items: NavigationItem[];
   executiveStyle?: boolean;
+  profileName?: string;
   showCreateRequisition: boolean;
   onCreateRequisition: () => void;
 }
@@ -66,6 +67,7 @@ async function renderSidebar(page: string, executiveStyle = false) {
       toggleTheme: () => {},
       items: executiveStyle ? executiveNavigation : navigation,
       executiveStyle,
+      profileName: 'Amina N.',
       showCreateRequisition: true,
       onCreateRequisition: () => {},
     }),
@@ -152,7 +154,6 @@ test('executive sidebar shows the requested navigation and preserves account con
     'Budget utilization',
     'Supplier performance',
     'Procurement pipeline',
-    'Reports',
     'Alerts',
     'Export report',
     'Audit trail',
@@ -165,5 +166,19 @@ test('executive sidebar shows the requested navigation and preserves account con
   assert.match(markup, /Personal settings/);
   assert.match(markup, /Log out/);
   assert.match(markup, /Workspace connected/);
+  assert.match(markup, /EXECUTIVE/);
+  assert.match(markup, /Amina N\./);
+  assert.match(markup, /GreenHill PMS/);
+  assert.match(markup, /Smarter Procurement/);
   assert.doesNotMatch(markup, /Need Help\?/);
+});
+
+test('standard sidebar uses the shared GreenHill brand identity', async () => {
+  const markup = await renderSidebar('Dashboard');
+
+  assert.match(markup, /brand-identity-logo/);
+  assert.match(markup, /GreenHill PMS/);
+  assert.match(markup, /Smarter Procurement/);
+  const brandStyles = readFileSync(new URL('../src/components/brand/brandIdentity.css', import.meta.url), 'utf8');
+  assert.match(brandStyles, /\.brand-identity \.brand-identity-logo[^}]*width:\s*34px/s);
 });

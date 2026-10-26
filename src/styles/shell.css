@@ -112,38 +112,20 @@
 }
 .app-shell .app-sidebar--executive .sidebar-heading {
   min-width: 0;
+  padding: 0 4px;
 }
 .app-shell .app-sidebar--executive .brand {
-  gap: 10px;
-  margin: 0 4px 18px;
-}
-.app-shell .app-sidebar--executive .brand-logo {
-  width: 34px;
-  height: 38px;
-}
-.app-shell .app-sidebar--executive .brand b {
-  color: #14532d;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-}
-.app-shell .app-sidebar--executive .brand span {
-  margin-top: 2px;
-  color: #64748b;
-  font-size: 9px;
-  font-weight: 500;
-  letter-spacing: 0.02em;
+  margin: 0 0 18px;
 }
 .executive-sidebar-profile {
   display: flex;
   min-width: 0;
-  align-items: flex-start;
-  margin: 0 0 18px;
-  padding: 9px 10px;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  background: #f8fafc;
-  box-shadow: 0 1px 3px rgb(15 23 42 / 5%);
+  align-items: center;
+  margin: 0 0 8px;
+  padding: 10px;
+  border: 0;
+  border-radius: 9px;
+  background: #f1f5f9;
 }
 .executive-sidebar-user {
   display: flex;
@@ -241,15 +223,10 @@
   background: #202638;
   color: #f3f3fb;
 }
-.app:not(.light) .app-sidebar--executive .brand b {
-  color: #86efac;
-}
-.app:not(.light) .app-sidebar--executive .brand span,
 .app:not(.light) .app-sidebar--executive .executive-sidebar-user small {
   color: #aab1c5;
 }
 .app:not(.light) .executive-sidebar-profile {
-  border-color: #343b50;
   background: #23293b;
 }
 .app:not(.light) .executive-sidebar-user strong {
