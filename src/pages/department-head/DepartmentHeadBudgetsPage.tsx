@@ -13,13 +13,15 @@ export function DepartmentHeadBudgetsPage({
    dark, 
    toggleTheme, 
    onBack, 
+   onOpenRequests,
    onOpenRequest, 
    onOpenDetails,
    onOpenDashboard,
    onOpenReports,
    onOpenPurchaseOrders,
-   onOpenApprovals }: {
-  dark: boolean; toggleTheme: () => void; onBack: () => void; onOpenRequest: (id: number) => void; onOpenDetails: (metric: BudgetMetric) => void; onOpenDashboard: () => void; onOpenReports: () => void; onOpenPurchaseOrders: () => void; onOpenApprovals: () => void;
+   onOpenApprovals,
+   onOpenHelp }: {
+  dark: boolean; toggleTheme: () => void; onBack: () => void; onOpenRequests: () => void; onOpenRequest: (id: number) => void; onOpenDetails: (metric: BudgetMetric) => void; onOpenDashboard: () => void; onOpenReports: () => void; onOpenPurchaseOrders: () => void; onOpenApprovals: () => void; onOpenHelp: () => void;
 }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [navigationNotice, setNavigationNotice] = useState('');
@@ -40,12 +42,13 @@ export function DepartmentHeadBudgetsPage({
 
   function navigate(page: DepartmentHeadNavPage) {
     setMobileNavOpen(false);
-    if (page === 'requests') onBack();
+    if (page === 'requests') onOpenRequests();
     if (page === 'overview') onOpenDashboard();
     if (page === 'reports') onOpenReports();
     if (page === 'purchase-orders') onOpenPurchaseOrders();
     if (page === 'approvals') onOpenApprovals();
-    if (!['budgets', 'requests', 'overview', 'reports', 'purchase-orders', 'approvals'].includes(page)) {
+    if (page === 'help') onOpenHelp();
+    if (!['budgets', 'requests', 'overview', 'reports', 'purchase-orders', 'approvals', 'help'].includes(page)) {
       const labels: Record<DepartmentHeadNavPage, string> = {
         overview: 'Overview',
         approvals: 'Approvals',

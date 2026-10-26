@@ -2,10 +2,10 @@ import {
   LuCalendarDays,
   LuChartColumn,
   LuCircleCheck,
+  LuCircleHelp,
   LuClipboardList,
   LuLayoutDashboard,
   LuShoppingCart,
-  LuSun,
   LuUserRound,
 } from 'react-icons/lu';
 import { BrandIdentity } from '../brand/BrandIdentity.tsx';
@@ -52,7 +52,7 @@ const navigationGroups = [
     title: 'SETTINGS',
     items: [
       { page: 'profile', label: 'Profile', icon: LuUserRound },
-      { page: 'help', label: 'Help & Support', icon: LuSun },
+      { page: 'help', label: 'Help & Support', icon: LuCircleHelp },
     ],
   },
 ] as const;

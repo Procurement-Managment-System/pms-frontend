@@ -17,6 +17,7 @@ interface DepartmentHeadApprovalsPageProps {
   onOpenPurchaseOrders: () => void;
   onOpenBudgets: () => void;
   onOpenReports: () => void;
+  onOpenHelp: () => void;
   onReviewRequest: (requestId: number) => void;
 }
 
@@ -59,6 +60,7 @@ export function DepartmentHeadApprovalsPage({
   onOpenPurchaseOrders,
   onOpenBudgets,
   onOpenReports,
+  onOpenHelp,
   onReviewRequest,
 }: DepartmentHeadApprovalsPageProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -105,6 +107,7 @@ export function DepartmentHeadApprovalsPage({
     if (page === 'purchase-orders') onOpenPurchaseOrders();
     if (page === 'budgets') onOpenBudgets();
     if (page === 'reports') onOpenReports();
+    if (page === 'help') onOpenHelp();
   };
 
   return (

@@ -12,28 +12,31 @@ import '../styles/department-head/createPurchaseRequest.css';
 interface DepartmentHeadPurchaseRequestsPageProps {
   onCreateRequest: () => void;
   onEditDraft: (draftId: number) => void;
+  onOpenRequests?: () => void;
   onOpenDashboard?: () => void;
   onOpenApprovals?: () => void;
   onOpenBudgets?: () => void;
   onOpenReports?: () => void;
   onOpenPurchaseOrders?: () => void;
+  onOpenHelp?: () => void;
   dark: boolean;
   toggleTheme: () => void;
   reloadToken: number;
 }
 
-export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenDashboard, onOpenApprovals, onOpenBudgets, onOpenReports, onOpenPurchaseOrders, dark, toggleTheme, reloadToken }: DepartmentHeadPurchaseRequestsPageProps) {
+export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenRequests, onOpenDashboard, onOpenApprovals, onOpenBudgets, onOpenReports, onOpenPurchaseOrders, onOpenHelp, dark, toggleTheme, reloadToken }: DepartmentHeadPurchaseRequestsPageProps) {
   const requests = useDepartmentHeadPurchaseRequests(reloadToken);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   function navigate(page: DepartmentHeadNavPage) {
     setMobileNavOpen(false);
-    if (page === 'requests') return;
+    if (page === 'requests') { onOpenRequests?.(); return; }
     if (page === 'overview') { onOpenDashboard?.(); return; }
     if (page === 'approvals') { onOpenApprovals?.(); return; }
     if (page === 'budgets') { onOpenBudgets?.(); return; }
     if (page === 'reports') { onOpenReports?.(); return; }
     if (page === 'purchase-orders') { onOpenPurchaseOrders?.(); return; }
+    if (page === 'help') { onOpenHelp?.(); return; }
     // Unfinished sidebar destinations do not display placeholder notices.
   }
 

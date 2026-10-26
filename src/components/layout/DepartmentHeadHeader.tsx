@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { LuMenu } from 'react-icons/lu';
+import { LuMenu, LuSearch } from 'react-icons/lu';
 import { DepartmentHeadRolePreview } from '../department-head/DepartmentHeadRolePreview.tsx';
 import { PurchaseRequestsNotifications } from '../department-head/PurchaseRequestsNotifications.tsx';
 import { PurchaseRequestsProfileMenu } from '../department-head/PurchaseRequestsProfileMenu.tsx';
@@ -8,6 +8,7 @@ const noAction = () => undefined;
 
 export interface DepartmentHeadHeaderProps {
   showSearch?: boolean;
+  showSearchIcon?: boolean;
   searchPlaceholder?: string;
   searchValue?: string;
   onSearch?: (value: string) => void;
@@ -21,6 +22,7 @@ export interface DepartmentHeadHeaderProps {
 export function DepartmentHeadHeader({
   searchPlaceholder = 'Search by name, request ID, supplier...',
   showSearch = true,
+  showSearchIcon = false,
   searchValue,
   onSearch,
   onOpenMenu,
@@ -38,6 +40,7 @@ export function DepartmentHeadHeader({
       {showSearch && (
         <label className="mr-auto flex h-9 min-w-0 max-w-[560px] flex-1 items-center rounded-md border border-line bg-surface px-3 text-muted">
           <span className="sr-only">Search workspace</span>
+          {showSearchIcon && <LuSearch className="mr-2 shrink-0" size={14} aria-hidden="true" />}
           <input
             className="h-full w-full min-w-0 bg-transparent text-xs text-content outline-none placeholder:text-subtle"
             type="search"
