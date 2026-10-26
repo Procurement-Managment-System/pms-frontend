@@ -1,0 +1,65 @@
+// Unsaved supplier policy form defaults; persisted values come from the API.
+export const supplierPolicy = {
+  reviewFrequency: 'Quarterly',
+  remediation: 'Require a corrective action plan and independent review before restoring award eligibility.',
+  competitionMethod: 'Request for quotation',
+  safeguards: [true, true, true, true],
+  id: 'supplier-qualification-policy',
+  name: 'Supplier qualification standard',
+  scope: 'All schools',
+  owner: 'Procurement',
+  expiryDays: 30,
+  bankReview: true,
+  blockExpired: true,
+  coi: true,
+  quorum: 3,
+  scorePass: 70,
+  requirements: [
+    {
+      id: 'registration',
+      name: 'Company registration',
+      required: true,
+      expiry: false,
+      reviewer: 'Procurement',
+    },
+    {
+      id: 'tax',
+      name: 'TIN & tax clearance',
+      required: true,
+      expiry: true,
+      reviewer: 'Finance',
+    },
+    {
+      id: 'bank',
+      name: 'Bank account confirmation',
+      required: true,
+      expiry: false,
+      reviewer: 'Finance',
+    },
+    {
+      id: 'category',
+      name: 'Category capability evidence',
+      required: true,
+      expiry: false,
+      reviewer: 'Procurement',
+    },
+  ],
+  weights: [
+    {
+      id: 'technical',
+      name: 'Technical compliance',
+      weight: 40,
+    },
+    {
+      id: 'commercial',
+      name: 'Commercial value',
+      weight: 40,
+    },
+    {
+      id: 'delivery',
+      name: 'Delivery & warranty',
+      weight: 20,
+    },
+  ],
+  status: 'Proposed',
+};

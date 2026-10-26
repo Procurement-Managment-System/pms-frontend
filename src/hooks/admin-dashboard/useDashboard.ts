@@ -15,6 +15,18 @@ export function useDashboard(enabled = true) {
 
   useEffect(() => {
     if (!enabled) return;
+    const configurationChanged = (event: Event) => {
+      if (
+        (event as CustomEvent<{ path?: string }>).detail?.path === '/api/configuration/workspace/'
+      )
+        setRevision((current) => current + 1);
+    };
+    window.addEventListener('greenhill:records-changed', configurationChanged);
+    return () => window.removeEventListener('greenhill:records-changed', configurationChanged);
+  }, [enabled]);
+
+  useEffect(() => {
+    if (!enabled) return;
     const controller = new AbortController();
     dashboardDataSource
       .load(days, workspaceId, controller.signal, range)

@@ -9,6 +9,11 @@ const PREVIEW_ENABLED =
 
 function initialRole(): PreviewRoleId {
   if (!PREVIEW_ENABLED || typeof window === 'undefined') return 'system-admin';
+  const requestedRole = new URLSearchParams(window.location.search).get('previewRole');
+  const matchedRole = Object.values(roleProfiles).find(
+    (profile) => profile.id === requestedRole,
+  )?.id;
+  if (matchedRole) return matchedRole;
   try {
     const value = window.sessionStorage.getItem(STORAGE_KEY) as PreviewRoleId | null;
     return value && value in roleProfiles ? value : 'system-admin';

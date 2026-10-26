@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { LuX } from 'react-icons/lu';
-import { PurchaseRequestsSidebar } from '../components/department-head/PurchaseRequestsSidebar.tsx';
+import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from '../components/department-head/DepartmentHeadSidebar.tsx';
 import { PurchaseRequestsHeader } from '../components/department-head/PurchaseRequestsHeader.tsx';
 import { PurchaseRequestsFilters } from '../components/department-head/PurchaseRequestsFilters.tsx';
 import { PurchaseRequestsTable } from '../components/department-head/PurchaseRequestsTable.tsx';
@@ -12,7 +12,6 @@ import '../styles/department-head/createPurchaseRequest.css';
 interface DepartmentHeadPurchaseRequestsPageProps {
   onCreateRequest: () => void;
   onEditDraft: (draftId: number) => void;
-  onOpenDelegations?: () => void;
   onOpenDashboard?: () => void;
   onOpenApprovals?: () => void;
   onOpenBudgets?: () => void;
@@ -22,19 +21,17 @@ interface DepartmentHeadPurchaseRequestsPageProps {
   reloadToken: number;
 }
 
-export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenDelegations, onOpenDashboard, onOpenApprovals, onOpenBudgets, onOpenReports, dark, toggleTheme, reloadToken }: DepartmentHeadPurchaseRequestsPageProps) {
+export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenDashboard, onOpenApprovals, onOpenBudgets, onOpenReports, dark, toggleTheme, reloadToken }: DepartmentHeadPurchaseRequestsPageProps) {
   const requests = useDepartmentHeadPurchaseRequests(reloadToken);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
-  function navigate(label: string) {
+  function navigate(page: DepartmentHeadNavPage) {
     setMobileNavOpen(false);
-    if (label === 'Purchase Requests') return;
-    if (label === 'Overview') { onOpenDashboard?.(); return; }
-    if (label === 'Approvals') { onOpenApprovals?.(); return; }
-    if (label === 'Create purchase request') { onCreateRequest(); return; }
-    if (label === 'Technical specifications') { onOpenDelegations?.(); return; }
-    if (label === 'Budgets') { onOpenBudgets?.(); return; }
-    if (label === 'Reports') { onOpenReports?.(); return; }
+    if (page === 'requests') return;
+    if (page === 'overview') { onOpenDashboard?.(); return; }
+    if (page === 'approvals') { onOpenApprovals?.(); return; }
+    if (page === 'budgets') { onOpenBudgets?.(); return; }
+    if (page === 'reports') { onOpenReports?.(); return; }
     // Unfinished sidebar destinations do not display placeholder notices.
   }
 
@@ -48,9 +45,9 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenDele
   }
 
   return <div className={`purchase-screen department-head-screen dh-purchase-requests ${dark ? 'theme-dark' : 'theme-light'}`}>
-    <PurchaseRequestsSidebar dark={dark} approvalCount={requests.approvalCount} mobileOpen={mobileNavOpen} onToggleTheme={toggleTheme} onNavigate={navigate} onCloseMobile={() => setMobileNavOpen(false)} />
+    <DepartmentHeadSidebar activePage="requests" dark={dark} approvalCount={requests.approvalCount} mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} toggleTheme={toggleTheme} onNavigate={navigate} />
     <div className="purchase-content">
-      <PurchaseRequestsHeader onOpenMenu={() => setMobileNavOpen((open) => !open)} onNotice={requests.setNotice} onOpenProfile={() => navigate('Profile')} searchValue={requests.search} onSearch={requests.updateSearch} />
+      <PurchaseRequestsHeader onOpenMenu={() => setMobileNavOpen((open) => !open)} onNotice={requests.setNotice} onOpenProfile={() => navigate('profile')} searchValue={requests.search} onSearch={requests.updateSearch} />
       <main className="purchase-main department-head-requests">
         <div className="purchase-heading">
           <div><h1>Purchase Requests</h1><p>Information Technology department • Track requisitions from draft to receipt</p></div>

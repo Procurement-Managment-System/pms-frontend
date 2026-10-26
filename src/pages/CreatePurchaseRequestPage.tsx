@@ -1,6 +1,12 @@
 import { DepartmentHeadSidebar } from '../components/department-head/DepartmentHeadSidebar.tsx';
+import { DepartmentHeadRolePreview } from '../components/department-head/DepartmentHeadRolePreview.tsx';
 import { useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
-import { delegationUsers, loadDelegations, saveDelegations, type DelegatedSpecificationRequest } from '../utils/delegationStore.ts';
+import {
+  delegationUsers,
+  loadDelegations,
+  saveDelegations,
+  type DelegatedSpecificationRequest,
+} from '../utils/delegationStore.ts';
 import { useApiCollection } from '../hooks/useApiCollection.ts';
 import { NonCatalogueRequestForm } from '../components/department-head/NonCatalogueRequestForm.tsx';
 import {
@@ -59,7 +65,17 @@ const emptyDraft: RequestDraft = {
   department: '',
   requiredBy: '',
   businessNeed: '',
-  items: [{ id: 'item-1', catalogueItemId: '', source: 'Catalogue', description: '', customDetails: '', quantity: 0, unitCost: 0 }],
+  items: [
+    {
+      id: 'item-1',
+      catalogueItemId: '',
+      source: 'Catalogue',
+      description: '',
+      customDetails: '',
+      quantity: 0,
+      unitCost: 0,
+    },
+  ],
   budgetCode: '',
   costCentre: '',
   attachments: [],
@@ -118,14 +134,22 @@ export function CreatePurchaseRequestPage({
   dark: boolean;
   toggleTheme: () => void;
 }) {
-  const [draft, setDraft] = useState<RequestDraft>(() => startFresh ? emptyDraft : loadSavedDraft());
+  const [draft, setDraft] = useState<RequestDraft>(() =>
+    startFresh ? emptyDraft : loadSavedDraft(),
+  );
   const [notice, setNotice] = useState('');
   const [noticeKind, setNoticeKind] = useState<'success' | 'error' | 'info'>('info');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [nonCatalogueFormOpen, setNonCatalogueFormOpen] = useState(false);
   const [budgetCheckAttempted, setBudgetCheckAttempted] = useState(false);
   const [search, setSearch] = useState('');
-  const catalogueApi = useApiCollection<{ id: string; name: string; description: string; code: string; status: string }>('/api/frontend/catalogue/');
+  const catalogueApi = useApiCollection<{
+    id: string;
+    name: string;
+    description: string;
+    code: string;
+    status: string;
+  }>('/api/frontend/catalogue/');
   const catalogueItems = catalogueApi.records.filter((item) => item.status === 'Approved');
   const total = useMemo(
     () => draft.items.reduce((sum, item) => sum + item.quantity * item.unitCost, 0),
@@ -156,7 +180,18 @@ export function CreatePurchaseRequestPage({
   function addItem() {
     setDraft((current) => ({
       ...current,
-      items: [...current.items, { id: crypto.randomUUID(), catalogueItemId: '', source: 'Catalogue', description: '', customDetails: '', quantity: 1, unitCost: 0 }],
+      items: [
+        ...current.items,
+        {
+          id: crypto.randomUUID(),
+          catalogueItemId: '',
+          source: 'Catalogue',
+          description: '',
+          customDetails: '',
+          quantity: 1,
+          unitCost: 0,
+        },
+      ],
     }));
   }
 
@@ -198,12 +233,23 @@ export function CreatePurchaseRequestPage({
 
   function startNewRequest() {
     const hasContent = Boolean(
-      draft.title.trim() || draft.department.trim() || draft.requiredBy || draft.businessNeed.trim() ||
-      draft.budgetCode.trim() || draft.costCentre.trim() || draft.attachments.length ||
-      draft.items.some((item) => item.description.trim() || item.quantity > 0 || item.unitCost > 0) ||
-      draft.emergencyJustification.trim()
+      draft.title.trim() ||
+      draft.department.trim() ||
+      draft.requiredBy ||
+      draft.businessNeed.trim() ||
+      draft.budgetCode.trim() ||
+      draft.costCentre.trim() ||
+      draft.attachments.length ||
+      draft.items.some(
+        (item) => item.description.trim() || item.quantity > 0 || item.unitCost > 0,
+      ) ||
+      draft.emergencyJustification.trim(),
     );
-    if (hasContent && !window.confirm('Start a blank request? Unsaved changes in this form will be cleared.')) return;
+    if (
+      hasContent &&
+      !window.confirm('Start a blank request? Unsaved changes in this form will be cleared.')
+    )
+      return;
     setDraft({ ...emptyDraft, items: [{ ...emptyDraft.items[0] }] });
     setBudgetCheckAttempted(false);
     setNotice('');
@@ -230,7 +276,10 @@ export function CreatePurchaseRequestPage({
         requestTitle: draft.title,
         requester: 'Signed-in user',
         department: draft.department,
-        itemDescription: draft.items.map((item) => item.description.trim()).filter(Boolean).join(', '),
+        itemDescription: draft.items
+          .map((item) => item.description.trim())
+          .filter(Boolean)
+          .join(', '),
         quantity: draft.items.reduce((sum, item) => sum + item.quantity, 0),
         estimatedTotal: total,
         delegate: draft.delegate,
@@ -242,16 +291,24 @@ export function CreatePurchaseRequestPage({
       try {
         const records = loadDelegations();
         saveDelegations([...records.filter((record) => record.id !== delegationId), delegation]);
-        const updatedDraft: RequestDraft = { ...draft, delegationId, delegateStatus: 'Awaiting specifications' };
+        const updatedDraft: RequestDraft = {
+          ...draft,
+          delegationId,
+          delegateStatus: 'Awaiting specifications',
+        };
         setDraft(updatedDraft);
         window.localStorage.setItem(draftStorageKey, JSON.stringify(updatedDraft));
       } catch {
-        setNotice('The delegate assignment could not be saved in this browser. Please check browser storage and try again.');
+        setNotice(
+          'The delegate assignment could not be saved in this browser. Please check browser storage and try again.',
+        );
         setNoticeKind('error');
         return;
       }
     }
-    const nonCatalogueItems = draft.items.filter((item) => item.source === 'Other (not in catalogue)');
+    const nonCatalogueItems = draft.items.filter(
+      (item) => item.source === 'Other (not in catalogue)',
+    );
     if (nonCatalogueItems.length > 0) {
       setIsSubmitting(true);
       await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
@@ -265,9 +322,16 @@ export function CreatePurchaseRequestPage({
         submittedAt: new Date().toISOString(),
       };
       try {
-        const saved = JSON.parse(window.localStorage.getItem('greenhill.non-catalogue-requests') || '[]') as unknown;
-        window.localStorage.setItem('greenhill.non-catalogue-requests', JSON.stringify([request, ...(Array.isArray(saved) ? saved : [])]));
-        setNotice(`Request ${request.id} was submitted for Finance approval. Status: Pending Finance Approval.`);
+        const saved = JSON.parse(
+          window.localStorage.getItem('greenhill.non-catalogue-requests') || '[]',
+        ) as unknown;
+        window.localStorage.setItem(
+          'greenhill.non-catalogue-requests',
+          JSON.stringify([request, ...(Array.isArray(saved) ? saved : [])]),
+        );
+        setNotice(
+          `Request ${request.id} was submitted for Finance approval. Status: Pending Finance Approval.`,
+        );
         setNoticeKind('success');
       } catch {
         setNotice('The request could not be saved for Finance approval. Please try again.');
@@ -277,22 +341,38 @@ export function CreatePurchaseRequestPage({
       }
       return;
     }
-    setNotice(draft.delegateTechnicalSpecifications
-      ? 'The request is ready for workflow submission. Delegate assignment is awaiting specifications.'
-      : 'The form is valid. Backend submission is not connected yet, so this request was not sent.');
+    setNotice(
+      draft.delegateTechnicalSpecifications
+        ? 'The request is ready for workflow submission. Delegate assignment is awaiting specifications.'
+        : 'The form is valid. Backend submission is not connected yet, so this request was not sent.',
+    );
     setNoticeKind('info');
   }
 
   return (
-    <div className={`purchase-screen department-head-screen ${dark ? 'theme-dark' : 'theme-light'}`}>
-      <DepartmentHeadSidebar activePage="requests" dark={dark} toggleTheme={toggleTheme} onNavigate={(page) => {
-        if (page === 'overview') onNavigate('Dashboard');
-        else if (page === 'approvals') onNavigate('Approvals');
-        else if (page === 'requests') onNavigate('Purchase Requests');
-        else if (page === 'profile') onNavigate('Profile');
-        else if (page === 'help') onNavigate('Help & Support');
-        else onNavigate(page === 'purchase-orders' ? 'Purchase Orders' : page === 'budgets' ? 'Budgets' : 'Reports');
-      }} />
+    <div
+      className={`purchase-screen department-head-screen ${dark ? 'theme-dark' : 'theme-light'}`}
+    >
+      <DepartmentHeadSidebar
+        activePage="requests"
+        dark={dark}
+        toggleTheme={toggleTheme}
+        onNavigate={(page) => {
+          if (page === 'overview') onNavigate('Dashboard');
+          else if (page === 'approvals') onNavigate('Approvals');
+          else if (page === 'requests') onNavigate('Purchase Requests');
+          else if (page === 'profile') onNavigate('Profile');
+          else if (page === 'help') onNavigate('Help & Support');
+          else
+            onNavigate(
+              page === 'purchase-orders'
+                ? 'Purchase Orders'
+                : page === 'budgets'
+                  ? 'Budgets'
+                  : 'Reports',
+            );
+        }}
+      />
 
       <div className="purchase-content">
         <header className="purchase-topbar">
@@ -304,11 +384,17 @@ export function CreatePurchaseRequestPage({
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search by name, request ID, supplier..."
             />
-          </label>          <button className="purchase-bell" type="button" aria-label="Notifications">
+          </label>
+          <DepartmentHeadRolePreview />
+          <button className="purchase-bell" type="button" aria-label="Notifications">
             <LuBell size={18} />
             <i />
           </button>
-          <button className="purchase-top-profile" type="button" onClick={() => onNavigate('Profile')}>
+          <button
+            className="purchase-top-profile"
+            type="button"
+            onClick={() => onNavigate('Profile')}
+          >
             <span className="purchase-avatar">U</span>
             <span>
               <strong>Signed-in user</strong>
@@ -321,17 +407,32 @@ export function CreatePurchaseRequestPage({
         <main className="purchase-main">
           <div className="purchase-heading">
             <div>
-              <button className="purchase-back-link" type="button" onClick={() => onNavigate('Purchase Requests')}>
+              <button
+                className="purchase-back-link"
+                type="button"
+                onClick={() => onNavigate('Purchase Requests')}
+              >
                 <LuArrowLeft size={14} aria-hidden="true" /> Back to Purchase Requests
               </button>
               <h1>Create Purchase Request</h1>
-              <p>Raise a standard or emergency request and submit it for budget and procurement review.</p>
+              <p>
+                Raise a standard or emergency request and submit it for budget and procurement
+                review.
+              </p>
             </div>
             <div className="purchase-heading-actions">
-              <button className="purchase-button purchase-button-outline" type="button" onClick={startNewRequest}>
+              <button
+                className="purchase-button purchase-button-outline"
+                type="button"
+                onClick={startNewRequest}
+              >
                 <LuPlus size={14} aria-hidden="true" /> New request
               </button>
-              <button className="purchase-button purchase-button-outline" type="button" onClick={saveDraft}>
+              <button
+                className="purchase-button purchase-button-outline"
+                type="button"
+                onClick={saveDraft}
+              >
                 Save Draft
               </button>
             </div>
@@ -352,7 +453,10 @@ export function CreatePurchaseRequestPage({
           </div>
 
           {notice && (
-            <p className={`purchase-notice ${noticeKind}`} role={noticeKind === 'error' ? 'alert' : 'status'}>
+            <p
+              className={`purchase-notice ${noticeKind}`}
+              role={noticeKind === 'error' ? 'alert' : 'status'}
+            >
               {noticeKind === 'success' ? <LuCircleCheck size={16} /> : null}
               {notice}
             </p>
@@ -367,7 +471,9 @@ export function CreatePurchaseRequestPage({
                 </div>
                 <div className="purchase-card-body">
                   <label className="purchase-field">
-                    <span>Request title <b>*</b></span>
+                    <span>
+                      Request title <b>*</b>
+                    </span>
                     <input
                       value={draft.title}
                       onChange={(event) => updateDraft('title', event.target.value)}
@@ -376,7 +482,9 @@ export function CreatePurchaseRequestPage({
                   </label>
                   <div className="purchase-field-grid">
                     <label className="purchase-field">
-                      <span>Department <b>*</b></span>
+                      <span>
+                        Department <b>*</b>
+                      </span>
                       <select
                         value={draft.department}
                         onChange={(event) => updateDraft('department', event.target.value)}
@@ -390,7 +498,9 @@ export function CreatePurchaseRequestPage({
                       </select>
                     </label>
                     <label className="purchase-field">
-                      <span>Required by <b>*</b></span>
+                      <span>
+                        Required by <b>*</b>
+                      </span>
                       <span className="purchase-date-wrap">
                         <input
                           type="date"
@@ -403,7 +513,9 @@ export function CreatePurchaseRequestPage({
                     </label>
                   </div>
                   <label className="purchase-field">
-                    <span>Business need <b>*</b></span>
+                    <span>
+                      Business need <b>*</b>
+                    </span>
                     <textarea
                       rows={3}
                       value={draft.businessNeed}
@@ -416,15 +528,21 @@ export function CreatePurchaseRequestPage({
                       <input
                         type="checkbox"
                         checked={draft.delegateTechnicalSpecifications}
-                        onChange={(event) => updateDraft('delegateTechnicalSpecifications', event.target.checked)}
+                        onChange={(event) =>
+                          updateDraft('delegateTechnicalSpecifications', event.target.checked)
+                        }
                       />
                       <span>Delegate technical specifications</span>
-                      <small>Assign a technical colleague to complete product specifications.</small>
+                      <small>
+                        Assign a technical colleague to complete product specifications.
+                      </small>
                     </label>
                     {draft.delegateTechnicalSpecifications && (
                       <div className="purchase-delegation-fields">
                         <label className="purchase-field">
-                          <span>Delegate <b>*</b></span>
+                          <span>
+                            Delegate <b>*</b>
+                          </span>
                           <input
                             list="technical-delegate-users"
                             value={draft.delegate}
@@ -433,11 +551,15 @@ export function CreatePurchaseRequestPage({
                             required
                           />
                           <datalist id="technical-delegate-users">
-                            {delegationUsers.map((user) => <option key={user} value={user} />)}
+                            {delegationUsers.map((user) => (
+                              <option key={user} value={user} />
+                            ))}
                           </datalist>
                         </label>
                         <label className="purchase-field">
-                          <span>Note to delegate <small>(optional)</small></span>
+                          <span>
+                            Note to delegate <small>(optional)</small>
+                          </span>
                           <textarea
                             rows={2}
                             value={draft.delegateNote}
@@ -447,7 +569,9 @@ export function CreatePurchaseRequestPage({
                         </label>
                         <div className="purchase-delegation-status">
                           <span>Delegation status</span>
-                          <b className={draft.delegateStatus === 'Completed' ? 'is-complete' : ''}>{draft.delegateStatus}</b>
+                          <b className={draft.delegateStatus === 'Completed' ? 'is-complete' : ''}>
+                            {draft.delegateStatus}
+                          </b>
                         </div>
                       </div>
                     )}
@@ -461,16 +585,39 @@ export function CreatePurchaseRequestPage({
                     <h2>Item Details</h2>
                     <p>Add the goods or services included in this request.</p>
                   </div>
-                  <button className="purchase-button purchase-button-outline purchase-add-item" type="button" onClick={addItem}><LuPlus size={14} /> Add Item</button>
+                  <button
+                    className="purchase-button purchase-button-outline purchase-add-item"
+                    type="button"
+                    onClick={addItem}
+                  >
+                    <LuPlus size={14} /> Add Item
+                  </button>
                 </div>
                 <div className="purchase-card-body purchase-items-body">
-                  {catalogueApi.loading && <p className="purchase-catalogue-status" role="status">Loading catalogue</p>}
-                  {catalogueApi.error && <p className="purchase-catalogue-status is-error" role="alert">Couldn't load the catalogue. You can still select “Other (not in catalogue)” and enter a custom item.</p>}
+                  {catalogueApi.loading && (
+                    <p className="purchase-catalogue-status" role="status">
+                      Loading catalogue
+                    </p>
+                  )}
+                  {catalogueApi.error && (
+                    <p className="purchase-catalogue-status is-error" role="alert">
+                      Couldn't load the catalogue. You can still select “Other (not in catalogue)”
+                      and enter a custom item.
+                    </p>
+                  )}
                   <div className="purchase-items-header" aria-hidden="true">
-                    <span>Item type</span><span>Description</span><span>Qty</span><span>Unit cost</span><span>Total</span><span />
+                    <span>Item type</span>
+                    <span>Description</span>
+                    <span>Qty</span>
+                    <span>Unit cost</span>
+                    <span>Total</span>
+                    <span />
                   </div>
                   {draft.items.map((item) => (
-                    <div className={`purchase-item-row${item.source === 'Other (not in catalogue)' ? ' is-non-catalogue' : ''}`} key={item.id}>
+                    <div
+                      className={`purchase-item-row${item.source === 'Other (not in catalogue)' ? ' is-non-catalogue' : ''}`}
+                      key={item.id}
+                    >
                       <label>
                         <span className="sr-only">Item type</span>
                         <select
@@ -480,24 +627,38 @@ export function CreatePurchaseRequestPage({
                             const source = event.target.value as RequestItem['source'];
                             setDraft((current) => ({
                               ...current,
-                              items: current.items.map((entry) => entry.id === item.id
-                                ? { ...entry, source, catalogueItemId: '', description: '', customDetails: '' }
-                                : entry),
+                              items: current.items.map((entry) =>
+                                entry.id === item.id
+                                  ? {
+                                      ...entry,
+                                      source,
+                                      catalogueItemId: '',
+                                      description: '',
+                                      customDetails: '',
+                                    }
+                                  : entry,
+                              ),
                             }));
-                            if (source === 'Other (not in catalogue)') setNonCatalogueFormOpen(true);
+                            if (source === 'Other (not in catalogue)')
+                              setNonCatalogueFormOpen(true);
                           }}
-
                         >
                           <option>Catalogue</option>
                           <option>Other (not in catalogue)</option>
                         </select>
                       </label>
                       <label>
-                        <span className="sr-only">{item.source === 'Other (not in catalogue)' ? 'Custom item name' : 'Item description'}</span>
+                        <span className="sr-only">
+                          {item.source === 'Other (not in catalogue)'
+                            ? 'Custom item name'
+                            : 'Item description'}
+                        </span>
                         {item.source === 'Other (not in catalogue)' ? (
                           <input
                             value={item.description}
-                            onChange={(event) => updateItem(item.id, 'description', event.target.value)}
+                            onChange={(event) =>
+                              updateItem(item.id, 'description', event.target.value)
+                            }
                             placeholder="Enter custom item name"
                             required
                           />
@@ -506,31 +667,46 @@ export function CreatePurchaseRequestPage({
                             aria-label="Catalogue item"
                             value={item.catalogueItemId}
                             onChange={(event) => {
-                              const selected = catalogueItems.find((catalogueItem) => catalogueItem.id === event.target.value);
+                              const selected = catalogueItems.find(
+                                (catalogueItem) => catalogueItem.id === event.target.value,
+                              );
                               setDraft((current) => ({
                                 ...current,
-                                items: current.items.map((entry) => entry.id === item.id
-                                  ? { ...entry, catalogueItemId: event.target.value, description: selected?.name ?? '' }
-                                  : entry),
+                                items: current.items.map((entry) =>
+                                  entry.id === item.id
+                                    ? {
+                                        ...entry,
+                                        catalogueItemId: event.target.value,
+                                        description: selected?.name ?? '',
+                                      }
+                                    : entry,
+                                ),
                               }));
                             }}
                             required
                           >
-                            <option value="">{catalogueApi.loading ? 'Loading catalogue' : 'Select catalogue item'}</option>
-                            {catalogueItems.map((catalogueItem) => <option key={catalogueItem.id} value={catalogueItem.id}>{catalogueItem.name}{catalogueItem.code ? ` · ${catalogueItem.code}` : ''}</option>)}
+                            <option value="">
+                              {catalogueApi.loading ? 'Loading catalogue' : 'Select catalogue item'}
+                            </option>
+                            {catalogueItems.map((catalogueItem) => (
+                              <option key={catalogueItem.id} value={catalogueItem.id}>
+                                {catalogueItem.name}
+                                {catalogueItem.code ? ` · ${catalogueItem.code}` : ''}
+                              </option>
+                            ))}
                           </select>
                         )}
                       </label>
                       <label>
                         <span className="sr-only">Quantity</span>
                         <input
-                            type="number"
-                            min="1"
-                            step="1"
-                            value={item.quantity > 0 ? item.quantity : ''}
-                            onChange={(event) => updateItem(item.id, 'quantity', event.target.value)}
-                            required
-                          />
+                          type="number"
+                          min="1"
+                          step="1"
+                          value={item.quantity > 0 ? item.quantity : ''}
+                          onChange={(event) => updateItem(item.id, 'quantity', event.target.value)}
+                          required
+                        />
                       </label>
                       <label>
                         <span className="sr-only">Unit cost</span>
@@ -543,7 +719,9 @@ export function CreatePurchaseRequestPage({
                           required
                         />
                       </label>
-                      <strong className="purchase-line-total">{money(item.quantity * item.unitCost)}</strong>
+                      <strong className="purchase-line-total">
+                        {money(item.quantity * item.unitCost)}
+                      </strong>
                       <button
                         className="purchase-remove-item"
                         type="button"
@@ -556,13 +734,21 @@ export function CreatePurchaseRequestPage({
                       {item.source === 'Other (not in catalogue)' && (
                         <>
                           <label className="purchase-item-custom-details">
-                            <span>Custom details / specifications <b>*</b></span>
+                            <span>
+                              Custom details / specifications <b>*</b>
+                            </span>
                             <textarea
                               value={item.customDetails}
-                              onChange={(event) => setDraft((current) => ({
-                                ...current,
-                                items: current.items.map((entry) => entry.id === item.id ? { ...entry, customDetails: event.target.value } : entry),
-                              }))}
+                              onChange={(event) =>
+                                setDraft((current) => ({
+                                  ...current,
+                                  items: current.items.map((entry) =>
+                                    entry.id === item.id
+                                      ? { ...entry, customDetails: event.target.value }
+                                      : entry,
+                                  ),
+                                }))
+                              }
                               placeholder="Describe the required item or specifications"
                               rows={2}
                               required
@@ -580,7 +766,10 @@ export function CreatePurchaseRequestPage({
                       )}
                     </div>
                   ))}
-                  <div className="purchase-total-row"><span>Request total</span><strong>{money(total)}</strong></div>
+                  <div className="purchase-total-row">
+                    <span>Request total</span>
+                    <strong>{money(total)}</strong>
+                  </div>
                 </div>
               </section>
 
@@ -592,7 +781,9 @@ export function CreatePurchaseRequestPage({
                 <div className="purchase-card-body">
                   <div className="purchase-field-grid">
                     <label className="purchase-field">
-                      <span>Budget code <b>*</b></span>
+                      <span>
+                        Budget code <b>*</b>
+                      </span>
                       <input
                         value={draft.budgetCode}
                         onChange={(event) => updateDraft('budgetCode', event.target.value)}
@@ -601,7 +792,9 @@ export function CreatePurchaseRequestPage({
                       />
                     </label>
                     <label className="purchase-field">
-                      <span>Cost centre <b>*</b></span>
+                      <span>
+                        Cost centre <b>*</b>
+                      </span>
                       <input
                         value={draft.costCentre}
                         onChange={(event) => updateDraft('costCentre', event.target.value)}
@@ -611,9 +804,17 @@ export function CreatePurchaseRequestPage({
                     </label>
                   </div>
                   <div className="purchase-budget-check needs-check">
-                    <span className="purchase-budget-icon"><LuFileText size={15} /></span>
-                    <span>{budgetCheckAttempted ? 'Budget check requires a connected backend.' : 'Budget availability will be checked after the backend is connected.'}</span>
-                    <button type="button" onClick={() => setBudgetCheckAttempted(true)}>Check budget</button>
+                    <span className="purchase-budget-icon">
+                      <LuFileText size={15} />
+                    </span>
+                    <span>
+                      {budgetCheckAttempted
+                        ? 'Budget check requires a connected backend.'
+                        : 'Budget availability will be checked after the backend is connected.'}
+                    </span>
+                    <button type="button" onClick={() => setBudgetCheckAttempted(true)}>
+                      Check budget
+                    </button>
                   </div>
                 </div>
               </section>
@@ -625,17 +826,46 @@ export function CreatePurchaseRequestPage({
                 </div>
                 <div className="purchase-card-body">
                   <div className="purchase-upload">
-                    <span className="purchase-upload-icon"><LuPaperclip size={17} /></span>
-                    <span><strong>Drop quotations or specifications here</strong><small>PDF, DOCX or XLSX · up to 10 MB each</small></span>
-                    <label className="purchase-button purchase-button-outline" htmlFor="purchase-files">Browse Files</label>
-                    <input id="purchase-files" type="file" accept=".pdf,.docx,.xlsx" multiple onChange={addFiles} />
+                    <span className="purchase-upload-icon">
+                      <LuPaperclip size={17} />
+                    </span>
+                    <span>
+                      <strong>Drop quotations or specifications here</strong>
+                      <small>PDF, DOCX or XLSX · up to 10 MB each</small>
+                    </span>
+                    <label
+                      className="purchase-button purchase-button-outline"
+                      htmlFor="purchase-files"
+                    >
+                      Browse Files
+                    </label>
+                    <input
+                      id="purchase-files"
+                      type="file"
+                      accept=".pdf,.docx,.xlsx"
+                      multiple
+                      onChange={addFiles}
+                    />
                   </div>
                   {draft.attachments.length > 0 && (
                     <ul className="purchase-file-list" aria-label="Attached files">
                       {draft.attachments.map((file, index) => (
                         <li key={`${file.name}-${index}`}>
-                          <span><LuFileText size={13} /> {file.name} · {fileSize(file.size)}</span>
-                          <button type="button" aria-label={`Remove ${file.name}`} onClick={() => updateDraft('attachments', draft.attachments.filter((_, fileIndex) => fileIndex !== index))}>×</button>
+                          <span>
+                            <LuFileText size={13} /> {file.name} · {fileSize(file.size)}
+                          </span>
+                          <button
+                            type="button"
+                            aria-label={`Remove ${file.name}`}
+                            onClick={() =>
+                              updateDraft(
+                                'attachments',
+                                draft.attachments.filter((_, fileIndex) => fileIndex !== index),
+                              )
+                            }
+                          >
+                            ×
+                          </button>
                         </li>
                       ))}
                     </ul>
@@ -644,22 +874,30 @@ export function CreatePurchaseRequestPage({
                     <input
                       type="checkbox"
                       checked={draft.requestType === 'Emergency'}
-                      onChange={(event) => updateDraft('requestType', event.target.checked ? 'Emergency' : 'Standard')}
+                      onChange={(event) =>
+                        updateDraft('requestType', event.target.checked ? 'Emergency' : 'Standard')
+                      }
                     />
                     <span>Mark as emergency request</span>
                     <small>Requires justification and accelerated approval</small>
                   </label>
                   {draft.requestType === 'Emergency' && (
                     <label className="purchase-field">
-                      <span>Emergency justification <b>*</b></span>
+                      <span>
+                        Emergency justification <b>*</b>
+                      </span>
                       <textarea
                         rows={3}
                         value={draft.emergencyJustification}
-                        onChange={(event) => updateDraft('emergencyJustification', event.target.value)}
+                        onChange={(event) =>
+                          updateDraft('emergencyJustification', event.target.value)
+                        }
                         placeholder="Explain the operational risk, immediate need and why standard lead times cannot be followed."
                         required
                       />
-                      <small className="purchase-field-help">Required for emergency requests.</small>
+                      <small className="purchase-field-help">
+                        Required for emergency requests.
+                      </small>
                     </label>
                   )}
                 </div>
@@ -669,60 +907,137 @@ export function CreatePurchaseRequestPage({
             <aside className="purchase-review-card">
               <div className="purchase-review-heading">
                 <h2>Submit Review</h2>
-                <p>Confirm request details before routing to Procurement and the authorized approver.</p>
+                <p>
+                  Confirm request details before routing to Procurement and the authorized approver.
+                </p>
               </div>
               <dl className="purchase-summary-list">
-                <div><dt>Request type</dt><dd>{draft.requestType}</dd></div>
-                <div><dt>Department</dt><dd>{draft.department || 'Not selected'}</dd></div>
-                <div><dt>Items</dt><dd>{draft.items.filter((item) => item.description.trim()).length} {draft.items.filter((item) => item.description.trim()).length === 1 ? 'item' : 'items'}</dd></div>
-                <div><dt>Total</dt><dd>{money(total)}</dd></div>
-                <div><dt>Budget available</dt><dd>Not loaded</dd></div>
-                <div><dt>Approver</dt><dd>{draft.items.some((item) => item.source === 'Other (not in catalogue)') ? 'Finance' : 'Assigned by workflow'}</dd></div>
+                <div>
+                  <dt>Request type</dt>
+                  <dd>{draft.requestType}</dd>
+                </div>
+                <div>
+                  <dt>Department</dt>
+                  <dd>{draft.department || 'Not selected'}</dd>
+                </div>
+                <div>
+                  <dt>Items</dt>
+                  <dd>
+                    {draft.items.filter((item) => item.description.trim()).length}{' '}
+                    {draft.items.filter((item) => item.description.trim()).length === 1
+                      ? 'item'
+                      : 'items'}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Total</dt>
+                  <dd>{money(total)}</dd>
+                </div>
+                <div>
+                  <dt>Budget available</dt>
+                  <dd>Not loaded</dd>
+                </div>
+                <div>
+                  <dt>Approver</dt>
+                  <dd>
+                    {draft.items.some((item) => item.source === 'Other (not in catalogue)')
+                      ? 'Finance'
+                      : 'Assigned by workflow'}
+                  </dd>
+                </div>
               </dl>
               <div className="purchase-approval-route">
                 <strong>APPROVAL ROUTE</strong>
                 {draft.items.some((item) => item.source === 'Other (not in catalogue)') ? (
-                  <><span>1. Finance approval (non-catalogue item)</span><span>2. Procurement review</span><span>3. Purchase order creation</span></>
+                  <>
+                    <span>1. Finance approval (non-catalogue item)</span>
+                    <span>2. Procurement review</span>
+                    <span>3. Purchase order creation</span>
+                  </>
                 ) : (
-                  <><span>1. Procurement validation</span><span>2. Authorized budget approval</span><span>3. Purchase order creation</span></>
+                  <>
+                    <span>1. Procurement validation</span>
+                    <span>2. Authorized budget approval</span>
+                    <span>3. Purchase order creation</span>
+                  </>
                 )}
               </div>
-              <button className="purchase-button purchase-button-primary" type="submit" disabled={isSubmitting}>
-                <LuSend size={14} /> {isSubmitting ? 'Submitting' : draft.items.some((item) => item.source === 'Other (not in catalogue)') ? 'Submit for Finance approval' : 'Submit for Review'}
+              <button
+                className="purchase-button purchase-button-primary"
+                type="submit"
+                disabled={isSubmitting}
+              >
+                <LuSend size={14} />{' '}
+                {isSubmitting
+                  ? 'Submitting'
+                  : draft.items.some((item) => item.source === 'Other (not in catalogue)')
+                    ? 'Submit for Finance approval'
+                    : 'Submit for Review'}
               </button>
-              <button className="purchase-button purchase-button-outline purchase-save-button" type="button" onClick={saveDraft}>
+              <button
+                className="purchase-button purchase-button-outline purchase-save-button"
+                type="button"
+                onClick={saveDraft}
+              >
                 Save as Draft
               </button>
-              <p className="purchase-audit-note">Submitting creates an immutable audit entry and notifies the review team.</p>
+              <p className="purchase-audit-note">
+                Submitting creates an immutable audit entry and notifies the review team.
+              </p>
             </aside>
           </form>
 
-          <footer className="purchase-footer"><span>GreenHill Schools</span><span>Procurement Management System</span></footer>
+          <footer className="purchase-footer">
+            <span>GreenHill Schools</span>
+            <span>Procurement Management System</span>
+          </footer>
         </main>
       </div>
-      {nonCatalogueFormOpen && <NonCatalogueRequestForm
-        open
-        dark={dark}
-        onClose={() => setNonCatalogueFormOpen(false)}
-        onSubmitted={() => { setNonCatalogueFormOpen(false); onNavigate('Purchase Requests'); }}
-        requestItems={draft.items.map(({ source, description, customDetails, quantity, unitCost }) => ({ source, description, customDetails, quantity, unitCost }))}
-        initialValues={{
-          title: draft.title,
-          department: draft.department,
-          costCentre: draft.costCentre,
-          category: 'Other',
-          priority: draft.requestType === 'Emergency' ? 'Emergency' : 'Normal',
-          itemType: 'Goods',
-          itemName: draft.items.find((entry) => entry.source === 'Other (not in catalogue)')?.description || '',
-          details: draft.items.find((entry) => entry.source === 'Other (not in catalogue)')?.customDetails || '',
-          quantity: String(draft.items.find((entry) => entry.source === 'Other (not in catalogue)')?.quantity || 1),
-          unit: 'each',
-          unitCost: String(draft.items.find((entry) => entry.source === 'Other (not in catalogue)')?.unitCost || ''),
-          businessNeed: draft.businessNeed,
-          requiredBy: draft.requiredBy,
-        }}
-      />}
-
+      {nonCatalogueFormOpen && (
+        <NonCatalogueRequestForm
+          open
+          dark={dark}
+          onClose={() => setNonCatalogueFormOpen(false)}
+          onSubmitted={() => {
+            setNonCatalogueFormOpen(false);
+            onNavigate('Purchase Requests');
+          }}
+          requestItems={draft.items.map(
+            ({ source, description, customDetails, quantity, unitCost }) => ({
+              source,
+              description,
+              customDetails,
+              quantity,
+              unitCost,
+            }),
+          )}
+          initialValues={{
+            title: draft.title,
+            department: draft.department,
+            costCentre: draft.costCentre,
+            category: 'Other',
+            priority: draft.requestType === 'Emergency' ? 'Emergency' : 'Normal',
+            itemType: 'Goods',
+            itemName:
+              draft.items.find((entry) => entry.source === 'Other (not in catalogue)')
+                ?.description || '',
+            details:
+              draft.items.find((entry) => entry.source === 'Other (not in catalogue)')
+                ?.customDetails || '',
+            quantity: String(
+              draft.items.find((entry) => entry.source === 'Other (not in catalogue)')?.quantity ||
+                1,
+            ),
+            unit: 'each',
+            unitCost: String(
+              draft.items.find((entry) => entry.source === 'Other (not in catalogue)')?.unitCost ||
+                '',
+            ),
+            businessNeed: draft.businessNeed,
+            requiredBy: draft.requiredBy,
+          }}
+        />
+      )}
     </div>
   );
 }

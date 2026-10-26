@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 import { LuFileText } from 'react-icons/lu';
-import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from '../components/department-head/DepartmentHeadSidebar.tsx';
+import {
+  DepartmentHeadSidebar,
+  type DepartmentHeadNavPage,
+} from '../components/department-head/DepartmentHeadSidebar.tsx';
+import { DepartmentHeadRolePreview } from '../components/department-head/DepartmentHeadRolePreview.tsx';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import '../styles/department-head/createPurchaseRequest.css';
 import '../styles/department-head/departmentCharts.css';
@@ -19,7 +23,9 @@ function requestCode(id: number) {
 
 function itemSummary(request: RequisitionRecord) {
   return request.items.length
-    ? request.items.map((item) => item.custom_name || item.catalogue_item_name || 'Catalogue item').join(', ')
+    ? request.items
+        .map((item) => item.custom_name || item.catalogue_item_name || 'Catalogue item')
+        .join(', ')
     : 'No items added';
 }
 
@@ -35,7 +41,11 @@ function totalValue(request: RequisitionRecord) {
 }
 
 function money(value: number) {
-  return new Intl.NumberFormat('en-UG', { style: 'currency', currency: 'UGX', maximumFractionDigits: 0 }).format(value);
+  return new Intl.NumberFormat('en-UG', {
+    style: 'currency',
+    currency: 'UGX',
+    maximumFractionDigits: 0,
+  }).format(value);
 }
 
 export function DepartmentHeadApprovalsPage({
@@ -51,7 +61,8 @@ export function DepartmentHeadApprovalsPage({
 
   useEffect(() => {
     const controller = new AbortController();
-    void requisitionsApi.list(controller.signal)
+    void requisitionsApi
+      .list(controller.signal)
       .then((items) => {
         if (!controller.signal.aborted) setRecords(items);
       })
@@ -66,7 +77,9 @@ export function DepartmentHeadApprovalsPage({
     return () => controller.abort();
   }, []);
 
-  const approvals = records.filter((request) => request.status === 'SUBMITTED' && request.can_review === true);
+  const approvals = records.filter(
+    (request) => request.status === 'SUBMITTED' && request.can_review === true,
+  );
   const approved = records.filter((request) => request.status === 'APPROVED');
   const rejected = records.filter((request) => request.status === 'REJECTED');
   const pendingValue = approvals.reduce((sum, request) => sum + totalValue(request), 0);
@@ -85,7 +98,9 @@ export function DepartmentHeadApprovalsPage({
   };
 
   return (
-    <div className={`purchase-screen department-head-screen ${dark ? 'theme-dark' : 'theme-light'}`}>
+    <div
+      className={`purchase-screen department-head-screen ${dark ? 'theme-dark' : 'theme-light'}`}
+    >
       <DepartmentHeadSidebar
         activePage="approvals"
         dark={dark}
@@ -96,8 +111,18 @@ export function DepartmentHeadApprovalsPage({
 
       <div className="purchase-content">
         <header className="purchase-topbar">
-          <label className="purchase-global-search"><span className="sr-only">Search workspace</span><input type="search" placeholder="Search by name, request ID, supplier..." /></label>
-          <div className="purchase-top-profile"><span className="purchase-avatar">AT</span><span><strong>Angella Tendo</strong><small>Department Head</small></span></div>
+          <label className="purchase-global-search">
+            <span className="sr-only">Search workspace</span>
+            <input type="search" placeholder="Search by name, request ID, supplier..." />
+          </label>
+          <DepartmentHeadRolePreview />
+          <div className="purchase-top-profile">
+            <span className="purchase-avatar">AT</span>
+            <span>
+              <strong>Angella Tendo</strong>
+              <small>Department Head</small>
+            </span>
+          </div>
         </header>
         <main className="purchase-main department-head-requests">
           <div className="purchase-heading">
@@ -112,13 +137,32 @@ export function DepartmentHeadApprovalsPage({
             <article className="department-chart-card department-approval-status-chart">
               <h2>Approval Status</h2>
               <div className="department-donut-layout">
-                <div className="department-donut" style={{ '--approved-share': `${approvedPercent}%`, '--pending-share': `${statusTotal ? (approvals.length / statusTotal) * 100 : 0}%` } as React.CSSProperties} role="img" aria-label={`${approvals.length} pending, ${approved.length} approved, ${rejected.length} rejected`}>
+                <div
+                  className="department-donut"
+                  style={
+                    {
+                      '--approved-share': `${approvedPercent}%`,
+                      '--pending-share': `${statusTotal ? (approvals.length / statusTotal) * 100 : 0}%`,
+                    } as React.CSSProperties
+                  }
+                  role="img"
+                  aria-label={`${approvals.length} pending, ${approved.length} approved, ${rejected.length} rejected`}
+                >
                   <strong>{approvedPercent}%</strong>
                 </div>
                 <ul className="department-chart-legend">
-                  <li><i className="chart-dot chart-pending" />Pending <b>{approvals.length}</b></li>
-                  <li><i className="chart-dot chart-approved" />Approved <b>{approved.length}</b></li>
-                  <li><i className="chart-dot chart-rejected" />Rejected <b>{rejected.length}</b></li>
+                  <li>
+                    <i className="chart-dot chart-pending" />
+                    Pending <b>{approvals.length}</b>
+                  </li>
+                  <li>
+                    <i className="chart-dot chart-approved" />
+                    Approved <b>{approved.length}</b>
+                  </li>
+                  <li>
+                    <i className="chart-dot chart-rejected" />
+                    Rejected <b>{rejected.length}</b>
+                  </li>
                 </ul>
               </div>
               <small>{approvals.length} require your action</small>
@@ -128,17 +172,53 @@ export function DepartmentHeadApprovalsPage({
               <h2>Pending Value</h2>
               <strong className="department-chart-total">{money(pendingValue)}</strong>
               <p>Estimated value awaiting your decision</p>
-              <div className="department-value-bars" role="img" aria-label={`Pending value ${money(pendingValue)}`}>
-                {stageCounts.length ? stageCounts.map(([stage, count], index) => (
-                  <div className="department-value-bar-row" key={stage}><span>{stage}</span><i><b className={`bar-tone-${index + 1}`} style={{ width: `${Math.max(10, count / approvals.length * 100)}%` }} /></i><strong>{count}</strong></div>
-                )) : <div className="department-value-bar-row"><span>Awaiting review</span><i><b style={{ width: '0%' }} /></i><strong>0</strong></div>}
+              <div
+                className="department-value-bars"
+                role="img"
+                aria-label={`Pending value ${money(pendingValue)}`}
+              >
+                {stageCounts.length ? (
+                  stageCounts.map(([stage, count], index) => (
+                    <div className="department-value-bar-row" key={stage}>
+                      <span>{stage}</span>
+                      <i>
+                        <b
+                          className={`bar-tone-${index + 1}`}
+                          style={{ width: `${Math.max(10, (count / approvals.length) * 100)}%` }}
+                        />
+                      </i>
+                      <strong>{count}</strong>
+                    </div>
+                  ))
+                ) : (
+                  <div className="department-value-bar-row">
+                    <span>Awaiting review</span>
+                    <i>
+                      <b style={{ width: '0%' }} />
+                    </i>
+                    <strong>0</strong>
+                  </div>
+                )}
               </div>
             </article>
 
             <article className="department-chart-card department-session-chart">
               <h2>Requests by Stage</h2>
-              <div className="department-stage-chart" role="img" aria-label={`${approvals.length} requests waiting for review`}>
-                {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((segment) => <i className={segment < Math.round(approvals.length / Math.max(records.length, 1) * 12) ? 'is-filled' : ''} key={segment} />)}
+              <div
+                className="department-stage-chart"
+                role="img"
+                aria-label={`${approvals.length} requests waiting for review`}
+              >
+                {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((segment) => (
+                  <i
+                    className={
+                      segment < Math.round((approvals.length / Math.max(records.length, 1)) * 12)
+                        ? 'is-filled'
+                        : ''
+                    }
+                    key={segment}
+                  />
+                ))}
                 <strong>{approvals.length}</strong>
                 <small>Pending</small>
               </div>
@@ -148,28 +228,51 @@ export function DepartmentHeadApprovalsPage({
 
           <section className="department-head-records" aria-label="Requests awaiting your approval">
             <div className="department-head-record-header" aria-hidden="true">
-              <span>Request / items</span><span>Department</span><span>Approval stage</span><span>Submitted</span><span>Status</span><span>Action</span>
+              <span>Request / items</span>
+              <span>Department</span>
+              <span>Approval stage</span>
+              <span>Submitted</span>
+              <span>Status</span>
+              <span>Action</span>
             </div>
             {loading ? (
-              <div className="department-head-empty" role="status"><strong>Loading approvals…</strong></div>
+              <div className="department-head-empty" role="status">
+                <strong>Loading approvals…</strong>
+              </div>
             ) : error ? (
-              <div className="department-head-empty" role="alert"><strong>Approvals could not be loaded</strong><p>{error}</p></div>
+              <div className="department-head-empty" role="alert">
+                <strong>Approvals could not be loaded</strong>
+                <p>{error}</p>
+              </div>
             ) : approvals.length ? (
               approvals.map((request) => (
                 <div className="department-head-record-row" key={request.id}>
-                  <div className="department-head-request-name"><strong>{requestCode(request.id)}</strong><span>{request.title} · {itemSummary(request)}</span></div>
+                  <div className="department-head-request-name">
+                    <strong>{requestCode(request.id)}</strong>
+                    <span>
+                      {request.title} · {itemSummary(request)}
+                    </span>
+                  </div>
                   <span>{request.department_name || 'Department not set'}</span>
                   <span>{request.current_level_name || 'Assigned review'}</span>
                   <span>{formatDate(request.submitted_at || request.created_at)}</span>
                   <b className="department-head-status status-awaiting-review">Awaiting review</b>
-                  <button className="department-head-row-action" type="button" onClick={() => onReviewRequest(request.id)}>Review request</button>
+                  <button
+                    className="department-head-row-action"
+                    type="button"
+                    onClick={() => onReviewRequest(request.id)}
+                  >
+                    Review request
+                  </button>
                 </div>
               ))
             ) : (
               <div className="department-head-empty department-head-no-results" role="status">
                 <LuFileText size={22} aria-hidden="true" />
                 <strong>No requests awaiting your approval</strong>
-                <p>Requests appear here when the workflow assigns them to your approval authority.</p>
+                <p>
+                  Requests appear here when the workflow assigns them to your approval authority.
+                </p>
               </div>
             )}
           </section>

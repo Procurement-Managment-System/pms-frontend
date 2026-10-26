@@ -41,7 +41,7 @@ export default function DraftsTable({
     const term = search.trim().toLocaleLowerCase();
     if (!term) return drafts;
     return drafts.filter((draft) =>
-      [draft.title, draft.department_name, `DRAFT-${String(draft.id).padStart(4, '0')}`]
+      [draft.title, draft.request_type, `DRAFT-${String(draft.id).padStart(4, '0')}`]
         .join(' ')
         .toLocaleLowerCase()
         .includes(term),
@@ -80,12 +80,17 @@ export default function DraftsTable({
         </div>
       </div>
 
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto ">
+         {error && (
+    <p role="alert" className="p-4 text-center text-red-400">
+      {error}
+    </p>
+  )}
         <table className="drafts-table w-full border-collapse text-left">
           <thead>
             <tr className="border-b border-line text-muted">
-              <th scope="col">Draft_Id</th>
-              <th scope="col">Requisition</th>
+              <th scope="col">Draft</th>
+              <th scope="col">Type</th>
               <th scope="col">Created</th>
               <th scope="col">Last updated</th>
               <th scope="col">Items</th>
@@ -103,10 +108,10 @@ export default function DraftsTable({
                   </div>
                   <small className="text-muted">DRAFT-{String(draft.id).padStart(4, '0')}</small>
                 </td>
-                <td>{draft.department_name || '—'}</td>
+                <td>{draft.request_type || '—'}</td>
                 <td>{formatDate(draft.created_at)}</td>
                 <td>{formatDate(draft.updated_at)}</td>
-                <td>{draft.items.length}</td>
+                <td>{draft.items?.length ?? 0}</td>
                 <td>
                   <div className="flex justify-end gap-2">
                     <button

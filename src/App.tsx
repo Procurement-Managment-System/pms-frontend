@@ -2,8 +2,16 @@ import { DepartmentHeadWorkspace } from './pages/DepartmentHeadWorkspace.tsx';
 import { SupplierOnboarding } from './pages/SupplierOnboardingPage.tsx';
 import { emptyDashboard } from './data/admin-dashboard/emptyDashboard.ts';
 import { request } from './api/client.ts';
-import { costCenterSavePayload, mapCostCenter, type CostCenterApiRecord } from './api/organisations/costCenters.ts';
-import { campusSavePayload, mapCampusDetails, type CampusApiRecord } from './api/organisations/campuses.ts';
+import {
+  costCenterSavePayload,
+  mapCostCenter,
+  type CostCenterApiRecord,
+} from './api/organisations/costCenters.ts';
+import {
+  campusSavePayload,
+  mapCampusDetails,
+  type CampusApiRecord,
+} from './api/organisations/campuses.ts';
 import { useApiCollection } from './hooks/useApiCollection.ts';
 import { useEffect, useRef, useState } from 'react';
 import { LuCircleCheck, LuPlus, LuUserRoundPlus } from 'react-icons/lu';
@@ -14,7 +22,7 @@ import { DashboardPage } from './pages/DashboardPage.tsx';
 import { ReportsPage } from './pages/ReportsPage.tsx';
 import { ModulePage } from './pages/ModulePage.tsx';
 import UsersPermissionsPage from './pages/Users&Permissions.tsx';
-import { CreateRequisitionModal } from './components/requisitions/CreateRequisitionModal.tsx';
+import { CreateRequisitionPage } from './pages/requisitions/CreateRequisitionPage.tsx';
 import { PersonalSettingsPage } from './pages/PersonalSettings.tsx';
 import { useDashboard } from './hooks/admin-dashboard/useDashboard.ts';
 import { useToast } from './hooks/useToast.ts';
@@ -33,13 +41,18 @@ import { DepartmentHeadPreviewContext } from './access/DepartmentHeadPreviewCont
 import { useRolePreview } from './access/useRolePreview.ts';
 import { AccessProvider } from './access/AccessContext.tsx';
 import { RequesterDashboardPage } from './pages/RequesterDashboardPage.tsx';
+import { ConfigurationWorkspace, ConfigurationProvider } from './components/system-admin/ConfigurationWorkspace.tsx';
+import { isConfigurationPage } from './data/system-admin/navigation.ts';
+import { ExecutiveDashboardPage } from './pages/ExecutiveDashboardPage.tsx';
 
 export default function App() {
   const supplierOnboarding = new URLSearchParams(window.location.search).has('supplierOnboarding');
   if (supplierOnboarding) return <SupplierOnboarding />;
   if (
     window.location.pathname.startsWith('/department-head') ||
-    /^\/budgets(?:\/(?:allocation|available|commitments|utilization))?$/.test(window.location.pathname)
+    /^\/budgets(?:\/(?:allocation|available|commitments|utilization))?$/.test(
+      window.location.pathname,
+    )
   ) {
     return <DepartmentHeadWorkspace />;
   }
@@ -52,20 +65,19 @@ export function AdminApp() {
   const access = rolePreview.profile;
   const staffApi = useApiCollection<{
     id: number;
-    name: string;
+    full_name: string;
     email: string;
-    roles: string[];
+    role: string | null;
     status: string;
-    initials: string;
-  }>('/api/frontend/staff/', access.id === 'system-admin');
+  }>('/api/users/', access.id === 'system-admin');
   const assignUsers: User[] = staffApi.records.map((item) => ({
     id: String(item.id),
-    name: item.name,
+    name: item.full_name,
     email: item.email,
-    role: item.roles.join(' + '),
+    role: item.role || 'Unassigned',
     status:
-      item.status === 'Active' ? 'Active' : item.status === 'Pending' ? 'Pending' : 'Inactive',
-    initials: item.initials,
+      item.status === 'active' ? 'Active' : item.status === 'pending' ? 'Pending' : 'Inactive',
+    initials: item.full_name.split(/\s+/).map(part => part[0]).slice(0, 2).join('').toUpperCase(),
     time: '',
     color: 'purple',
   }));
@@ -83,6 +95,8 @@ export function AdminApp() {
     },
   );
   const [page, setPage] = useState(() => {
+    const requisitionPath = /^\/requisitions\/(?:new|\d+\/edit)$/.test(window.location.pathname);
+    if (requisitionPath && can(access, 'createRequisition')) return 'Create Requisition';
     const hasRequest =
       new URLSearchParams(window.location.search).has('requestId') ||
       new URLSearchParams(window.location.search).has('deliveryRequisitionId');
@@ -95,8 +109,6 @@ export function AdminApp() {
   const [dark, setDark] = useState(true);
   const [sidebar, setSidebar] = useState(false);
   const [modal, setModal] = useState(false);
-  const [requisitionModalOpen, setRequisitionModalOpen] = useState(false);
-  const [draftToEditId, setDraftToEditId] = useState<number>();
   const [nonCatalogueRequestOpen, setNonCatalogueRequestOpen] = useState(false);
   const [reportIssueOpen, setReportIssueOpen] = useState(false);
   const [procurementCreateRequest, setProcurementCreateRequest] = useState(0);
@@ -133,7 +145,11 @@ export function AdminApp() {
 
   useEffect(() => {
     const restoreRoute = () => {
-      const destination = window.location.pathname === '/drafts' ? 'My Drafts' : access.landingPage;
+      const destination = /^\/requisitions\/(?:new|\d+\/edit)$/.test(window.location.pathname)
+        ? 'Create Requisition'
+        : window.location.pathname === '/drafts'
+          ? 'My Drafts'
+          : access.landingPage;
       setPage(access.pages.includes(destination) ? destination : access.landingPage);
     };
     window.addEventListener('popstate', restoreRoute);
@@ -173,7 +189,11 @@ export function AdminApp() {
           ? Number(deliveryValue)
           : null,
       );
-      if ((value || deliveryValue) && canViewRequests) setPage('Requests');
+      if (/^\/requisitions\/(?:new|\d+\/edit)$/.test(window.location.pathname) && can(access, 'createRequisition'))
+        setPage('Create Requisition');
+      else if (window.location.pathname === '/drafts' && access.pages.includes('My Drafts'))
+        setPage('My Drafts');
+      else if ((value || deliveryValue) && canViewRequests) setPage('Requests');
       else if (value || deliveryValue) setPage(access.landingPage);
       else if (typeof window.history.state?.appPage === 'string') {
         const destination = window.history.state.appPage as string;
@@ -191,7 +211,7 @@ export function AdminApp() {
     const controller = new AbortController();
     let candidatesController: AbortController | null = null;
     const refreshCandidates = (event: Event) => {
-      if ((event as CustomEvent<{ path: string }>).detail?.path !== '/api/frontend/staff/') return;
+      if (!['/api/users/', '/api/frontend/staff/'].includes((event as CustomEvent<{ path: string }>).detail?.path)) return;
       candidatesController?.abort();
       const pending = new AbortController();
       candidatesController = pending;
@@ -276,7 +296,10 @@ export function AdminApp() {
     if (name === 'Procurement configuration') setProcurementSection('Catalogue');
     if (name === 'Dashboard') reload();
     if (name === 'My Drafts') window.history.pushState(null, '', '/drafts');
-    else if (window.location.pathname === '/drafts') window.history.pushState(null, '', '/');
+    else if (
+      window.location.pathname === '/drafts' ||
+      /^\/requisitions\/(?:new|\d+\/edit)$/.test(window.location.pathname)
+    ) window.history.pushState(null, '', '/');
     if (selectedRequestId !== null) {
       const url = new URL(window.location.href);
       url.searchParams.delete('requestId');
@@ -309,18 +332,37 @@ export function AdminApp() {
   }
 
   function openNewRequisition() {
-    setDraftToEditId(undefined);
-    setRequisitionModalOpen(true);
+    window.history.replaceState({ appPage: page }, '', window.location.href);
+    window.history.pushState({ requisitionPage: true, appPage: page }, '', '/requisitions/new');
+    setPage('Create Requisition');
+    setSidebar(false);
   }
 
   function openDraft(draftId: number) {
-    setDraftToEditId(draftId);
-    setRequisitionModalOpen(true);
+    window.history.replaceState({ appPage: page }, '', window.location.href);
+    window.history.pushState(
+      { requisitionPage: true, appPage: page },
+      '',
+      `/requisitions/${draftId}/edit`,
+    );
+    setPage('Create Requisition');
   }
 
   function openReturnedRequisition(requisitionId: number) {
-    setDraftToEditId(requisitionId);
-    setRequisitionModalOpen(true);
+    window.history.replaceState({ appPage: page }, '', window.location.href);
+    window.history.pushState(
+      { requisitionPage: true, appPage: page },
+      '',
+      `/requisitions/${requisitionId}/edit`,
+    );
+    setPage('Create Requisition');
+  }
+
+  function closeRequisitionPage() {
+    if (/^\/requisitions\/(?:new|\d+\/edit)$/.test(window.location.pathname)) {
+      if (window.history.state?.requisitionPage) window.history.back();
+      else navigate('My Drafts');
+    }
   }
 
   function openDelivery(requisitionId: number) {
@@ -385,6 +427,7 @@ export function AdminApp() {
 
   return (
     <AccessProvider value={{ profile: access, isDevelopmentPreview: rolePreview.enabled }}>
+      <ConfigurationProvider enabled={access.id === 'system-admin'}>
       <AppShell
         dark={dark}
         sidebar={{
@@ -399,6 +442,10 @@ export function AdminApp() {
           showDashboard: access.pages.includes('Dashboard'),
           primaryGroupLabel: access.id === 'general-user' ? 'MY WORKSPACE' : 'ADMINISTRATION',
           singleWorkspaceGroup: access.id === 'general-user',
+          executiveStyle: access.id === 'cfo',
+          profileName: data.profile.name,
+          profileInitials: data.profile.initials,
+          profileRole: access.label,
           showCreateRequisition: can(access, 'createRequisition'),
           onCreateRequisition: openNewRequisition,
           onNeedHelp: () => setReportIssueOpen(true),
@@ -452,45 +499,6 @@ export function AdminApp() {
                 }}
               />
             )}
-            {requisitionModalOpen && (
-              <CreateRequisitionModal
-                key={draftToEditId ?? 'new-requisition'}
-                dark={dark}
-                draftId={draftToEditId}
-                onClose={() => {
-                  setRequisitionModalOpen(false);
-                  setDraftToEditId(undefined);
-                }}
-                onSubmitted={() => {
-                  window.dispatchEvent(
-                    new CustomEvent('greenhill:records-changed', {
-                      detail: { path: '/api/requisitions/' },
-                    }),
-                  );
-                  setRequisitionModalOpen(false);
-                  setDraftToEditId(undefined);
-                  setPage('Requests');
-                  notify('Requisition submitted successfully');
-                }}
-                onDraftSaved={(draftId, status) => {
-                  window.dispatchEvent(
-                    new CustomEvent('greenhill:records-changed', {
-                      detail: { path: '/api/requisitions/' },
-                    }),
-                  );
-                  if (status === 'RETURNED') {
-                    notify(`Returned requisition REQ-${draftId} changes saved`);
-                    setRequisitionModalOpen(false);
-                    setDraftToEditId(undefined);
-                    return;
-                  }
-                  notify(`Draft ${draftId} saved successfully`);
-                  setRequisitionModalOpen(false);
-                  setDraftToEditId(undefined);
-                  navigate('My Drafts');
-                }}
-              />
-            )}
             <NonCatalogueRequestForm
               open={nonCatalogueRequestOpen}
               dark={dark}
@@ -510,14 +518,17 @@ export function AdminApp() {
           className={`w-full px-4 pt-7 pb-6 ${page === 'Dashboard' || page === 'My Drafts' ? '' : 'uniform-page'}`}
         >
           {!selectedRequestId &&
+            !(access.id === 'system-admin' && isConfigurationPage(page)) &&
             page !== 'Requests' &&
             page !== 'Dashboard' &&
+            page !== 'Executive Dashboard' &&
             page !== 'Support & activity' &&
             page !== 'Users & Permissions' &&
             page !== 'System settings' &&
             page !== 'Personal settings' &&
             page !== 'Item Categorization' &&
-            page !== 'Notifications' && (
+            page !== 'Notifications' &&
+            page !== 'Create Requisition' && (
               <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <h1 className={page === 'My Drafts' ? 'text-[12px]' : undefined}>{page}</h1>
@@ -568,7 +579,7 @@ export function AdminApp() {
                   )}
               </div>
             )}
-          {access.id === 'system-admin' && page !== 'Requests' && (loading || error) && (
+          {access.id === 'system-admin' && page === 'Dashboard' && (loading || error) && (
             <section
               className="card mb-4"
               role={error ? 'alert' : 'status'}
@@ -586,7 +597,37 @@ export function AdminApp() {
               )}
             </section>
           )}
-          {selectedDeliveryRequisitionId !== null ? (
+          {page === 'Create Requisition' ? (
+            <CreateRequisitionPage
+              key={window.location.pathname}
+              dark={dark}
+              draftId={Number(window.location.pathname.match(/^\/requisitions\/(\d+)\/edit$/)?.[1]) || undefined}
+              onCancel={closeRequisitionPage}
+              onSubmitted={() => {
+                window.dispatchEvent(
+                  new CustomEvent('greenhill:records-changed', {
+                    detail: { path: '/api/requisitions/' },
+                  }),
+                );
+                navigate('Requests');
+                notify('Requisition submitted successfully');
+              }}
+              onDraftSaved={(draftId, status) => {
+                window.dispatchEvent(
+                  new CustomEvent('greenhill:records-changed', {
+                    detail: { path: '/api/requisitions/' },
+                  }),
+                );
+                if (status === 'RETURNED') {
+                  notify(`Returned requisition REQ-${draftId} changes saved`);
+                  navigate('Requests');
+                  return;
+                }
+                notify(`Draft ${draftId} saved successfully`);
+                navigate('My Drafts');
+              }}
+            />
+          ) : selectedDeliveryRequisitionId !== null ? (
             <DeliveryDetailsPage
               requisitionId={selectedDeliveryRequisitionId}
               onBack={returnToRequests}
@@ -597,9 +638,15 @@ export function AdminApp() {
               requestId={String(selectedRequestId)}
               onBack={returnToRequests}
               onEditReturned={openReturnedRequisition}
+              canReview={can(access, 'reviewRequests')}
+              canReturn={false}
             />
           ) : page === 'Requests' ? (
             <RequestsPage onViewRequest={openRequest} />
+          ) : access.id === 'system-admin' && isConfigurationPage(page) ? (
+            <ConfigurationWorkspace key={page} page={page} navigate={navigate} />
+          ) : page === 'Executive Dashboard' ? (
+            <ExecutiveDashboardPage onViewAll={() => navigate('Reports')} />
           ) : page === 'Reports' ? (
             <ReportsPage />
           ) : page === 'Item Categorization' ? (
@@ -728,6 +775,7 @@ export function AdminApp() {
           />
         )}
       </AppShell>
+      </ConfigurationProvider>
     </AccessProvider>
   );
 }

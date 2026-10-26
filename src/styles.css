@@ -1,8 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap');
-@import '@fontsource/inter/400.css';
-@import '@fontsource/inter/500.css';
-@import '@fontsource/inter/600.css';
-@import '@fontsource/inter/700.css';
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@100..900&display=swap');
 @import 'tailwindcss';
 @import './styles/admin-dashboard/dashboard.css';
 @import './styles/shell.css';
@@ -1075,7 +1071,28 @@
     @apply text-warning;
   }
   .settings-count {
-    @apply mt-3 text-xs text-subtle;
+    @apply mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-subtle;
+  }
+  .settings-pagination {
+    @apply flex items-center gap-2;
+  }
+  .settings-period-term {
+    @apply pl-5;
+  }
+  .settings-api-error {
+    @apply flex flex-wrap items-center gap-3 rounded-lg border border-red-400/30 bg-red-400/10 p-3 text-sm text-red-300;
+  }
+  .settings-field-error {
+    @apply text-red-300;
+  }
+  .settings-delete-row {
+    @apply mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-3 text-xs text-muted;
+  }
+  .settings-delete-row .danger-button {
+    @apply rounded-lg border border-red-400/40 px-3 py-2 text-red-300;
+  }
+  .settings-delete-row .danger-button:disabled {
+    @apply cursor-not-allowed opacity-50;
   }
   .settings-empty {
     @apply py-8 text-center;

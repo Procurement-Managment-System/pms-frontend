@@ -786,6 +786,13 @@
   flex-wrap: wrap;
   justify-content: flex-end;
 }
+.request-overview-total {
+  width: 100%;
+  margin: 0;
+  color: var(--muted);
+  font-size: 8px;
+  text-align: right;
+}
 .request-status-pill,
 .request-emergency-pill {
   display: inline-flex;

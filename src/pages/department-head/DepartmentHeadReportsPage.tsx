@@ -8,7 +8,7 @@ import {
   LuSearch,
   LuX,
 } from 'react-icons/lu';
-import { PurchaseRequestsSidebar } from '../../components/department-head/PurchaseRequestsSidebar.tsx';
+import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from '../../components/department-head/DepartmentHeadSidebar.tsx';
 import { PurchaseRequestsHeader } from '../../components/department-head/PurchaseRequestsHeader.tsx';
 import { reportsApi, type ReportHistoryItem, type ReportRun, type ReportType } from '../../api/reports/reports.ts';
 import { useDepartmentBudget } from '../../hooks/department-head/budgets/useDepartmentBudget.ts';
@@ -153,13 +153,12 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme, onNavigate }: {
   }, [categoryFilter, departmentFilter, departmentName, history, period, reportSearch]);
   const pageCount = Math.max(1, Math.ceil(historyCount / 20));
 
-  function navigate(label: string) {
+  function navigate(page: DepartmentHeadNavPage) {
     setMobileNavOpen(false);
-    if (label === 'Overview') onNavigate('dashboard');
-    else if (label === 'Purchase Requests') onNavigate('requests');
-    else if (label === 'Budgets') onNavigate('budgets');
-    else if (label === 'Technical specifications') onNavigate('delegated');
-    else if (label === 'Reports') onNavigate('reports');
+    if (page === 'overview') onNavigate('dashboard');
+    else if (page === 'requests') onNavigate('requests');
+    else if (page === 'budgets') onNavigate('budgets');
+    else if (page === 'reports') onNavigate('reports');
   }
 
   function changeForm<K extends keyof ReportFilters>(key: K, value: ReportFilters[K]) {
@@ -239,7 +238,7 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme, onNavigate }: {
   const exportAvailable = Boolean(selectedReport || history.length);
 
   return <div className={`purchase-screen department-head-screen dh-purchase-requests dh-reports-screen ${dark ? 'theme-dark dark' : 'theme-light'}`}>
-    <PurchaseRequestsSidebar dark={dark} approvalCount={0} currentPage="Reports" mobileOpen={mobileNavOpen} onToggleTheme={toggleTheme} onNavigate={navigate} onCloseMobile={() => setMobileNavOpen(false)} />
+    <DepartmentHeadSidebar activePage="reports" dark={dark} approvalCount={0} mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} toggleTheme={toggleTheme} onNavigate={navigate} />
     <div className="purchase-content">
       <PurchaseRequestsHeader onOpenMenu={() => setMobileNavOpen((open) => !open)} onNotice={setReportMessage} onOpenProfile={() => undefined} searchValue={workspaceSearch} onSearch={setWorkspaceSearch} />
       <main className="purchase-main department-head-requests flex min-w-0 flex-col gap-4 dh-reports-main">

@@ -7,10 +7,10 @@ import {
   LuSave,
   LuTriangleAlert,
   LuTrash2,
-  LuX,
   LuZap,
 } from 'react-icons/lu';
 import type { RequisitionPayload } from '../../types';
+import { NonCatalogueRequestForm } from '../department-head/NonCatalogueRequestForm.tsx';
 import { ClarificationPanel } from './ClarificationPanel.tsx';
 import { FormField, SectionCard } from './formPrimitives.tsx';
 import { ItemRow } from './ItemRow.tsx';
@@ -29,9 +29,9 @@ import type { SavedRequisition } from '../../api/requisitions/RequisitionService
 
 export type { RequisitionPayload } from '../../types';
 
-interface CreateRequisitionModalProps {
-  dark: boolean;
-  onClose: () => void;
+interface CreateRequisitionFormProps {
+  dark?: boolean;
+  onCancel: () => void;
   draftId?: number;
   onDraftSaved?: (draftId: number, status: SavedRequisition['status']) => Promise<void> | void;
   /** Called after the requisition was saved and submitted. */
@@ -41,14 +41,14 @@ interface CreateRequisitionModalProps {
   ) => void;
 }
 
-export function CreateRequisitionModal({
-  dark,
-  onClose,
+export function CreateRequisitionForm({
+  dark = false,
+  onCancel,
   draftId,
   onDraftSaved,
   onSubmitted,
   onRequestClarification,
-}: CreateRequisitionModalProps) {
+}: CreateRequisitionFormProps) {
  const handleDraftSaved = async (
   savedDraftId: number,
   status: SavedRequisition['status'],
@@ -57,10 +57,9 @@ export function CreateRequisitionModal({
     // Notify the parent component that the draft was saved.
     await onDraftSaved?.(savedDraftId, status);
 
-    // Close the modal only after the parent callback completes.
-    onClose();
+    onCancel();
   } catch (error) {
-    // Keep the modal open if the parent callback fails.
+    // Keep the form open if the parent callback fails.
     console.error('Failed to finish saving the draft:', error);
     throw error;
   }
@@ -68,9 +67,7 @@ export function CreateRequisitionModal({
 
   const {
     form,
-    issues,
     notice,
-    actionError,
     draftLoadError,
     documentError,
     formLoading,
@@ -107,6 +104,12 @@ export function CreateRequisitionModal({
     loading: lookupsLoading,
   } = useLookups(form.requestKind, form.campus, form.department);
   const [showClarification, setShowClarification] = useState(false);
+  const [showOtherRequestForm, setShowOtherRequestForm] = useState(false);
+
+  const handleItemChange = (id: string, patch: Parameters<typeof updateItem>[1]) => {
+    updateItem(id, patch);
+    if (patch.isCustom === true) setShowOtherRequestForm(true);
+  };
 
   const handleDocuments = (event: ChangeEvent<HTMLInputElement>) => {
     addDocuments(Array.from(event.currentTarget.files ?? []));
@@ -117,17 +120,10 @@ export function CreateRequisitionModal({
   const isEmergency = form.priority === 'emergency';
 
   return (
-    <div
-      className={`fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-2 backdrop-blur-sm sm:p-5 ${dark ? 'dark' : ''}`}
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
+    <div className={dark ? 'dark' : ''}>
       <section
-        role="dialog"
-        aria-modal="true"
         aria-labelledby="create-requisition-title"
-        className="flex h-[85vh] max-h-[85vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 shadow-2xl dark:border-[#353C55] dark:bg-[#171B2B]"
+        className="flex w-full flex-col rounded-2xl border border-slate-200 bg-slate-50 shadow-sm dark:border-[#353C55] dark:bg-[#171B2B]"
       >
         <header className="flex shrink-0 items-center justify-between border-b border-slate-200 bg-white px-5 py-4 dark:border-[#353C55] dark:bg-[#20263A] sm:px-7">
           <div className="flex items-center gap-3">
@@ -146,21 +142,13 @@ export function CreateRequisitionModal({
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close requisition form"
-            className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-[#353C55] dark:hover:text-white"
-          >
-            <LuX size={21} />
-          </button>
         </header>
 
         <form
           onSubmit={submit}
           noValidate
           aria-busy={formLoading || submitting}
-          className="flex min-h-0 flex-1 flex-col overflow-hidden [&_*]:text-[12px]"
+         className="flex min-h-0 flex-1 flex-col overflow-hidden text-sm"
         >
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-3 sm:space-y-4 sm:p-4">
             {formLoading && (
@@ -401,6 +389,11 @@ export function CreateRequisitionModal({
                   </button>
                 }
               >
+                {getFieldError('items') && (
+                  <p role="alert" className="mb-3 text-xs text-rose-600 dark:text-rose-400">
+                    {getFieldError('items')}
+                  </p>
+                )}
                 {!kind && (
                   <p className="rounded-lg border border-dashed border-slate-300 px-4 py-5 text-center text-sm text-slate-500 dark:border-[#454D68] dark:text-slate-400">
                     Choose Goods or Services above to add the appropriate details.
@@ -419,7 +412,7 @@ export function CreateRequisitionModal({
                         lineTotal={getItemTotal(item)}
                         canRemove={form.items.length > 1}
                         getError={getFieldError}
-                        onChange={updateItem}
+                        onChange={handleItemChange}
                         onRemove={removeItem}
                       />
                     ))}
@@ -516,7 +509,7 @@ export function CreateRequisitionModal({
                   <FormField
                     id="documents"
                     label="Supporting documents (optional, max 10 MB per file)"
-                    error={documentError}
+                    error={documentError || getFieldError('supportingDocuments')}
                   >
                     {(control) => (
                       <input
@@ -550,7 +543,11 @@ export function CreateRequisitionModal({
                     </ul>
                   )}
 
-                  <FormField id="comments" label="Comments (optional)">
+                  <FormField
+                    id="comments"
+                    label="Comments (optional)"
+                    error={getFieldError('comments')}
+                  >
                     {(control) => (
                       <>
                         <textarea
@@ -571,21 +568,6 @@ export function CreateRequisitionModal({
                 </div>
               </SectionCard>
 
-              {issues.length > 0 && (
-                <div
-                  role="alert"
-                  aria-live="assertive"
-                  className="rounded-lg border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200"
-                >
-                  <p className="font-semibold">Please correct the following before submitting:</p>
-                  <ul className="mt-2 list-inside list-disc space-y-1">
-                    {issues.map((issue) => (
-                      <li key={`${issue.field}-${issue.message}`}>{issue.message}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
               {(lookupError || notice) && (
                 <p
                   role="status"
@@ -594,19 +576,16 @@ export function CreateRequisitionModal({
                   {lookupError || notice}
                 </p>
               )}
-              {actionError && (
-                <p
-                  role="alert"
-                  className="rounded-lg border border-rose-300 bg-rose-50 px-4 py-3 text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200"
-                >
-                  {actionError}
-                </p>
-              )}
             </fieldset>
           </div>
 
           <footer className="!mt-0 !flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-slate-200 bg-white px-4 py-4 !opacity-100 dark:border-[#353C55] dark:bg-[#20263A] sm:px-6">
-            <button type="button" onClick={onClose} className={secondaryButtonClass}>
+            {getFieldError('form') && (
+              <p role="alert" className="mr-auto basis-full text-xs text-rose-600 dark:text-rose-400">
+                {getFieldError('form')}
+              </p>
+            )}
+            <button type="button" onClick={onCancel} className={secondaryButtonClass}>
               Cancel
             </button>
             <button
@@ -629,6 +608,39 @@ export function CreateRequisitionModal({
           </footer>
         </form>
       </section>
+      {showOtherRequestForm && (
+        <NonCatalogueRequestForm
+          open
+          dark={dark}
+          onClose={() => setShowOtherRequestForm(false)}
+          onSubmitted={onSubmitted}
+          userName="Angella Tendo"
+          userRole="Department Head"
+          requestItems={form.items.map((item) => ({
+            source: item.isCustom ? 'Other (not in catalogue)' : 'Catalogue',
+            description: item.name,
+            customDetails: item.specification,
+            quantity: item.quantity,
+            unitCost: item.unitPrice,
+          }))}
+          initialValues={{
+            title: form.title,
+            campus: form.campus,
+            department: form.department,
+            costCentre: form.costCentre,
+            category: 'Other',
+            priority: form.priority === 'emergency' ? 'Emergency' : 'Normal',
+            itemType: form.requestKind === 'services' ? 'Services' : 'Goods',
+            itemName: form.items.find((item) => item.isCustom)?.name ?? '',
+            details: form.items.find((item) => item.isCustom)?.specification ?? '',
+            quantity: String(form.items.find((item) => item.isCustom)?.quantity ?? 1),
+            unit: form.items.find((item) => item.isCustom)?.unit ?? '',
+            unitCost: String(form.items.find((item) => item.isCustom)?.unitPrice ?? ''),
+            businessNeed: form.justification,
+            requiredBy: form.requiredDate,
+          }}
+        />
+      )}
     </div>
   );
 }

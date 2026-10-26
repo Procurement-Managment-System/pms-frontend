@@ -8,7 +8,7 @@ import {
   LuSun,
   LuUserRound,
 } from 'react-icons/lu';
-import { BrandLogo } from '../brand/BrandLogo.tsx';
+import { BrandIdentity } from '../brand/BrandIdentity.tsx';
 
 export type DepartmentHeadNavPage =
   | 'overview'
@@ -26,6 +26,8 @@ interface DepartmentHeadSidebarProps {
   toggleTheme: () => void;
   onNavigate: (page: DepartmentHeadNavPage) => void;
   approvalCount?: number;
+  mobileOpen?: boolean;
+  onCloseMobile?: () => void;
 }
 
 const navigationGroups = [
@@ -60,55 +62,76 @@ export function DepartmentHeadSidebar({
   toggleTheme,
   onNavigate,
   approvalCount = 0,
+  mobileOpen = false,
+  onCloseMobile,
 }: DepartmentHeadSidebarProps) {
   return (
-    <aside className="purchase-sidebar department-head-sidebar">
-      <div className="purchase-brand">
-        <BrandLogo decorative />
-        <span><strong>GreenHill PMS</strong><small>Smarter Procurement.</small></span>
-      </div>
-
-      <nav aria-label="Department Head navigation">
-        {navigationGroups.map((group) => (
-          <div className="purchase-nav-group" key={group.title}>
-            <p className="purchase-nav-label">{group.title}</p>
-            {group.items.map(({ page, label, icon: Icon }) => (
-              <button
-                className={`purchase-nav-item${activePage === page ? ' is-current' : ''}`}
-                type="button"
-                key={page}
-                aria-current={activePage === page ? 'page' : undefined}
-                onClick={() => onNavigate(page)}
-              >
-                <Icon size={20} aria-hidden="true" />
-                <span>{label}</span>
-                {page === 'approvals' && approvalCount > 0 && (
-                  <b className="department-head-nav-badge">{approvalCount}</b>
-                )}
-              </button>
-            ))}
-            {group.title === 'FINANCE' && (
-              <button
-                className="purchase-theme-setting"
-                type="button"
-                aria-label={`Dark Mode. Switch to ${dark ? 'light' : 'dark'} mode`}
-                aria-pressed={dark}
-                onClick={toggleTheme}
-              >
-                <span>Dark Mode</span>
-                <span className={`purchase-mode-switch${dark ? ' is-on' : ''}`} aria-hidden="true"><i /></span>
-              </button>
-            )}
-          </div>
-        ))}
-      </nav>
-
-      <div className="purchase-sidebar-footer">
-        <div className="purchase-profile" aria-label="Signed-in user">
-          <span className="purchase-avatar">AT</span>
-          <span><strong>Angella Tendo</strong><small>Department Head</small></span>
+    <>
+      <aside
+        className={`purchase-sidebar department-head-sidebar${mobileOpen ? ' mobile-open' : ''}`}
+      >
+        <div className="purchase-brand">
+          <BrandIdentity />
         </div>
-      </div>
-    </aside>
+
+        <nav aria-label="Department Head navigation">
+          {navigationGroups.map((group) => (
+            <div className="purchase-nav-group" key={group.title}>
+              <p className="purchase-nav-label">{group.title}</p>
+              {group.items.map(({ page, label, icon: Icon }) => (
+                <button
+                  className={`purchase-nav-item${activePage === page ? ' is-current' : ''}`}
+                  type="button"
+                  key={page}
+                  aria-current={activePage === page ? 'page' : undefined}
+                  onClick={() => onNavigate(page)}
+                >
+                  <Icon size={14} aria-hidden="true" />
+                  <span>{label}</span>
+                  {page === 'approvals' && approvalCount > 0 && (
+                    <b className="department-head-nav-badge">{approvalCount}</b>
+                  )}
+                </button>
+              ))}
+              {group.title === 'FINANCE' && (
+                <button
+                  className="purchase-theme-setting"
+                  type="button"
+                  aria-label={`Dark Mode. Switch to ${dark ? 'light' : 'dark'} mode`}
+                  aria-pressed={dark}
+                  onClick={toggleTheme}
+                >
+                  <span>Dark Mode</span>
+                  <span
+                    className={`purchase-mode-switch${dark ? ' is-on' : ''}`}
+                    aria-hidden="true"
+                  >
+                    <i />
+                  </span>
+                </button>
+              )}
+            </div>
+          ))}
+        </nav>
+
+        <div className="purchase-sidebar-footer">
+          <div className="purchase-profile" aria-label="Signed-in user">
+            <span className="purchase-avatar">AT</span>
+            <span>
+              <strong>Angella Tendo</strong>
+              <small>Department Head</small>
+            </span>
+          </div>
+        </div>
+      </aside>
+      {mobileOpen && onCloseMobile && (
+        <button
+          type="button"
+          className="dh-nav-backdrop"
+          aria-label="Close navigation"
+          onClick={onCloseMobile}
+        />
+      )}
+    </>
   );
 }
