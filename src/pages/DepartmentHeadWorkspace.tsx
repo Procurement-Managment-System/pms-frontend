@@ -13,6 +13,8 @@ import type { BudgetMetric } from '../api/budgets/budgetTypes.ts';
 import { DepartmentHeadPurchaseOrdersPage } from './department-head/DepartmentHeadPurchaseOrdersPage.tsx';
 import { DepartmentHeadHelpSupportPage } from './department-head/DepartmentHeadHelpSupportPage.tsx';
 import { DepartmentHeadProfilePage } from './department-head/DepartmentHeadProfilePage.tsx';
+import { DepartmentHeadHeader } from '../components/layout/DepartmentHeadHeader.tsx';
+import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from '../components/layout/DepartmentHeadSidebar.tsx';
 
 type WorkspaceView =
   | 'dashboard'
@@ -103,6 +105,16 @@ const viewPath: Record<WorkspaceView, string> = {
   budgets: '/budgets',
   'budget-details': '/budgets',
 };
+const sidebarView: Record<DepartmentHeadNavPage, WorkspaceView> = {
+  overview: 'dashboard',
+  approvals: 'approvals',
+  requests: 'requests',
+  'purchase-orders': 'purchase-orders',
+  budgets: 'budgets',
+  reports: 'reports',
+  profile: 'profile',
+  help: 'help-support',
+};
 
 export function DepartmentHeadWorkspace() {
   const [view, setView] = useState<WorkspaceView>(readViewFromUrl);
@@ -117,6 +129,7 @@ export function DepartmentHeadWorkspace() {
   const [requestsVersion, setRequestsVersion] = useState(0);
   const [detailId, setDetailId] = useState<number | null>(readRequestId);
   const [budgetMetric, setBudgetMetric] = useState<BudgetMetric>(readBudgetMetric);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   useEffect(() => {
     window.localStorage.setItem('greenhill.pms.theme', dark ? 'dark' : 'light');
@@ -142,6 +155,7 @@ export function DepartmentHeadWorkspace() {
     const path = viewPath[nextView];
     window.history.pushState({ departmentHeadView: nextView }, '', workspaceUrl(path));
     setView(nextView);
+    setMobileNavOpen(false);
     setDetailId(null);
     setCreateRequestOpen(nextView === 'create');
     if (nextView !== 'create') setDraftToEditId(undefined);
@@ -354,11 +368,29 @@ export function DepartmentHeadWorkspace() {
           onOpenProfile={() => navigateTo('profile')}
         />
       ) : detailId ? (
-        <RequestDetailsPage
-          requestId={String(detailId)}
-          onBack={closeRequestDetails}
-          onEditReturned={(id) => openCreateRequest(id)}
-        />
+        <div className={`department-head-screen ${dark ? 'theme-dark dark' : 'theme-light'} grid h-screen min-h-0 w-full grid-cols-[162px_minmax(0,1fr)] overflow-hidden bg-surface font-sans text-content max-[760px]:grid-cols-1`}>
+          <DepartmentHeadSidebar
+            activePage="requests"
+            dark={dark}
+            mobileOpen={mobileNavOpen}
+            onCloseMobile={() => setMobileNavOpen(false)}
+            toggleTheme={toggleTheme}
+            onNavigate={(page) => navigateTo(sidebarView[page])}
+          />
+          <div className="grid min-h-0 min-w-0 grid-rows-[56px_minmax(0,1fr)] overflow-hidden">
+            <DepartmentHeadHeader
+              onOpenMenu={() => setMobileNavOpen((open) => !open)}
+              onOpenProfile={() => navigateTo('profile')}
+            />
+            <main className="min-h-0 min-w-0 overflow-auto bg-surface p-4 text-content max-[520px]:p-3">
+              <RequestDetailsPage
+                requestId={String(detailId)}
+                onBack={closeRequestDetails}
+                onEditReturned={(id) => openCreateRequest(id)}
+              />
+            </main>
+          </div>
+        </div>
       ) : (
         <DepartmentHeadPurchaseRequestsPage
           dark={dark}
