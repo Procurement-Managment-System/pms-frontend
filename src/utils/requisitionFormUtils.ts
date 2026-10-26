@@ -77,6 +77,9 @@ export function validateRequisition(data: RequisitionPayload): RequisitionValida
     addIssue('justification', 'Provide a business justification.');
   }
   if (data.priority === 'emergency') {
+    if (!data.requiredDate) {
+      addIssue('requiredDate', 'Choose a required date for an emergency requisition.');
+    }
     const emergencyJustification = data.emergencyJustification.trim();
     if (!emergencyJustification) {
       addIssue('emergencyJustification', 'Enter an emergency justification.');

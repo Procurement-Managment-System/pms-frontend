@@ -16,7 +16,6 @@ import { FormField, SectionCard } from './formPrimitives.tsx';
 import { ItemRow } from './ItemRow.tsx';
 import { RequestKindSelector } from './RequestKindSelector.tsx';
 import {
-  CATEGORIES,
   PRIORITIES,
   formatUGX,
   inputClass,
@@ -49,21 +48,21 @@ export function CreateRequisitionForm({
   onSubmitted,
   onRequestClarification,
 }: CreateRequisitionFormProps) {
- const handleDraftSaved = async (
-  savedDraftId: number,
-  status: SavedRequisition['status'],
-): Promise<void> => {
-  try {
-    // Notify the parent component that the draft was saved.
-    await onDraftSaved?.(savedDraftId, status);
+  const handleDraftSaved = async (
+    savedDraftId: number,
+    status: SavedRequisition['status'],
+  ): Promise<void> => {
+    try {
+      // Notify the parent component that the draft was saved.
+      await onDraftSaved?.(savedDraftId, status);
 
-    onCancel();
-  } catch (error) {
-    // Keep the form open if the parent callback fails.
-    console.error('Failed to finish saving the draft:', error);
-    throw error;
-  }
-};
+      onCancel();
+    } catch (error) {
+      // Keep the form open if the parent callback fails.
+      console.error('Failed to finish saving the draft:', error);
+      throw error;
+    }
+  };
 
   const {
     form,
@@ -99,12 +98,14 @@ export function CreateRequisitionForm({
     campuses,
     departments,
     costCenters,
+    categories,
     catalogue,
     error: lookupError,
     loading: lookupsLoading,
-  } = useLookups(form.requestKind, form.campus, form.department);
+  } = useLookups(form.requestKind, form.campus, form.department, form.category);
   const [showClarification, setShowClarification] = useState(false);
   const [showOtherRequestForm, setShowOtherRequestForm] = useState(false);
+  const categoryOptions = [...new Set([...categories.map(({ name }) => name), 'Other'])];
 
   const handleItemChange = (id: string, patch: Parameters<typeof updateItem>[1]) => {
     updateItem(id, patch);
@@ -118,12 +119,13 @@ export function CreateRequisitionForm({
 
   const kind = form.requestKind;
   const isEmergency = form.priority === 'emergency';
+  const isNonCatalogue = form.category === 'Other' || form.items.some((item) => item.isCustom);
 
   return (
     <div className={dark ? 'dark' : ''}>
       <section
         aria-labelledby="create-requisition-title"
-        className="flex w-full flex-col rounded-2xl border border-slate-200 bg-slate-50 shadow-sm dark:border-[#353C55] dark:bg-[#171B2B]"
+        className="flex h-[min(78vh,920px)] min-h-[420px] w-full flex-col rounded-2xl border border-slate-200 bg-slate-50 shadow-sm dark:border-[#353C55] dark:bg-[#171B2B]"
       >
         <header className="flex shrink-0 items-center justify-between border-b border-slate-200 bg-white px-5 py-4 dark:border-[#353C55] dark:bg-[#20263A] sm:px-7">
           <div className="flex items-center gap-3">
@@ -148,9 +150,9 @@ export function CreateRequisitionForm({
           onSubmit={submit}
           noValidate
           aria-busy={formLoading || submitting}
-         className="flex min-h-0 flex-1 flex-col overflow-hidden text-sm"
+          className="flex min-h-0 flex-1 flex-col text-sm"
         >
-          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-3 sm:space-y-4 sm:p-4">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain p-4 touch-pan-y sm:p-6">
             {formLoading && (
               <p
                 role="status"
@@ -174,7 +176,10 @@ export function CreateRequisitionForm({
                 </button>
               </div>
             )}
-            <fieldset disabled={formLoading || Boolean(draftLoadError)} className="contents">
+            <fieldset
+              disabled={formLoading || Boolean(draftLoadError)}
+              className="flex flex-col gap-4 border-0 p-0"
+            >
               <div className="flex items-start gap-2 rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-800 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-200">
                 <LuFileText className="mt-0.5 shrink-0" size={17} />
                 <p>
@@ -284,7 +289,7 @@ export function CreateRequisitionForm({
                         onChange={(e) => chooseCategory(e.target.value)}
                       >
                         <option value="">Select category</option>
-                        {CATEGORIES.map((name) => (
+                        {categoryOptions.map((name) => (
                           <option key={name} value={name}>
                             {name}
                           </option>
@@ -322,9 +327,10 @@ export function CreateRequisitionForm({
                         checked={isEmergency}
                         aria-describedby="emergency-request-help"
                         className="size-4 accent-amber-600"
-                        onChange={(event) =>
-                          setField('priority', event.target.checked ? 'emergency' : 'normal')
-                        }
+                        onChange={(event) => {
+                          setField('priority', event.target.checked ? 'emergency' : 'normal');
+                          if (!event.target.checked) setField('requiredDate', '');
+                        }}
                       />
                       <LuTriangleAlert size={16} aria-hidden="true" />
                       Emergency Request
@@ -485,26 +491,33 @@ export function CreateRequisitionForm({
               <SectionCard
                 step={4}
                 title="Additional Details"
-                description="Add timing and any special instructions."
+                description="Add special instructions."
               >
                 <div className="space-y-4">
-                  <FormField id="required-date" label="Required delivery / service date (optional)">
-                    {(control) => (
-                      <span className="relative block">
-                        <LuCalendarDays
-                          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                          size={17}
-                        />
-                        <input
-                          {...control}
-                          className={`${control.className} pl-10`}
-                          type="date"
-                          value={form.requiredDate}
-                          onChange={(e) => setField('requiredDate', e.target.value)}
-                        />
-                      </span>
-                    )}
-                  </FormField>
+                  {isEmergency && (
+                    <FormField
+                      id="required-date"
+                      label="Required delivery / service date *"
+                      error={getFieldError('requiredDate')}
+                    >
+                      {(control) => (
+                        <span className="relative block">
+                          <LuCalendarDays
+                            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                            size={17}
+                          />
+                          <input
+                            {...control}
+                            className={`${control.className} pl-10`}
+                            type="date"
+                            required
+                            value={form.requiredDate}
+                            onChange={(e) => setField('requiredDate', e.target.value)}
+                          />
+                        </span>
+                      )}
+                    </FormField>
+                  )}
 
                   <FormField
                     id="documents"
@@ -514,7 +527,7 @@ export function CreateRequisitionForm({
                     {(control) => (
                       <input
                         {...control}
-                        className={`${inputClass} file:mr-3 file:rounded-md file:border-0 file:bg-indigo-50 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-indigo-700 dark:file:bg-indigo-950 dark:file:text-indigo-200`}
+                        className={`${inputClass} !h-auto !min-h-12 !py-2 leading-normal file:my-0 file:mr-3 file:rounded-md file:border-0 file:bg-indigo-50 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:leading-normal file:text-indigo-700 dark:file:bg-indigo-950 dark:file:text-indigo-200`}
                         type="file"
                         multiple
                         onChange={handleDocuments}
@@ -581,7 +594,10 @@ export function CreateRequisitionForm({
 
           <footer className="!mt-0 !flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-slate-200 bg-white px-4 py-4 !opacity-100 dark:border-[#353C55] dark:bg-[#20263A] sm:px-6">
             {getFieldError('form') && (
-              <p role="alert" className="mr-auto basis-full text-xs text-rose-600 dark:text-rose-400">
+              <p
+                role="alert"
+                className="mr-auto basis-full text-xs text-rose-600 dark:text-rose-400"
+              >
                 {getFieldError('form')}
               </p>
             )}
@@ -603,7 +619,7 @@ export function CreateRequisitionForm({
               className={primaryButtonClass}
             >
               <LuZap size={16} />
-              {submitting ? 'Submitting…' : 'Submit Requisition'}
+              {submitting ? 'Submitting…' : isNonCatalogue ? 'Submit to Finance' : 'Submit Requisition'}
             </button>
           </footer>
         </form>
@@ -622,6 +638,8 @@ export function CreateRequisitionForm({
             customDetails: item.specification,
             quantity: item.quantity,
             unitCost: item.unitPrice,
+            catalogueItemId: item.catalogueItemId,
+            itemType: kind === 'services' ? 'Services' : 'Goods',
           }))}
           initialValues={{
             title: form.title,

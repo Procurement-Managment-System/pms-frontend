@@ -1,25 +1,37 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { RequestKind } from '../../types';
-import { lookupService, type LookupOption, type LookupService } from '../../api/requisitions/LookupService.ts';
+import {
+  lookupService,
+  type LookupCategory,
+  type LookupOption,
+  type LookupService,
+} from '../../api/requisitions/LookupService.ts';
 
 /** Loads organisation records once and the catalogue whenever Goods/Services changes. */
 export function useLookups(
   kind: RequestKind | '',
   campus: string,
   department: string,
+  category: string,
   service: LookupService = lookupService,
 ) {
   const [campuses, setCampuses] = useState<LookupOption[]>([]);
   const [departments, setDepartments] = useState<LookupOption[]>([]);
   const [costCenters, setCostCenters] = useState<LookupOption[]>([]);
   const [catalogue, setCatalogue] = useState<LookupOption[]>([]);
+  const [categories, setCategories] = useState<LookupCategory[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
-    Promise.allSettled([service.campuses(), service.departments(), service.costCenters()])
-      .then(([campusResult, departmentResult, costCenterResult]) => {
+    Promise.allSettled([
+      service.campuses(),
+      service.departments(),
+      service.costCenters(),
+      service.categories(),
+    ])
+      .then(([campusResult, departmentResult, costCenterResult, categoriesResult]) => {
         if (cancelled) return;
         const errors: string[] = [];
         if (campusResult.status === 'fulfilled') setCampuses(campusResult.value);
@@ -28,6 +40,8 @@ export function useLookups(
         else errors.push("Couldn't load departments.");
         if (costCenterResult.status === 'fulfilled') setCostCenters(costCenterResult.value);
         else errors.push("Couldn't load cost centres.");
+        if (categoriesResult.status === 'fulfilled') setCategories(categoriesResult.value);
+        else errors.push("Couldn't load catalogue categories.");
         setError(errors.join(' '));
       })
       .finally(() => {
@@ -39,16 +53,19 @@ export function useLookups(
   }, [service]);
 
   useEffect(() => {
-    if (!kind) return;
+    if (!kind || category === 'Other') {
+      setCatalogue([]);
+      return;
+    }
     let cancelled = false;
     service
-      .catalogue(kind)
+      .catalogue(kind, category)
       .then((options) => !cancelled && setCatalogue(options))
       .catch(() => !cancelled && setError("Couldn't load the catalogue."));
     return () => {
       cancelled = true;
     };
-  }, [kind, service]);
+  }, [kind, category, service]);
 
   const campusDepartments = useMemo(
     () => departments.filter((item) => !campus || item.campus === campus),
@@ -68,7 +85,11 @@ export function useLookups(
     campuses,
     departments: campusDepartments,
     costCenters: departmentCostCenters,
-    catalogue: kind ? catalogue : [],
+    categories: categories.filter((item) => item.status === 'Active'),
+    catalogue:
+      kind && category !== 'Other'
+        ? catalogue.filter((item) => !category || item.category === category)
+        : [],
     error,
     loading,
   };
