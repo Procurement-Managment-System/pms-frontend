@@ -12,6 +12,7 @@ import type { BudgetMetric } from '../api/budgets/budgetTypes.ts';
 import { DepartmentHeadPurchaseOrdersPage } from './department-head/DepartmentHeadPurchaseOrdersPage.tsx';
 import { DepartmentHeadHelpSupportPage } from './department-head/DepartmentHeadHelpSupportPage.tsx';
 import { DepartmentHeadProfilePage } from './department-head/DepartmentHeadProfilePage.tsx';
+import '../styles/department-head/typography.css';
 
 type WorkspaceView =
   | 'dashboard'
@@ -255,7 +256,7 @@ export function DepartmentHeadWorkspace() {
           id={Number(new URLSearchParams(window.location.search).get('request'))}
           dark={dark}
           onBack={() => navigateTo('approvals')}
-          onEditReturned={(id) => openRequest(String(id))}
+          onEditReturned={(id) => openCreateRequest(id)}
           onNavigate={(page) =>
             navigateTo(
               page === 'overview'
@@ -382,7 +383,7 @@ export function DepartmentHeadWorkspace() {
           activeNavPage="requests"
           backLabel="Purchase requests"
           onBack={closeRequestDetails}
-          onEditReturned={(id) => openRequest(String(id))}
+          onEditReturned={(id) => openCreateRequest(id)}
           onNavigate={(page) =>
             navigateTo(
               page === 'overview'

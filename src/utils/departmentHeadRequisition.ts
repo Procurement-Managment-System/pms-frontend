@@ -3,7 +3,7 @@ import type {
   RequisitionTracking,
 } from '../api/requisitions/requisitions.ts';
 
-export const requestListFilters = ['All', 'Drafts', 'Returned', 'Emergency', 'Submitted'] as const;
+export const requestListFilters = ['All', 'Drafts', 'Returned', 'Rejected', 'Emergency', 'Submitted'] as const;
 export type RequestListFilter = (typeof requestListFilters)[number];
 
 export const sampleDepartmentHeadRequests: RequisitionRecord[] = [
@@ -33,7 +33,8 @@ export const sampleDepartmentHeadRequests: RequisitionRecord[] = [
 
 export function requestStatusDisplay(record: RequisitionRecord, tracking?: RequisitionTracking) {
   const label = requestStatusLabel(record, tracking);
-  const color = label === 'Returned' ? 'returned'
+  const color = label === 'Rejected' ? 'rejected'
+    : label === 'Returned' ? 'returned'
     : label === 'Approved' || label === 'Received' || label === 'Delivered' || label === 'Verified' ? 'approved'
       : label === 'Draft' ? 'draft' : 'submitted';
   return { label, color };
@@ -51,6 +52,7 @@ export function requestStatusLabel(
   record: RequisitionRecord,
   tracking?: RequisitionTracking,
 ): string {
+  if (record.status === 'DRAFT' && (tracking?.latest_review ?? tracking?.reviews?.at(-1))?.decision === 'rejected') return 'Rejected';
   if (tracking?.needs_changes) return 'Returned';
   if (record.status === 'DRAFT') return 'Draft';
   return record.status_display || record.status;
@@ -67,7 +69,9 @@ export function matchesRequestFilter(
     case 'Drafts':
       return record.status === 'DRAFT' && !tracking?.needs_changes;
     case 'Returned':
-      return Boolean(tracking?.needs_changes);
+      return Boolean(tracking?.needs_changes) && requestStatusLabel(record, tracking) !== 'Rejected';
+    case 'Rejected':
+      return requestStatusLabel(record, tracking) === 'Rejected';
     case 'Emergency':
       return record.is_emergency;
     case 'Submitted':

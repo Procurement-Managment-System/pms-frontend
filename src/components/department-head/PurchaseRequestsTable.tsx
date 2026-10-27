@@ -15,11 +15,11 @@ function itemQuantity(record: RequisitionRecord) {
   const quantity = record.items.reduce((total, item) => total + item.quantity, 0);
   return `${quantity} ${quantity === 1 ? 'item' : 'items'}`;
 }
-export function PurchaseRequestsTable({ records, trackingById, loading, error, showingSampleData: _showingSampleData, firstIndex, pageSize, total, currentPage, pageCount, onPageChange, onReadComments, onClearFilters, onViewRequest }: {
+export function PurchaseRequestsTable({ records, trackingById, loading, error, showingSampleData: _showingSampleData, firstIndex, pageSize, total, currentPage, pageCount, onPageChange, onClearFilters, onViewRequest }: {
   records: RequisitionRecord[]; trackingById: Record<number, RequisitionTracking>; loading: boolean; error: string;
   showingSampleData?: boolean;
   firstIndex: number; pageSize: number; total: number; currentPage: number; pageCount: number; onPageChange: (page: number) => void;
-  onReadComments: (record: RequisitionRecord, tracking: RequisitionTracking) => void; onClearFilters: () => void;
+  onClearFilters: () => void;
   onViewRequest: (id: number) => void;
 }) {
   return <section className="department-head-records" aria-label="Purchase requests">
@@ -37,7 +37,6 @@ export function PurchaseRequestsTable({ records, trackingById, loading, error, s
             </span>
             <span>{formatDate(record.updated_at)}</span>
             <span className="department-head-row-actions">
-              {tracking?.needs_changes && <button className="department-head-row-action" type="button" onClick={() => onReadComments(record, tracking)}>Read comments</button>}
               <button className="department-head-row-action" type="button" onClick={() => onViewRequest(record.id)}>View request</button>
             </span>
           </div>;

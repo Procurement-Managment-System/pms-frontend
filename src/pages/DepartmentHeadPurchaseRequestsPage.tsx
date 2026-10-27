@@ -6,7 +6,6 @@ import { PurchaseRequestsFilters } from '../components/department-head/PurchaseR
 import { PurchaseRequestsTable } from '../components/department-head/PurchaseRequestsTable.tsx';
 import { PurchaseRequestsGuidance } from '../components/department-head/PurchaseRequestsGuidance.tsx';
 import { useDepartmentHeadPurchaseRequests } from '../hooks/department-head/useDepartmentHeadPurchaseRequests.ts';
-import type { RequisitionRecord, RequisitionTracking } from '../api/requisitions/requisitions.ts';
 import '../styles/department-head/createPurchaseRequest.css';
 import '../styles/department-head/compactWorkspaceTypography.css';
 
@@ -48,10 +47,6 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenRequ
     else requests.setNotice('Choose a department or status above to filter the request list.');
   }
 
-  function readComments(record: RequisitionRecord, tracking: RequisitionTracking) {
-    requests.setNotice(`Returned request REQ-${String(record.id).padStart(4, '0')}: ${tracking.reviews?.at(-1)?.comment || 'No reviewer comment.'}`);
-  }
-
   return <div className={`purchase-screen department-head-screen dh-purchase-requests-page ${dark ? 'theme-dark' : 'theme-light'}`}>
     <DepartmentHeadSidebar activePage="requests" dark={dark} approvalCount={requests.approvalCount} mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} toggleTheme={toggleTheme} onNavigate={navigate} />
     <div className="purchase-content">
@@ -77,7 +72,7 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenRequ
           records={requests.pageRequests} trackingById={requests.trackingById} loading={requests.loading}
           error={requests.loadError} showingSampleData={requests.showingSampleData} firstIndex={requests.firstVisibleIndex} pageSize={requests.pageSize}
           total={requests.visibleRequests.length} currentPage={requests.activePage} pageCount={requests.pageCount}
-          onPageChange={requests.setCurrentPage} onReadComments={readComments} onClearFilters={requests.clearFilters}
+          onPageChange={requests.setCurrentPage} onClearFilters={requests.clearFilters}
           onViewRequest={onViewRequest}
         />
         <PurchaseRequestsGuidance onShowReturned={() => requests.selectFilter('Returned')} />

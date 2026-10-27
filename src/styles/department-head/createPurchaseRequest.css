@@ -1649,6 +1649,11 @@
   color: #a13d3d;
 }
 
+.department-head-status.status-rejected {
+  background: #ffebeb;
+  color: #a13d3d;
+}
+
 .department-head-emergency-tag {
   background: #fff2d1;
   color: #896400;
