@@ -1,27 +1,20 @@
-import { ApiError, request } from '../client.ts';
 import { listRecords } from '../../hooks/useApiCollection.ts';
 import { requisitionsApi, type RequisitionRecord } from '../requisitions/requisitions.ts';
 import { departmentForBudgetAccess, type DepartmentHeadAssignment } from '../../access/department-head/budgetAccess.ts';
 import type { BudgetCommitment, DepartmentBudgetSnapshot } from './budgetTypes.ts';
 
-interface SessionResponse { authenticated: boolean; user: { id: string } | null; }
 interface CostCentreResponse { id: number; name: string; code: string; department_id: number; is_active: boolean; }
 function requestAmount(record: RequisitionRecord) { return record.items.reduce((sum, item) => sum + Number(item.unit_price || 0) * item.quantity, 0); }
 function reservedStatus(status: string) { return ['SUBMITTED', 'APPROVED'].includes(status.toUpperCase()); }
 
 export class BudgetService {
   async getDepartmentBudget(signal?: AbortSignal): Promise<DepartmentBudgetSnapshot> {
-    const session = await request<SessionResponse>('/auth/session/', { signal });
-    if (!session.authenticated || !session.user) {
-      window.dispatchEvent(new Event('greenhill:session-expired'));
-      throw new ApiError('Your session has expired. Please sign in again.', 401);
-    }
     const [departments, costCentres, requisitions] = await Promise.all([
       listRecords<DepartmentHeadAssignment>('/api/departments/', signal),
       listRecords<CostCentreResponse>('/api/cost-centers/', signal),
       requisitionsApi.list(signal),
     ]);
-    const department = departmentForBudgetAccess(session.user.id, departments);
+    const department = departmentForBudgetAccess(departments);
     const departmentCostCentres = costCentres.filter((item) => item.department_id === department.id && item.is_active);
     const costCentreLabel = (value: string) => {
       const normalized = value.trim().toLowerCase();

@@ -77,6 +77,20 @@ export interface RequisitionTracking {
   reviews?: RequisitionTrackingReview[];
 }
 
+export interface SpecificationDelegationRecord {
+  id: number;
+  requisition: number;
+  requisition_title: string;
+  delegated_by: number;
+  delegated_by_name: string;
+  delegated_to: number;
+  delegated_to_name: string;
+  status: 'PENDING' | 'RETURNED';
+  note: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface RequisitionDraftItem {
   id: number;
   catalogue_item: number | null;
@@ -255,6 +269,18 @@ export const requisitionsApi = {
       '/api/requisitions/?is_emergency=true&page_size=100',
       signal,
     ),
+
+  listSpecificationDelegations: (signal?: AbortSignal) =>
+    listRecords<SpecificationDelegationRecord>(
+      '/api/requisitions/specification-delegations/?status=PENDING&page_size=100',
+      signal,
+    ),
+
+  submitTechnicalSpecifications: (requisitionId: number, technicalSpecifications: string) =>
+    request<RawRequisition>(`/api/requisitions/${requisitionId}/specifications/`, {
+      method: 'POST',
+      body: JSON.stringify({ technical_specifications: technicalSpecifications }),
+    }),
 
  get: async (id: number, signal?: AbortSignal) => {
   const sample = sampleFor(id);

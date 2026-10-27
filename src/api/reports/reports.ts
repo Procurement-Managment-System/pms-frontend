@@ -49,7 +49,18 @@ export interface ReportOverview {
   }[];
 }
 
+export interface DepartmentReportSummary {
+  department: string;
+  currency: string;
+  turnaround: { month: string; label: string; average_days: number | null; completed_count: number }[];
+  spend_by_category: { category: string; amount: string }[];
+  priced_request_count: number;
+  unpriced_request_count: number;
+  spend_total: string;
+}
+
 export const reportsApi = {
+  departmentSummary: () => request<DepartmentReportSummary>('/api/reports/department-summary/'),
   types: () => request<ReportType[]>('/api/reports/types/'),
   async overview() {
     const dashboard = await request<{
