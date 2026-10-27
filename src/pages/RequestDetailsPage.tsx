@@ -8,6 +8,7 @@ import {
   type RequisitionReviewEvent,
   type RequisitionTracking,
   type RequisitionApprovalHistory,
+  type WorkflowRoute,
 } from '../api/requisitions/requisitions.ts';
 import ProgressTracker from '../components/Requests/ProgressTracker.tsx';
 import { buildTrackerStages } from '../utils/requestProgressTracker.ts';
@@ -123,6 +124,7 @@ export default function RequestDetailsPage({
 }: Props) {
   const [request, setRequest] = useState<RequisitionRecord | null>(null);
   const [tracking, setTracking] = useState<RequisitionTracking | null>(null);
+  const [workflowRoute, setWorkflowRoute] = useState<WorkflowRoute | null>(null);
   const [history, setHistory] = useState<RequisitionReviewEvent[]>([]);
   const [approvalHistoryResult, setApprovalHistoryResult] = useState<{
     requestId: number;
@@ -184,6 +186,26 @@ export default function RequestDetailsPage({
     return () => controller.abort();
   }, [requestId, loadKey]);
 
+  /* Load the exact configured route assigned to this requisition. */
+  useEffect(() => {
+    if (!request?.workflow_route) {
+      setWorkflowRoute(null);
+      return;
+    }
+    const controller = new AbortController();
+    requisitionsApi.getWorkflowRoute(request.workflow_route, controller.signal)
+      .then((route) => {
+        if (!controller.signal.aborted) setWorkflowRoute(route);
+      })
+      .catch((reason: unknown) => {
+        if (!controller.signal.aborted) {
+          console.warn(`Could not load workflow route for requisition ${request.id}`, reason);
+          setWorkflowRoute(null);
+        }
+      });
+    return () => controller.abort();
+  }, [request?.id, request?.workflow_route]);
+
   /* ---------- refresh when another screen changes requisitions ---------- */
   useEffect(() => {
     const refresh = (event: Event) => {
@@ -230,7 +252,7 @@ export default function RequestDetailsPage({
 
   /* ---------- request progress tracker stages ---------- */
   const { stages: trackerStages, currentLabel: trackerCurrentLabel, tone: trackerTone } = request
-    ? buildTrackerStages({ request, tracking: tracking ?? null, route: null, isDepartmentHead })
+    ? buildTrackerStages({ request, tracking: tracking ?? null, route: workflowRoute })
     : { stages: [], currentLabel: '', tone: 'neutral' as const };
 
   /* ---------- reviewer decision ---------- */

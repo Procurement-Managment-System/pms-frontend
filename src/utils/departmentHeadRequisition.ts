@@ -3,7 +3,7 @@ import type {
   RequisitionTracking,
 } from '../api/requisitions/requisitions.ts';
 
-export const requestListFilters = ['All', 'Drafts', 'Returned', 'Rejected', 'Emergency', 'Submitted'] as const;
+export const requestListFilters = ['All', 'Draft', 'Submitted', 'Approved', 'Rejected'] as const;
 export type RequestListFilter = (typeof requestListFilters)[number];
 
 export const sampleDepartmentHeadRequests: RequisitionRecord[] = [
@@ -66,15 +66,13 @@ export function matchesRequestFilter(
   switch (filter) {
     case 'All':
       return true;
-    case 'Drafts':
-      return record.status === 'DRAFT' && !tracking?.needs_changes;
-    case 'Returned':
-      return Boolean(tracking?.needs_changes) && requestStatusLabel(record, tracking) !== 'Rejected';
+    case 'Draft':
+      return requestStatusLabel(record, tracking) === 'Draft';
+    case 'Submitted':
+      return record.status === 'SUBMITTED' && !tracking?.needs_changes;
+    case 'Approved':
+      return record.status === 'APPROVED' && !tracking?.needs_changes;
     case 'Rejected':
       return requestStatusLabel(record, tracking) === 'Rejected';
-    case 'Emergency':
-      return record.is_emergency;
-    case 'Submitted':
-      return record.status !== 'DRAFT' && !tracking?.needs_changes;
   }
 }

@@ -8,20 +8,6 @@ import type { WorkflowStage } from '../types/requests.ts';
 type TrackerTone = 'good' | 'warn' | 'bad' | 'neutral';
 type TrackerStatus = 'completed' | 'in_progress' | 'returned' | 'rejected' | 'pending';
 
-const DEFAULT_APPROVALS = [
-  { name: 'Department', role: 'review', levelName: 'Department' },
-  { name: 'Budget / Finance', role: 'review', levelName: 'Budget / Finance' },
-  { name: 'Procurement', role: 'sourcing', levelName: 'Procurement' },
-  { name: 'CFO decision', role: '(if required)', levelName: 'CFO' },
-];
-
-const DEPARTMENT_HEAD_APPROVALS = [
-  { name: 'Budget Holder', role: 'review', levelName: 'Budget Holder' },
-  { name: 'Finance', role: 'review', levelName: 'Finance' },
-  { name: 'Procurement', role: 'sourcing', levelName: 'Procurement' },
-  { name: 'CFO decision', role: '(if required)', levelName: 'CFO' },
-];
-
 const APPROVED_STATUSES = ['APPROVED', 'RECEIVED', 'DELIVERED', 'VERIFIED', 'DISPUTED'];
 
 function formatStageDate(value?: string | null) {
@@ -40,12 +26,10 @@ export function buildTrackerStages({
   request,
   tracking,
   route,
-  isDepartmentHead,
 }: {
   request: RequisitionRecord;
   tracking: RequisitionTracking | null;
   route: WorkflowRoute | null;
-  isDepartmentHead?: boolean;
 }): { stages: WorkflowStage[]; currentLabel: string; tone: TrackerTone } {
   const reviews = tracking?.reviews ?? [];
   const approvals = reviews.filter((review) => review.decision === 'approved');
@@ -58,10 +42,6 @@ export function buildTrackerStages({
   );
   const underReview = status === 'SUBMITTED';
 
-  const isDepartmentHeadFlow = Boolean(isDepartmentHead)
-    || Boolean(request.current_level_name && /budget/i.test(request.current_level_name))
-    || (typeof window !== 'undefined' && window.location.pathname.startsWith('/department-head'));
-  const fallbackApprovals = isDepartmentHeadFlow ? DEPARTMENT_HEAD_APPROVALS : DEFAULT_APPROVALS;
   const definitions = route?.stages?.length
     ? [...route.stages]
         .sort((left, right) => left.order - right.order)
@@ -70,7 +50,7 @@ export function buildTrackerStages({
           role: stage.is_required ? 'approval' : '(if required)',
           levelName: stage.approval_level_name || stage.name,
         }))
-    : fallbackApprovals;
+    : [];
 
   let activeIndex = Math.min(approvals.length, definitions.length - 1);
   if (underReview && request.current_level_name) {
@@ -115,33 +95,6 @@ export function buildTrackerStages({
       }
     }
     rows.push({ name: definition.name, role: definition.role, date, status: stageStatus });
-  });
-
-  const deliveryRank = status === 'VERIFIED'
-    ? 3
-    : status === 'DELIVERED' || status === 'DISPUTED'
-      ? 2
-      : status === 'RECEIVED' ? 1 : 0;
-  const deliveryStages = [
-    { name: 'Order / Contract', role: 'issued' },
-    { name: 'Goods / Service', role: 'fulfilled' },
-    { name: 'Delivery / Service', role: 'accepted' },
-  ];
-  let markedCurrentStage = false;
-  deliveryStages.forEach((stage, index) => {
-    let stageStatus: TrackerStatus = 'pending';
-    if (deliveryRank > index) {
-      stageStatus = 'completed';
-    } else if (approvalDone && !markedCurrentStage) {
-      markedCurrentStage = true;
-      stageStatus = status === 'DISPUTED' && index === 2 ? 'rejected' : 'in_progress';
-    }
-    rows.push({
-      ...stage,
-      role: stageStatus === 'rejected' ? 'issue reported' : stage.role,
-      date: '',
-      status: stageStatus,
-    });
   });
 
   const stages = rows as unknown as WorkflowStage[];

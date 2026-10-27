@@ -197,7 +197,9 @@ export interface WorkflowRoute {
   is_active: boolean;
   stages: WorkflowRouteStage[];
 }
-type RawItem = Partial<RequisitionDraftItem>;
+type RawItem = Partial<RequisitionDraftItem> & {
+  estimated_unit_cost?: number | string | null;
+};
 export type RawRequisition = Partial<Omit<RequisitionRecord, 'items'>> & {
   id: number;
   items?: RawItem[];
@@ -212,7 +214,7 @@ function normalizeItem(raw: RawItem): RequisitionDraftItem {
     custom_details: raw.custom_details ?? '',
     quantity: raw.quantity ?? 1,
     unit: raw.unit ?? '',
-    unit_price: raw.unit_price ?? null,
+    unit_price: raw.unit_price ?? raw.estimated_unit_cost ?? null,
     notes: raw.notes ?? '',
   };
 }

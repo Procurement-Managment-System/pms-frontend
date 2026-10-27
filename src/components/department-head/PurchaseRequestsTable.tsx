@@ -11,9 +11,12 @@ function formatDate(value: string) {
 function itemSummary(record: RequisitionRecord) {
   return record.items.length ? record.items.map((item) => item.catalogue_item_name || 'Catalogue item').join(', ') : 'No items added';
 }
-function itemQuantity(record: RequisitionRecord) {
-  const quantity = record.items.reduce((total, item) => total + item.quantity, 0);
-  return `${quantity} ${quantity === 1 ? 'item' : 'items'}`;
+function requestAmount(record: RequisitionRecord) {
+  const amount = record.items.reduce((total, item) => {
+    const unitPrice = Number(item.unit_price ?? 0);
+    return total + (Number.isFinite(unitPrice) ? unitPrice : 0) * item.quantity;
+  }, 0);
+  return `UGX ${new Intl.NumberFormat('en-UG').format(amount)}`;
 }
 export function PurchaseRequestsTable({ records, trackingById, loading, error, showingSampleData: _showingSampleData, firstIndex, pageSize, total, currentPage, pageCount, onPageChange, onClearFilters, onViewRequest }: {
   records: RequisitionRecord[]; trackingById: Record<number, RequisitionTracking>; loading: boolean; error: string;
@@ -23,7 +26,7 @@ export function PurchaseRequestsTable({ records, trackingById, loading, error, s
   onViewRequest: (id: number) => void;
 }) {
   return <section className="department-head-records" aria-label="Purchase requests">
-    <div className="department-head-record-header" aria-hidden="true"><span>Request / items</span><span>Department</span><span>Quantity</span><span>Progress</span><span>Updated</span><span>Action</span></div>
+    <div className="department-head-record-header" aria-hidden="true"><span>Request / items</span><span>Department</span><span>Amount</span><span>Progress</span><span>Updated</span><span>Action</span></div>
     {loading ? <div className="department-head-empty" role="status"><strong>Loading purchase requests…</strong></div>
       : error ? <div className="department-head-empty" role="alert"><strong>Requests could not be loaded</strong><p>{error}</p></div>
         : total ? records.map((record) => {
@@ -31,7 +34,7 @@ export function PurchaseRequestsTable({ records, trackingById, loading, error, s
           const display = requestStatusDisplay(record, tracking);
           return <div className="department-head-record-row" key={record.id}>
             <div className="department-head-request-name"><strong>{requestCode(record.id)}</strong><span>{record.title} • {itemSummary(record)}</span></div>
-            <span>{record.department_name || 'Department not set'}</span><span>{itemQuantity(record)}</span>
+            <span>{record.department_name || 'Department not set'}</span><span>{requestAmount(record)}</span>
             <span className="department-head-request-progress"><b className={`department-head-status status-${display.color}`}>{display.label}</b>
               {record.status === 'SUBMITTED' && <small>{tracking?.current_level_name || record.current_level_name || 'Approval in progress'}{tracking?.pending_approvers?.length ? ` · ${tracking.pending_approvers.map((approver) => approver.name).join(', ')}` : ''}</small>}
             </span>
