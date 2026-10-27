@@ -40,6 +40,7 @@ test('saving creates a backend draft and never submits it', async () => {
     department: null,
     request_type: '',
     is_emergency: false,
+    is_non_catalogue: false,
     emergency_justification: '',
     items: [],
   });

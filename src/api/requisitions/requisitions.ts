@@ -3,8 +3,7 @@ import { request } from '../client.ts';
 import { listRecords } from '../../hooks/useApiCollection.ts';
 import { sampleDepartmentHeadRequests } from '../../utils/departmentHeadRequisition.ts';
 
-// Set to false when you're done designing.
-const USE_SAMPLE_DATA = true;
+const USE_SAMPLE_DATA = false;
 const sampleFor = (id: number) =>
   USE_SAMPLE_DATA ? sampleDepartmentHeadRequests.find((r) => r.id === id) : undefined;
 
@@ -75,6 +74,26 @@ export interface RequisitionTracking {
   needs_changes: boolean;
   latest_review: RequisitionTrackingReview | null;
   reviews?: RequisitionTrackingReview[];
+  pending_approvers?: { id: number; name: string }[];
+}
+
+export interface RequisitionApprovalHistoryEntry {
+  id: number;
+  action: string;
+  stage: string | null;
+  stage_id: number | null;
+  approver: string | null;
+  approver_id: number | null;
+  details: string;
+  timestamp: string;
+}
+
+export interface RequisitionApprovalHistory {
+  requisition: number;
+  title: string;
+  current_stage: string | null;
+  pending_approvers: { id: number; name: string }[];
+  history: RequisitionApprovalHistoryEntry[];
 }
 
 export interface RequisitionDraftItem {
@@ -112,6 +131,7 @@ export interface RequisitionRecord {
   return_reason?: string;
   returned_at?: string | null;
   can_review?: boolean;
+  can_return?: boolean;
   can_edit?: boolean;
   is_emergency: boolean;
   is_non_catalogue?: boolean;
@@ -267,6 +287,9 @@ tracking: async (id: number, signal?: AbortSignal) => {
   if (sample) return sampleTracking(sample);
   return request<RequisitionTracking>(`/api/requisitions/${id}/tracking/`, { signal });
 },
+
+approvalHistory: async (id: number, signal?: AbortSignal) =>
+  request<RequisitionApprovalHistory>(`/api/requisitions/${id}/approval-history/`, { signal }),
 
 approve: async (id: number) => {
   const sample = sampleFor(id);

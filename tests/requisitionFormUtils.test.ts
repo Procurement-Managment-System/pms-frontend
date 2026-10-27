@@ -134,6 +134,7 @@ test('requires emergency justification of at least 20 non-whitespace characters'
     validateRequisition({
       ...requisition,
       priority: 'emergency',
+      requiredDate: '2026-01-01',
       emergencyJustification: 'Generator failure threatens operations.',
     }),
     [],
