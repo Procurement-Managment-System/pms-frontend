@@ -24,6 +24,7 @@ export interface NavigationItem {
 
 export const navigation: NavigationItem[] = [
   { label: 'Organisations', icon: LuBuilding2 },
+  { label: 'Configuration proposals', icon: LuFileText },
   { label: 'Procurement configuration', icon: LuSlidersHorizontal },
   { label: 'Workflow configuration', icon: LuWorkflow },
   { label: 'System settings', icon: LuSettings },
@@ -41,6 +42,19 @@ export const executiveNavigation: NavigationItem[] = [
   { label: 'Reports', icon: LuChartColumn },
   { label: 'Alerts', icon: LuTriangleAlert },
   { label: 'Export report', icon: LuDownload },
+  { label: 'Audit trail', icon: LuSettings2 },
+];
+
+export const financeNavigation: NavigationItem[] = [
+  { label: 'Finance Dashboard', icon: LuLayoutDashboard },
+  { label: 'Budget availability', icon: LuWallet },
+  { label: 'Approval queue', icon: LuCircleCheck },
+  { label: 'Request review', icon: LuClipboardList },
+  { label: 'Budget exceptions', icon: LuTriangleAlert },
+  { label: 'Financial coding', icon: LuSettings2 },
+  { label: 'Budget periods', icon: LuChartColumn },
+  { label: 'Purchase orders', icon: LuClipboardList },
+  { label: 'Payments', icon: LuWallet },
   { label: 'Audit trail', icon: LuSettings2 },
 ];
 
@@ -63,6 +77,10 @@ export function toggleNavigationGroup(
 // Account access is supplied by the authenticated user, not by duplicating sidebars.
 export function navigationForAccess(allowedPages?: readonly string[]): NavigationItem[] {
   if (allowedPages === undefined) return navigation;
-  const source = allowedPages.includes('Executive Dashboard') ? executiveNavigation : navigation;
+  const source = allowedPages.includes('Executive Dashboard')
+    ? executiveNavigation
+    : allowedPages.includes('Budget availability')
+      ? financeNavigation
+      : navigation;
   return source.filter((item) => allowedPages.includes(item.label));
 }
