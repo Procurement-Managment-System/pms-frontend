@@ -5,12 +5,15 @@ export interface DepartmentHeadAssignment {
   name: string;
   code: string;
   head: { id: string | number } | null;
+  is_active?: boolean;
 }
 
 export function departmentForBudgetAccess(departments: DepartmentHeadAssignment[]) {
-  // Budget pages run in the department-head workspace, which does not provide
-  // an authenticated user id. Use the first department with an assigned head.
-  const department = departments.find((item) => item.head !== null);
-  if (!department) throw new ApiError("You don't have permission to view a department budget.", 403);
+  // In preview mode there may be no signed-in user or assigned head. Use the
+  // sole active department only when that choice is unambiguous.
+  const activeDepartments = departments.filter((item) => item.is_active !== false);
+  const department = activeDepartments.find((item) => item.head !== null)
+    ?? (activeDepartments.length === 1 ? activeDepartments[0] : undefined);
+  if (!department) throw new ApiError('Select or assign a department head before viewing a department budget.');
   return { id: department.id, name: department.name, code: department.code };
 }
