@@ -987,6 +987,17 @@
   }
 }
 
+/* Keep Department Head page content aligned to the same inset as Approvals. */
+.department-head-screen .purchase-main {
+  padding-inline: 16px !important;
+}
+
+@media (max-width: 760px) {
+  .department-head-screen .purchase-main {
+    padding-inline: 12px !important;
+  }
+}
+
 @media (max-width: 520px) {
   .purchase-heading {
     flex-direction: column;

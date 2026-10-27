@@ -31,6 +31,7 @@
   min-width: 0 !important;
   min-height: 0 !important;
   overflow: auto !important;
+  padding-inline: 16px !important;
 }
 
 @media (max-width: 760px) {
@@ -52,6 +53,10 @@
 
   .dh-budget-page .purchase-content {
     width: 100% !important;
+  }
+
+  .dh-budget-page .purchase-main {
+    padding-inline: 12px !important;
   }
 }
 
