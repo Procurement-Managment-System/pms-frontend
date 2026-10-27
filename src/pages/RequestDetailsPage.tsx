@@ -9,7 +9,8 @@ import {
   type RequisitionTracking,
   type RequisitionApprovalHistory,
 } from '../api/requisitions/requisitions.ts';
-import ProgressTracker, { buildTrackerStages } from '../components/Requests/ProgressTracker.tsx';
+import ProgressTracker from '../components/Requests/ProgressTracker.tsx';
+import { buildTrackerStages } from '../utils/requestProgressTracker.ts';
 import '../styles/requests/requests.css';
 
 interface Props {
@@ -26,7 +27,7 @@ interface Props {
 
 const statusLabels: Record<string, string> = {
   DRAFT: 'Draft',
-  SUBMITTED: 'Under review',
+  SUBMITTED: 'In Progress',
   APPROVED: 'Approved',
   RETURNED_FOR_REVISION: 'Returned for Revision',
   REJECTED: 'Rejected',
@@ -123,14 +124,22 @@ export default function RequestDetailsPage({
   const [request, setRequest] = useState<RequisitionRecord | null>(null);
   const [tracking, setTracking] = useState<RequisitionTracking | null>(null);
   const [history, setHistory] = useState<RequisitionReviewEvent[]>([]);
-  const [approvalHistory, setApprovalHistory] = useState<RequisitionApprovalHistory | null>(null);
-  const [approvalHistoryLoading, setApprovalHistoryLoading] = useState(false);
-  const [approvalHistoryError, setApprovalHistoryError] = useState('');
+  const [approvalHistoryResult, setApprovalHistoryResult] = useState<{
+    requestId: number;
+    history?: RequisitionApprovalHistory;
+    error?: string;
+  } | null>(null);
   const [revision, setRevision] = useState(0);
   const loadKey = `${requestId}:${revision}`;
   const [loadResult, setLoadResult] = useState<{ key: string; error: string } | null>(null);
   const loading = loadResult?.key !== loadKey;
   const error = loadResult?.key === loadKey ? loadResult.error : '';
+  const currentApprovalHistory = approvalHistoryResult?.requestId === Number(requestId)
+    ? approvalHistoryResult
+    : null;
+  const approvalHistory = currentApprovalHistory?.history ?? null;
+  const approvalHistoryLoading = showApprovalHistory && Boolean(request) && !currentApprovalHistory;
+  const approvalHistoryError = currentApprovalHistory?.error ?? '';
 
   const [comment, setComment] = useState('');
   const [returnReason, setReturnReason] = useState('');
@@ -188,27 +197,30 @@ export default function RequestDetailsPage({
   useEffect(() => {
     if (!showApprovalHistory || !request) return;
     const controller = new AbortController();
-    setApprovalHistoryError('');
-    setApprovalHistoryLoading(true);
     requisitionsApi
       .approvalHistory(Number(requestId), controller.signal)
       .then((result) => {
         if (!controller.signal.aborted) {
-          setApprovalHistory(result);
-          setApprovalHistoryLoading(false);
+          setApprovalHistoryResult({ requestId: Number(requestId), history: result });
         }
       })
       .catch((reason: unknown) => {
         if (!controller.signal.aborted) {
-          setApprovalHistoryLoading(false);
           if (reason instanceof Error) {
             const message = reason.message;
-            if (/401/i.test(message)) setApprovalHistoryError('You are not authorized to view this approval history. Please sign in again.');
-            else if (/403/i.test(message)) setApprovalHistoryError('You do not have permission to view this request\'s approval history.');
-            else if (/404/i.test(message)) setApprovalHistoryError('This request or its approval history was not found.');
-            else setApprovalHistoryError(`Approval history could not be loaded: ${message}`);
+            const error = /401/i.test(message)
+              ? 'You are not authorized to view this approval history. Please sign in again.'
+              : /403/i.test(message)
+                ? 'You do not have permission to view this request\'s approval history.'
+                : /404/i.test(message)
+                  ? 'This request or its approval history was not found.'
+                  : `Approval history could not be loaded: ${message}`;
+            setApprovalHistoryResult({ requestId: Number(requestId), error });
           } else {
-            setApprovalHistoryError('Approval history could not be loaded.');
+            setApprovalHistoryResult({
+              requestId: Number(requestId),
+              error: 'Approval history could not be loaded.',
+            });
           }
         }
       });
@@ -350,11 +362,15 @@ export default function RequestDetailsPage({
   }
 
   /* ---------- derived values ---------- */
-  const isRejected = request.status === 'REJECTED';
+  const latestReview = tracking?.latest_review ?? tracking?.reviews?.at(-1) ?? null;
+  const isRejected =
+    request.status === 'REJECTED' ||
+    (request.status === 'DRAFT' && latestReview?.decision === 'rejected');
   const isReturned =
     request.status === 'RETURNED_FOR_REVISION' ||
     (request.status === 'DRAFT' && Boolean(tracking?.needs_changes));
-  const statusKey = isReturned ? 'RETURNED_FOR_REVISION' : request.status;
+  const isInProgress = request.status === 'SUBMITTED' && !isRejected && !isReturned;
+  const statusKey = isRejected ? 'REJECTED' : isReturned ? 'RETURNED_FOR_REVISION' : request.status;
   const statusText = statusLabels[statusKey] ?? request.status_display;
 
   const rejectionEvent =
@@ -384,7 +400,7 @@ export default function RequestDetailsPage({
   /* ---------- page ---------- */
   return (
     <div className="request-details-page text-content">
-      {header(`REQ-${String(request.id).padStart(4, '0')} · ${request.title || 'Untitled requisition'}`)}
+      {header(`REQ-${String(request.id).padStart(4, '0')} / ${request.title || 'Untitled requisition'}`)}
 
       {success && (
         <p
@@ -432,6 +448,15 @@ export default function RequestDetailsPage({
                 Non-catalogue · Finance review
               </span>
             )}
+            {request.status === 'DRAFT' && request.can_edit && (
+              <button
+                type="button"
+                onClick={() => onEditReturned(request.id)}
+                className="rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-white"
+              >
+                Edit request
+              </button>
+            )}
             <p className="request-overview-total">
               {request.request_type_display || 'Goods & services'} · UGX{' '}
               {total.toLocaleString('en-UG')}
@@ -456,6 +481,13 @@ export default function RequestDetailsPage({
         tone={trackerTone}
       />
 
+      {isInProgress && (
+        <section className="request-progress-notice" aria-live="polite">
+          <h2>Your request is being reviewed</h2>
+          <p>{trackerCurrentLabel.replace(/^Currently in\s*/i, '')} is underway. Progress will update as each stage is completed.</p>
+        </section>
+      )}
+
       {/* 3. Reason for rejection / return */}
       {showRejection && rejectionEvent && (
         <section className="request-rejection-card">
@@ -466,7 +498,7 @@ export default function RequestDetailsPage({
             </p>
             {rejectionEvent.comment && <blockquote>{rejectionEvent.comment}</blockquote>}
             {isRejected && (
-              <p className="request-detail-muted">This request is closed.</p>
+              <p className="request-detail-muted">This request is closed. Contact the approver if you need clarification.</p>
             )}
           </div>
           {isRejected ? (
@@ -528,6 +560,7 @@ export default function RequestDetailsPage({
           ) : (
             <p className="request-detail-muted">No items have been added.</p>
           )}
+          {isRejected && <p className="request-detail-muted">Requisition closed following rejection.</p>}
         </section>
 
         <section className="request-detail-card request-comments-card">
