@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import {
   LuArrowUpRight,
   LuChartColumn,
@@ -108,20 +109,18 @@ export function ExecutiveDashboardPage({ onViewAll }: { onViewAll?: () => void }
   const [activeMonth, setActiveMonth] = useState<string | null>(null);
 
   return (
-    <main className="executive-dashboard space-y-4 p-4 text-content sm:p-5 lg:p-6">
-      <header className="executive-dashboard-header">
-        <div>
-          <p className="mb-2 text-xs text-muted">Home / Dashboard</p>
-          <h1 className="m-0 text-2xl font-bold">Executive procurement dashboard</h1>
-          <p className="mb-0 mt-1 text-sm text-muted">
-            Monitor institutional spend, approvals, suppliers and procurement performance.
-          </p>
-        </div>
+    <DashboardPageLayout
+      eyebrow="Home / Dashboard"
+      title="Executive procurement dashboard"
+      description="Monitor institutional spend, approvals, suppliers and procurement performance."
+      className="executive-dashboard"
+      controls={
         <label className="executive-search">
           <LuSearch size={15} aria-hidden="true" />
           <input aria-label="Search anything" placeholder="Search anything" />
         </label>
-      </header>
+      }
+    >
 
       <section
         aria-label="Executive procurement key performance indicators"
@@ -137,16 +136,16 @@ export function ExecutiveDashboardPage({ onViewAll }: { onViewAll?: () => void }
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="m-0 text-xs font-semibold uppercase tracking-wide text-muted">
+                  <p className="workspace-metric-label m-0 text-xs font-semibold uppercase tracking-wide text-muted">
                     {metric.title}
                   </p>
-                  <p className="mb-0 mt-2 text-2xl font-bold">{metric.value}</p>
+                  <p className="workspace-metric-value mb-0 mt-2 text-2xl font-bold">{metric.value}</p>
                 </div>
                 <span className={`rounded-lg p-2.5 ${metric.iconClass}`}>
                   <Icon size={20} aria-hidden="true" />
                 </span>
               </div>
-              <p className="mb-0 mt-3 text-xs text-muted">{metric.subtitle}</p>
+              <p className="workspace-metric-note mb-0 mt-3 text-xs text-muted">{metric.subtitle}</p>
             </article>
           );
         })}
@@ -300,6 +299,6 @@ export function ExecutiveDashboardPage({ onViewAll }: { onViewAll?: () => void }
           </table>
         </div>
       </section>
-    </main>
+    </DashboardPageLayout>
   );
 }

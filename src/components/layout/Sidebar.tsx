@@ -87,7 +87,7 @@ export function Sidebar({
               </a>
               <section className="executive-sidebar-profile" aria-label="Signed-in user">
                 <span className="executive-sidebar-user">
-                  <small>EXECUTIVE</small>
+                  <small>{primaryGroupLabel === 'FINANCE' ? 'FINANCE' : 'EXECUTIVE'}</small>
                   <strong>{profileName}</strong>
                 </span>
               </section>
@@ -109,14 +109,14 @@ export function Sidebar({
           {executiveStyle ? (
             <div className="executive-navigation">
               {items.map(({ label: name, icon: NavIcon }) => {
-                const isDashboard = name === 'Executive Dashboard';
+                const isDashboard = name === 'Executive Dashboard' || name === 'Finance Dashboard';
                 const visibleName = isDashboard ? 'Dashboard' : name;
 
                 return (
                   <button
                     key={name}
                     type="button"
-                    className={`nav-item ${page === name ? 'selected' : ''}`}
+                    className={`nav-item ${page === name ? 'selected' : ''} ${isDashboard && page === name ? 'dashboard-selected' : ''}`}
                     onClick={() => navigate(name)}
                   >
                     <NavIcon size={20} aria-hidden="true" />

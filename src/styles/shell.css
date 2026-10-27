@@ -252,6 +252,10 @@
 .app:not(.light) .app-sidebar--executive .sidebar-bottom button {
   color: #c3c6d3;
 }
+.executive-dashboard,
+.finance-dashboard {
+  font-family: Montserrat, Arial, sans-serif;
+}
 .executive-dashboard {
   min-height: 100%;
   background: var(--surface);

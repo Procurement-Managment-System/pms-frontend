@@ -11,6 +11,64 @@
   --metric-height: 62px;
   --control-height: 30px;
 }
+.app.app-shell .workspace-dashboard {
+  font-size: var(--font-body);
+  line-height: 1.5;
+}
+.app.app-shell .workspace-dashboard :is(.text-xs, .text-sm, .text-base) {
+  font-size: var(--font-body);
+}
+.app.app-shell .workspace-dashboard :is(.text-lg, .text-xl) {
+  font-size: var(--font-card-title);
+}
+.app.app-shell .workspace-dashboard :is(.text-2xl, .text-3xl, .text-4xl) {
+  font-size: var(--font-metric);
+}
+.app.app-shell .workspace-dashboard h1,
+.app.app-shell .workspace-dashboard h1[class] {
+  font-size: var(--font-page-title);
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  margin-bottom: 5px;
+}
+.app.app-shell .workspace-dashboard h2,
+.app.app-shell .workspace-dashboard h2[class] {
+  font-size: 10px;
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+}
+.app.app-shell .workspace-dashboard p {
+  font-size: var(--font-body);
+  line-height: 1.5;
+}
+.app.app-shell .workspace-dashboard small {
+  font-size: var(--font-caption);
+}
+.app.app-shell .workspace-dashboard label {
+  font-size: var(--font-label);
+}
+.app.app-shell .workspace-dashboard :is(th, td) {
+  font-size: var(--font-body);
+}
+.app.app-shell .workspace-dashboard :is(input:not([type='checkbox']):not([type='radio']), select, textarea, button) {
+  font-size: var(--font-body);
+}
+.app.app-shell .workspace-dashboard .workspace-metric-label {
+  font-size: var(--font-label);
+}
+.app.app-shell .workspace-dashboard .workspace-metric-value {
+  font-size: var(--font-metric);
+}
+.app.app-shell .workspace-dashboard .workspace-metric-note {
+  font-size: var(--font-caption);
+}
+.app.app-shell .workspace-dashboard [class~='text-[9px]'],
+.app.app-shell .workspace-dashboard [class~='text-[10px]'],
+.app.app-shell .workspace-dashboard [class~='text-[11px]'] {
+  font-size: var(--font-body);
+}
 .app.app-shell .uniform-page {
   font-size: var(--font-body);
   line-height: 1.5;
@@ -211,4 +269,40 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }
+}
+
+/* Role dashboards use the same compact type scale as the Admin dashboard. */
+.app.app-shell .workspace-dashboard .workspace-metric-label {
+  font-size: var(--font-label);
+}
+.app.app-shell .workspace-dashboard .workspace-metric-note {
+  font-size: var(--font-caption);
+}
+.app.app-shell .uniform-page .workspace-dashboard :is(h2, h3)[class] {
+  font-size: 10px;
+}
+
+/* Finance and CFO sidebar text follows the Admin sidebar scale. */
+.app.app-shell .app-sidebar--executive .nav-item {
+  font-size: var(--font-caption);
+}
+.app.app-shell .app-sidebar--executive .sidebar-bottom button {
+  font-size: var(--font-label);
+}
+.app.app-shell .app-sidebar--executive .nav-group-toggle {
+  font-size: var(--font-body);
+}
+.app.app-shell .app-sidebar--executive .executive-sidebar-user small {
+  font-size: var(--font-label);
+}
+.app.app-shell .app-sidebar--executive .executive-sidebar-user strong {
+  font-size: var(--font-body);
+}
+
+/* Dashboard selection matches the blue active state in the Finance reference. */
+.app:not(.light) .app-sidebar--executive .nav-item.dashboard-selected,
+.app:not(.light) .app-sidebar--executive .nav-item.dashboard-selected span,
+.app:not(.light) .app-sidebar--executive .nav-item.dashboard-selected svg {
+  background: #1f4e79;
+  color: #fff;
 }
