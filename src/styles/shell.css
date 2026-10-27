@@ -104,7 +104,7 @@
   line-height: 1.4;
 }
 .app-shell .app-sidebar--executive {
-  width: 248px;
+  width: 200px;
   padding: 18px 14px;
   border-right: 1px solid #e5e7eb;
   background: #fff;
@@ -486,7 +486,7 @@
     width: 190px;
   }
   .app.app-shell .app-sidebar--executive {
-    width: 220px;
+    width: 190px;
   }
 }
 

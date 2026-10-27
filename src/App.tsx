@@ -45,6 +45,7 @@ import { ConfigurationWorkspace, ConfigurationProvider } from './components/syst
 import { isConfigurationPage } from './data/system-admin/navigation.ts';
 import { ExecutiveDashboardPage } from './pages/ExecutiveDashboardPage.tsx';
 import { FinanceDashboardPage } from './pages/FinanceDashboardPage.tsx';
+import { PaymentConfirmationPage } from './pages/PaymentConfirmationPage.tsx';
 
 export default function App() {
   const supplierOnboarding = new URLSearchParams(window.location.search).has('supplierOnboarding');
@@ -535,6 +536,7 @@ export function AdminApp() {
         >
           {!selectedRequestId &&
             !(access.id === 'system-admin' && isConfigurationPage(page)) &&
+            !(access.id === 'finance' && page === 'Payments') &&
             page !== 'Requests' &&
             page !== 'Dashboard' &&
             page !== 'Executive Dashboard' &&
@@ -668,6 +670,8 @@ export function AdminApp() {
           ) : access.id === 'finance' &&
             (page === 'Finance Dashboard' || page === 'Budget availability') ? (
             <FinanceDashboardPage />
+          ) : access.id === 'finance' && page === 'Payments' ? (
+            <PaymentConfirmationPage />
           ) : page === 'Reports' && access.id === 'cfo' ? null : page === 'Reports' ? (
             <ReportsPage />
           ) : page === 'Item Categorization' ? (
