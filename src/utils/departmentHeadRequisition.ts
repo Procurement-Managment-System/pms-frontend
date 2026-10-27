@@ -3,9 +3,6 @@ import type {
   RequisitionTracking,
 } from '../api/requisitions/requisitions.ts';
 
-export const requestListFilters = ['All', 'Drafts', 'Returned', 'Emergency', 'Submitted'] as const;
-export type RequestListFilter = (typeof requestListFilters)[number];
-
 export const sampleDepartmentHeadRequests: RequisitionRecord[] = [
   {
     id: 9901, requester: 14, requester_name: 'Sarah Namusoke', title: 'Science laboratory equipment',
@@ -30,6 +27,9 @@ export const sampleDepartmentHeadRequests: RequisitionRecord[] = [
     technical_specifications: '', submitted_at: '2026-10-20T08:15:00Z', created_at: '2026-10-19T14:00:00Z', updated_at: '2026-10-20T08:15:00Z',
   },
 ];
+
+export const requestListFilters = ['All', 'Drafts', 'Returned', 'Emergency', 'Submitted'] as const;
+export type RequestListFilter = (typeof requestListFilters)[number];
 
 export function requestStatusDisplay(record: RequisitionRecord, tracking?: RequisitionTracking) {
   const label = requestStatusLabel(record, tracking);

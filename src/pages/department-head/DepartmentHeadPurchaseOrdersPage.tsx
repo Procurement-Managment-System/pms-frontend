@@ -27,31 +27,6 @@ type PurchaseOrder = {
   month: string;
 };
 
-const sampleOrders: PurchaseOrder[] = [
-  {
-    code: 'PO-2602 v2',
-    description: 'Network switches • GHP-2602',
-    supplier: 'Tech Solutions Ltd',
-    total: 8_000_000,
-    stage: 'partial',
-    lifecycle: 'Approved • accepted',
-    receipt: 'Partial receipt',
-    exchange: 'SAGE pending',
-    month: 'March 2026',
-  },
-  {
-    code: 'PO-2613 v1',
-    description: 'Software renewal • GHP-2613',
-    supplier: 'Tech Solutions Ltd',
-    total: 2_800_000,
-    stage: 'draft',
-    lifecycle: 'Draft',
-    receipt: 'Not applicable',
-    exchange: 'Not sent',
-    month: 'March 2026',
-  },
-];
-
 const tabs: { id: OrderStage; label: string }[] = [
   { id: 'all', label: 'All' },
   { id: 'draft', label: 'Draft / Approval' },
@@ -79,7 +54,7 @@ export function DepartmentHeadPurchaseOrdersPage({
   const [stage, setStage] = useState<OrderStage>('all');
   const [query, setQuery] = useState('');
   const [supplier, setSupplier] = useState('All suppliers');
-  const [month, setMonth] = useState('March 2026');
+  const [month, setMonth] = useState('All months');
   const [showFilters, setShowFilters] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<PurchaseOrder | null>(null);
@@ -87,7 +62,11 @@ export function DepartmentHeadPurchaseOrdersPage({
 
   const orders = useMemo(() => {
     const search = query.trim().toLowerCase();
-    return sampleOrders.filter((order) => {
+    const availableOrders: PurchaseOrder[] = [
+      { code: 'PO-2602 v2', description: 'Network switches • GHP-2602', supplier: 'Tech Solutions Ltd', total: 8000000, stage: 'partial', lifecycle: 'Approved • accepted', receipt: 'Partial receipt', exchange: 'SAGE pending', month: 'March 2026' },
+      { code: 'PO-2613 v1', description: 'Software renewal • GHP-2613', supplier: 'Tech Solutions Ltd', total: 2800000, stage: 'draft', lifecycle: 'Draft', receipt: 'Not applicable', exchange: 'Not sent', month: 'March 2026' },
+    ];
+    return availableOrders.filter((order) => {
       const matchesStage = stage === 'all' || order.stage === stage;
       const matchesSupplier = supplier === 'All suppliers' || order.supplier === supplier;
       const matchesMonth = month === 'All months' || order.month === month;
@@ -136,7 +115,7 @@ export function DepartmentHeadPurchaseOrdersPage({
         activePage="purchase-orders"
         dark={dark}
         toggleTheme={toggleTheme}
-        approvalCount={8}
+        approvalCount={0}
         mobileOpen={mobileNavOpen}
         onCloseMobile={() => setMobileNavOpen(false)}
         onNavigate={(page) => {
@@ -188,7 +167,7 @@ export function DepartmentHeadPurchaseOrdersPage({
                 className={`min-h-8 shrink-0 rounded-full border px-3 text-[9px] font-medium transition-colors ${stage === tab.id ? 'border-[var(--dh-nav-active)] bg-[var(--dh-nav-active)] text-white' : 'border-line bg-panel text-content hover:bg-table'}`}
                 onClick={() => setStage(tab.id)}
               >
-                {tab.label}{tab.id === 'all' ? ` (${sampleOrders.length})` : ''}
+                {tab.label}{tab.id === 'all' ? ` (${orders.length})` : ''}
               </button>
             ))}
           </div>
@@ -205,7 +184,7 @@ export function DepartmentHeadPurchaseOrdersPage({
             </select>
             <label className="sr-only" htmlFor="dh-order-month">Month</label>
             <select className={controlClass} id="dh-order-month" value={month} onChange={(event) => setMonth(event.target.value)}>
-              <option>March 2026</option><option>All months</option>
+              <option>All months</option><option>March 2026</option>
             </select>
             <button className={`${controlClass} inline-flex items-center justify-center gap-1.5 px-3 ${showFilters ? 'border-[var(--dh-nav-active)] text-[var(--dh-nav-active)]' : 'hover:bg-table'}`} type="button" aria-expanded={showFilters} onClick={() => setShowFilters((open) => !open)}>
               <LuFilter size={14} aria-hidden="true" /> Filter
@@ -247,19 +226,10 @@ export function DepartmentHeadPurchaseOrdersPage({
             </div>
           </section>
 
-          <div className="grid min-w-0 grid-cols-1 gap-2 md:grid-cols-2">
-            <section className={`${surfaceClass} min-w-0 p-3`}>
-              <h2 className="mb-2 text-[11px] font-semibold">Delivery evidence</h2>
-              <dl className="grid grid-cols-[minmax(72px,1fr)_2fr] gap-x-3 text-[9px]"><dt className="text-muted">PO-2602 v2</dt><dd className="m-0 font-semibold">2 of 4 switches accepted; 1 damaged, 1 outstanding</dd></dl>
-              <p className="mt-2 text-[9px] leading-relaxed text-muted">Inspection checklist, damage photos and the GRN are recorded by Store Manager. Procurement can view but not alter receipt evidence.</p>
-              <button className="mt-2 rounded-md border border-line bg-panel px-2.5 py-1.5 text-[8px] font-medium hover:bg-table" type="button" onClick={() => setSelectedOrder(sampleOrders[0])}>Open fulfilment detail</button>
-            </section>
-            <section className={`${surfaceClass} min-w-0 p-3`}>
-              <h2 className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold"><LuRefreshCw size={12} aria-hidden="true" /> Versions and exchange state</h2>
-              <p className="text-[9px] leading-relaxed text-muted">PO-2602 v1 was superseded after an authorized specification amendment. Version 2 carries its own approval and supplier acceptance record.</p>
-              <dl className="mt-2 grid grid-cols-[minmax(95px,1fr)_2fr] gap-x-3 gap-y-1.5 text-[9px]"><dt className="text-muted">Pending</dt><dd className="m-0">Exchange sent; confirmation not yet received</dd><dt className="text-muted">Confirmed / Failed</dt><dd className="m-0">SAGE reference retained / error logged for retry</dd></dl>
-            </section>
-          </div>
+          <section className="grid gap-2 sm:grid-cols-2">
+            <article className={`${surfaceClass} p-3`}><h2 className="m-0 flex items-center gap-1.5 text-[11px] font-semibold"><LuInfo size={13} />Delivery evidence</h2><p className="mt-2 text-[9px] text-muted">PO-2602 v2 · <strong className="text-content">2 of 4 switches accepted; 1 damaged, 1 outstanding</strong></p><p className="text-[9px] leading-relaxed text-muted">Inspection checklist, damage photos and the GRN are recorded by Store Manager. Procurement can view but not alter receipt evidence.</p><button className="rounded-md border border-line px-2 py-1 text-[9px] text-content" type="button" onClick={() => setToast('Fulfilment detail is shown in the linked purchase order.')}>Open fulfilment detail</button></article>
+            <article className={`${surfaceClass} p-3`}><h2 className="m-0 flex items-center gap-1.5 text-[11px] font-semibold"><LuRefreshCw size={13} />Versions and exchange state</h2><p className="mt-2 text-[9px] leading-relaxed text-muted">PO-2602 v1 was superseded after an authorized specification amendment. Version 2 carries its own approval and supplier acceptance record.</p><div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[9px]"><span className="text-muted">Pending</span><span>Exchange sent; confirmation not yet received</span><span className="text-muted">Confirmed / Failed</span><span>SAGE reference retained / error logged for retry</span></div></article>
+          </section>
           <footer className="flex flex-col justify-between gap-1 pt-1 text-[8px] text-muted sm:flex-row sm:items-center">
             <span>GreenHill PMS · Purchase Orders</span><span>Access is limited by your assigned role and permissions.</span>
           </footer>

@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { requisitionsApi, type RequisitionRecord } from '../../api/requisitions/requisitions.ts';
 import { ApiError } from '../../api/client.ts';
+import { requisitionsApi, type RequisitionRecord } from '../../api/requisitions/requisitions.ts';
 import { formatUGX } from '../../config/requisitions/formConfig.ts';
 import {
   requestStatusDisplay,
-  sampleDepartmentHeadRequests,
 } from '../../utils/departmentHeadRequisition.ts';
 import { RequestBudgetImpact } from '../../components/department-head/budgets/BudgetComponents.tsx';
 import { DepartmentHeadRolePreview } from '../../components/department-head/DepartmentHeadRolePreview.tsx';
@@ -41,8 +40,7 @@ export function DepartmentHeadRequestDetailsPage({
     const controller = new AbortController();
     setLoading(true);
     setError(null);
-    void requisitionsApi
-      .get(id, controller.signal)
+    void requisitionsApi.get(id, controller.signal)
       .then((result) => {
         if (!controller.signal.aborted) setRecord(result);
       })
@@ -61,18 +59,10 @@ export function DepartmentHeadRequestDetailsPage({
     return () => controller.abort();
   }, [id]);
   useEffect(() => {
-    const sample = sampleDepartmentHeadRequests.find((item) => item.id === id);
-    if (sample) {
-      setRecord(sample);
-      setError(null);
-      setLoading(false);
-      return;
-    }
     return load();
   }, [id, load]);
 
-  const total =
-    record?.items.reduce((sum, item) => sum + Number(item.unit_price || 0) * item.quantity, 0) ?? 0;
+  const total = record?.items.reduce((sum, item) => sum + Number(item.unit_price || 0) * item.quantity, 0) ?? 0;
   const status = record ? requestStatusDisplay(record) : null;
   const errorMessage =
     error?.status === 403
@@ -99,7 +89,7 @@ export function DepartmentHeadRequestDetailsPage({
               onBack();
             }}
           >
-            Purchase Requests
+            Requests
           </a>{' '}
           / {code(id)}
         </p>
@@ -201,16 +191,18 @@ export function DepartmentHeadRequestDetailsPage({
                     <span>{item.custom_name || item.catalogue_item_name || 'Item'}</span>
                     <span>{item.quantity}</span>
                     <span>{display(item.unit)}</span>
-                    <span>{formatUGX(Number(item.unit_price || 0))}</span>
-                    <span>{formatUGX(Number(item.unit_price || 0) * item.quantity)}</span>
+                    <span>{item.unit_price == null ? 'Not provided' : formatUGX(Number(item.unit_price))}</span>
+                    <span>{item.unit_price == null ? 'Not provided' : formatUGX(Number(item.unit_price) * item.quantity)}</span>
                   </div>
                 ))}
                 <p className="department-head-detail-total">
                   <strong>Estimated total</strong>
-                  <strong>{formatUGX(total)}</strong>
+                  <strong>{total === null ? 'Not provided' : formatUGX(total)}</strong>
                 </p>
               </section>
-              <RequestBudgetImpact items={record.items} />
+              <section className="department-head-guidance" role="status">
+                <RequestBudgetImpact items={record.items} />
+              </section>
               <section className="department-head-guidance">
                 <article>
                   <h2>Supporting documents</h2>
