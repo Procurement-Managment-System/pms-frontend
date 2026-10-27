@@ -21,9 +21,12 @@ type Sort = 'oldest' | 'newest' | 'highest' | 'lowest' | 'priority';
 type Filters = { department: string; priority: string; status: string; supplier: string; requestType: string; submitted: string };
 
 const emptyFilters: Filters = { department: '', priority: '', status: '', supplier: '', requestType: '', submitted: '' };
-const formatMoney = (amount: number) => `UGX ${new Intl.NumberFormat('en-UG').format(amount)}`;
+const formatMoney = (amount: number | null) => amount === null ? 'Not provided' : `UGX ${new Intl.NumberFormat('en-UG').format(amount)}`;
 const requestCode = (id: number) => `PR-${String(id).padStart(4, '0')}`;
-const requestAmount = (record: RequisitionRecord) => record.items.reduce((sum, item) => sum + Number(item.unit_price || 0) * item.quantity, 0);
+const requestAmount = (record: RequisitionRecord): number | null => {
+  if (!record.items.length || record.items.some((item) => item.unit_price == null)) return null;
+  return record.items.reduce((sum, item) => sum + Number(item.unit_price) * item.quantity, 0);
+};
 const itemTitle = (record: RequisitionRecord) => record.items.map((item) => item.custom_name || item.catalogue_item_name || 'Catalogue item').filter(Boolean).join(', ');
 const requestDate = (record: RequisitionRecord) => record.submitted_at || record.created_at;
 const submittedLabel = (record: RequisitionRecord) => {
@@ -89,12 +92,18 @@ export function DepartmentHeadApprovalsPage({
   const approved = useMemo(() => records.filter((record) => record.status === 'APPROVED'), [records]);
   const rejected = useMemo(() => records.filter((record) => record.status === 'REJECTED'), [records]);
   const returned = useMemo(() => records.filter((record) => record.status === 'RETURNED_FOR_REVISION'), [records]);
-  const actionTotal = pending.reduce((sum, record) => sum + requestAmount(record), 0);
+  const pendingAmounts = pending.map(requestAmount);
+  const actionTotal = pendingAmounts.some((amount) => amount === null)
+    ? null
+    : pendingAmounts.reduce<number>((sum, amount) => sum + (amount ?? 0), 0);
   const displayedBase = tab === 'pending' ? pending : tab === 'approved' ? approved : tab === 'rejected' ? rejected : records;
   const departments = useMemo(() => [...new Set(records.map((record) => record.department_name).filter((name): name is string => Boolean(name)))].sort(), [records]);
   const departmentShares = useMemo(() => departments.slice(0, 3).map((department) => {
-    const amount = pending.filter((record) => record.department_name === department).reduce((sum, record) => sum + requestAmount(record), 0);
-    return { department, amount, share: actionTotal ? amount / actionTotal * 100 : 0 };
+    const departmentAmounts = pending.filter((record) => record.department_name === department).map(requestAmount);
+    const amount = departmentAmounts.some((value) => value === null)
+      ? null
+      : departmentAmounts.reduce<number>((sum, value) => sum + (value ?? 0), 0);
+    return { department, amount, share: actionTotal && amount !== null ? amount / actionTotal * 100 : 0 };
   }), [departments, pending, actionTotal]);
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -109,8 +118,12 @@ export function DepartmentHeadApprovalsPage({
         && (!filters.submitted || (Date.now() - new Date(requestDate(record)).getTime()) <= Number(filters.submitted) * 86_400_000);
     });
     return matches.sort((a, b) => {
-      if (sort === 'highest') return requestAmount(b) - requestAmount(a);
-      if (sort === 'lowest') return requestAmount(a) - requestAmount(b);
+      if (sort === 'highest' || sort === 'lowest') {
+        const left = requestAmount(a);
+        const right = requestAmount(b);
+        if (left === null || right === null) return left === right ? 0 : left === null ? 1 : -1;
+        return sort === 'highest' ? right - left : left - right;
+      }
       if (sort === 'priority') return Number(b.is_emergency) - Number(a.is_emergency) || new Date(requestDate(a)).getTime() - new Date(requestDate(b)).getTime();
       const dateOrder = new Date(requestDate(a)).getTime() - new Date(requestDate(b)).getTime();
       return sort === 'newest' ? -dateOrder : dateOrder;

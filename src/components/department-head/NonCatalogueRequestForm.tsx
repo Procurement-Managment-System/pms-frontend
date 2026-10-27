@@ -301,16 +301,8 @@ export function NonCatalogueRequestForm({ open, dark, onClose, onSubmitted, init
                       setClarificationSent(false);
                       return;
                     }
-                    try {
-                      const key = 'greenhill.non-catalogue-clarifications';
-                      const existing = JSON.parse(window.localStorage.getItem(key) || '[]') as unknown;
-                      const entry = { requisitionTitle: values.title, sendTo: values.sendTo, note: values.clarification, createdAt: new Date().toISOString() };
-                      window.localStorage.setItem(key, JSON.stringify([entry, ...(Array.isArray(existing) ? existing : [])]));
-                      setClarificationSent(true);
-                      setClarificationNotice('Clarification saved in this browser preview.');
-                    } catch {
-                      setClarificationNotice('Clarification could not be saved. Try again.');
-                    }
+                    setClarificationSent(false);
+                    setClarificationNotice('Clarification requests cannot be sent because the backend endpoint is unavailable.');
                   }}><LuSend size={15} /> {clarificationSent ? 'Clarification sent' : 'Send clarification'}</button>
                   {clarificationNotice && <small className={`non-catalogue-clarification-status${clarificationSent ? ' is-success' : ''}`} role="status">{clarificationNotice}</small>}
                 </div>

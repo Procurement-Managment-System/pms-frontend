@@ -1,51 +1,44 @@
-import { useState } from 'react';
-import { countPendingApprovals } from '../utils/departmentHeadApprovals.ts';
+import { useEffect, useMemo, useState } from 'react';
+import { request } from '../api/client.ts';
 import { DepartmentHeadHeader } from '../components/department-head/DepartmentHeadHeader.tsx';
 import { LuActivity, LuArrowRight, LuChartColumn } from 'react-icons/lu';
 import { DepartmentHeadSidebar } from '../components/layout/DepartmentHeadSidebar.tsx';
 import '../styles/department-head/createPurchaseRequest.css';
 import '../styles/department-head/departmentDashboard.css';
 
+type DepartmentDashboardResponse = {
+  department: { id: number; name: string; code: string };
+  total_requests: number;
+  requests_by_status: Record<string, number>;
+  requests: { id: number; title: string; status: string; requester_id: number; current_level_id: number | null; created_at: string }[];
+  pending_approvals_count: number;
+  pending_approvals: { id: number; title: string; status: string; requester_id: number; current_level_id: number | null; created_at: string }[];
+  budget: { department_id: number; managed_by: string; status: string; available: boolean; allocated: string | null; spent: string | null; remaining: string | null; reason: string };
+  recent_activity: { id: number; actor_id: number | null; action: string; details: string; object_type: string; object_id: string; created_at: string }[];
+};
+
 type Request = {
-  id: string;
+  id: number;
   title: string;
-  amount: number;
-  status:
-    'Pending Finance Approval' | 'Awaiting review' | 'Finance validation' | 'Approved' | 'Returned';
+  status: 'Awaiting review' | 'In progress' | 'Approved' | 'Returned' | 'Rejected' | 'Draft';
   date: string;
 };
 
-// Reuse the existing request-list preview records. They are not live API records.
-const previewRequests: Request[] = [
-  {
-    id: 'GHP-2601',
-    title: 'Teaching laptops',
-    amount: 12500000,
-    status: 'Awaiting review',
-    date: '12 Mar 2026',
-  },
-  {
-    id: 'GHP-2602',
-    title: 'Network switches',
-    amount: 8000000,
-    status: 'Finance validation',
-    date: '11 Mar 2026',
-  },
-  {
-    id: 'GHP-2603',
-    title: 'Display monitors',
-    amount: 6000000,
-    status: 'Returned',
-    date: '10 Mar 2026',
-  },
-  {
-    id: 'GHP-2604',
-    title: 'Backup power',
-    amount: 9000000,
-    status: 'Awaiting review',
-    date: '10 Mar 2026',
-  },
-];
+function requestStatus(status: string, isPendingApproval: boolean): Request['status'] {
+  if (isPendingApproval) return 'Awaiting review';
+  switch (status) {
+    case 'DRAFT': return 'Draft';
+    case 'APPROVED': return 'Approved';
+    case 'RETURNED_FOR_REVISION': return 'Returned';
+    case 'REJECTED': return 'Rejected';
+    default: return 'In progress';
+  }
+}
+
+function requestDate(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '—' : new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(date);
+}
 
 export function DepartmentDashboardPage({
   dark,
@@ -71,18 +64,36 @@ export function DepartmentDashboardPage({
   onOpenRequest: (id: string) => void;
 }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const pending = previewRequests.filter((request) =>
-    ['Awaiting review', 'Finance validation', 'Pending Finance Approval'].includes(request.status),
+  const [dashboard, setDashboard] = useState<DepartmentDashboardResponse | null>(null);
+  const [dashboardError, setDashboardError] = useState('');
+  useEffect(() => {
+    const controller = new AbortController();
+    void request<DepartmentDashboardResponse>('/api/department/dashboard/?limit=10', { signal: controller.signal })
+      .then((data) => { if (!controller.signal.aborted) setDashboard(data); })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) setDashboardError(error instanceof Error ? error.message : 'Department overview could not be loaded.');
+      });
+    return () => controller.abort();
+  }, []);
+  const pendingIds = useMemo(() => new Set((dashboard?.pending_approvals ?? []).map((item) => item.id)), [dashboard]);
+  const requestRows = new Map(
+    [...(dashboard?.requests ?? []), ...(dashboard?.pending_approvals ?? [])].map((item) => [item.id, item]),
   );
-  const approvalCount = countPendingApprovals(previewRequests);
-  const completed = previewRequests.filter((request) => request.status === 'Approved');
-  const returned = previewRequests.filter((request) => request.status === 'Returned');
-  const financeValidation = previewRequests.filter(
-    (request) =>
-      request.status === 'Finance validation' || request.status === 'Pending Finance Approval',
-  );
-  const departmentReview = previewRequests.filter(
-    (request) => request.status === 'Awaiting review',
+  const requests: Request[] = [...requestRows.values()].map((item) => ({
+    id: item.id,
+    title: item.title,
+    status: requestStatus(item.status, pendingIds.has(item.id)),
+    date: requestDate(item.created_at),
+  }));
+  const pending = requests.filter((item) => item.status === 'Awaiting review');
+  const completed = requests.filter((item) => item.status === 'Approved');
+  const returned = requests.filter((item) => item.status === 'Returned' || item.status === 'Rejected');
+  const departmentReview = pending;
+  const approvalCount = dashboard?.pending_approvals_count ?? 0;
+  const totalRequests = dashboard?.total_requests ?? 0;
+  const inProgressCount = Math.max(
+    0,
+    (dashboard?.requests_by_status.SUBMITTED ?? 0) - approvalCount,
   );
 
   return (
@@ -140,7 +151,7 @@ export function DepartmentDashboardPage({
             <div>
               <p className="department-head-breadcrumb">Department Head / Overview</p>
               <h1>Overview</h1>
-              <p>Information Technology department · March 2026</p>
+              <p>{dashboard?.department.name ?? 'Department'} department</p>
             </div>
             <button
                className="purchase-button purchase-button-outline"
@@ -150,30 +161,27 @@ export function DepartmentDashboardPage({
               <LuChartColumn size={15} /> View reports
             </button>
           </div>
-          <p className="department-dashboard-preview" role="status">
-            Preview data · Dashboard records are sample data until a department dashboard API is
-            connected.
-          </p>
+          {dashboardError && <p className="department-dashboard-preview" role="alert">{dashboardError}</p>}
 
           <section className="department-dashboard-summary" aria-label="Department request summary">
             <article>
               <span>Department requests</span>
-              <strong>{previewRequests.length}</strong>
-              <small>Requests in this preview</small>
+              <strong>{dashboard ? totalRequests : '—'}</strong>
+              <small>Department requests</small>
             </article>
             <article>
               <span>Pending decisions</span>
-              <strong>{pending.length}</strong>
+              <strong>{dashboard ? approvalCount : '—'}</strong>
               <small>Awaiting department or finance action</small>
             </article>
             <article>
               <span>Approved</span>
-              <strong>{completed.length}</strong>
+              <strong>{dashboard ? dashboard.requests_by_status.APPROVED ?? completed.length : '—'}</strong>
               <small>Approved requests</small>
             </article>
             <article>
               <span>Rejected / returned</span>
-              <strong>{returned.length}</strong>
+              <strong>{dashboard ? (dashboard.requests_by_status.RETURNED_FOR_REVISION ?? 0) + (dashboard.requests_by_status.REJECTED ?? 0) : '—'}</strong>
               <small>Returned requests</small>
             </article>
           </section>
@@ -193,15 +201,15 @@ export function DepartmentDashboardPage({
                 <li>
                   <span className="process-dot is-pending" />
                   <span>
-                    <strong>{departmentReview.length} request awaiting department review</strong>
+                    <strong>{dashboard ? `${approvalCount} request${approvalCount === 1 ? '' : 's'} awaiting department review` : 'Department review count unavailable'}</strong>
                     <small>Review and update the assigned request.</small>
                   </span>
                 </li>
                 <li>
                   <span className="process-dot is-finance" />
                   <span>
-                    <strong>{financeValidation.length} in Finance validation</strong>
-                    <small>Finance is reviewing submitted requests.</small>
+                  <strong>{dashboard ? `${inProgressCount} submitted at another approval stage` : 'Other approval-stage count unavailable'}</strong>
+                  <small>These requests are awaiting action elsewhere in the approval route.</small>
                   </span>
                 </li>
                 {returned.map((request) => (
@@ -230,7 +238,7 @@ export function DepartmentDashboardPage({
               <div className="department-dashboard-panel-heading">
                 <div>
                   <h2 id="department-workload-title">Workload by stage</h2>
-                  <p>Requests in the current preview</p>
+                  <p>Requests in the current department</p>
                 </div>
               </div>
               <ul className="department-dashboard-workload">
@@ -239,7 +247,7 @@ export function DepartmentDashboardPage({
                   <div>
                     <i
                       style={{
-                        width: `${(departmentReview.length / previewRequests.length) * 100}%`,
+                        width: `${totalRequests ? (departmentReview.length / totalRequests) * 100 : 0}%`,
                       }}
                     />
                   </div>
@@ -250,11 +258,11 @@ export function DepartmentDashboardPage({
                   <div>
                     <i
                       style={{
-                        width: `${(financeValidation.length / previewRequests.length) * 100}%`,
+                        width: `${totalRequests ? (inProgressCount / totalRequests) * 100 : 0}%`,
                       }}
                     />
                   </div>
-                  <strong>{financeValidation.length}</strong>
+                  <strong>{inProgressCount}</strong>
                 </li>
                 <li>
                   <span>Sourcing</span>
@@ -271,7 +279,7 @@ export function DepartmentDashboardPage({
                   <strong>0</strong>
                 </li>
               </ul>
-              <p className="department-dashboard-footnote">Counts reflect preview requests only.</p>
+              <p className="department-dashboard-footnote">Counts reflect requests returned by the department dashboard API.</p>
             </section>
           </div>
 
@@ -320,18 +328,18 @@ export function DepartmentDashboardPage({
                 </div>
                 <LuActivity size={18} aria-hidden="true" />
               </div>
-              {previewRequests.length ? (
+              {requests.length ? (
                 <ul className="department-dashboard-list">
-                  {previewRequests.map((request) => (
+                  {requests.map((request) => (
                     <li key={request.id}>
                       <div>
                         <strong>
-                          {request.id} · {request.title}
+                          REQ-{request.id} · {request.title}
                         </strong>
                         <span>{request.date}</span>
                       </div>
                       <span
-                        className={`dashboard-badge ${request.status === 'Returned' ? 'is-returned' : request.status === 'Finance validation' ? 'is-finance' : 'is-pending'}`}
+                        className={`dashboard-badge ${request.status === 'Returned' || request.status === 'Rejected' ? 'is-returned' : request.status === 'In progress' ? 'is-finance' : 'is-pending'}`}
                       >
                         {request.status}
                       </span>
@@ -362,13 +370,13 @@ export function DepartmentDashboardPage({
                       <span>
                         <strong>{request.title}</strong>
                         <small>
-                          {request.id} · {request.date}
+                          REQ-{request.id} · {request.date}
                         </small>
                       </span>
                       <button
                         type="button"
-                        onClick={() => onOpenRequest(request.id)}
-                        aria-label={`Open ${request.id}`}
+                        onClick={() => onOpenRequest(String(request.id))}
+                        aria-label={`Open request ${request.id}`}
                       >
                         <LuArrowRight size={16} />
                       </button>
@@ -384,8 +392,7 @@ export function DepartmentDashboardPage({
             </section>
           </div>
           <p className="department-dashboard-limitation">
-            Live department-scoped request data and Department Head access checks require backend
-            support.
+            {dashboard ? `Showing ${requests.length} of ${totalRequests} department requests.` : 'Department overview is loading.'}
           </p>
         </main>
       </div>
