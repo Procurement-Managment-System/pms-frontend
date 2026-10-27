@@ -359,3 +359,30 @@ reject: async (id: number, reason: string) => {
   deleteDraft: (draftId: number) =>
     request<void>(`/api/requisitions/${draftId}/`, { method: 'DELETE' }),
 };
+
+/** Resolve legacy rejected/returned records that the API still stores as drafts. */
+export async function resolveRequesterVisibleStatuses(
+  records: RequisitionRecord[],
+  signal?: AbortSignal,
+): Promise<RequisitionRecord[]> {
+  const candidates = records.filter((record) =>
+    record.status === 'DRAFT' && Boolean(record.return_reason?.trim() || record.returned_at),
+  );
+  const results = await Promise.allSettled(
+    candidates.map((record) => requisitionsApi.tracking(record.id, signal)),
+  );
+  const statusById = new Map<number, 'REJECTED' | 'RETURNED_FOR_REVISION'>();
+  results.forEach((result, index) => {
+    const record = candidates[index];
+    if (result.status !== 'fulfilled' || !record) return;
+    const tracking = result.value;
+    const review = tracking.latest_review ?? tracking.reviews?.at(-1);
+    if (review?.decision === 'rejected') statusById.set(record.id, 'REJECTED');
+    else if (tracking.needs_changes) statusById.set(record.id, 'RETURNED_FOR_REVISION');
+  });
+  return records.map((record) => {
+    const status = statusById.get(record.id);
+    if (!status) return record;
+    return { ...record, status, status_display: status === 'REJECTED' ? 'Rejected' : 'Returned for revision' };
+  });
+}
