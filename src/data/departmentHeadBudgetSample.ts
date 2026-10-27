@@ -6,6 +6,8 @@ export const departmentHeadBudgetSample: DepartmentBudgetSnapshot = {
   allocation: 50000000,
   allocationUnavailableReason: '',
   costCentreCount: 4,
+  financialYear: null,
+  allocations: [],
   commitments: [
     { id: 2601, reference: 'GHP-2601', title: 'Teaching laptops', requester: 'Angela Tendo', costCentre: 'ICT-01', status: 'Pending', amount: 12500000, date: '2026-03-12' },
     { id: 2602, reference: 'GHP-2602', title: 'Network switches', requester: 'Sarah Namusoke', costCentre: 'NET-02', status: 'Approved', amount: 8000000, date: '2026-03-11' },
