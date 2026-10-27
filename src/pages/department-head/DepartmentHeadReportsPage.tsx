@@ -15,7 +15,14 @@ import { useDepartmentBudget } from '../../hooks/department-head/budgets/useDepa
 import type { SavedRequisition } from '../../api/requisitions/RequisitionService.ts';
 import '../../styles/department-head/createPurchaseRequest.css';
 
-type ReportsNavigationTarget = 'dashboard' | 'requests' | 'budgets' | 'delegated' | 'reports';
+export type ReportsNavigationTarget =
+  | 'dashboard'
+  | 'requests'
+  | 'approvals'
+  | 'budgets'
+  | 'delegated'
+  | 'reports'
+  | 'profile';
 type RequisitionStatus = SavedRequisition['status'];
 type ReportKind = 'requests' | 'spending' | 'procurement_activity';
 type ReportFilters = { reportType: ReportKind | ''; dateFrom: string; dateTo: string; status: 'ALL' | RequisitionStatus };
@@ -157,8 +164,10 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme, onNavigate }: {
     setMobileNavOpen(false);
     if (page === 'overview') onNavigate('dashboard');
     else if (page === 'requests') onNavigate('requests');
+    else if (page === 'approvals') onNavigate('approvals');
     else if (page === 'budgets') onNavigate('budgets');
     else if (page === 'reports') onNavigate('reports');
+    else if (page === 'profile') onNavigate('profile');
   }
 
   function changeForm<K extends keyof ReportFilters>(key: K, value: ReportFilters[K]) {
@@ -240,7 +249,7 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme, onNavigate }: {
   return <div className={`purchase-screen department-head-screen dh-purchase-requests dh-reports-screen ${dark ? 'theme-dark dark' : 'theme-light'}`}>
     <DepartmentHeadSidebar activePage="reports" dark={dark} approvalCount={0} mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} toggleTheme={toggleTheme} onNavigate={navigate} />
     <div className="purchase-content">
-      <PurchaseRequestsHeader onOpenMenu={() => setMobileNavOpen((open) => !open)} onNotice={setReportMessage} onOpenProfile={() => undefined} searchValue={workspaceSearch} onSearch={setWorkspaceSearch} />
+      <PurchaseRequestsHeader onOpenMenu={() => setMobileNavOpen((open) => !open)} onNotice={setReportMessage} onOpenProfile={() => navigate('profile')} searchValue={workspaceSearch} onSearch={setWorkspaceSearch} />
       <main className="purchase-main department-head-requests flex min-w-0 flex-col gap-4 dh-reports-main">
         <section className="dh-reports-page-heading" aria-labelledby="department-reports-title">
           <div className="min-w-0">

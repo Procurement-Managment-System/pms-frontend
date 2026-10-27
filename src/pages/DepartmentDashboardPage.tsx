@@ -51,14 +51,18 @@ export function DepartmentDashboardPage({
   toggleTheme,
   onOpenRequests,
   onOpenApprovals,
+  onOpenBudgets,
   onOpenReports,
+  onOpenProfile,
   onOpenRequest,
 }: {
   dark: boolean;
   toggleTheme: () => void;
   onOpenRequests: () => void;
   onOpenApprovals: () => void;
+  onOpenBudgets?: () => void;
   onOpenReports: () => void;
+  onOpenProfile?: () => void;
   onOpenRequest: (id: string) => void;
 }) {
   const pending = previewRequests.filter((request) =>
@@ -86,7 +90,10 @@ export function DepartmentDashboardPage({
         approvalCount={approvalCount}
         onNavigate={(page) => {
           if (page === 'approvals') onOpenApprovals();
+          else if (page === 'budgets') onOpenBudgets?.();
           else if (page === 'reports') onOpenReports();
+          else if (page === 'requests') onOpenRequests();
+          else if (page === 'profile') onOpenProfile?.();
           else if (page !== 'overview') onOpenRequests();
         }}
       />

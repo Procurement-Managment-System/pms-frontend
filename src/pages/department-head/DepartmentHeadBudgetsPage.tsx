@@ -16,8 +16,18 @@ export function DepartmentHeadBudgetsPage({
    onOpenRequest, 
    onOpenDetails,
    onOpenDashboard,
-   onOpenReports }: {
-  dark: boolean; toggleTheme: () => void; onBack: () => void; onOpenRequest: (id: number) => void; onOpenDetails: (metric: BudgetMetric) => void; onOpenDashboard: () => void; onOpenReports: () => void;
+   onOpenApprovals,
+   onOpenReports,
+   onOpenProfile }: {
+  dark: boolean;
+  toggleTheme: () => void;
+  onBack: () => void;
+  onOpenRequest: (id: number) => void;
+  onOpenDetails: (metric: BudgetMetric) => void;
+  onOpenDashboard: () => void;
+  onOpenApprovals?: () => void;
+  onOpenReports: () => void;
+  onOpenProfile?: () => void;
 }) {
   const budget = useDepartmentBudget();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -39,21 +49,10 @@ export function DepartmentHeadBudgetsPage({
   function navigate(page: DepartmentHeadNavPage) {
     setMobileNavOpen(false);
     if (page === 'requests') onBack();
-    if (page === 'overview') onOpenDashboard();
-    if (page === 'reports') onOpenReports();
-    if (!['budgets', 'requests', 'overview', 'reports'].includes(page)) {
-      const labels: Record<DepartmentHeadNavPage, string> = {
-        overview: 'Overview',
-        approvals: 'Approvals',
-        requests: 'Purchase Requests',
-        'purchase-orders': 'Purchase Orders',
-        budgets: 'Budgets',
-        reports: 'Reports',
-        profile: 'Profile',
-        help: 'Help & Support',
-      };
-      setNavigationNotice(`${labels[page]} is shown in the navigation, but its screen is not available here.`);
-    }
+    else if (page === 'overview') onOpenDashboard();
+    else if (page === 'approvals') onOpenApprovals?.();
+    else if (page === 'reports') onOpenReports();
+    else if (page === 'profile') onOpenProfile?.();
   }
 
   return <div className={`purchase-screen department-head-screen dh-purchase-requests dh-budget-page ${dark ? 'theme-dark dark' : 'theme-light'}`}>
@@ -62,7 +61,7 @@ export function DepartmentHeadBudgetsPage({
       <PurchaseRequestsHeader onOpenMenu={() => 
         setMobileNavOpen((open) => !open)} 
         onNotice={() => undefined} 
-        onOpenProfile={() => undefined} 
+        onOpenProfile={onOpenProfile ?? (() => navigate('profile'))} 
         searchValue={search} 
         onSearch={setSearch} />
       <main className="purchase-main department-head-requests flex min-w-0 animate-[budgetFadeIn_.28s_ease-out_both] flex-col gap-3.5">

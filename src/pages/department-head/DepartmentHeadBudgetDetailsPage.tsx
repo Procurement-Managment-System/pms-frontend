@@ -15,7 +15,29 @@ const metricCopy: Record<BudgetMetric, { title: string; description: string }> =
   utilization: { title: 'Budget utilization', description: 'Reserved commitments as a percentage of the approved allocation.' },
 };
 
-export function DepartmentHeadBudgetDetailsPage({ metric, dark, toggleTheme, onBack, onOpenRequest, onOpenDashboard, onOpenReports }: { metric: BudgetMetric; dark: boolean; toggleTheme: () => void; onBack: () => void; onOpenRequest: (id: number) => void; onOpenDashboard: () => void; onOpenReports: () => void }) {
+export function DepartmentHeadBudgetDetailsPage({
+  metric,
+  dark,
+  toggleTheme,
+  onBack,
+  onOpenRequest,
+  onOpenDashboard,
+  onOpenApprovals,
+  onOpenRequests,
+  onOpenReports,
+  onOpenProfile,
+}: {
+  metric: BudgetMetric;
+  dark: boolean;
+  toggleTheme: () => void;
+  onBack: () => void;
+  onOpenRequest: (id: number) => void;
+  onOpenDashboard: () => void;
+  onOpenApprovals?: () => void;
+  onOpenRequests?: () => void;
+  onOpenReports: () => void;
+  onOpenProfile?: () => void;
+}) {
   const budget = useDepartmentBudget();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [navigationNotice, setNavigationNotice] = useState('');
@@ -27,31 +49,22 @@ export function DepartmentHeadBudgetDetailsPage({ metric, dark, toggleTheme, onB
 
   function navigate(page: DepartmentHeadNavPage) {
     setMobileNavOpen(false);
-    if (page === 'requests' || page === 'budgets') onBack();
-    if (page === 'overview') onOpenDashboard();
-    if (page === 'reports') onOpenReports();
-    if (!['budgets', 'requests', 'overview', 'reports'].includes(page)) {
-      const labels: Record<DepartmentHeadNavPage, string> = {
-        overview: 'Overview',
-        approvals: 'Approvals',
-        requests: 'Purchase Requests',
-        'purchase-orders': 'Purchase Orders',
-        budgets: 'Budgets',
-        reports: 'Reports',
-        profile: 'Profile',
-        help: 'Help & Support',
-      };
-      setNavigationNotice(`${labels[page]} is shown in the navigation, but its screen is not available here.`);
-    }
+    if (page === 'budgets') onBack();
+    else if (page === 'requests') (onOpenRequests ? onOpenRequests() : onBack());
+    else if (page === 'overview') onOpenDashboard();
+    else if (page === 'approvals') onOpenApprovals?.();
+    else if (page === 'reports') onOpenReports();
+    else if (page === 'profile') onOpenProfile?.();
   }
 
   return <div className={`purchase-screen department-head-screen dh-purchase-requests dh-budget-page ${dark ? 'theme-dark dark' : 'theme-light'}`}>
     <DepartmentHeadSidebar activePage="budgets" dark={dark} approvalCount={0} mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} toggleTheme={toggleTheme} onNavigate={navigate} />
     <div className="purchase-content">
-      <PurchaseRequestsHeader onOpenMenu={() => setMobileNavOpen
-        ((open) => !open)} onNotice={() => undefined} 
-        onOpenProfile={
-          () => undefined} />
+      <PurchaseRequestsHeader
+        onOpenMenu={() => setMobileNavOpen((open) => !open)}
+        onNotice={() => undefined}
+        onOpenProfile={onOpenProfile ?? (() => navigate('profile'))}
+      />
       <main className="purchase-main department-head-requests flex min-w-0 animate-[budgetFadeIn_.28s_ease-out_both] flex-col gap-3.5">
         <BudgetPageHeader 
         title={copy.title} 
