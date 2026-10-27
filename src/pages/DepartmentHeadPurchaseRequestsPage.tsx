@@ -12,6 +12,7 @@ import '../styles/department-head/compactWorkspaceTypography.css';
 
 interface DepartmentHeadPurchaseRequestsPageProps {
   onCreateRequest: () => void;
+  onViewRequest: (requestId: number) => void;
   onEditDraft: (draftId: number) => void;
   onOpenRequests?: () => void;
   onOpenDashboard?: () => void;
@@ -26,7 +27,7 @@ interface DepartmentHeadPurchaseRequestsPageProps {
   reloadToken: number;
 }
 
-export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenRequests, onOpenDashboard, onOpenApprovals, onOpenBudgets, onOpenReports, onOpenPurchaseOrders, onOpenHelp, onOpenProfile, dark, toggleTheme, reloadToken }: DepartmentHeadPurchaseRequestsPageProps) {
+export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onViewRequest, onOpenRequests, onOpenDashboard, onOpenApprovals, onOpenBudgets, onOpenReports, onOpenPurchaseOrders, onOpenHelp, onOpenProfile, dark, toggleTheme, reloadToken }: DepartmentHeadPurchaseRequestsPageProps) {
   const requests = useDepartmentHeadPurchaseRequests(reloadToken);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
@@ -76,7 +77,7 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenRequ
           records={requests.pageRequests} trackingById={requests.trackingById} loading={requests.loading}
           error={requests.loadError} firstIndex={requests.firstVisibleIndex} pageSize={requests.pageSize}
           total={requests.visibleRequests.length} currentPage={requests.activePage} pageCount={requests.pageCount}
-          onPageChange={requests.setCurrentPage} onReadComments={readComments} onClearFilters={requests.clearFilters}
+          onPageChange={requests.setCurrentPage} onReadComments={readComments} onViewRequest={onViewRequest} onClearFilters={requests.clearFilters}
         />
         <PurchaseRequestsGuidance onShowReturned={() => requests.selectFilter('Returned')} />
       </main>

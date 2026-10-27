@@ -84,3 +84,20 @@
 .department-head-screen.dh-reports-screen .dh-reports-message {
   font-size: 9px !important;
 }
+
+/* Budget metric details need the same usable type size as the overview. */
+.department-head-screen.dh-budget-detail-page .purchase-main :is(p, label, button, input, select, textarea, small, span, em, li, dt, dd, th, td) {
+  font-size: 11px !important;
+}
+
+.department-head-screen.dh-budget-detail-page .purchase-main :is(p, small, span, dt, dd, th, td) {
+  color: #535f75 !important;
+}
+
+.department-head-screen.dh-budget-detail-page.theme-dark .purchase-main :is(p, small, span, dt, dd, th, td) {
+  color: #c3c6d3 !important;
+}
+
+.department-head-screen.dh-budget-detail-page .purchase-main section[role='status'] > strong {
+  font-size: 24px !important;
+}

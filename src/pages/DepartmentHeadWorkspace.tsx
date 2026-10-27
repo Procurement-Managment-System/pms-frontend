@@ -399,6 +399,7 @@ export function DepartmentHeadWorkspace() {
           reloadToken={requestsVersion}
           onOpenRequests={() => navigateTo('requests')}
           onCreateRequest={() => openCreateRequest()}
+          onViewRequest={(id) => openRequest(String(id))}
           onEditDraft={(draftId) => openCreateRequest(draftId)}
           onOpenDashboard={() => navigateTo('dashboard')}
           onOpenApprovals={() => navigateTo('approvals')}

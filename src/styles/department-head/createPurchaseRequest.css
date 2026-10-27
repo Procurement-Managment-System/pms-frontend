@@ -1669,6 +1669,26 @@
   text-decoration: underline;
 }
 
+.department-head-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.department-head-screen .department-head-row-action-button {
+  border: 1px solid var(--purchase-line);
+  border-radius: 5px;
+  background: var(--purchase-panel, #f0f6f3);
+  padding: 4px 7px;
+}
+
+.department-head-screen.theme-dark .department-head-row-action-button {
+  border-color: var(--line);
+  background: var(--table);
+  color: var(--content);
+}
+
 .department-head-no-results {
   min-height: 180px;
 }

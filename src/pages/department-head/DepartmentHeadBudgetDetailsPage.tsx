@@ -18,6 +18,7 @@ const metricCopy: Record<BudgetMetric, { title: string; description: string }> =
 export function DepartmentHeadBudgetDetailsPage({ metric, dark, toggleTheme, onBack, onOpenRequests, onOpenDashboard, onOpenReports, onOpenPurchaseOrders, onOpenApprovals, onOpenHelp, onOpenProfile }: { metric: BudgetMetric; dark: boolean; toggleTheme: () => void; onBack: () => void; onOpenRequest: (id: number) => void; onOpenRequests: () => void; onOpenDashboard: () => void; onOpenReports: () => void; onOpenPurchaseOrders: () => void; onOpenApprovals: () => void; onOpenHelp: () => void; onOpenProfile: () => void }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [navigationNotice, setNavigationNotice] = useState('');
+  const [search, setSearch] = useState('');
   const copy = metricCopy[metric];
   const commitments = departmentHeadBudgetSample.commitments.reduce((sum, item) => sum + item.amount, 0);
   const available = (departmentHeadBudgetSample.allocation ?? 0) - commitments;
@@ -27,6 +28,11 @@ export function DepartmentHeadBudgetDetailsPage({ metric, dark, toggleTheme, onB
     commitments: formatBudgetAmount(commitments),
     utilization: `${departmentHeadBudgetSample.allocation ? Math.round(commitments / departmentHeadBudgetSample.allocation * 100) : 0}%`,
   };
+  const commitmentsList = departmentHeadBudgetSample.commitments.filter((item) =>
+    `${item.reference} ${item.requester} ${item.costCentre} ${item.status}`
+      .toLowerCase()
+      .includes(search.trim().toLowerCase()),
+  );
 
   function navigate(page: DepartmentHeadNavPage) {
     setMobileNavOpen(false);
@@ -53,18 +59,22 @@ export function DepartmentHeadBudgetDetailsPage({ metric, dark, toggleTheme, onB
     }
   }
 
-  return <div className={`purchase-screen department-head-screen dh-budget-page ${dark ? 'theme-dark dark' : 'theme-light'}`}>
+  return <div className={`purchase-screen department-head-screen dh-budget-page dh-budget-detail-page ${dark ? 'theme-dark dark' : 'theme-light'}`}>
     <DepartmentHeadSidebar activePage="budgets" dark={dark} approvalCount={0} mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} toggleTheme={toggleTheme} onNavigate={navigate} />
     <div className="purchase-content">
-      <PurchaseRequestsHeader onOpenMenu={() => setMobileNavOpen
-        ((open) => !open)} onNotice={() => undefined} 
-        onOpenProfile={onOpenProfile} />
+      <PurchaseRequestsHeader
+        onOpenMenu={() => setMobileNavOpen((open) => !open)}
+        onNotice={() => undefined}
+        onOpenProfile={onOpenProfile}
+        searchValue={search}
+        onSearch={setSearch}
+      />
       <main className="purchase-main department-head-requests flex min-w-0 animate-[budgetFadeIn_.28s_ease-out_both] flex-col gap-3.5">
         <BudgetPageHeader title={copy.title} onBack={onBack} backLabel="Budgets" />
         <p className="m-0 rounded-lg border border-line bg-panel px-3 py-2 text-[10px] text-muted" role="status">Showing Department Head preview budget figures for March 2026.</p>
         {navigationNotice && <p className="m-0 rounded-lg border border-line bg-panel px-3 py-2 text-[10px] text-muted" role="status">{navigationNotice}</p>}
         <section className="grid gap-2 rounded-xl border border-line bg-panel p-4 text-content shadow-sm" role="status"><h2 className="m-0 text-[11px] font-medium text-muted">{copy.title}</h2><p className="m-0 max-w-[650px] text-[11px] leading-relaxed text-muted">{copy.description}</p><strong className="text-[22px]">{values[metric]}</strong><p className="m-0 text-[10px] text-muted">{departmentHeadBudgetSample.department.name} · March 2026 · Preview data</p></section>
-        <div className="overflow-hidden rounded-xl border border-line bg-panel"><h2 className="px-4 py-3 text-[13px]">Related commitments</h2><div className="overflow-x-auto"><table className="w-full text-left text-[10px]"><thead className="bg-table text-muted"><tr>{['Request', 'Requester', 'Cost centre', 'Status', 'Amount', 'Updated'].map((heading) => <th className="px-3 py-2" key={heading}>{heading}</th>)}</tr></thead><tbody>{departmentHeadBudgetSample.commitments.map((item) => <tr className="border-t border-line" key={item.id}>{[item.reference, item.requester, item.costCentre, item.status, formatBudgetAmount(item.amount), item.date].map((value, index) => <td className="px-3 py-2" key={index}>{value}</td>)}</tr>)}</tbody></table></div></div>
+        <div className="overflow-hidden rounded-xl border border-line bg-panel"><h2 className="px-4 py-3 text-[13px]">Related commitments</h2><div className="overflow-x-auto"><table className="w-full text-left text-[10px]"><thead className="bg-table text-muted"><tr>{['Request', 'Requester', 'Cost centre', 'Status', 'Amount', 'Updated'].map((heading) => <th className="px-3 py-2" key={heading}>{heading}</th>)}</tr></thead><tbody>{commitmentsList.map((item) => <tr className="border-t border-line" key={item.id}>{[item.reference, item.requester, item.costCentre, item.status, formatBudgetAmount(item.amount), item.date].map((value, index) => <td className="px-3 py-2" key={index}>{value}</td>)}</tr>)}{!commitmentsList.length && <tr><td className="px-3 py-3 text-muted" colSpan={6}>No related commitments match your search.</td></tr>}</tbody></table></div></div>
       </main>
     </div>
   </div>;
