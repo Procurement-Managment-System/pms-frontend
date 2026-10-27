@@ -26,16 +26,16 @@ export function PurchaseRequestsNotifications({ onNotice }: { onNotice: (message
     else onNotice(item.message || item.title);
   }
 
-  return <div className="dh-header-actions">
-    <button className="purchase-bell" type="button" aria-label="Notifications" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
-      <LuBell size={20} />{unreadCount > 0 && <b className="department-head-nav-badge">{unreadCount}</b>}
+  return <div className="relative">
+    <button className="relative flex size-9 items-center justify-center rounded-md text-content hover:bg-table" type="button" aria-label="Notifications" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+      <LuBell size={20} />{unreadCount > 0 && <b className="absolute -right-1 -top-1 flex min-h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[9px] text-white">{unreadCount}</b>}
     </button>
-    {open && <section className="dh-dropdown" aria-label="Notifications">
-      <div className="dh-dropdown-title"><span>Notifications</span><button type="button" onClick={() => setOpen(false)} aria-label="Close notifications">×</button></div>
-      {notifications.loading && !notifications.records.length ? <p className="dh-notifications-empty">Loading notifications…</p>
-        : notifications.error && !notifications.records.length ? <p className="dh-notifications-empty">Notifications are unavailable.</p>
-          : notifications.records.length ? notifications.records.slice(0, 8).map((item) => <button className="dh-notification-item" type="button" key={item.id} onClick={() => void openNotification(item)}>
-            <LuBell size={17} /><span><strong>{item.title}</strong><br />{item.message}<small>{new Date(item.created_at).toLocaleString()}</small></span>{!item.is_read && <i aria-label="Unread" />}
+    {open && <section className="absolute right-0 top-[calc(100%+12px)] z-[60] max-h-[min(70vh,560px)] w-[min(360px,calc(100vw-24px))] overflow-auto rounded-xl border border-line bg-panel text-content shadow-xl" aria-label="Notifications">
+      <div className="flex items-center justify-between border-b border-line px-4 py-3 text-sm font-semibold"><span>Notifications</span><button className="rounded p-1 text-muted hover:bg-table" type="button" onClick={() => setOpen(false)} aria-label="Close notifications">×</button></div>
+      {notifications.loading && !notifications.records.length ? <p className="px-4 py-5 text-sm text-muted">Loading notifications…</p>
+        : notifications.error && !notifications.records.length ? <p className="px-4 py-5 text-sm text-muted">Notifications are unavailable.</p>
+          : notifications.records.length ? notifications.records.slice(0, 8).map((item) => <button className="flex w-full items-start gap-3 border-b border-line px-4 py-3 text-left text-xs hover:bg-table" type="button" key={item.id} onClick={() => void openNotification(item)}>
+            <LuBell className="mt-0.5 shrink-0" size={17} /><span className="min-w-0"><strong className="font-semibold">{item.title}</strong><br />{item.message}<small className="mt-1 block text-muted">{new Date(item.created_at).toLocaleString()}</small></span>{!item.is_read && <i className="mt-1 size-2 shrink-0 rounded-full bg-accent" aria-label="Unread" />}
           </button>) : <p className="dh-notifications-empty">You’re all caught up. No notifications yet.</p>}
     </section>}
   </div>;

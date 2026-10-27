@@ -8,12 +8,13 @@ import {
   LuSearch,
   LuX,
 } from 'react-icons/lu';
-import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from '../../components/department-head/DepartmentHeadSidebar.tsx';
-import { PurchaseRequestsHeader } from '../../components/department-head/PurchaseRequestsHeader.tsx';
+import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from '../../components/layout/DepartmentHeadSidebar.tsx';
+import { DepartmentHeadHeader } from '../../components/layout/DepartmentHeadHeader.tsx';
 import { reportsApi, type ReportHistoryItem, type ReportRun, type ReportType } from '../../api/reports/reports.ts';
 import { useDepartmentBudget } from '../../hooks/department-head/budgets/useDepartmentBudget.ts';
 import type { SavedRequisition } from '../../api/requisitions/RequisitionService.ts';
 import '../../styles/department-head/createPurchaseRequest.css';
+import '../../styles/department-head/compactWorkspaceTypography.css';
 
 export type ReportsNavigationTarget =
   | 'dashboard'
@@ -22,6 +23,8 @@ export type ReportsNavigationTarget =
   | 'budgets'
   | 'delegated'
   | 'reports'
+  | 'purchase-orders'
+  | 'help-support'
   | 'profile';
 type RequisitionStatus = SavedRequisition['status'];
 type ReportKind = 'requests' | 'spending' | 'procurement_activity';
@@ -167,6 +170,8 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme, onNavigate }: {
     else if (page === 'approvals') onNavigate('approvals');
     else if (page === 'budgets') onNavigate('budgets');
     else if (page === 'reports') onNavigate('reports');
+    else if (page === 'purchase-orders') onNavigate('purchase-orders');
+    else if (page === 'help') onNavigate('help-support');
     else if (page === 'profile') onNavigate('profile');
   }
 
@@ -246,10 +251,10 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme, onNavigate }: {
 
   const exportAvailable = Boolean(selectedReport || history.length);
 
-  return <div className={`purchase-screen department-head-screen dh-purchase-requests dh-reports-screen ${dark ? 'theme-dark dark' : 'theme-light'}`}>
+  return <div className={`purchase-screen department-head-screen dh-reports-screen ${dark ? 'theme-dark dark' : 'theme-light'}`}>
     <DepartmentHeadSidebar activePage="reports" dark={dark} approvalCount={0} mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} toggleTheme={toggleTheme} onNavigate={navigate} />
-    <div className="purchase-content">
-      <PurchaseRequestsHeader onOpenMenu={() => setMobileNavOpen((open) => !open)} onNotice={setReportMessage} onOpenProfile={() => navigate('profile')} searchValue={workspaceSearch} onSearch={setWorkspaceSearch} />
+    <div className="purchase-content min-w-0">
+      <DepartmentHeadHeader onOpenMenu={() => setMobileNavOpen((open) => !open)} onNotice={setReportMessage} onOpenProfile={() => navigate('profile')} searchValue={workspaceSearch} onSearch={setWorkspaceSearch} />
       <main className="purchase-main department-head-requests flex min-w-0 flex-col gap-4 dh-reports-main">
         <section className="dh-reports-page-heading" aria-labelledby="department-reports-title">
           <div className="min-w-0">

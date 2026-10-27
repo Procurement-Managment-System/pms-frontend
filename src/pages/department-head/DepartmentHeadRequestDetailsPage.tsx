@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from '../../components/department-head/DepartmentHeadSidebar.tsx';
 import { PurchaseRequestsHeader } from '../../components/department-head/PurchaseRequestsHeader.tsx';
-import { DepartmentHeadRolePreview } from '../../components/department-head/DepartmentHeadRolePreview.tsx';
 import RequestDetailsPage from '../RequestDetailsPage.tsx';
 import '../../styles/department-head/createPurchaseRequest.css';
 import '../../styles/requests/requests.css';
@@ -39,7 +38,7 @@ export function DepartmentHeadRequestDetailsPage({
   }
 
   return (
-    <div className={`purchase-screen department-head-screen dh-purchase-requests dh-request-details-shell ${dark ? 'theme-dark' : 'theme-light'}`}>
+    <div className={`purchase-screen department-head-screen dh-request-details-shell ${dark ? 'theme-dark' : 'theme-light'}`}>
       <DepartmentHeadSidebar
         activePage={activeNavPage}
         dark={dark}
@@ -62,7 +61,6 @@ export function DepartmentHeadRequestDetailsPage({
             onEditReturned={onEditReturned}
             canReview={canReview}
             canReturn={canReturn}
-            headerAddon={<DepartmentHeadRolePreview />}
             showApprovalHistory
             backLabel={backLabel ?? (activeNavPage === 'approvals' ? 'Approvals' : 'Purchase requests')}
             isDepartmentHead

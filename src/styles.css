@@ -25,9 +25,41 @@
   --color-subtle: var(--subtle);
   --color-line: var(--line);
   --color-table: var(--table);
-  --color-accent: #8980ff;
+  --color-accent: #6fa7e8;
   --color-success: #46c77d;
   --color-warning: #f1c744;
+}
+
+/* Shared Department Head theme tokens for Tailwind based page and layout components. */
+@layer base {
+  .department-head-screen.theme-light {
+    --surface: #f2f4fa;
+    --shell: #edf2f8;
+    --panel: #fff;
+    --table: #edf0f8;
+    --content: #222a40;
+    --muted: #616b82;
+    --subtle: #737e94;
+    --line: #dce1ec;
+    --dh-nav-active: #214c77;
+    --dh-notice-bg: #eaf1fb;
+    --dh-notice-text: #1d3555;
+    color-scheme: light;
+  }
+  .department-head-screen.theme-dark {
+    --surface: #191d2c;
+    --shell: #171d31;
+    --panel: #222738;
+    --table: #30384f;
+    --content: #f1f3fa;
+    --muted: #c3c6d3;
+    --subtle: #989db0;
+    --line: #3a4258;
+    --dh-nav-active: #214c77;
+    --dh-notice-bg: #202b42;
+    --dh-notice-text: #c4d4f4;
+    color-scheme: dark;
+  }
 }
 @layer base {
   :root {
@@ -67,14 +99,14 @@
 }
 @layer components {
   .app {
-    --surface: #191e2e;
-    --shell: #202638;
-    --panel: #23293b;
-    --table: #2c3349;
-    --content: #f3f3fb;
-    --muted: #aab1c5;
-    --subtle: #8c98b4;
-    --line: #343b50;
+    --surface: #191d2c;
+    --shell: #171d31;
+    --panel: #222738;
+    --table: #30384f;
+    --content: #f1f3fa;
+    --muted: #c3c6d3;
+    --subtle: #989db0;
+    --line: #3a4258;
     color-scheme: dark;
     @apply h-screen overflow-hidden bg-surface text-content;
   }
@@ -86,7 +118,7 @@
   }
   .app.light {
     --surface: #f2f4fa;
-    --shell: #fff;
+    --shell: #edf2f8;
     --panel: #fff;
     --table: #edf0f8;
     --content: #222a40;
@@ -2582,6 +2614,53 @@
     }
   }
 }
+
+/* Shared Department Head dropdown surfaces also work outside request-list pages. */
+.department-head-screen.theme-dark .dh-dropdown {
+  border-color: var(--line);
+  background: var(--panel);
+  color: var(--content);
+}
+.department-head-screen.theme-dark .dh-dropdown-title,
+.department-head-screen.theme-dark .dh-notification-item {
+  border-color: var(--line);
+  color: var(--content);
+}
+.department-head-screen.theme-dark .dh-profile-description,
+.department-head-screen.theme-dark .dh-notifications-empty {
+  color: var(--muted);
+}
+.department-head-screen.theme-dark .dh-profile-action:hover,
+.department-head-screen.theme-dark .dh-notification-item:hover {
+  background: var(--table);
+}
+
+/* Keep legacy page-level button resets from changing the shared Tailwind sidebar. */
+.department-head-screen .department-head-sidebar nav button {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--content);
+}
+.department-head-screen .department-head-sidebar nav button[aria-current='page'] {
+  color: #fff;
+  font-weight: 600;
+}
+
+/* Help & Support typography is intentionally a little larger than the compact workspace pages. */
+.help-support-page main [class~="text-[7px]"],
+.help-support-page [role="dialog"] [class~="text-[7px]"] { font-size: 9px !important; }
+.help-support-page main [class~="text-[8px]"],
+.help-support-page [role="dialog"] [class~="text-[8px]"] { font-size: 10px !important; }
+.help-support-page main [class~="text-[9px]"],
+.help-support-page [role="dialog"] [class~="text-[9px]"] { font-size: 11px !important; }
+.help-support-page main [class~="text-[10px]"],
+.help-support-page [role="dialog"] [class~="text-[10px]"] { font-size: 12px !important; }
+.help-support-page main [class~="text-[11px]"],
+.help-support-page [role="dialog"] [class~="text-[11px]"] { font-size: 13px !important; }
+.help-support-page main [class~="text-[16px]"],
+.help-support-page [role="dialog"] [class~="text-[16px]"] { font-size: 18px !important; }
+.help-support-page main [class~="text-[17px]"],
+.help-support-page [role="dialog"] [class~="text-[17px]"] { font-size: 19px !important; }
 
 /* Dashboard-specific sizing overrides follow the legacy unlayered dashboard stylesheet. */
 .dashboard-layout--requester .dashboard-slot--calendar {

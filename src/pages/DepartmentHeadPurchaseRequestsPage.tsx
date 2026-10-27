@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { LuX } from 'react-icons/lu';
-import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from '../components/department-head/DepartmentHeadSidebar.tsx';
+import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from '../components/layout/DepartmentHeadSidebar.tsx';
 import { PurchaseRequestsHeader } from '../components/department-head/PurchaseRequestsHeader.tsx';
 import { PurchaseRequestsFilters } from '../components/department-head/PurchaseRequestsFilters.tsx';
 import { PurchaseRequestsTable } from '../components/department-head/PurchaseRequestsTable.tsx';
@@ -8,31 +8,38 @@ import { PurchaseRequestsGuidance } from '../components/department-head/Purchase
 import { useDepartmentHeadPurchaseRequests } from '../hooks/department-head/useDepartmentHeadPurchaseRequests.ts';
 import type { RequisitionRecord, RequisitionTracking } from '../api/requisitions/requisitions.ts';
 import '../styles/department-head/createPurchaseRequest.css';
+import '../styles/department-head/compactWorkspaceTypography.css';
 
 interface DepartmentHeadPurchaseRequestsPageProps {
   onCreateRequest: () => void;
   onEditDraft?: (draftId: number) => void;
+  onOpenRequests?: () => void;
+  onViewRequest: (id: number) => void;
   onOpenDashboard?: () => void;
   onOpenApprovals?: () => void;
   onOpenBudgets?: () => void;
   onOpenReports?: () => void;
+  onOpenPurchaseOrders?: () => void;
+  onOpenHelp?: () => void;
   onOpenProfile?: () => void;
   dark: boolean;
   toggleTheme: () => void;
   reloadToken?: number;
 }
 
-export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onEditDraft, onOpenDashboard, onOpenApprovals, onOpenBudgets, onOpenReports, onOpenProfile, dark, toggleTheme, reloadToken }: DepartmentHeadPurchaseRequestsPageProps) {
+export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenRequests, onViewRequest, onOpenDashboard, onOpenApprovals, onOpenBudgets, onOpenReports, onOpenPurchaseOrders, onOpenHelp, onOpenProfile, dark, toggleTheme, reloadToken = 0 }: DepartmentHeadPurchaseRequestsPageProps) {
   const requests = useDepartmentHeadPurchaseRequests(reloadToken);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   function navigate(page: DepartmentHeadNavPage) {
     setMobileNavOpen(false);
-    if (page === 'requests') return;
+    if (page === 'requests') { onOpenRequests?.(); return; }
     if (page === 'overview') { onOpenDashboard?.(); return; }
     if (page === 'approvals') { onOpenApprovals?.(); return; }
     if (page === 'budgets') { onOpenBudgets?.(); return; }
     if (page === 'reports') { onOpenReports?.(); return; }
+    if (page === 'purchase-orders') { onOpenPurchaseOrders?.(); return; }
+    if (page === 'help') { onOpenHelp?.(); return; }
     if (page === 'profile') { onOpenProfile?.(); return; }
   }
 
@@ -45,7 +52,7 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onEditDraf
     requests.setNotice(`Returned request REQ-${String(record.id).padStart(4, '0')}: ${tracking.reviews?.at(-1)?.comment || 'No reviewer comment.'}`);
   }
 
-  return <div className={`purchase-screen department-head-screen dh-purchase-requests ${dark ? 'theme-dark' : 'theme-light'}`}>
+  return <div className={`purchase-screen department-head-screen dh-purchase-requests-page ${dark ? 'theme-dark' : 'theme-light'}`}>
     <DepartmentHeadSidebar activePage="requests" dark={dark} approvalCount={requests.approvalCount} mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} toggleTheme={toggleTheme} onNavigate={navigate} />
     <div className="purchase-content">
       <PurchaseRequestsHeader onOpenMenu={() => setMobileNavOpen((open) => !open)} onNotice={requests.setNotice} onOpenProfile={() => navigate('profile')} searchValue={requests.search} onSearch={requests.updateSearch} />
@@ -71,6 +78,7 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onEditDraf
           error={requests.loadError} showingSampleData={requests.showingSampleData} firstIndex={requests.firstVisibleIndex} pageSize={requests.pageSize}
           total={requests.visibleRequests.length} currentPage={requests.activePage} pageCount={requests.pageCount}
           onPageChange={requests.setCurrentPage} onReadComments={readComments} onClearFilters={requests.clearFilters}
+          onViewRequest={onViewRequest}
         />
         <PurchaseRequestsGuidance onShowReturned={() => requests.selectFilter('Returned')} />
       </main>

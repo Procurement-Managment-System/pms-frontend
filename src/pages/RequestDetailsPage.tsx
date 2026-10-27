@@ -164,7 +164,9 @@ export default function RequestDetailsPage({
       })
       .catch((reason: unknown) => {
         loadError =
-          reason instanceof Error ? reason.message : 'Request details could not be loaded.';
+          reason instanceof Error && reason.message.trim()
+            ? reason.message
+            : 'Request details could not be loaded. Please try again.';
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoadResult({ key, error: loadError });
@@ -239,6 +241,16 @@ export default function RequestDetailsPage({
       setReturnReason('');
       setConfirmApproval(false);
       setReturnDialogOpen(false);
+      if (decision === 'APPROVED') {
+        try {
+          const key = 'greenhill.department-head.approvals-completed';
+          const stored: unknown = JSON.parse(window.sessionStorage.getItem(key) ?? '[]');
+          const completed = Array.isArray(stored) ? stored as number[] : [];
+          if (!completed.includes(id)) window.sessionStorage.setItem(key, JSON.stringify([...completed, id]));
+        } catch {
+          // The approval succeeds even if browser-only session progress cannot be saved.
+        }
+      }
       setSuccess(
         decision === 'APPROVED'
           ? 'Requisition approved.'
@@ -296,8 +308,9 @@ export default function RequestDetailsPage({
     );
   }
 
-  if (error && !request) {
-    const notFound = /no requisition matches/i.test(error);
+  if ((error || !loading) && !request) {
+    const displayError = error || 'Request details could not be loaded. Please try again.';
+    const notFound = /no requisition matches/i.test(displayError);
     return (
       <div className="request-details-page text-content">
         {header(`REQ-${String(requestId).padStart(4, '0')}`)}
@@ -306,7 +319,7 @@ export default function RequestDetailsPage({
             {notFound ? 'Request not found' : 'Request could not be loaded'}
           </h2>
           <p role="alert" className="text-rose-600 dark:text-rose-300">
-            {notFound ? 'This request does not exist, or you do not have access to it.' : error}
+            {notFound ? 'This request does not exist, or you do not have access to it.' : displayError}
           </p>
           <div className="flex gap-3">
             <button
@@ -325,7 +338,16 @@ export default function RequestDetailsPage({
     );
   }
 
-  if (!request) return null;
+  if (!request) {
+    return (
+      <div className="request-details-page text-content">
+        {header(`REQ-${String(requestId).padStart(4, '0')}`)}
+        <p role="status" className="rounded-lg bg-panel p-5 text-muted">
+          Loading request details.
+        </p>
+      </div>
+    );
+  }
 
   /* ---------- derived values ---------- */
   const isRejected = request.status === 'REJECTED';
@@ -594,7 +616,7 @@ export default function RequestDetailsPage({
 
 
       {/* 5. Reviewer decision (reviewers only, while under review) */}
-      {canReview && request.can_review && request.status === 'SUBMITTED' && (
+      {canReview && request.can_review === true && request.status === 'SUBMITTED' && (
         <section className="rounded-xl border border-line bg-panel p-5 text-content">
           <h2 className="text-lg font-semibold">Reviewer decision</h2>
           <label htmlFor="review-comment" className="mt-3 block text-sm text-muted">
@@ -648,7 +670,7 @@ export default function RequestDetailsPage({
         </section>
       )}
 
-      {confirmApproval && canReview && request.can_review && request.status === 'SUBMITTED' && (
+      {confirmApproval && canReview && request.can_review === true && request.status === 'SUBMITTED' && (
         <ApprovalConfirmation
           busy={reviewing}
           error={actionError}

@@ -44,6 +44,8 @@ import { RequesterDashboardPage } from './pages/RequesterDashboardPage.tsx';
 import { ConfigurationWorkspace, ConfigurationProvider } from './components/system-admin/ConfigurationWorkspace.tsx';
 import { isConfigurationPage } from './data/system-admin/navigation.ts';
 import { ExecutiveDashboardPage } from './pages/ExecutiveDashboardPage.tsx';
+import { FinanceDashboardPage } from './pages/FinanceDashboardPage.tsx';
+import { PaymentConfirmationPage } from './pages/PaymentConfirmationPage.tsx';
 
 export default function App() {
   const supplierOnboarding = new URLSearchParams(window.location.search).has('supplierOnboarding');
@@ -440,10 +442,20 @@ export function AdminApp() {
           items: navigationItems,
           requestItems,
           showDashboard: access.pages.includes('Dashboard'),
-          primaryGroupLabel: access.id === 'general-user' ? 'MY WORKSPACE' : 'ADMINISTRATION',
+          primaryGroupLabel:
+            access.id === 'finance'
+              ? 'FINANCE'
+              : access.id === 'general-user'
+                ? 'MY WORKSPACE'
+                : 'ADMINISTRATION',
           singleWorkspaceGroup: access.id === 'general-user',
-          executiveStyle: access.id === 'cfo',
-          profileName: access.id === 'cfo' ? 'Amina N.' : data.profile.name,
+          executiveStyle: access.id === 'cfo' || access.id === 'finance',
+          profileName:
+            access.id === 'finance'
+              ? 'Suzan'
+              : access.id === 'cfo'
+                ? 'Amina N.'
+                : data.profile.name,
           profileInitials: data.profile.initials,
           profileRole: access.label,
           showCreateRequisition: can(access, 'createRequisition'),
@@ -524,9 +536,12 @@ export function AdminApp() {
         >
           {!selectedRequestId &&
             !(access.id === 'system-admin' && isConfigurationPage(page)) &&
+            !(access.id === 'finance' && page === 'Payments') &&
             page !== 'Requests' &&
             page !== 'Dashboard' &&
             page !== 'Executive Dashboard' &&
+            page !== 'Finance Dashboard' &&
+            !(access.id === 'finance' && page === 'Budget availability') &&
             page !== 'Support & activity' &&
             page !== 'Users & Permissions' &&
             page !== 'System settings' &&
@@ -652,6 +667,11 @@ export function AdminApp() {
             <ConfigurationWorkspace key={page} page={page} navigate={navigate} />
           ) : page === 'Executive Dashboard' ? (
             <ExecutiveDashboardPage onViewAll={() => navigate('Reports')} />
+          ) : access.id === 'finance' &&
+            (page === 'Finance Dashboard' || page === 'Budget availability') ? (
+            <FinanceDashboardPage />
+          ) : access.id === 'finance' && page === 'Payments' ? (
+            <PaymentConfirmationPage />
           ) : page === 'Reports' && access.id === 'cfo' ? null : page === 'Reports' ? (
             <ReportsPage />
           ) : page === 'Item Categorization' ? (

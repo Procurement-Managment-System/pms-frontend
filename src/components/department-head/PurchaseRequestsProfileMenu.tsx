@@ -3,14 +3,14 @@ import { LuX } from 'react-icons/lu';
 
 export function PurchaseRequestsProfileMenu({ onOpenProfile }: { onOpenProfile: () => void }) {
   const [open, setOpen] = useState(false);
-  return <div className="dh-profile-container">
-    <button className="purchase-top-profile" type="button" aria-label="Open user profile" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
-      <span className="purchase-avatar">AT</span><span><strong>Angella Tendo</strong><small>Department Head</small></span>
+  return <div className="relative">
+    <button className="flex items-center gap-2.5 rounded-md text-left hover:bg-table" type="button" aria-label="Open user profile" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#c8916b] text-[10px] font-bold text-white">AT</span><span className="max-[760px]:hidden"><strong className="block text-[11px] font-semibold text-content">Angella Tendo</strong><small className="block text-[9px] text-muted">Department Head</small></span>
     </button>
-    {open && <section className="dh-dropdown" aria-label="User profile">
-      <div className="dh-dropdown-title"><span>Angella Tendo</span><button type="button" onClick={() => setOpen(false)} aria-label="Close profile"><LuX size={16} /></button></div>
-      <p className="dh-profile-description">Department Head</p>
-      <button type="button" className="dh-profile-action" onClick={() => { setOpen(false); onOpenProfile(); }}>View profile</button>
+    {open && <section className="absolute right-0 top-[calc(100%+12px)] z-[60] w-64 rounded-xl border border-line bg-panel text-content shadow-xl" aria-label="User profile">
+      <div className="flex items-center justify-between border-b border-line px-4 py-3 text-sm font-semibold"><span>Angella Tendo</span><button className="rounded p-1 text-muted hover:bg-table" type="button" onClick={() => setOpen(false)} aria-label="Close profile"><LuX size={16} /></button></div>
+      <p className="px-4 py-3 text-xs text-muted">Department Head</p>
+      <button type="button" className="w-full px-4 py-3 text-left text-xs hover:bg-table" onClick={() => { setOpen(false); onOpenProfile(); }}>View profile</button>
     </section>}
   </div>;
 }

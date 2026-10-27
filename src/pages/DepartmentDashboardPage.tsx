@@ -1,7 +1,8 @@
+import { useState } from 'react';
 import { countPendingApprovals } from '../utils/departmentHeadApprovals.ts';
-import { DepartmentHeadRolePreview } from '../components/department-head/DepartmentHeadRolePreview.tsx';
-import { LuActivity, LuArrowRight, LuBell, LuChartColumn } from 'react-icons/lu';
-import { DepartmentHeadSidebar } from '../components/department-head/DepartmentHeadSidebar.tsx';
+import { DepartmentHeadHeader } from '../components/department-head/DepartmentHeadHeader.tsx';
+import { LuActivity, LuArrowRight, LuChartColumn } from 'react-icons/lu';
+import { DepartmentHeadSidebar } from '../components/layout/DepartmentHeadSidebar.tsx';
 import '../styles/department-head/createPurchaseRequest.css';
 import '../styles/department-head/departmentDashboard.css';
 
@@ -53,6 +54,8 @@ export function DepartmentDashboardPage({
   onOpenApprovals,
   onOpenBudgets,
   onOpenReports,
+  onOpenPurchaseOrders,
+  onOpenHelp,
   onOpenProfile,
   onOpenRequest,
 }: {
@@ -62,9 +65,12 @@ export function DepartmentDashboardPage({
   onOpenApprovals: () => void;
   onOpenBudgets?: () => void;
   onOpenReports: () => void;
+  onOpenPurchaseOrders?: () => void;
+  onOpenHelp?: () => void;
   onOpenProfile?: () => void;
   onOpenRequest: (id: string) => void;
 }) {
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const pending = previewRequests.filter((request) =>
     ['Awaiting review', 'Finance validation', 'Pending Finance Approval'].includes(request.status),
   );
@@ -86,6 +92,8 @@ export function DepartmentDashboardPage({
       <DepartmentHeadSidebar
         activePage="overview"
         dark={dark}
+        mobileOpen={mobileNavOpen}
+        onCloseMobile={() => setMobileNavOpen(false)}
         toggleTheme={toggleTheme}
         approvalCount={approvalCount}
         onNavigate={(page) => {
@@ -93,29 +101,14 @@ export function DepartmentDashboardPage({
           else if (page === 'budgets') onOpenBudgets?.();
           else if (page === 'reports') onOpenReports();
           else if (page === 'requests') onOpenRequests();
+          else if (page === 'purchase-orders') onOpenPurchaseOrders?.();
           else if (page === 'profile') onOpenProfile?.();
-          else if (page !== 'overview') onOpenRequests();
+          else if (page === 'help') onOpenHelp?.();
         }}
       />
 
       <div className="purchase-content">
-        <header className="purchase-topbar">
-          <label className="purchase-global-search">
-            <span className="sr-only">Search workspace</span>
-            <input type="search" placeholder="Search by name, request ID, supplier..." />
-          </label>
-          <DepartmentHeadRolePreview />
-          <button className="purchase-bell" type="button" aria-label="Notifications">
-            <LuBell size={17} />
-          </button>
-          <div className="purchase-top-profile">
-            <span className="purchase-avatar">AT</span>
-            <span>
-              <strong>Angella Tendo</strong>
-              <small>Department Head</small>
-            </span>
-          </div>
-        </header>
+        <DepartmentHeadHeader onOpenMenu={() => setMobileNavOpen((open) => !open)} onOpenProfile={onOpenProfile} />
 
         <main className="purchase-main department-head-requests department-dashboard-main">
           <div className="purchase-heading">

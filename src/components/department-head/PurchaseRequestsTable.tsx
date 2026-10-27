@@ -15,20 +15,12 @@ function itemQuantity(record: RequisitionRecord) {
   const quantity = record.items.reduce((total, item) => total + item.quantity, 0);
   return `${quantity} ${quantity === 1 ? 'item' : 'items'}`;
 }
-function requestDetailHref(id: number) {
-  const url = new URL(window.location.href);
-  url.pathname = `/department-head/requests/${id}`;
-  url.searchParams.delete('view');
-  url.searchParams.delete('request');
-  url.searchParams.delete('budgetMetric');
-  return `${url.pathname}${url.search}${url.hash}`;
-}
-
-export function PurchaseRequestsTable({ records, trackingById, loading, error, showingSampleData: _showingSampleData, firstIndex, pageSize, total, currentPage, pageCount, onPageChange, onReadComments, onClearFilters }: {
+export function PurchaseRequestsTable({ records, trackingById, loading, error, showingSampleData: _showingSampleData, firstIndex, pageSize, total, currentPage, pageCount, onPageChange, onReadComments, onClearFilters, onViewRequest }: {
   records: RequisitionRecord[]; trackingById: Record<number, RequisitionTracking>; loading: boolean; error: string;
   showingSampleData?: boolean;
   firstIndex: number; pageSize: number; total: number; currentPage: number; pageCount: number; onPageChange: (page: number) => void;
   onReadComments: (record: RequisitionRecord, tracking: RequisitionTracking) => void; onClearFilters: () => void;
+  onViewRequest: (id: number) => void;
 }) {
   return <section className="department-head-records" aria-label="Purchase requests">
     <div className="department-head-record-header" aria-hidden="true"><span>Request / items</span><span>Department</span><span>Quantity</span><span>Progress</span><span>Updated</span><span>Action</span></div>
@@ -46,7 +38,7 @@ export function PurchaseRequestsTable({ records, trackingById, loading, error, s
             <span>{formatDate(record.updated_at)}</span>
             <span className="department-head-row-actions">
               {tracking?.needs_changes && <button className="department-head-row-action" type="button" onClick={() => onReadComments(record, tracking)}>Read comments</button>}
-              <a className="department-head-row-action" href={requestDetailHref(record.id)}>View request</a>
+              <button className="department-head-row-action" type="button" onClick={() => onViewRequest(record.id)}>View request</button>
             </span>
           </div>;
         }) : <div className="department-head-empty department-head-no-results" role="status"><LuFileText size={22} aria-hidden="true" /><strong>No matching purchase requests</strong><p>Change your search or filters to see requests.</p><button className="purchase-button purchase-button-outline" type="button" onClick={onClearFilters}>Clear filters</button></div>}
