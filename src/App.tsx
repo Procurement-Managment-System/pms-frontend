@@ -14,7 +14,7 @@ import {
 } from './api/organisations/campuses.ts';
 import { useApiCollection } from './hooks/useApiCollection.ts';
 import { useEffect, useRef, useState } from 'react';
-import { LuCircleCheck, LuPlus, LuUserRoundPlus } from 'react-icons/lu';
+import { LuCircleCheck, LuPlus, LuTriangleAlert, LuUserRoundPlus } from 'react-icons/lu';
 import { AppShell } from './components/layout/AppShell.tsx';
 import { navigationForAccess, requestNavigation } from './config/navigation.ts';
 import { AssignRoleDialog } from './components/users/AssignRoleDialog.tsx';
@@ -46,6 +46,7 @@ import { isConfigurationPage } from './data/system-admin/navigation.ts';
 import { ExecutiveDashboardPage } from './pages/ExecutiveDashboardPage.tsx';
 import { FinanceDashboardPage } from './pages/FinanceDashboardPage.tsx';
 import { PaymentConfirmationPage } from './pages/PaymentConfirmationPage.tsx';
+import { ToastViewport } from './components/layout/ToastViewport.tsx';
 
 export default function App() {
   const supplierOnboarding = new URLSearchParams(window.location.search).has('supplierOnboarding');
@@ -56,7 +57,7 @@ export default function App() {
       window.location.pathname,
     )
   ) {
-    return <DepartmentHeadWorkspace />;
+    return <><DepartmentHeadWorkspace /><ToastViewport /></>;
   }
   return <AdminApp />;
 }
@@ -286,7 +287,7 @@ export function AdminApp() {
           );
         })
         .catch((error: unknown) => {
-          notify(error instanceof Error ? error.message : 'Unable to sign out. Please try again.');
+          notify(error instanceof Error ? error.message : 'Unable to sign out. Please try again.', 'error');
         });
       return;
     }
@@ -522,9 +523,9 @@ export function AdminApp() {
               }}
             />
             {toast && (
-              <div role="status" className="toast">
-                <LuCircleCheck size={19} aria-hidden="true" />
-                {toast}
+              <div role={toast.type === 'error' ? 'alert' : 'status'} className={`toast toast-${toast.type}`}>
+                {toast.type === 'error' ? <LuTriangleAlert size={19} aria-hidden="true" /> : <LuCircleCheck size={19} aria-hidden="true" />}
+                {toast.message}
               </div>
             )}
           </>
@@ -678,7 +679,7 @@ export function AdminApp() {
             <CatalogueSelectionPage onOtherRequest={() => setNonCatalogueRequestOpen(true)} onEditDraft={openDraft} />
           ) : page === 'Dashboard' ? (
             access.id === 'general-user' ? (
-              <RequesterDashboardPage navigate={navigate} />
+              <RequesterDashboardPage />
             ) : (
               <DashboardPage
                 data={data}
