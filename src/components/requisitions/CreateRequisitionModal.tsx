@@ -34,7 +34,7 @@ interface CreateRequisitionFormProps {
   draftId?: number;
   onDraftSaved?: (draftId: number, status: SavedRequisition['status']) => Promise<void> | void;
   /** Called after the requisition was saved and submitted. */
-  onSubmitted?: () => void;
+  onSubmitted?: (requestId?: number) => void;
   onRequestClarification?: (
     data: Pick<RequisitionPayload, 'title' | 'clarificationRecipient' | 'clarificationMessage'>,
   ) => void;

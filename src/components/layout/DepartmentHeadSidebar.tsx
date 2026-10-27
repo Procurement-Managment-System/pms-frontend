@@ -37,7 +37,7 @@ const navigationGroups = [
     items: [
       { page: 'overview', label: 'Overview', icon: LuLayoutDashboard },
       { page: 'approvals', label: 'Approvals', icon: LuCircleCheck },
-      { page: 'requests', label: 'Purchase Requests', icon: LuClipboardList },
+      { page: 'requests', label: 'Requests', icon: LuClipboardList },
       { page: 'purchase-orders', label: 'Purchase Orders', icon: LuShoppingCart },
     ],
   },
@@ -115,8 +115,8 @@ export function DepartmentHeadSidebar({
         </nav>
         <div className="mt-3 border-t border-line pt-3">
           <div className="flex items-center gap-2.5 px-1" aria-label="Signed-in user">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#c8916b] text-[10px] font-bold text-white">AT</span>
-            <span className="min-w-0"><strong className="block truncate text-[10px] font-semibold">Angella Tendo</strong><small className="mt-0.5 block truncate text-[9px] text-muted">{profileRole}</small></span>
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-table text-muted"><LuUserRound size={15} aria-hidden="true" /></span>
+            <span className="min-w-0"><strong className="block truncate text-[10px] font-semibold">Department Head</strong><small className="mt-0.5 block truncate text-[9px] text-muted">{profileRole}</small></span>
           </div>
         </div>
       </aside>

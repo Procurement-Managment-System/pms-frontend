@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from '../../components/department-head/DepartmentHeadSidebar.tsx';
+import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from '../../components/layout/DepartmentHeadSidebar.tsx';
 import { PurchaseRequestsHeader } from '../../components/department-head/PurchaseRequestsHeader.tsx';
 import RequestDetailsPage from '../RequestDetailsPage.tsx';
 import '../../styles/department-head/createPurchaseRequest.css';

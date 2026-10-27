@@ -4,8 +4,7 @@ import type {
 } from '../api/requisitions/requisitions.ts';
 
 export const requestListFilters = ['All', 'Draft', 'Submitted', 'Approved', 'Rejected'] as const;
-export type RequestListFilter = (typeof requestListFilters)[number];
-
+export type RequestListFilter = (typeof requestListFilters)[number] | 'Returned' | 'Drafts' | 'Emergency';
 export const sampleDepartmentHeadRequests: RequisitionRecord[] = [
   {
     id: 9901, requester: 14, requester_name: 'Sarah Namusoke', title: 'Science laboratory equipment',
@@ -67,6 +66,7 @@ export function matchesRequestFilter(
     case 'All':
       return true;
     case 'Draft':
+    case 'Drafts':
       return requestStatusLabel(record, tracking) === 'Draft';
     case 'Submitted':
       return record.status === 'SUBMITTED' && !tracking?.needs_changes;
@@ -74,5 +74,9 @@ export function matchesRequestFilter(
       return record.status === 'APPROVED' && !tracking?.needs_changes;
     case 'Rejected':
       return requestStatusLabel(record, tracking) === 'Rejected';
+    case 'Returned':
+      return requestStatusLabel(record, tracking) === 'Returned';
+    case 'Emergency':
+      return record.is_emergency;
   }
 }

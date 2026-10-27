@@ -10,7 +10,7 @@ interface CreateRequisitionPageProps {
   dark?: boolean;
   draftId?: number;
   onCancel: () => void;
-  onSubmitted?: () => void;
+  onSubmitted?: (requestId?: number) => void;
   onDraftSaved?: (draftId: number, status: SavedRequisition['status']) => Promise<void> | void;
   onRequestClarification?: (
     data: Pick<RequisitionPayload, 'title' | 'clarificationRecipient' | 'clarificationMessage'>,

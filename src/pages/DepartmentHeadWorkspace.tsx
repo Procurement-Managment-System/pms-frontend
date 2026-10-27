@@ -230,9 +230,10 @@ export function DepartmentHeadWorkspace() {
             else if (page === 'profile') navigateTo('profile');
             else if (page === 'help') navigateTo('help-support');
           }}
-          onSubmitted={() => {
+          onSubmitted={(requestId) => {
             closeCreateRequest();
             setRequestsVersion((version) => version + 1);
+            if (requestId) openRequest(String(requestId));
           }}
           onDraftSaved={() => setRequestsVersion((version) => version + 1)}
         />
@@ -364,7 +365,6 @@ export function DepartmentHeadWorkspace() {
           dark={dark}
           toggleTheme={toggleTheme}
           onBack={() => navigateTo('budgets')}
-          onOpenRequest={(id) => openRequest(String(id))}
           onOpenRequests={() => navigateTo('requests')}
           onOpenDashboard={() => navigateTo('dashboard')}
           onOpenApprovals={() => navigateTo('approvals')}
@@ -410,9 +410,9 @@ export function DepartmentHeadWorkspace() {
           dark={dark}
           toggleTheme={toggleTheme}
           reloadToken={requestsVersion}
-          onViewRequest={(id) => openRequest(String(id))}
           onOpenRequests={() => navigateTo('requests')}
           onCreateRequest={() => openCreateRequest()}
+          onViewRequest={(id) => openRequest(String(id))}
           onEditDraft={(draftId) => openCreateRequest(draftId)}
           onOpenDashboard={() => navigateTo('dashboard')}
           onOpenApprovals={() => navigateTo('approvals')}

@@ -7,6 +7,7 @@ import {
   LuFileText,
   LuFilter,
   LuHistory,
+  LuRefreshCw,
   LuSearch,
   LuX,
 } from 'react-icons/lu';
@@ -22,9 +23,12 @@ type Sort = 'oldest' | 'newest' | 'highest' | 'lowest' | 'priority';
 type Filters = { department: string; priority: string; status: string; supplier: string; requestType: string; submitted: string };
 
 const emptyFilters: Filters = { department: '', priority: '', status: '', supplier: '', requestType: '', submitted: '' };
-const formatMoney = (amount: number) => `UGX ${new Intl.NumberFormat('en-UG').format(amount)}`;
+const formatMoney = (amount: number | null) => amount === null ? 'Not provided' : `UGX ${new Intl.NumberFormat('en-UG').format(amount)}`;
 const requestCode = (id: number) => `PR-${String(id).padStart(4, '0')}`;
-const requestAmount = (record: RequisitionRecord) => record.items.reduce((sum, item) => sum + Number(item.unit_price || 0) * item.quantity, 0);
+const requestAmount = (record: RequisitionRecord): number | null => {
+  if (!record.items.length || record.items.some((item) => item.unit_price == null)) return null;
+  return record.items.reduce((sum, item) => sum + Number(item.unit_price) * item.quantity, 0);
+};
 const itemTitle = (record: RequisitionRecord) => record.items.map((item) => item.custom_name || item.catalogue_item_name || 'Catalogue item').filter(Boolean).join(', ');
 const requestDate = (record: RequisitionRecord) => record.submitted_at || record.created_at;
 const submittedLabel = (record: RequisitionRecord) => {
@@ -63,6 +67,7 @@ export function DepartmentHeadApprovalsPage({
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [reloadVersion, setReloadVersion] = useState(0);
   const [tab, setTab] = useState<Tab>('pending');
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<Sort>('oldest');
@@ -86,12 +91,14 @@ export function DepartmentHeadApprovalsPage({
 
   useEffect(() => {
     const controller = new AbortController();
+    setLoading(true);
+    setError('');
     void requisitionsApi.list(controller.signal)
       .then((items) => { if (!controller.signal.aborted) setRecords(items); })
       .catch((reason: unknown) => { if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'Approvals could not be loaded.'); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, []);
+  }, [reloadVersion]);
 
   const pending = useMemo(() => records.filter((record) => record.status === 'SUBMITTED' && record.can_review === true), [records]);
   const approved = useMemo(
@@ -100,12 +107,18 @@ export function DepartmentHeadApprovalsPage({
   );
   const rejected = useMemo(() => records.filter((record) => record.status === 'REJECTED'), [records]);
   const returned = useMemo(() => records.filter((record) => record.status === 'RETURNED_FOR_REVISION'), [records]);
-  const actionTotal = pending.reduce((sum, record) => sum + requestAmount(record), 0);
+  const pendingAmounts = pending.map(requestAmount);
+  const actionTotal = pendingAmounts.some((amount) => amount === null)
+    ? null
+    : pendingAmounts.reduce<number>((sum, amount) => sum + (amount ?? 0), 0);
   const displayedBase = tab === 'pending' ? pending : tab === 'approved' ? approved : tab === 'rejected' ? rejected : records;
-  const departments = useMemo(() => [...new Set(records.map((record) => record.department_name).filter((name): name is string => Boolean(name)))].sort(), [records]);
+  const departments = useMemo(() => [...new Set(pending.map((record) => record.department_name).filter((name): name is string => Boolean(name)))].sort(), [pending]);
   const departmentShares = useMemo(() => departments.slice(0, 3).map((department) => {
-    const amount = pending.filter((record) => record.department_name === department).reduce((sum, record) => sum + requestAmount(record), 0);
-    return { department, amount, share: actionTotal ? amount / actionTotal * 100 : 0 };
+    const departmentAmounts = pending.filter((record) => record.department_name === department).map(requestAmount);
+    const amount = departmentAmounts.some((value) => value === null)
+      ? null
+      : departmentAmounts.reduce<number>((sum, value) => sum + (value ?? 0), 0);
+    return { department, amount, share: actionTotal && amount !== null ? amount / actionTotal * 100 : 0 };
   }), [departments, pending, actionTotal]);
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -120,8 +133,12 @@ export function DepartmentHeadApprovalsPage({
         && (!filters.submitted || (filterNow - new Date(requestDate(record)).getTime()) <= Number(filters.submitted) * 86_400_000);
     });
     return matches.sort((a, b) => {
-      if (sort === 'highest') return requestAmount(b) - requestAmount(a);
-      if (sort === 'lowest') return requestAmount(a) - requestAmount(b);
+      if (sort === 'highest' || sort === 'lowest') {
+        const left = requestAmount(a);
+        const right = requestAmount(b);
+        if (left === null || right === null) return left === right ? 0 : left === null ? 1 : -1;
+        return sort === 'highest' ? right - left : left - right;
+      }
       if (sort === 'priority') return Number(b.is_emergency) - Number(a.is_emergency) || new Date(requestDate(a)).getTime() - new Date(requestDate(b)).getTime();
       const dateOrder = new Date(requestDate(a)).getTime() - new Date(requestDate(b)).getTime();
       return sort === 'newest' ? -dateOrder : dateOrder;
@@ -233,7 +250,7 @@ export function DepartmentHeadApprovalsPage({
         <DepartmentHeadHeader showSearchIcon searchPlaceholder="Search by name, request ID, supplier..." onOpenMenu={() => setMobileNavOpen((open) => !open)} onOpenProfile={onOpenProfile} />
         <main className="purchase-main approval-main">
           <header className="approval-page-heading">
-            <div><p className="department-head-breadcrumb">Department Head / Approvals</p><h1>Approvals</h1><p>Review and approve department requests and purchase orders.</p></div>
+            <div><p className="department-head-breadcrumb">Department Head / Approvals</p><h1>Approvals</h1><p className="approval-page-description">Review and approve department requests and purchase orders.</p>{departments.length > 0 && <p className="approval-department-context">Review queue: {departments.join(', ')}</p>}</div>
             <button className="approval-history-button" type="button" onClick={() => setHistoryOpen(true)}><LuHistory size={17} />View Approval History</button>
           </header>
 
@@ -282,7 +299,7 @@ export function DepartmentHeadApprovalsPage({
 
           <section className="approval-table-card" aria-label="Approval requests">
             <div className="approval-table-heading"><span>Request Details</span><span>Department</span><span>Amount</span><span>Priority</span><span>Submitted</span><span>Actions</span></div>
-            {loading ? <div className="approval-empty" role="status">Loading approvals…</div> : error ? <div className="approval-empty approval-error" role="alert"><strong>Approvals could not be loaded</strong><span>{error}</span></div> : filtered.length ? filtered.map((record) => renderRequest(record)) : <div className="approval-empty"><LuFileText size={22} /><strong>No matching requests</strong><span>{search || Object.values(filters).some(Boolean) ? 'Try changing your search or filters.' : `There are no ${tab} requests available for review.`}</span></div>}
+            {loading ? <div className="approval-empty" role="status"><span className="approval-loading-indicator" aria-hidden="true" /><strong>Loading approvals…</strong></div> : error ? <div className="approval-empty approval-error" role="alert"><strong>Approvals could not be loaded</strong><span>{error}</span><button className="approval-button-secondary" type="button" onClick={() => { setError(''); setLoading(true); setReloadVersion((version) => version + 1); }}><LuRefreshCw size={13} />Retry</button></div> : filtered.length ? filtered.map((record) => renderRequest(record)) : <div className="approval-empty"><LuFileText size={22} /><strong>{search || Object.values(filters).some(Boolean) ? 'No matching requests' : 'No approval requests found'}</strong><span>{search || Object.values(filters).some(Boolean) ? 'Try changing your search or filters.' : `There are no ${tab} requests available for review.`}</span></div>}
           </section>
 
           <section className="approval-pending-panel" aria-label="Pending approvals workflow">

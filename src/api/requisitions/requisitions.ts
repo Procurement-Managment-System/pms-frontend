@@ -3,6 +3,7 @@ import { request } from '../client.ts';
 import { listRecords } from '../../hooks/useApiCollection.ts';
 import { sampleDepartmentHeadRequests } from '../../utils/departmentHeadRequisition.ts';
 
+// Requisition routes are backed by the API; sample records stay available for explicit previews only.
 const USE_SAMPLE_DATA = false;
 const sampleFor = (id: number) =>
   USE_SAMPLE_DATA ? sampleDepartmentHeadRequests.find((r) => r.id === id) : undefined;

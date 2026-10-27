@@ -43,7 +43,7 @@ export function PurchaseRequestsTable({ records, trackingById, loading, error, s
               <button className="department-head-row-action" type="button" onClick={() => onViewRequest(record.id)}>View request</button>
             </span>
           </div>;
-        }) : <div className="department-head-empty department-head-no-results" role="status"><LuFileText size={22} aria-hidden="true" /><strong>No matching purchase requests</strong><p>Change your search or filters to see requests.</p><button className="purchase-button purchase-button-outline" type="button" onClick={onClearFilters}>Clear filters</button></div>}
+        }) : <div className="department-head-empty department-head-no-results" role="status"><LuFileText size={22} aria-hidden="true" /><strong>No matching requests</strong><p>Change your search or filters to see requests.</p><button className="purchase-button purchase-button-outline" type="button" onClick={onClearFilters}>Clear filters</button></div>}
     {!loading && !error && total > 0 && <PurchaseRequestsPagination currentPage={currentPage} pageCount={pageCount} firstIndex={firstIndex} pageSize={pageSize} total={total} onPageChange={onPageChange} />}
   </section>;
 }

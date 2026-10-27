@@ -987,6 +987,17 @@
   }
 }
 
+/* Keep Department Head page content aligned to the same inset as Approvals. */
+.department-head-screen .purchase-main {
+  padding-inline: 16px !important;
+}
+
+@media (max-width: 760px) {
+  .department-head-screen .purchase-main {
+    padding-inline: 12px !important;
+  }
+}
+
 @media (max-width: 520px) {
   .purchase-heading {
     flex-direction: column;
@@ -1672,6 +1683,26 @@
 .department-head-row-action:hover,
 .department-head-row-action:focus-visible {
   text-decoration: underline;
+}
+
+.department-head-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.department-head-screen .department-head-row-action-button {
+  border: 1px solid var(--purchase-line);
+  border-radius: 5px;
+  background: var(--purchase-panel, #f0f6f3);
+  padding: 4px 7px;
+}
+
+.department-head-screen.theme-dark .department-head-row-action-button {
+  border-color: var(--line);
+  background: var(--table);
+  color: var(--content);
 }
 
 .department-head-no-results {
@@ -3518,6 +3549,11 @@
 
 .department-head-screen.theme-dark .department-head-role-preview select {
   color: inherit;
+}
+
+.department-head-screen.theme-dark .department-head-role-preview select option {
+  background: var(--purchase-panel, #242a3d);
+  color: var(--purchase-ink, #f1f5f9);
 }
 
 @media (max-height: 700px) and (min-width: 761px) {

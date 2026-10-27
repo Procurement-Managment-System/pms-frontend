@@ -120,7 +120,6 @@ export default function RequestDetailsPage({
   headerAddon,
   showApprovalHistory = false,
   backLabel,
-  isDepartmentHead,
 }: Props) {
   const [request, setRequest] = useState<RequisitionRecord | null>(null);
   const [tracking, setTracking] = useState<RequisitionTracking | null>(null);

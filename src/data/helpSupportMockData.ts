@@ -23,7 +23,7 @@ export interface HelpSupportRequest {
   createdAt: string;
   requester: string;
   history: string[];
-  source: 'demo' | 'api';
+  source?: 'demo' | 'api';
 }
 
 export interface HelpSupportDraft {
@@ -34,119 +34,30 @@ export interface HelpSupportDraft {
 }
 
 export const helpTopics: HelpTopic[] = [
-  {
-    id: 'approval-limits',
-    title: 'Approval limits and delegation',
-    resources: '6 articles · 2 videos',
-    badge: 'Popular',
-    details: [
-      'Check your assigned approval queue to see requests currently routed to you.',
-      'For requests outside your assigned authority, use the workflow escalation option or contact your department administrator. This is demonstration guidance; follow your approved local procedure.',
-      'Delegated access and its effective dates are shown in the delegation workspace when available.',
-    ],
-  },
-  {
-    id: 'budget-validation',
-    title: 'Budget validation and exceptions',
-    resources: '4 articles · 1 checklist',
-    badge: 'New',
-    details: [
-      'Review the budget code and available balance shown on the request before taking action.',
-      'If a validation warning appears, record the request reference and the message shown, then contact support for guidance.',
-      'These steps are illustrative and do not replace your organization’s approved budget policy.',
-    ],
-  },
-  {
-    id: 'purchase-order-routing',
-    title: 'Purchase order routing and closure',
-    resources: '5 articles · 1 policy note',
-    badge: 'Reference',
-    details: [
-      'Use Purchase Orders to review order lifecycle, receipts, and finance exchange status.',
-      'Receipt evidence is maintained by the responsible receiving role. Contact that role if a receipt needs correction.',
-      'This topic is demonstration content pending confirmation against current procurement procedures.',
-    ],
-  },
-  {
-    id: 'audit-history',
-    title: 'Audit trail and approval history',
-    resources: '3 articles · 1 export guide',
-    badge: 'Compliance',
-    details: [
-      'Open a request to review its recorded approval history and available comments.',
-      'Use the Reports workspace to locate authorized report records and export options.',
-      'If an audit record is unavailable, include the request reference and date range in a support request.',
-    ],
-  },
+  { id: 'approval-limits', title: 'Approval limits and delegation', resources: '6 articles · 2 videos', badge: 'Popular', details: ['Review the approval limit assigned to your role.', 'Set a delegate when you will be away.', 'Delegated approvals remain subject to the same limits.'] },
+  { id: 'budget-validation', title: 'Budget validation and exceptions', resources: '4 articles · 1 checklist', badge: 'New', details: ['Confirm the budget period and cost centre before submitting.', 'Returned requests include the reason for the budget exception.', 'Contact Finance when the allocation shown does not match your approved budget.'] },
+  { id: 'purchase-order-routing', title: 'Purchase order routing and closure', resources: '5 articles · 1 policy note', badge: 'Reference', details: ['Purchase orders are created after the required approvals.', 'Record delivery evidence against the active order version.', 'Closed orders remain available in the request history.'] },
+  { id: 'audit-trail', title: 'Audit trail and approval history', resources: '3 articles · 1 guide', badge: 'Compliance', details: ['Approval decisions and comments are recorded in the request history.', 'Use the history view to review previous versions and decisions.', 'Download records only when your role allows it.'] },
 ];
-
 export const helpFaqs: HelpFaq[] = [
-  {
-    id: 'escalate-limit',
-    question: 'How do I escalate a request above my approval limit?',
-    answer: 'Open the request and use the available escalation or return workflow. If those actions are not available, include the request ID in a support request. Your assigned approval policy determines the correct approver.',
-  },
-  {
-    id: 'depleted-budget',
-    question: 'Can I approve a request if the budget code is partially depleted?',
-    answer: 'Review the balance and any validation warning shown on the request. The page does not determine approval authority; follow the current approved budget policy or ask your finance contact.',
-  },
-  {
-    id: 'returned-request',
-    question: 'What happens when a request is returned to the requester?',
-    answer: 'The request returns to the requester with the recorded review comment so they can update it. Its status and history remain available in the request details.',
-  },
-  {
-    id: 'audit-trail',
-    question: 'Where can I download a preserved audit trail for finance review?',
-    answer: 'Check Reports for available, authorized report records and export actions. If the report you need is not listed, submit a support request with the request reference and reporting period.',
-  },
-  {
-    id: 'track-support',
-    question: 'How do I check the progress of a submitted support request?',
-    answer: 'Use Track Requests on this page. Select a request to see its category, current status, submission date, and available update history.',
-  },
-  {
-    id: 'save-draft',
-    question: 'Can I save a support request before submitting it?',
-    answer: 'Yes. Save Draft stores the current subject, category, and description in this browser. It remains separate from submitted requests and can be resumed from the form.',
-  },
+  { id: 'faq-escalate', question: 'How do I escalate a request above my approval limit?', answer: 'Submit the request through the normal workflow. The system routes it to the next authorized approver; do not split a request to bypass an approval limit.' },
+  { id: 'faq-delegate', question: 'Can I approve a request if the budget code is partially depleted?', answer: 'Check the available balance and commitment details first. If the request exceeds the balance, ask Finance to confirm the allocation before approval.' },
+  { id: 'faq-returned', question: 'What happens when a request is returned to the requester?', answer: 'The requester receives the return reason and can update and resubmit the request. The new submission appears in your approval queue.' },
+  { id: 'faq-audit', question: 'Where can I download a preserved audit trail for finance review?', answer: 'Open the request details and review its history. Available exports depend on your role permissions.' },
+  { id: 'faq-order', question: 'Who creates or amends a purchase order?', answer: 'Procurement manages order creation and version amendments. Department Heads can monitor assigned orders and delivery evidence.' },
+  { id: 'faq-budget', question: 'Why is a budget request marked as pending validation?', answer: 'Finance may need to confirm the budget period, cost centre, or available balance before the request can continue.' },
+];
+export const helpContactChannels = [
+  { id: 'message', title: 'Message support', description: 'See your support request history', response: '2h', icon: 'message' as const },
+  { id: 'phone', title: 'Phone support', description: 'For urgent policy questions', response: '15m', icon: 'phone' as const },
+  { id: 'email', title: 'Email support', description: 'For detailed ticket questions', response: '4h', icon: 'email' as const },
+  { id: 'callback', title: 'Schedule a callback', description: 'Select a convenient time', response: '1d', icon: 'callback' as const },
 ];
 
 export const demoHelpRequests: HelpSupportRequest[] = [
-  {
-    id: 'GH-SUP-2048',
-    subject: 'Budget validation exception on GHP-2602',
-    category: 'Budget validation',
-    description: 'The request shows a budget validation message. Please help me understand which details need review.',
-    status: 'Awaiting Response',
-    createdAt: '2026-03-18T09:30:00+03:00',
-    requester: 'Angella Tendo',
-    history: ['Request submitted · 18 Mar 2026', 'Support team response pending'],
-    source: 'demo',
-  },
-  {
-    id: 'GH-SUP-2041',
-    subject: 'Approval delegation access',
-    category: 'Workflow and delegation',
-    description: 'I need help confirming which requests are available through my delegated approval queue.',
-    status: 'In Progress',
-    createdAt: '2026-03-16T14:10:00+03:00',
-    requester: 'Angella Tendo',
-    history: ['Request submitted · 16 Mar 2026', 'Support review started · 17 Mar 2026'],
-    source: 'demo',
-  },
-  {
-    id: 'GH-SUP-2036',
-    subject: 'Finding a purchase request audit history',
-    category: 'Purchase requests',
-    description: 'Please point me to the approval history and export for a request from this month.',
-    status: 'Open',
-    createdAt: '2026-03-14T11:45:00+03:00',
-    requester: 'Angella Tendo',
-    history: ['Request submitted · 14 Mar 2026'],
-    source: 'demo',
-  },
+  { id: 'GH-SUP-2048', subject: 'Budget validation exception', category: 'Budget validation', description: 'Please review the budget validation message on my department request.', status: 'In Progress', createdAt: '2026-10-20T08:15:00+03:00', requester: 'Angela Tendo', history: ['Submitted · 20 Oct 2026', 'Support update · Finance is reviewing the allocation.'] },
+  { id: 'GH-SUP-2041', subject: 'Approval delegation setup', category: 'Workflow and delegation', description: 'I need help assigning a temporary delegate for the next review period.', status: 'Awaiting Response', createdAt: '2026-10-17T10:30:00+03:00', requester: 'Angela Tendo', history: ['Submitted · 17 Oct 2026'] },
+  { id: 'GH-SUP-2036', subject: 'Purchase order receipt evidence', category: 'Purchase orders', description: 'Where should the store manager attach a partial receipt checklist?', status: 'Resolved', createdAt: '2026-10-12T13:45:00+03:00', requester: 'Angela Tendo', history: ['Submitted · 12 Oct 2026', 'Support update · Attach the checklist from the purchase order details page.', 'Resolved · 13 Oct 2026'] },
 ];
 
 export const helpRequestCategories = [
@@ -159,10 +70,3 @@ export const helpRequestCategories = [
   'System access',
   'Other',
 ];
-
-export const helpContactChannels = [
-  { id: 'message', title: 'Message support', description: 'Best for quick policy checks', response: '2h', icon: 'message' },
-  { id: 'phone', title: 'Phone support', description: 'Fastest for urgent budget issues', response: '15m', icon: 'phone' },
-  { id: 'email', title: 'Email support', description: 'Best for detailed ticket questions', response: '4h', icon: 'email' },
-  { id: 'callback', title: 'Schedule a callback', description: 'Best for complex budget or workflow questions', response: '1d', icon: 'callback' },
-] as const;

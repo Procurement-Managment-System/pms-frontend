@@ -45,6 +45,7 @@ import { ConfigurationWorkspace, ConfigurationProvider } from './components/syst
 import { isConfigurationPage } from './data/system-admin/navigation.ts';
 import { ExecutiveDashboardPage } from './pages/ExecutiveDashboardPage.tsx';
 import { FinanceDashboardPage } from './pages/FinanceDashboardPage.tsx';
+import { BudgetApprovalPage } from './pages/BudgetApprovalPage.tsx';
 import { PaymentConfirmationPage } from './pages/PaymentConfirmationPage.tsx';
 import { ToastViewport } from './components/layout/ToastViewport.tsx';
 
@@ -446,17 +447,24 @@ export function AdminApp() {
           primaryGroupLabel:
             access.id === 'finance'
               ? 'FINANCE'
-              : access.id === 'general-user'
-                ? 'MY WORKSPACE'
-                : 'ADMINISTRATION',
-          singleWorkspaceGroup: access.id === 'general-user',
+              : access.id === 'budget-holder'
+                ? 'BUDGET HOLDER'
+                  : access.id === 'general-user'
+                    ? 'MY WORKSPACE'
+                    : 'ADMINISTRATION',
+            budgetHolderStyle: access.id === 'budget-holder',
+            singleWorkspaceGroup:
+              access.id === 'general-user' || access.id === 'budget-holder',
           executiveStyle: access.id === 'cfo' || access.id === 'finance',
+          activeModuleStyle: access.id === 'cfo' || access.id === 'finance',
           profileName:
             access.id === 'finance'
               ? 'Suzan'
               : access.id === 'cfo'
                 ? 'Amina N.'
-                : data.profile.name,
+                : access.id === 'budget-holder'
+                  ? 'Grace N.'
+                  : data.profile.name,
           profileInitials: data.profile.initials,
           profileRole: access.label,
           showCreateRequisition: can(access, 'createRequisition'),
@@ -543,6 +551,7 @@ export function AdminApp() {
             page !== 'Executive Dashboard' &&
             page !== 'Finance Dashboard' &&
             !(access.id === 'finance' && page === 'Budget availability') &&
+            !(access.id === 'budget-holder' && ['Approve request', 'Approval queue'].includes(page)) &&
             page !== 'Support & activity' &&
             page !== 'Users & Permissions' &&
             page !== 'System settings' &&
@@ -673,6 +682,9 @@ export function AdminApp() {
             <FinanceDashboardPage />
           ) : access.id === 'finance' && page === 'Payments' ? (
             <PaymentConfirmationPage />
+          ) : access.id === 'budget-holder' &&
+            (page === 'Approve request' || page === 'Approval queue') ? (
+            <BudgetApprovalPage />
           ) : page === 'Reports' && access.id === 'cfo' ? null : page === 'Reports' ? (
             <ReportsPage />
           ) : page === 'Item Categorization' ? (

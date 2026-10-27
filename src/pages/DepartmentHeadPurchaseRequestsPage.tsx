@@ -53,13 +53,12 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenRequ
       <PurchaseRequestsHeader onOpenMenu={() => setMobileNavOpen((open) => !open)} onNotice={requests.setNotice} onOpenProfile={() => navigate('profile')} searchValue={requests.search} onSearch={requests.updateSearch} />
       <main className="purchase-main department-head-requests">
         <div className="purchase-heading">
-          <div><h1>Purchase Requests</h1><p>Information Technology department • Track requisitions from draft to receipt</p></div>
-          <button className="purchase-button purchase-button-primary department-head-create" type="button" onClick={onCreateRequest}><span aria-hidden="true">＋</span> Create purchase request</button>
+          <div><h1>Requests</h1><p>{requests.departments.length ? requests.departments.join(', ') : 'Department-scoped requisitions'} • Track requisitions from draft to receipt</p></div>
+          <button className="purchase-button purchase-button-primary department-head-create" type="button" onClick={onCreateRequest}><span aria-hidden="true">＋</span> Create request</button>
         </div>
 
         {requests.notice && <div className="department-head-notice" role="status"><span>{requests.notice}</span><button type="button" aria-label="Dismiss message" onClick={requests.dismissNotice}><LuX size={14} /></button></div>}
         {requests.loadError && <div className="department-head-notice" role="alert">{requests.loadError}</div>}
-        {requests.showingSampleData && <div className="department-head-notice" role="status">Showing two sample requests because no live requests are available.</div>}
         {requests.trackingWarning && <div className="department-head-notice" role="status">{requests.trackingWarning}</div>}
 
         <PurchaseRequestsFilters
@@ -70,7 +69,7 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenRequ
         />
         <PurchaseRequestsTable
           records={requests.pageRequests} trackingById={requests.trackingById} loading={requests.loading}
-          error={requests.loadError} showingSampleData={requests.showingSampleData} firstIndex={requests.firstVisibleIndex} pageSize={requests.pageSize}
+          error={requests.loadError} firstIndex={requests.firstVisibleIndex} pageSize={requests.pageSize}
           total={requests.visibleRequests.length} currentPage={requests.activePage} pageCount={requests.pageCount}
           onPageChange={requests.setCurrentPage} onClearFilters={requests.clearFilters}
           onViewRequest={onViewRequest}
