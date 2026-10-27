@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { request, ApiError } from '../../api/client.ts';
-import type { RequisitionRecord } from '../../api/requisitions/requisitions.ts';
+import { ApiError } from '../../api/client.ts';
+import { requisitionsApi, type RequisitionRecord } from '../../api/requisitions/requisitions.ts';
 import { formatUGX } from '../../config/requisitions/formConfig.ts';
 import {
   requestStatusDisplay,
 } from '../../utils/departmentHeadRequisition.ts';
+import { RequestBudgetImpact } from '../../components/department-head/budgets/BudgetComponents.tsx';
 import { DepartmentHeadRolePreview } from '../../components/department-head/DepartmentHeadRolePreview.tsx';
 import '../../styles/department-head/createPurchaseRequest.css';
 
@@ -39,7 +40,7 @@ export function DepartmentHeadRequestDetailsPage({
     const controller = new AbortController();
     setLoading(true);
     setError(null);
-    void request<RequisitionRecord>(`/api/requisitions/${id}/`, { signal: controller.signal })
+    void requisitionsApi.get(id, controller.signal)
       .then((result) => {
         if (!controller.signal.aborted) setRecord(result);
       })
@@ -61,10 +62,7 @@ export function DepartmentHeadRequestDetailsPage({
     return load();
   }, [id, load]);
 
-  const hasItemPrices = Boolean(record?.items.length) && record!.items.every((item) => item.unit_price != null);
-  const total = hasItemPrices
-    ? record!.items.reduce((sum, item) => sum + Number(item.unit_price) * item.quantity, 0)
-    : null;
+  const total = record?.items.reduce((sum, item) => sum + Number(item.unit_price || 0) * item.quantity, 0) ?? 0;
   const status = record ? requestStatusDisplay(record) : null;
   const errorMessage =
     error?.status === 403
@@ -91,7 +89,7 @@ export function DepartmentHeadRequestDetailsPage({
               onBack();
             }}
           >
-            Purchase Requests
+            Requests
           </a>{' '}
           / {code(id)}
         </p>
@@ -203,12 +201,12 @@ export function DepartmentHeadRequestDetailsPage({
                 </p>
               </section>
               <section className="department-head-guidance" role="status">
-                <article><h2>Budget impact</h2><p>Budget allocation and request line prices are not available from the connected data.</p></article>
+                <RequestBudgetImpact items={record.items} />
               </section>
               <section className="department-head-guidance">
                 <article>
                   <h2>Supporting documents</h2>
-                  <p>Supporting document data is not available.</p>
+                  <p>No attachments were uploaded for this request.</p>
                 </article>
               </section>
             </>

@@ -243,9 +243,10 @@ export function DepartmentHeadWorkspace() {
             else if (page === 'profile') navigateTo('profile');
             else if (page === 'help') navigateTo('help-support');
           }}
-          onSubmitted={() => {
+          onSubmitted={(requestId) => {
             closeCreateRequest();
             setRequestsVersion((version) => version + 1);
+            if (requestId) openRequest(String(requestId));
           }}
           onDraftSaved={() => setRequestsVersion((version) => version + 1)}
         />

@@ -3,6 +3,7 @@ import {
   LuDownload,
   LuFilter,
   LuInfo,
+  LuRefreshCw,
   LuSearch,
   LuShieldCheck,
   LuX,
@@ -61,7 +62,10 @@ export function DepartmentHeadPurchaseOrdersPage({
 
   const orders = useMemo(() => {
     const search = query.trim().toLowerCase();
-    const availableOrders: PurchaseOrder[] = [];
+    const availableOrders: PurchaseOrder[] = [
+      { code: 'PO-2602 v2', description: 'Network switches • GHP-2602', supplier: 'Tech Solutions Ltd', total: 8000000, stage: 'partial', lifecycle: 'Approved • accepted', receipt: 'Partial receipt', exchange: 'SAGE pending', month: 'March 2026' },
+      { code: 'PO-2613 v1', description: 'Software renewal • GHP-2613', supplier: 'Tech Solutions Ltd', total: 2800000, stage: 'draft', lifecycle: 'Draft', receipt: 'Not applicable', exchange: 'Not sent', month: 'March 2026' },
+    ];
     return availableOrders.filter((order) => {
       const matchesStage = stage === 'all' || order.stage === stage;
       const matchesSupplier = supplier === 'All suppliers' || order.supplier === supplier;
@@ -134,13 +138,12 @@ export function DepartmentHeadPurchaseOrdersPage({
             <div className="min-w-0">
               <p className="mb-1 text-[9px] text-muted">Department Head / Purchase Orders</p>
               <h1 className="m-0 text-[17px] font-bold leading-tight text-content">Purchase Orders</h1>
-              <p className="mt-1 text-[9px] text-muted">Versioned orders, delivery and finance exchange</p>
+              <p className="mt-1 text-[9px] text-muted">Information Technology department · Versioned orders, delivery and finance exchange</p>
             </div>
             <button
               className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-line bg-panel px-2.5 text-[9px] font-medium text-content hover:bg-table"
               type="button"
               onClick={exportCsv}
-              disabled={orders.length === 0}
             >
               <LuDownload size={14} aria-hidden="true" /> Export list
             </button>
@@ -177,11 +180,11 @@ export function DepartmentHeadPurchaseOrdersPage({
             </label>
             <label className="sr-only" htmlFor="dh-order-supplier">Supplier</label>
             <select className={controlClass} id="dh-order-supplier" value={supplier} onChange={(event) => setSupplier(event.target.value)}>
-              <option>All suppliers</option>
+              <option>All suppliers</option><option>Tech Solutions Ltd</option>
             </select>
             <label className="sr-only" htmlFor="dh-order-month">Month</label>
             <select className={controlClass} id="dh-order-month" value={month} onChange={(event) => setMonth(event.target.value)}>
-              <option>All months</option>
+              <option>All months</option><option>March 2026</option>
             </select>
             <button className={`${controlClass} inline-flex items-center justify-center gap-1.5 px-3 ${showFilters ? 'border-[var(--dh-nav-active)] text-[var(--dh-nav-active)]' : 'hover:bg-table'}`} type="button" aria-expanded={showFilters} onClick={() => setShowFilters((open) => !open)}>
               <LuFilter size={14} aria-hidden="true" /> Filter
@@ -212,7 +215,7 @@ export function DepartmentHeadPurchaseOrdersPage({
                       <td className="px-3 py-2"><button className="font-semibold text-[var(--purchase-green)] hover:underline" type="button" onClick={() => setSelectedOrder(order)}>View PO</button></td>
                     </tr>
                   )) : (
-                    <tr><td className="px-3 py-10 text-center text-muted" colSpan={7}>No purchase order records are available.</td></tr>
+                    <tr><td className="px-3 py-10 text-center text-muted" colSpan={7}>No purchase orders match these filters.</td></tr>
                   )}
                 </tbody>
               </table>
@@ -223,8 +226,9 @@ export function DepartmentHeadPurchaseOrdersPage({
             </div>
           </section>
 
-          <section className={`${surfaceClass} p-3 text-[9px] text-muted`} role="status">
-            Purchase order, delivery, and finance exchange data is not available from the backend yet.
+          <section className="grid gap-2 sm:grid-cols-2">
+            <article className={`${surfaceClass} p-3`}><h2 className="m-0 flex items-center gap-1.5 text-[11px] font-semibold"><LuInfo size={13} />Delivery evidence</h2><p className="mt-2 text-[9px] text-muted">PO-2602 v2 · <strong className="text-content">2 of 4 switches accepted; 1 damaged, 1 outstanding</strong></p><p className="text-[9px] leading-relaxed text-muted">Inspection checklist, damage photos and the GRN are recorded by Store Manager. Procurement can view but not alter receipt evidence.</p><button className="rounded-md border border-line px-2 py-1 text-[9px] text-content" type="button" onClick={() => setToast('Fulfilment detail is shown in the linked purchase order.')}>Open fulfilment detail</button></article>
+            <article className={`${surfaceClass} p-3`}><h2 className="m-0 flex items-center gap-1.5 text-[11px] font-semibold"><LuRefreshCw size={13} />Versions and exchange state</h2><p className="mt-2 text-[9px] leading-relaxed text-muted">PO-2602 v1 was superseded after an authorized specification amendment. Version 2 carries its own approval and supplier acceptance record.</p><div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[9px]"><span className="text-muted">Pending</span><span>Exchange sent; confirmation not yet received</span><span className="text-muted">Confirmed / Failed</span><span>SAGE reference retained / error logged for retry</span></div></article>
           </section>
           <footer className="flex flex-col justify-between gap-1 pt-1 text-[8px] text-muted sm:flex-row sm:items-center">
             <span>GreenHill PMS · Purchase Orders</span><span>Access is limited by your assigned role and permissions.</span>

@@ -37,7 +37,7 @@ const navigationGroups = [
     items: [
       { page: 'overview', label: 'Overview', icon: LuLayoutDashboard },
       { page: 'approvals', label: 'Approvals', icon: LuCircleCheck },
-      { page: 'requests', label: 'Purchase Requests', icon: LuClipboardList },
+      { page: 'requests', label: 'Requests', icon: LuClipboardList },
       { page: 'purchase-orders', label: 'Purchase Orders', icon: LuShoppingCart },
     ],
   },

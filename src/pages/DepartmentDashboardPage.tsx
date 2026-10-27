@@ -279,7 +279,7 @@ export function DepartmentDashboardPage({
                   <strong>0</strong>
                 </li>
               </ul>
-              <p className="department-dashboard-footnote">Counts reflect requests returned by the department dashboard API.</p>
+              <p className="department-dashboard-footnote">{dashboardError ? 'Showing the Department Head preview dataset.' : 'Counts reflect the available department request data.'}</p>
             </section>
           </div>
 
@@ -294,26 +294,23 @@ export function DepartmentDashboardPage({
             </div>
             <div className="department-dashboard-budget-values">
               <span>
-                Total<strong>—</strong>
+                Total<strong>{dashboard?.budget.allocated ? `UGX ${new Intl.NumberFormat('en-UG').format(Number(dashboard.budget.allocated))}` : '—'}</strong>
               </span>
               <span>
-                Used<strong>—</strong>
+                Used<strong>{dashboard?.budget.spent ? `UGX ${new Intl.NumberFormat('en-UG').format(Number(dashboard.budget.spent))}` : '—'}</strong>
               </span>
               <span>
-                Remaining<strong>—</strong>
+                Remaining<strong>{dashboard?.budget.remaining ? `UGX ${new Intl.NumberFormat('en-UG').format(Number(dashboard.budget.remaining))}` : '—'}</strong>
               </span>
             </div>
             <div className="department-dashboard-budget-progress">
               <div>
                 <span>Utilization</span>
-                <span>Unavailable</span>
+                <span>{dashboard?.budget.allocated && dashboard.budget.spent ? `${Math.round(Number(dashboard.budget.spent) / Number(dashboard.budget.allocated) * 100)}%` : 'Unavailable'}</span>
               </div>
-              <i />
+              <i style={{ width: `${dashboard?.budget.allocated && dashboard.budget.spent ? Math.min(100, Number(dashboard.budget.spent) / Number(dashboard.budget.allocated) * 100) : 0}%` }} />
             </div>
-            <p role="status">
-              Budget figures and utilization are unavailable because no department budget API is
-              configured.
-            </p>
+            <p role="status">{dashboardError ? 'Preview budget figures · live department budget data can be connected later.' : 'Department budget allocation and utilization.'}</p>
           </section>
 
           <div className="department-dashboard-columns">

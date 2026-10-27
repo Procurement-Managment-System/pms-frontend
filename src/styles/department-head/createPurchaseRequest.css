@@ -3515,6 +3515,11 @@
   color: inherit;
 }
 
+.department-head-screen.theme-dark .department-head-role-preview select option {
+  background: var(--purchase-panel, #242a3d);
+  color: var(--purchase-ink, #f1f5f9);
+}
+
 @media (max-height: 700px) and (min-width: 761px) {
   .department-head-screen .purchase-sidebar {
     padding-top: 8px;

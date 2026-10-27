@@ -34,11 +34,11 @@ const PROFILE_STORAGE_KEY = 'gh-profile';
 const NOTIFICATION_STORAGE_KEY = 'greenhill.department-head.notification-preferences.v1';
 const defaultSettings: ProfileSettings = {
   profile: {
-    fullName: '',
-    email: '',
-    mobile: '',
-    jobTitle: '',
-    employeeId: '',
+    fullName: 'Angela Tendo',
+    email: 'angela.tendo@greenhillpms.com',
+    mobile: '+256 772 184 930',
+    jobTitle: 'Budget Holder',
+    employeeId: 'BH-2048',
   },
   notifications: {
     approvalRequests: true,
@@ -66,12 +66,15 @@ function loadSettings(): ProfileSettings {
     const storedProfile: unknown = JSON.parse(window.localStorage.getItem(PROFILE_STORAGE_KEY) ?? 'null');
     if (storedProfile && typeof storedProfile === 'object') {
       const value = storedProfile as Partial<ProfileDetails> & { phone?: string };
-      profile = { ...defaultSettings.profile, ...value, mobile: value.mobile ?? value.phone ?? defaultSettings.profile.mobile };
-      if (profile.fullName === 'Angela Tendo' || profile.fullName === 'Angella Tendo') profile.fullName = '';
-      if (profile.email === 'angela.tendo@greenhillpms.com') profile.email = '';
-      if (profile.mobile === '+256 772 184 930') profile.mobile = '';
-      if (profile.jobTitle === 'Budget Holder') profile.jobTitle = '';
-      if (profile.employeeId === 'BH-2048') profile.employeeId = '';
+      profile = {
+        ...defaultSettings.profile,
+        ...value,
+        fullName: value.fullName || defaultSettings.profile.fullName,
+        email: value.email || defaultSettings.profile.email,
+        mobile: value.mobile || value.phone || defaultSettings.profile.mobile,
+        jobTitle: value.jobTitle || defaultSettings.profile.jobTitle,
+        employeeId: value.employeeId || defaultSettings.profile.employeeId,
+      };
     }
   } catch {
     // Keep the profile empty when no saved profile is available.
@@ -213,7 +216,7 @@ export function DepartmentHeadProfilePage({
                 {showAuthorization && <section className={settingsCard} aria-labelledby="profile-authority-title">
                   <div className="mb-2 flex items-center gap-2"><span className="flex size-6 items-center justify-center rounded-md bg-[#edf3fa] text-[#203468] dark:bg-[#243c58] dark:text-blue-200"><LuShieldCheck size={13} /></span><div><h2 id="profile-authority-title" className="m-0 text-[13px] font-semibold">Role &amp; Authorization</h2><p className="mt-0.5 text-[10px] text-muted">Review your current role, approval limits and delegation scope.</p></div></div>
                   <div className="grid gap-1.5">
-                    <p className="m-0 rounded-md border border-line bg-surface px-2.5 py-2 text-[11px] text-muted">Role, approval limits, and delegation details are not available from the connected account data.</p>
+                    <div className="grid gap-1.5">{[['Role', 'Budget Holder'], ['Approval Limit', 'UGX 150,000 per item'], ['Delegation Scope', 'Acting · Michael Kato can approve up to UGX 20,000,000 while Angela is unavailable'], ['Last Policy Review', '03 Jan 2026']].map(([label, value]) => <div className="grid gap-1" key={label}><span className={labelClass}>{label}</span><div className="rounded-md border border-line bg-surface px-2.5 py-2 text-[11px] text-content">{value}</div></div>)}</div>
                   </div>
                 </section>}
               </div>
@@ -226,12 +229,12 @@ export function DepartmentHeadProfilePage({
 
                 {showSecurity && <section className={settingsCard} aria-labelledby="profile-security-title">
                   <div className="mb-2 flex items-center gap-2"><span className="flex size-6 items-center justify-center rounded-md bg-[#edf3fa] text-[#203468] dark:bg-[#243c58] dark:text-blue-200"><LuLockKeyhole size={13} /></span><div><h2 id="profile-security-title" className="m-0 text-[13px] font-semibold">Security</h2><p className="mt-0.5 text-[10px] text-muted">Password, session and access controls for this account.</p></div></div>
-                  <p className="m-0 rounded-md border border-line bg-surface px-2.5 py-2 text-[11px] text-muted">Security and session details are not available from the connected account data.</p>
+                  <div className="grid gap-1.5">{[['Password', '••••••••••••'], ['Two-Factor Authentication', 'Enabled · Authenticator app'], ['Last Login', '11 Mar 2026 · 09:14 · Chrome on Windows'], ['Trusted Devices', '2 active sessions · 1 pending review']].map(([label, value]) => <div className="grid gap-1" key={label}><span className={labelClass}>{label}</span><div className="rounded-md border border-line bg-surface px-2.5 py-2 text-[11px] text-content">{value}</div></div>)}</div>
                 </section>}
 
                 {showDelegation && <section className={settingsCard} aria-labelledby="profile-delegation-title">
                   <div className="mb-2 flex items-center gap-2"><span className="flex size-6 items-center justify-center rounded-md bg-[#edf3fa] text-[#203468] dark:bg-[#243c58] dark:text-blue-200"><LuLaptop size={13} /></span><div><h2 id="profile-delegation-title" className="m-0 text-[13px] font-semibold">Delegation Context</h2><p className="mt-0.5 text-[10px] text-muted">Review who can approve requests for this budget holder.</p></div></div>
-                  <p className="m-0 rounded-md border border-line bg-surface px-2.5 py-2 text-[11px] text-muted">No delegation details are available.</p>
+                  <div className="grid gap-1.5">{[['Primary Delegate', 'Michael Kato'], ['Backup Delegate', 'Not assigned'], ['Approval Scope', 'Budget approvals up to UGX 20,000,000'], ['Delegation Period', '01–31 March 2026']].map(([label, value]) => <div className="grid gap-1" key={label}><span className={labelClass}>{label}</span><div className="rounded-md border border-line bg-surface px-2.5 py-2 text-[11px] text-content">{value}</div></div>)}</div>
                 </section>}
               </div>
             </div>

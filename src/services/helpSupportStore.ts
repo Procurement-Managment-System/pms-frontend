@@ -18,8 +18,11 @@ export function writeHelpDraft(draft: HelpSupportDraft | null) {
   try {
     if (draft) window.localStorage.setItem(draftKey, JSON.stringify(draft));
     else window.localStorage.removeItem(draftKey);
+    return true;
   } catch {
     // Draft remains available in the form for the current session.
+    return false;
   }
 }
+
 

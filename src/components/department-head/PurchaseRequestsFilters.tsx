@@ -8,7 +8,7 @@ export function PurchaseRequestsFilters({ filter, count, search, department, sta
   onFilterButton: () => void;
 }) {
   return <>
-    <div className="department-head-filter-tabs" role="tablist" aria-label="Filter purchase requests">
+    <div className="department-head-filter-tabs" role="tablist" aria-label="Filter requests">
       {requestListFilters.map((item) => <button type="button" role="tab" aria-selected={filter === item} className={filter === item ? 'is-selected' : ''} key={item} onClick={() => onFilter(item)}>{item}{item === 'All' ? ` (${count})` : ''}</button>)}
     </div>
     <div className="department-head-search-row">

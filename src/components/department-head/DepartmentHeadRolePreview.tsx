@@ -16,7 +16,7 @@ export function DepartmentHeadRolePreview() {
         rolePreview.selectRole(roleId);
         window.location.assign('/');
       }}
-      className="max-[760px]:hidden"
+      className="department-head-role-preview max-[760px]:hidden"
     />
   );
 }

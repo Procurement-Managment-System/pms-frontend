@@ -58,8 +58,8 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenRequ
       <PurchaseRequestsHeader onOpenMenu={() => setMobileNavOpen((open) => !open)} onNotice={requests.setNotice} onOpenProfile={() => navigate('profile')} searchValue={requests.search} onSearch={requests.updateSearch} />
       <main className="purchase-main department-head-requests">
         <div className="purchase-heading">
-          <div><h1>Purchase Requests</h1><p>{requests.departments.length ? requests.departments.join(', ') : 'Department-scoped requisitions'} • Track requisitions from draft to receipt</p></div>
-          <button className="purchase-button purchase-button-primary department-head-create" type="button" onClick={onCreateRequest}><span aria-hidden="true">＋</span> Create purchase request</button>
+          <div><h1>Requests</h1><p>{requests.departments.length ? requests.departments.join(', ') : 'Department-scoped requisitions'} • Track requisitions from draft to receipt</p></div>
+          <button className="purchase-button purchase-button-primary department-head-create" type="button" onClick={onCreateRequest}><span aria-hidden="true">＋</span> Create request</button>
         </div>
 
         {requests.notice && <div className="department-head-notice" role="status"><span>{requests.notice}</span><button type="button" aria-label="Dismiss message" onClick={requests.dismissNotice}><LuX size={14} /></button></div>}

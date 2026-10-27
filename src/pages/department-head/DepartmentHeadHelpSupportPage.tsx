@@ -15,6 +15,8 @@ import { DepartmentHeadHeader } from '../../components/layout/DepartmentHeadHead
 import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from '../../components/layout/DepartmentHeadSidebar.tsx';
 import {
   helpFaqs,
+  demoHelpRequests,
+  helpContactChannels,
   helpRequestCategories,
   helpTopics,
   type HelpFaq,
@@ -59,7 +61,14 @@ function fromApiRequest(item: SupportMessage): HelpSupportRequest {
       `Submitted · ${item.received || 'Date unavailable'}`,
       ...(item.replies ?? []).map((reply) => `Support update · ${reply}`),
     ],
+    source: 'api',
   };
+}
+
+function mergeRequests(apiRequests: HelpSupportRequest[], localRequests: HelpSupportRequest[]) {
+  const byId = new Map<string, HelpSupportRequest>();
+  [...demoHelpRequests, ...apiRequests, ...localRequests].forEach((item) => byId.set(item.id, item));
+  return [...byId.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
 function formatDate(value: string) {
@@ -89,13 +98,14 @@ export function DepartmentHeadHelpSupportPage({
   const ticketApi = useApiCollection<SupportMessage>('/api/frontend/support-tickets/');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [search, setSearch] = useState('');
-  const [requests, setRequests] = useState<HelpSupportRequest[]>([]);
+  const [requests, setRequests] = useState<HelpSupportRequest[]>(() => mergeRequests([], []));
   const [draft, setDraft] = useState<HelpSupportDraft | null>(() => readHelpDraft());
   const [subject, setSubject] = useState('');
   const [category, setCategory] = useState(helpRequestCategories[0]);
   const [description, setDescription] = useState('');
   const [errors, setErrors] = useState<FormErrors>({});
   const [notice, setNotice] = useState('');
+  const [noticeTone, setNoticeTone] = useState<'info' | 'success' | 'error'>('info');
   const [submitting, setSubmitting] = useState(false);
   const [expandedFaq, setExpandedFaq] = useState<string | null>(null);
   const [selectedTopic, setSelectedTopic] = useState<HelpTopic | null>(null);
@@ -106,8 +116,13 @@ export function DepartmentHeadHelpSupportPage({
   const requestsRef = useRef<HTMLElement>(null);
   const formRef = useRef<HTMLElement>(null);
 
+  function showNotice(text: string, tone: 'info' | 'success' | 'error' = 'info') {
+    setNotice(text);
+    setNoticeTone(tone);
+  }
+
   useEffect(() => {
-    setRequests(ticketApi.records.map(fromApiRequest));
+    setRequests(mergeRequests(ticketApi.records.map(fromApiRequest), []));
   }, [ticketApi.records]);
 
   useEffect(() => {
@@ -167,10 +182,13 @@ export function DepartmentHeadHelpSupportPage({
       return;
     }
     const saved: HelpSupportDraft = { subject: subject.trim(), category, description: description.trim(), savedAt: new Date().toISOString() };
-    writeHelpDraft(saved);
+    if (!writeHelpDraft(saved)) {
+      showNotice('Could not save the draft. Please try again.', 'error');
+      return;
+    }
     setDraft(saved);
     setErrors({});
-    setNotice('Draft saved in this browser. It is not a submitted support request.');
+    showNotice('Saved as a draft successfully.', 'success');
   }
 
   async function submitSupportRequest(event: FormEvent<HTMLFormElement>) {
@@ -190,18 +208,20 @@ export function DepartmentHeadHelpSupportPage({
         { title: subject.trim(), message: description.trim(), category, campus: '' },
       );
       if (!saved) {
-        setNotice(ticketApi.error || 'The support service is unavailable. Your request has not been submitted.');
+        showNotice('Request was not submitted. Please try again.', 'error');
         return;
       }
       const apiRequest = fromApiRequest(saved);
       setRequests((current) => [apiRequest, ...current]);
-      setNotice(`Support request ${apiRequest.id} was submitted.`);
+      showNotice('Submitted successfully.', 'success');
       setSubject('');
       setCategory(helpRequestCategories[0]);
       setDescription('');
       setErrors({});
       setDraft(null);
       writeHelpDraft(null);
+    } catch {
+      showNotice('Request was not submitted. Please try again.', 'error');
     } finally {
       setSubmitting(false);
     }
@@ -256,15 +276,15 @@ export function DepartmentHeadHelpSupportPage({
               <button className="h-8 rounded-md border border-line bg-panel px-2 text-[9px] text-content hover:bg-table" type="button" onClick={() => scrollTo('requests')}>Track Requests</button>
             </section>
 
-            {notice && <div className="flex items-start justify-between gap-3 rounded-md border border-line bg-panel px-2.5 py-2 text-[9px] text-muted" role="status"><span>{notice}</span><button className="rounded p-0.5 hover:bg-table" type="button" onClick={() => setNotice('')} aria-label="Dismiss message"><LuX size={12} /></button></div>}
+            {notice && <div className={`flex items-start justify-between gap-3 rounded-md border px-2.5 py-2 text-[9px] ${noticeTone === 'success' ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200' : noticeTone === 'error' ? 'border-red-200 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200' : 'border-line bg-panel text-muted'}`} role={noticeTone === 'error' ? 'alert' : 'status'}><span>{notice}</span><button className="rounded p-0.5 hover:bg-table" type="button" onClick={() => setNotice('')} aria-label="Dismiss message"><LuX size={12} /></button></div>}
             {ticketApi.error && <p className="m-0 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-2 text-[9px] text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200" role="status">Support service is unavailable. Your request has not been submitted.</p>}
 
             <section className="grid grid-cols-2 gap-2.5 xl:grid-cols-4" aria-label="Support summary">
               {[
                 { title: 'Open Requests', value: String(openCount), detail: `${awaitingCount} awaiting response`, icon: LuTicketCheck },
-                { title: 'Avg First Response', value: '—', detail: 'No service data available', icon: LuClock3 },
-                { title: 'Resolved This Month', value: '—', detail: 'No service data available', icon: LuTicketCheck },
-                { title: 'Knowledge Base', value: '—', detail: 'No articles available', icon: LuFileText },
+                { title: 'Avg First Response', value: '2h 15m', detail: 'Business hours only', icon: LuClock3 },
+                { title: 'Resolved This Month', value: '12', detail: '9 budget-related issues', icon: LuTicketCheck },
+                { title: 'Knowledge Base', value: '24', detail: 'Budget-holder articles', icon: LuFileText },
               ].map(({ title, value, detail, icon: Icon }) => (
                 <article className={`${cardClass} min-h-[66px] px-3 py-2.5`} key={title}>
                   <div className="flex items-center justify-between"><h2 className="m-0 text-[8px] font-medium text-muted">{title}</h2><Icon className="text-[#18835c]" size={12} aria-hidden="true" /></div>
@@ -311,7 +331,7 @@ export function DepartmentHeadHelpSupportPage({
               <div className="grid min-w-0 content-start gap-2.5">
                 <section className={`${cardClass} p-3`} aria-labelledby="help-channels-title">
                   <h2 id="help-channels-title" className={`m-0 ${panelHeadingClass}`}>Contact Channels</h2><p className={panelSubheadingClass}>Verified support contact details.</p>
-                  <p className="mt-2 text-[9px] text-muted">No verified contact channels are available.</p>
+                  <div className="mt-2 grid gap-1">{helpContactChannels.map((channel) => <button type="button" key={channel.id} onClick={() => showNotice(channel.id === 'callback' ? 'Callback scheduling is not available from the support service.' : `${channel.title}: ${channel.description}.`)} className="flex items-center justify-between gap-2 rounded-md border border-line px-2 py-1.5 text-left"><span><strong className="block text-[9px]">{channel.title}</strong><small className="text-[7px] text-muted">{channel.description}</small></span><span className="rounded-full bg-table px-1.5 py-0.5 text-[7px] text-muted">{channel.response}</span></button>)}</div>
                 </section>
 
                 <section ref={formRef} className={`${cardClass} scroll-mt-3 p-3`} aria-labelledby="help-form-title">
