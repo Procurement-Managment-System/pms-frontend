@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { LuArrowLeft } from 'react-icons/lu';
 import { ApprovalConfirmation } from '../components/Requests/ApprovalConfirmation.tsx';
 import {
@@ -7,7 +7,9 @@ import {
   type RequisitionRecord,
   type RequisitionReviewEvent,
   type RequisitionTracking,
+  type RequisitionApprovalHistory,
 } from '../api/requisitions/requisitions.ts';
+import ProgressTracker, { buildTrackerStages } from '../components/Requests/ProgressTracker.tsx';
 import '../styles/requests/requests.css';
 
 interface Props {
@@ -17,13 +19,16 @@ interface Props {
   canReview?: boolean;
   canReturn?: boolean;
   headerAddon?: ReactNode;
+  showApprovalHistory?: boolean;
+  backLabel?: string;
+  isDepartmentHead?: boolean;
 }
 
 const statusLabels: Record<string, string> = {
   DRAFT: 'Draft',
   SUBMITTED: 'Under review',
   APPROVED: 'Approved',
-  RETURNED_FOR_REVISION: 'Returned for changes',
+  RETURNED_FOR_REVISION: 'Returned for Revision',
   REJECTED: 'Rejected',
   RECEIVED: 'Received by procurement',
   DELIVERED: 'Delivered',
@@ -59,6 +64,15 @@ function formatDateTime(value: string | null | undefined) {
   return Number.isNaN(date.getTime())
     ? '—'
     : date.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+function actionBadge(action: string): string {
+  const normalized = (action || '').toUpperCase();
+  if (normalized === 'APPROVED') return 'bg-emerald-100 text-emerald-700 border-emerald-200';
+  if (normalized === 'REJECTED') return 'bg-rose-100 text-rose-700 border-rose-200';
+  if (normalized === 'RETURNED') return 'bg-amber-100 text-amber-700 border-amber-200';
+  if (normalized === 'SUBMITTED') return 'bg-blue-100 text-blue-700 border-blue-200';
+  return 'bg-slate-100 text-slate-700 border-slate-200';
 }
 
 function reviewEvents(
@@ -102,10 +116,16 @@ export default function RequestDetailsPage({
   canReview = false,
   canReturn = false,
   headerAddon,
+  showApprovalHistory = false,
+  backLabel,
+  isDepartmentHead,
 }: Props) {
   const [request, setRequest] = useState<RequisitionRecord | null>(null);
   const [tracking, setTracking] = useState<RequisitionTracking | null>(null);
   const [history, setHistory] = useState<RequisitionReviewEvent[]>([]);
+  const [approvalHistory, setApprovalHistory] = useState<RequisitionApprovalHistory | null>(null);
+  const [approvalHistoryLoading, setApprovalHistoryLoading] = useState(false);
+  const [approvalHistoryError, setApprovalHistoryError] = useState('');
   const [revision, setRevision] = useState(0);
   const loadKey = `${requestId}:${revision}`;
   const [loadResult, setLoadResult] = useState<{ key: string; error: string } | null>(null);
@@ -113,8 +133,11 @@ export default function RequestDetailsPage({
   const error = loadResult?.key === loadKey ? loadResult.error : '';
 
   const [comment, setComment] = useState('');
+  const [returnReason, setReturnReason] = useState('');
   const [reviewing, setReviewing] = useState(false);
   const [confirmApproval, setConfirmApproval] = useState(false);
+  const [returnDialogOpen, setReturnDialogOpen] = useState(false);
+  const decisionInFlight = useRef(false);
   const [actionError, setActionError] = useState('');
   const [success, setSuccess] = useState('');
 
@@ -159,9 +182,47 @@ export default function RequestDetailsPage({
     window.addEventListener('greenhill:records-changed', refresh);
     return () => window.removeEventListener('greenhill:records-changed', refresh);
   }, []);
+  /* ---------- approval history (Department Head portals) ---------- */
+  useEffect(() => {
+    if (!showApprovalHistory || !request) return;
+    const controller = new AbortController();
+    setApprovalHistoryError('');
+    setApprovalHistoryLoading(true);
+    requisitionsApi
+      .approvalHistory(Number(requestId), controller.signal)
+      .then((result) => {
+        if (!controller.signal.aborted) {
+          setApprovalHistory(result);
+          setApprovalHistoryLoading(false);
+        }
+      })
+      .catch((reason: unknown) => {
+        if (!controller.signal.aborted) {
+          setApprovalHistoryLoading(false);
+          if (reason instanceof Error) {
+            const message = reason.message;
+            if (/401/i.test(message)) setApprovalHistoryError('You are not authorized to view this approval history. Please sign in again.');
+            else if (/403/i.test(message)) setApprovalHistoryError('You do not have permission to view this request\'s approval history.');
+            else if (/404/i.test(message)) setApprovalHistoryError('This request or its approval history was not found.');
+            else setApprovalHistoryError(`Approval history could not be loaded: ${message}`);
+          } else {
+            setApprovalHistoryError('Approval history could not be loaded.');
+          }
+        }
+      });
+    return () => controller.abort();
+  }, [showApprovalHistory, requestId, request]);
+
+
+  /* ---------- request progress tracker stages ---------- */
+  const { stages: trackerStages, currentLabel: trackerCurrentLabel, tone: trackerTone } = request
+    ? buildTrackerStages({ request, tracking: tracking ?? null, route: null, isDepartmentHead })
+    : { stages: [], currentLabel: '', tone: 'neutral' as const };
 
   /* ---------- reviewer decision ---------- */
-  const decide = async (decision: 'APPROVED' | 'REJECTED' | 'RETURNED') => {
+  const decide = async (decision: 'APPROVED' | 'REJECTED' | 'RETURNED', reason = '') => {
+    if (decisionInFlight.current) return;
+    decisionInFlight.current = true;
     setReviewing(true);
     setActionError('');
     setSuccess('');
@@ -172,16 +233,18 @@ export default function RequestDetailsPage({
           ? await requisitionsApi.approve(id)
           : decision === 'REJECTED'
             ? await requisitionsApi.reject(id, comment.trim())
-            : await requisitionsApi.returnForRevision(id, comment.trim());
+            : await requisitionsApi.returnForRevision(id, reason.trim());
       setRequest(result);
       setComment('');
+      setReturnReason('');
       setConfirmApproval(false);
+      setReturnDialogOpen(false);
       setSuccess(
         decision === 'APPROVED'
           ? 'Requisition approved.'
           : decision === 'REJECTED'
             ? 'Requisition rejected and returned to the requester.'
-            : 'Requisition returned to the requester.',
+            : 'Requisition returned for revision. The requester has been notified.',
       );
       window.dispatchEvent(
         new CustomEvent('greenhill:records-changed', { detail: { path: '/api/requisitions/' } }),
@@ -202,6 +265,7 @@ export default function RequestDetailsPage({
         reason instanceof Error ? reason.message : 'The review decision could not be saved.',
       );
     } finally {
+      decisionInFlight.current = false;
       setReviewing(false);
     }
   };
@@ -211,7 +275,7 @@ export default function RequestDetailsPage({
     <header className="request-details-header">
       <div>
         <button type="button" onClick={onBack} className="request-back-link">
-          <LuArrowLeft size={16} aria-hidden /> Back to Requests
+          <LuArrowLeft size={16} aria-hidden /> Back to {backLabel ?? 'Requests'}
         </button>
         <h1>Request Details</h1>
         <p className="request-reference">{reference}</p>
@@ -363,18 +427,12 @@ export default function RequestDetailsPage({
         </div>
       </section>
 
-      {/* 2. TRACKER SLOT: the ProgressTracker is connected here in the next step */}
-      <section className="request-progress-card" aria-labelledby="request-progress-title">
-        <div className="request-progress-heading">
-          <h2 id="request-progress-title">Request progress</h2>
-          <span className={isRejected || isReturned ? 'is-rejected' : ''}>{statusText}</span>
-        </div>
-        <p className="request-progress-empty">
-          {request.current_level_name
-            ? `Currently awaiting ${request.current_level_name}.`
-            : 'Stage-by-stage progress will appear here.'}
-        </p>
-      </section>
+      {/* 2. REQUEST PROGRESS TRACKER */}
+      <ProgressTracker
+        stages={trackerStages}
+        currentLabel={trackerCurrentLabel}
+        tone={trackerTone}
+      />
 
       {/* 3. Reason for rejection / return */}
       {showRejection && rejectionEvent && (
@@ -486,8 +544,57 @@ export default function RequestDetailsPage({
         </section>
       </div>
 
+
+      {/* Approval history (Department Head portals) */}
+      {showApprovalHistory && (
+        <section className="request-detail-card">
+          <h2>Approval history</h2>
+          {approvalHistoryLoading && (
+            <p className="request-detail-muted">Loading approval history…</p>
+          )}
+          {approvalHistoryError && (
+            <p role="alert" className="text-rose-600 dark:text-rose-300">
+              {approvalHistoryError}
+            </p>
+          )}
+          {!approvalHistoryLoading && !approvalHistoryError && approvalHistory && (
+            <>
+              {approvalHistory.pending_approvers?.length ? (
+                <p className="request-detail-muted">
+                  Pending: {approvalHistory.pending_approvers.map((approver) => approver.name).join(', ')}
+                </p>
+              ) : null}
+              {approvalHistory.history.length ? (
+                <ul className="request-summary-items">
+                  {approvalHistory.history.map((entry) => (
+                    <li key={entry.id}>
+                      <span>
+                        <strong className={`inline-flex rounded border px-2 py-0.5 text-xs ${actionBadge(entry.action)}`}>
+                          {entry.action}
+                        </strong>
+                        <small>
+                          {entry.approver || 'System'} · {entry.stage || '—'} ·{' '}
+                          {formatDateTime(entry.timestamp)}
+                        </small>
+                        {entry.details && <small>{entry.details}</small>}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="request-detail-muted">No approval history recorded yet.</p>
+              )}
+            </>
+          )}
+          {!approvalHistoryLoading && !approvalHistoryError && !approvalHistory && (
+            <p className="request-detail-muted">No approval history recorded yet.</p>
+          )}
+        </section>
+      )}
+
+
       {/* 5. Reviewer decision (reviewers only, while under review) */}
-      {canReview && request.status === 'SUBMITTED' && (
+      {canReview && request.can_review && request.status === 'SUBMITTED' && (
         <section className="rounded-xl border border-line bg-panel p-5 text-content">
           <h2 className="text-lg font-semibold">Reviewer decision</h2>
           <label htmlFor="review-comment" className="mt-3 block text-sm text-muted">
@@ -519,36 +626,83 @@ export default function RequestDetailsPage({
             >
               Approve
             </button>
-            {canReturn ? (
+            <button
+              type="button"
+              disabled={reviewing || !comment.trim()}
+              onClick={() => void decide('REJECTED')}
+              className="rounded-lg bg-rose-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+            >
+              Reject
+            </button>
+            {canReturn && request.can_return && (
               <button
                 type="button"
-                disabled={reviewing || !comment.trim()}
-                onClick={() => void decide('RETURNED')}
+                disabled={reviewing}
+                onClick={() => { setActionError(''); setReturnDialogOpen(true); }}
                 className="rounded-lg bg-amber-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
               >
-                Return for changes
-              </button>
-            ) : (
-              <button
-                type="button"
-                disabled={reviewing || !comment.trim()}
-                onClick={() => void decide('REJECTED')}
-                className="rounded-lg bg-rose-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-              >
-                Reject
+                Return for Revision
               </button>
             )}
           </div>
         </section>
       )}
 
-      {confirmApproval && canReview && request.status === 'SUBMITTED' && (
+      {confirmApproval && canReview && request.can_review && request.status === 'SUBMITTED' && (
         <ApprovalConfirmation
           busy={reviewing}
           error={actionError}
           onCancel={() => setConfirmApproval(false)}
           onConfirm={() => void decide('APPROVED')}
         />
+      )}
+
+      {returnDialogOpen && canReturn && request.can_return && request.status === 'SUBMITTED' && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" role="presentation">
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="return-revision-title"
+            className="w-full max-w-lg rounded-xl border border-line bg-panel p-5 text-content shadow-xl"
+          >
+            <h2 id="return-revision-title" className="text-lg font-semibold">Return for Revision</h2>
+            <p className="mt-2 text-sm text-muted">Explain what the requester needs to correct.</p>
+            <label htmlFor="return-revision-reason" className="mt-4 block text-sm font-medium">
+              Reason (at least 10 characters)
+            </label>
+            <textarea
+              id="return-revision-reason"
+              value={returnReason}
+              onChange={(event) => setReturnReason(event.target.value)}
+              rows={4}
+              maxLength={1000}
+              disabled={reviewing}
+              className="mt-1 w-full rounded-lg border border-line bg-surface p-3 text-content disabled:opacity-60"
+              aria-describedby="return-revision-help"
+            />
+            <p id="return-revision-help" className="mt-1 text-xs text-muted">
+              {returnReason.trim().length < 10
+                ? `${10 - returnReason.trim().length} more characters required.`
+                : 'Minimum length met.'}
+            </p>
+            {actionError && <p role="alert" className="mt-3 text-sm text-rose-600 dark:text-rose-300">{actionError}</p>}
+            {reviewing && <p role="status" className="mt-3 text-sm text-muted">Returning request…</p>}
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={reviewing}
+                onClick={() => { setReturnDialogOpen(false); setActionError(''); }}
+                className="rounded-lg border border-line px-4 py-2 text-sm font-medium disabled:opacity-50"
+              >Cancel</button>
+              <button
+                type="button"
+                disabled={reviewing || returnReason.trim().length < 10}
+                onClick={() => void decide('RETURNED', returnReason)}
+                className="rounded-lg bg-amber-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+              >{reviewing ? 'Returning…' : 'Submit Return'}</button>
+            </div>
+          </section>
+        </div>
       )}
     </div>
   );
