@@ -13,6 +13,7 @@ import {
   LuListFilter,
   LuClipboardList,
   LuFileText,
+  LuSearch,
   LuTriangleAlert,
 } from 'react-icons/lu';
 import type { IconType } from 'react-icons';
@@ -58,6 +59,16 @@ export const financeNavigation: NavigationItem[] = [
   { label: 'Audit trail', icon: LuSettings2 },
 ];
 
+export const budgetHolderNavigation: NavigationItem[] = [
+  { label: 'Budget availability', icon: LuWallet },
+  { label: 'Approval queue', icon: LuCircleCheck },
+  { label: 'Review request', icon: LuSearch },
+  { label: 'Approve request', icon: LuClipboardList },
+  { label: 'Return request', icon: LuFileText },
+  { label: 'Reject request', icon: LuTriangleAlert },
+  { label: 'Delegation', icon: LuWorkflow },
+];
+
 export const requestNavigation: NavigationItem[] = [
   { label: 'Item Categorization', icon: LuListFilter },
   { label: 'Requests', icon: LuClipboardList },
@@ -78,8 +89,12 @@ export function navigationForAccess(allowedPages?: readonly string[]): Navigatio
   if (allowedPages === undefined) return navigation;
   const source = allowedPages.includes('Executive Dashboard')
     ? executiveNavigation
-    : allowedPages.includes('Budget availability')
+    : allowedPages.includes('Finance Dashboard')
       ? financeNavigation
-      : navigation;
+    : allowedPages.includes('Approval queue')
+      ? budgetHolderNavigation
+      : allowedPages.includes('Budget availability')
+        ? financeNavigation
+        : navigation;
   return source.filter((item) => allowedPages.includes(item.label));
 }
