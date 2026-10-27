@@ -8,8 +8,8 @@ import {
   LuTruck,
   LuTriangleAlert,
 } from 'react-icons/lu';
-import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
-import type { Navigate } from '../types';
+import { requisitionsApi, resolveRequesterVisibleStatuses, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
+import { deliveriesApi } from '../api/requests/deliveries.ts';
 import { Calendar } from '../components/admin-dashboard/Calendar.tsx';
 import { DashboardLayout } from '../components/admin-dashboard/DashboardLayout.tsx';
 import { listRecords } from '../hooks/useApiCollection.ts';
@@ -33,10 +33,10 @@ const dashboardDateFormatter = new Intl.DateTimeFormat('en-CA', {
   month: '2-digit',
   day: '2-digit',
 });
-const approvedStatuses = new Set(['APPROVED', 'RECEIVED', 'DELIVERED', 'VERIFIED', 'DISPUTED']);
+const returnedStatuses = new Set(['RETURNED', 'RETURNED_FOR_REVISION']);
 
 type DashboardCatalogueItem = { id: number; name: string; category: string };
-type DashboardCategory = { id: string; name: string; status: 'Active' | 'Inactive' };
+type DashboardCategory = { id: string; name: string; status: string };
 
 function aggregateRequesterPeriod(
   requests: RequisitionRecord[],
@@ -63,11 +63,15 @@ function aggregateRequesterPeriod(
     }
   >();
   const catalogueById = new Map(catalogueItems.map((item) => [String(item.id), item]));
-  const categoryCounts = new Map(
-    registeredCategories
-      .filter((category) => category.status === 'Active')
-      .map(({ name }) => [name, 0]),
-  );
+  const knownCategoryNames = new Map<string, string>();
+  registeredCategories
+    .filter((category) => category.status.trim().toLowerCase() === 'active')
+    .forEach(({ name }) => knownCategoryNames.set(name.trim().toLocaleLowerCase(), name.trim()));
+  catalogueItems.forEach(({ category }) => {
+    const name = category.trim();
+    if (name) knownCategoryNames.set(name.toLocaleLowerCase(), knownCategoryNames.get(name.toLocaleLowerCase()) || name);
+  });
+  const categoryCounts = new Map([...knownCategoryNames.values()].map((name) => [name, 0]));
 
   for (const request of inPeriod) {
     const date = dashboardDateKey(request.submitted_at || request.created_at);
@@ -79,7 +83,9 @@ function aggregateRequesterPeriod(
         ? catalogueById.get(String(item.catalogue_item))
         : undefined;
       const name = item.catalogue_item_name || item.custom_name || 'Custom item';
-      const category = catalogueItem?.category || 'Uncategorized';
+      const rawCategory = catalogueItem?.category?.trim() || request.category?.trim() || 'Uncategorized';
+      const categoryKey = rawCategory.toLocaleLowerCase();
+      const category = knownCategoryNames.get(categoryKey) || rawCategory;
       const itemKey = item.catalogue_item
         ? `catalogue:${item.catalogue_item}`
         : `custom:${name.trim().toLocaleLowerCase()}`;
@@ -106,8 +112,10 @@ function aggregateRequesterPeriod(
 
   return {
     total: inPeriod.length,
-    approved: inPeriod.filter((request) => approvedStatuses.has(request.status)).length,
+    approved: inPeriod.filter((request) => request.status === 'APPROVED').length,
     pending: inPeriod.filter((request) => request.status === 'SUBMITTED').length,
+    returned: inPeriod.filter((request) => returnedStatuses.has(request.status)).length,
+    rejected: inPeriod.filter((request) => request.status === 'REJECTED').length,
     emergencies: inPeriod.filter((request) => request.is_emergency).length,
     activity: months.map(({ key, label }) => ({
       month: label,
@@ -123,6 +131,7 @@ function aggregateRequesterPeriod(
           Date.parse(b.submitted_at || b.created_at) - Date.parse(a.submitted_at || a.created_at),
       )
       .slice(0, 4),
+    processRequests: inPeriod,
   };
 }
 
@@ -202,9 +211,10 @@ function useRequesterDashboardData() {
         return [];
       }),
     ])
-      .then(([records, catalogue, categoryRecords]) => {
+      .then(async ([records, catalogue, categoryRecords]) => {
         if (!controller.signal.aborted) {
-          setRequests(records);
+          setRequests(await resolveRequesterVisibleStatuses(records, controller.signal));
+          if (controller.signal.aborted) return;
           setCatalogueItems(catalogue);
           setCategories(categoryRecords);
           setError(
@@ -226,6 +236,22 @@ function useRequesterDashboardData() {
     return () => controller.abort();
   }, [revision]);
 
+  useEffect(() => {
+    const refresh = () => setRevision((current) => current + 1);
+    const refreshForChangedRequests = (event: Event) => {
+      if ((event as CustomEvent<{ path?: string }>).detail?.path === '/api/requisitions/') refresh();
+    };
+    const refreshWhenVisible = () => { if (!document.hidden) refresh(); };
+    const timer = window.setInterval(() => { if (!document.hidden) refresh(); }, 30_000);
+    window.addEventListener('greenhill:records-changed', refreshForChangedRequests);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('greenhill:records-changed', refreshForChangedRequests);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
+    };
+  }, []);
+
   return {
     requests,
     catalogueItems,
@@ -236,12 +262,16 @@ function useRequesterDashboardData() {
   };
 }
 
-export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
+export function RequesterDashboardPage() {
   const [filterValues, setFilterValues] = useState(defaultDashboardFilters);
   const [appliedFilters, setAppliedFilters] = useState(filterValues);
   const [filterError, setFilterError] = useState('');
   const { requests, catalogueItems, categories, loading, error, retry } =
     useRequesterDashboardData();
+  const [processTimeResult, setProcessTimeResult] = useState<{
+    key: string;
+    times: Record<string, { days: number | null; count: number }>;
+  }>({ key: '', times: {} });
   const dashboardMonthRange = currentDashboardMonths();
   const periodSummary = useMemo(
     () =>
@@ -254,6 +284,10 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
       ),
     [requests, catalogueItems, categories, appliedFilters.startDate, appliedFilters.endDate],
   );
+  const processRequestsKey = periodSummary.processRequests
+    .map((request) => `${request.id}:${request.status}:${request.updated_at}`)
+    .join('|');
+  const processTimes = processTimeResult.key === processRequestsKey ? processTimeResult.times : {};
   const metrics = [
     {
       label: 'Total requests',
@@ -274,12 +308,63 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
       tone: 'amber',
     },
     {
+      label: 'Returned requests',
+      value: periodSummary.returned,
+      icon: LuArrowRight,
+      tone: 'rose',
+    },
+    {
+      label: 'Rejected requests',
+      value: periodSummary.rejected,
+      icon: LuTriangleAlert,
+      tone: 'red',
+    },
+    {
       label: 'Emergency requests',
       value: periodSummary.emergencies,
       icon: LuTriangleAlert,
       tone: 'rose',
     },
   ];
+  useEffect(() => {
+    const controller = new AbortController();
+    const processRequests = periodSummary.processRequests;
+    void Promise.all(processRequests.map(async (record) => {
+      const historyResult = await requisitionsApi.approvalHistory(record.id, controller.signal).catch(() => null);
+      const history = historyResult?.history?.slice().sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp)) ?? [];
+      const stageDurations: Record<string, number[]> = { Approval: [], Procurement: [], Accounting: [], Delivery: [] };
+      const submitted = Date.parse(record.submitted_at || record.created_at);
+      const approvedEvents = history.filter((event) => /approved/i.test(event.action));
+      if (record.status === 'APPROVED' && Number.isFinite(submitted) && approvedEvents.length) {
+        const approvedAt = Date.parse(approvedEvents[approvedEvents.length - 1]!.timestamp);
+        if (approvedAt >= submitted) stageDurations.Approval.push((approvedAt - submitted) / 86_400_000);
+      }
+      history.forEach((event, index) => {
+        const stage = (event.stage || '').toLowerCase();
+        const key = /procurement/i.test(stage) ? 'Procurement' : /budget|finance|account/i.test(stage) ? 'Accounting' : null;
+        if (!key) return;
+        const startedAt = index > 0 ? Date.parse(history[index - 1]!.timestamp) : submitted;
+        const endedAt = Date.parse(event.timestamp);
+        if (Number.isFinite(startedAt) && Number.isFinite(endedAt) && endedAt >= startedAt) stageDurations[key].push((endedAt - startedAt) / 86_400_000);
+      });
+      if (['DELIVERED', 'RECEIVED', 'VERIFIED'].includes(record.status)) {
+        const delivery = await deliveriesApi.getForRequisition(record.id, controller.signal).catch(() => null);
+        const deliveredAt = delivery?.delivered_at ? Date.parse(delivery.delivered_at) : Number.NaN;
+        if (Number.isFinite(submitted) && Number.isFinite(deliveredAt) && deliveredAt >= submitted) stageDurations.Delivery.push((deliveredAt - submitted) / 86_400_000);
+      }
+      return stageDurations;
+    })).then((results) => {
+      if (controller.signal.aborted) return;
+      const totals: Record<string, number[]> = { Approval: [], Procurement: [], Accounting: [], Delivery: [] };
+      results.forEach((durations) => Object.entries(durations).forEach(([stage, values]) => totals[stage]!.push(...values)));
+      const times = Object.fromEntries(Object.entries(totals).map(([stage, values]) => [stage, {
+        days: values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null,
+        count: values.length,
+      }]));
+      setProcessTimeResult({ key: processRequestsKey, times });
+    });
+    return () => controller.abort();
+  }, [processRequestsKey, periodSummary.processRequests]);
   const maxItem = Math.max(1, ...periodSummary.items.map((item) => item.quantity));
   const categoryTotal = periodSummary.categories.reduce(
     (sum, category) => sum + category.quantity,
@@ -473,6 +558,15 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
                   ) : (
                     <EmptyInsight text="No category totals to show yet." />
                   )}
+                  {!loading && periodSummary.categories.length > 0 && (
+                    <ul className="requester-radar-quantities" aria-label="Category quantities">
+                      {periodSummary.categories.map(({ name, quantity }, index) => (
+                        <li key={name}><i style={{ backgroundColor: categoryColors[index % categoryColors.length] }} />
+                          <span title={name}>{name}</span><strong>{quantity}</strong>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </section>
               </div>
             </div>
@@ -655,25 +749,24 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
           <div className="dashboard-slot dashboard-slot--configuration">
             <section className="requester-analytics-panel rounded-xl border border-line bg-surface p-5 shadow-sm">
               <div className="mb-4 flex items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-lg font-semibold text-content">Average process time</h2>
-                </div>
+                <div><h2 className="text-lg font-semibold text-content">Average Time</h2></div>
                 <span className="requester-panel-icon">
                   <LuTruck size={19} />
                 </span>
               </div>
-              {loading ? (
-                <LoadingRows />
-              ) : (
-                <EmptyInsight text="Process-time history is not available from existing request records." />
-              )}
-              <button
-                type="button"
-                className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-indigo-600 hover:underline dark:text-indigo-300"
-                onClick={() => navigate('Requests')}
-              >
-                View requests <LuArrowRight size={15} aria-hidden="true" />
-              </button>
+              {loading ? <LoadingRows /> : <div className="requester-process-times">
+                {(['Approval', 'Procurement', 'Accounting', 'Delivery'] as const).map((stage) => {
+                  const metric = processTimes[stage];
+                  const days = metric?.days ?? null;
+                  const segments = days === null ? 0 : Math.max(1, Math.min(7, Math.ceil(days)));
+                  return <div className={`requester-process-time requester-process-time--${stage.toLowerCase()}`} key={stage}>
+                    <div><strong>{stage}</strong><span>{days === null ? 'Not available' : `${days.toFixed(1)} days${metric.count > 1 ? ` · ${metric.count} requests` : ''}`}</span></div>
+                    <div className="requester-process-segments" aria-label={days === null ? `${stage} duration unavailable` : `Average ${stage.toLowerCase()} time ${days.toFixed(1)} days`}>
+                      {Array.from({ length: 7 }, (_, index) => <i key={index} className={index < segments ? 'is-filled' : ''} />)}
+                    </div>
+                  </div>;
+                })}
+              </div>}
             </section>
           </div>
         </div>
