@@ -3720,6 +3720,10 @@
 .department-head-request-detail .department-head-empty { display: grid; justify-items: start; gap: .75rem; padding: 2rem; }
 .department-head-request-detail .purchase-heading > .department-head-status { align-self: center; }
 @media (max-width: 700px) { .department-head-request-detail .department-head-guidance article dl { grid-template-columns: 1fr; } }
+.department-head-request-progress { display: grid; justify-items: start; gap: .3rem; }
+.department-head-request-progress small { color: #64748b; line-height: 1.35; }
+.department-head-screen.theme-dark .department-head-request-progress small { color: #aab2c6; }
+.department-head-row-actions { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
 .department-head-screen .department-head-record-row { font-size: .875rem; }
 .department-head-screen .purchase-main .department-head-record-header { font-size: 13px !important; }
 .department-head-screen .purchase-main .department-head-row-action { padding: 6px 10px; border-radius: 6px; }

@@ -14,6 +14,9 @@ interface DepartmentHeadApprovalsPageProps {
   toggleTheme: () => void;
   onOpenRequests: () => void;
   onOpenDashboard: () => void;
+  onOpenBudgets?: () => void;
+  onOpenReports?: () => void;
+  onOpenProfile?: () => void;
   onReviewRequest: (requestId: number) => void;
 }
 
@@ -53,6 +56,9 @@ export function DepartmentHeadApprovalsPage({
   toggleTheme,
   onOpenRequests,
   onOpenDashboard,
+  onOpenBudgets,
+  onOpenReports,
+  onOpenProfile,
   onReviewRequest,
 }: DepartmentHeadApprovalsPageProps) {
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
@@ -94,7 +100,10 @@ export function DepartmentHeadApprovalsPage({
 
   const handleNavigation = (page: DepartmentHeadNavPage) => {
     if (page === 'overview') onOpenDashboard();
-    if (page === 'requests') onOpenRequests();
+    else if (page === 'requests') onOpenRequests();
+    else if (page === 'budgets') onOpenBudgets?.();
+    else if (page === 'reports') onOpenReports?.();
+    else if (page === 'profile') onOpenProfile?.();
   };
 
   return (
@@ -116,7 +125,11 @@ export function DepartmentHeadApprovalsPage({
             <input type="search" placeholder="Search by name, request ID, supplier..." />
           </label>
           <DepartmentHeadRolePreview />
-          <div className="purchase-top-profile">
+          <div
+            className="purchase-top-profile"
+            onClick={onOpenProfile}
+            style={{ cursor: onOpenProfile ? 'pointer' : 'default' }}
+          >
             <span className="purchase-avatar">AT</span>
             <span>
               <strong>Angella Tendo</strong>

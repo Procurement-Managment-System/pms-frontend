@@ -11,17 +11,18 @@ import '../styles/department-head/createPurchaseRequest.css';
 
 interface DepartmentHeadPurchaseRequestsPageProps {
   onCreateRequest: () => void;
-  onEditDraft: (draftId: number) => void;
+  onEditDraft?: (draftId: number) => void;
   onOpenDashboard?: () => void;
   onOpenApprovals?: () => void;
   onOpenBudgets?: () => void;
   onOpenReports?: () => void;
+  onOpenProfile?: () => void;
   dark: boolean;
   toggleTheme: () => void;
-  reloadToken: number;
+  reloadToken?: number;
 }
 
-export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenDashboard, onOpenApprovals, onOpenBudgets, onOpenReports, dark, toggleTheme, reloadToken }: DepartmentHeadPurchaseRequestsPageProps) {
+export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onEditDraft, onOpenDashboard, onOpenApprovals, onOpenBudgets, onOpenReports, onOpenProfile, dark, toggleTheme, reloadToken }: DepartmentHeadPurchaseRequestsPageProps) {
   const requests = useDepartmentHeadPurchaseRequests(reloadToken);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
@@ -32,7 +33,7 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenDash
     if (page === 'approvals') { onOpenApprovals?.(); return; }
     if (page === 'budgets') { onOpenBudgets?.(); return; }
     if (page === 'reports') { onOpenReports?.(); return; }
-    // Unfinished sidebar destinations do not display placeholder notices.
+    if (page === 'profile') { onOpenProfile?.(); return; }
   }
 
   function handleFilterButton() {
@@ -67,7 +68,7 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenDash
         />
         <PurchaseRequestsTable
           records={requests.pageRequests} trackingById={requests.trackingById} loading={requests.loading}
-          error={requests.loadError} firstIndex={requests.firstVisibleIndex} pageSize={requests.pageSize}
+          error={requests.loadError} showingSampleData={requests.showingSampleData} firstIndex={requests.firstVisibleIndex} pageSize={requests.pageSize}
           total={requests.visibleRequests.length} currentPage={requests.activePage} pageCount={requests.pageCount}
           onPageChange={requests.setCurrentPage} onReadComments={readComments} onClearFilters={requests.clearFilters}
         />

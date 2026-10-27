@@ -16,6 +16,13 @@ const DEFAULT_APPROVALS = [
   { name: 'CFO decision', role: '(if required)', levelName: 'CFO' },
 ];
 
+const DEPARTMENT_HEAD_APPROVALS = [
+  { name: 'Budget Holder', role: 'review', levelName: 'Budget Holder' },
+  { name: 'Finance', role: 'review', levelName: 'Finance' },
+  { name: 'Procurement', role: 'sourcing', levelName: 'Procurement' },
+  { name: 'CFO decision', role: '(if required)', levelName: 'CFO' },
+];
+
 const APPROVED_STATUSES = ['APPROVED', 'RECEIVED', 'DELIVERED', 'VERIFIED', 'DISPUTED'];
 
 
@@ -34,10 +41,12 @@ export function buildTrackerStages({
   request,
   tracking,
   route,
+  isDepartmentHead,
 }: {
   request: RequisitionRecord;
   tracking: RequisitionTracking | null;
   route: WorkflowRoute | null;
+  isDepartmentHead?: boolean;
 }): { stages: WorkflowStage[]; currentLabel: string; tone: Tone } {
   const reviews = tracking?.reviews ?? [];
   const approvals = reviews.filter((r) => r.decision === 'approved');
@@ -52,6 +61,13 @@ export function buildTrackerStages({
     (status === 'RETURNED_FOR_REVISION' || (status === 'DRAFT' && Boolean(tracking?.needs_changes)));
   const underReview = status === 'SUBMITTED';
 
+  const isDhFlow =
+    Boolean(isDepartmentHead) ||
+    Boolean(request.current_level_name && /budget/i.test(request.current_level_name)) ||
+    (typeof window !== 'undefined' && window.location.pathname.startsWith('/department-head'));
+
+  const fallbackApprovals = isDhFlow ? DEPARTMENT_HEAD_APPROVALS : DEFAULT_APPROVALS;
+
   const defs = route?.stages?.length
     ? [...route.stages]
         .sort((a, b) => a.order - b.order)
@@ -60,11 +76,23 @@ export function buildTrackerStages({
           role: s.is_required ? 'approval' : '(if required)',
           levelName: s.approval_level_name || s.name,
         }))
-    : DEFAULT_APPROVALS;
+    : fallbackApprovals;
 
   let active = Math.min(approvals.length, defs.length - 1);
   if (underReview && request.current_level_name) {
-    const found = defs.findIndex((d) => d.levelName === request.current_level_name);
+    const target = request.current_level_name.trim().toLowerCase();
+    const found = defs.findIndex((d) => {
+      const dLevel = d.levelName.trim().toLowerCase();
+      const dName = d.name.trim().toLowerCase();
+      return (
+        dLevel === target ||
+        dName === target ||
+        (target.includes('budget') && (dLevel.includes('budget') || dName.includes('budget'))) ||
+        (target.includes('department') && (dLevel.includes('department') || dName.includes('department'))) ||
+        (target.includes('finance') && (dLevel.includes('finance') || dName.includes('finance'))) ||
+        (target.includes('procurement') && (dLevel.includes('procurement') || dName.includes('procurement')))
+      );
+    });
     if (found >= 0) active = found;
   }
 
