@@ -1,4 +1,4 @@
-/* Match the System Admin workspace type scale across every Department Head route. */
+/* Match the General User dashboard scale used by .uniform-page. */
 .department-head-screen {
   --dh-font-page-title: 16px;
   --dh-font-card-title: 13px;
@@ -47,7 +47,7 @@
   line-height: 1.4;
 }
 
-/* Match the System Admin utility type scale on Department Head screens. */
+/* Apply the same utility type scale throughout Department Head screens. */
 .department-head-screen :is(.text-xs, .text-sm, .text-base) {
   font-size: var(--dh-font-body) !important;
 }
@@ -60,31 +60,31 @@
   font-size: 20px !important;
 }
 
-/* Keep request details two pixels below the Department Head page scale. */
+/* Keep request details on the same General User type scale. */
 .department-head-screen.dh-request-details-shell .request-details-page :is(p, span, a, label, button, input, select, textarea, td, th, li, dt, dd, strong, em) {
-  font-size: 9px !important;
+  font-size: 10px !important;
 }
 
 .department-head-screen.dh-request-details-shell .request-details-page small {
-  font-size: 7px !important;
+  font-size: 8px !important;
 }
 
 .department-head-screen.dh-request-details-shell .request-details-page h1 {
-  font-size: 15px !important;
+  font-size: 16px !important;
 }
 
 .department-head-screen.dh-request-details-shell .request-details-page :is(h2, h3) {
-  font-size: 12px !important;
+  font-size: 13px !important;
 }
 
 .department-head-screen.dh-request-details-shell .request-details-page :is(.text-xs, .text-sm, .text-base) {
-  font-size: 9px !important;
+  font-size: 10px !important;
 }
 
 .department-head-screen.dh-request-details-shell .request-details-page :is(.text-lg, .text-xl) {
-  font-size: 12px !important;
+  font-size: 13px !important;
 }
 
 .department-head-screen.dh-request-details-shell .request-details-page :is(.text-2xl, .text-3xl, .text-4xl) {
-  font-size: 19px !important;
+  font-size: 20px !important;
 }

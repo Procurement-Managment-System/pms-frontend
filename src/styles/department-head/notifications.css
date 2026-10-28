@@ -1,26 +1,22 @@
 .department-head-screen.dh-notifications-page {
-  --dh-font-body: 14px;
-  --dh-font-caption: 12px;
-  --dh-font-page-title: 24px;
-  --dh-font-card-title: 18px;
+  --dh-font-body: 10px;
+  --dh-font-caption: 8px;
+  --dh-font-page-title: 16px;
+  --dh-font-card-title: 13px;
 }
 
 .department-head-screen.dh-notifications-page :is(p, span, label, button, input, select, textarea, td, th, li, article) {
-  font-size: 14px !important;
+  font-size: 10px !important;
 }
 
 .department-head-screen.dh-notifications-page :is(small, .department-head-caption) {
-  font-size: 12px !important;
+  font-size: 8px !important;
 }
 
 .department-head-screen.dh-notifications-page h1 {
-  font-size: 24px !important;
+  font-size: 16px !important;
 }
 
 .department-head-screen.dh-notifications-page h2 {
-  font-size: 18px !important;
-}
-
-.department-head-screen.dh-notifications-page .text-xs {
-  font-size: 12px !important;
+  font-size: 13px !important;
 }
