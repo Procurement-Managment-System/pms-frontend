@@ -23,6 +23,7 @@ interface SidebarProps {
   primaryGroupLabel?: string;
   singleWorkspaceGroup?: boolean;
   executiveStyle?: boolean;
+  financeStyle?: boolean;
   activeModuleStyle?: boolean;
   budgetHolderStyle?: boolean;
   profileName?: string;
@@ -46,6 +47,7 @@ export function Sidebar({
   primaryGroupLabel = 'ADMINISTRATION',
   singleWorkspaceGroup = false,
   executiveStyle = false,
+  financeStyle = false,
   activeModuleStyle = false,
   budgetHolderStyle = false,
   profileName = 'GreenHill user',
@@ -127,7 +129,41 @@ export function Sidebar({
           )}
         </div>
         <nav className="sidebar-navigation">
-          {executiveStyle ? (
+          {financeStyle ? (
+            <div className="executive-navigation finance-navigation">
+              <p className="finance-navigation-label">DASHBOARD</p>
+              {items
+                .filter(({ label }) => ['Finance Dashboard', 'Approval queue', 'Request review', 'Audit trail'].includes(label))
+                .map(({ label, icon: NavIcon }) => {
+                  const visibleName = label === 'Finance Dashboard' ? 'Dashboard' : label;
+                  return (
+                    <button
+                      key={label}
+                      type="button"
+                      className={`nav-item ${page === label ? 'selected' : ''} ${label === 'Finance Dashboard' && page === label ? 'dashboard-selected' : ''}`}
+                      onClick={() => navigate(label)}
+                    >
+                      <NavIcon size={20} aria-hidden="true" />
+                      <span>{visibleName}</span>
+                    </button>
+                  );
+                })}
+              <p className="finance-navigation-label finance-navigation-label--budget">BUDGET</p>
+              {items
+                .filter(({ label }) => !['Finance Dashboard', 'Approval queue', 'Request review', 'Audit trail'].includes(label))
+                .map(({ label, icon: NavIcon }) => (
+                  <button
+                    key={label}
+                    type="button"
+                    className={`nav-item ${page === label ? 'selected' : ''}`}
+                    onClick={() => navigate(label)}
+                  >
+                    <NavIcon size={20} aria-hidden="true" />
+                    <span>{label}</span>
+                  </button>
+                ))}
+            </div>
+          ) : executiveStyle ? (
             <div className="executive-navigation">
               {items.map(({ label: name, icon: NavIcon }) => {
                 const isDashboard = name === 'Executive Dashboard' || name === 'Finance Dashboard';

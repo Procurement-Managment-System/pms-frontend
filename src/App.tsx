@@ -455,6 +455,7 @@ export function AdminApp() {
             singleWorkspaceGroup:
               access.id === 'general-user' || access.id === 'budget-holder',
           executiveStyle: access.id === 'cfo' || access.id === 'finance',
+          financeStyle: access.id === 'finance',
           activeModuleStyle: access.id === 'cfo' || access.id === 'finance',
           profileName:
             access.id === 'finance'
