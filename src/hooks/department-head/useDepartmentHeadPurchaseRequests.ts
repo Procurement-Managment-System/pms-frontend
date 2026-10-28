@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { requisitionsApi, type RequisitionRecord, type RequisitionTracking } from '../../api/requisitions/requisitions.ts';
-import { matchesRequestFilter, requestListFilters, requestStatusLabel, sampleDepartmentHeadRequests, type RequestListFilter } from '../../utils/departmentHeadRequisition.ts';
+import { matchesRequestFilter, requestListFilters, requestStatusLabel, type RequestListFilter } from '../../utils/departmentHeadRequisition.ts';
 
 const PAGE_SIZE = 10;
 
@@ -25,11 +25,11 @@ export function useDepartmentHeadPurchaseRequests(reloadToken: number) {
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true); setLoadError(''); setTrackingWarning('');
-    void requisitionsApi.list(controller.signal)
+    void requisitionsApi.list(controller.signal, true)
       .then(async (items) => {
         if (controller.signal.aborted) return;
         setRecords(items);
-        const results = await Promise.allSettled(items.map((item) => requisitionsApi.tracking(item.id, controller.signal)));
+        const results = await Promise.allSettled(items.map((item) => requisitionsApi.tracking(item.id, controller.signal, true)));
         if (controller.signal.aborted) return;
         const tracking: Record<number, RequisitionTracking> = {};
         let failures = 0;
@@ -47,8 +47,7 @@ export function useDepartmentHeadPurchaseRequests(reloadToken: number) {
     return () => controller.abort();
   }, [reloadToken]);
 
-  const sourceRecords = !loading && !loadError && records.length === 0 ? sampleDepartmentHeadRequests : records;
-  const showingSampleData = sourceRecords === sampleDepartmentHeadRequests;
+  const sourceRecords = records;
   const approvalCount = sourceRecords.filter((record) => record.status === 'SUBMITTED' && record.current_level !== null).length;
   const departments = [...new Map(sourceRecords.filter((record) => record.department !== null).map((record) => [String(record.department), record.department_name || `Department ${record.department}`]))];
   const statuses = [...new Set(sourceRecords.map((record) => requestStatusLabel(record, trackingById[record.id])))];
@@ -81,7 +80,7 @@ export function useDepartmentHeadPurchaseRequests(reloadToken: number) {
   return {
     filter, currentPage, setCurrentPage, search, department, status, trackingById,
     loading, loadError, trackingWarning, notice, dismissNotice, setNotice,
-    sourceRecords, showingSampleData, approvalCount, departments, statuses,
+    sourceRecords, approvalCount, departments, statuses,
     visibleRequests, pageCount, activePage, firstVisibleIndex, pageRequests,
     clearFilters, selectFilter, updateSearch, updateDepartment, updateStatus,
     requestListFilters, pageSize: PAGE_SIZE,

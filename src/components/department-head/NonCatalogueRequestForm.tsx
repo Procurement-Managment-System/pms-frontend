@@ -53,7 +53,7 @@ interface NonCatalogueRequestFormProps {
   open: boolean;
   dark: boolean;
   onClose: () => void;
-  onSubmitted?: () => void;
+  onSubmitted?: (requestId?: number) => void;
   initialValues?: Partial<FormValues>;
   requestItems?: RequestItemSummary[];
   userName?: string;
@@ -71,15 +71,22 @@ export function NonCatalogueRequestForm({ open, dark, onClose, onSubmitted, init
   const [clarificationSent, setClarificationSent] = useState(false);
   const [clarificationNotice, setClarificationNotice] = useState('');
   const [delegateError, setDelegateError] = useState('');
-  const campuses = useApiCollection<{ id: number; name: string; is_active: boolean }>('/api/campuses/');
-  const departments = useApiCollection<{ id: number; name: string; campus: string; is_active: boolean }>('/api/departments/');
-  const users = useApiCollection<UserOption>('/api/users/?is_active=true');
+  const campuses = useApiCollection<{ id: number; name: string; is_active: boolean }>('/api/campuses/', true, true);
+  const departments = useApiCollection<{ id: number; name: string; campus: string; is_active: boolean }>('/api/departments/', true, true);
+  const users = useApiCollection<UserOption>('/api/users/?is_active=true', true, true);
   const campusOptions = campuses.records.filter((campus) => campus.is_active);
   const departmentOptions = departments.records.filter(
     (department) => department.is_active && (!values.campus || department.campus === values.campus),
   );
   const userOptions = users.records.filter((user) => user.is_active);
   const customItemIndex = requestItems.findIndex((item) => item.source === 'Other (not in catalogue)');
+  const hasUnsavedChanges = JSON.stringify(values) !== JSON.stringify({ ...emptyForm, ...initialValues }) || files.length > 0;
+
+  function requestClose() {
+    if (submissionState === 'submitting') return;
+    if (submissionState !== 'submitted' && hasUnsavedChanges && !window.confirm('Discard your unsaved requisition changes?')) return;
+    onClose();
+  }
 
   useEffect(() => {
     if (open) {
@@ -90,6 +97,18 @@ export function NonCatalogueRequestForm({ open, dark, onClose, onSubmitted, init
       setFiles([]);
     }
   }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        requestClose();
+      }
+    };
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [open, values, files, initialValues, submissionState, onClose]);
 
   if (!open) return null;
 
@@ -162,8 +181,8 @@ export function NonCatalogueRequestForm({ open, dark, onClose, onSubmitted, init
       }
       const payload = buildPayload();
       const saved = savedDraftId
-        ? await requisitionsApi.updateDraft(savedDraftId, payload)
-        : await requisitionsApi.createDraft(payload);
+        ? await requisitionsApi.updateDraft(savedDraftId, payload, true)
+        : await requisitionsApi.createDraft(payload, true);
       setSavedDraftId(saved.id);
       setNotice(`Draft REQ-${saved.id} saved to your requisitions.`);
       setNoticeKind('success');
@@ -194,18 +213,18 @@ export function NonCatalogueRequestForm({ open, dark, onClose, onSubmitted, init
       }
       const payload = buildPayload();
       const saved = savedDraftId
-        ? await requisitionsApi.updateDraft(savedDraftId, payload)
-        : await requisitionsApi.createDraft(payload);
+        ? await requisitionsApi.updateDraft(savedDraftId, payload, true)
+        : await requisitionsApi.createDraft(payload, true);
       setSavedDraftId(saved.id);
       if (values.delegateTechnicalSpecifications && delegate) {
-        await requisitionsApi.delegateDraft(saved.id, delegate.id, values.delegateNote.trim());
+        await requisitionsApi.delegateDraft(saved.id, delegate.id, values.delegateNote.trim(), true);
         setDelegationStatus('Awaiting specifications');
         setNotice(`Draft REQ-${saved.id} saved. It will be sent to Finance after the delegate returns specifications.`);
         setNoticeKind('success');
         setSubmissionState('idle');
         return;
       }
-      await requisitionsApi.submitDraft(saved.id);
+      await requisitionsApi.submitDraft(saved.id, true);
       window.dispatchEvent(
         new CustomEvent('greenhill:records-changed', {
           detail: { path: '/api/requisitions/' },
@@ -233,13 +252,13 @@ export function NonCatalogueRequestForm({ open, dark, onClose, onSubmitted, init
   }
 
   return createPortal((
-    <div className="non-catalogue-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <div className="non-catalogue-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) requestClose(); }}>
       <section className={`purchase-screen department-head-screen non-catalogue-dialog ${dark ? 'theme-dark' : 'theme-light'}`} role="dialog" aria-modal="true" aria-labelledby="non-catalogue-title">
         <header className="non-catalogue-dialog-header">
           <span className="non-catalogue-dialog-icon"><LuFileText size={20} /></span>
           <div><h1 id="non-catalogue-title">Create Requisition</h1><p>Request a non-catalogue good or service for Finance approval.</p></div>
           <div className="non-catalogue-dialog-user"><strong>{userName}</strong><small>{userRole}</small></div>
-          <button type="button" className="non-catalogue-close" aria-label="Close form" onClick={onClose}><LuX size={20} /></button>
+          <button type="button" className="non-catalogue-close" aria-label="Close form" onClick={requestClose}><LuX size={20} /></button>
         </header>
 
         <form className="non-catalogue-dialog-form" onSubmit={submit}>
@@ -301,16 +320,8 @@ export function NonCatalogueRequestForm({ open, dark, onClose, onSubmitted, init
                       setClarificationSent(false);
                       return;
                     }
-                    try {
-                      const key = 'greenhill.non-catalogue-clarifications';
-                      const existing = JSON.parse(window.localStorage.getItem(key) || '[]') as unknown;
-                      const entry = { requisitionTitle: values.title, sendTo: values.sendTo, note: values.clarification, createdAt: new Date().toISOString() };
-                      window.localStorage.setItem(key, JSON.stringify([entry, ...(Array.isArray(existing) ? existing : [])]));
-                      setClarificationSent(true);
-                      setClarificationNotice('Clarification saved in this browser preview.');
-                    } catch {
-                      setClarificationNotice('Clarification could not be saved. Try again.');
-                    }
+                    setClarificationSent(false);
+                    setClarificationNotice('Clarification requests cannot be sent because the backend endpoint is unavailable.');
                   }}><LuSend size={15} /> {clarificationSent ? 'Clarification sent' : 'Send clarification'}</button>
                   {clarificationNotice && <small className={`non-catalogue-clarification-status${clarificationSent ? ' is-success' : ''}`} role="status">{clarificationNotice}</small>}
                 </div>
@@ -340,10 +351,10 @@ export function NonCatalogueRequestForm({ open, dark, onClose, onSubmitted, init
             {notice && <p className={`non-catalogue-notice ${noticeKind}`} role={noticeKind === 'error' ? 'alert' : 'status'}>{notice}</p>}
           </div>
           <footer className="non-catalogue-dialog-actions">
-            <button className="purchase-button purchase-button-outline" type="button" onClick={onClose}>Cancel</button>
+            <button className="purchase-button purchase-button-outline" type="button" onClick={requestClose}>Cancel</button>
             <button className="purchase-button purchase-button-outline" type="button" onClick={saveDraft}>Save as Draft</button>
             {submissionState === 'submitted' ? (
-              <button className="purchase-button purchase-button-primary" type="button" onClick={onSubmitted}>View purchase requests</button>
+              <button className="purchase-button purchase-button-primary" type="button" onClick={() => onSubmitted?.(savedDraftId ?? undefined)}>View Request</button>
             ) : (
               <button className="purchase-button purchase-button-primary" type="submit" disabled={submissionState === 'submitting'}>
                 <LuSend size={14} /> {submissionState === 'submitting' ? 'Submitting' : submissionState === 'error' ? 'Try again' : 'Submit for Finance approval'}

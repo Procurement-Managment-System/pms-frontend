@@ -3,18 +3,16 @@ import { CreateRequisitionPage } from './requisitions/CreateRequisitionPage.tsx'
 import { DelegateSpecificationsPage } from './DelegateSpecificationsPage.tsx';
 import { DepartmentHeadPurchaseRequestsPage } from './DepartmentHeadPurchaseRequestsPage.tsx';
 import { DepartmentDashboardPage } from './DepartmentDashboardPage.tsx';
-import { DepartmentHeadRolePreview } from '../components/department-head/DepartmentHeadRolePreview.tsx';
 import { DepartmentHeadApprovalsPage } from './DepartmentHeadApprovalsPage.tsx';
-import RequestDetailsPage from './RequestDetailsPage.tsx';
 import { DepartmentHeadBudgetsPage } from './department-head/DepartmentHeadBudgetsPage.tsx';
 import { DepartmentHeadBudgetDetailsPage } from './department-head/DepartmentHeadBudgetDetailsPage.tsx';
 import { DepartmentHeadReportsPage } from './department-head/DepartmentHeadReportsPage.tsx';
+import { DepartmentHeadRequestDetailsPage } from './department-head/DepartmentHeadRequestDetailsPage.tsx';
 import type { BudgetMetric } from '../api/budgets/budgetTypes.ts';
 import { DepartmentHeadPurchaseOrdersPage } from './department-head/DepartmentHeadPurchaseOrdersPage.tsx';
 import { DepartmentHeadHelpSupportPage } from './department-head/DepartmentHeadHelpSupportPage.tsx';
 import { DepartmentHeadProfilePage } from './department-head/DepartmentHeadProfilePage.tsx';
-import { DepartmentHeadHeader } from '../components/layout/DepartmentHeadHeader.tsx';
-import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from '../components/layout/DepartmentHeadSidebar.tsx';
+import '../styles/department-head/typography.css';
 
 type WorkspaceView =
   | 'dashboard'
@@ -105,17 +103,6 @@ const viewPath: Record<WorkspaceView, string> = {
   budgets: '/budgets',
   'budget-details': '/budgets',
 };
-const sidebarView: Record<DepartmentHeadNavPage, WorkspaceView> = {
-  overview: 'dashboard',
-  approvals: 'approvals',
-  requests: 'requests',
-  'purchase-orders': 'purchase-orders',
-  budgets: 'budgets',
-  reports: 'reports',
-  profile: 'profile',
-  help: 'help-support',
-};
-
 export function DepartmentHeadWorkspace() {
   const [view, setView] = useState<WorkspaceView>(readViewFromUrl);
   const [dark, setDark] = useState(
@@ -128,8 +115,9 @@ export function DepartmentHeadWorkspace() {
   });
   const [requestsVersion, setRequestsVersion] = useState(0);
   const [detailId, setDetailId] = useState<number | null>(readRequestId);
+  const [demoRequestDetail, setDemoRequestDetail] = useState(() => new URLSearchParams(window.location.search).get('demo') === '1');
   const [budgetMetric, setBudgetMetric] = useState<BudgetMetric>(readBudgetMetric);
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [, setMobileNavOpen] = useState(false);
 
   useEffect(() => {
     window.localStorage.setItem('greenhill.pms.theme', dark ? 'dark' : 'light');
@@ -142,6 +130,7 @@ export function DepartmentHeadWorkspace() {
       const nextView = readViewFromUrl();
       setView(nextView);
       setDetailId(readRequestId());
+      setDemoRequestDetail(new URLSearchParams(window.location.search).get('demo') === '1');
       setBudgetMetric(readBudgetMetric());
       setCreateRequestOpen(nextView === 'create');
       const draftId = Number(new URLSearchParams(window.location.search).get('draft'));
@@ -157,12 +146,13 @@ export function DepartmentHeadWorkspace() {
     setView(nextView);
     setMobileNavOpen(false);
     setDetailId(null);
+    setDemoRequestDetail(false);
     setCreateRequestOpen(nextView === 'create');
     if (nextView !== 'create') setDraftToEditId(undefined);
   }
 
-  function openRequest(id?: string) {
-    const path = id ? `/department-head/requests/${encodeURIComponent(id)}` : viewPath.requests;
+  function openRequest(id?: string, demo = false) {
+    const path = id ? `/department-head/requests/${encodeURIComponent(id)}${demo ? '?demo=1' : ''}` : viewPath.requests;
     window.history.pushState(
       { departmentHeadView: 'requests', departmentHeadRequest: Boolean(id) },
       '',
@@ -170,6 +160,7 @@ export function DepartmentHeadWorkspace() {
     );
     setView('requests');
     setDetailId(id ? Number(id) : null);
+    setDemoRequestDetail(Boolean(id && demo));
     setCreateRequestOpen(false);
   }
 
@@ -186,6 +177,7 @@ export function DepartmentHeadWorkspace() {
     );
     setView('approval-detail');
     setDetailId(null);
+    setDemoRequestDetail(false);
     setCreateRequestOpen(false);
   }
 
@@ -243,9 +235,10 @@ export function DepartmentHeadWorkspace() {
             else if (page === 'profile') navigateTo('profile');
             else if (page === 'help') navigateTo('help-support');
           }}
-          onSubmitted={() => {
+          onSubmitted={(requestId) => {
             closeCreateRequest();
             setRequestsVersion((version) => version + 1);
+            if (requestId) openRequest(String(requestId));
           }}
           onDraftSaved={() => setRequestsVersion((version) => version + 1)}
         />
@@ -264,13 +257,32 @@ export function DepartmentHeadWorkspace() {
         />
       ) : view === 'approval-detail' &&
         Number(new URLSearchParams(window.location.search).get('request')) > 0 ? (
-        <RequestDetailsPage
-          requestId={new URLSearchParams(window.location.search).get('request') || ''}
+        <DepartmentHeadRequestDetailsPage
+          key={`approval-request-${Number(new URLSearchParams(window.location.search).get('request'))}`}
+          id={Number(new URLSearchParams(window.location.search).get('request'))}
+          dark={dark}
           onBack={() => navigateTo('approvals')}
-          onEditReturned={(id) => openRequest(String(id))}
+          onEditReturned={(id) => openCreateRequest(id)}
+          onNavigate={(page) =>
+            navigateTo(
+              page === 'overview'
+                ? 'dashboard'
+                : page === 'approvals'
+                  ? 'approvals'
+                  : page === 'budgets'
+                    ? 'budgets'
+                    : page === 'reports'
+                      ? 'reports'
+                      : page === 'profile'
+                        ? 'profile'
+                        : 'requests',
+            )
+          }
+          toggleTheme={toggleTheme}
           canReview
           canReturn
-          headerAddon={<DepartmentHeadRolePreview />}
+          activeNavPage="approvals"
+          backLabel="Approvals"
         />
       ) : view === 'delegated' ? (
         <DelegateSpecificationsPage
@@ -329,9 +341,9 @@ export function DepartmentHeadWorkspace() {
           toggleTheme={toggleTheme}
           onOpenRequests={() => navigateTo('requests')}
           onOpenApprovals={() => navigateTo('approvals')}
+          onOpenBudgets={() => navigateTo('budgets')}
           onOpenReports={() => navigateTo('reports')}
           onOpenPurchaseOrders={() => navigateTo('purchase-orders')}
-          onOpenBudgets={() => navigateTo('budgets')}
           onOpenHelp={() => navigateTo('help-support')}
           onOpenProfile={() => navigateTo('profile')}
           onOpenRequest={(id) => openRequest(String(id))}
@@ -345,10 +357,10 @@ export function DepartmentHeadWorkspace() {
           onOpenRequest={(id) => openRequest(String(id))}
           onOpenDetails={openBudgetDetails}
           onOpenDashboard={() => navigateTo('dashboard')}
+          onOpenApprovals={() => navigateTo('approvals')}
           onOpenBudgets={() => navigateTo('budgets')}
           onOpenReports={() => navigateTo('reports')}
           onOpenPurchaseOrders={() => navigateTo('purchase-orders')}
-          onOpenApprovals={() => navigateTo('approvals')}
           onOpenHelp={() => navigateTo('help-support')}
           onOpenProfile={() => navigateTo('profile')}
         />
@@ -358,39 +370,47 @@ export function DepartmentHeadWorkspace() {
           dark={dark}
           toggleTheme={toggleTheme}
           onBack={() => navigateTo('budgets')}
-          onOpenRequest={(id) => openRequest(String(id))}
           onOpenRequests={() => navigateTo('requests')}
           onOpenDashboard={() => navigateTo('dashboard')}
+          onOpenApprovals={() => navigateTo('approvals')}
           onOpenReports={() => navigateTo('reports')}
           onOpenPurchaseOrders={() => navigateTo('purchase-orders')}
-          onOpenApprovals={() => navigateTo('approvals')}
           onOpenHelp={() => navigateTo('help-support')}
           onOpenProfile={() => navigateTo('profile')}
         />
       ) : detailId ? (
-        <div className={`department-head-screen ${dark ? 'theme-dark dark' : 'theme-light'} grid h-screen min-h-0 w-full grid-cols-[162px_minmax(0,1fr)] overflow-hidden bg-surface font-sans text-content max-[760px]:grid-cols-1`}>
-          <DepartmentHeadSidebar
-            activePage="requests"
-            dark={dark}
-            mobileOpen={mobileNavOpen}
-            onCloseMobile={() => setMobileNavOpen(false)}
-            toggleTheme={toggleTheme}
-            onNavigate={(page) => navigateTo(sidebarView[page])}
-          />
-          <div className="grid min-h-0 min-w-0 grid-rows-[56px_minmax(0,1fr)] overflow-hidden">
-            <DepartmentHeadHeader
-              onOpenMenu={() => setMobileNavOpen((open) => !open)}
-              onOpenProfile={() => navigateTo('profile')}
-            />
-            <main className="min-h-0 min-w-0 overflow-auto bg-surface p-4 text-content max-[520px]:p-3">
-              <RequestDetailsPage
-                requestId={String(detailId)}
-                onBack={closeRequestDetails}
-                onEditReturned={(id) => openCreateRequest(id)}
-              />
-            </main>
-          </div>
-        </div>
+        <DepartmentHeadRequestDetailsPage
+          key={`purchase-request-${detailId}`}
+          id={detailId}
+          demoMode={demoRequestDetail}
+          dark={dark}
+          canReview={false}
+          canReturn={false}
+          activeNavPage="requests"
+          backLabel="Purchase requests"
+          onBack={closeRequestDetails}
+          onEditReturned={(id) => openCreateRequest(id)}
+          onNavigate={(page) =>
+            navigateTo(
+              page === 'overview'
+                ? 'dashboard'
+                : page === 'approvals'
+                  ? 'approvals'
+                  : page === 'budgets'
+                    ? 'budgets'
+                    : page === 'reports'
+                      ? 'reports'
+                      : page === 'purchase-orders'
+                        ? 'purchase-orders'
+                        : page === 'help'
+                          ? 'help-support'
+                      : page === 'profile'
+                        ? 'profile'
+                        : 'requests',
+            )
+          }
+          toggleTheme={toggleTheme}
+        />
       ) : (
         <DepartmentHeadPurchaseRequestsPage
           dark={dark}
@@ -398,6 +418,7 @@ export function DepartmentHeadWorkspace() {
           reloadToken={requestsVersion}
           onOpenRequests={() => navigateTo('requests')}
           onCreateRequest={() => openCreateRequest()}
+          onViewRequest={(id, demo) => openRequest(String(id), demo)}
           onEditDraft={(draftId) => openCreateRequest(draftId)}
           onOpenDashboard={() => navigateTo('dashboard')}
           onOpenApprovals={() => navigateTo('approvals')}

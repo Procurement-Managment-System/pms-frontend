@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import {
   LuCalendarDays,
   LuChartColumn,
@@ -9,6 +10,7 @@ import {
   LuUserRound,
 } from 'react-icons/lu';
 import { BrandIdentity } from '../brand/BrandIdentity.tsx';
+import { getProfileDisplayName, getProfileInitials, readUserProfile, subscribeToUserProfile } from '../../services/profileStore.ts';
 
 export type DepartmentHeadNavPage =
   | 'overview'
@@ -37,7 +39,7 @@ const navigationGroups = [
     items: [
       { page: 'overview', label: 'Overview', icon: LuLayoutDashboard },
       { page: 'approvals', label: 'Approvals', icon: LuCircleCheck },
-      { page: 'requests', label: 'Purchase Requests', icon: LuClipboardList },
+      { page: 'requests', label: 'Requests', icon: LuClipboardList },
       { page: 'purchase-orders', label: 'Purchase Orders', icon: LuShoppingCart },
     ],
   },
@@ -67,15 +69,18 @@ export function DepartmentHeadSidebar({
   mobileOpen = false,
   onCloseMobile,
 }: DepartmentHeadSidebarProps) {
+  const [profile, setProfile] = useState(readUserProfile);
+  useEffect(() => subscribeToUserProfile(() => setProfile(readUserProfile())), []);
+  const profileName = getProfileDisplayName(profile);
   return (
     <>
       <aside
-        className={`department-head-sidebar sticky top-0 z-30 flex h-screen w-[200px] shrink-0 flex-col border-r border-line bg-shell px-3 py-4 text-content transition-transform duration-200 max-[760px]:fixed max-[760px]:inset-y-0 max-[760px]:left-0 max-[760px]:h-dvh max-[760px]:w-[230px] ${mobileOpen ? 'mobile-open max-[760px]:translate-x-0' : 'max-[760px]:-translate-x-full'}`}
+        className={`department-head-sidebar sticky top-0 z-30 flex h-dvh w-[200px] shrink-0 flex-col overflow-hidden border-r border-line bg-shell px-3 py-4 text-content transition-transform duration-200 max-[760px]:fixed max-[760px]:inset-y-0 max-[760px]:left-0 max-[760px]:w-[230px] ${mobileOpen ? 'mobile-open max-[760px]:translate-x-0' : 'max-[760px]:-translate-x-full'}`}
       >
         <div className="mb-5 flex min-h-10 items-center border-b border-line px-1 pb-4">
           <BrandIdentity />
         </div>
-        <nav className="min-h-0 flex-1 overflow-y-auto" aria-label="Department Head navigation">
+        <nav className="min-h-0 flex-1 overflow-y-hidden" aria-label="Department Head navigation">
           {navigationGroups.map((group) => (
             <div className="mb-4" key={group.title}>
               <p className="mb-1 px-2 text-[9px] font-semibold tracking-[0.08em] text-muted">{group.title}</p>
@@ -115,8 +120,8 @@ export function DepartmentHeadSidebar({
         </nav>
         <div className="mt-3 border-t border-line pt-3">
           <div className="flex items-center gap-2.5 px-1" aria-label="Signed-in user">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#c8916b] text-[10px] font-bold text-white">AT</span>
-            <span className="min-w-0"><strong className="block truncate text-[10px] font-semibold">Angella Tendo</strong><small className="mt-0.5 block truncate text-[9px] text-muted">{profileRole}</small></span>
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-table text-[10px] font-semibold text-muted" aria-hidden="true">{getProfileInitials(profile)}</span>
+            <span className="min-w-0"><strong className="block truncate text-[10px] font-semibold">{profileName}</strong><small className="mt-0.5 block truncate text-[9px] text-muted">{profileRole}</small></span>
           </div>
         </div>
       </aside>

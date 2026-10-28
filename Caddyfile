@@ -1,0 +1,20 @@
+# SITE_ADDRESS comes from /srv/frontend/.env, for example
+# 167-99-103-237.sslip.io  (Caddy gets the HTTPS certificate automatically)
+{$SITE_ADDRESS} {
+	encode gzip zstd
+
+	# Paths that belong to Django. The frontend calls /api/... and /auth/...
+	# (session, logout). Check core/urls.py for any other top-level paths.
+	@backend path /api/* /auth/* /admin/* /static/*
+	handle @backend {
+		reverse_proxy pms-backend:8000
+	}
+
+	# Everything else is the React/Vite app. Unknown paths fall back to
+	# index.html so refreshing a page does not give a 404.
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

@@ -33,7 +33,7 @@ type ClarificationRequest = Pick<
 interface Options {
   service?: RequisitionService;
   draftId?: number;
-  onSubmitted?: () => void;
+  onSubmitted?: (requestId?: number) => void;
   onDraftSaved?: (draftId: number, status: SavedRequisition['status']) => Promise<void> | void;
   onRequestClarification?: (data: ClarificationRequest) => void;
 }
@@ -259,7 +259,7 @@ export function useRequisitionForm({
       const saved = await persistDraft();
       await service.submit(saved.id);
       setNotice('Requisition submitted.');
-      onSubmitted?.();
+      onSubmitted?.(saved.id);
     }, 'Your requisition could not be submitted. Please try again.');
   };
 

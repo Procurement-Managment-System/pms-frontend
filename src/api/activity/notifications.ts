@@ -1,5 +1,5 @@
 import { listRecords } from '../../hooks/useApiCollection.ts';
-import { request } from '../client.ts';
+import { request, requestWithoutAuth } from '../client.ts';
 import type { NotificationRecord } from './notificationsModel.ts';
 export {
   notificationIsDelivery,
@@ -17,9 +17,9 @@ export function notifyNotificationsChanged() {
 }
 
 export const notificationsApi = {
-  list: (signal?: AbortSignal) => listRecords<NotificationRecord>('/api/notifications/', signal),
-  markRead: (id: number) =>
-    request<NotificationRecord>(`/api/notifications/${id}/read/`, { method: 'POST' }),
-  markAllRead: () =>
-    request<{ updated: number }>('/api/notifications/read-all/', { method: 'POST' }),
+  list: (signal?: AbortSignal, withoutAuth = false) => listRecords<NotificationRecord>('/api/notifications/', signal, withoutAuth),
+  markRead: (id: number, withoutAuth = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<NotificationRecord>(`/api/notifications/${id}/read/`, { method: 'POST' }),
+  markAllRead: (withoutAuth = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<{ updated: number }>('/api/notifications/read-all/', { method: 'POST' }),
 };
