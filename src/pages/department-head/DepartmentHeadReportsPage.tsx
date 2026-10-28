@@ -16,7 +16,16 @@ import type { SavedRequisition } from '../../api/requisitions/RequisitionService
 import '../../styles/department-head/createPurchaseRequest.css';
 import '../../styles/department-head/compactWorkspaceTypography.css';
 
-type ReportsNavigationTarget = 'dashboard' | 'requests' | 'approvals' | 'budgets' | 'delegated' | 'reports' | 'purchase-orders' | 'profile' | 'help-support';
+export type ReportsNavigationTarget =
+  | 'dashboard'
+  | 'requests'
+  | 'approvals'
+  | 'budgets'
+  | 'delegated'
+  | 'reports'
+  | 'purchase-orders'
+  | 'help-support'
+  | 'profile';
 type RequisitionStatus = SavedRequisition['status'];
 type ReportKind = 'requests' | 'spending' | 'procurement_activity';
 type ReportFilters = { reportType: ReportKind | ''; dateFrom: string; dateTo: string; status: 'ALL' | RequisitionStatus };
@@ -158,10 +167,10 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme, onNavigate }: {
     setMobileNavOpen(false);
     if (page === 'overview') onNavigate('dashboard');
     else if (page === 'requests') onNavigate('requests');
+    else if (page === 'approvals') onNavigate('approvals');
     else if (page === 'budgets') onNavigate('budgets');
     else if (page === 'reports') onNavigate('reports');
     else if (page === 'purchase-orders') onNavigate('purchase-orders');
-    else if (page === 'approvals') onNavigate('approvals');
     else if (page === 'help') onNavigate('help-support');
     else if (page === 'profile') onNavigate('profile');
   }

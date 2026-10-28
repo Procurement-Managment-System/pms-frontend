@@ -75,6 +75,26 @@ export interface RequisitionTracking {
   needs_changes: boolean;
   latest_review: RequisitionTrackingReview | null;
   reviews?: RequisitionTrackingReview[];
+  pending_approvers?: { id: number; name: string }[];
+}
+
+export interface RequisitionApprovalHistoryEntry {
+  id: number;
+  action: string;
+  stage: string | null;
+  stage_id: number | null;
+  approver: string | null;
+  approver_id: number | null;
+  details: string;
+  timestamp: string;
+}
+
+export interface RequisitionApprovalHistory {
+  requisition: number;
+  title: string;
+  current_stage: string | null;
+  pending_approvers: { id: number; name: string }[];
+  history: RequisitionApprovalHistoryEntry[];
 }
 
 export interface RequisitionDraftItem {
@@ -112,6 +132,7 @@ export interface RequisitionRecord {
   return_reason?: string;
   returned_at?: string | null;
   can_review?: boolean;
+  can_return?: boolean;
   can_edit?: boolean;
   is_emergency: boolean;
   is_non_catalogue?: boolean;
@@ -177,7 +198,9 @@ export interface WorkflowRoute {
   is_active: boolean;
   stages: WorkflowRouteStage[];
 }
-type RawItem = Partial<RequisitionDraftItem>;
+type RawItem = Partial<RequisitionDraftItem> & {
+  estimated_unit_cost?: number | string | null;
+};
 export type RawRequisition = Partial<Omit<RequisitionRecord, 'items'>> & {
   id: number;
   items?: RawItem[];
@@ -192,7 +215,7 @@ function normalizeItem(raw: RawItem): RequisitionDraftItem {
     custom_details: raw.custom_details ?? '',
     quantity: raw.quantity ?? 1,
     unit: raw.unit ?? '',
-    unit_price: raw.unit_price ?? null,
+    unit_price: raw.unit_price ?? raw.estimated_unit_cost ?? null,
     notes: raw.notes ?? '',
   };
 }
@@ -268,6 +291,9 @@ tracking: async (id: number, signal?: AbortSignal) => {
   return request<RequisitionTracking>(`/api/requisitions/${id}/tracking/`, { signal });
 },
 
+approvalHistory: async (id: number, signal?: AbortSignal) =>
+  request<RequisitionApprovalHistory>(`/api/requisitions/${id}/approval-history/`, { signal }),
+
 approve: async (id: number) => {
   const sample = sampleFor(id);
   if (sample) return sampleDecision(sample, 'APPROVED');
@@ -336,3 +362,30 @@ reject: async (id: number, reason: string) => {
   deleteDraft: (draftId: number) =>
     request<void>(`/api/requisitions/${draftId}/`, { method: 'DELETE' }),
 };
+
+/** Resolve legacy rejected/returned records that the API still stores as drafts. */
+export async function resolveRequesterVisibleStatuses(
+  records: RequisitionRecord[],
+  signal?: AbortSignal,
+): Promise<RequisitionRecord[]> {
+  const candidates = records.filter((record) =>
+    record.status === 'DRAFT' && Boolean(record.return_reason?.trim() || record.returned_at),
+  );
+  const results = await Promise.allSettled(
+    candidates.map((record) => requisitionsApi.tracking(record.id, signal)),
+  );
+  const statusById = new Map<number, 'REJECTED' | 'RETURNED_FOR_REVISION'>();
+  results.forEach((result, index) => {
+    const record = candidates[index];
+    if (result.status !== 'fulfilled' || !record) return;
+    const tracking = result.value;
+    const review = tracking.latest_review ?? tracking.reviews?.at(-1);
+    if (review?.decision === 'rejected') statusById.set(record.id, 'REJECTED');
+    else if (tracking.needs_changes) statusById.set(record.id, 'RETURNED_FOR_REVISION');
+  });
+  return records.map((record) => {
+    const status = statusById.get(record.id);
+    if (!status) return record;
+    return { ...record, status, status_display: status === 'REJECTED' ? 'Rejected' : 'Returned for revision' };
+  });
+}

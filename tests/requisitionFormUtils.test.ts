@@ -130,7 +130,7 @@ test('requires emergency justification of at least 20 non-whitespace characters'
       (issue) => issue.field === 'emergencyJustification',
     ),
   );
-  
+
   assert.deepEqual(
     validateRequisition({
       ...requisition,

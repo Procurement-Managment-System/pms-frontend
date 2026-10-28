@@ -6,14 +6,14 @@ import { PurchaseRequestsFilters } from '../components/department-head/PurchaseR
 import { PurchaseRequestsTable } from '../components/department-head/PurchaseRequestsTable.tsx';
 import { PurchaseRequestsGuidance } from '../components/department-head/PurchaseRequestsGuidance.tsx';
 import { useDepartmentHeadPurchaseRequests } from '../hooks/department-head/useDepartmentHeadPurchaseRequests.ts';
-import type { RequisitionRecord, RequisitionTracking } from '../api/requisitions/requisitions.ts';
 import '../styles/department-head/createPurchaseRequest.css';
 import '../styles/department-head/compactWorkspaceTypography.css';
 
 interface DepartmentHeadPurchaseRequestsPageProps {
   onCreateRequest: () => void;
-  onEditDraft: (draftId: number) => void;
+  onEditDraft?: (draftId: number) => void;
   onOpenRequests?: () => void;
+  onViewRequest: (id: number) => void;
   onOpenDashboard?: () => void;
   onOpenApprovals?: () => void;
   onOpenBudgets?: () => void;
@@ -23,10 +23,10 @@ interface DepartmentHeadPurchaseRequestsPageProps {
   onOpenProfile?: () => void;
   dark: boolean;
   toggleTheme: () => void;
-  reloadToken: number;
+  reloadToken?: number;
 }
 
-export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenRequests, onOpenDashboard, onOpenApprovals, onOpenBudgets, onOpenReports, onOpenPurchaseOrders, onOpenHelp, onOpenProfile, dark, toggleTheme, reloadToken }: DepartmentHeadPurchaseRequestsPageProps) {
+export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenRequests, onViewRequest, onOpenDashboard, onOpenApprovals, onOpenBudgets, onOpenReports, onOpenPurchaseOrders, onOpenHelp, onOpenProfile, dark, toggleTheme, reloadToken = 0 }: DepartmentHeadPurchaseRequestsPageProps) {
   const requests = useDepartmentHeadPurchaseRequests(reloadToken);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
@@ -40,16 +40,11 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenRequ
     if (page === 'purchase-orders') { onOpenPurchaseOrders?.(); return; }
     if (page === 'help') { onOpenHelp?.(); return; }
     if (page === 'profile') { onOpenProfile?.(); return; }
-    // Unfinished sidebar destinations do not display placeholder notices.
   }
 
   function handleFilterButton() {
     if (requests.filter !== 'All' || requests.department !== 'All departments' || requests.status !== 'All statuses' || requests.search) requests.clearFilters();
     else requests.setNotice('Choose a department or status above to filter the request list.');
-  }
-
-  function readComments(record: RequisitionRecord, tracking: RequisitionTracking) {
-    requests.setNotice(`Returned request REQ-${String(record.id).padStart(4, '0')}: ${tracking.reviews?.at(-1)?.comment || 'No reviewer comment.'}`);
   }
 
   return <div className={`purchase-screen department-head-screen dh-purchase-requests-page ${dark ? 'theme-dark' : 'theme-light'}`}>
@@ -76,7 +71,8 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenRequ
           records={requests.pageRequests} trackingById={requests.trackingById} loading={requests.loading}
           error={requests.loadError} firstIndex={requests.firstVisibleIndex} pageSize={requests.pageSize}
           total={requests.visibleRequests.length} currentPage={requests.activePage} pageCount={requests.pageCount}
-          onPageChange={requests.setCurrentPage} onReadComments={readComments} onClearFilters={requests.clearFilters}
+          onPageChange={requests.setCurrentPage} onClearFilters={requests.clearFilters}
+          onViewRequest={onViewRequest}
         />
         <PurchaseRequestsGuidance onShowReturned={() => requests.selectFilter('Returned')} />
       </main>

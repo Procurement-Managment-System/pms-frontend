@@ -45,9 +45,9 @@ export function DepartmentDashboardPage({
   toggleTheme,
   onOpenRequests,
   onOpenApprovals,
+  onOpenBudgets,
   onOpenReports,
   onOpenPurchaseOrders,
-  onOpenBudgets,
   onOpenHelp,
   onOpenProfile,
   onOpenRequest,
@@ -56,11 +56,11 @@ export function DepartmentDashboardPage({
   toggleTheme: () => void;
   onOpenRequests: () => void;
   onOpenApprovals: () => void;
+  onOpenBudgets?: () => void;
   onOpenReports: () => void;
-  onOpenPurchaseOrders: () => void;
-  onOpenBudgets: () => void;
-  onOpenHelp: () => void;
-  onOpenProfile: () => void;
+  onOpenPurchaseOrders?: () => void;
+  onOpenHelp?: () => void;
+  onOpenProfile?: () => void;
   onOpenRequest: (id: string) => void;
 }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -100,48 +100,23 @@ export function DepartmentDashboardPage({
     <div
       className={`purchase-screen department-head-screen ${dark ? 'theme-dark' : 'theme-light'}`}
     >
-      
-<DepartmentHeadSidebar
-  activePage="overview"
-  dark={dark}
-  mobileOpen={mobileNavOpen}
-  onCloseMobile={() => setMobileNavOpen(false)}
-  toggleTheme={toggleTheme}
-  approvalCount={approvalCount}
-  onNavigate={(page) => {
-    switch (page) {
-      case 'overview':
-        break;
-
-      case 'approvals':
-        onOpenApprovals();
-        break;
-
-      case 'requests':
-        onOpenRequests();
-        break;
-
-      case 'purchase-orders':
-        onOpenPurchaseOrders();
-        break;
-
-      case 'reports':
-        onOpenReports();
-        break;
-
-      case 'budgets':
-        onOpenBudgets();
-        break;
-      case 'profile':
-        onOpenProfile();
-        break;
-      case 'help':
-        onOpenHelp();
-        break;
-    }
-  }}
-/>
-
+      <DepartmentHeadSidebar
+        activePage="overview"
+        dark={dark}
+        mobileOpen={mobileNavOpen}
+        onCloseMobile={() => setMobileNavOpen(false)}
+        toggleTheme={toggleTheme}
+        approvalCount={approvalCount}
+        onNavigate={(page) => {
+          if (page === 'approvals') onOpenApprovals();
+          else if (page === 'budgets') onOpenBudgets?.();
+          else if (page === 'reports') onOpenReports();
+          else if (page === 'requests') onOpenRequests();
+          else if (page === 'purchase-orders') onOpenPurchaseOrders?.();
+          else if (page === 'profile') onOpenProfile?.();
+          else if (page === 'help') onOpenHelp?.();
+        }}
+      />
 
       <div className="purchase-content">
         <DepartmentHeadHeader onOpenMenu={() => setMobileNavOpen((open) => !open)} onOpenProfile={onOpenProfile} />

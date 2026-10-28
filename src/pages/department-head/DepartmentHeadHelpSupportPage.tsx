@@ -251,7 +251,7 @@ export function DepartmentHeadHelpSupportPage({
           onNotice={setNotice}
           onOpenProfile={() => navigate('profile')}
         />
-        <main className="min-h-0 overflow-y-auto overscroll-contain bg-surface px-3 py-3.5 lg:px-5">
+        <main className="min-h-0 overflow-y-auto overscroll-contain bg-surface px-3 py-3.5 lg:px-4">
           <div className="mx-auto grid max-w-[1420px] gap-3">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>

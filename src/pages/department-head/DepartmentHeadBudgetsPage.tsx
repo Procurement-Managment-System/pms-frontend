@@ -14,13 +14,26 @@ export function DepartmentHeadBudgetsPage({
    onBack, 
    onOpenRequests,
    onOpenDashboard,
-   onOpenBudgets,
+   onOpenApprovals,
    onOpenReports,
    onOpenPurchaseOrders,
-   onOpenApprovals,
    onOpenHelp,
-   onOpenProfile, onOpenRequest, onOpenDetails }: {
-  dark: boolean; toggleTheme: () => void; onBack: () => void; onOpenRequests: () => void; onOpenRequest: (id: number) => void; onOpenDetails: (metric: BudgetMetric) => void; onOpenDashboard: () => void; onOpenBudgets: () => void; onOpenReports: () => void; onOpenPurchaseOrders: () => void; onOpenApprovals: () => void; onOpenHelp: () => void; onOpenProfile: () => void;
+   onOpenProfile,
+   onOpenRequest,
+   onOpenDetails }: {
+  dark: boolean;
+  toggleTheme: () => void;
+  onBack: () => void;
+  onOpenRequest: (id: number) => void;
+  onOpenDetails: (metric: BudgetMetric) => void;
+  onOpenDashboard: () => void;
+  onOpenRequests?: () => void;
+  onOpenBudgets?: () => void;
+  onOpenApprovals?: () => void;
+  onOpenReports: () => void;
+  onOpenPurchaseOrders?: () => void;
+  onOpenHelp?: () => void;
+  onOpenProfile?: () => void;
 }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [navigationNotice, setNavigationNotice] = useState('');
@@ -33,27 +46,14 @@ export function DepartmentHeadBudgetsPage({
 
   function navigate(page: DepartmentHeadNavPage) {
     setMobileNavOpen(false);
-    if (page === 'requests') onOpenRequests();
-    if (page === 'overview') onOpenDashboard();
-    if (page === 'budgets') { onOpenBudgets(); return; }
-    if (page === 'reports') onOpenReports();
-    if (page === 'purchase-orders') onOpenPurchaseOrders();
-    if (page === 'approvals') onOpenApprovals();
-    if (page === 'help') onOpenHelp();
-    if (page === 'profile') { onOpenProfile(); return; }
-    if (!['budgets', 'requests', 'overview', 'reports', 'purchase-orders', 'approvals', 'help'].includes(page)) {
-      const labels: Record<DepartmentHeadNavPage, string> = {
-        overview: 'Overview',
-        approvals: 'Approvals',
-        requests: 'Requests',
-        'purchase-orders': 'Purchase Orders',
-        budgets: 'Budgets',
-        reports: 'Reports',
-        profile: 'Profile',
-        help: 'Help & Support',
-      };
-      setNavigationNotice(`${labels[page]} is shown in the navigation, but its screen is not available here.`);
-    }
+    setNavigationNotice('');
+    if (page === 'requests') (onOpenRequests ?? onBack)();
+    else if (page === 'overview') onOpenDashboard();
+    else if (page === 'approvals') onOpenApprovals ? onOpenApprovals() : setNavigationNotice('Approvals are not available here.');
+    else if (page === 'reports') onOpenReports();
+    else if (page === 'purchase-orders') onOpenPurchaseOrders ? onOpenPurchaseOrders() : setNavigationNotice('Purchase Orders are not available here.');
+    else if (page === 'help') onOpenHelp ? onOpenHelp() : setNavigationNotice('Help & Support is not available here.');
+    else if (page === 'profile') onOpenProfile ? onOpenProfile() : setNavigationNotice('Profile is not available here.');
   }
 
   return <div className={`purchase-screen department-head-screen dh-budget-page ${dark ? 'theme-dark dark' : 'theme-light'}`}>
