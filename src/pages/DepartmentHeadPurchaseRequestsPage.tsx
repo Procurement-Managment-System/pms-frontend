@@ -13,7 +13,7 @@ interface DepartmentHeadPurchaseRequestsPageProps {
   onCreateRequest: () => void;
   onEditDraft?: (draftId: number) => void;
   onOpenRequests?: () => void;
-  onViewRequest: (id: number) => void;
+  onViewRequest: (id: number, demo?: boolean) => void;
   onOpenDashboard?: () => void;
   onOpenApprovals?: () => void;
   onOpenBudgets?: () => void;
@@ -27,8 +27,8 @@ interface DepartmentHeadPurchaseRequestsPageProps {
 }
 
 export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenRequests, onViewRequest, onOpenDashboard, onOpenApprovals, onOpenBudgets, onOpenReports, onOpenPurchaseOrders, onOpenHelp, onOpenProfile, dark, toggleTheme, reloadToken = 0 }: DepartmentHeadPurchaseRequestsPageProps) {
-  const requests = useDepartmentHeadPurchaseRequests(reloadToken);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const requests = useDepartmentHeadPurchaseRequests(reloadToken);
 
   function navigate(page: DepartmentHeadNavPage) {
     setMobileNavOpen(false);

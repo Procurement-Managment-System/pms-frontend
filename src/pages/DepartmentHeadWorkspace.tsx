@@ -115,6 +115,7 @@ export function DepartmentHeadWorkspace() {
   });
   const [requestsVersion, setRequestsVersion] = useState(0);
   const [detailId, setDetailId] = useState<number | null>(readRequestId);
+  const [demoRequestDetail, setDemoRequestDetail] = useState(() => new URLSearchParams(window.location.search).get('demo') === '1');
   const [budgetMetric, setBudgetMetric] = useState<BudgetMetric>(readBudgetMetric);
   const [, setMobileNavOpen] = useState(false);
 
@@ -129,6 +130,7 @@ export function DepartmentHeadWorkspace() {
       const nextView = readViewFromUrl();
       setView(nextView);
       setDetailId(readRequestId());
+      setDemoRequestDetail(new URLSearchParams(window.location.search).get('demo') === '1');
       setBudgetMetric(readBudgetMetric());
       setCreateRequestOpen(nextView === 'create');
       const draftId = Number(new URLSearchParams(window.location.search).get('draft'));
@@ -144,12 +146,13 @@ export function DepartmentHeadWorkspace() {
     setView(nextView);
     setMobileNavOpen(false);
     setDetailId(null);
+    setDemoRequestDetail(false);
     setCreateRequestOpen(nextView === 'create');
     if (nextView !== 'create') setDraftToEditId(undefined);
   }
 
-  function openRequest(id?: string) {
-    const path = id ? `/department-head/requests/${encodeURIComponent(id)}` : viewPath.requests;
+  function openRequest(id?: string, demo = false) {
+    const path = id ? `/department-head/requests/${encodeURIComponent(id)}${demo ? '?demo=1' : ''}` : viewPath.requests;
     window.history.pushState(
       { departmentHeadView: 'requests', departmentHeadRequest: Boolean(id) },
       '',
@@ -157,6 +160,7 @@ export function DepartmentHeadWorkspace() {
     );
     setView('requests');
     setDetailId(id ? Number(id) : null);
+    setDemoRequestDetail(Boolean(id && demo));
     setCreateRequestOpen(false);
   }
 
@@ -173,6 +177,7 @@ export function DepartmentHeadWorkspace() {
     );
     setView('approval-detail');
     setDetailId(null);
+    setDemoRequestDetail(false);
     setCreateRequestOpen(false);
   }
 
@@ -377,6 +382,7 @@ export function DepartmentHeadWorkspace() {
         <DepartmentHeadRequestDetailsPage
           key={`purchase-request-${detailId}`}
           id={detailId}
+          demoMode={demoRequestDetail}
           dark={dark}
           canReview={false}
           canReturn={false}
@@ -412,7 +418,7 @@ export function DepartmentHeadWorkspace() {
           reloadToken={requestsVersion}
           onOpenRequests={() => navigateTo('requests')}
           onCreateRequest={() => openCreateRequest()}
-          onViewRequest={(id) => openRequest(String(id))}
+          onViewRequest={(id, demo) => openRequest(String(id), demo)}
           onEditDraft={(draftId) => openCreateRequest(draftId)}
           onOpenDashboard={() => navigateTo('dashboard')}
           onOpenApprovals={() => navigateTo('approvals')}

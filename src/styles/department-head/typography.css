@@ -9,6 +9,21 @@
   font-size: var(--dh-font-body);
 }
 
+/* Keep feedback colors consistent across Department Head routes. */
+.department-head-screen [role="alert"],
+.department-head-screen [role="alert"] :is(strong, span, p, small) {
+  color: #b42332 !important;
+}
+
+.department-head-screen .is-success,
+.department-head-screen [data-tone="success"] {
+  color: #187553 !important;
+}
+
+.department-head-screen.theme-dark :is(.is-success, [data-tone="success"]) {
+  color: #9fe0bb !important;
+}
+
 .department-head-screen :is(p, span, label, button, input, select, textarea, td, th, li) {
   font-size: var(--dh-font-body) !important;
 }
@@ -28,6 +43,48 @@
 }
 
 .department-head-screen h3 {
-  font-size: 12px !important;
+  font-size: 13px !important;
   line-height: 1.4;
+}
+
+/* Match the System Admin utility type scale on Department Head screens. */
+.department-head-screen :is(.text-xs, .text-sm, .text-base) {
+  font-size: var(--dh-font-body) !important;
+}
+
+.department-head-screen :is(.text-lg, .text-xl) {
+  font-size: var(--dh-font-card-title) !important;
+}
+
+.department-head-screen :is(.text-2xl, .text-3xl, .text-4xl) {
+  font-size: 20px !important;
+}
+
+/* Keep request details two pixels below the Department Head page scale. */
+.department-head-screen.dh-request-details-shell .request-details-page :is(p, span, a, label, button, input, select, textarea, td, th, li, dt, dd, strong, em) {
+  font-size: 9px !important;
+}
+
+.department-head-screen.dh-request-details-shell .request-details-page small {
+  font-size: 7px !important;
+}
+
+.department-head-screen.dh-request-details-shell .request-details-page h1 {
+  font-size: 15px !important;
+}
+
+.department-head-screen.dh-request-details-shell .request-details-page :is(h2, h3) {
+  font-size: 12px !important;
+}
+
+.department-head-screen.dh-request-details-shell .request-details-page :is(.text-xs, .text-sm, .text-base) {
+  font-size: 9px !important;
+}
+
+.department-head-screen.dh-request-details-shell .request-details-page :is(.text-lg, .text-xl) {
+  font-size: 12px !important;
+}
+
+.department-head-screen.dh-request-details-shell .request-details-page :is(.text-2xl, .text-3xl, .text-4xl) {
+  font-size: 19px !important;
 }

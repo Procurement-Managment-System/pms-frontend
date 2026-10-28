@@ -1,5 +1,5 @@
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   LuBell,
   LuCheck,
@@ -15,10 +15,13 @@ import {
   LuUserRound,
   LuX,
 } from 'react-icons/lu';
+import { request } from '../api/client.ts';
+import { saveUserProfile } from '../services/profileStore.ts';
 
 type Language = 'en' | 'lg' | 'sw';
 
 type Profile = {
+  username: string;
   fullName: string;
   email: string;
   phone: string;
@@ -61,6 +64,7 @@ const initialNotifications: Record<NotificationKey, boolean> = {
 
 const translations: Record<Language, Copy> = {
   en: {
+    username: 'Username',
     profile: 'Personal Information',
     name: 'Full Name',
     email: 'Email Address',
@@ -111,6 +115,7 @@ const translations: Record<Language, Copy> = {
     noChanges: 'No changes made.',
   },
   lg: {
+    username: 'Erinnya ly’omukozesa',
     title: 'Enteekateeka z’Obuntu',
     subtitle: 'Tegeka pulofayiro yo n’enteekateeka zo.',
     profile: 'Ebikwata ku Muntu',
@@ -163,6 +168,7 @@ const translations: Record<Language, Copy> = {
     noChanges: 'Tewali nkyukakyuka.',
   },
   sw: {
+    username: 'Jina la mtumiaji',
     title: 'Mipangilio Binafsi',
     subtitle: 'Dhibiti wasifu na mapendeleo yako.',
     profile: 'Taarifa Binafsi',
@@ -220,6 +226,7 @@ const readStoredProfile = (
   currentUser?: Partial<Profile>,
 ): Profile => {
   const fallback: Profile = {
+    username: currentUser?.username ?? '',
     fullName: currentUser?.fullName ?? '',
     email: currentUser?.email ?? '',
     phone: currentUser?.phone ?? '',
@@ -278,6 +285,30 @@ export function PersonalSettingsPage({
   const [savedMessage, setSavedMessage] = useState('');
   const [draftMessage, setDraftMessage] = useState('');
 
+  useEffect(() => {
+    let active = true;
+    request<{ username: string; email: string; first_name: string; last_name: string; full_name: string; phone: string }>('/api/users/me/')
+      .then((user) => {
+        if (!active) return;
+        const serverProfile = {
+          ...profile,
+          username: user.username,
+          fullName: user.full_name || `${user.first_name} ${user.last_name}`.trim(),
+          email: user.email,
+          phone: user.phone || '',
+        };
+        saveUserProfile(serverProfile);
+        setProfile(serverProfile);
+        setEditValues(serverProfile);
+      })
+      .catch((reason: unknown) => {
+        if (active) setSavedMessage(reason instanceof Error ? `Could not load profile: ${reason.message}` : 'Could not load profile from the server.');
+      });
+    return () => { active = false; };
+  // Initial local profile is used until the server profile arrives.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const pageBg = dark
     ? 'bg-[#171B2B] text-white'
     : 'bg-white text-slate-800';
@@ -315,6 +346,7 @@ export function PersonalSettingsPage({
     key: keyof Profile;
     label: string;
   }[] = [
+    { key: 'username', label: t.username },
     { key: 'fullName', label: t.name },
     { key: 'email', label: t.email },
     { key: 'phone', label: t.phone },
@@ -343,19 +375,36 @@ export function PersonalSettingsPage({
     setSavedMessage('');
   };
 
-  const saveProfile = (event: React.FormEvent<HTMLFormElement>) => {
+  const saveProfile = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     const updatedProfile = { ...editValues };
-
-    setProfile(updatedProfile);
-    setEditingProfile(false);
-    setSavedMessage(t.saved);
-
     try {
-      localStorage.setItem('gh-profile', JSON.stringify(updatedProfile));
-    } catch {
-      setSavedMessage('Could not save profile in browser storage.');
+      const nameParts = updatedProfile.fullName.trim().split(/\s+/).filter(Boolean);
+      const user = await request<{ username: string; email: string; first_name: string; last_name: string; full_name: string; phone: string }>('/api/users/me/', {
+        method: 'PATCH',
+        body: JSON.stringify({
+          username: updatedProfile.username.trim(),
+          email: updatedProfile.email.trim(),
+          first_name: nameParts[0] ?? '',
+          last_name: nameParts.slice(1).join(' '),
+          phone: updatedProfile.phone.trim(),
+        }),
+      });
+      const saved = {
+        ...updatedProfile,
+        username: user.username,
+        fullName: user.full_name || `${user.first_name} ${user.last_name}`.trim(),
+        email: user.email,
+        phone: user.phone || '',
+      };
+      saveUserProfile(saved);
+      setProfile(saved);
+      setEditValues(saved);
+      setEditingProfile(false);
+      setSavedMessage(t.saved);
+    } catch (reason) {
+      setSavedMessage(reason instanceof Error ? `Could not save profile: ${reason.message}` : 'Could not save profile to the server.');
     }
   };
 

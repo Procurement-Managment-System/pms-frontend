@@ -7,7 +7,6 @@ import {
   LuFileText,
   LuFilter,
   LuHistory,
-  LuRefreshCw,
   LuSearch,
   LuX,
 } from 'react-icons/lu';
@@ -66,8 +65,6 @@ export function DepartmentHeadApprovalsPage({
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [reloadVersion, setReloadVersion] = useState(0);
   const [tab, setTab] = useState<Tab>('pending');
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<Sort>('oldest');
@@ -92,22 +89,26 @@ export function DepartmentHeadApprovalsPage({
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
-    setError('');
-    void Promise.all([
-      requisitionsApi.list(controller.signal),
-      requisitionsApi.listForReview(controller.signal),
+    void Promise.allSettled([
+      requisitionsApi.list(controller.signal, true),
+      requisitionsApi.listForReview(controller.signal, true),
     ])
-      .then(([items, reviewItems]) => {
+      .then((results) => {
         if (controller.signal.aborted) return;
+        // The general request list and the review queue are independently
+        // available. Keep any records that load; an unavailable queue is an
+        // empty state until a submitted request becomes reviewable.
+        const items = results[0].status === 'fulfilled' ? results[0].value : [];
+        const reviewItems = results[1].status === 'fulfilled' ? results[1].value : [];
         const reviewById = new Map(reviewItems.map((record) => [record.id, record]));
         const merged = items.map((record) => reviewById.get(record.id) ?? record);
         const knownIds = new Set(merged.map((record) => record.id));
         setRecords([...merged, ...reviewItems.filter((record) => !knownIds.has(record.id))]);
       })
-      .catch((reason: unknown) => { if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'Approvals could not be loaded.'); })
+      .catch(() => { if (!controller.signal.aborted) setRecords([]); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [reloadVersion]);
+  }, []);
 
   const pending = useMemo(() => records.filter((record) => record.status === 'SUBMITTED' && record.can_review === true), [records]);
   const approved = useMemo(
@@ -308,7 +309,7 @@ export function DepartmentHeadApprovalsPage({
 
           <section className="approval-table-card" aria-label="Approval requests">
             <div className="approval-table-heading"><span>Request Details</span><span>Department</span><span>Amount</span><span>Priority</span><span>Submitted</span><span>Actions</span></div>
-            {loading ? <div className="approval-empty" role="status"><span className="approval-loading-indicator" aria-hidden="true" /><strong>Loading approvals…</strong></div> : error ? <div className="approval-empty approval-error" role="alert"><strong>Approvals could not be loaded</strong><span>{error}</span><button className="approval-button-secondary" type="button" onClick={() => { setError(''); setLoading(true); setReloadVersion((version) => version + 1); }}><LuRefreshCw size={13} />Retry</button></div> : filtered.length ? filtered.map((record) => renderRequest(record)) : <div className="approval-empty"><LuFileText size={22} /><strong>{search || Object.values(filters).some(Boolean) ? 'No matching requests' : 'No approval requests found'}</strong><span>{search || Object.values(filters).some(Boolean) ? 'Try changing your search or filters.' : `There are no ${tab} requests available for review.`}</span></div>}
+            {loading ? <div className="approval-empty" role="status"><span className="approval-loading-indicator" aria-hidden="true" /><strong>Loading approvals…</strong></div> : filtered.length ? filtered.map((record) => renderRequest(record)) : <div className="approval-empty"><LuFileText size={22} /><strong>{search || Object.values(filters).some(Boolean) ? 'No matching requests' : 'No approvals'}</strong><span>{search || Object.values(filters).some(Boolean) ? 'Try changing your search or filters.' : 'Approval requests will appear here after a request is submitted for review.'}</span></div>}
           </section>
 
           <section className="approval-pending-panel" aria-label="Pending approvals workflow">

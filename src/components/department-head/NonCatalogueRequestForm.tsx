@@ -71,9 +71,9 @@ export function NonCatalogueRequestForm({ open, dark, onClose, onSubmitted, init
   const [clarificationSent, setClarificationSent] = useState(false);
   const [clarificationNotice, setClarificationNotice] = useState('');
   const [delegateError, setDelegateError] = useState('');
-  const campuses = useApiCollection<{ id: number; name: string; is_active: boolean }>('/api/campuses/');
-  const departments = useApiCollection<{ id: number; name: string; campus: string; is_active: boolean }>('/api/departments/');
-  const users = useApiCollection<UserOption>('/api/users/?is_active=true');
+  const campuses = useApiCollection<{ id: number; name: string; is_active: boolean }>('/api/campuses/', true, true);
+  const departments = useApiCollection<{ id: number; name: string; campus: string; is_active: boolean }>('/api/departments/', true, true);
+  const users = useApiCollection<UserOption>('/api/users/?is_active=true', true, true);
   const campusOptions = campuses.records.filter((campus) => campus.is_active);
   const departmentOptions = departments.records.filter(
     (department) => department.is_active && (!values.campus || department.campus === values.campus),
@@ -181,8 +181,8 @@ export function NonCatalogueRequestForm({ open, dark, onClose, onSubmitted, init
       }
       const payload = buildPayload();
       const saved = savedDraftId
-        ? await requisitionsApi.updateDraft(savedDraftId, payload)
-        : await requisitionsApi.createDraft(payload);
+        ? await requisitionsApi.updateDraft(savedDraftId, payload, true)
+        : await requisitionsApi.createDraft(payload, true);
       setSavedDraftId(saved.id);
       setNotice(`Draft REQ-${saved.id} saved to your requisitions.`);
       setNoticeKind('success');
@@ -213,18 +213,18 @@ export function NonCatalogueRequestForm({ open, dark, onClose, onSubmitted, init
       }
       const payload = buildPayload();
       const saved = savedDraftId
-        ? await requisitionsApi.updateDraft(savedDraftId, payload)
-        : await requisitionsApi.createDraft(payload);
+        ? await requisitionsApi.updateDraft(savedDraftId, payload, true)
+        : await requisitionsApi.createDraft(payload, true);
       setSavedDraftId(saved.id);
       if (values.delegateTechnicalSpecifications && delegate) {
-        await requisitionsApi.delegateDraft(saved.id, delegate.id, values.delegateNote.trim());
+        await requisitionsApi.delegateDraft(saved.id, delegate.id, values.delegateNote.trim(), true);
         setDelegationStatus('Awaiting specifications');
         setNotice(`Draft REQ-${saved.id} saved. It will be sent to Finance after the delegate returns specifications.`);
         setNoticeKind('success');
         setSubmissionState('idle');
         return;
       }
-      await requisitionsApi.submitDraft(saved.id);
+      await requisitionsApi.submitDraft(saved.id, true);
       window.dispatchEvent(
         new CustomEvent('greenhill:records-changed', {
           detail: { path: '/api/requisitions/' },

@@ -25,11 +25,11 @@ export function useDepartmentHeadPurchaseRequests(reloadToken: number) {
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true); setLoadError(''); setTrackingWarning('');
-    void requisitionsApi.list(controller.signal)
+    void requisitionsApi.list(controller.signal, true)
       .then(async (items) => {
         if (controller.signal.aborted) return;
         setRecords(items);
-        const results = await Promise.allSettled(items.map((item) => requisitionsApi.tracking(item.id, controller.signal)));
+        const results = await Promise.allSettled(items.map((item) => requisitionsApi.tracking(item.id, controller.signal, true)));
         if (controller.signal.aborted) return;
         const tracking: Record<number, RequisitionTracking> = {};
         let failures = 0;

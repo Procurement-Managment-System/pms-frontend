@@ -16,6 +16,7 @@ export function DepartmentHeadRequestDetailsPage({
   canReturn = false,
   activeNavPage = 'requests',
   backLabel,
+  demoMode = false,
 }: {
   id: number;
   dark: boolean;
@@ -27,6 +28,7 @@ export function DepartmentHeadRequestDetailsPage({
   canReturn?: boolean;
   activeNavPage?: DepartmentHeadNavPage;
   backLabel?: string;
+  demoMode?: boolean;
 }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [notice, setNotice] = useState('');
@@ -65,6 +67,8 @@ export function DepartmentHeadRequestDetailsPage({
             showApprovalHistory
             backLabel={backLabel ?? (activeNavPage === 'approvals' ? 'Approvals' : 'Purchase requests')}
             isDepartmentHead
+            withoutAuth
+            demoMode={demoMode}
           />
         </main>
       </div>
