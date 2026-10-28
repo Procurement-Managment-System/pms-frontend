@@ -184,7 +184,7 @@ export function DepartmentDashboardPage({
             <div className="flex flex-wrap items-center gap-2">
             {departments.length > 1 && <label className="text-[10px] text-muted">Department <select className="ml-1 rounded border border-line bg-panel px-2 py-1.5 text-content" aria-label="Select overview department" value={selectedDepartment ?? ''} onChange={(event) => setSelectedDepartment(event.target.value ? Number(event.target.value) : null)}><option value="">Select department</option>{departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}</select></label>}
             <button
-               className="purchase-button purchase-button-outline"
+              className="purchase-button purchase-button-outline"
               type="button"
               onClick={onOpenReports}
             >
