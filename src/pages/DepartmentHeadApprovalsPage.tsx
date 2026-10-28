@@ -65,7 +65,6 @@ export function DepartmentHeadApprovalsPage({
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
   const [loading, setLoading] = useState(true);
-  const [reloadVersion, setReloadVersion] = useState(0);
   const [tab, setTab] = useState<Tab>('pending');
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<Sort>('oldest');
@@ -109,7 +108,7 @@ export function DepartmentHeadApprovalsPage({
       .catch(() => { if (!controller.signal.aborted) setRecords([]); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [reloadVersion]);
+  }, []);
 
   const pending = useMemo(() => records.filter((record) => record.status === 'SUBMITTED' && record.can_review === true), [records]);
   const approved = useMemo(
