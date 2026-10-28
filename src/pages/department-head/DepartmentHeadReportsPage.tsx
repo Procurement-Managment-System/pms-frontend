@@ -123,7 +123,7 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme, onNavigate }: {
       reportsApi.types(true),
       reportsApi.history(historyPage, true),
     ]);
-    const summaryResult = await reportsApi.departmentSummary(true).then((value) => ({ status: 'fulfilled' as const, value }), (reason: unknown) => ({ status: 'rejected' as const, reason }));
+    const summaryResult = await reportsApi.departmentSummary(true, departmentBudget.data?.department.id).then((value) => ({ status: 'fulfilled' as const, value }), (reason: unknown) => ({ status: 'rejected' as const, reason }));
     if (summaryResult.status === 'fulfilled') { setDepartmentSummary(summaryResult.value); setSummaryError(''); }
     else setSummaryError(summaryResult.reason instanceof Error ? summaryResult.reason.message : 'Department analytics could not be loaded.');
     if (typesResult.status === 'fulfilled') setTypes(typesResult.value);
@@ -136,7 +136,7 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme, onNavigate }: {
     setRefreshing(false);
   }
 
-  useEffect(() => { void loadReports(); }, [historyPage]);
+  useEffect(() => { void loadReports(); }, [historyPage, departmentBudget.data?.department.id]);
 
   const statusFilterSupported = filters.reportType === 'requests' && Boolean(selectedTypeDefinition?.filters.includes('status'));
   const categories = useMemo(() => [...new Set(history.map((item) => item.filters.category).filter((value): value is string => Boolean(value)))], [history]);

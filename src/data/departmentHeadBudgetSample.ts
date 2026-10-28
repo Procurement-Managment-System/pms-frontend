@@ -4,6 +4,7 @@ import type { DepartmentBudgetSnapshot } from '../api/budgets/budgetTypes.ts';
 export const departmentHeadBudgetSample: DepartmentBudgetSnapshot = {
   department: { id: 4, name: 'Information Technology', code: 'IT' },
   allocation: 50000000,
+  committed: 0,
   allocationUnavailableReason: '',
   costCentreCount: 4,
   financialYear: null,

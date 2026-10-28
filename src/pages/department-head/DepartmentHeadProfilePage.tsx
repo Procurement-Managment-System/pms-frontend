@@ -12,7 +12,7 @@ import {
 } from 'react-icons/lu';
 import { DepartmentHeadHeader } from '../../components/layout/DepartmentHeadHeader.tsx';
 import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from '../../components/layout/DepartmentHeadSidebar.tsx';
-import { emptyUserProfile, readUserProfile, saveUserProfile, type UserProfile } from '../../services/profileStore.ts';
+import { emptyUserProfile, readUserProfile, saveUserProfile } from '../../services/profileStore.ts';
 import { requestWithoutAuth } from '../../api/client.ts';
 
 type ProfileDetails = {

@@ -60,8 +60,10 @@ export interface DepartmentReportSummary {
 }
 
 export const reportsApi = {
-  departmentSummary: (withoutAuth = false) =>
-    (withoutAuth ? requestWithoutAuth : request)<DepartmentReportSummary>('/api/reports/department-summary/'),
+  departmentSummary: (withoutAuth = false, departmentId?: number) => {
+    const query = departmentId ? `?department=${encodeURIComponent(String(departmentId))}` : '';
+    return (withoutAuth ? requestWithoutAuth : request)<DepartmentReportSummary>(`/api/reports/department-summary/${query}`);
+  },
   types: (withoutAuth = false) =>
     (withoutAuth ? requestWithoutAuth : request)<ReportType[]>('/api/reports/types/'),
   async overview() {
