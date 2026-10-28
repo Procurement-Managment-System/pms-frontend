@@ -1,5 +1,5 @@
 import { BrandIdentity } from '../brand/BrandIdentity.tsx';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { LuChevronDown, LuLayoutDashboard, LuLogOut, LuMoon, LuSettings } from 'react-icons/lu';
 import { LuFilePlus } from 'react-icons/lu';
 import {
@@ -10,6 +10,7 @@ import {
 } from '../../config/navigation.ts';
 import type { NavigationItem } from '../../config/navigation.ts';
 import type { Navigate } from '../../types';
+import { getProfileDisplayName, readUserProfile, subscribeToUserProfile } from '../../services/profileStore.ts';
 interface SidebarProps {
   page: string;
   dark: boolean;
@@ -60,6 +61,11 @@ export function Sidebar({
     page: string;
     group: NavigationGroup | null;
   }>({ page, group: defaultGroup });
+  const [savedProfile, setSavedProfile] = useState(readUserProfile);
+  useEffect(() => subscribeToUserProfile(() => setSavedProfile(readUserProfile())), []);
+  const displayedProfileName = savedProfile.fullName || savedProfile.username
+    ? getProfileDisplayName(savedProfile)
+    : profileName;
   const openGroup = openGroupState.page === page ? openGroupState.group : defaultGroup;
   const toggleGroup = (group: NavigationGroup) =>
     setOpenGroupState({ page, group: toggleNavigationGroup(openGroup, group) });
@@ -92,7 +98,7 @@ export function Sidebar({
               <section className="executive-sidebar-profile" aria-label="Signed-in user">
                 <span className="executive-sidebar-user">
                   <small>{primaryGroupLabel === 'FINANCE' ? 'FINANCE' : 'EXECUTIVE'}</small>
-                  <strong>{profileName}</strong>
+                  <strong>{displayedProfileName}</strong>
                 </span>
               </section>
             </>
@@ -110,7 +116,7 @@ export function Sidebar({
               </a>
               <section className="budget-holder-sidebar-profile" aria-label="Signed-in user">
                 <small>{primaryGroupLabel}</small>
-                <strong>{profileName}</strong>
+                <strong>{displayedProfileName}</strong>
               </section>
             </>
           ) : (

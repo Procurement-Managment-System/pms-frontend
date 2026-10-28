@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   LuBell,
   LuCheck,
@@ -12,8 +12,11 @@ import {
 } from 'react-icons/lu';
 import { DepartmentHeadHeader } from '../../components/layout/DepartmentHeadHeader.tsx';
 import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from '../../components/layout/DepartmentHeadSidebar.tsx';
+import { emptyUserProfile, readUserProfile, saveUserProfile } from '../../services/profileStore.ts';
+import { requestWithoutAuth } from '../../api/client.ts';
 
 type ProfileDetails = {
+  username: string;
   fullName: string;
   email: string;
   mobile: string;
@@ -30,15 +33,12 @@ type NotificationPreferences = {
 
 type ProfileSettings = { profile: ProfileDetails; notifications: NotificationPreferences };
 
-const PROFILE_STORAGE_KEY = 'gh-profile';
 const NOTIFICATION_STORAGE_KEY = 'greenhill.department-head.notification-preferences.v1';
 const defaultSettings: ProfileSettings = {
   profile: {
-    fullName: 'Angela Tendo',
-    email: 'angela.tendo@greenhillpms.com',
-    mobile: '+256 772 184 930',
-    jobTitle: 'Budget Holder',
-    employeeId: 'BH-2048',
+    ...emptyUserProfile,
+    mobile: '',
+    employeeId: '',
   },
   notifications: {
     approvalRequests: true,
@@ -63,19 +63,8 @@ function loadSettings(): ProfileSettings {
   let profile = defaultSettings.profile;
   let notifications = defaultSettings.notifications;
   try {
-    const storedProfile: unknown = JSON.parse(window.localStorage.getItem(PROFILE_STORAGE_KEY) ?? 'null');
-    if (storedProfile && typeof storedProfile === 'object') {
-      const value = storedProfile as Partial<ProfileDetails> & { phone?: string };
-      profile = {
-        ...defaultSettings.profile,
-        ...value,
-        fullName: value.fullName || defaultSettings.profile.fullName,
-        email: value.email || defaultSettings.profile.email,
-        mobile: value.mobile || value.phone || defaultSettings.profile.mobile,
-        jobTitle: value.jobTitle || defaultSettings.profile.jobTitle,
-        employeeId: value.employeeId || defaultSettings.profile.employeeId,
-      };
-    }
+    const saved = readUserProfile();
+    profile = { ...defaultSettings.profile, ...saved, mobile: saved.phone || '' };
   } catch {
     // Keep the profile empty when no saved profile is available.
   }
@@ -111,6 +100,29 @@ export function DepartmentHeadProfilePage({
   const [search, setSearch] = useState('');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
+  useEffect(() => {
+    let active = true;
+    requestWithoutAuth<{ username: string; email: string; first_name: string; last_name: string; full_name: string; phone: string }>('/api/users/me/')
+      .then((user) => {
+        if (!active) return;
+        const saved = saveUserProfile({
+          username: user.username,
+          fullName: user.full_name || `${user.first_name} ${user.last_name}`.trim(),
+          email: user.email,
+          phone: user.phone || '',
+        });
+        const loaded = { ...profile, ...saved, mobile: saved.phone || '' };
+        setProfile(loaded);
+        setSavedProfile(loaded);
+      })
+      .catch((reason: unknown) => {
+        if (active) setMessage(reason instanceof Error ? `Could not load profile from the server: ${reason.message}` : 'Could not load profile from the server.');
+      });
+    return () => { active = false; };
+  // Profile is initialized once; the request replaces its server-managed fields.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const hasChanges = JSON.stringify(profile) !== JSON.stringify(savedProfile) || JSON.stringify(notifications) !== JSON.stringify(savedNotifications);
   const normalizedSearch = search.trim().toLowerCase();
   const matches = (text: string) => !normalizedSearch || text.toLowerCase().includes(normalizedSearch);
@@ -140,30 +152,46 @@ export function DepartmentHeadProfilePage({
 
   function validateProfile() {
     const next: typeof errors = {};
-    if (!profile.fullName.trim()) next.fullName = 'Enter your full name.';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profile.email.trim())) next.email = 'Enter a valid email address.';
-    if (!profile.mobile.trim() || !/^[+\d][\d\s()-]{6,}$/.test(profile.mobile.trim())) next.mobile = 'Enter a valid phone number.';
+    if (profile.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profile.email.trim())) next.email = 'Enter a valid email address.';
+    if (profile.mobile.trim() && !/^[+\d][\d\s()-]{6,}$/.test(profile.mobile.trim())) next.mobile = 'Enter a valid phone number.';
     setErrors(next);
     return Object.keys(next).length === 0;
   }
 
-  function saveChanges(event?: FormEvent<HTMLFormElement>) {
+  async function saveChanges(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault();
     if (saving || !validateProfile()) return;
     setSaving(true);
     try {
       const next: ProfileSettings = { profile: { ...profile, fullName: profile.fullName.trim(), email: profile.email.trim(), mobile: profile.mobile.trim() }, notifications };
-      const existingProfile = JSON.parse(window.localStorage.getItem(PROFILE_STORAGE_KEY) ?? '{}') as Record<string, unknown>;
-      window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify({ ...existingProfile, ...next.profile, phone: next.profile.mobile }));
+      const nameParts = next.profile.fullName.split(/\s+/).filter(Boolean);
+      const user = await requestWithoutAuth<{ username: string; email: string; first_name: string; last_name: string; full_name: string; phone: string }>('/api/users/me/', {
+        method: 'PATCH',
+        body: JSON.stringify({
+          username: next.profile.username.trim(),
+          email: next.profile.email,
+          first_name: nameParts[0] ?? '',
+          last_name: nameParts.slice(1).join(' '),
+          phone: next.profile.mobile,
+        }),
+      });
+      const saved = saveUserProfile({
+        username: user.username,
+        fullName: user.full_name || `${user.first_name} ${user.last_name}`.trim(),
+        email: user.email,
+        phone: user.phone || '',
+        jobTitle: next.profile.jobTitle,
+      });
+      const savedDetails = { ...next.profile, username: saved.username, fullName: saved.fullName, email: saved.email, mobile: saved.phone };
       window.localStorage.setItem(NOTIFICATION_STORAGE_KEY, JSON.stringify(next.notifications));
-      setProfile(next.profile);
-      setSavedProfile(next.profile);
+      setProfile(savedDetails);
+      setSavedProfile(savedDetails);
       setNotifications(next.notifications);
       setSavedNotifications(next.notifications);
       setEditing(false);
-      setMessage('Changes saved in this browser. They have not been sent to the server.');
-    } catch {
-      setMessage('Could not save these settings in browser storage. Your changes are still on this page.');
+      setMessage('Profile changes saved to the server and applied to the topbar and sidebar.');
+    } catch (reason) {
+      setMessage(reason instanceof Error ? `Could not save profile: ${reason.message}` : 'Could not save profile to the server.');
     } finally {
       setSaving(false);
     }
@@ -176,6 +204,7 @@ export function DepartmentHeadProfilePage({
   }
 
   const profileFields: { key: keyof ProfileDetails; title: string; type: string; readOnly?: boolean }[] = [
+    { key: 'username', title: 'Username', type: 'text' },
     { key: 'fullName', title: 'Full Name', type: 'text' },
     { key: 'email', title: 'Email Address', type: 'email' },
     { key: 'mobile', title: 'Mobile Number', type: 'tel' },

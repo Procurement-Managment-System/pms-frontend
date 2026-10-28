@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import {
   LuCalendarDays,
   LuChartColumn,
@@ -9,6 +10,7 @@ import {
   LuUserRound,
 } from 'react-icons/lu';
 import { BrandIdentity } from '../brand/BrandIdentity.tsx';
+import { getProfileDisplayName, getProfileInitials, readUserProfile, subscribeToUserProfile } from '../../services/profileStore.ts';
 
 export type DepartmentHeadNavPage =
   | 'overview'
@@ -67,6 +69,9 @@ export function DepartmentHeadSidebar({
   mobileOpen = false,
   onCloseMobile,
 }: DepartmentHeadSidebarProps) {
+  const [profile, setProfile] = useState(readUserProfile);
+  useEffect(() => subscribeToUserProfile(() => setProfile(readUserProfile())), []);
+  const profileName = getProfileDisplayName(profile);
   return (
     <>
       <aside
@@ -115,8 +120,8 @@ export function DepartmentHeadSidebar({
         </nav>
         <div className="mt-3 border-t border-line pt-3">
           <div className="flex items-center gap-2.5 px-1" aria-label="Signed-in user">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-table text-muted"><LuUserRound size={15} aria-hidden="true" /></span>
-            <span className="min-w-0"><strong className="block truncate text-[10px] font-semibold">Department Head</strong><small className="mt-0.5 block truncate text-[9px] text-muted">{profileRole}</small></span>
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-table text-[10px] font-semibold text-muted" aria-hidden="true">{getProfileInitials(profile)}</span>
+            <span className="min-w-0"><strong className="block truncate text-[10px] font-semibold">{profileName}</strong><small className="mt-0.5 block truncate text-[9px] text-muted">{profileRole}</small></span>
           </div>
         </div>
       </aside>

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   LuBell,
   LuArrowRight,
@@ -9,6 +9,7 @@ import {
   LuTruck,
 } from 'react-icons/lu';
 import type { DashboardData, Navigate } from '../../types';
+import { getProfileDisplayName, getProfileInitials, readUserProfile, subscribeToUserProfile } from '../../services/profileStore.ts';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
 import {
   notificationIsDelivery,
@@ -38,6 +39,11 @@ export function Header({
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [notificationActionError, setNotificationActionError] = useState('');
+  const [savedProfile, setSavedProfile] = useState(readUserProfile);
+  useEffect(() => subscribeToUserProfile(() => setSavedProfile(readUserProfile())), []);
+  const hasSavedProfile = Boolean(savedProfile.fullName || savedProfile.username);
+  const profileName = hasSavedProfile ? getProfileDisplayName(savedProfile) : data?.profile.name || 'User';
+  const profileInitials = hasSavedProfile ? getProfileInitials(savedProfile) : data?.profile.initials || 'U';
   const notifications = useApiCollection<NotificationRecord>('/api/notifications/');
   const unreadCount = notifications.records.filter((item) => !item.is_read).length;
 
@@ -100,7 +106,7 @@ export function Header({
             setNotificationsOpen(false);
           }}
         >
-          {data?.profile.initials || 'JN'}
+          {profileInitials}
         </button>
 
         {/* Profile dropdown */}
@@ -129,7 +135,7 @@ export function Header({
           text-white transition-colors duration-300
           bg-[#8980FF] dark:bg-[#625A83]`}
               >
-                {data?.profile.initials || 'JN'}
+                {profileInitials}
               </div>
 
               <div className="min-w-0 flex-1">
@@ -137,7 +143,7 @@ export function Header({
                   className={`truncate text-sm font-bold transition-colors duration-300
             text-gray-900 dark:text-white`}
                 >
-                  {data?.profile.name || 'Jane Namutebi'}
+                  {profileName}
                 </p>
               </div>
 

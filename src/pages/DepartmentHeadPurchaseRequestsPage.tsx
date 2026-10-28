@@ -13,7 +13,7 @@ interface DepartmentHeadPurchaseRequestsPageProps {
   onCreateRequest: () => void;
   onEditDraft?: (draftId: number) => void;
   onOpenRequests?: () => void;
-  onViewRequest: (id: number) => void;
+  onViewRequest: (id: number, demo?: boolean) => void;
   onOpenDashboard?: () => void;
   onOpenApprovals?: () => void;
   onOpenBudgets?: () => void;
@@ -27,8 +27,9 @@ interface DepartmentHeadPurchaseRequestsPageProps {
 }
 
 export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenRequests, onViewRequest, onOpenDashboard, onOpenApprovals, onOpenBudgets, onOpenReports, onOpenPurchaseOrders, onOpenHelp, onOpenProfile, dark, toggleTheme, reloadToken = 0 }: DepartmentHeadPurchaseRequestsPageProps) {
-  const requests = useDepartmentHeadPurchaseRequests(reloadToken);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [showDemoData, setShowDemoData] = useState<boolean | null>(null);
+  const requests = useDepartmentHeadPurchaseRequests(reloadToken, showDemoData);
 
   function navigate(page: DepartmentHeadNavPage) {
     setMobileNavOpen(false);
@@ -54,9 +55,13 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenRequ
       <main className="purchase-main department-head-requests">
         <div className="purchase-heading">
           <div><h1>Requests</h1><p>{requests.departments.length ? requests.departments.join(', ') : 'Department-scoped requisitions'} • Track requisitions from draft to receipt</p></div>
-          <button className="purchase-button purchase-button-primary department-head-create" type="button" onClick={onCreateRequest}><span aria-hidden="true">＋</span> Create request</button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button className="purchase-button purchase-button-outline" type="button" aria-pressed={requests.showingDemoData} onClick={() => setShowDemoData(requests.showingDemoData ? false : true)}>{requests.showingDemoData ? 'Hide demo requests' : 'Show demo requests'}</button>
+            <button className="purchase-button purchase-button-primary department-head-create" type="button" onClick={onCreateRequest}><span aria-hidden="true">＋</span> Create request</button>
+          </div>
         </div>
 
+        {requests.showingDemoData && <div className="department-head-notice" role="status">Demo requests are sample data and are not saved to the backend.</div>}
         {requests.notice && <div className="department-head-notice" role="status"><span>{requests.notice}</span><button type="button" aria-label="Dismiss message" onClick={requests.dismissNotice}><LuX size={14} /></button></div>}
         {requests.loadError && <div className="department-head-notice" role="alert">{requests.loadError}</div>}
         {requests.trackingWarning && <div className="department-head-notice" role="status">{requests.trackingWarning}</div>}
@@ -69,7 +74,7 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenRequ
         />
         <PurchaseRequestsTable
           records={requests.pageRequests} trackingById={requests.trackingById} loading={requests.loading}
-          error={requests.loadError} firstIndex={requests.firstVisibleIndex} pageSize={requests.pageSize}
+          error={requests.loadError} showingSampleData={requests.showingDemoData} demoRecordIds={requests.demoRecordIds} firstIndex={requests.firstVisibleIndex} pageSize={requests.pageSize}
           total={requests.visibleRequests.length} currentPage={requests.activePage} pageCount={requests.pageCount}
           onPageChange={requests.setCurrentPage} onClearFilters={requests.clearFilters}
           onViewRequest={onViewRequest}

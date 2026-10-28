@@ -18,9 +18,31 @@ export interface BudgetCommitment {
 export interface DepartmentBudgetSnapshot {
   department: BudgetDepartment;
   commitments: BudgetCommitment[];
+  committed: number;
+  commitmentsUnavailable?: boolean;
   allocation: number | null;
   allocationUnavailableReason: string;
   costCentreCount: number;
+  financialYear: { id: number; name: string; start_date: string; end_date: string } | null;
+  allocations: { id: number; cost_center_id: number; cost_center: string; cost_center_code: string; amount: number }[];
+}
+
+export interface BudgetAllocationInput {
+  cost_center: number;
+  financial_year: number;
+  amount: number;
+}
+
+export interface BudgetAllocationRecord extends BudgetAllocationInput {
+  id: number;
+}
+
+export interface FinancialYearRecord {
+  id: number;
+  name: string;
+  start_date: string;
+  end_date: string;
+  is_closed: boolean;
 }
 
 export type BudgetMetric = 'allocation' | 'available' | 'commitments' | 'utilization';

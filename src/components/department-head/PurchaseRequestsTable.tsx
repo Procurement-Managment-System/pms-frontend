@@ -18,12 +18,12 @@ function requestAmount(record: RequisitionRecord) {
   }, 0);
   return `UGX ${new Intl.NumberFormat('en-UG').format(amount)}`;
 }
-export function PurchaseRequestsTable({ records, trackingById, loading, error, showingSampleData: _showingSampleData, firstIndex, pageSize, total, currentPage, pageCount, onPageChange, onClearFilters, onViewRequest }: {
+export function PurchaseRequestsTable({ records, trackingById, loading, error, showingSampleData, demoRecordIds = [], firstIndex, pageSize, total, currentPage, pageCount, onPageChange, onClearFilters, onViewRequest }: {
   records: RequisitionRecord[]; trackingById: Record<number, RequisitionTracking>; loading: boolean; error: string;
-  showingSampleData?: boolean;
+  showingSampleData?: boolean; demoRecordIds?: number[];
   firstIndex: number; pageSize: number; total: number; currentPage: number; pageCount: number; onPageChange: (page: number) => void;
   onClearFilters: () => void;
-  onViewRequest: (id: number) => void;
+  onViewRequest: (id: number, demo?: boolean) => void;
 }) {
   return <section className="department-head-records" aria-label="Purchase requests">
     <div className="department-head-record-header" aria-hidden="true"><span>Request / items</span><span>Department</span><span>Amount</span><span>Progress</span><span>Updated</span><span>Action</span></div>
@@ -33,14 +33,16 @@ export function PurchaseRequestsTable({ records, trackingById, loading, error, s
           const tracking = trackingById[record.id];
           const display = requestStatusDisplay(record, tracking);
           return <div className="department-head-record-row" key={record.id}>
-            <div className="department-head-request-name"><strong>{requestCode(record.id)}</strong><span>{record.title} • {itemSummary(record)}</span></div>
+            <div className="department-head-request-name"><strong>{requestCode(record.id)}{showingSampleData && demoRecordIds.includes(record.id) ? ' · DEMO' : ''}</strong><span>{record.title} • {itemSummary(record)}</span></div>
             <span>{record.department_name || 'Department not set'}</span><span>{requestAmount(record)}</span>
             <span className="department-head-request-progress"><b className={`department-head-status status-${display.color}`}>{display.label}</b>
               {record.status === 'SUBMITTED' && <small>{tracking?.current_level_name || record.current_level_name || 'Approval in progress'}{tracking?.pending_approvers?.length ? ` · ${tracking.pending_approvers.map((approver) => approver.name).join(', ')}` : ''}</small>}
             </span>
             <span>{formatDate(record.updated_at)}</span>
             <span className="department-head-row-actions">
-              <button className="department-head-row-action" type="button" onClick={() => onViewRequest(record.id)}>View request</button>
+              {demoRecordIds.includes(record.id)
+                ? <button className="department-head-row-action" type="button" onClick={() => onViewRequest(record.id, true)}>View demo</button>
+                : <button className="department-head-row-action" type="button" onClick={() => onViewRequest(record.id)}>View request</button>}
             </span>
           </div>;
         }) : <div className="department-head-empty department-head-no-results" role="status"><LuFileText size={22} aria-hidden="true" /><strong>No matching requests</strong><p>Change your search or filters to see requests.</p><button className="purchase-button purchase-button-outline" type="button" onClick={onClearFilters}>Clear filters</button></div>}

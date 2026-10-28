@@ -5,28 +5,35 @@
   gap: 8px !important;
 }
 
-.department-head-screen.dh-purchase-requests-page .purchase-main :is(p, label, button, input, select, textarea, small, span, strong, em, li, dt, dd, th, td),
-.department-head-screen.dh-budget-page .purchase-main :is(p, label, button, input, select, textarea, small, span, strong, em, li, dt, dd, th, td),
-.department-head-screen.dh-reports-screen .purchase-main :is(p, label, button, input, select, textarea, small, span, strong, em, li, dt, dd, th, td) {
-  font-size: 9px !important;
+.department-head-screen.dh-purchase-requests-page .purchase-main :is(p, label, button, input, select, textarea, span, strong, em, li, dt, dd, th, td),
+.department-head-screen.dh-budget-page .purchase-main :is(p, label, button, input, select, textarea, span, strong, em, li, dt, dd, th, td),
+.department-head-screen.dh-reports-screen .purchase-main :is(p, label, button, input, select, textarea, span, strong, em, li, dt, dd, th, td) {
+  font-size: 10px !important;
+}
+
+.department-head-screen.dh-purchase-requests-page .purchase-main small,
+.department-head-screen.dh-budget-page .purchase-main small,
+.department-head-screen.dh-reports-screen .purchase-main small,
+.department-head-screen.dh-budget-detail-page .purchase-main small {
+  font-size: 8px !important;
 }
 
 .department-head-screen.dh-purchase-requests-page .purchase-main h1,
 .department-head-screen.dh-budget-page .purchase-main h1,
 .department-head-screen.dh-reports-screen .purchase-main h1 {
-  font-size: 17px !important;
+  font-size: 16px !important;
 }
 
 .department-head-screen.dh-purchase-requests-page .purchase-main h2,
 .department-head-screen.dh-budget-page .purchase-main h2,
 .department-head-screen.dh-reports-screen .purchase-main h2 {
-  font-size: 11px !important;
+  font-size: 13px !important;
 }
 
 .department-head-screen.dh-purchase-requests-page .purchase-main h3,
 .department-head-screen.dh-budget-page .purchase-main h3,
 .department-head-screen.dh-reports-screen .purchase-main h3 {
-  font-size: 10px !important;
+  font-size: 13px !important;
 }
 
 .department-head-screen.dh-purchase-requests-page .purchase-main .department-head-breadcrumb,
@@ -53,7 +60,7 @@
 }
 
 .department-head-screen.dh-budget-page .purchase-main strong {
-  font-size: 16px !important;
+  font-size: 20px !important;
 }
 
 .department-head-screen.dh-reports-screen .dh-reports-card,
@@ -63,7 +70,7 @@
 }
 
 .department-head-screen.dh-reports-screen .dh-reports-page-heading h1 {
-  font-size: 17px !important;
+  font-size: 16px !important;
 }
 
 .department-head-screen.dh-reports-screen .dh-reports-page-heading > div:first-child > p:last-child,
@@ -74,7 +81,7 @@
 .department-head-screen.dh-reports-screen .dh-reports-card-heading h2,
 .department-head-screen.dh-reports-screen .dh-reports-table-heading h2,
 .department-head-screen.dh-reports-screen .dh-report-generator-heading h2 {
-  font-size: 11px !important;
+  font-size: 13px !important;
 }
 
 .department-head-screen.dh-reports-screen .dh-reports-card-heading p,
@@ -82,12 +89,12 @@
 .department-head-screen.dh-reports-screen .dh-report-generator-heading p,
 .department-head-screen.dh-reports-screen .dh-reports-card-copy,
 .department-head-screen.dh-reports-screen .dh-reports-message {
-  font-size: 9px !important;
+  font-size: 10px !important;
 }
 
 /* Budget metric details need the same usable type size as the overview. */
-.department-head-screen.dh-budget-detail-page .purchase-main :is(p, label, button, input, select, textarea, small, span, em, li, dt, dd, th, td) {
-  font-size: 11px !important;
+.department-head-screen.dh-budget-detail-page .purchase-main :is(p, label, button, input, select, textarea, span, em, li, dt, dd, th, td) {
+  font-size: 10px !important;
 }
 
 .department-head-screen.dh-budget-detail-page .purchase-main :is(p, small, span, dt, dd, th, td) {
@@ -99,5 +106,5 @@
 }
 
 .department-head-screen.dh-budget-detail-page .purchase-main section[role='status'] > strong {
-  font-size: 24px !important;
+  font-size: 20px !important;
 }

@@ -1,5 +1,5 @@
 import type { RequestKind } from '../../types';
-import { request } from '../client.ts';
+import { request, requestWithoutAuth } from '../client.ts';
 import { listRecords } from '../../hooks/useApiCollection.ts';
 import { sampleDepartmentHeadRequests } from '../../utils/departmentHeadRequisition.ts';
 
@@ -95,6 +95,20 @@ export interface RequisitionApprovalHistory {
   current_stage: string | null;
   pending_approvers: { id: number; name: string }[];
   history: RequisitionApprovalHistoryEntry[];
+}
+
+export interface SpecificationDelegationRecord {
+  id: number;
+  requisition: number;
+  requisition_title: string;
+  delegated_by: number;
+  delegated_by_name: string;
+  delegated_to: number;
+  delegated_to_name: string;
+  status: 'PENDING' | 'RETURNED';
+  note: string;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface RequisitionDraftItem {
@@ -259,88 +273,103 @@ function normalize(raw: RawRequisition): RequisitionRecord {
 export const requisitionsApi = {
   // The backend's /my/ endpoint already returns only the current user's
   // requests, so no session check or requester filter is needed here.
-  async listDrafts(signal?: AbortSignal): Promise<RequisitionDraft[]> {
+  async listDrafts(signal?: AbortSignal, withoutAuth = false): Promise<RequisitionDraft[]> {
     const records = await listRecords<RequisitionRecord>(
       '/api/requisitions/my/?status=DRAFT&page_size=100',
       signal,
+      withoutAuth,
     );
     return records.filter((record) => record.status === 'DRAFT');
   },
 
-  list: (signal?: AbortSignal) =>
-    listRecords<RequisitionRecord>('/api/requisitions/?page_size=100', signal),
+  list: (signal?: AbortSignal, withoutAuth = false) =>
+    listRecords<RequisitionRecord>('/api/requisitions/?page_size=100', signal, withoutAuth),
 
-  listMine: (signal?: AbortSignal) =>
-    listRecords<RequisitionRecord>('/api/requisitions/my/?page_size=100', signal),
+  listMine: (signal?: AbortSignal, withoutAuth = false) =>
+    listRecords<RequisitionRecord>('/api/requisitions/my/?page_size=100', signal, withoutAuth),
 
-  listEmergencies: (signal?: AbortSignal) =>
+  listEmergencies: (signal?: AbortSignal, withoutAuth = false) =>
     listRecords<RequisitionRecord>(
       '/api/requisitions/?is_emergency=true&page_size=100',
       signal,
+      withoutAuth,
     ),
 
- get: async (id: number, signal?: AbortSignal) => {
+  listSpecificationDelegations: (signal?: AbortSignal, withoutAuth = false) =>
+    listRecords<SpecificationDelegationRecord>(
+      '/api/requisitions/specification-delegations/?status=PENDING&page_size=100',
+      signal,
+      withoutAuth,
+    ),
+
+  submitTechnicalSpecifications: (requisitionId: number, technicalSpecifications: string, withoutAuth = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<RawRequisition>(`/api/requisitions/${requisitionId}/specifications/`, {
+      method: 'POST',
+      body: JSON.stringify({ technical_specifications: technicalSpecifications }),
+    }),
+
+ get: async (id: number, signal?: AbortSignal, withoutAuth = false) => {
   const sample = sampleFor(id);
   if (sample) return normalize(sample as RawRequisition);
-  return normalize(await request<RawRequisition>(`/api/requisitions/${id}/`, { signal }));
+  return normalize(await (withoutAuth ? requestWithoutAuth : request)<RawRequisition>(`/api/requisitions/${id}/`, { signal }));
 },
 
-tracking: async (id: number, signal?: AbortSignal) => {
+tracking: async (id: number, signal?: AbortSignal, withoutAuth = false) => {
   const sample = sampleFor(id);
   if (sample) return sampleTracking(sample);
-  return request<RequisitionTracking>(`/api/requisitions/${id}/tracking/`, { signal });
+  return (withoutAuth ? requestWithoutAuth : request)<RequisitionTracking>(`/api/requisitions/${id}/tracking/`, { signal });
 },
 
-approvalHistory: async (id: number, signal?: AbortSignal) =>
-  request<RequisitionApprovalHistory>(`/api/requisitions/${id}/approval-history/`, { signal }),
+approvalHistory: async (id: number, signal?: AbortSignal, withoutAuth = false) =>
+  (withoutAuth ? requestWithoutAuth : request)<RequisitionApprovalHistory>(`/api/requisitions/${id}/approval-history/`, { signal }),
 
-approve: async (id: number) => {
+approve: async (id: number, withoutAuth = false) => {
   const sample = sampleFor(id);
   if (sample) return sampleDecision(sample, 'APPROVED');
-  return normalize(await request<RawRequisition>(`/api/requisitions/${id}/approve/`, { method: 'POST' }));
+  return normalize(await (withoutAuth ? requestWithoutAuth : request)<RawRequisition>(`/api/requisitions/${id}/approve/`, { method: 'POST' }));
 },
 
-returnForRevision: async (id: number, reason: string) => {
+returnForRevision: async (id: number, reason: string, withoutAuth = false) => {
   const sample = sampleFor(id);
   if (sample) return sampleDecision(sample, 'RETURNED_FOR_REVISION', reason);
   return normalize(
-    await request<RawRequisition>(`/api/requisitions/${id}/return/`, {
+    await (withoutAuth ? requestWithoutAuth : request)<RawRequisition>(`/api/requisitions/${id}/return/`, {
       method: 'POST',
       body: JSON.stringify({ reason }),
     }),
   );
 },
 
-reject: async (id: number, reason: string) => {
+reject: async (id: number, reason: string, withoutAuth = false) => {
   const sample = sampleFor(id);
   if (sample) return sampleDecision(sample, 'DRAFT', reason);
   return normalize(
-    await request<RawRequisition>(`/api/requisitions/${id}/reject/`, {
+    await (withoutAuth ? requestWithoutAuth : request)<RawRequisition>(`/api/requisitions/${id}/reject/`, {
       method: 'POST',
       body: JSON.stringify({ reason }),
     }),
   );
 },
-  getWorkflowRoute: async (id: number, signal?: AbortSignal) =>
-    request<WorkflowRoute>(`/api/workflow-routes/${id}/`, { signal }),
+  getWorkflowRoute: async (id: number, signal?: AbortSignal, withoutAuth = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<WorkflowRoute>(`/api/workflow-routes/${id}/`, { signal }),
 
-  createDraft: (payload: DraftPayload) =>
-    request<RequisitionDraft>('/api/requisitions/', {
+  createDraft: (payload: DraftPayload, withoutAuth = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<RequisitionDraft>('/api/requisitions/', {
       method: 'POST',
       body: JSON.stringify({ ...payload, status: 'DRAFT' }),
     }),
 
-  submitDraft: (draftId: number) =>
-    request<RequisitionDraft>(`/api/requisitions/${draftId}/submit/`, { method: 'POST' }),
+  submitDraft: (draftId: number, withoutAuth = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<RequisitionDraft>(`/api/requisitions/${draftId}/submit/`, { method: 'POST' }),
 
-  delegateDraft: (draftId: number, delegatedTo: number, note: string) =>
-    request<unknown>(`/api/requisitions/${draftId}/delegate/`, {
+  delegateDraft: (draftId: number, delegatedTo: number, note: string, withoutAuth = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<unknown>(`/api/requisitions/${draftId}/delegate/`, {
       method: 'POST',
       body: JSON.stringify({ delegated_to: delegatedTo, note }),
     }),
 
-  updateDraft: (draftId: number, payload: Partial<DraftPayload>) =>
-    request<RequisitionDraft>(`/api/requisitions/${draftId}/`, {
+  updateDraft: (draftId: number, payload: Partial<DraftPayload>, withoutAuth = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<RequisitionDraft>(`/api/requisitions/${draftId}/`, {
       method: 'PATCH',
       body: JSON.stringify({ ...payload, status: 'DRAFT' }),
     }),
@@ -353,14 +382,15 @@ reject: async (id: number, reason: string) => {
       quantity: number;
       notes: string;
     }[],
+    withoutAuth = false,
   ) =>
-    request<RequisitionDraft>(`/api/requisitions/${draft.id}/`, {
+    (withoutAuth ? requestWithoutAuth : request)<RequisitionDraft>(`/api/requisitions/${draft.id}/`, {
       method: 'PATCH',
       body: JSON.stringify({ items }),
     }),
 
-  deleteDraft: (draftId: number) =>
-    request<void>(`/api/requisitions/${draftId}/`, { method: 'DELETE' }),
+  deleteDraft: (draftId: number, withoutAuth = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<void>(`/api/requisitions/${draftId}/`, { method: 'DELETE' }),
 };
 
 /** Resolve legacy rejected/returned records that the API still stores as drafts. */

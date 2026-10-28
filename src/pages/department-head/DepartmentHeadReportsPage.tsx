@@ -10,7 +10,7 @@ import {
 } from 'react-icons/lu';
 import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from '../../components/layout/DepartmentHeadSidebar.tsx';
 import { DepartmentHeadHeader } from '../../components/layout/DepartmentHeadHeader.tsx';
-import { reportsApi, type ReportHistoryItem, type ReportRun, type ReportType } from '../../api/reports/reports.ts';
+import { reportsApi, type DepartmentReportSummary, type ReportHistoryItem, type ReportRun, type ReportType } from '../../api/reports/reports.ts';
 import { useDepartmentBudget } from '../../hooks/department-head/budgets/useDepartmentBudget.ts';
 import type { SavedRequisition } from '../../api/requisitions/RequisitionService.ts';
 import '../../styles/department-head/createPurchaseRequest.css';
@@ -97,6 +97,8 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme, onNavigate }: {
   const [workspaceSearch, setWorkspaceSearch] = useState('');
   const [types, setTypes] = useState<ReportType[]>([]);
   const [history, setHistory] = useState<ReportHistoryItem[]>([]);
+  const [departmentSummary, setDepartmentSummary] = useState<DepartmentReportSummary | null>(null);
+  const [summaryError, setSummaryError] = useState('');
   const [historyCount, setHistoryCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -127,9 +129,12 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme, onNavigate }: {
     setTypesError('');
     setHistoryError('');
     const [typesResult, historyResult] = await Promise.allSettled([
-      reportsApi.types(),
-      reportsApi.history(historyPage),
+      reportsApi.types(true),
+      reportsApi.history(historyPage, true),
     ]);
+    const summaryResult = await reportsApi.departmentSummary(true, departmentBudget.data?.department.id).then((value) => ({ status: 'fulfilled' as const, value }), (reason: unknown) => ({ status: 'rejected' as const, reason }));
+    if (summaryResult.status === 'fulfilled') { setDepartmentSummary(summaryResult.value); setSummaryError(''); }
+    else setSummaryError(summaryResult.reason instanceof Error ? summaryResult.reason.message : 'Department analytics could not be loaded.');
     if (typesResult.status === 'fulfilled') setTypes(typesResult.value);
     else setTypesError(typesResult.reason instanceof Error ? typesResult.reason.message : 'Report types could not be loaded.');
     if (historyResult.status === 'fulfilled') {
@@ -140,7 +145,7 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme, onNavigate }: {
     setRefreshing(false);
   }
 
-  useEffect(() => { void loadReports(); }, [historyPage]);
+  useEffect(() => { void loadReports(); }, [historyPage, departmentBudget.data?.department.id]);
 
   const statusFilterSupported = filters.reportType === 'requests' && Boolean(selectedTypeDefinition?.filters.includes('status'));
   const categories = useMemo(() => [...new Set(history.map((item) => item.filters.category).filter((value): value is string => Boolean(value)))], [history]);
@@ -216,11 +221,11 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme, onNavigate }: {
     if (statusFilterSupported && filters.status !== 'ALL') payload.status = filters.status;
     setGenerating(true);
     try {
-      const created = await reportsApi.generate(payload);
+      const created = await reportsApi.generate(payload, true);
       setSelectedReport(created);
       setReportMessage(`Report “${created.title}” was generated from the reporting service (${created.record_count.toLocaleString()} records).`);
       setHistoryPage(1);
-      const historyResult = await reportsApi.history(1);
+      const historyResult = await reportsApi.history(1, true);
       setHistory(historyResult.results);
       setHistoryCount(historyResult.count);
     } catch (reason) {
@@ -231,7 +236,7 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme, onNavigate }: {
   async function openReport(item: ReportHistoryItem) {
     setOpeningReport(true);
     setReportMessage('');
-    try { setSelectedReport(await reportsApi.get(item.id)); }
+    try { setSelectedReport(await reportsApi.get(item.id, true)); }
     catch (reason) { setReportMessage(reason instanceof Error ? reason.message : 'This report could not be opened.'); }
     finally { setOpeningReport(false); }
   }
@@ -242,7 +247,7 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme, onNavigate }: {
     setExporting(format);
     setReportMessage('');
     try {
-      await reportsApi.download(reportId, format);
+      await reportsApi.download(reportId, format, true);
       setReportMessage(`${format.toUpperCase()} export downloaded.`);
     } catch (reason) {
       setReportMessage(reason instanceof Error ? reason.message : 'The report export could not be downloaded.');
@@ -294,9 +299,12 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme, onNavigate }: {
         {(reportMessage || notice || typesError) && <div className="dh-reports-message" role={typesError ? 'alert' : 'status'}>{typesError || reportMessage || notice}</div>}
 
         <div className="dh-reports-summary-grid">
-          <section className="dh-reports-card" aria-labelledby="dh-turnaround-title"><div className="dh-reports-card-heading"><div><h2 id="dh-turnaround-title">Review turnaround</h2><p>completed records only</p></div><span>Monthly</span></div><div className="dh-reports-unavailable"><span>—</span><p>Department review turnaround analytics are not available.</p></div></section>
-          <section className="dh-reports-card" aria-labelledby="dh-spend-title"><div className="dh-reports-card-heading"><div><h2 id="dh-spend-title">Department spend by category</h2><p>Recorded expenditure by category</p></div></div><div className="dh-reports-spend-value">—</div><p className="dh-reports-card-copy">The current service does not provide department expenditure totals by category.</p><button type="button" className="dh-reports-support-link" onClick={() => onNavigate('requests')}>
-            View supporting records</button><div className="dh-reports-permission-note"><strong>Export permissions</strong><p>Reports contain only records returned by the reporting service for your signed-in account. Restricted information may be excluded.</p></div></section>
+          <section className="dh-reports-card" aria-labelledby="dh-turnaround-title"><div className="dh-reports-card-heading"><div><h2 id="dh-turnaround-title">Review turnaround</h2><p>Average days to final approval · completed records</p></div><span>Monthly</span></div>
+            {departmentSummary ? <div className="space-y-2" aria-live="polite">{departmentSummary.turnaround.map((point) => { const max = Math.max(1, ...departmentSummary.turnaround.map((item) => item.average_days ?? 0)); return <div className="grid grid-cols-[58px_1fr_42px] items-center gap-2 text-[10px]" key={point.month}><span>{point.label}</span><span className="h-[5px] overflow-hidden rounded bg-slate-200"><span className="block h-full rounded bg-slate-700" style={{ width: `${point.average_days == null ? 0 : Math.max(4, point.average_days / max * 100)}%` }} /></span><strong>{point.average_days == null ? '—' : `${point.average_days} d`}</strong></div>})}<p className="dh-reports-card-copy">{departmentSummary.turnaround.reduce((total, item) => total + item.completed_count, 0)} completed approvals in the last six months.</p></div> : <div className="dh-reports-unavailable"><span>—</span><p>{summaryError || 'Loading department analytics…'}</p></div>}</section>
+          <section className="dh-reports-card" aria-labelledby="dh-spend-title"><div className="dh-reports-card-heading"><div><h2 id="dh-spend-title">Department spend by category</h2><p>Approved request value from priced items</p></div></div>
+            <div className="dh-reports-spend-value">{departmentSummary ? `${departmentSummary.currency} ${new Intl.NumberFormat('en-UG', { maximumFractionDigits: 0 }).format(Number(departmentSummary.spend_total))}` : '—'}</div>
+            {departmentSummary?.spend_by_category.length ? <div className="mt-2 space-y-1 text-[10px]">{departmentSummary.spend_by_category.map((item) => <div className="flex justify-between gap-2" key={item.category}><span>{item.category}</span><strong>{departmentSummary.currency} {new Intl.NumberFormat('en-UG', { maximumFractionDigits: 0 }).format(Number(item.amount))}</strong></div>)}</div> : <p className="dh-reports-card-copy">{summaryError || 'No priced approved requests are available yet.'}</p>}
+            {departmentSummary?.unpriced_request_count ? <p className="dh-reports-card-copy">{departmentSummary.unpriced_request_count} approved request(s) lack item prices and are excluded from totals.</p> : null}<button type="button" className="dh-reports-support-link" onClick={() => onNavigate('requests')}>View supporting records</button><div className="dh-reports-permission-note"><strong>Data coverage</strong><p>Totals use saved unit prices and item categories for approved requests. Unpriced items are excluded; these figures are not paid expenditure.</p></div></section>
         </div>
 
         <section className="dh-reports-table-section" aria-labelledby="dh-available-reports-title">
