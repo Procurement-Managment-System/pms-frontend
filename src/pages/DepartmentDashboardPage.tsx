@@ -143,7 +143,7 @@ export function DepartmentDashboardPage({
               <p>Information Technology department · March 2026</p>
             </div>
             <button
-               className="purchase-button purchase-button-outline"
+              className="purchase-button purchase-button-outline"
               type="button"
               onClick={onOpenReports}
             >
