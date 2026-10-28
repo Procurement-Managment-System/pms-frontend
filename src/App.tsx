@@ -102,7 +102,7 @@ export function AdminApp() {
     return access.landingPage;
   });
   const mainRef = useRef<HTMLElement>(null);
-  const [dark, setDark] = useState(true);
+  const [dark, setDark] = useState(false);
   const [sidebar, setSidebar] = useState(false);
   const [modal, setModal] = useState(false);
   const [nonCatalogueRequestOpen, setNonCatalogueRequestOpen] = useState(false);

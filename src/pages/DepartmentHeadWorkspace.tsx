@@ -30,6 +30,18 @@ type WorkspaceView =
   | 'notifications'
   | 'help-support';
 const budgetMetrics: BudgetMetric[] = ['allocation', 'available', 'commitments', 'utilization'];
+const THEME_STORAGE_KEY = 'greenhill.pms.theme';
+const LIGHT_DEFAULT_MIGRATION_KEY = 'greenhill.pms.theme-default-light-v1';
+
+function readInitialTheme() {
+  // Reset the old dark default once, then continue respecting future user choices.
+  if (window.localStorage.getItem(LIGHT_DEFAULT_MIGRATION_KEY) !== 'done') {
+    window.localStorage.setItem(THEME_STORAGE_KEY, 'light');
+    window.localStorage.setItem(LIGHT_DEFAULT_MIGRATION_KEY, 'done');
+    return false;
+  }
+  return window.localStorage.getItem(THEME_STORAGE_KEY) === 'dark';
+}
 
 function readViewFromUrl(): WorkspaceView {
   const { pathname, search } = window.location;
@@ -109,9 +121,7 @@ const viewPath: Record<WorkspaceView, string> = {
 };
 export function DepartmentHeadWorkspace() {
   const [view, setView] = useState<WorkspaceView>(readViewFromUrl);
-  const [dark, setDark] = useState(
-    () => window.localStorage.getItem('greenhill.pms.theme') === 'dark',
-  );
+  const [dark, setDark] = useState(readInitialTheme);
   const [createRequestOpen, setCreateRequestOpen] = useState(() => readViewFromUrl() === 'create');
   const [draftToEditId, setDraftToEditId] = useState<number | undefined>(() => {
     const value = Number(new URLSearchParams(window.location.search).get('draft'));
@@ -124,7 +134,7 @@ export function DepartmentHeadWorkspace() {
   const [, setMobileNavOpen] = useState(false);
 
   useEffect(() => {
-    window.localStorage.setItem('greenhill.pms.theme', dark ? 'dark' : 'light');
+    window.localStorage.setItem(THEME_STORAGE_KEY, dark ? 'dark' : 'light');
   }, [dark]);
 
   const toggleTheme = () => setDark((current) => !current);
