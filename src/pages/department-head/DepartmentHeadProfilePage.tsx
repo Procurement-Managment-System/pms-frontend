@@ -96,6 +96,7 @@ export function DepartmentHeadProfilePage({
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
+  const [messageKind, setMessageKind] = useState<'success' | 'error' | 'info'>('info');
   const [errors, setErrors] = useState<{ fullName?: string; email?: string; mobile?: string }>({});
   const [search, setSearch] = useState('');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -116,7 +117,7 @@ export function DepartmentHeadProfilePage({
         setSavedProfile(loaded);
       })
       .catch((reason: unknown) => {
-        if (active) setMessage(reason instanceof Error ? `Could not load profile from the server: ${reason.message}` : 'Could not load profile from the server.');
+        if (active) { setMessage(reason instanceof Error ? `Could not load profile from the server: ${reason.message}` : 'Could not load profile from the server.'); setMessageKind('error'); }
       });
     return () => { active = false; };
   // Profile is initialized once; the request replaces its server-managed fields.
@@ -140,6 +141,7 @@ export function DepartmentHeadProfilePage({
   function updateProfile(key: keyof ProfileDetails, value: string) {
     setProfile((current) => ({ ...current, [key]: value }));
     setMessage('');
+    setMessageKind('info');
     if (key === 'fullName' || key === 'email' || key === 'mobile') {
       setErrors((current) => ({ ...current, [key]: undefined }));
     }
@@ -148,6 +150,7 @@ export function DepartmentHeadProfilePage({
   function updatePreference(key: keyof NotificationPreferences) {
     setNotifications((current) => ({ ...current, [key]: !current[key] }));
     setMessage('');
+    setMessageKind('info');
   }
 
   function validateProfile() {
@@ -190,8 +193,10 @@ export function DepartmentHeadProfilePage({
       setSavedNotifications(next.notifications);
       setEditing(false);
       setMessage('Profile changes saved to the server and applied to the topbar and sidebar.');
+      setMessageKind('success');
     } catch (reason) {
       setMessage(reason instanceof Error ? `Could not save profile: ${reason.message}` : 'Could not save profile to the server.');
+      setMessageKind('error');
     } finally {
       setSaving(false);
     }
@@ -216,7 +221,7 @@ export function DepartmentHeadProfilePage({
     <div className={`department-head-screen theme-${dark ? 'dark dark' : 'light'} grid h-screen min-h-0 w-full grid-cols-[200px_minmax(0,1fr)] overflow-hidden bg-surface font-sans text-content max-[760px]:grid-cols-1`}>
       <DepartmentHeadSidebar activePage="profile" dark={dark} toggleTheme={toggleTheme} mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} onNavigate={navigate} />
       <div className="grid h-full min-h-0 min-w-0 grid-rows-[56px_minmax(0,1fr)] overflow-hidden">
-        <DepartmentHeadHeader showSearchIcon searchPlaceholder="Search by name, request ID, supplier..." searchValue={search} onSearch={setSearch} onOpenMenu={() => setMobileNavOpen((open) => !open)} onOpenProfile={() => setMessage('You are viewing your profile and account settings.')} />
+        <DepartmentHeadHeader showSearchIcon searchPlaceholder="Search by name, request ID, supplier..." searchValue={search} onSearch={setSearch} onOpenMenu={() => setMobileNavOpen((open) => !open)} onOpenProfile={() => { setMessage('You are viewing your profile and account settings.'); setMessageKind('info'); }} />
         <main className="min-h-0 overflow-y-auto overscroll-contain bg-surface px-3 py-3.5 lg:px-5">
           <div className="mx-auto grid max-w-[1420px] gap-3">
             <header className="flex flex-wrap items-start justify-between gap-3">
@@ -227,7 +232,7 @@ export function DepartmentHeadProfilePage({
               </div>
             </header>
 
-            {message && <div className="flex items-start justify-between gap-3 rounded-md border border-line bg-panel px-2.5 py-2 text-[11px] text-muted" role="status"><span>{message}</span><button className="rounded p-0.5 hover:bg-table" type="button" onClick={() => setMessage('')} aria-label="Dismiss message"><LuX size={12} /></button></div>}
+            {message && <div className={`flex items-start justify-between gap-3 rounded-md border border-line bg-panel px-2.5 py-2 text-[11px] ${messageKind === 'success' ? 'is-success' : messageKind === 'error' ? 'is-error' : 'text-muted'}`} role={messageKind === 'error' ? 'alert' : 'status'}><span>{message}</span><button className="rounded p-0.5 hover:bg-table" type="button" onClick={() => setMessage('')} aria-label="Dismiss message"><LuX size={12} /></button></div>}
             {normalizedSearch && !showPersonal && !showAuthorization && !showNotifications && !showSecurity && !showDelegation && <div className={`${settingsCard} text-[11px] text-muted`}>No profile settings match “{search}”.</div>}
 
             <div className="grid items-start gap-2.5 xl:grid-cols-[minmax(0,1.45fr)_minmax(290px,1fr)]">

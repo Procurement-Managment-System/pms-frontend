@@ -115,6 +115,7 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme, onNavigate }: {
   const [generating, setGenerating] = useState(false);
   const [exporting, setExporting] = useState<ExportFormat | null>(null);
   const [reportMessage, setReportMessage] = useState('');
+  const [reportMessageKind, setReportMessageKind] = useState<'success' | 'error' | 'info'>('info');
   const [selectedReport, setSelectedReport] = useState<ReportRun | null>(null);
   const [openingReport, setOpeningReport] = useState(false);
   const [historyPage, setHistoryPage] = useState(1);
@@ -201,6 +202,7 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme, onNavigate }: {
       return next;
     });
     setReportMessage('');
+    setReportMessageKind('info');
   }
 
   async function generateReport(event: FormEvent<HTMLFormElement>) {
@@ -224,20 +226,23 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme, onNavigate }: {
       const created = await reportsApi.generate(payload, true);
       setSelectedReport(created);
       setReportMessage(`Report “${created.title}” was generated from the reporting service (${created.record_count.toLocaleString()} records).`);
+      setReportMessageKind('success');
       setHistoryPage(1);
       const historyResult = await reportsApi.history(1, true);
       setHistory(historyResult.results);
       setHistoryCount(historyResult.count);
     } catch (reason) {
       setReportMessage(reason instanceof Error ? reason.message : 'The report could not be generated.');
+      setReportMessageKind('error');
     } finally { setGenerating(false); }
   }
 
   async function openReport(item: ReportHistoryItem) {
     setOpeningReport(true);
     setReportMessage('');
+    setReportMessageKind('info');
     try { setSelectedReport(await reportsApi.get(item.id, true)); }
-    catch (reason) { setReportMessage(reason instanceof Error ? reason.message : 'This report could not be opened.'); }
+    catch (reason) { setReportMessage(reason instanceof Error ? reason.message : 'This report could not be opened.'); setReportMessageKind('error'); }
     finally { setOpeningReport(false); }
   }
 
@@ -246,11 +251,14 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme, onNavigate }: {
     if (!reportId) return;
     setExporting(format);
     setReportMessage('');
+    setReportMessageKind('info');
     try {
       await reportsApi.download(reportId, format, true);
       setReportMessage(`${format.toUpperCase()} export downloaded.`);
+      setReportMessageKind('success');
     } catch (reason) {
       setReportMessage(reason instanceof Error ? reason.message : 'The report export could not be downloaded.');
+      setReportMessageKind('error');
     } finally { setExporting(null); }
   }
 
@@ -259,7 +267,7 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme, onNavigate }: {
   return <div className={`purchase-screen department-head-screen dh-reports-screen ${dark ? 'theme-dark dark' : 'theme-light'}`}>
     <DepartmentHeadSidebar activePage="reports" dark={dark} approvalCount={0} mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} toggleTheme={toggleTheme} onNavigate={navigate} />
     <div className="purchase-content min-w-0">
-      <DepartmentHeadHeader onOpenMenu={() => setMobileNavOpen((open) => !open)} onNotice={setReportMessage} onOpenProfile={() => navigate('profile')} searchValue={workspaceSearch} onSearch={setWorkspaceSearch} />
+      <DepartmentHeadHeader onOpenMenu={() => setMobileNavOpen((open) => !open)} onNotice={(message) => { setReportMessage(message); setReportMessageKind('info'); }} onOpenProfile={() => navigate('profile')} searchValue={workspaceSearch} onSearch={setWorkspaceSearch} />
       <main className="purchase-main department-head-requests flex min-w-0 flex-col gap-4 dh-reports-main">
         <section className="dh-reports-page-heading" aria-labelledby="department-reports-title">
           <div className="min-w-0">
@@ -296,7 +304,7 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme, onNavigate }: {
           </form>
         </section>}
 
-        {(reportMessage || notice || typesError) && <div className="dh-reports-message" role={typesError ? 'alert' : 'status'}>{typesError || reportMessage || notice}</div>}
+        {(reportMessage || notice || typesError) && <div className={`dh-reports-message ${typesError || reportMessageKind === 'error' ? 'is-error' : reportMessage && reportMessageKind === 'success' ? 'is-success' : ''}`} role={typesError || reportMessageKind === 'error' ? 'alert' : 'status'}>{typesError || reportMessage || notice}</div>}
 
         <div className="dh-reports-summary-grid">
           <section className="dh-reports-card" aria-labelledby="dh-turnaround-title"><div className="dh-reports-card-heading"><div><h2 id="dh-turnaround-title">Review turnaround</h2><p>Average days to final approval · completed records</p></div><span>Monthly</span></div>
