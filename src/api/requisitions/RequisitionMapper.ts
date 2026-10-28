@@ -26,7 +26,7 @@ export interface RequisitionRequest {
     custom_name: string;
     quantity: number;
     unit: string;
-    unit_price: number;
+    estimated_unit_cost: number;
     notes: string;
   }[];
 }
@@ -93,7 +93,7 @@ export class RequisitionMapper {
           custom_details: item.isCustom ? item.specification : '',
           quantity: item[amountKey],
           unit: item.unit,
-          unit_price: item.unitPrice,
+          estimated_unit_cost: item.unitPrice,
           notes: item.specification,
         })),
     };
@@ -122,7 +122,7 @@ export class RequisitionMapper {
               name: item.custom_name || item.catalogue_item_name || '',
               specification: item.custom_details || item.notes || '',
               quantity: Number(item.quantity) || 1,
-              unitPrice: Number(item.unit_price) || 0,
+              unitPrice: Number(item.estimated_unit_cost ?? item.unit_price) || 0,
               duration: Number(item.quantity) || 1,
               unit: item.unit ?? '',
             }))

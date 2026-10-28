@@ -106,6 +106,7 @@ export interface RequisitionDraftItem {
   quantity: number;
   unit?: string;
   unit_price?: number | string | null;
+  estimated_unit_cost?: number | string | null;
   notes?: string;
 }
 

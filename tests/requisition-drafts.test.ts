@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { RequisitionRecord } from '../src/api/requisitions/requisitions.ts';
-import { createEmptyForm } from '../src/types/requisition.ts';
+import { createEmptyForm, createItem } from '../src/types/requisition.ts';
 import { RequisitionMapper } from '../src/api/requisitions/RequisitionMapper.ts';
 import { ApiError } from '../src/api/requisitions/ApiClient.ts';
 
@@ -13,6 +13,16 @@ test('incomplete requisition form maps to a valid draft payload shape', () => {
   assert.equal(payload.request_type, '');
   assert.equal(payload.required_date, null);
   assert.deepEqual(payload.items, []);
+});
+
+test('maps the entered unit price to the backend estimated cost field', () => {
+  const form = createEmptyForm();
+  form.requestKind = 'goods';
+  form.items = [{ ...createItem(), catalogueItemId: 9, unitPrice: 125000 }];
+
+  const payload = RequisitionMapper.toRequest(form);
+
+  assert.equal(payload.items[0]?.estimated_unit_cost, 125000);
 });
 
 test('backend draft record maps back to editable requisition fields', () => {
@@ -50,7 +60,7 @@ test('backend draft record maps back to editable requisition fields', () => {
         custom_name: 'Microscope',
         quantity: 3,
         unit: 'each',
-        unit_price: '125000.00',
+        estimated_unit_cost: '125000.00',
         notes: 'Student laboratory model',
       },
     ],
