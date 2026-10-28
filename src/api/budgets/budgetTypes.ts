@@ -18,6 +18,8 @@ export interface BudgetCommitment {
 export interface DepartmentBudgetSnapshot {
   department: BudgetDepartment;
   commitments: BudgetCommitment[];
+  committed: number;
+  commitmentsUnavailable?: boolean;
   allocation: number | null;
   allocationUnavailableReason: string;
   costCentreCount: number;

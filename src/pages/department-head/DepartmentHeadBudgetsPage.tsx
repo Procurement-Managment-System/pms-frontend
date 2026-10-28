@@ -25,7 +25,7 @@ export function DepartmentHeadBudgetsPage({
   const [navigationNotice, setNavigationNotice] = useState('');
   const [search, setSearch] = useState('');
   const { data: budget, loading, error, reload } = useDepartmentBudget();
-  const commitmentTotal = budget?.commitments.reduce((total, item) => total + item.amount, 0) ?? 0;
+  const commitmentTotal = budget?.committed ?? 0;
   const available = budget?.allocation == null ? null : budget.allocation - commitmentTotal;
   const utilization = budget?.allocation ? commitmentTotal / budget.allocation * 100 : null;
   const filteredCommitments = (budget?.commitments ?? []).filter((item) => `${item.reference} ${item.title} ${item.requester} ${item.costCentre}`.toLowerCase().includes(search.trim().toLowerCase()));
@@ -73,7 +73,7 @@ export function DepartmentHeadBudgetsPage({
           <BudgetUtilizationCard value={utilization} onClick={() => onOpenDetails('utilization')} />
           {budget.allocationUnavailableReason && <p className="m-0 text-[10px] text-muted" role="status">{budget.allocationUnavailableReason}</p>}
           <label className="block"><span className="sr-only">Search commitments</span><input className="h-9 w-full rounded-md border border-line bg-panel px-3 text-[10px] text-content" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search request, requester or cost centre..." /></label>
-          {filteredCommitments.length ? <BudgetCommitmentsTable items={filteredCommitments} onViewRequest={onOpenRequest} /> : <BudgetEmptyState title="No live budget commitments" detail="Submitted and approved requisitions for your department will appear here." />}
+          {filteredCommitments.length ? <BudgetCommitmentsTable items={filteredCommitments} onViewRequest={onOpenRequest} /> : <BudgetEmptyState title={budget.commitmentsUnavailable ? 'Commitment details are unavailable' : 'No live budget commitments'} detail={budget.commitmentsUnavailable ? 'The budget totals loaded successfully, but request details could not be retrieved. Retry to refresh the data.' : 'Submitted and approved requisitions for your department will appear here.'} />}
         </>}
       </main>
     </div>

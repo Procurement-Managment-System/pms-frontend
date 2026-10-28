@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { request } from '../api/client.ts';
+import { listRecords } from '../hooks/useApiCollection.ts';
 import { DepartmentHeadHeader } from '../components/department-head/DepartmentHeadHeader.tsx';
 import { LuActivity, LuArrowRight, LuChartColumn } from 'react-icons/lu';
 import { DepartmentHeadSidebar } from '../components/layout/DepartmentHeadSidebar.tsx';
@@ -13,9 +14,11 @@ type DepartmentDashboardResponse = {
   requests: { id: number; title: string; status: string; requester_id: number; current_level_id: number | null; created_at: string }[];
   pending_approvals_count: number;
   pending_approvals: { id: number; title: string; status: string; requester_id: number; current_level_id: number | null; created_at: string }[];
-  budget: { department_id: number; managed_by: string; status: string; available: boolean; allocated: string | null; spent: string | null; remaining: string | null; reason: string };
+  budget: { department_id: number; managed_by: string; status: string; available: boolean; allocated: string | null; committed: string | null; spent: string | null; remaining: string | null; reason: string };
   recent_activity: { id: number; actor_id: number | null; action: string; details: string; object_type: string; object_id: string; created_at: string }[];
 };
+
+type DepartmentOption = { id: number; name: string; code: string; is_active: boolean; head: { id: number | string } | null };
 
 type Request = {
   id: number;
@@ -38,6 +41,10 @@ function requestStatus(status: string, isPendingApproval: boolean): Request['sta
 function requestDate(value: string) {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? '—' : new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(date);
+}
+
+function formatUgx(value: string | null | undefined) {
+  return value == null ? '—' : `UGX ${new Intl.NumberFormat('en-UG', { maximumFractionDigits: 0 }).format(Number(value))}`;
 }
 
 export function DepartmentDashboardPage({
@@ -65,16 +72,54 @@ export function DepartmentDashboardPage({
 }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [dashboard, setDashboard] = useState<DepartmentDashboardResponse | null>(null);
+  const [departments, setDepartments] = useState<DepartmentOption[]>([]);
+  const [departmentsLoaded, setDepartmentsLoaded] = useState(false);
+  const [selectedDepartment, setSelectedDepartment] = useState<number | null>(null);
   const [dashboardError, setDashboardError] = useState('');
   useEffect(() => {
     const controller = new AbortController();
-    void request<DepartmentDashboardResponse>('/api/department/dashboard/?limit=10', { signal: controller.signal })
+    void listRecords<DepartmentOption>('/api/departments/', controller.signal)
+      .then((records) => {
+        if (controller.signal.aborted) return;
+        const active = records.filter((department) => department.is_active);
+        setDepartments(active);
+        const saved = Number(window.localStorage.getItem('greenhill.department.overview'));
+        const savedDepartment = active.find((department) => department.id === saved);
+        const headed = active.filter((department) => department.head !== null);
+        const automatic = headed.length === 1 ? headed[0] : active.length === 1 ? active[0] : undefined;
+        const selected = savedDepartment ?? automatic;
+        setSelectedDepartment(selected?.id ?? null);
+        setDepartmentsLoaded(true);
+        if (!selected && active.length > 1) setDashboardError('Choose a department to load its overview.');
+        else if (!active.length) setDashboardError('No active departments are available.');
+      })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          setDepartmentsLoaded(true);
+          setDashboardError(error instanceof Error ? error.message : 'Departments could not be loaded.');
+        }
+      });
+    return () => controller.abort();
+  }, []);
+  useEffect(() => {
+    if (!departmentsLoaded) return;
+    if (selectedDepartment === null) {
+      setDashboard(null);
+      if (departments.length) setDashboardError('Choose a department to load its overview.');
+      return;
+    }
+    const controller = new AbortController();
+    setDashboard(null);
+    setDashboardError('');
+    window.localStorage.setItem('greenhill.department.overview', String(selectedDepartment));
+    const query = new URLSearchParams({ department: String(selectedDepartment), limit: '10' });
+    void request<DepartmentDashboardResponse>(`/api/department/dashboard/?${query}`, { signal: controller.signal })
       .then((data) => { if (!controller.signal.aborted) setDashboard(data); })
       .catch((error: unknown) => {
         if (!controller.signal.aborted) setDashboardError(error instanceof Error ? error.message : 'Department overview could not be loaded.');
       });
     return () => controller.abort();
-  }, []);
+  }, [departments, departmentsLoaded, selectedDepartment]);
   const pendingIds = useMemo(() => new Set((dashboard?.pending_approvals ?? []).map((item) => item.id)), [dashboard]);
   const requestRows = new Map(
     [...(dashboard?.requests ?? []), ...(dashboard?.pending_approvals ?? [])].map((item) => [item.id, item]),
@@ -95,6 +140,14 @@ export function DepartmentDashboardPage({
     0,
     (dashboard?.requests_by_status.SUBMITTED ?? 0) - approvalCount,
   );
+  const sourcingCount = dashboard?.requests_by_status.APPROVED ?? 0;
+  const fulfilmentCount = (dashboard?.requests_by_status.RECEIVED ?? 0)
+    + (dashboard?.requests_by_status.DELIVERED ?? 0)
+    + (dashboard?.requests_by_status.DISPUTED ?? 0);
+  const budgetAllocation = Number(dashboard?.budget.allocated ?? 0);
+  const budgetCommitted = Number(dashboard?.budget.committed ?? 0);
+  const budgetUtilization = budgetAllocation > 0 ? budgetCommitted / budgetAllocation * 100 : null;
+  const recentActivity = dashboard?.recent_activity ?? [];
 
   return (
     <div
@@ -151,8 +204,10 @@ export function DepartmentDashboardPage({
             <div>
               <p className="department-head-breadcrumb">Department Head / Overview</p>
               <h1>Overview</h1>
-              <p>{dashboard?.department.name ?? 'Department'} department</p>
+              <p>{dashboard?.department.name ?? departments.find((department) => department.id === selectedDepartment)?.name ?? 'Department'} department</p>
             </div>
+            <div className="flex flex-wrap items-center gap-2">
+            {departments.length > 1 && <label className="text-[10px] text-muted">Department <select className="ml-1 rounded border border-line bg-panel px-2 py-1.5 text-content" aria-label="Select overview department" value={selectedDepartment ?? ''} onChange={(event) => setSelectedDepartment(event.target.value ? Number(event.target.value) : null)}><option value="">Select department</option>{departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}</select></label>}
             <button
                className="purchase-button purchase-button-outline"
               type="button"
@@ -160,6 +215,7 @@ export function DepartmentDashboardPage({
             >
               <LuChartColumn size={15} /> View reports
             </button>
+            </div>
           </div>
           {dashboardError && <p className="department-dashboard-preview" role="alert">{dashboardError}</p>}
 
@@ -267,19 +323,19 @@ export function DepartmentDashboardPage({
                 <li>
                   <span>Sourcing</span>
                   <div>
-                    <i style={{ width: '0%' }} />
+                    <i style={{ width: `${totalRequests ? sourcingCount / totalRequests * 100 : 0}%` }} />
                   </div>
-                  <strong>0</strong>
+                  <strong>{sourcingCount}</strong>
                 </li>
                 <li>
                   <span>Fulfilment</span>
                   <div>
-                    <i style={{ width: '0%' }} />
+                    <i style={{ width: `${totalRequests ? fulfilmentCount / totalRequests * 100 : 0}%` }} />
                   </div>
-                  <strong>0</strong>
+                  <strong>{fulfilmentCount}</strong>
                 </li>
               </ul>
-              <p className="department-dashboard-footnote">{dashboardError ? 'Showing the Department Head preview dataset.' : 'Counts reflect the available department request data.'}</p>
+              <p className="department-dashboard-footnote">Sourcing counts approved requests; fulfilment counts received, delivered, and disputed requests.</p>
             </section>
           </div>
 
@@ -290,27 +346,27 @@ export function DepartmentDashboardPage({
             <div>
               <span className="department-dashboard-section-kicker">BUDGET</span>
               <h2 id="department-budget-title">Department budget</h2>
-              <p>Allocation, spend, and remaining balance</p>
+              <p>Allocation, committed request value, and remaining balance</p>
             </div>
             <div className="department-dashboard-budget-values">
               <span>
-                Total<strong>{dashboard?.budget.allocated ? `UGX ${new Intl.NumberFormat('en-UG').format(Number(dashboard.budget.allocated))}` : '—'}</strong>
+                Total<strong>{formatUgx(dashboard?.budget.allocated)}</strong>
               </span>
               <span>
-                Used<strong>{dashboard?.budget.spent ? `UGX ${new Intl.NumberFormat('en-UG').format(Number(dashboard.budget.spent))}` : '—'}</strong>
+                Committed<strong>{formatUgx(dashboard?.budget.committed)}</strong>
               </span>
               <span>
-                Remaining<strong>{dashboard?.budget.remaining ? `UGX ${new Intl.NumberFormat('en-UG').format(Number(dashboard.budget.remaining))}` : '—'}</strong>
+                Remaining<strong>{formatUgx(dashboard?.budget.remaining)}</strong>
               </span>
             </div>
             <div className="department-dashboard-budget-progress">
               <div>
                 <span>Utilization</span>
-                <span>{dashboard?.budget.allocated && dashboard.budget.spent ? `${Math.round(Number(dashboard.budget.spent) / Number(dashboard.budget.allocated) * 100)}%` : 'Unavailable'}</span>
+                <span>{budgetUtilization === null ? 'Unavailable' : `${Math.round(budgetUtilization)}%`}</span>
               </div>
-              <i style={{ width: `${dashboard?.budget.allocated && dashboard.budget.spent ? Math.min(100, Number(dashboard.budget.spent) / Number(dashboard.budget.allocated) * 100) : 0}%` }} />
+              <i style={{ width: `${budgetUtilization === null ? 0 : Math.min(100, budgetUtilization)}%` }} />
             </div>
-            <p role="status">{dashboardError ? 'Preview budget figures · live department budget data can be connected later.' : 'Department budget allocation and utilization.'}</p>
+            <p role="status">{dashboard?.budget.reason || 'Live allocation and commitment totals for the current financial year.'}</p>
           </section>
 
           <div className="department-dashboard-columns">
@@ -321,32 +377,28 @@ export function DepartmentDashboardPage({
               <div className="department-dashboard-panel-heading">
                 <div>
                   <h2 id="department-activity-title">Recent activity</h2>
-                  <p>Latest updates on department requests</p>
+                  <p>Latest recorded updates on department records</p>
                 </div>
                 <LuActivity size={18} aria-hidden="true" />
               </div>
-              {requests.length ? (
+              {recentActivity.length ? (
                 <ul className="department-dashboard-list">
-                  {requests.map((request) => (
-                    <li key={request.id}>
+                  {recentActivity.map((activity) => (
+                    <li key={activity.id}>
                       <div>
                         <strong>
-                          REQ-{request.id} · {request.title}
+                          {activity.details || `${activity.action} · ${activity.object_type.split('.').at(-1) || 'record'} ${activity.object_id}`}
                         </strong>
-                        <span>{request.date}</span>
+                        <span>{requestDate(activity.created_at)}</span>
                       </div>
-                      <span
-                        className={`dashboard-badge ${request.status === 'Returned' || request.status === 'Rejected' ? 'is-returned' : request.status === 'In progress' ? 'is-finance' : 'is-pending'}`}
-                      >
-                        {request.status}
-                      </span>
+                      <span className="dashboard-badge is-finance">{activity.action}</span>
                     </li>
                   ))}
                 </ul>
               ) : (
                 <div className="department-dashboard-state">
-                  <strong>No recent activity</strong>
-                  <span>Activity appears here when requests are updated.</span>
+                  <strong>No recent audit activity</strong>
+                  <span>Recorded department and request changes will appear here.</span>
                 </div>
               )}
             </section>
