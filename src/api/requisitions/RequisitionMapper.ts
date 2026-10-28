@@ -129,7 +129,7 @@ export class RequisitionMapper {
               name: item.item_name || item.custom_name || item.catalogue_item_name || '',
               specification: item.custom_details || item.notes || '',
               quantity: Number(item.quantity) || 1,
-              unitPrice: Number(item.unit_price) || 0,
+              unitPrice: Number(item.estimated_unit_cost ?? item.unit_price) || 0,
               duration: Number(item.quantity) || 1,
               unit: item.unit ?? '',
             }))

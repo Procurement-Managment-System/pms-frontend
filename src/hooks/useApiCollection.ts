@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { request } from '../api/client.ts';
+import { request, requestWithoutAuth } from '../api/client.ts';
 
-export async function listRecords<T>(path: string, signal?: AbortSignal): Promise<T[]> {
+export async function listRecords<T>(path: string, signal?: AbortSignal, withoutAuth = false): Promise<T[]> {
   const records: T[] = [];
+  const apiRequest = withoutAuth ? requestWithoutAuth : request;
   let next: string | null = `${path}${path.includes('?') ? '&' : '?'}page=1`;
   while (next) {
     const data: T[] | { count: number; next: string | null; previous: string | null; results: T[] } =
-      await request<
+      await apiRequest<
       T[] | { count: number; next: string | null; previous: string | null; results: T[] }
       >(next, { signal });
     if (Array.isArray(data)) return data;
@@ -18,7 +19,7 @@ export async function listRecords<T>(path: string, signal?: AbortSignal): Promis
   return records;
 }
 
-export function useApiCollection<T extends { id: string | number }>(path: string, enabled = true) {
+export function useApiCollection<T extends { id: string | number }>(path: string, enabled = true, withoutAuth = false) {
   const [records, setRecords] = useState<T[]>([]);
   const [loadedKey, setLoadedKey] = useState('');
   const pending = useRef(false);
@@ -31,7 +32,7 @@ export function useApiCollection<T extends { id: string | number }>(path: string
   useEffect(() => {
     if (!enabled) return;
     const controller = new AbortController();
-    listRecords<T>(path, controller.signal)
+    listRecords<T>(path, controller.signal, withoutAuth)
       .then((data) => {
         if (!controller.signal.aborted) {
           setRecords(data);
@@ -46,7 +47,7 @@ export function useApiCollection<T extends { id: string | number }>(path: string
         if (!controller.signal.aborted) setLoadedKey(key);
       });
     return () => controller.abort();
-  }, [path, revision, key, enabled]);
+  }, [path, revision, key, enabled, withoutAuth]);
   const reload = useCallback(() => setRevision((value) => value + 1), []);
   useEffect(() => {
     const changed = (event: Event) => {
@@ -71,7 +72,8 @@ export function useApiCollection<T extends { id: string | number }>(path: string
     setError('');
     try {
       const exists = records.some((item) => item.id === record.id);
-      const saved = await request<T>(
+      const apiRequest = withoutAuth ? requestWithoutAuth : request;
+      const saved = await apiRequest<T>(
         exists ? `${path}${encodeURIComponent(String(record.id))}/` : path,
         {
           method: exists ? 'PATCH' : 'POST',
@@ -99,7 +101,8 @@ export function useApiCollection<T extends { id: string | number }>(path: string
     setBusy(true);
     setError('');
     try {
-      await request<void>(`${path}${encodeURIComponent(String(id))}/`, { method: 'DELETE' });
+      const apiRequest = withoutAuth ? requestWithoutAuth : request;
+      await apiRequest<void>(`${path}${encodeURIComponent(String(id))}/`, { method: 'DELETE' });
       setRecords((current) => current.filter((item) => item.id !== id));
       changed();
       return true;

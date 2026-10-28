@@ -1,4 +1,4 @@
-import { download as downloadFile, request } from '../client.ts';
+import { download as downloadFile, request, requestWithoutAuth } from '../client.ts';
 import { downloadReportPdf } from './reportPdf.ts';
 
 export interface ReportType {
@@ -50,9 +50,29 @@ export interface ReportOverview {
   }[];
 }
 
+export interface DepartmentReportSummary {
+  department: string;
+  currency: string;
+  turnaround: { month: string; label: string; average_days: number | null; completed_count: number }[];
+  spend_by_category: { category: string; amount: string }[];
+  priced_request_count: number;
+  unpriced_request_count: number;
+  spend_total: string;
+}
+
 export const reportsApi = {
-  async types(audience?: ReportType['audience']) {
-    const records = await request<ReportType[]>('/api/reports/types/');
+  departmentSummary: (withoutAuth = false, departmentId?: number) => {
+    const query = departmentId ? `?department=${encodeURIComponent(String(departmentId))}` : '';
+    return (withoutAuth ? requestWithoutAuth : request)<DepartmentReportSummary>(`/api/reports/department-summary/${query}`);
+  },
+  async types(
+    audienceOrWithoutAuth?: ReportType['audience'] | boolean,
+    withoutAuthOption = false,
+  ) {
+    const withoutAuth = typeof audienceOrWithoutAuth === 'boolean' ? audienceOrWithoutAuth : withoutAuthOption;
+    const audience = typeof audienceOrWithoutAuth === 'string' ? audienceOrWithoutAuth : undefined;
+    const apiRequest = withoutAuth ? requestWithoutAuth : request;
+    const records = await apiRequest<ReportType[]>('/api/reports/types/');
     return audience ? records.filter((record) => record.audience === audience) : records;
   },
   async overview() {
@@ -90,24 +110,25 @@ export const reportsApi = {
       })),
     } satisfies ReportOverview;
   },
-  history: (page = 1) => {
+  history: (page = 1, withoutAuth = false) => {
     const query = new URLSearchParams({ page: String(page) });
-    return request<ReportHistoryPage>(`/api/reports/?${query}`);
+    return (withoutAuth ? requestWithoutAuth : request)<ReportHistoryPage>(`/api/reports/?${query}`);
   },
-  generate: (filters: Record<string, string>) =>
-    request<ReportRun>('/api/reports/', {
+  generate: (filters: Record<string, string>, withoutAuth = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<ReportRun>('/api/reports/', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(filters),
     }),
-  get: (id: number) => request<ReportRun>(`/api/reports/${id}/`),
-  download: async (id: number, format: 'csv' | 'json' | 'pdf') => {
+  get: (id: number, withoutAuth = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<ReportRun>(`/api/reports/${id}/`),
+  download: async (id: number, format: 'csv' | 'json' | 'pdf', withoutAuth = false) => {
     if (format !== 'pdf') {
       const query = new URLSearchParams({ export_format: format });
-      await downloadFile(`/api/reports/${id}/export/?${query}`, `report-${id}.${format}`);
+      await downloadFile(`/api/reports/${id}/export/?${query}`, `report-${id}.${format}`, withoutAuth);
       return;
     }
-    const report = await request<ReportRun>(`/api/reports/${id}/`);
+    const report = await (withoutAuth ? requestWithoutAuth : request)<ReportRun>(`/api/reports/${id}/`);
     downloadReportPdf(report);
   },
 };

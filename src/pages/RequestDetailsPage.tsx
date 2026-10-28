@@ -12,6 +12,7 @@ import {
 } from '../api/requisitions/requisitions.ts';
 import ProgressTracker from '../components/Requests/ProgressTracker.tsx';
 import { buildTrackerStages } from '../utils/requestProgressTracker.ts';
+import { sampleDepartmentHeadRequests } from '../utils/departmentHeadRequisition.ts';
 import '../styles/requests/requests.css';
 
 interface Props {
@@ -24,6 +25,8 @@ interface Props {
   showApprovalHistory?: boolean;
   backLabel?: string;
   isDepartmentHead?: boolean;
+  withoutAuth?: boolean;
+  demoMode?: boolean;
 }
 
 const statusLabels: Record<string, string> = {
@@ -121,6 +124,8 @@ export default function RequestDetailsPage({
   showApprovalHistory = false,
   backLabel,
   isDepartmentHead = false,
+  withoutAuth = false,
+  demoMode = false,
 }: Props) {
   const [request, setRequest] = useState<RequisitionRecord | null>(null);
   const [tracking, setTracking] = useState<RequisitionTracking | null>(null);
@@ -140,7 +145,10 @@ export default function RequestDetailsPage({
     ? approvalHistoryResult
     : null;
   const approvalHistory = currentApprovalHistory?.history ?? null;
-  const approvalHistoryLoading = showApprovalHistory && Boolean(request) && !currentApprovalHistory;
+  const displayApprovalHistory = showApprovalHistory && !demoMode;
+  const approvalHistoryLoading = displayApprovalHistory && Boolean(request) && !currentApprovalHistory;
+  const canReviewRequest = canReview && !demoMode;
+  const canReturnRequest = canReturn && !demoMode;
   const approvalHistoryError = currentApprovalHistory?.error ?? '';
 
   const [comment, setComment] = useState('');
@@ -159,16 +167,30 @@ export default function RequestDetailsPage({
     const id = Number(requestId);
     let loadError = '';
 
+    if (demoMode) {
+      const sample = sampleDepartmentHeadRequests.find((item) => item.id === id);
+      if (sample) {
+        setRequest(sample);
+        setTracking(null);
+        setHistory(reviewEvents(null, sample));
+      } else {
+        setRequest(null);
+        loadError = 'This demo request is no longer available.';
+      }
+      setLoadResult({ key, error: loadError });
+      return () => controller.abort();
+    }
+
     // History is secondary: if it fails the page still loads without it.
-    const trackingRequest = requisitionsApi.tracking(id, controller.signal).catch((reason) => {
+    const trackingRequest = requisitionsApi.tracking(id, controller.signal, withoutAuth).catch((reason) => {
       if (controller.signal.aborted) throw reason;
       console.warn(`Could not load tracking for requisition ${id}`, reason);
       return null;
     });
 
     const requisitionRequest = isDepartmentHead
-      ? requisitionsApi.getReview(id, controller.signal)
-      : requisitionsApi.get(id, controller.signal);
+      ? requisitionsApi.getReview(id, controller.signal, withoutAuth)
+      : requisitionsApi.get(id, controller.signal, withoutAuth);
     Promise.all([requisitionRequest, trackingRequest])
       .then(([record, trackingResult]) => {
         if (controller.signal.aborted) return;
@@ -187,16 +209,16 @@ export default function RequestDetailsPage({
       });
 
     return () => controller.abort();
-  }, [requestId, loadKey, isDepartmentHead]);
+  }, [requestId, loadKey, isDepartmentHead, withoutAuth, demoMode]);
 
   /* Load the exact configured route assigned to this requisition. */
   useEffect(() => {
-    if (!request?.workflow_route) {
+    if (demoMode || !request?.workflow_route) {
       setWorkflowRoute(null);
       return;
     }
     const controller = new AbortController();
-    requisitionsApi.getWorkflowRoute(request.workflow_route, controller.signal)
+    requisitionsApi.getWorkflowRoute(request.workflow_route, controller.signal, withoutAuth)
       .then((route) => {
         if (!controller.signal.aborted) setWorkflowRoute(route);
       })
@@ -207,7 +229,7 @@ export default function RequestDetailsPage({
         }
       });
     return () => controller.abort();
-  }, [request?.id, request?.workflow_route]);
+  }, [request?.id, request?.workflow_route, demoMode, withoutAuth]);
 
   /* ---------- refresh when another screen changes requisitions ---------- */
   useEffect(() => {
@@ -220,10 +242,10 @@ export default function RequestDetailsPage({
   }, []);
   /* ---------- approval history (Department Head portals) ---------- */
   useEffect(() => {
-    if (!showApprovalHistory || !request) return;
+    if (!displayApprovalHistory || !request) return;
     const controller = new AbortController();
     requisitionsApi
-      .approvalHistory(Number(requestId), controller.signal)
+      .approvalHistory(Number(requestId), controller.signal, withoutAuth)
       .then((result) => {
         if (!controller.signal.aborted) {
           setApprovalHistoryResult({ requestId: Number(requestId), history: result });
@@ -250,7 +272,7 @@ export default function RequestDetailsPage({
         }
       });
     return () => controller.abort();
-  }, [showApprovalHistory, requestId, request]);
+  }, [displayApprovalHistory, requestId, request, withoutAuth]);
 
 
   /* ---------- request progress tracker stages ---------- */
@@ -269,10 +291,10 @@ export default function RequestDetailsPage({
       const id = Number(requestId);
       const result =
         decision === 'APPROVED'
-          ? await requisitionsApi.approve(id)
+          ? await requisitionsApi.approve(id, withoutAuth)
           : decision === 'REJECTED'
-            ? await requisitionsApi.reject(id, comment.trim())
-            : await requisitionsApi.returnForRevision(id, reason.trim());
+            ? await requisitionsApi.reject(id, comment.trim(), withoutAuth)
+            : await requisitionsApi.returnForRevision(id, reason.trim(), withoutAuth);
       setRequest(result);
       setComment('');
       setReturnReason('');
@@ -299,7 +321,7 @@ export default function RequestDetailsPage({
         new CustomEvent('greenhill:records-changed', { detail: { path: '/api/requisitions/' } }),
       );
       try {
-        const trackingResult = await requisitionsApi.tracking(id);
+        const trackingResult = await requisitionsApi.tracking(id, undefined, withoutAuth);
         setTracking(trackingResult);
         setHistory(reviewEvents(trackingResult, result));
       } catch (reason: unknown) {
@@ -626,7 +648,7 @@ export default function RequestDetailsPage({
 
 
       {/* Approval history (Department Head portals) */}
-      {showApprovalHistory && (
+      {displayApprovalHistory && (
         <section className="request-detail-card">
           <h2>Approval history</h2>
           {approvalHistoryLoading && (
@@ -674,7 +696,7 @@ export default function RequestDetailsPage({
 
 
       {/* 5. Reviewer decision (reviewers only, while under review) */}
-      {canReview && request.can_review === true && request.status === 'SUBMITTED' && (
+      {canReviewRequest && request.can_review === true && request.status === 'SUBMITTED' && (
         <section className="rounded-xl border border-line bg-panel p-5 text-content">
           <h2 className="text-lg font-semibold">Reviewer decision</h2>
           <label htmlFor="review-comment" className="mt-3 block text-sm text-muted">
@@ -714,7 +736,7 @@ export default function RequestDetailsPage({
             >
               Reject
             </button>
-            {canReturn && request.can_return && (
+            {canReturnRequest && request.can_return && (
               <button
                 type="button"
                 disabled={reviewing}
@@ -728,7 +750,7 @@ export default function RequestDetailsPage({
         </section>
       )}
 
-      {confirmApproval && canReview && request.can_review === true && request.status === 'SUBMITTED' && (
+      {confirmApproval && canReviewRequest && request.can_review === true && request.status === 'SUBMITTED' && (
         <ApprovalConfirmation
           busy={reviewing}
           error={actionError}
@@ -737,7 +759,7 @@ export default function RequestDetailsPage({
         />
       )}
 
-      {returnDialogOpen && canReturn && request.can_return && request.status === 'SUBMITTED' && (
+      {returnDialogOpen && canReturnRequest && request.can_return && request.status === 'SUBMITTED' && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" role="presentation">
           <section
             role="dialog"

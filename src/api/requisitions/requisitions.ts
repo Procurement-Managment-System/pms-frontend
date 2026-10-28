@@ -1,5 +1,5 @@
 import type { RequestKind } from '../../types';
-import { request } from '../client.ts';
+import { request, requestWithoutAuth } from '../client.ts';
 import { listRecords } from '../../hooks/useApiCollection.ts';
 export type RequisitionType = Exclude<RequestKind, ''>;
 
@@ -97,6 +97,20 @@ export interface RequisitionApprovalStage {
   comment: string;
 }
 
+export interface SpecificationDelegationRecord {
+  id: number;
+  requisition: number;
+  requisition_title: string;
+  delegated_by: number;
+  delegated_by_name: string;
+  delegated_to: number;
+  delegated_to_name: string;
+  status: 'PENDING' | 'RETURNED';
+  note: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface RequisitionDraftItem {
   id: number;
   catalogue_item: number | null;
@@ -108,6 +122,7 @@ export interface RequisitionDraftItem {
   unit?: string;
   unit_price?: number | string | null;
   line_total?: number | string | null;
+  estimated_unit_cost?: number | string | null;
   notes?: string;
 }
 
@@ -325,13 +340,8 @@ function draftPayload(payload: DraftPayload | Partial<DraftPayload>) {
   };
 }
 
-async function loadRequisitions(path: string, signal?: AbortSignal) {
-  const records = await listRecords<RawRequisition>(path, signal);
-  return records.map(normalizeRequisition);
-}
-
-async function loadAttachments(id: number, signal?: AbortSignal): Promise<RequisitionAttachment[]> {
-  return listRecords<RequisitionAttachment>(`/api/requisitions/my/${id}/attachments/`, signal);
+async function loadAttachments(id: number, signal?: AbortSignal, withoutAuth = false): Promise<RequisitionAttachment[]> {
+  return listRecords<RequisitionAttachment>(`/api/requisitions/my/${id}/attachments/`, signal, withoutAuth);
 }
 
 function historyFromStages(stages: RequisitionApprovalStage[]): RequisitionApprovalHistoryEntry[] {
@@ -348,55 +358,54 @@ function historyFromStages(stages: RequisitionApprovalStage[]): RequisitionAppro
 }
 
 export const requisitionsApi = {
-  async listDrafts(signal?: AbortSignal): Promise<RequisitionDraft[]> {
-    const records = await loadRequisitions(
+  async listDrafts(signal?: AbortSignal, withoutAuth = false): Promise<RequisitionDraft[]> {
+    const records = await listRecords<RawRequisition>(
       '/api/requisitions/my/?status=DRAFT&page_size=100',
       signal,
+      withoutAuth,
     );
-    return records.filter((record) => record.status === 'DRAFT');
+    return records.map(normalizeRequisition).filter((record) => record.status === 'DRAFT');
   },
 
-  list: (signal?: AbortSignal) =>
-    loadRequisitions('/api/requisitions/my/?page_size=100', signal),
+  list: async (signal?: AbortSignal, withoutAuth = false) =>
+    (await listRecords<RawRequisition>('/api/requisitions/my/?page_size=100', signal, withoutAuth)).map(normalizeRequisition),
 
-  listMine: (signal?: AbortSignal) =>
-    loadRequisitions('/api/requisitions/my/?page_size=100', signal),
+  listAll: async (signal?: AbortSignal, withoutAuth = false) =>
+    (await listRecords<RawRequisition>('/api/requisitions/?page_size=100', signal, withoutAuth)).map(normalizeRequisition),
 
-  listEmergencies: (signal?: AbortSignal) =>
-    loadRequisitions(
-      '/api/requisitions/my/?page_size=100',
-      signal,
-    ).then((records) => records.filter((record) => record.is_emergency)),
+  listMine: (signal?: AbortSignal, withoutAuth = false) =>
+    requisitionsApi.list(signal, withoutAuth),
 
-  listReview: async (search = '', pageSize = 100, signal?: AbortSignal) => {
-    const records: RequisitionRecord[] = [];
-    const query = new URLSearchParams({ page: '1', page_size: String(pageSize) });
+  listEmergencies: (signal?: AbortSignal, withoutAuth = false) =>
+    requisitionsApi.list(signal, withoutAuth).then((records) => records.filter((record) => record.is_emergency)),
+
+  listReview: async (search = '', pageSize = 100, signal?: AbortSignal, withoutAuth = false) => {
+    const query = new URLSearchParams({ page_size: String(pageSize) });
     if (search.trim()) query.set('search', search.trim());
-    let path = `/api/requisitions/review/?${query}`;
-    while (path) {
-      const response = await request<
-        RequisitionRecord[] | { count: number; next: string | null; previous: string | null; results: RawRequisition[] }
-      >(path, { signal });
-      if (Array.isArray(response)) return response.map(normalizeRequisition);
-      records.push(...response.results.map(normalizeRequisition));
-      if (!response.next) break;
-      const nextUrl = new URL(response.next, window.location.origin);
-      path = `${nextUrl.pathname}${nextUrl.search}`;
-    }
-    return records;
+    const records = await listRecords<RawRequisition>(`/api/requisitions/review/?${query}`, signal, withoutAuth);
+    return records.map(normalizeRequisition);
   },
 
-  get: async (id: number, signal?: AbortSignal) => {
-    const record = normalizeRequisition(await request<RawRequisition>(`/api/requisitions/my/${id}/`, { signal }));
-    record.attachments = await loadAttachments(id, signal);
+  listForReview: async (signal?: AbortSignal, withoutAuth = false) => {
+    const records = await requisitionsApi.listReview('', 100, signal, withoutAuth);
+    return records.map((record) => ({ ...record, can_review: true }));
+  },
+
+  get: async (id: number, signal?: AbortSignal, withoutAuth = false) => {
+    const apiRequest = withoutAuth ? requestWithoutAuth : request;
+    const record = normalizeRequisition(await apiRequest<RawRequisition>(`/api/requisitions/my/${id}/`, { signal }));
+    record.attachments = await loadAttachments(id, signal, withoutAuth);
     return record;
   },
 
-  getReview: async (id: number, signal?: AbortSignal) =>
-    normalizeRequisition(await request<RawRequisition>(`/api/requisitions/review/${id}/`, { signal })),
+  getReview: async (id: number, signal?: AbortSignal, withoutAuth = false) => {
+    const apiRequest = withoutAuth ? requestWithoutAuth : request;
+    return normalizeRequisition(await apiRequest<RawRequisition>(`/api/requisitions/review/${id}/`, { signal }));
+  },
 
-  tracking: async (id: number, signal?: AbortSignal) => {
-    const tracking = await request<RequisitionTracking>(`/api/requisitions/${id}/tracking/`, { signal });
+  tracking: async (id: number, signal?: AbortSignal, withoutAuth = false) => {
+    const apiRequest = withoutAuth ? requestWithoutAuth : request;
+    const tracking = await apiRequest<RequisitionTracking>(`/api/requisitions/${id}/tracking/`, { signal });
     const normalizeReview = (review: RequisitionTrackingReview | null) =>
       review ? { ...review, decision: review.decision.toLowerCase() as 'approved' | 'rejected' } : null;
     return {
@@ -406,8 +415,9 @@ export const requisitionsApi = {
     };
   },
 
-  approvalHistory: async (id: number, signal?: AbortSignal) => {
-    const response = await request<
+  approvalHistory: async (id: number, signal?: AbortSignal, withoutAuth = false) => {
+    const apiRequest = withoutAuth ? requestWithoutAuth : request;
+    const response = await apiRequest<
       Omit<RequisitionApprovalHistory, 'history'> & {
         history: RequisitionApprovalHistoryEntry[];
         stages: RequisitionApprovalStage[];
@@ -419,44 +429,63 @@ export const requisitionsApi = {
     };
   },
 
-  approve: async (id: number) =>
-    normalizeRequisition(await request<RawRequisition>(`/api/requisitions/${id}/approve/`, { method: 'POST' })),
+  approve: async (id: number, withoutAuth = false) => {
+    const apiRequest = withoutAuth ? requestWithoutAuth : request;
+    return normalizeRequisition(await apiRequest<RawRequisition>(`/api/requisitions/${id}/approve/`, { method: 'POST' }));
+  },
 
-  returnForRevision: async (id: number, reason: string) =>
-    normalizeRequisition(
-      await request<RawRequisition>(`/api/requisitions/${id}/return/`, {
+  returnForRevision: async (id: number, reason: string, withoutAuth = false) => {
+    const apiRequest = withoutAuth ? requestWithoutAuth : request;
+    return normalizeRequisition(
+      await apiRequest<RawRequisition>(`/api/requisitions/${id}/return/`, {
         method: 'POST',
         body: JSON.stringify({ reason }),
       }),
-    ),
+    );
+  },
 
-  reject: async (id: number, reason: string) =>
-    normalizeRequisition(
-      await request<RawRequisition>(`/api/requisitions/${id}/reject/`, {
+  reject: async (id: number, reason: string, withoutAuth = false) => {
+    const apiRequest = withoutAuth ? requestWithoutAuth : request;
+    return normalizeRequisition(
+      await apiRequest<RawRequisition>(`/api/requisitions/${id}/reject/`, {
         method: 'POST',
         body: JSON.stringify({ reason }),
       }),
+    );
+  },
+  listSpecificationDelegations: (signal?: AbortSignal, withoutAuth = false) =>
+    listRecords<SpecificationDelegationRecord>(
+      '/api/requisitions/specification-delegations/?status=PENDING&page_size=100',
+      signal,
+      withoutAuth,
     ),
-  getWorkflowRoute: async (id: number, signal?: AbortSignal) =>
-    request<WorkflowRoute>(`/api/workflow-routes/${id}/`, { signal }),
 
-  createDraft: (payload: DraftPayload) =>
-    request<RawRequisition>('/api/requisitions/', {
+  submitTechnicalSpecifications: (requisitionId: number, technicalSpecifications: string, withoutAuth = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<RawRequisition>(`/api/requisitions/${requisitionId}/specifications/`, {
+      method: 'POST',
+      body: JSON.stringify({ technical_specifications: technicalSpecifications }),
+    }),
+
+  getWorkflowRoute: async (id: number, signal?: AbortSignal, withoutAuth = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<WorkflowRoute>(`/api/workflow-routes/${id}/`, { signal }),
+
+  createDraft: (payload: DraftPayload, withoutAuth = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<RequisitionDraft>('/api/requisitions/', {
       method: 'POST',
       body: JSON.stringify(draftPayload(payload)),
     }).then(normalizeRequisition),
 
-  submitDraft: (draftId: number) =>
-    request<RequisitionDraft>(`/api/requisitions/${draftId}/submit/`, { method: 'POST' }),
+  submitDraft: (draftId: number, withoutAuth = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<RequisitionDraft>(`/api/requisitions/${draftId}/submit/`, { method: 'POST' }),
 
-  delegateDraft: (draftId: number, delegatedTo: number, note: string) =>
-    request<unknown>(`/api/requisitions/${draftId}/delegate/`, {
+  delegateDraft: (draftId: number, delegatedTo: number, note: string, withoutAuth = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<unknown>(`/api/requisitions/${draftId}/delegate/`, {
       method: 'POST',
       body: JSON.stringify({ delegated_to: delegatedTo, note }),
     }),
 
-  updateDraft: (draftId: number, payload: Partial<DraftPayload>) =>
-    request<RawRequisition>(`/api/requisitions/${draftId}/`, {
+  updateDraft: (draftId: number, payload: Partial<DraftPayload>, withoutAuth = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<RawRequisition>(`/api/requisitions/${draftId}/`, {
       method: 'PATCH',
       body: JSON.stringify(draftPayload(payload)),
     }).then(normalizeRequisition),
@@ -472,28 +501,29 @@ export const requisitionsApi = {
       unit_price?: number | string | null;
       notes: string;
     }[],
+    withoutAuth = false,
   ) =>
-    request<RawRequisition>(`/api/requisitions/${draft.id}/`, {
-    method: 'PATCH',
-    body: JSON.stringify(draftPayload({ items })),
+    (withoutAuth ? requestWithoutAuth : request)<RawRequisition>(`/api/requisitions/${draft.id}/`, {
+      method: 'PATCH',
+      body: JSON.stringify(draftPayload({ items })),
     }).then(normalizeRequisition),
 
   listAttachments: loadAttachments,
 
-  uploadAttachment: (id: number, file: File) => {
+  uploadAttachment: (id: number, file: File, withoutAuth = false) => {
     const body = new FormData();
     body.set('file', file);
-    return request<RequisitionAttachment>(`/api/requisitions/my/${id}/attachments/`, {
-    method: 'POST',
-    body,
+    return (withoutAuth ? requestWithoutAuth : request)<RequisitionAttachment>(`/api/requisitions/my/${id}/attachments/`, {
+      method: 'POST',
+      body,
     });
   },
 
-  deleteAttachment: (id: number, attachmentId: number) =>
-    request<void>(`/api/requisitions/my/${id}/attachments/${attachmentId}/`, { method: 'DELETE' }),
+  deleteAttachment: (id: number, attachmentId: number, withoutAuth = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<void>(`/api/requisitions/my/${id}/attachments/${attachmentId}/`, { method: 'DELETE' }),
 
-  deleteDraft: (draftId: number) =>
-    request<void>(`/api/requisitions/${draftId}/`, { method: 'DELETE' }),
+  deleteDraft: (draftId: number, withoutAuth = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<void>(`/api/requisitions/${draftId}/`, { method: 'DELETE' }),
 };
 
 /** Resolve legacy rejected/returned records that the API still stores as drafts. */
