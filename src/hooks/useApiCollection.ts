@@ -3,15 +3,19 @@ import { request } from '../api/client.ts';
 
 export async function listRecords<T>(path: string, signal?: AbortSignal): Promise<T[]> {
   const records: T[] = [];
-  for (let page = 1; ; page++) {
-    const data = await request<T[] | { results: T[]; next: string | null }>(
-      `${path}${path.includes('?') ? '&' : '?'}page=${page}`,
-      { signal },
-    );
+  let next: string | null = `${path}${path.includes('?') ? '&' : '?'}page=1`;
+  while (next) {
+    const data: T[] | { count: number; next: string | null; previous: string | null; results: T[] } =
+      await request<
+      T[] | { count: number; next: string | null; previous: string | null; results: T[] }
+      >(next, { signal });
     if (Array.isArray(data)) return data;
     records.push(...data.results);
-    if (!data.next) return records;
+    if (!data.next) break;
+    const nextUrl: URL = new URL(data.next, window.location.origin);
+    next = `${nextUrl.pathname}${nextUrl.search}`;
   }
+  return records;
 }
 
 export function useApiCollection<T extends { id: string | number }>(path: string, enabled = true) {

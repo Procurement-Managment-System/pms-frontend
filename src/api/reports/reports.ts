@@ -1,8 +1,9 @@
-import { request } from '../client.ts';
+import { download as downloadFile, request } from '../client.ts';
 import { downloadReportPdf } from './reportPdf.ts';
 
 export interface ReportType {
   report_type: string;
+  audience?: 'administrator' | 'department_head';
   name: string;
   description: string;
   filters: string[];
@@ -50,7 +51,10 @@ export interface ReportOverview {
 }
 
 export const reportsApi = {
-  types: () => request<ReportType[]>('/api/reports/types/'),
+  async types(audience?: ReportType['audience']) {
+    const records = await request<ReportType[]>('/api/reports/types/');
+    return audience ? records.filter((record) => record.audience === audience) : records;
+  },
   async overview() {
     const dashboard = await request<{
       system_activity: {
@@ -98,27 +102,12 @@ export const reportsApi = {
     }),
   get: (id: number) => request<ReportRun>(`/api/reports/${id}/`),
   download: async (id: number, format: 'csv' | 'json' | 'pdf') => {
-    const report = await request<ReportRun>(`/api/reports/${id}/`);
-    if (format === 'pdf') {
-      downloadReportPdf(report);
+    if (format !== 'pdf') {
+      const query = new URLSearchParams({ export_format: format });
+      await downloadFile(`/api/reports/${id}/export/?${query}`, `report-${id}.${format}`);
       return;
     }
-    const columns = report.columns.length ? report.columns : ['message'];
-    const rows = report.results.length ? report.results : [{ message: 'No records matched the selected filters.' }];
-    const escapeCsv = (value: unknown) => {
-      const text = value == null ? '' : typeof value === 'object' ? JSON.stringify(value) : String(value);
-      return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
-    };
-    const csv = [columns.map(escapeCsv).join(','), ...rows.map((row) => columns.map((column) => escapeCsv(row[column])).join(','))].join('\r\n');
-    const content = format === 'json' ? JSON.stringify(report.results, null, 2) : `\uFEFF${csv}`;
-    const blob = new Blob([content], { type: format === 'json' ? 'application/json' : 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${report.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${report.id}.${format}`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
+    const report = await request<ReportRun>(`/api/reports/${id}/`);
+    downloadReportPdf(report);
   },
 };

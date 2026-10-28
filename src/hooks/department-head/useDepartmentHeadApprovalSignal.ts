@@ -31,7 +31,7 @@ export function useDepartmentHeadApprovalSignal(fallbackCount = 0) {
 
   useEffect(() => {
     const controller = new AbortController();
-    void requisitionsApi.list(controller.signal)
+    void requisitionsApi.listReview('', 100, controller.signal)
       .then((items) => {
         if (!controller.signal.aborted) setRecords(items);
       })

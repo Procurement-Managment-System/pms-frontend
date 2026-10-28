@@ -1,36 +1,65 @@
-import { ApiError, request } from '../client.ts';
-import { listRecords } from '../../hooks/useApiCollection.ts';
-import { requisitionsApi, type RequisitionRecord } from '../requisitions/requisitions.ts';
-import { departmentForBudgetAccess, type DepartmentHeadAssignment } from '../../access/department-head/budgetAccess.ts';
-import type { BudgetCommitment, DepartmentBudgetSnapshot } from './budgetTypes.ts';
+import { request } from '../client.ts';
+import type { DepartmentBudgetSnapshot } from './budgetTypes.ts';
 
-interface SessionResponse { authenticated: boolean; user: { id: string } | null; }
-interface CostCentreResponse { id: number; name: string; code: string; department_id: number; is_active: boolean; }
-function requestAmount(record: RequisitionRecord) { return record.items.reduce((sum, item) => sum + Number(item.unit_price || 0) * item.quantity, 0); }
-function reservedStatus(status: string) { return ['SUBMITTED', 'APPROVED'].includes(status.toUpperCase()); }
+interface ApiBudgetResponse {
+  department: { id: number; name: string };
+  financial_year: {
+    id: number;
+    name: string;
+    start_date: string;
+    end_date: string;
+    is_closed: boolean;
+  } | null;
+  available_years: { id: number; name: string }[];
+  has_budget: boolean;
+  allocated: string;
+  pending: string;
+  committed: string;
+  spent: string;
+  available: string;
+  utilization_percent: string | null;
+  cost_centers: {
+    id: number;
+    code: string;
+    name: string;
+    allocated: string;
+    lines: { id: number; code: string; name: string; gl_code: string; amount: string }[];
+  }[];
+}
+
+const numeric = (value: string | number | null | undefined): number | null => {
+  if (value == null || value === '') return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+};
 
 export class BudgetService {
-  async getDepartmentBudget(signal?: AbortSignal): Promise<DepartmentBudgetSnapshot> {
-    const session = await request<SessionResponse>('/auth/session/', { signal });
-    if (!session.authenticated || !session.user) {
-      window.dispatchEvent(new Event('greenhill:session-expired'));
-      throw new ApiError('Your session has expired. Please sign in again.', 401);
-    }
-    const [departments, costCentres, requisitions] = await Promise.all([
-      listRecords<DepartmentHeadAssignment>('/api/departments/', signal),
-      listRecords<CostCentreResponse>('/api/cost-centers/', signal),
-      requisitionsApi.list(signal),
-    ]);
-    const department = departmentForBudgetAccess(session.user.id, departments);
-    const departmentCostCentres = costCentres.filter((item) => item.department_id === department.id && item.is_active);
-    const costCentreLabel = (value: string) => {
-      const normalized = value.trim().toLowerCase();
-      return departmentCostCentres.find((item) => item.code.toLowerCase() === normalized || item.name.toLowerCase() === normalized)?.name || value || 'Unassigned';
+  async getDepartmentBudget(signal?: AbortSignal, financialYear?: number | string): Promise<DepartmentBudgetSnapshot> {
+    const query = financialYear ? `?financial_year=${encodeURIComponent(String(financialYear))}` : '';
+    const response = await request<ApiBudgetResponse>(`/api/requisitions/budget/${query}`, { signal });
+    const allocated = response.cost_centers.reduce(
+      (total, costCenter) => total + (numeric(costCenter.allocated) ?? 0),
+      0,
+    );
+    return {
+      department: { ...response.department, code: '' },
+      commitments: [],
+      allocation: response.has_budget ? allocated : null,
+      allocationUnavailableReason: response.has_budget ? '' : 'No budget is configured for this department.',
+      costCentreCount: response.cost_centers.length,
+      pending: numeric(response.pending) ?? 0,
+      committed: numeric(response.committed) ?? 0,
+      spent: numeric(response.spent) ?? 0,
+      available: numeric(response.available),
+      utilizationPercent: numeric(response.utilization_percent),
+      financialYear: response.financial_year,
+      availableYears: response.available_years,
+      costCenters: response.cost_centers.map((center) => ({
+        ...center,
+        allocated: numeric(center.allocated) ?? 0,
+        lines: center.lines.map((line) => ({ ...line, amount: numeric(line.amount) ?? 0 })),
+      })),
     };
-    const commitments: BudgetCommitment[] = requisitions
-      .filter((record) => record.department === department.id && reservedStatus(record.status))
-      .map((record) => ({ id: record.id, reference: `REQ-${String(record.id).padStart(4, '0')}`, title: record.title || 'Purchase request', requester: record.requester_name || 'Unknown', costCentre: costCentreLabel(record.cost_centre??''), status: record.status_display || record.status, amount: requestAmount(record), date: record.submitted_at || record.updated_at }));
-    return { department, commitments, allocation: null, allocationUnavailableReason: 'The backend has no department budget allocation field or budget endpoint yet.', costCentreCount: departmentCostCentres.length };
   }
 }
 

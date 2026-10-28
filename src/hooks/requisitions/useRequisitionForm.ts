@@ -11,6 +11,7 @@ import type {
   RequisitionValidationIssue,
 } from '../../types';
 import { ApiError } from '../../api/requisitions/ApiClient.ts';
+import { requisitionsApi } from '../../api/requisitions/requisitions.ts';
 import { RequisitionMapper } from '../../api/requisitions/RequisitionMapper.ts';
 import {
   requisitionService,
@@ -72,10 +73,10 @@ export function useRequisitionForm({
       .getDraft(draftId)
       .then((record) => {
         if (!active) return;
-        if (record.status !== 'DRAFT' && record.status !== 'RETURNED') {
+        if (record.status !== 'DRAFT' && record.status !== 'RETURNED_FOR_REVISION') {
           throw new Error('This requisition is no longer an editable draft.');
         }
-        setIsReturned(record.status === 'RETURNED');
+        setIsReturned(record.status === 'RETURNED_FOR_REVISION');
         setForm(RequisitionMapper.fromRecord(record));
       })
       .catch((reason: unknown) => {
@@ -165,13 +166,23 @@ export function useRequisitionForm({
 
   const addDocuments = (files: File[]) => {
     const tooLarge = files.filter((file) => file.size > MAX_SUPPORTING_DOCUMENT_SIZE);
-    const accepted = files.filter((file) => file.size <= MAX_SUPPORTING_DOCUMENT_SIZE);
+    const allowedExtensions = new Set(['pdf', 'png', 'jpg', 'jpeg', 'doc', 'docx', 'xls', 'xlsx']);
+    const accepted = files.filter((file) => {
+      const extension = file.name.split('.').at(-1)?.toLowerCase() ?? '';
+      return file.size <= MAX_SUPPORTING_DOCUMENT_SIZE && allowedExtensions.has(extension);
+    });
     setForm((current) => ({
       ...current,
       supportingDocuments: [...current.supportingDocuments, ...accepted],
     }));
+    const invalidType = files.some((file) => {
+      const extension = file.name.split('.').at(-1)?.toLowerCase() ?? '';
+      return !allowedExtensions.has(extension);
+    });
     setDocumentError(
-      tooLarge.length > 0
+      invalidType
+        ? 'Select a supported document file.'
+        : tooLarge.length > 0
         ? `${tooLarge.map((file) => file.name).join(', ')} exceeded the 10 MB per-file limit and were not added.`
         : '',
     );
@@ -219,14 +230,24 @@ export function useRequisitionForm({
       throw new Error('The server did not return a valid saved requisition.');
     }
 
-    if (saved.status !== 'DRAFT' && saved.status !== 'RETURNED') {
+    if (saved.status !== 'DRAFT' && saved.status !== 'RETURNED_FOR_REVISION') {
       throw new Error(`The requisition was saved with unexpected status "${saved.status}".`);
     }
 
     setDraftId(saved.id);
-    setIsReturned(saved.status === 'RETURNED');
+    setIsReturned(saved.status === 'RETURNED_FOR_REVISION');
 
     return saved;
+  };
+
+  const uploadPendingAttachments = async (requisitionId: number) => {
+    for (const file of form.supportingDocuments) {
+      await requisitionsApi.uploadAttachment(requisitionId, file);
+      setForm((current) => ({
+        ...current,
+        supportingDocuments: current.supportingDocuments.filter((pending) => pending !== file),
+      }));
+    }
   };
 
   const saveDraft = () => {
@@ -236,12 +257,13 @@ export function useRequisitionForm({
 
     return run(async () => {
       const saved = await persistDraft();
+      await uploadPendingAttachments(saved.id);
 
       // Refresh the draft list or notify the parent only after saving succeeds.
       await onDraftSaved?.(saved.id, saved.status);
 
       setNotice(
-        saved.status === 'RETURNED'
+        saved.status === 'RETURNED_FOR_REVISION'
           ? 'Returned requisition changes saved.'
           : 'Draft saved successfully.',
       );
@@ -257,6 +279,7 @@ export function useRequisitionForm({
 
     await run(async () => {
       const saved = await persistDraft();
+      await uploadPendingAttachments(saved.id);
       await service.submit(saved.id);
       setNotice('Requisition submitted.');
       onSubmitted?.(saved.id);

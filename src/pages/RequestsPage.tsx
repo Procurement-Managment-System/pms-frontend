@@ -30,14 +30,16 @@ function RequestStatus({ request }: { request: RequisitionRecord }) {
   const statusLabels: Record<string, string> = {
     DRAFT: 'Draft',
     SUBMITTED: 'Under review',
+    RECEIVED: 'Received by procurement',
     APPROVED: 'Approved',
     RETURNED: 'Returned',
     RETURNED_FOR_REVISION: 'Returned for revision',
     REJECTED: 'Rejected',
     DELIVERED: 'Delivered',
     VERIFIED: 'Delivered',
+    DISPUTED: 'Delivery issue reported',
   };
-  const statusClass = request.status === 'SUBMITTED'
+  const statusClass = ['SUBMITTED', 'RECEIVED'].includes(request.status)
     ? 'under-review'
     : ['RETURNED', 'RETURNED_FOR_REVISION'].includes(request.status)
       ? 'returned'

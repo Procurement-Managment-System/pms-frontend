@@ -93,12 +93,12 @@ export function DepartmentHeadApprovalsPage({
     const controller = new AbortController();
     setLoading(true);
     setError('');
-    void requisitionsApi.list(controller.signal)
+    void requisitionsApi.listReview(search, 100, controller.signal)
       .then((items) => { if (!controller.signal.aborted) setRecords(items); })
       .catch((reason: unknown) => { if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'Approvals could not be loaded.'); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [reloadVersion]);
+  }, [reloadVersion, search]);
 
   const pending = useMemo(() => records.filter((record) => record.status === 'SUBMITTED' && record.can_review === true), [records]);
   const approved = useMemo(

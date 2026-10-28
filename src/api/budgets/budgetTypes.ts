@@ -21,6 +21,20 @@ export interface DepartmentBudgetSnapshot {
   allocation: number | null;
   allocationUnavailableReason: string;
   costCentreCount: number;
+  pending?: number;
+  committed?: number;
+  spent?: number;
+  available?: number | null;
+  utilizationPercent?: number | null;
+  financialYear?: { id: number; name: string; start_date: string; end_date: string; is_closed: boolean } | null;
+  availableYears?: { id: number; name: string }[];
+  costCenters?: {
+    id: number;
+    code: string;
+    name: string;
+    allocated: number;
+    lines: { id: number; code: string; name: string; gl_code: string; amount: number }[];
+  }[];
 }
 
 export type BudgetMetric = 'allocation' | 'available' | 'commitments' | 'utilization';

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ApiError } from '../../../api/client.ts';
 import { budgetsApi, type DepartmentBudgetSnapshot } from '../../../api/budgets/budgets.ts';
 
-export function useDepartmentBudget() {
+export function useDepartmentBudget(financialYear?: number | string) {
   const [data, setData] = useState<DepartmentBudgetSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<{ status?: number; message: string } | null>(null);
@@ -11,7 +11,7 @@ export function useDepartmentBudget() {
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true); setError(null);
-    void budgetsApi.getDepartmentBudget(controller.signal)
+    void budgetsApi.getDepartmentBudget(controller.signal, financialYear)
       .then((snapshot) => { if (!controller.signal.aborted) setData(snapshot); })
       .catch((reason: unknown) => {
         if (!controller.signal.aborted) {
@@ -21,6 +21,6 @@ export function useDepartmentBudget() {
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [version]);
+  }, [financialYear, version]);
   return { data, loading, error, reload };
 }

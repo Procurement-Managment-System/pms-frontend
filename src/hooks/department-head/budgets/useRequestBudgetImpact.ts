@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ApiError } from '../../../api/client.ts';
 import { budgetsApi, type DepartmentBudgetSnapshot, type RequestBudgetImpactData } from '../../../api/budgets/budgets.ts';
-import { availableBalance, commitmentTotal, requestTotal } from '../../../utils/budgets/budgetCalculations.ts';
+import { availableBalance, requestTotal } from '../../../utils/budgets/budgetCalculations.ts';
 
 export function useRequestBudgetImpact(items: { unit_price: string | number | null; quantity: number }[]) {
   const [data, setData] = useState<{ snapshot: DepartmentBudgetSnapshot; impact: RequestBudgetImpactData } | null>(null);
@@ -13,7 +13,8 @@ export function useRequestBudgetImpact(items: { unit_price: string | number | nu
     void budgetsApi.getDepartmentBudget(controller.signal)
       .then((snapshot) => {
         const total = requestTotal(items);
-        const balanceBefore = availableBalance(snapshot.allocation, commitmentTotal(snapshot.commitments));
+        const balanceBefore = snapshot.available ??
+          availableBalance(snapshot.allocation, (snapshot.committed ?? 0) + (snapshot.pending ?? 0));
         const balanceAfter = balanceBefore === null ? null : balanceBefore - total;
         setData({ snapshot, impact: { requestCost: total, balanceBefore, balanceAfter, exceedsBalance: balanceAfter !== null && balanceAfter < 0 } });
       })

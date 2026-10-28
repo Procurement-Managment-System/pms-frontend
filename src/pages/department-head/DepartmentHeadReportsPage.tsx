@@ -34,18 +34,21 @@ type ReportPeriod = 'all' | '30' | '90' | 'year';
 type ExportFormat = 'pdf' | 'csv';
 
 const reportKinds: { id: ReportKind; label: string; matches: (type: ReportType) => boolean }[] = [
-  { id: 'requests', label: 'Requests', matches: (type) => /request|requisition/i.test(`${type.report_type} ${type.name}`) },
-  { id: 'spending', label: 'Spending', matches: (type) => /spend|budget|expenditure/i.test(`${type.report_type} ${type.name}`) },
-  { id: 'procurement_activity', label: 'Procurement Activity', matches: (type) => /procurement.*activ|activity.*procurement/i.test(`${type.report_type} ${type.name}`) },
+  { id: 'requests', label: 'Requests', matches: (type) => type.report_type === 'department_requests' || /request|requisition/i.test(`${type.report_type} ${type.name}`) },
+  { id: 'spending', label: 'Spending', matches: (type) => type.report_type === 'department_spending' || /spend|budget|expenditure/i.test(`${type.report_type} ${type.name}`) },
+  { id: 'procurement_activity', label: 'Procurement Activity', matches: (type) => type.report_type === 'department_procurement' || /procurement.*activ|activity.*procurement/i.test(`${type.report_type} ${type.name}`) },
 ];
 
 const requisitionStatuses: { value: RequisitionStatus; label: string }[] = [
   { value: 'DRAFT', label: 'Draft' },
-  { value: 'RETURNED', label: 'Returned' },
+  { value: 'RETURNED_FOR_REVISION', label: 'Returned' },
   { value: 'SUBMITTED', label: 'Submitted' },
   { value: 'APPROVED', label: 'Approved' },
   { value: 'REJECTED', label: 'Rejected' },
+  { value: 'RECEIVED', label: 'Received' },
   { value: 'DELIVERED', label: 'Delivered' },
+  { value: 'VERIFIED', label: 'Verified' },
+  { value: 'DISPUTED', label: 'Disputed' },
 ];
 
 function reportKindFor(type: ReportType): ReportKind | null {
@@ -127,7 +130,7 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme, onNavigate }: {
     setTypesError('');
     setHistoryError('');
     const [typesResult, historyResult] = await Promise.allSettled([
-      reportsApi.types(),
+      reportsApi.types('department_head'),
       reportsApi.history(historyPage),
     ]);
     if (typesResult.status === 'fulfilled') setTypes(typesResult.value);
@@ -213,7 +216,12 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme, onNavigate }: {
     const apiType = typeForKind(filters.reportType);
     if (!apiType) return;
     const payload: Record<string, string> = { report_type: apiType.report_type, date_from: filters.dateFrom, date_to: filters.dateTo };
-    if (statusFilterSupported && filters.status !== 'ALL') payload.status = filters.status;
+    if (filters.reportType === 'spending') {
+      const financialYear = departmentBudget.data?.financialYear?.id;
+      if (financialYear) payload.financial_year = String(financialYear);
+    } else if (statusFilterSupported && filters.status !== 'ALL') {
+      payload.status = filters.status;
+    }
     setGenerating(true);
     try {
       const created = await reportsApi.generate(payload);
