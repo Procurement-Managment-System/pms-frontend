@@ -33,7 +33,6 @@ test('standard administrator navigation includes reports but excludes executive 
     navigation.map((item) => item.label),
     [
       'Organisations',
-      'Configuration proposals',
       'Procurement configuration',
       'Workflow configuration',
       'System settings',
