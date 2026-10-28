@@ -1,0 +1,26 @@
+.department-head-screen.dh-notifications-page {
+  --dh-font-body: 14px;
+  --dh-font-caption: 12px;
+  --dh-font-page-title: 24px;
+  --dh-font-card-title: 18px;
+}
+
+.department-head-screen.dh-notifications-page :is(p, span, label, button, input, select, textarea, td, th, li, article) {
+  font-size: 14px !important;
+}
+
+.department-head-screen.dh-notifications-page :is(small, .department-head-caption) {
+  font-size: 12px !important;
+}
+
+.department-head-screen.dh-notifications-page h1 {
+  font-size: 24px !important;
+}
+
+.department-head-screen.dh-notifications-page h2 {
+  font-size: 18px !important;
+}
+
+.department-head-screen.dh-notifications-page .text-xs {
+  font-size: 12px !important;
+}

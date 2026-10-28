@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from '../../components/layout/DepartmentHeadSidebar.tsx';
 import { DepartmentHeadHeader } from '../../components/layout/DepartmentHeadHeader.tsx';
 import { ApiNotificationsList } from '../NotificationsPage.tsx';
+import '../../styles/department-head/notifications.css';
 
 type DepartmentHeadNotificationsPageProps = {
   dark: boolean;
@@ -19,7 +20,7 @@ export function DepartmentHeadNotificationsPage({
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   return (
-    <div className={`purchase-screen department-head-screen ${dark ? 'theme-dark' : 'theme-light'}`}>
+    <div className={`purchase-screen department-head-screen dh-notifications-page ${dark ? 'theme-dark' : 'theme-light'}`}>
       <DepartmentHeadSidebar
         activePage="overview"
         dark={dark}
