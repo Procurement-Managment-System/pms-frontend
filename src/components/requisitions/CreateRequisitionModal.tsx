@@ -205,7 +205,6 @@ export function CreateRequisitionForm({
                         {...control}
                         value={form.title}
                         onChange={(e) => setField('title', e.target.value)}
-                        placeholder="e.g. ICT equipment for the new term"
                         maxLength={150}
                       />
                     )}
