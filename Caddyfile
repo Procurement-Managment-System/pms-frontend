@@ -3,8 +3,15 @@
 {$SITE_ADDRESS} {
 	encode gzip zstd
 
-	# Paths that belong to Django. The frontend calls /api/... and /auth/...
-	# (session, logout). Check core/urls.py for any other top-level paths.
+	# The Vite client defaults to /backend in production and strips this prefix
+	# in the development proxy. Preserve that behavior here as well.
+	@backend_with_prefix path /backend/*
+	handle @backend_with_prefix {
+		uri strip_prefix /backend
+		reverse_proxy pms-backend:8000
+	}
+
+	# Also accept direct same-origin API paths for explicitly configured clients.
 	@backend path /api/* /auth/* /admin/* /static/*
 	handle @backend {
 		reverse_proxy pms-backend:8000

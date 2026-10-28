@@ -11,6 +11,7 @@ import { navigationForAccess, requestNavigation } from './config/navigation.ts';
 import { AssignRoleDialog } from './components/users/AssignRoleDialog.tsx';
 import { DashboardPage } from './pages/DashboardPage.tsx';
 import { BudgetHolderDashboardPage } from './pages/BudgetHolderDashboardPage.tsx';
+import { BudgetHolderBudgetAvailabilityPage } from './pages/BudgetHolderBudgetAvailabilityPage.tsx';
 import { ReportsPage } from './pages/ReportsPage.tsx';
 import { ModulePage } from './pages/ModulePage.tsx';
 import UsersPermissionsPage from './pages/Users&Permissions.tsx';
@@ -602,6 +603,8 @@ export function AdminApp() {
             <FinanceDashboardPage />
           ) : access.id === 'finance' && page === 'Payments' ? (
             <PaymentConfirmationPage />
+          ) : access.id === 'budget-holder' && page === 'Budget availability' ? (
+            <BudgetHolderBudgetAvailabilityPage />
           ) : access.id === 'budget-holder' &&
             (page === 'Approve request' || page === 'Approval queue') ? (
             <BudgetApprovalPage />

@@ -17,9 +17,9 @@ function requestAmount(record: RequisitionRecord) { return record.items.reduce((
 function reservedStatus(status: string) { return ['SUBMITTED', 'APPROVED', 'RECEIVED', 'DELIVERED', 'VERIFIED', 'DISPUTED'].includes(status.toUpperCase()); }
 
 export class BudgetService {
-  async getDepartmentBudget(signal?: AbortSignal): Promise<DepartmentBudgetSnapshot> {
+  async getDepartmentBudget(signal?: AbortSignal, departmentId?: number): Promise<DepartmentBudgetSnapshot> {
     const departments = await listRecords<DepartmentHeadAssignment>('/api/departments/', signal, true);
-    const department = departmentForBudgetAccess(departments);
+    const department = departmentForBudgetAccess(departments, departmentId);
     const allocationSummary = await requestWithoutAuth<DepartmentBudgetResponse>(`/api/department-budgets/${department.id}/`, { signal });
     const [costCentreResult, requisitionResult] = await Promise.allSettled([
       listRecords<CostCentreResponse>('/api/cost-centers/', signal, true),

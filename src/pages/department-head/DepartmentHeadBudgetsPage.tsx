@@ -73,7 +73,7 @@ export function DepartmentHeadBudgetsPage({
           <BudgetUtilizationCard value={utilization} onClick={() => onOpenDetails('utilization')} />
           {budget.allocationUnavailableReason && <p className="m-0 text-[10px] text-muted" role="status">{budget.allocationUnavailableReason}</p>}
           <label className="block"><span className="sr-only">Search commitments</span><input className="h-9 w-full rounded-md border border-line bg-panel px-3 text-[10px] text-content" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search request, requester or cost centre..." /></label>
-          {filteredCommitments.length ? <BudgetCommitmentsTable items={filteredCommitments} onViewRequest={onOpenRequest} /> : <BudgetEmptyState title={budget.commitmentsUnavailable ? 'Commitment details are unavailable' : 'No live budget commitments'} detail={budget.commitmentsUnavailable ? 'The budget totals loaded successfully, but request details could not be retrieved. Retry to refresh the data.' : 'Submitted and approved requisitions for your department will appear here.'} />}
+          {filteredCommitments.length ? <BudgetCommitmentsTable items={filteredCommitments} onViewRequest={onOpenRequest} /> : <BudgetEmptyState title={budget.commitmentsUnavailable ? 'Commitment details are unavailable' : 'No commitments'} detail={budget.commitmentsUnavailable ? 'The budget totals loaded successfully, but request details could not be retrieved. Retry to refresh the data.' : 'Submitted and approved requisitions for your department will appear here.'} />}
         </>}
       </main>
     </div>
