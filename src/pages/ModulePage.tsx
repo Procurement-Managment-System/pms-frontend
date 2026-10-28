@@ -2,7 +2,6 @@ import { ApiNotificationsList } from './NotificationsPage.tsx';
 import { LuArrowRight } from 'react-icons/lu';
 import type { DashboardData, Navigate } from '../types';
 import { SupportActivity } from '../components/activity/SupportActivity.tsx';
-import { OrganisationsPage } from './OrganisationsPage.tsx';
 import { ProcurementConfigurationPage } from './ProcurementConfigurationPage.tsx';
 import { SystemSettingsPage } from './SystemSettingsPage.tsx';
 import { WorkflowConfigurationPage } from './WorkflowConfigurationPage.tsx';
@@ -82,21 +81,6 @@ export function ModulePage({
         />
       ) : page === 'Workflow configuration' ? (
         <WorkflowConfigurationPage createRequest={workflowCreateRequest} />
-      ) : page === 'Organisations' ? (
-        <OrganisationsPage
-          data={data}
-          departments={departments}
-          departmentUsers={departmentUsers}
-          departmentApiLoading={departmentApiLoading}
-          departmentApiError={departmentApiError}
-          costCenters={costCenters}
-          campuses={campuses}
-          saveDepartment={saveDepartment}
-          saveCostCenter={saveCostCenter}
-          addCampus={addCampus}
-          campusDetails={campusDetails}
-          saveCampusDetails={saveCampusDetails}
-        />
       ) : page === 'Support & activity' ? (
         <SupportActivity
           campuses={data.workspaces.map((workspace) => workspace.name)}

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { requisitionsApi, type RequisitionRecord, type RequisitionTracking } from '../../api/requisitions/requisitions.ts';
-import { matchesRequestFilter, requestListFilters, requestStatusLabel, sampleDepartmentHeadRequests, type RequestListFilter } from '../../utils/departmentHeadRequisition.ts';
+import { matchesRequestFilter, requestListFilters, requestStatusLabel, type RequestListFilter } from '../../utils/departmentHeadRequisition.ts';
 
 const PAGE_SIZE = 10;
 
@@ -9,7 +9,7 @@ function itemSummary(record: RequisitionRecord) {
   return record.items.length ? record.items.map((item) => item.catalogue_item_name || 'Catalogue item').join(', ') : 'No items added';
 }
 
-export function useDepartmentHeadPurchaseRequests(reloadToken: number, showDemoData: boolean | null = null) {
+export function useDepartmentHeadPurchaseRequests(reloadToken: number) {
   const [filter, setFilter] = useState<RequestListFilter>('All');
   const [currentPage, setCurrentPage] = useState(1);
   const [search, setSearch] = useState('');
@@ -47,12 +47,7 @@ export function useDepartmentHeadPurchaseRequests(reloadToken: number, showDemoD
     return () => controller.abort();
   }, [reloadToken]);
 
-  const useDemoRecords = showDemoData === true || (
-    showDemoData === null && !loading && !loadError && records.length === 0
-  );
-  const demoRecords = useDemoRecords ? sampleDepartmentHeadRequests : [];
-  const demoRecordIds = demoRecords.map((record) => record.id);
-  const sourceRecords = [...records, ...demoRecords];
+  const sourceRecords = records;
   const approvalCount = sourceRecords.filter((record) => record.status === 'SUBMITTED' && record.current_level !== null).length;
   const departments = [...new Map(sourceRecords.filter((record) => record.department !== null).map((record) => [String(record.department), record.department_name || `Department ${record.department}`]))];
   const statuses = [...new Set(sourceRecords.map((record) => requestStatusLabel(record, trackingById[record.id])))];
@@ -85,7 +80,7 @@ export function useDepartmentHeadPurchaseRequests(reloadToken: number, showDemoD
   return {
     filter, currentPage, setCurrentPage, search, department, status, trackingById,
     loading, loadError, trackingWarning, notice, dismissNotice, setNotice,
-    sourceRecords, approvalCount, departments, statuses, demoRecordIds, showingDemoData: useDemoRecords,
+    sourceRecords, approvalCount, departments, statuses,
     visibleRequests, pageCount, activePage, firstVisibleIndex, pageRequests,
     clearFilters, selectFilter, updateSearch, updateDepartment, updateStatus,
     requestListFilters, pageSize: PAGE_SIZE,

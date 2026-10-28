@@ -51,7 +51,7 @@ const icons = {
   access: LuShield,
 };
 const areaPages: Record<Area, string> = {
-  organisation: 'Configuration proposals',
+  organisation: 'Organisations',
   policies: 'Procurement configuration',
   workflows: 'Workflow configuration',
   suppliers: 'Procurement configuration',

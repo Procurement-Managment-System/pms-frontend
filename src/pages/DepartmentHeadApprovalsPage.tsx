@@ -93,8 +93,17 @@ export function DepartmentHeadApprovalsPage({
     const controller = new AbortController();
     setLoading(true);
     setError('');
-    void requisitionsApi.list(controller.signal, true)
-      .then((items) => { if (!controller.signal.aborted) setRecords(items); })
+    void Promise.all([
+      requisitionsApi.list(controller.signal, true),
+      requisitionsApi.listForReview(controller.signal, true),
+    ])
+      .then(([items, reviewItems]) => {
+        if (controller.signal.aborted) return;
+        const reviewById = new Map(reviewItems.map((record) => [record.id, record]));
+        const merged = items.map((record) => reviewById.get(record.id) ?? record);
+        const knownIds = new Set(merged.map((record) => record.id));
+        setRecords([...merged, ...reviewItems.filter((record) => !knownIds.has(record.id))]);
+      })
       .catch((reason: unknown) => { if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'Approvals could not be loaded.'); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
