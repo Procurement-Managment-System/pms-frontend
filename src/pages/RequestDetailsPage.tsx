@@ -176,6 +176,16 @@ export default function RequestDetailsPage({
       setRequest(result);
       setComment('');
       setConfirmApproval(false);
+      if (decision === 'APPROVED') {
+        try {
+          const key = 'greenhill.department-head.approvals-completed';
+          const stored: unknown = JSON.parse(window.sessionStorage.getItem(key) ?? '[]');
+          const completed = Array.isArray(stored) ? stored as number[] : [];
+          if (!completed.includes(id)) window.sessionStorage.setItem(key, JSON.stringify([...completed, id]));
+        } catch {
+          // The approval succeeds even if browser-only session progress cannot be saved.
+        }
+      }
       setSuccess(
         decision === 'APPROVED'
           ? 'Requisition approved.'
@@ -341,6 +351,11 @@ export default function RequestDetailsPage({
                 Emergency
               </span>
             )}
+            {request.is_non_catalogue && (
+              <span className="rounded-full bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                Non-catalogue · Finance review
+              </span>
+            )}
             <p className="request-overview-total">
               {request.request_type_display || 'Goods & services'} · UGX{' '}
               {total.toLocaleString('en-UG')}
@@ -482,7 +497,7 @@ export default function RequestDetailsPage({
       </div>
 
       {/* 5. Reviewer decision (reviewers only, while under review) */}
-      {canReview && request.status === 'SUBMITTED' && (
+      {canReview && request.can_review === true && request.status === 'SUBMITTED' && (
         <section className="rounded-xl border border-line bg-panel p-5 text-content">
           <h2 className="text-lg font-semibold">Reviewer decision</h2>
           <label htmlFor="review-comment" className="mt-3 block text-sm text-muted">
@@ -514,7 +529,7 @@ export default function RequestDetailsPage({
             >
               Approve
             </button>
-            {canReturn ? (
+            {canReturn && (
               <button
                 type="button"
                 disabled={reviewing || !comment.trim()}
@@ -523,21 +538,20 @@ export default function RequestDetailsPage({
               >
                 Return for changes
               </button>
-            ) : (
-              <button
-                type="button"
-                disabled={reviewing || !comment.trim()}
-                onClick={() => void decide('REJECTED')}
-                className="rounded-lg bg-rose-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-              >
-                Reject
-              </button>
             )}
+            <button
+              type="button"
+              disabled={reviewing || !comment.trim()}
+              onClick={() => void decide('REJECTED')}
+              className="rounded-lg bg-rose-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+            >
+              Reject
+            </button>
           </div>
         </section>
       )}
 
-      {confirmApproval && canReview && request.status === 'SUBMITTED' && (
+      {confirmApproval && canReview && request.can_review === true && request.status === 'SUBMITTED' && (
         <ApprovalConfirmation
           busy={reviewing}
           error={actionError}

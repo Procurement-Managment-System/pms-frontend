@@ -1,7 +1,8 @@
-import { useState, useSyncExternalStore, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { LuCalendarDays, LuFileText, LuPaperclip, LuSend, LuX } from 'react-icons/lu';
-import { delegationUsers, getDelegationStatus, loadDelegations, saveDelegations, subscribeToDelegations, type DelegatedSpecificationRequest } from '../../utils/delegationStore.ts';
+import { useApiCollection } from '../../hooks/useApiCollection.ts';
+import { requisitionsApi, type DraftPayload } from '../../api/requisitions/requisitions.ts';
 import '../../styles/department-head/createPurchaseRequest.css';
 import '../../styles/department-head/nonCatalogueRequest.css';
 
@@ -35,7 +36,11 @@ type RequestItemSummary = {
   customDetails: string;
   quantity: number;
   unitCost: number;
+  catalogueItemId?: number | null;
+  itemType?: ItemType;
 };
+
+type UserOption = { id: number; full_name: string; username: string; is_active: boolean };
 
 const emptyForm: FormValues = {
   title: '', campus: '', department: '', costCentre: '', category: 'Other', priority: 'Normal',
@@ -48,7 +53,7 @@ interface NonCatalogueRequestFormProps {
   open: boolean;
   dark: boolean;
   onClose: () => void;
-  onSubmitted?: () => void;
+  onSubmitted?: (requestId?: number) => void;
   initialValues?: Partial<FormValues>;
   requestItems?: RequestItemSummary[];
   userName?: string;
@@ -58,21 +63,52 @@ interface NonCatalogueRequestFormProps {
 export function NonCatalogueRequestForm({ open, dark, onClose, onSubmitted, initialValues, requestItems = [], userName = 'General User', userRole = 'Requester' }: NonCatalogueRequestFormProps) {
   const [values, setValues] = useState<FormValues>(() => ({ ...emptyForm, ...initialValues }));
   const [submissionState, setSubmissionState] = useState<'idle' | 'submitting' | 'submitted' | 'error'>('idle');
+  const [savedDraftId, setSavedDraftId] = useState<number | null>(null);
+  const [delegationStatus, setDelegationStatus] = useState('Not requested');
   const [files, setFiles] = useState<File[]>([]);
   const [notice, setNotice] = useState('');
   const [noticeKind, setNoticeKind] = useState<'success' | 'error' | 'info'>('success');
   const [clarificationSent, setClarificationSent] = useState(false);
   const [clarificationNotice, setClarificationNotice] = useState('');
   const [delegateError, setDelegateError] = useState('');
-  const delegateStatus = useSyncExternalStore(
-    subscribeToDelegations,
-    () =>
-      values.delegateTechnicalSpecifications
-        ? (getDelegationStatus(values.delegationId) ?? 'Not requested')
-        : 'Not requested',
-    () => 'Not requested',
+  const campuses = useApiCollection<{ id: number; name: string; is_active: boolean }>('/api/campuses/');
+  const departments = useApiCollection<{ id: number; name: string; campus: string; is_active: boolean }>('/api/departments/');
+  const users = useApiCollection<UserOption>('/api/users/?is_active=true');
+  const campusOptions = campuses.records.filter((campus) => campus.is_active);
+  const departmentOptions = departments.records.filter(
+    (department) => department.is_active && (!values.campus || department.campus === values.campus),
   );
+  const userOptions = users.records.filter((user) => user.is_active);
   const customItemIndex = requestItems.findIndex((item) => item.source === 'Other (not in catalogue)');
+  const hasUnsavedChanges = JSON.stringify(values) !== JSON.stringify({ ...emptyForm, ...initialValues }) || files.length > 0;
+
+  function requestClose() {
+    if (submissionState === 'submitting') return;
+    if (submissionState !== 'submitted' && hasUnsavedChanges && !window.confirm('Discard your unsaved requisition changes?')) return;
+    onClose();
+  }
+
+  useEffect(() => {
+    if (open) {
+      setValues({ ...emptyForm, ...initialValues });
+      setSubmissionState('idle');
+      setSavedDraftId(null);
+      setNotice('');
+      setFiles([]);
+    }
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        requestClose();
+      }
+    };
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [open, values, files, initialValues, submissionState, onClose]);
 
   if (!open) return null;
 
@@ -81,15 +117,77 @@ export function NonCatalogueRequestForm({ open, dark, onClose, onSubmitted, init
     setNotice('');
   }
 
-  function saveDraft() {
+  function buildPayload(): DraftPayload {
+    const items = requestItems.length
+      ? requestItems.map((item, index) => {
+          const isCustom = item.source === 'Other (not in catalogue)';
+          return isCustom
+            ? {
+                custom_name: index === customItemIndex ? values.itemName.trim() || item.description : item.description,
+                custom_details: index === customItemIndex ? values.details : item.customDetails,
+                quantity: index === customItemIndex ? Number(values.quantity) || item.quantity : item.quantity,
+                unit: index === customItemIndex ? values.unit : '',
+                unit_price: index === customItemIndex ? Number(values.unitCost) || item.unitCost : item.unitCost,
+                notes: values.comments,
+              }
+            : {
+                catalogue_item: item.catalogueItemId,
+                quantity: item.quantity,
+                unit_price: item.unitCost,
+                notes: item.customDetails,
+              };
+        }).filter((item) =>
+          'catalogue_item' in item
+            ? item.catalogue_item != null
+            : Boolean(item.custom_name?.trim()),
+        )
+      : values.itemName.trim()
+        ? [{
+            custom_name: values.itemName.trim(),
+            custom_details: values.details,
+            quantity: Number(values.quantity) || 1,
+            unit: values.unit,
+            unit_price: Number(values.unitCost) || null,
+            notes: values.comments,
+          }]
+        : [];
+    const department = departmentOptions.find(
+      (entry) => entry.name === values.department || String(entry.id) === values.department,
+    );
+    const requestType = values.itemType === 'Services' ? 'services' : 'goods';
+    return {
+      title: values.title.trim(),
+      campus: values.campus,
+      department: department?.id ?? null,
+      cost_centre: values.costCentre,
+      category: 'Other',
+      justification: values.businessNeed,
+      comments: values.comments,
+      required_date: values.requiredBy || null,
+      request_type: requestType,
+      is_emergency: values.priority === 'Emergency',
+      emergency_justification: values.priority === 'Emergency' ? values.businessNeed : '',
+      is_non_catalogue: true,
+      items,
+    };
+  }
+
+  async function saveDraft() {
     try {
-      const draft = { ...values, files: files.map(({ name, size }) => ({ name, size })), status: 'Draft', savedAt: new Date().toISOString() };
-      const existing = JSON.parse(window.localStorage.getItem('greenhill.non-catalogue-drafts') || '[]') as unknown;
-      window.localStorage.setItem('greenhill.non-catalogue-drafts', JSON.stringify([draft, ...(Array.isArray(existing) ? existing : [])]));
-      setNotice('Draft saved in this browser.');
+      if (!values.title.trim()) {
+        setNotice('Enter a requisition title before saving the draft.');
+        setNoticeKind('error');
+        return;
+      }
+      const payload = buildPayload();
+      const saved = savedDraftId
+        ? await requisitionsApi.updateDraft(savedDraftId, payload)
+        : await requisitionsApi.createDraft(payload);
+      setSavedDraftId(saved.id);
+      setNotice(`Draft REQ-${saved.id} saved to your requisitions.`);
       setNoticeKind('success');
-    } catch {
-      setNotice('The draft could not be saved. Please try again.');
+    } catch (reason) {
+      setNotice(reason instanceof Error ? reason.message : 'The draft could not be saved. Please try again.');
       setNoticeKind('error');
     }
   }
@@ -97,49 +195,46 @@ export function NonCatalogueRequestForm({ open, dark, onClose, onSubmitted, init
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submissionState === 'submitting' || submissionState === 'submitted') return;
-    if (values.delegateTechnicalSpecifications && !delegationUsers.includes(values.delegate)) {
+    const delegate = userOptions.find((user) => String(user.id) === values.delegate);
+    if (values.delegateTechnicalSpecifications && !delegate) {
       setDelegateError('Select a delegate from the list before submitting.');
       return;
     }
     setDelegateError('');
     setSubmissionState('submitting');
-    setNotice('Submitting requisition');
+    setNotice('Submitting requisition to Finance');
     setNoticeKind('info');
-    await new Promise<void>((resolve) => window.setTimeout(resolve, 250));
-    const delegationId = values.delegateTechnicalSpecifications ? values.delegationId || crypto.randomUUID() : '';
-    const submittedItems = requestItems.length
-      ? requestItems.map((item, index) => item.source === 'Other (not in catalogue)' && index === customItemIndex
-        ? { ...item, description: values.itemName, customDetails: values.details, quantity: Number(values.quantity), unitCost: Number(values.unitCost) }
-        : item)
-      : [{ source: 'Other (not in catalogue)' as const, description: values.itemName, customDetails: values.details, quantity: Number(values.quantity), unitCost: Number(values.unitCost) }];
-    const request = { id: `NCR-${Date.now().toString().slice(-6)}`, ...values, items: submittedItems, delegationId, delegateStatus: values.delegateTechnicalSpecifications ? 'Awaiting specifications' : 'Not requested', files: files.map(({ name, size }) => ({ name, size })), status: 'Pending Finance Approval', approvalRoute: 'Finance', submittedAt: new Date().toISOString() };
     try {
-      if (values.delegateTechnicalSpecifications) {
-        const record: DelegatedSpecificationRequest = {
-          id: delegationId,
-          requestTitle: values.title,
-          requester: userName,
-          department: values.department,
-          itemDescription: `${values.itemName}: ${values.details}`,
-          quantity: Number(values.quantity),
-          estimatedTotal: Number(values.quantity || 0) * Number(values.unitCost || 0),
-          delegate: values.delegate,
-          note: values.delegateNote,
-          status: 'Awaiting specifications',
-          specifications: '',
-          createdAt: new Date().toISOString(),
-        };
-        const delegations = loadDelegations();
-        saveDelegations([...delegations.filter((item) => item.id !== delegationId), record]);
-        update('delegationId', delegationId);
+      if (!values.title.trim() || !values.department || !values.campus || !values.itemType || !values.businessNeed.trim()) {
+        setNotice('Complete the title, campus, department, request type, and business need before submitting.');
+        setNoticeKind('error');
+        setSubmissionState('error');
+        return;
       }
-      const existing = JSON.parse(window.localStorage.getItem('greenhill.non-catalogue-requests') || '[]') as unknown;
-      window.localStorage.setItem('greenhill.non-catalogue-requests', JSON.stringify([request, ...(Array.isArray(existing) ? existing : [])]));
-      setNotice(`Request ${request.id} was submitted in this preview. Status: Pending Finance Approval.`);
+      const payload = buildPayload();
+      const saved = savedDraftId
+        ? await requisitionsApi.updateDraft(savedDraftId, payload)
+        : await requisitionsApi.createDraft(payload);
+      setSavedDraftId(saved.id);
+      if (values.delegateTechnicalSpecifications && delegate) {
+        await requisitionsApi.delegateDraft(saved.id, delegate.id, values.delegateNote.trim());
+        setDelegationStatus('Awaiting specifications');
+        setNotice(`Draft REQ-${saved.id} saved. It will be sent to Finance after the delegate returns specifications.`);
+        setNoticeKind('success');
+        setSubmissionState('idle');
+        return;
+      }
+      await requisitionsApi.submitDraft(saved.id);
+      window.dispatchEvent(
+        new CustomEvent('greenhill:records-changed', {
+          detail: { path: '/api/requisitions/' },
+        }),
+      );
+      setNotice(`Request REQ-${saved.id} was submitted to Finance for catalogue review.`);
       setNoticeKind('success');
       setSubmissionState('submitted');
-    } catch {
-      setNotice('The request could not be saved. Please try again.');
+    } catch (reason) {
+      setNotice(reason instanceof Error ? reason.message : 'The request could not be saved. Please try again.');
       setNoticeKind('error');
       setSubmissionState('error');
     }
@@ -157,13 +252,13 @@ export function NonCatalogueRequestForm({ open, dark, onClose, onSubmitted, init
   }
 
   return createPortal((
-    <div className="non-catalogue-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <div className="non-catalogue-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) requestClose(); }}>
       <section className={`purchase-screen department-head-screen non-catalogue-dialog ${dark ? 'theme-dark' : 'theme-light'}`} role="dialog" aria-modal="true" aria-labelledby="non-catalogue-title">
         <header className="non-catalogue-dialog-header">
           <span className="non-catalogue-dialog-icon"><LuFileText size={20} /></span>
           <div><h1 id="non-catalogue-title">Create Requisition</h1><p>Request a non-catalogue good or service for Finance approval.</p></div>
           <div className="non-catalogue-dialog-user"><strong>{userName}</strong><small>{userRole}</small></div>
-          <button type="button" className="non-catalogue-close" aria-label="Close form" onClick={onClose}><LuX size={20} /></button>
+          <button type="button" className="non-catalogue-close" aria-label="Close form" onClick={requestClose}><LuX size={20} /></button>
         </header>
 
         <form className="non-catalogue-dialog-form" onSubmit={submit}>
@@ -174,8 +269,8 @@ export function NonCatalogueRequestForm({ open, dark, onClose, onSubmitted, init
               <div className="non-catalogue-step-heading"><span>1</span><div><h2>Basic information</h2><p>Tell us about your request.</p></div></div>
               <div className="non-catalogue-fields">
                 <label className="purchase-field non-catalogue-field-wide"><span>Requisition title <b>*</b></span><input required value={values.title} onChange={(e) => update('title', e.target.value)} placeholder="e.g. ICT equipment for the new term" /></label>
-                <label className="purchase-field"><span>Campus <b>*</b></span><input required value={values.campus} onChange={(e) => update('campus', e.target.value)} placeholder="Select or enter campus" /></label>
-                <label className="purchase-field"><span>Department <b>*</b></span><select required value={values.department} onChange={(e) => update('department', e.target.value)}><option value="">Select department</option><option>IT</option><option>Clinical Services</option><option>Kitchen Department</option><option>Science Department</option><option>Clinical services</option><option>Finance</option><option>Information technology</option><option>Administration</option></select></label>
+                <label className="purchase-field"><span>Campus <b>*</b></span><select required value={values.campus} onChange={(e) => { update('campus', e.target.value); update('department', ''); }} disabled={campuses.loading}><option value="">{campuses.loading ? 'Loading campuses…' : 'Select campus'}</option>{campusOptions.map((campus) => <option key={campus.id} value={campus.name}>{campus.name}</option>)}</select>{campuses.error && <small className="non-catalogue-error" role="alert">Couldn't load campuses: {campuses.error}</small>}</label>
+                <label className="purchase-field"><span>Department <b>*</b></span><select required value={departmentOptions.find((entry) => entry.name === values.department || String(entry.id) === values.department)?.name ?? ''} onChange={(e) => update('department', e.target.value)} disabled={!values.campus || departments.loading}><option value="">{!values.campus ? 'Select a campus first' : 'Select department'}</option>{departmentOptions.map((department) => <option key={department.id} value={department.name}>{department.name}</option>)}</select>{departments.error && <small className="non-catalogue-error" role="alert">Couldn't load departments: {departments.error}</small>}</label>
                 <label className="purchase-field"><span>Cost centre</span><input value={values.costCentre} onChange={(e) => update('costCentre', e.target.value)} placeholder="Enter cost centre code or name" /></label>
                 <label className="purchase-field"><span>Category <b>*</b></span><input required value={values.category} onChange={(e) => update('category', e.target.value)} /></label>
                 <label className="purchase-field"><span>Priority</span><select value={values.priority} onChange={(e) => update('priority', e.target.value as FormValues['priority'])}><option>Normal</option><option>High</option><option>Emergency</option></select></label>
@@ -225,16 +320,8 @@ export function NonCatalogueRequestForm({ open, dark, onClose, onSubmitted, init
                       setClarificationSent(false);
                       return;
                     }
-                    try {
-                      const key = 'greenhill.non-catalogue-clarifications';
-                      const existing = JSON.parse(window.localStorage.getItem(key) || '[]') as unknown;
-                      const entry = { requisitionTitle: values.title, sendTo: values.sendTo, note: values.clarification, createdAt: new Date().toISOString() };
-                      window.localStorage.setItem(key, JSON.stringify([entry, ...(Array.isArray(existing) ? existing : [])]));
-                      setClarificationSent(true);
-                      setClarificationNotice('Clarification saved in this browser preview.');
-                    } catch {
-                      setClarificationNotice('Clarification could not be saved. Try again.');
-                    }
+                    setClarificationSent(false);
+                    setClarificationNotice('Clarification requests cannot be sent because the backend endpoint is unavailable.');
                   }}><LuSend size={15} /> {clarificationSent ? 'Clarification sent' : 'Send clarification'}</button>
                   {clarificationNotice && <small className={`non-catalogue-clarification-status${clarificationSent ? ' is-success' : ''}`} role="status">{clarificationNotice}</small>}
                 </div>
@@ -247,16 +334,16 @@ export function NonCatalogueRequestForm({ open, dark, onClose, onSubmitted, init
                 <span><strong>Delegate technical specifications</strong><small>Assign a technical colleague to complete the item details.</small></span>
               </label>
               {values.delegateTechnicalSpecifications && <div className="non-catalogue-delegation-fields">
-                <label className="purchase-field"><span>Delegate <b>*</b></span><input list="non-catalogue-delegate-users" value={values.delegate} onChange={(e) => { update('delegate', e.target.value); setDelegateError(''); }} placeholder="Search and select a user" aria-invalid={Boolean(delegateError)} /><datalist id="non-catalogue-delegate-users">{delegationUsers.map((user) => <option key={user} value={user} />)}</datalist>{delegateError && <small className="non-catalogue-error" role="alert">{delegateError}</small>}</label>
+                <label className="purchase-field"><span>Delegate <b>*</b></span><select required value={values.delegate} onChange={(e) => { update('delegate', e.target.value); setDelegateError(''); }} aria-invalid={Boolean(delegateError)} disabled={users.loading}><option value="">{users.loading ? 'Loading users…' : 'Select a colleague'}</option>{userOptions.map((user) => <option key={user.id} value={String(user.id)}>{user.full_name || user.username}</option>)}</select>{users.error && <small className="non-catalogue-error" role="alert">Couldn't load users: {users.error}</small>}{delegateError && <small className="non-catalogue-error" role="alert">{delegateError}</small>}</label>
                 <label className="purchase-field"><span>Note to delegate <small>Optional</small></span><textarea rows={2} value={values.delegateNote} onChange={(e) => update('delegateNote', e.target.value)} placeholder="Add context or guidance for the delegate" /></label>
-                <div className="non-catalogue-delegation-status"><span>Delegation status</span><b className={delegateStatus === 'Completed' ? 'is-complete' : ''}>{delegateStatus}</b></div>
+                <div className="non-catalogue-delegation-status"><span>Delegation status</span><b>{delegationStatus}</b></div>
               </div>}
             </section>
 
             <section className="non-catalogue-step-card">
               <div className="non-catalogue-step-heading"><span>4</span><div><h2>Additional details</h2><p>Add timing and any special instructions.</p></div></div>
               <div className="non-catalogue-fields">
-                <label className="purchase-field non-catalogue-field-wide"><span>Required delivery / service date <small>Optional</small></span><input type="date" value={values.requiredBy} onChange={(e) => update('requiredBy', e.target.value)} /><LuCalendarDays className="non-catalogue-date-icon" size={15} /></label>
+                {values.priority === 'Emergency' && <label className="purchase-field non-catalogue-field-wide"><span>Required delivery / service date <b>*</b></span><input required type="date" value={values.requiredBy} onChange={(e) => update('requiredBy', e.target.value)} /><LuCalendarDays className="non-catalogue-date-icon" size={15} /></label>}
                 <label className="purchase-field non-catalogue-field-wide"><span>Supporting documents <small>Optional, max 10 MB per file</small></span><input type="file" multiple onChange={(e) => addFiles(e.currentTarget.files)} />{files.length > 0 && <ul className="non-catalogue-file-list">{files.map((file, index) => <li key={`${file.name}-${index}`}><LuPaperclip size={13} /> {file.name} <button type="button" aria-label={`Remove ${file.name}`} onClick={() => setFiles((current) => current.filter((_, i) => i !== index))}><LuX size={13} /></button></li>)}</ul>}</label>
                 <label className="purchase-field non-catalogue-field-wide"><span>Comments <small>Optional</small></span><textarea rows={3} maxLength={1000} value={values.comments} onChange={(e) => update('comments', e.target.value)} placeholder="Additional notes, preferred delivery location, or special instructions" /><small className="non-catalogue-character-count">{values.comments.length}/1000</small></label>
               </div>
@@ -264,10 +351,10 @@ export function NonCatalogueRequestForm({ open, dark, onClose, onSubmitted, init
             {notice && <p className={`non-catalogue-notice ${noticeKind}`} role={noticeKind === 'error' ? 'alert' : 'status'}>{notice}</p>}
           </div>
           <footer className="non-catalogue-dialog-actions">
-            <button className="purchase-button purchase-button-outline" type="button" onClick={onClose}>Cancel</button>
+            <button className="purchase-button purchase-button-outline" type="button" onClick={requestClose}>Cancel</button>
             <button className="purchase-button purchase-button-outline" type="button" onClick={saveDraft}>Save as Draft</button>
             {submissionState === 'submitted' ? (
-              <button className="purchase-button purchase-button-primary" type="button" onClick={onSubmitted}>View purchase requests</button>
+              <button className="purchase-button purchase-button-primary" type="button" onClick={() => onSubmitted?.(savedDraftId ?? undefined)}>View Request</button>
             ) : (
               <button className="purchase-button purchase-button-primary" type="submit" disabled={submissionState === 'submitting'}>
                 <LuSend size={14} /> {submissionState === 'submitting' ? 'Submitting' : submissionState === 'error' ? 'Try again' : 'Submit for Finance approval'}

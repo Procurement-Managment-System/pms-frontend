@@ -1,283 +1,253 @@
-import { useEffect, useState } from 'react';
-import { LuFileText } from 'react-icons/lu';
+import { useEffect, useMemo, useState } from 'react';
 import {
-  DepartmentHeadSidebar,
-  type DepartmentHeadNavPage,
-} from '../components/department-head/DepartmentHeadSidebar.tsx';
-import { DepartmentHeadRolePreview } from '../components/department-head/DepartmentHeadRolePreview.tsx';
+  LuArrowDownWideNarrow,
+  LuArrowUpDown,
+  LuCheck,
+  LuDownload,
+  LuFileText,
+  LuFilter,
+  LuHistory,
+  LuSearch,
+  LuX,
+} from 'react-icons/lu';
+import { DepartmentHeadHeader } from '../components/layout/DepartmentHeadHeader.tsx';
+import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from '../components/layout/DepartmentHeadSidebar.tsx';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import '../styles/department-head/createPurchaseRequest.css';
-import '../styles/department-head/departmentCharts.css';
+import '../styles/department-head/departmentApprovals.css';
+
+type Tab = 'pending' | 'approved' | 'rejected' | 'all';
+type Sort = 'oldest' | 'newest' | 'highest' | 'lowest' | 'priority';
+type Filters = { department: string; priority: string; status: string; supplier: string; requestType: string; submitted: string };
+
+const emptyFilters: Filters = { department: '', priority: '', status: '', supplier: '', requestType: '', submitted: '' };
+const formatMoney = (amount: number | null) => amount === null ? 'Not provided' : `UGX ${new Intl.NumberFormat('en-UG').format(amount)}`;
+const requestCode = (id: number) => `PR-${String(id).padStart(4, '0')}`;
+const requestAmount = (record: RequisitionRecord): number | null => {
+  if (!record.items.length || record.items.some((item) => item.unit_price == null)) return null;
+  return record.items.reduce((sum, item) => sum + Number(item.unit_price) * item.quantity, 0);
+};
+const itemTitle = (record: RequisitionRecord) => record.items.map((item) => item.custom_name || item.catalogue_item_name || 'Catalogue item').filter(Boolean).join(', ');
+const requestDate = (record: RequisitionRecord) => record.submitted_at || record.created_at;
+const submittedLabel = (record: RequisitionRecord) => {
+  const date = new Date(requestDate(record));
+  if (Number.isNaN(date.getTime())) return '—';
+  const hours = Math.max(0, Math.floor((Date.now() - date.getTime()) / 3_600_000));
+  if (hours < 24) return `${hours}h ago`;
+  return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(date);
+};
+const urgency = (record: RequisitionRecord) => record.is_emergency ? 'Urgent' : /high/i.test(record.category || '') ? 'High' : /medium/i.test(record.category || '') ? 'Medium' : 'Normal';
+const statusOf = (record: RequisitionRecord): Tab | 'returned' => {
+  if (record.status === 'APPROVED') return 'approved';
+  if (record.status === 'REJECTED') return 'rejected';
+  if (record.status === 'RETURNED_FOR_REVISION' || record.status === 'DRAFT') return 'returned';
+  return 'pending';
+};
 
 interface DepartmentHeadApprovalsPageProps {
   dark: boolean;
   toggleTheme: () => void;
   onOpenRequests: () => void;
   onOpenDashboard: () => void;
+  onOpenPurchaseOrders: () => void;
+  onOpenBudgets: () => void;
+  onOpenReports: () => void;
+  onOpenHelp: () => void;
+  onOpenProfile: () => void;
   onReviewRequest: (requestId: number) => void;
 }
 
-function requestCode(id: number) {
-  return `REQ-${String(id).padStart(4, '0')}`;
-}
-
-function itemSummary(request: RequisitionRecord) {
-  return request.items.length
-    ? request.items
-        .map((item) => item.custom_name || item.catalogue_item_name || 'Catalogue item')
-        .join(', ')
-    : 'No items added';
-}
-
-function formatDate(value: string) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? 'Unknown'
-    : date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-}
-
-function totalValue(request: RequisitionRecord) {
-  return request.items.reduce((sum, item) => sum + Number(item.unit_price || 0) * item.quantity, 0);
-}
-
-function money(value: number) {
-  return new Intl.NumberFormat('en-UG', {
-    style: 'currency',
-    currency: 'UGX',
-    maximumFractionDigits: 0,
-  }).format(value);
-}
-
 export function DepartmentHeadApprovalsPage({
-  dark,
-  toggleTheme,
-  onOpenRequests,
-  onOpenDashboard,
-  onReviewRequest,
+  dark, toggleTheme, onOpenRequests, onOpenDashboard, onOpenPurchaseOrders,
+  onOpenBudgets, onOpenReports, onOpenHelp, onOpenProfile, onReviewRequest,
 }: DepartmentHeadApprovalsPageProps) {
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [tab, setTab] = useState<Tab>('pending');
+  const [search, setSearch] = useState('');
+  const [sort, setSort] = useState<Sort>('oldest');
+  const [filters, setFilters] = useState<Filters>(emptyFilters);
+  const [draftFilters, setDraftFilters] = useState<Filters>(emptyFilters);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [sessionApproved] = useState(() => {
+    try {
+      const ids: unknown = JSON.parse(window.sessionStorage.getItem('greenhill.department-head.approvals-completed') ?? '[]');
+      return Array.isArray(ids) ? ids.length : 0;
+    } catch { return 0; }
+  });
 
   useEffect(() => {
     const controller = new AbortController();
-    void requisitionsApi
-      .list(controller.signal)
-      .then((items) => {
-        if (!controller.signal.aborted) setRecords(items);
-      })
-      .catch((reason: unknown) => {
-        if (!controller.signal.aborted) {
-          setError(reason instanceof Error ? reason.message : 'Approvals could not be loaded.');
-        }
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
+    void requisitionsApi.list(controller.signal)
+      .then((items) => { if (!controller.signal.aborted) setRecords(items); })
+      .catch((reason: unknown) => { if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'Approvals could not be loaded.'); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, []);
 
-  const approvals = records.filter(
-    (request) => request.status === 'SUBMITTED' && request.can_review === true,
-  );
-  const approved = records.filter((request) => request.status === 'APPROVED');
-  const rejected = records.filter((request) => request.status === 'REJECTED');
-  const pendingValue = approvals.reduce((sum, request) => sum + totalValue(request), 0);
-  const statusTotal = approvals.length + approved.length + rejected.length;
-  const approvedPercent = statusTotal ? Math.round((approved.length / statusTotal) * 100) : 0;
-  const groups = new Map<string, number>();
-  approvals.forEach((request) => {
-    const stage = request.current_level_name || 'Awaiting review';
-    groups.set(stage, (groups.get(stage) ?? 0) + 1);
-  });
-  const stageCounts = [...groups.entries()].slice(0, 4);
+  const pending = useMemo(() => records.filter((record) => record.status === 'SUBMITTED' && record.can_review === true), [records]);
+  const approved = useMemo(() => records.filter((record) => record.status === 'APPROVED'), [records]);
+  const rejected = useMemo(() => records.filter((record) => record.status === 'REJECTED'), [records]);
+  const returned = useMemo(() => records.filter((record) => record.status === 'RETURNED_FOR_REVISION'), [records]);
+  const pendingAmounts = pending.map(requestAmount);
+  const actionTotal = pendingAmounts.some((amount) => amount === null)
+    ? null
+    : pendingAmounts.reduce<number>((sum, amount) => sum + (amount ?? 0), 0);
+  const displayedBase = tab === 'pending' ? pending : tab === 'approved' ? approved : tab === 'rejected' ? rejected : records;
+  const departments = useMemo(() => [...new Set(records.map((record) => record.department_name).filter((name): name is string => Boolean(name)))].sort(), [records]);
+  const departmentShares = useMemo(() => departments.slice(0, 3).map((department) => {
+    const departmentAmounts = pending.filter((record) => record.department_name === department).map(requestAmount);
+    const amount = departmentAmounts.some((value) => value === null)
+      ? null
+      : departmentAmounts.reduce<number>((sum, value) => sum + (value ?? 0), 0);
+    return { department, amount, share: actionTotal && amount !== null ? amount / actionTotal * 100 : 0 };
+  }), [departments, pending, actionTotal]);
+  const filtered = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    const matches = displayedBase.filter((record) => {
+      const searchable = [requestCode(record.id), record.title, itemTitle(record), record.requester_name, record.department_name, record.category, record.request_type_display].join(' ').toLowerCase();
+      return (!query || searchable.includes(query))
+        && (!filters.department || record.department_name === filters.department)
+        && (!filters.priority || urgency(record) === filters.priority)
+        && (!filters.status || record.status === filters.status)
+        && (!filters.supplier || searchable.includes(filters.supplier.toLowerCase()))
+        && (!filters.requestType || record.request_type_display === filters.requestType)
+        && (!filters.submitted || (Date.now() - new Date(requestDate(record)).getTime()) <= Number(filters.submitted) * 86_400_000);
+    });
+    return matches.sort((a, b) => {
+      if (sort === 'highest' || sort === 'lowest') {
+        const left = requestAmount(a);
+        const right = requestAmount(b);
+        if (left === null || right === null) return left === right ? 0 : left === null ? 1 : -1;
+        return sort === 'highest' ? right - left : left - right;
+      }
+      if (sort === 'priority') return Number(b.is_emergency) - Number(a.is_emergency) || new Date(requestDate(a)).getTime() - new Date(requestDate(b)).getTime();
+      const dateOrder = new Date(requestDate(a)).getTime() - new Date(requestDate(b)).getTime();
+      return sort === 'newest' ? -dateOrder : dateOrder;
+    });
+  }, [displayedBase, filters, search, sort]);
+  const allCount = records.length;
+  const distributionTotal = approved.length + pending.length + rejected.length;
+  const approvedPercent = distributionTotal ? Math.round(approved.length / distributionTotal * 100) : 0;
+  const sessionRemaining = pending.length;
+  const sessionCapacity = sessionApproved + sessionRemaining;
+  const sessionPercent = sessionCapacity ? Math.round(sessionApproved / sessionCapacity * 100) : 0;
+  const historyRows = records.filter((record) => ['APPROVED', 'REJECTED', 'RETURNED_FOR_REVISION'].includes(record.status));
 
   const handleNavigation = (page: DepartmentHeadNavPage) => {
+    setMobileNavOpen(false);
     if (page === 'overview') onOpenDashboard();
     if (page === 'requests') onOpenRequests();
+    if (page === 'purchase-orders') onOpenPurchaseOrders();
+    if (page === 'budgets') onOpenBudgets();
+    if (page === 'reports') onOpenReports();
+    if (page === 'help') onOpenHelp();
+    if (page === 'profile') onOpenProfile();
   };
 
+  const review = (record: RequisitionRecord) => {
+    onReviewRequest(record.id);
+  };
+
+  const tabItems: { key: Tab; label: string; count: number }[] = [
+    { key: 'pending', label: 'Pending', count: pending.length },
+    { key: 'approved', label: 'Approved', count: approved.length },
+    { key: 'rejected', label: 'Rejected', count: rejected.length },
+    { key: 'all', label: 'All', count: allCount },
+  ];
+
+  const renderRequest = (record: RequisitionRecord, compact = false) => (
+    <div className={`approval-row ${compact ? 'approval-row-compact' : ''}`} key={record.id}>
+      <div className="approval-request-cell">
+        <span className="approval-document-icon"><LuFileText size={18} /></span>
+        <div className="min-w-0"><button className="approval-request-link" type="button" onClick={() => review(record)}>{requestCode(record.id)}</button><span className="approval-request-title">{record.title || itemTitle(record) || 'Untitled request'}</span>{record.is_emergency && <span className="approval-urgent-badge">Emergency</span>}{statusOf(record) !== 'pending' && <span className={`approval-status status-${statusOf(record)}`}>{record.status_display || record.status.replaceAll('_', ' ')}</span>}</div>
+      </div>
+      {!compact && <span className="approval-department">{record.department_name || 'Department not set'}</span>}
+      <span className="approval-amount">{formatMoney(requestAmount(record))}</span>
+      <span className={`approval-priority priority-${urgency(record).toLowerCase()}`}>{urgency(record)}</span>
+      {!compact && <span className="approval-submitted">{submittedLabel(record)}</span>}
+      {record.status === 'SUBMITTED' && record.can_review && <div className="approval-actions"><button className="approval-button-primary" type="button" onClick={() => review(record)}><LuCheck size={14} />Review</button></div>}
+      {record.status !== 'SUBMITTED' && <button className="approval-button-secondary" type="button" onClick={() => review(record)}>View</button>}
+    </div>
+  );
+
   return (
-    <div
-      className={`purchase-screen department-head-screen ${dark ? 'theme-dark' : 'theme-light'}`}
-    >
-      <DepartmentHeadSidebar
-        activePage="approvals"
-        dark={dark}
-        toggleTheme={toggleTheme}
-        approvalCount={approvals.length}
-        onNavigate={handleNavigation}
-      />
-
+    <div className={`purchase-screen department-head-screen approvals-workspace ${dark ? 'theme-dark' : 'theme-light'}`}>
+      <DepartmentHeadSidebar activePage="approvals" dark={dark} mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} toggleTheme={toggleTheme} approvalCount={pending.length} onNavigate={handleNavigation} />
       <div className="purchase-content">
-        <header className="purchase-topbar">
-          <label className="purchase-global-search">
-            <span className="sr-only">Search workspace</span>
-            <input type="search" placeholder="Search by name, request ID, supplier..." />
-          </label>
-          <DepartmentHeadRolePreview />
-          <div className="purchase-top-profile">
-            <span className="purchase-avatar">AT</span>
-            <span>
-              <strong>Angella Tendo</strong>
-              <small>Department Head</small>
-            </span>
-          </div>
-        </header>
-        <main className="purchase-main department-head-requests">
-          <div className="purchase-heading">
-            <div>
-              <p className="department-head-breadcrumb">Department Head / Approvals</p>
-              <h1>Approvals</h1>
-              <p>Review submitted requests assigned to your approval authority.</p>
-            </div>
-          </div>
+        <DepartmentHeadHeader showSearchIcon searchPlaceholder="Search by name, request ID, supplier..." onOpenMenu={() => setMobileNavOpen((open) => !open)} onOpenProfile={onOpenProfile} />
+        <main className="purchase-main approval-main">
+          <header className="approval-page-heading">
+            <div><p className="department-head-breadcrumb">Department Head / Approvals</p><h1>Approvals</h1><p>Review and approve department requests and purchase orders.</p></div>
+            <button className="approval-history-button" type="button" onClick={() => setHistoryOpen(true)}><LuHistory size={17} />View Approval History</button>
+          </header>
 
-          <section className="department-charts-grid" aria-label="Approval charts">
-            <article className="department-chart-card department-approval-status-chart">
+          <nav className="approval-tabs" aria-label="Approval status">
+            {tabItems.map((item) => <button type="button" key={item.key} className={tab === item.key ? 'is-active' : ''} onClick={() => setTab(item.key)}>{item.label} <span>({item.count})</span></button>)}
+          </nav>
+
+          <section className="approval-summary-grid" aria-label="Approval summary">
+            <article className="approval-summary-card">
               <h2>Approval Status</h2>
-              <div className="department-donut-layout">
-                <div
-                  className="department-donut"
-                  style={
-                    {
-                      '--approved-share': `${approvedPercent}%`,
-                      '--pending-share': `${statusTotal ? (approvals.length / statusTotal) * 100 : 0}%`,
-                    } as React.CSSProperties
-                  }
-                  role="img"
-                  aria-label={`${approvals.length} pending, ${approved.length} approved, ${rejected.length} rejected`}
-                >
-                  <strong>{approvedPercent}%</strong>
-                </div>
-                <ul className="department-chart-legend">
-                  <li>
-                    <i className="chart-dot chart-pending" />
-                    Pending <b>{approvals.length}</b>
-                  </li>
-                  <li>
-                    <i className="chart-dot chart-approved" />
-                    Approved <b>{approved.length}</b>
-                  </li>
-                  <li>
-                    <i className="chart-dot chart-rejected" />
-                    Rejected <b>{rejected.length}</b>
-                  </li>
-                </ul>
-              </div>
-              <small>{approvals.length} require your action</small>
+              <div className="approval-donut-layout"><div className="approval-donut" style={{ '--approved': `${distributionTotal ? approved.length / distributionTotal * 100 : 0}%`, '--pending': `${distributionTotal ? pending.length / distributionTotal * 100 : 0}%`, '--rejected': `${distributionTotal ? rejected.length / distributionTotal * 100 : 0}%` } as React.CSSProperties} role="img" aria-label={`${approvedPercent}% approved from ${distributionTotal} decided or pending requests`}><strong>{approvedPercent}%</strong></div><ul className="approval-legend"><li><i className="dot-approved" />Approved <b>{approved.length}</b></li><li><i className="dot-pending" />Pending <b>{pending.length}</b></li><li><i className="dot-rejected" />Rejected <b>{rejected.length}</b></li></ul></div>
+              <p className="approval-summary-foot">{allCount} total requests · {returned.length} returned for changes</p>
             </article>
-
-            <article className="department-chart-card department-pending-value-chart">
-              <h2>Pending Value</h2>
-              <strong className="department-chart-total">{money(pendingValue)}</strong>
-              <p>Estimated value awaiting your decision</p>
-              <div
-                className="department-value-bars"
-                role="img"
-                aria-label={`Pending value ${money(pendingValue)}`}
-              >
-                {stageCounts.length ? (
-                  stageCounts.map(([stage, count], index) => (
-                    <div className="department-value-bar-row" key={stage}>
-                      <span>{stage}</span>
-                      <i>
-                        <b
-                          className={`bar-tone-${index + 1}`}
-                          style={{ width: `${Math.max(10, (count / approvals.length) * 100)}%` }}
-                        />
-                      </i>
-                      <strong>{count}</strong>
-                    </div>
-                  ))
-                ) : (
-                  <div className="department-value-bar-row">
-                    <span>Awaiting review</span>
-                    <i>
-                      <b style={{ width: '0%' }} />
-                    </i>
-                    <strong>0</strong>
-                  </div>
-                )}
-              </div>
+            <article className="approval-summary-card">
+              <h2>Pending Value</h2><strong className="approval-total">{formatMoney(actionTotal)}</strong><p className="approval-muted">Estimated value awaiting your decision</p>
+              <div className="approval-category-percentages">{departmentShares.map(({ department, share }) => <span key={department} style={{ width: `${share}%` }}>{Math.round(share)}%</span>)}</div>
+              <div className="approval-category-bar" aria-label="Pending requests by department">{departmentShares.map(({ department, amount, share }, index) => <span className={`category-${index + 1}`} key={department} style={{ width: `${share}%` }} title={`${department}: ${formatMoney(amount)}`} />)}</div>
+              <div className="approval-category-legend">{departmentShares.map(({ department }, index) => <span key={department}><i className={`category-dot category-${index + 1}`} />{department}</span>)}</div>
+              {!departments.length && <p className="approval-muted">Department distribution appears when pending requests are available.</p>}
             </article>
-
-            <article className="department-chart-card department-session-chart">
-              <h2>Requests by Stage</h2>
-              <div
-                className="department-stage-chart"
-                role="img"
-                aria-label={`${approvals.length} requests waiting for review`}
-              >
-                {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((segment) => (
-                  <i
-                    className={
-                      segment < Math.round((approvals.length / Math.max(records.length, 1)) * 12)
-                        ? 'is-filled'
-                        : ''
-                    }
-                    key={segment}
-                  />
-                ))}
-                <strong>{approvals.length}</strong>
-                <small>Pending</small>
+            <article className="approval-summary-card approval-session-card">
+              <h2>This Session</h2>
+              <div className="approval-session-counts"><div><span>Approved</span><strong>{sessionApproved}</strong></div><div><span>Remaining</span><strong>{sessionRemaining}</strong></div></div>
+              <div className="approval-gauge" role="img" aria-label={`${sessionPercent}% complete: ${sessionApproved} approved and ${sessionRemaining} remaining in this browser session`}>
+                <svg viewBox="0 0 220 120" aria-hidden="true"><path className="gauge-track" pathLength="100" d="M 18 106 A 92 92 0 0 1 202 106" /><path className="gauge-value" pathLength="100" strokeDasharray="100" strokeDashoffset={100 - sessionPercent} d="M 18 106 A 92 92 0 0 1 202 106" /></svg>
+                <strong>{sessionPercent}%</strong><span className="gauge-min">0</span><span className="gauge-max">{sessionCapacity}</span>
               </div>
-              <small>{records.length} requests in your department</small>
             </article>
           </section>
 
-          <section className="department-head-records" aria-label="Requests awaiting your approval">
-            <div className="department-head-record-header" aria-hidden="true">
-              <span>Request / items</span>
-              <span>Department</span>
-              <span>Approval stage</span>
-              <span>Submitted</span>
-              <span>Status</span>
-              <span>Action</span>
+          <section className="approval-toolbar" aria-label="Search, sort, and filter requests">
+            <label className="approval-search"><LuSearch size={16} /><span className="sr-only">Search requests</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by request ID, title, supplier..." /><button type="button" aria-label="Clear search" onClick={() => setSearch('')}><LuX size={14} /></button></label>
+            <label className="approval-sort"><LuArrowUpDown size={15} /><span>Sort by:</span><select value={sort} onChange={(event) => setSort(event.target.value as Sort)}><option value="oldest">Oldest First</option><option value="newest">Newest First</option><option value="highest">Highest Amount</option><option value="lowest">Lowest Amount</option><option value="priority">Highest Priority</option></select></label>
+            <div className="approval-filter-wrap"><button className={`approval-filter-button ${Object.values(filters).some(Boolean) ? 'has-filter' : ''}`} type="button" aria-expanded={filterOpen} onClick={() => { setDraftFilters(filters); setFilterOpen((open) => !open); }}><LuFilter size={16} />Filter{Object.values(filters).filter(Boolean).length > 0 && <span>{Object.values(filters).filter(Boolean).length}</span>}</button>
+              {filterOpen && <div className="approval-filter-popover"><div className="approval-popover-heading"><strong>Filter requests</strong><button type="button" onClick={() => setFilterOpen(false)} aria-label="Close filters"><LuX size={15} /></button></div>
+                <label>Department<select value={draftFilters.department} onChange={(event) => setDraftFilters({ ...draftFilters, department: event.target.value })}><option value="">All departments</option>{departments.map((department) => <option key={department}>{department}</option>)}</select></label>
+                <label>Priority<select value={draftFilters.priority} onChange={(event) => setDraftFilters({ ...draftFilters, priority: event.target.value })}><option value="">All priorities</option>{['Urgent', 'High', 'Medium', 'Normal'].map((value) => <option key={value}>{value}</option>)}</select></label>
+                <label>Status<select value={draftFilters.status} onChange={(event) => setDraftFilters({ ...draftFilters, status: event.target.value })}><option value="">All statuses</option>{[...new Set(records.map((record) => record.status))].map((status) => <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>)}</select></label>
+                <label>Supplier / requester<input value={draftFilters.supplier} onChange={(event) => setDraftFilters({ ...draftFilters, supplier: event.target.value })} placeholder="Search name" /></label>
+                <label>Request type<select value={draftFilters.requestType} onChange={(event) => setDraftFilters({ ...draftFilters, requestType: event.target.value })}><option value="">All request types</option>{[...new Set(records.map((record) => record.request_type_display).filter(Boolean))].map((type) => <option key={type}>{type}</option>)}</select></label>
+                <label>Submitted within<select value={draftFilters.submitted} onChange={(event) => setDraftFilters({ ...draftFilters, submitted: event.target.value })}><option value="">Any time</option><option value="1">24 hours</option><option value="7">7 days</option><option value="30">30 days</option></select></label>
+                <div className="approval-popover-actions"><button type="button" onClick={() => { setDraftFilters(emptyFilters); setFilters(emptyFilters); }}>Clear filters</button><button type="button" onClick={() => { setFilters(draftFilters); setFilterOpen(false); }}>Apply filters</button></div>
+              </div>}
             </div>
-            {loading ? (
-              <div className="department-head-empty" role="status">
-                <strong>Loading approvals…</strong>
-              </div>
-            ) : error ? (
-              <div className="department-head-empty" role="alert">
-                <strong>Approvals could not be loaded</strong>
-                <p>{error}</p>
-              </div>
-            ) : approvals.length ? (
-              approvals.map((request) => (
-                <div className="department-head-record-row" key={request.id}>
-                  <div className="department-head-request-name">
-                    <strong>{requestCode(request.id)}</strong>
-                    <span>
-                      {request.title} · {itemSummary(request)}
-                    </span>
-                  </div>
-                  <span>{request.department_name || 'Department not set'}</span>
-                  <span>{request.current_level_name || 'Assigned review'}</span>
-                  <span>{formatDate(request.submitted_at || request.created_at)}</span>
-                  <b className="department-head-status status-awaiting-review">Awaiting review</b>
-                  <button
-                    className="department-head-row-action"
-                    type="button"
-                    onClick={() => onReviewRequest(request.id)}
-                  >
-                    Review request
-                  </button>
-                </div>
-              ))
-            ) : (
-              <div className="department-head-empty department-head-no-results" role="status">
-                <LuFileText size={22} aria-hidden="true" />
-                <strong>No requests awaiting your approval</strong>
-                <p>
-                  Requests appear here when the workflow assigns them to your approval authority.
-                </p>
-              </div>
-            )}
           </section>
+
+          <section className="approval-table-card" aria-label="Approval requests">
+            <div className="approval-table-heading"><span>Request Details</span><span>Department</span><span>Amount</span><span>Priority</span><span>Submitted</span><span>Actions</span></div>
+            {loading ? <div className="approval-empty" role="status">Loading approvals…</div> : error ? <div className="approval-empty approval-error" role="alert"><strong>Approvals could not be loaded</strong><span>{error}</span></div> : filtered.length ? filtered.map((record) => renderRequest(record)) : <div className="approval-empty"><LuFileText size={22} /><strong>No matching requests</strong><span>{search || Object.values(filters).some(Boolean) ? 'Try changing your search or filters.' : `There are no ${tab} requests available for review.`}</span></div>}
+          </section>
+
+          <section className="approval-pending-panel" aria-label="Pending approvals workflow">
+            <header><div><h2>Pending Approvals ({pending.length})</h2><p>Requests currently assigned to your Department Head review queue.</p></div><span className="approval-live-count">{pending.length} open</span></header>
+            {pending.length ? pending.slice().sort((a, b) => Number(b.is_emergency) - Number(a.is_emergency)).slice(0, 4).map((record) => <div className="approval-workflow-row" key={record.id}>
+              <div className="approval-workflow-request"><span className="approval-document-icon"><LuFileText size={17} /></span><div><button className="approval-request-link" type="button" onClick={() => onReviewRequest(record.id)}>{requestCode(record.id)}</button><span>{record.title || itemTitle(record)}</span><small>{record.department_name || 'Department'} · {formatMoney(requestAmount(record))}</small></div>{record.is_emergency && <span className="approval-urgent-badge">Urgent</span>}</div>
+              <div className="approval-steps" aria-label={`Requester completed, ${record.current_level_name || 'Department Head'} current, Finance and Procurement pending`}><span className="step-done"><i>✓</i>Requester</span><b /><span className="step-current"><i>•</i>{record.current_level_name || 'Department Head'}</span><b /><span><i>3</i>Finance</span><b /><span><i>4</i>Procurement</span></div>
+              <button className="approval-button-primary" type="button" onClick={() => review(record)}><LuCheck size={14} />Review</button>
+            </div>) : <div className="approval-empty approval-compact-empty">No requests are currently waiting for your decision.</div>}
+            {pending.length > 4 && <button className="approval-show-all" type="button" onClick={() => { setTab('pending'); document.querySelector('.approval-table-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>View all {pending.length} pending requests <LuArrowDownWideNarrow size={14} /></button>}
+          </section>
+
+          <footer className="approval-footer"><span>GreenHill PMS · Department Head Approvals</span><span>Only requests assigned to your approval authority can be reviewed.</span></footer>
         </main>
       </div>
+
+          {historyOpen && <div className="approval-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setHistoryOpen(false); }}><section className="approval-history-modal" role="dialog" aria-modal="true" aria-labelledby="approval-history-title"><header><div><p>Department Head / Approvals</p><h2 id="approval-history-title">Approval History</h2><span>Previous decisions available in the current request list.</span></div><button type="button" onClick={() => setHistoryOpen(false)} aria-label="Close history"><LuX size={18} /></button></header><div className="approval-history-table"><div className="approval-history-head"><span>Request</span><span>Department</span><span>Amount</span><span>Decision</span><span>Comments</span><span>Decision date</span><span>Action</span></div>{historyRows.length ? historyRows.map((record) => <div className="approval-history-row" key={record.id}><span><b>{requestCode(record.id)}</b><small>{record.title}</small></span><span>{record.department_name || '—'}</span><span>{formatMoney(requestAmount(record))}</span><span className={`approval-status status-${statusOf(record)}`}>{record.status_display || record.status.replaceAll('_', ' ')}</span><span>{record.return_reason || record.comments || '—'}</span><span>{new Date(record.updated_at || requestDate(record)).toLocaleDateString('en-GB')}</span><button type="button" onClick={() => { setHistoryOpen(false); review(record); }}>Details</button></div>) : <div className="approval-empty">No completed or returned decisions are available in this list.</div>}</div><p className="approval-history-note"><LuDownload size={13} />The history shows only records and comments provided by the existing requisition data.</p></section></div>}
     </div>
   );
 }

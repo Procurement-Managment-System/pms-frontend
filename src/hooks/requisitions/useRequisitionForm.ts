@@ -33,7 +33,7 @@ type ClarificationRequest = Pick<
 interface Options {
   service?: RequisitionService;
   draftId?: number;
-  onSubmitted?: () => void;
+  onSubmitted?: (requestId?: number) => void;
   onDraftSaved?: (draftId: number, status: SavedRequisition['status']) => Promise<void> | void;
   onRequestClarification?: (data: ClarificationRequest) => void;
 }
@@ -80,7 +80,8 @@ export function useRequisitionForm({
       })
       .catch((reason: unknown) => {
         if (active)
-          (loadError = reason instanceof Error ? reason.message : 'The saved draft could not be loaded.');
+          loadError =
+            reason instanceof Error ? reason.message : 'The saved draft could not be loaded.';
       })
       .finally(() => {
         if (active) setDraftLoadResult({ key: draftLoadKey, error: loadError });
@@ -98,16 +99,14 @@ export function useRequisitionForm({
   const chooseCategory = (category: string) => {
     setActionError('');
     setForm((current) => {
-      if (category !== 'Other') return { ...current, category };
-
       return {
         ...current,
         category,
-        requestKind: current.requestKind || 'goods',
+        requestKind: category === 'Other' ? current.requestKind || 'goods' : current.requestKind,
         items: current.items.map((item) => ({
           ...item,
           catalogueItemId: null,
-          isCustom: true,
+          isCustom: category === 'Other',
           name: '',
         })),
       };
@@ -144,7 +143,10 @@ export function useRequisitionForm({
     }
     setForm((current) => ({
       ...current,
-      items: [...current.items, current.category === 'Other' ? { ...createItem(), isCustom: true } : createItem()],
+      items: [
+        ...current.items,
+        current.category === 'Other' ? { ...createItem(), isCustom: true } : createItem(),
+      ],
     }));
   };
 
@@ -210,43 +212,41 @@ export function useRequisitionForm({
     }
   };
 
- const persistDraft = async (): Promise<SavedRequisition> => {
-  const saved = await service.saveDraft(form, draftId);
+  const persistDraft = async (): Promise<SavedRequisition> => {
+    const saved = await service.saveDraft(form, draftId);
 
-  if (!saved || typeof saved.id !== 'number') {
-    throw new Error('The server did not return a valid saved requisition.');
-  }
+    if (!saved || typeof saved.id !== 'number') {
+      throw new Error('The server did not return a valid saved requisition.');
+    }
 
-  if (saved.status !== 'DRAFT' && saved.status !== 'RETURNED') {
-    throw new Error(
-      `The requisition was saved with unexpected status "${saved.status}".`,
-    );
-  }
+    if (saved.status !== 'DRAFT' && saved.status !== 'RETURNED') {
+      throw new Error(`The requisition was saved with unexpected status "${saved.status}".`);
+    }
 
-  setDraftId(saved.id);
-  setIsReturned(saved.status === 'RETURNED');
+    setDraftId(saved.id);
+    setIsReturned(saved.status === 'RETURNED');
 
-  return saved;
-};
+    return saved;
+  };
 
-const saveDraft = () => {
-  setNotice('');
-  setActionError('');
-  setIssues([]);
+  const saveDraft = () => {
+    setNotice('');
+    setActionError('');
+    setIssues([]);
 
-  return run(async () => {
-    const saved = await persistDraft();
+    return run(async () => {
+      const saved = await persistDraft();
 
-    // Refresh the draft list or notify the parent only after saving succeeds.
-    await onDraftSaved?.(saved.id, saved.status);
+      // Refresh the draft list or notify the parent only after saving succeeds.
+      await onDraftSaved?.(saved.id, saved.status);
 
-    setNotice(
-      saved.status === 'RETURNED'
-        ? 'Returned requisition changes saved.'
-        : 'Draft saved successfully.',
-    );
-  }, 'Your draft could not be saved. Please try again.');
-};
+      setNotice(
+        saved.status === 'RETURNED'
+          ? 'Returned requisition changes saved.'
+          : 'Draft saved successfully.',
+      );
+    }, 'Your draft could not be saved. Please try again.');
+  };
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setNotice('');
@@ -259,7 +259,7 @@ const saveDraft = () => {
       const saved = await persistDraft();
       await service.submit(saved.id);
       setNotice('Requisition submitted.');
-      onSubmitted?.();
+      onSubmitted?.(saved.id);
     }, 'Your requisition could not be submitted. Please try again.');
   };
 
@@ -273,11 +273,7 @@ const saveDraft = () => {
       clarificationRecipient: form.clarificationRecipient,
       clarificationMessage: form.clarificationMessage.trim(),
     });
-    setNotice(
-      onRequestClarification
-        ? 'Clarification request sent.'
-        : 'wait for response.',
-    );
+    setNotice(onRequestClarification ? 'Clarification request sent.' : 'wait for response.');
   };
 
   return {

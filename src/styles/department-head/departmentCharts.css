@@ -137,13 +137,13 @@
 .department-stage-chart > small { position: absolute; top: 52px; left: 50%; transform: translateX(-50%); color: #89929b; font-size: 10px; }
 
 
-.department-head-screen.theme-dark .department-chart-card { border-color: #343c50; background: #20273a; color: #eef1f7; }
-.department-head-screen.theme-dark .department-donut::before { background: #20273a; }
+.department-head-screen.theme-dark .department-chart-card { border-color: var(--line); background: var(--panel); color: var(--content); }
+.department-head-screen.theme-dark .department-donut::before { background: var(--panel); }
 .department-head-screen.theme-dark .department-pending-value-chart > p,
 .department-head-screen.theme-dark .department-chart-card > small,
 .department-head-screen.theme-dark .department-value-bar-row > span { color: #a6afc2; }
 .department-head-screen.theme-dark .department-value-bar-row > i,
-.department-head-screen.theme-dark .department-dashboard-value-bars { border-color: #3a4255; background-color: #323a4e; }
+.department-head-screen.theme-dark .department-dashboard-value-bars { border-color: var(--line); background-color: var(--table); }
 
 @media (max-width: 980px) {
   .department-charts-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

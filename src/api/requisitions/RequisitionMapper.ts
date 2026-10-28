@@ -19,6 +19,7 @@ export interface RequisitionRequest {
   department: number | null;
   request_type: RequestKind | '';
   is_emergency: boolean;
+  is_non_catalogue: boolean;
   emergency_justification: string;
   items: {
     catalogue_item: number | null;
@@ -74,6 +75,7 @@ export class RequisitionMapper {
       department: form.department ? Number(form.department) : null,
       request_type: form.requestKind,
       is_emergency: isEmergency,
+      is_non_catalogue: form.category === 'Other' || form.items.some((item) => item.isCustom),
       emergency_justification: isEmergency ? form.emergencyJustification : '',
       items: form.items
         .filter(
@@ -88,6 +90,7 @@ export class RequisitionMapper {
         .map((item) => ({
           catalogue_item: item.isCustom ? null : item.catalogueItemId,
           custom_name: item.isCustom ? item.name.trim() : '',
+          custom_details: item.isCustom ? item.specification : '',
           quantity: item[amountKey],
           unit: item.unit,
           unit_price: item.unitPrice,
@@ -117,7 +120,7 @@ export class RequisitionMapper {
               catalogueItemId: item.catalogue_item,
               isCustom: item.catalogue_item == null && Boolean(item.custom_name),
               name: item.custom_name || item.catalogue_item_name || '',
-              specification: item.notes ?? '',
+              specification: item.custom_details || item.notes || '',
               quantity: Number(item.quantity) || 1,
               unitPrice: Number(item.unit_price) || 0,
               duration: Number(item.quantity) || 1,

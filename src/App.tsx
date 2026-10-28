@@ -44,6 +44,9 @@ import { RequesterDashboardPage } from './pages/RequesterDashboardPage.tsx';
 import { ConfigurationWorkspace, ConfigurationProvider } from './components/system-admin/ConfigurationWorkspace.tsx';
 import { isConfigurationPage } from './data/system-admin/navigation.ts';
 import { ExecutiveDashboardPage } from './pages/ExecutiveDashboardPage.tsx';
+import { FinanceDashboardPage } from './pages/FinanceDashboardPage.tsx';
+import { BudgetApprovalPage } from './pages/BudgetApprovalPage.tsx';
+import { PaymentConfirmationPage } from './pages/PaymentConfirmationPage.tsx';
 
 export default function App() {
   const supplierOnboarding = new URLSearchParams(window.location.search).has('supplierOnboarding');
@@ -440,10 +443,27 @@ export function AdminApp() {
           items: navigationItems,
           requestItems,
           showDashboard: access.pages.includes('Dashboard'),
-          primaryGroupLabel: access.id === 'general-user' ? 'MY WORKSPACE' : 'ADMINISTRATION',
-          singleWorkspaceGroup: access.id === 'general-user',
-          executiveStyle: access.id === 'cfo',
-          profileName: access.id === 'cfo' ? 'Amina N.' : data.profile.name,
+          primaryGroupLabel:
+            access.id === 'finance'
+              ? 'FINANCE'
+              : access.id === 'budget-holder'
+                ? 'BUDGET HOLDER'
+                  : access.id === 'general-user'
+                    ? 'MY WORKSPACE'
+                    : 'ADMINISTRATION',
+            budgetHolderStyle: access.id === 'budget-holder',
+            singleWorkspaceGroup:
+              access.id === 'general-user' || access.id === 'budget-holder',
+          executiveStyle: access.id === 'cfo' || access.id === 'finance',
+          activeModuleStyle: access.id === 'cfo' || access.id === 'finance',
+          profileName:
+            access.id === 'finance'
+              ? 'Suzan'
+              : access.id === 'cfo'
+                ? 'Amina N.'
+                : access.id === 'budget-holder'
+                  ? 'Grace N.'
+                  : data.profile.name,
           profileInitials: data.profile.initials,
           profileRole: access.label,
           showCreateRequisition: can(access, 'createRequisition'),
@@ -503,6 +523,11 @@ export function AdminApp() {
               open={nonCatalogueRequestOpen}
               dark={dark}
               onClose={() => setNonCatalogueRequestOpen(false)}
+              onSubmitted={() => {
+                setNonCatalogueRequestOpen(false);
+                notify('Non-catalogue requisition submitted to Finance');
+                navigate('Requests');
+              }}
             />
             {toast && (
               <div role="status" className="toast">
@@ -519,9 +544,13 @@ export function AdminApp() {
         >
           {!selectedRequestId &&
             !(access.id === 'system-admin' && isConfigurationPage(page)) &&
+            !(access.id === 'finance' && page === 'Payments') &&
             page !== 'Requests' &&
             page !== 'Dashboard' &&
             page !== 'Executive Dashboard' &&
+            page !== 'Finance Dashboard' &&
+            !(access.id === 'finance' && page === 'Budget availability') &&
+            !(access.id === 'budget-holder' && ['Approve request', 'Approval queue'].includes(page)) &&
             page !== 'Support & activity' &&
             page !== 'Users & Permissions' &&
             page !== 'System settings' &&
@@ -647,10 +676,18 @@ export function AdminApp() {
             <ConfigurationWorkspace key={page} page={page} navigate={navigate} />
           ) : page === 'Executive Dashboard' ? (
             <ExecutiveDashboardPage onViewAll={() => navigate('Reports')} />
+          ) : access.id === 'finance' &&
+            (page === 'Finance Dashboard' || page === 'Budget availability') ? (
+            <FinanceDashboardPage />
+          ) : access.id === 'finance' && page === 'Payments' ? (
+            <PaymentConfirmationPage />
+          ) : access.id === 'budget-holder' &&
+            (page === 'Approve request' || page === 'Approval queue') ? (
+            <BudgetApprovalPage />
           ) : page === 'Reports' && access.id === 'cfo' ? null : page === 'Reports' ? (
             <ReportsPage />
           ) : page === 'Item Categorization' ? (
-            <CatalogueSelectionPage onOtherRequest={() => setNonCatalogueRequestOpen(true)} />
+            <CatalogueSelectionPage onOtherRequest={() => setNonCatalogueRequestOpen(true)} onEditDraft={openDraft} />
           ) : page === 'Dashboard' ? (
             access.id === 'general-user' ? (
               <RequesterDashboardPage navigate={navigate} />

@@ -1,4 +1,4 @@
-import { DepartmentHeadSidebar } from '../components/department-head/DepartmentHeadSidebar.tsx';
+import { DepartmentHeadSidebar } from '../components/layout/DepartmentHeadSidebar.tsx';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { DepartmentHeadRolePreview } from '../components/department-head/DepartmentHeadRolePreview.tsx';
 import {

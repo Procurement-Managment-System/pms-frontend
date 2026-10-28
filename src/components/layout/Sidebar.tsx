@@ -23,6 +23,8 @@ interface SidebarProps {
   primaryGroupLabel?: string;
   singleWorkspaceGroup?: boolean;
   executiveStyle?: boolean;
+  activeModuleStyle?: boolean;
+  budgetHolderStyle?: boolean;
   profileName?: string;
   profileInitials?: string;
   profileRole?: string;
@@ -44,6 +46,8 @@ export function Sidebar({
   primaryGroupLabel = 'ADMINISTRATION',
   singleWorkspaceGroup = false,
   executiveStyle = false,
+  activeModuleStyle = false,
+  budgetHolderStyle = false,
   profileName = 'GreenHill user',
   showCreateRequisition,
   onCreateRequisition,
@@ -70,7 +74,7 @@ export function Sidebar({
         />
       )}
       <aside
-        className={`app-sidebar ${executiveStyle ? 'app-sidebar--executive' : ''} fixed inset-y-0 left-0 z-30 grid w-[240px] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-shell px-3 py-3 transition-transform sm:sticky sm:top-0 sm:h-screen sm:translate-x-0 ${sidebar ? 'translate-x-0' : '-translate-x-full'}`}
+        className={`app-sidebar ${executiveStyle ? 'app-sidebar--executive' : ''} ${activeModuleStyle ? 'app-sidebar--module-active' : ''} ${budgetHolderStyle ? 'app-sidebar--budget-holder' : ''} fixed inset-y-0 left-0 z-30 grid w-[240px] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-shell px-3 py-3 transition-transform sm:sticky sm:top-0 sm:h-screen sm:translate-x-0 ${sidebar ? 'translate-x-0' : '-translate-x-full'}`}
       >
         <div className="sidebar-heading">
           {executiveStyle ? (
@@ -87,9 +91,26 @@ export function Sidebar({
               </a>
               <section className="executive-sidebar-profile" aria-label="Signed-in user">
                 <span className="executive-sidebar-user">
-                  <small>EXECUTIVE</small>
+                  <small>{primaryGroupLabel === 'FINANCE' ? 'FINANCE' : 'EXECUTIVE'}</small>
                   <strong>{profileName}</strong>
                 </span>
+              </section>
+            </>
+          ) : budgetHolderStyle ? (
+            <>
+              <a
+                className="brand"
+                href="#"
+                onClick={(event) => {
+                  event.preventDefault();
+                  navigate('Dashboard');
+                }}
+              >
+                <BrandIdentity />
+              </a>
+              <section className="budget-holder-sidebar-profile" aria-label="Signed-in user">
+                <small>{primaryGroupLabel}</small>
+                <strong>{profileName}</strong>
               </section>
             </>
           ) : (
@@ -109,14 +130,14 @@ export function Sidebar({
           {executiveStyle ? (
             <div className="executive-navigation">
               {items.map(({ label: name, icon: NavIcon }) => {
-                const isDashboard = name === 'Executive Dashboard';
+                const isDashboard = name === 'Executive Dashboard' || name === 'Finance Dashboard';
                 const visibleName = isDashboard ? 'Dashboard' : name;
 
                 return (
                   <button
                     key={name}
                     type="button"
-                    className={`nav-item ${page === name ? 'selected' : ''}`}
+                    className={`nav-item ${page === name ? 'selected' : ''} ${isDashboard && page === name ? 'dashboard-selected' : ''}`}
                     onClick={() => navigate(name)}
                   >
                     <NavIcon size={20} aria-hidden="true" />
@@ -127,15 +148,28 @@ export function Sidebar({
             </div>
           ) : singleWorkspaceGroup ? (
             <div className="requester-workspace-navigation">
-              <p className="requester-workspace-heading">MY WORKSPACE</p>
-              <button
-                type="button"
-                className={`nav-item ${page === 'Dashboard' ? 'selected' : ''}`}
-                onClick={() => navigate('Dashboard')}
-              >
-                <LuLayoutDashboard size={20} aria-hidden="true" />
-                <span>Dashboard</span>
-              </button>
+              <p className="requester-workspace-heading">{primaryGroupLabel}</p>
+              {showDashboard && (
+                <button
+                  type="button"
+                  className={`nav-item ${page === 'Dashboard' ? 'selected' : ''}`}
+                  onClick={() => navigate('Dashboard')}
+                >
+                  <LuLayoutDashboard size={20} aria-hidden="true" />
+                  <span>Dashboard</span>
+                </button>
+              )}
+              {items.map(({ label: name, icon: NavIcon }) => (
+                <button
+                  key={name}
+                  type="button"
+                  className={`nav-item ${page === name ? 'selected' : ''}`}
+                  onClick={() => navigate(name)}
+                >
+                  <NavIcon size={20} aria-hidden="true" />
+                  <span className="whitespace-nowrap leading-5" title={name}>{name}</span>
+                </button>
+              ))}
               {requestItems.map(({ label: name, icon: NavIcon }) => (
                 <button
                   key={name}

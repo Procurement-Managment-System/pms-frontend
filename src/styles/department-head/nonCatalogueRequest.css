@@ -45,9 +45,9 @@
 .non-catalogue-review .purchase-button { width: 100%; justify-content: center; }
 .non-catalogue-review .purchase-button:disabled { cursor: not-allowed; opacity: 0.55; }
 .non-catalogue-screen.theme-dark .non-catalogue-guidance { background: #403b2a; color: #efdb9e; }
-.non-catalogue-screen.theme-dark .non-catalogue-choice { background: #1a2938; }
-.non-catalogue-screen.theme-dark .non-catalogue-catalogue-continue { background: #25374b; }
-.non-catalogue-screen.theme-dark .non-catalogue-preview-note { background: #2c3545; color: #bdc8d6; }
+.non-catalogue-screen.theme-dark .non-catalogue-choice { background: var(--panel); }
+.non-catalogue-screen.theme-dark .non-catalogue-catalogue-continue { background: var(--dh-nav-active); }
+.non-catalogue-screen.theme-dark .non-catalogue-preview-note { background: var(--table); color: var(--content); }
 .non-catalogue-screen.theme-dark .non-catalogue-total-card > strong { color: #a9e5c6; }
 .non-catalogue-screen.theme-dark .non-catalogue-api-state.is-error { color: #ff9aa4; }
 .non-catalogue-footer { margin-top: 12px; color: var(--purchase-muted); font-size: 8px; }
@@ -139,21 +139,21 @@
 .non-catalogue-emergency span { display: grid; gap: 2px; }
 .non-catalogue-emergency strong { font-size: 10px; }
 .non-catalogue-emergency small { color: #98764b; font-size: 8px; }
-.non-catalogue-dialog.theme-dark .non-catalogue-dialog-actions .purchase-button-outline { border-color: #34495b; background: #202e40; color: #e7eef5; }
+.non-catalogue-dialog.theme-dark .non-catalogue-dialog-actions .purchase-button-outline { border-color: var(--line); background: var(--table); color: var(--content); }
 .non-catalogue-dialog.theme-dark .non-catalogue-dialog-actions .purchase-button-primary { background: #5948f5; }
 .non-catalogue-dialog.theme-dark .non-catalogue-emergency { border-color: #77582f; background: #342d24; color: #f2d7a7; }
 .non-catalogue-notice { margin: 10px 0 0; border-radius: 7px; padding: 10px 12px; font-size: 11px; }
 .non-catalogue-notice.success { background: #e7f6ee; color: #246542; }
 .non-catalogue-notice.error { background: #fff0f0; color: #a33a42; }
 .non-catalogue-notice.info { background: #edf2ff; color: #3d5594; }
-.non-catalogue-dialog.theme-dark .non-catalogue-dialog-header, .non-catalogue-dialog.theme-dark .non-catalogue-dialog-actions { background: #182635; }
-.non-catalogue-dialog.theme-dark .non-catalogue-step-card { background: #182635; }
-.non-catalogue-dialog.theme-dark .non-catalogue-form-hint, .non-catalogue-dialog.theme-dark .non-catalogue-spec-help { border-color: #34495b; background: #202e40; color: #d3def0; }
-.non-catalogue-dialog.theme-dark .non-catalogue-estimated-total { background: #202e40; }
-.non-catalogue-dialog.theme-dark .non-catalogue-request-items { background: #202e40; }
-.non-catalogue-dialog.theme-dark .non-catalogue-request-items small { background: #3b326f; color: #d6d0ff; }
-.non-catalogue-dialog.theme-dark .non-catalogue-type-option { background: #182635; }
-.non-catalogue-dialog.theme-dark .non-catalogue-delegation-toggle, .non-catalogue-dialog.theme-dark .non-catalogue-delegation-status { background: #202e40; }
+.non-catalogue-dialog.theme-dark .non-catalogue-dialog-header, .non-catalogue-dialog.theme-dark .non-catalogue-dialog-actions { background: var(--shell); }
+.non-catalogue-dialog.theme-dark .non-catalogue-step-card { background: var(--panel); }
+.non-catalogue-dialog.theme-dark .non-catalogue-form-hint, .non-catalogue-dialog.theme-dark .non-catalogue-spec-help { border-color: var(--line); background: var(--table); color: var(--content); }
+.non-catalogue-dialog.theme-dark .non-catalogue-estimated-total { background: var(--table); }
+.non-catalogue-dialog.theme-dark .non-catalogue-request-items { background: var(--table); }
+.non-catalogue-dialog.theme-dark .non-catalogue-request-items small { background: var(--dh-nav-active); color: #fff; }
+.non-catalogue-dialog.theme-dark .non-catalogue-type-option { background: var(--panel); }
+.non-catalogue-dialog.theme-dark .non-catalogue-delegation-toggle, .non-catalogue-dialog.theme-dark .non-catalogue-delegation-status { background: var(--table); }
 .non-catalogue-dialog.theme-dark .non-catalogue-delegation-status b { background: #4a3b25; color: #f0d390; }
 .non-catalogue-dialog.theme-dark .non-catalogue-delegation-status b.is-complete { background: #193e31; color: #b8edce; }
 .non-catalogue-dialog.theme-dark .non-catalogue-notice.success { background: #193e31; color: #b8edce; }

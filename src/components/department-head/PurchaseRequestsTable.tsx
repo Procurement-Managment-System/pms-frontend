@@ -31,7 +31,7 @@ export function PurchaseRequestsTable({ records, trackingById, loading, error, f
 }) {
   return <section className="department-head-records" aria-label="Purchase requests">
     <div className="department-head-record-header" aria-hidden="true"><span>Request / items</span><span>Department</span><span>Quantity</span><span>Progress</span><span>Updated</span><span>Action</span></div>
-    {loading ? <div className="department-head-empty" role="status"><strong>Loading purchase requests…</strong></div>
+    {loading ? <div className="department-head-empty" role="status"><strong>Loading requests…</strong></div>
       : error ? <div className="department-head-empty" role="alert"><strong>Requests could not be loaded</strong><p>{error}</p></div>
         : total ? records.map((record) => {
           const tracking = trackingById[record.id];
@@ -44,7 +44,7 @@ export function PurchaseRequestsTable({ records, trackingById, loading, error, f
             {tracking?.needs_changes ? <button className="department-head-row-action" type="button" onClick={() => onReadComments(record, tracking)}>Read comments</button>
               : record.status === 'SUBMITTED' && record.current_level !== null && record.can_review ? <a className="department-head-row-action" href={requestDetailHref(record.id)}>View request</a> : <span />}
           </div>;
-        }) : <div className="department-head-empty department-head-no-results" role="status"><LuFileText size={22} aria-hidden="true" /><strong>No matching purchase requests</strong><p>Change your search or filters to see requests.</p><button className="purchase-button purchase-button-outline" type="button" onClick={onClearFilters}>Clear filters</button></div>}
+        }) : <div className="department-head-empty department-head-no-results" role="status"><LuFileText size={22} aria-hidden="true" /><strong>No matching requests</strong><p>Change your search or filters to see requests.</p><button className="purchase-button purchase-button-outline" type="button" onClick={onClearFilters}>Clear filters</button></div>}
     {!loading && !error && total > 0 && <PurchaseRequestsPagination currentPage={currentPage} pageCount={pageCount} firstIndex={firstIndex} pageSize={pageSize} total={total} onPageChange={onPageChange} />}
   </section>;
 }

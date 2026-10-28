@@ -566,7 +566,7 @@
   font-size: 11px;
 }
 
-.catalogue-department-dialog select {
+.catalogue-department-dialog :is(input, select) {
   width: 100%;
   height: 38px;
   padding: 0 10px;
@@ -575,6 +575,18 @@
   background: var(--table);
   color: var(--content);
   font: inherit;
+}
+
+.catalogue-department-dialog textarea {
+  width: 100%;
+  min-height: 76px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--table);
+  color: var(--content);
+  font: inherit;
+  resize: vertical;
 }
 
 .catalogue-department-dialog-actions {

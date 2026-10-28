@@ -10,6 +10,14 @@ export interface LookupOption {
   campus?: string;
   department_id?: number;
   is_active?: boolean;
+  type?: string;
+}
+
+export interface LookupCategory {
+  id: string;
+  name: string;
+  type: 'Goods' | 'Services';
+  status: 'Active' | 'Inactive';
 }
 
 type Listing<T> = T[] | { results: T[]; next: string | null };
@@ -48,15 +56,22 @@ export class LookupService {
     return records.filter((costCenter) => costCenter.is_active !== false);
   }
 
-  async catalogue(kind: RequestKind): Promise<LookupOption[]> {
+  async categories(): Promise<LookupCategory[]> {
+    return this.all<LookupCategory>('/api/frontend/categories/');
+  }
+
+  async catalogue(kind: RequestKind, category = ''): Promise<LookupOption[]> {
     const query = new URLSearchParams({
       type: kind,
       is_active: 'true',
       page_size: '100',
     });
+    if (category && category !== 'Other') query.set('category', category);
     const options: LookupOption[] = [];
     for (let page = 1; ; page += 1) {
-      const result = await this.client.get<Listing<LookupOption>>(`/api/catalogue/items/?${query}&page=${page}`);
+      const result = await this.client.get<Listing<LookupOption>>(
+        `/api/catalogue/items/?${query}&page=${page}`,
+      );
       if (Array.isArray(result)) return [...options, ...result];
       options.push(...result.results);
       if (!result.next) return options;

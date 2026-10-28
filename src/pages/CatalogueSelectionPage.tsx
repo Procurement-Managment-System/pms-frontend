@@ -39,6 +39,14 @@ interface Department {
   is_active: boolean;
 }
 
+interface CostCentre {
+  id: number;
+  name: string;
+  code: string;
+  department_id: number;
+  is_active: boolean;
+}
+
 interface DemandResponse {
   total_requests: number;
   goods_requests: number;
@@ -76,6 +84,7 @@ type SortOption = 'Most requested first' | 'Name A-Z' | 'Name Z-A';
 
 interface CatalogueSelectionPageProps {
   onOtherRequest: () => void;
+  onEditDraft: (draftId: number) => void;
 }
 
 const PAGE_SIZE = 5;
@@ -96,10 +105,14 @@ function monthLabel(month: string) {
     : date.toLocaleDateString(undefined, { month: 'short' });
 }
 
-export function CatalogueSelectionPage({ onOtherRequest }: CatalogueSelectionPageProps) {
+export function CatalogueSelectionPage({
+  onOtherRequest,
+  onEditDraft,
+}: CatalogueSelectionPageProps) {
   const catalogue = useApiCollection<CatalogueApiItem>('/api/catalogue/items/');
   const campuses = useApiCollection<Campus>('/api/campuses/');
   const departments = useApiCollection<Department>('/api/departments/');
+  const costCentres = useApiCollection<CostCentre>('/api/cost-centers/');
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All categories');
   const [type, setType] = useState('Goods & services');
@@ -118,6 +131,11 @@ export function CatalogueSelectionPage({ onOtherRequest }: CatalogueSelectionPag
   const [showSaveDialog, setShowSaveDialog] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [pendingDepartment, setPendingDepartment] = useState('');
+  const [pendingCampus, setPendingCampus] = useState('');
+  const [pendingCostCentre, setPendingCostCentre] = useState('');
+  const [pendingTitle, setPendingTitle] = useState('');
+  const [pendingCategory, setPendingCategory] = useState('');
+  const [pendingJustification, setPendingJustification] = useState('');
   const [quantityInputs, setQuantityInputs] = useState<Record<string, string>>({});
   const [notice, setNotice] = useState('');
   const [demandState, setDemandState] = useState<{
@@ -153,6 +171,12 @@ export function CatalogueSelectionPage({ onOtherRequest }: CatalogueSelectionPag
     (entry) => entry.is_active && (!campus || entry.campus === campus),
   );
   const requestDepartments = departments.records.filter((entry) => entry.is_active);
+  const draftDepartments = requestDepartments.filter(
+    (entry) => !pendingCampus || entry.campus === pendingCampus,
+  );
+  const draftCostCentres = costCentres.records.filter(
+    (entry) => entry.is_active && entry.department_id === Number(pendingDepartment),
+  );
   const demand = useMemo<DemandResponse | null>(() => {
     if (!demandState?.data) return null;
     const campusByDepartment = new Map(
@@ -167,9 +191,11 @@ export function CatalogueSelectionPage({ onOtherRequest }: CatalogueSelectionPag
       return (
         submittedDate >= dateRange.from &&
         submittedDate <= dateRange.to &&
-        (!campus || (entry.department != null && campusByDepartment.get(entry.department) === campus) &&
-        (!department || entry.department === Number(department))
-       ) );
+        (!campus ||
+          (entry.department != null &&
+            campusByDepartment.get(entry.department) === campus &&
+            (!department || entry.department === Number(department))))
+      );
     });
     const itemCounts = new Map<number, number>();
     const monthlyCounts = new Map<string, number>();
@@ -330,32 +356,53 @@ export function CatalogueSelectionPage({ onOtherRequest }: CatalogueSelectionPag
         : [...current, { item, quantity: 1 }];
     });
     setNotice(`${item.name} added to the requisition. Save it as a draft when you're ready.`);
+    requestAnimationFrame(() =>
+      requestPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+    );
   }
 
   async function saveRequisitionDraft() {
-    const departmentId = Number(pendingDepartment || department);
+    const departmentId = Number(pendingDepartment);
     if (
       !basket.length ||
       !Number.isInteger(departmentId) ||
-      !requestDepartments.some((entry) => entry.id === departmentId)
-    )
+      !requestDepartments.some((entry) => entry.id === departmentId) ||
+      !pendingCampus ||
+      !pendingCostCentre ||
+      !pendingTitle.trim() ||
+      !pendingCategory ||
+      !pendingJustification.trim()
+    ) {
+      setSaveError('Complete the title, campus, department, cost centre, category, and business need before saving.');
       return;
+    }
     const requestType = basket[0].item.type === 'Service' ? 'services' : 'goods';
     setSavingItemKey('saving-requisition');
     setSaveError('');
     setNotice('Saving requisition draft…');
     try {
-      const saved = await requisitionsApi.createDraft(
-        requestType,
-        departmentId,
-        basket.map(({ item, quantity }) => ({ catalogue_item: item.id, quantity, notes: '' })),
-      );
+      const saved = await requisitionsApi.createDraft({
+        title: pendingTitle.trim(),
+        campus: pendingCampus,
+        department: departmentId,
+        cost_centre: pendingCostCentre,
+        category: pendingCategory,
+        justification: pendingJustification.trim(),
+        request_type: requestType,
+        is_non_catalogue: false,
+        items: basket.map(({ item, quantity }) => ({ catalogue_item: item.id, quantity, notes: '' })),
+      });
       setDrafts((current) => [saved, ...current.filter((draft) => draft.id !== saved.id)]);
       setBasket([]);
       setShowSaveDialog(false);
       setPendingDepartment('');
+      setPendingCampus('');
+      setPendingCostCentre('');
+      setPendingTitle('');
+      setPendingCategory('');
+      setPendingJustification('');
       setNotice(
-        `Requisition saved as a draft for ${saved.department_name}. It is stored with your requisitions.`,
+        `Requisition saved as a draft for ${saved.department_name}. You can continue editing it from My Drafts when you're ready.`,
       );
       setDemandRevision((revision) => revision + 1);
     } catch (reason) {
@@ -896,7 +943,21 @@ export function CatalogueSelectionPage({ onOtherRequest }: CatalogueSelectionPag
               className="catalogue-dialog-primary"
               disabled={!basket.length || Boolean(savingItemKey)}
               onClick={() => {
-                setPendingDepartment(department);
+                const selectedDepartment = requestDepartments.find(
+                  (entry) => String(entry.id) === department,
+                );
+                const firstItem = basket[0]?.item;
+                setPendingCampus(campus || selectedDepartment?.campus || '');
+                setPendingDepartment(department || '');
+                setPendingCostCentre('');
+                setPendingTitle(
+                  firstItem ? `${firstItem.name} requisition` : 'Catalogue requisition',
+                );
+                setPendingCategory(
+                  category !== 'All categories' ? category : firstItem?.category || '',
+                );
+                setPendingJustification('');
+                setSaveError('');
                 setShowSaveDialog(true);
               }}
             >
@@ -976,8 +1037,21 @@ export function CatalogueSelectionPage({ onOtherRequest }: CatalogueSelectionPag
           <div className="catalogue-results-heading">
             <div>
               <h2>Saved requisition drafts</h2>
-              <p>Saved to your account and still unsubmitted.</p>
+              <p>
+                Saved to your account and still unsubmitted. Open one to complete and submit it.
+              </p>
             </div>
+            <button
+              type="button"
+              className="catalogue-dialog-primary"
+              disabled={!drafts.length}
+              onClick={() => {
+                const draftId = drafts[0]?.id;
+                if (draftId) onEditDraft(draftId);
+              }}
+            >
+              Edit latest saved draft
+            </button>
           </div>
           {draftsLoading ? (
             <p className="catalogue-request-empty" role="status">
@@ -1063,9 +1137,14 @@ export function CatalogueSelectionPage({ onOtherRequest }: CatalogueSelectionPag
           >
             <h2 id="catalogue-department-dialog-title">Save requisition as draft</h2>
             <p>
-              Choose the department for this requisition containing {basket.length} item
-              {basket.length === 1 ? '' : 's'}.
+              Enter the required request details for the {basket.length} selected item
+              {basket.length === 1 ? '' : 's'}. You can finish the remaining details in the requisition form.
             </p>
+            {!departments.loading && !requestDepartments.length && !departments.error && (
+              <div className="catalogue-feedback catalogue-feedback-error" role="alert">
+                No active departments are available. Ask an administrator to activate a department.
+              </div>
+            )}
             {saveError && (
               <div className="catalogue-feedback catalogue-feedback-error" role="alert">
                 {saveError}
@@ -1079,22 +1158,90 @@ export function CatalogueSelectionPage({ onOtherRequest }: CatalogueSelectionPag
                 </button>
               </div>
             ) : (
+              <>
+                <label>
+                  Requisition title
+                  <input
+                    autoFocus
+                    required
+                    value={pendingTitle}
+                    onChange={(event) => setPendingTitle(event.target.value)}
+                    placeholder="e.g. ICT equipment for the new term"
+                  />
+                </label>
+              <label>
+                Campus
+                <select
+                  required
+                  value={pendingCampus}
+                  onChange={(event) => {
+                    setPendingCampus(event.target.value);
+                    setPendingDepartment('');
+                    setPendingCostCentre('');
+                  }}
+                  disabled={campuses.loading}
+                >
+                  <option value="">Select a campus</option>
+                  {activeCampuses.map((entry) => (
+                    <option key={entry.id} value={entry.name}>{entry.name}</option>
+                  ))}
+                </select>
+                {campuses.error && <small role="alert">Couldn't load campuses: {campuses.error} <button type="button" className="text-button" onClick={campuses.reload}>Retry</button></small>}
+                {!campuses.loading && !campuses.error && !activeCampuses.length && <small role="alert">No active campuses are available.</small>}
+              </label>
               <label>
                 Department
                 <select
-                  autoFocus
+                  required
                   value={pendingDepartment}
-                  onChange={(event) => setPendingDepartment(event.target.value)}
-                  disabled={departments.loading}
+                  onChange={(event) => {
+                    setPendingDepartment(event.target.value);
+                    setPendingCostCentre('');
+                  }}
+                  disabled={!pendingCampus || departments.loading}
                 >
-                  <option value="">Select a department</option>
-                  {requestDepartments.map((entry) => (
-                    <option key={entry.id} value={String(entry.id)}>
-                      {entry.name}
-                    </option>
+                  <option value="">{pendingCampus ? 'Select a department' : 'Select a campus first'}</option>
+                  {draftDepartments.map((entry) => (
+                    <option key={entry.id} value={String(entry.id)}>{entry.name}</option>
                   ))}
                 </select>
               </label>
+              <label>
+                Cost centre
+                <select
+                  required
+                  value={pendingCostCentre}
+                  onChange={(event) => setPendingCostCentre(event.target.value)}
+                  disabled={!pendingDepartment || costCentres.loading}
+                >
+                  <option value="">Select a cost centre</option>
+                  {draftCostCentres.map((entry) => (
+                    <option key={entry.id} value={entry.code}>{entry.name} ({entry.code})</option>
+                  ))}
+                </select>
+                {!costCentres.loading && pendingDepartment && !draftCostCentres.length && !costCentres.error && (
+                  <small>No active cost centres are configured for this department.</small>
+                )}
+                {costCentres.error && <small role="alert">Couldn't load cost centres: {costCentres.error} <button type="button" className="text-button" onClick={costCentres.reload}>Retry</button></small>}
+              </label>
+              <label>
+                Category
+                <select required value={pendingCategory} onChange={(event) => setPendingCategory(event.target.value)}>
+                  <option value="">Select a category</option>
+                  {categories.map((entry) => <option key={entry} value={entry}>{entry}</option>)}
+                </select>
+              </label>
+                <label>
+                  Business need
+                  <textarea
+                    required
+                    rows={3}
+                    value={pendingJustification}
+                    onChange={(event) => setPendingJustification(event.target.value)}
+                    placeholder="Explain why these items are needed"
+                  />
+                </label>
+              </>
             )}
             <div className="catalogue-department-dialog-actions">
               <button
@@ -1107,7 +1254,7 @@ export function CatalogueSelectionPage({ onOtherRequest }: CatalogueSelectionPag
               <button
                 type="button"
                 className="catalogue-dialog-primary"
-                disabled={!pendingDepartment || departments.loading || Boolean(savingItemKey)}
+                disabled={!pendingTitle.trim() || !pendingCampus || !pendingDepartment || !pendingCostCentre || !pendingCategory || !pendingJustification.trim() || departments.loading || campuses.loading || costCentres.loading || Boolean(savingItemKey)}
                 onClick={() => void saveRequisitionDraft()}
               >
                 {savingItemKey ? 'Saving…' : 'Save requisition draft'}
