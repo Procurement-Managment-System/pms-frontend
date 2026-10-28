@@ -12,6 +12,7 @@ import type { BudgetMetric } from '../api/budgets/budgetTypes.ts';
 import { DepartmentHeadPurchaseOrdersPage } from './department-head/DepartmentHeadPurchaseOrdersPage.tsx';
 import { DepartmentHeadHelpSupportPage } from './department-head/DepartmentHeadHelpSupportPage.tsx';
 import { DepartmentHeadProfilePage } from './department-head/DepartmentHeadProfilePage.tsx';
+import { DepartmentHeadNotificationsPage } from './department-head/DepartmentHeadNotificationsPage.tsx';
 import '../styles/department-head/typography.css';
 
 type WorkspaceView =
@@ -26,6 +27,7 @@ type WorkspaceView =
   | 'reports'
   | 'purchase-orders'
   | 'profile'
+  | 'notifications'
   | 'help-support';
 const budgetMetrics: BudgetMetric[] = ['allocation', 'available', 'commitments', 'utilization'];
 
@@ -46,6 +48,7 @@ function readViewFromUrl(): WorkspaceView {
   if (pathname === '/department-head/purchase-orders') return 'purchase-orders';
   if (pathname === '/department-head/help-support') return 'help-support';
   if (pathname === '/department-head/profile') return 'profile';
+  if (pathname === '/department-head/notifications') return 'notifications';
   if (pathname === '/department-head/create-request') return 'create';
   const view = params.get('view');
   if (
@@ -100,6 +103,7 @@ const viewPath: Record<WorkspaceView, string> = {
   'purchase-orders': '/department-head/purchase-orders',
   'help-support': '/department-head/help-support',
   profile: '/department-head/profile',
+  notifications: '/department-head/notifications',
   budgets: '/budgets',
   'budget-details': '/budgets',
 };
@@ -310,6 +314,22 @@ export function DepartmentHeadWorkspace() {
             else if (page === 'help') navigateTo('help-support');
             else navigateTo(page === 'profile' ? 'profile' : page);
           }}
+        />
+      ) : view === 'notifications' ? (
+        <DepartmentHeadNotificationsPage
+          dark={dark}
+          toggleTheme={toggleTheme}
+          onNavigate={(page) => {
+            if (page === 'overview') navigateTo('dashboard');
+            else if (page === 'approvals') navigateTo('approvals');
+            else if (page === 'requests') navigateTo('requests');
+            else if (page === 'budgets') navigateTo('budgets');
+            else if (page === 'reports') navigateTo('reports');
+            else if (page === 'purchase-orders') navigateTo('purchase-orders');
+            else if (page === 'profile') navigateTo('profile');
+            else navigateTo('help-support');
+          }}
+          onOpenRequest={(id) => openRequest(String(id))}
         />
       ) : view === 'help-support' ? (
         <DepartmentHeadHelpSupportPage
