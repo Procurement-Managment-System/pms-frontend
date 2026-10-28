@@ -1,9 +1,17 @@
-import { navigation, requestNavigation } from '../config/navigation.ts';
+import {
+  executiveNavigation,
+  budgetHolderNavigation,
+  financeNavigation,
+  navigation,
+  requestNavigation,
+} from '../config/navigation.ts';
 
 export type PreviewRoleId =
   | 'system-admin'
   | 'general-user'
   | 'department-head'
+  | 'budget-holder'
+  | 'finance'
   | 'procurement-officer'
   | 'cfo'
   | 'store-manager';
@@ -76,6 +84,22 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
     landingPage: 'Department Head Workspace',
     capabilities: ['createRequisition', 'reviewRequests'],
   },
+  'budget-holder': {
+    id: 'budget-holder',
+    label: 'Budget Holder',
+    screenStatus: 'ready',
+    pages: ['Dashboard', ...budgetHolderNavigation.map((item) => item.label), ...personalPages],
+    landingPage: 'Approval queue',
+    capabilities: ['reviewRequests'],
+  },
+  finance: {
+    id: 'finance',
+    label: 'Finance',
+    screenStatus: 'ready',
+    pages: [...financeNavigation.map((item) => item.label), ...personalPages],
+    landingPage: 'Finance Dashboard',
+    capabilities: [],
+  },
   'procurement-officer': {
     id: 'procurement-officer',
     label: 'Procurement Officer',
@@ -87,9 +111,9 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
   cfo: {
     id: 'cfo',
     label: 'Chief Financial Officer',
-    screenStatus: 'coming-soon',
-    pages: personalPages,
-    landingPage: 'Coming soon',
+    screenStatus: 'ready',
+    pages: [...executiveNavigation.map((item) => item.label), 'Reports', ...personalPages],
+    landingPage: 'Executive Dashboard',
     capabilities: [],
   },
   'store-manager': {

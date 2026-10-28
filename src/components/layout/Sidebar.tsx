@@ -22,6 +22,12 @@ interface SidebarProps {
   showDashboard?: boolean;
   primaryGroupLabel?: string;
   singleWorkspaceGroup?: boolean;
+  executiveStyle?: boolean;
+  activeModuleStyle?: boolean;
+  budgetHolderStyle?: boolean;
+  profileName?: string;
+  profileInitials?: string;
+  profileRole?: string;
   showCreateRequisition: boolean;
   onCreateRequisition: () => void;
   onNeedHelp: () => void;
@@ -39,6 +45,10 @@ export function Sidebar({
   showDashboard = true,
   primaryGroupLabel = 'ADMINISTRATION',
   singleWorkspaceGroup = false,
+  executiveStyle = false,
+  activeModuleStyle = false,
+  budgetHolderStyle = false,
+  profileName = 'GreenHill user',
   showCreateRequisition,
   onCreateRequisition,
   onNeedHelp,
@@ -64,23 +74,102 @@ export function Sidebar({
         />
       )}
       <aside
-        className={`app-sidebar fixed inset-y-0 left-0 z-30 grid w-[240px] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-shell px-3 py-3 transition-transform sm:sticky sm:top-0 sm:h-screen sm:translate-x-0 ${sidebar ? 'translate-x-0' : '-translate-x-full'}`}
+        className={`app-sidebar ${executiveStyle ? 'app-sidebar--executive' : ''} ${activeModuleStyle ? 'app-sidebar--module-active' : ''} ${budgetHolderStyle ? 'app-sidebar--budget-holder' : ''} fixed inset-y-0 left-0 z-30 grid w-[240px] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-shell px-3 py-3 transition-transform sm:sticky sm:top-0 sm:h-screen sm:translate-x-0 ${sidebar ? 'translate-x-0' : '-translate-x-full'}`}
       >
-        <a className="brand" href="#" onClick={() => navigate('Dashboard')}>
-          <BrandIdentity />
-        </a>
-        <nav className="sidebar-navigation">
-          {singleWorkspaceGroup ? (
-            <div className="requester-workspace-navigation">
-              <p className="requester-workspace-heading">MY WORKSPACE</p>
-              <button
-                type="button"
-                className={`nav-item ${page === 'Dashboard' ? 'selected' : ''}`}
-                onClick={() => navigate('Dashboard')}
+        <div className="sidebar-heading">
+          {executiveStyle ? (
+            <>
+              <a
+                className="brand executive-brand"
+                href="#"
+                onClick={(event) => {
+                  event.preventDefault();
+                  navigate(items[0]?.label ?? page);
+                }}
               >
-                <LuLayoutDashboard size={20} aria-hidden="true" />
-                <span>Dashboard</span>
-              </button>
+                <BrandIdentity />
+              </a>
+              <section className="executive-sidebar-profile" aria-label="Signed-in user">
+                <span className="executive-sidebar-user">
+                  <small>{primaryGroupLabel === 'FINANCE' ? 'FINANCE' : 'EXECUTIVE'}</small>
+                  <strong>{profileName}</strong>
+                </span>
+              </section>
+            </>
+          ) : budgetHolderStyle ? (
+            <>
+              <a
+                className="brand"
+                href="#"
+                onClick={(event) => {
+                  event.preventDefault();
+                  navigate('Dashboard');
+                }}
+              >
+                <BrandIdentity />
+              </a>
+              <section className="budget-holder-sidebar-profile" aria-label="Signed-in user">
+                <small>{primaryGroupLabel}</small>
+                <strong>{profileName}</strong>
+              </section>
+            </>
+          ) : (
+            <a
+              className="brand"
+              href="#"
+              onClick={(event) => {
+                event.preventDefault();
+                navigate(showDashboard ? 'Dashboard' : (items[0]?.label ?? page));
+              }}
+            >
+              <BrandIdentity />
+            </a>
+          )}
+        </div>
+        <nav className="sidebar-navigation">
+          {executiveStyle ? (
+            <div className="executive-navigation">
+              {items.map(({ label: name, icon: NavIcon }) => {
+                const isDashboard = name === 'Executive Dashboard' || name === 'Finance Dashboard';
+                const visibleName = isDashboard ? 'Dashboard' : name;
+
+                return (
+                  <button
+                    key={name}
+                    type="button"
+                    className={`nav-item ${page === name ? 'selected' : ''} ${isDashboard && page === name ? 'dashboard-selected' : ''}`}
+                    onClick={() => navigate(name)}
+                  >
+                    <NavIcon size={20} aria-hidden="true" />
+                    <span>{visibleName}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : singleWorkspaceGroup ? (
+            <div className="requester-workspace-navigation">
+              <p className="requester-workspace-heading">{primaryGroupLabel}</p>
+              {showDashboard && (
+                <button
+                  type="button"
+                  className={`nav-item ${page === 'Dashboard' ? 'selected' : ''}`}
+                  onClick={() => navigate('Dashboard')}
+                >
+                  <LuLayoutDashboard size={20} aria-hidden="true" />
+                  <span>Dashboard</span>
+                </button>
+              )}
+              {items.map(({ label: name, icon: NavIcon }) => (
+                <button
+                  key={name}
+                  type="button"
+                  className={`nav-item ${page === name ? 'selected' : ''}`}
+                  onClick={() => navigate(name)}
+                >
+                  <NavIcon size={20} aria-hidden="true" />
+                  <span className="whitespace-nowrap leading-5" title={name}>{name}</span>
+                </button>
+              ))}
               {requestItems.map(({ label: name, icon: NavIcon }) => (
                 <button
                   key={name}
@@ -216,20 +305,28 @@ export function Sidebar({
               </span>
             </button>
           </div>
-          <button
-            className="shell-help"
-            onClick={() => {
-              onNeedHelp();
-              setSidebar(false);
-            }}
-          >
-            <strong>Need Help?</strong>
-            <span>
-              Contact our team to
-              <br />
-              get support
-            </span>
-          </button>
+          {executiveStyle && (
+            <div className="executive-sidebar-status" role="status">
+              <span aria-hidden="true" />
+              Workspace connected
+            </div>
+          )}
+          {!executiveStyle && (
+            <button
+              className="shell-help"
+              onClick={() => {
+                onNeedHelp();
+                setSidebar(false);
+              }}
+            >
+              <strong>Need Help?</strong>
+              <span>
+                Contact our team to
+                <br />
+                get support
+              </span>
+            </button>
+          )}
         </div>
       </aside>
     </>

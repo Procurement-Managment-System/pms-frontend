@@ -2,8 +2,16 @@ import { DepartmentHeadWorkspace } from './pages/DepartmentHeadWorkspace.tsx';
 import { SupplierOnboarding } from './pages/SupplierOnboardingPage.tsx';
 import { emptyDashboard } from './data/admin-dashboard/emptyDashboard.ts';
 import { request } from './api/client.ts';
-import { costCenterSavePayload, mapCostCenter, type CostCenterApiRecord } from './api/organisations/costCenters.ts';
-import { campusSavePayload, mapCampusDetails, type CampusApiRecord } from './api/organisations/campuses.ts';
+import {
+  costCenterSavePayload,
+  mapCostCenter,
+  type CostCenterApiRecord,
+} from './api/organisations/costCenters.ts';
+import {
+  campusSavePayload,
+  mapCampusDetails,
+  type CampusApiRecord,
+} from './api/organisations/campuses.ts';
 import { useApiCollection } from './hooks/useApiCollection.ts';
 import { useEffect, useRef, useState } from 'react';
 import { LuCircleCheck, LuPlus, LuUserRoundPlus } from 'react-icons/lu';
@@ -35,13 +43,19 @@ import { AccessProvider } from './access/AccessContext.tsx';
 import { RequesterDashboardPage } from './pages/RequesterDashboardPage.tsx';
 import { ConfigurationWorkspace, ConfigurationProvider } from './components/system-admin/ConfigurationWorkspace.tsx';
 import { isConfigurationPage } from './data/system-admin/navigation.ts';
+import { ExecutiveDashboardPage } from './pages/ExecutiveDashboardPage.tsx';
+import { FinanceDashboardPage } from './pages/FinanceDashboardPage.tsx';
+import { BudgetApprovalPage } from './pages/BudgetApprovalPage.tsx';
+import { PaymentConfirmationPage } from './pages/PaymentConfirmationPage.tsx';
 
 export default function App() {
   const supplierOnboarding = new URLSearchParams(window.location.search).has('supplierOnboarding');
   if (supplierOnboarding) return <SupplierOnboarding />;
   if (
     window.location.pathname.startsWith('/department-head') ||
-    /^\/budgets(?:\/(?:allocation|available|commitments|utilization))?$/.test(window.location.pathname)
+    /^\/budgets(?:\/(?:allocation|available|commitments|utilization))?$/.test(
+      window.location.pathname,
+    )
   ) {
     return <DepartmentHeadWorkspace />;
   }
@@ -429,8 +443,29 @@ export function AdminApp() {
           items: navigationItems,
           requestItems,
           showDashboard: access.pages.includes('Dashboard'),
-          primaryGroupLabel: access.id === 'general-user' ? 'MY WORKSPACE' : 'ADMINISTRATION',
-          singleWorkspaceGroup: access.id === 'general-user',
+          primaryGroupLabel:
+            access.id === 'finance'
+              ? 'FINANCE'
+              : access.id === 'budget-holder'
+                ? 'BUDGET HOLDER'
+                  : access.id === 'general-user'
+                    ? 'MY WORKSPACE'
+                    : 'ADMINISTRATION',
+            budgetHolderStyle: access.id === 'budget-holder',
+            singleWorkspaceGroup:
+              access.id === 'general-user' || access.id === 'budget-holder',
+          executiveStyle: access.id === 'cfo' || access.id === 'finance',
+          activeModuleStyle: access.id === 'cfo' || access.id === 'finance',
+          profileName:
+            access.id === 'finance'
+              ? 'Suzan'
+              : access.id === 'cfo'
+                ? 'Amina N.'
+                : access.id === 'budget-holder'
+                  ? 'Grace N.'
+                  : data.profile.name,
+          profileInitials: data.profile.initials,
+          profileRole: access.label,
           showCreateRequisition: can(access, 'createRequisition'),
           onCreateRequisition: openNewRequisition,
           onNeedHelp: () => setReportIssueOpen(true),
@@ -509,8 +544,13 @@ export function AdminApp() {
         >
           {!selectedRequestId &&
             !(access.id === 'system-admin' && isConfigurationPage(page)) &&
+            !(access.id === 'finance' && page === 'Payments') &&
             page !== 'Requests' &&
             page !== 'Dashboard' &&
+            page !== 'Executive Dashboard' &&
+            page !== 'Finance Dashboard' &&
+            !(access.id === 'finance' && page === 'Budget availability') &&
+            !(access.id === 'budget-holder' && ['Approve request', 'Approval queue'].includes(page)) &&
             page !== 'Support & activity' &&
             page !== 'Users & Permissions' &&
             page !== 'System settings' &&
@@ -634,7 +674,17 @@ export function AdminApp() {
             <RequestsPage onViewRequest={openRequest} />
           ) : access.id === 'system-admin' && isConfigurationPage(page) ? (
             <ConfigurationWorkspace key={page} page={page} navigate={navigate} />
-          ) : page === 'Reports' ? (
+          ) : page === 'Executive Dashboard' ? (
+            <ExecutiveDashboardPage onViewAll={() => navigate('Reports')} />
+          ) : access.id === 'finance' &&
+            (page === 'Finance Dashboard' || page === 'Budget availability') ? (
+            <FinanceDashboardPage />
+          ) : access.id === 'finance' && page === 'Payments' ? (
+            <PaymentConfirmationPage />
+          ) : access.id === 'budget-holder' &&
+            (page === 'Approve request' || page === 'Approval queue') ? (
+            <BudgetApprovalPage />
+          ) : page === 'Reports' && access.id === 'cfo' ? null : page === 'Reports' ? (
             <ReportsPage />
           ) : page === 'Item Categorization' ? (
             <CatalogueSelectionPage onOtherRequest={() => setNonCatalogueRequestOpen(true)} onEditDraft={openDraft} />

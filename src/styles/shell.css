@@ -103,6 +103,248 @@
   font-size: 9px;
   line-height: 1.4;
 }
+.app-shell .app-sidebar--executive {
+  width: 200px;
+  padding: 18px 14px;
+  border-right: 1px solid #e5e7eb;
+  background: #fff;
+  color: #111827;
+}
+.app-shell .app-sidebar--executive .sidebar-heading {
+  min-width: 0;
+  padding: 0 4px;
+}
+.app-shell .app-sidebar--executive .brand {
+  margin: 0 0 18px;
+}
+.executive-sidebar-profile {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  margin: 0 0 8px;
+  padding: 10px;
+  border: 0;
+  border-radius: 9px;
+  background: #f1f5f9;
+}
+.executive-sidebar-user {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+.executive-sidebar-user strong,
+.executive-sidebar-user small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.executive-sidebar-user strong {
+  color: #111827;
+  font-size: 10px;
+  font-weight: 700;
+}
+.executive-sidebar-user small {
+  color: #64748b;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.app-shell .app-sidebar--executive .sidebar-navigation {
+  padding: 0 2px;
+}
+.app-shell .app-sidebar--executive .nav-group-toggle {
+  padding: 10px 10px;
+  color: #64748b;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+}
+.app-shell .app-sidebar--executive .nav-item {
+  min-height: 39px;
+  margin: 2px 0;
+  padding: 8px 10px;
+  gap: 11px;
+  border-radius: 8px;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 500;
+}
+.app-shell .app-sidebar--executive .nav-item svg {
+  width: 16px;
+  height: 16px;
+  color: #64748b;
+}
+.app-shell .app-sidebar--executive .nav-item.selected,
+.app-shell .app-sidebar--executive .nav-item.selected span,
+.app-shell .app-sidebar--executive .nav-item.selected svg {
+  background: #e9f6ed;
+  color: #166534;
+}
+.app-shell .app-sidebar--executive .sidebar-footer {
+  gap: 10px;
+}
+.executive-sidebar-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 8px;
+  padding: 9px 10px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 500;
+}
+.executive-sidebar-status > span {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #22c55e;
+}
+.app-shell .app-sidebar--executive .sidebar-bottom {
+  margin: 0;
+  padding: 8px 4px 0;
+  border-color: #e5e7eb;
+}
+.app-shell .app-sidebar--executive .sidebar-bottom button {
+  padding: 8px 4px;
+  color: #475569;
+  font-size: 10px;
+}
+.app-shell .app-sidebar--executive .sidebar-bottom svg {
+  width: 15px;
+  height: 15px;
+  color: #64748b;
+}
+.app:not(.light) .app-sidebar--executive {
+  border-right-color: #343b50;
+  background: #202638;
+  color: #f3f3fb;
+}
+.app:not(.light) .app-sidebar--executive .executive-sidebar-user small {
+  color: #aab1c5;
+}
+.app:not(.light) .executive-sidebar-profile {
+  background: #23293b;
+}
+.app:not(.light) .executive-sidebar-user strong {
+  color: #f3f3fb;
+}
+.app:not(.light) .app-sidebar--executive .nav-item {
+  color: #c3c6d3;
+}
+.app:not(.light) .app-sidebar--executive .nav-item.selected,
+.app:not(.light) .app-sidebar--executive .nav-item.selected span,
+.app:not(.light) .app-sidebar--executive .nav-item.selected svg {
+  background: #173b2a;
+  color: #86efac;
+}
+.app:not(.light) .executive-sidebar-status {
+  border-color: #343b50;
+  background: #23293b;
+  color: #aab1c5;
+}
+.app:not(.light) .app-sidebar--executive .sidebar-bottom {
+  border-color: #343b50;
+}
+.app:not(.light) .app-sidebar--executive .sidebar-bottom button {
+  color: #c3c6d3;
+}
+.executive-dashboard,
+.finance-dashboard {
+  font-family: Montserrat, Arial, sans-serif;
+}
+.executive-dashboard {
+  min-height: 100%;
+  background: var(--surface);
+}
+.executive-dashboard-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px;
+  align-items: start;
+  gap: 16px;
+}
+.executive-search {
+  display: flex;
+  width: 150px;
+  height: 28px;
+  justify-self: end;
+  align-items: center;
+  gap: 8px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--subtle);
+}
+.executive-search input {
+  width: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--content);
+  font: inherit;
+  font-size: 10px;
+}
+.executive-search input::placeholder {
+  color: var(--subtle);
+}
+.executive-kpi,
+.executive-panel {
+  box-shadow: 0 1px 3px rgb(15 23 42 / 4%);
+}
+.executive-chart {
+  border-bottom: 1px solid var(--line);
+}
+.executive-view-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--panel);
+  color: var(--content);
+  font-size: 10px;
+  font-weight: 600;
+}
+.executive-view-all:hover {
+  background: var(--table);
+}
+.app:not(.light) .executive-search,
+.app:not(.light) .executive-view-all {
+  background: var(--panel);
+}
+.app:not(.light) .executive-dashboard .bg-sky-50 {
+  background: #102d43;
+  color: #7dd3fc;
+}
+.app:not(.light) .executive-dashboard .bg-emerald-50 {
+  background: #153a2a;
+  color: #86efac;
+}
+.app:not(.light) .executive-dashboard .bg-amber-50 {
+  background: #3b2d18;
+  color: #fcd34d;
+}
+.app:not(.light) .executive-dashboard .bg-rose-50 {
+  background: #3e2028;
+  color: #fda4af;
+}
+.app:not(.light) .executive-dashboard .bg-slate-100 {
+  background: #343b50;
+}
+@media (max-width: 640px) {
+  .executive-dashboard-header {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .executive-search {
+    width: min(100%, 250px);
+    justify-self: start;
+  }
+}
 .app-shell .topbar {
   height: 52px;
   padding: 0 22px;
@@ -212,6 +454,9 @@
     max-height: 100dvh;
     padding-bottom: max(12px, env(safe-area-inset-bottom));
   }
+  .app.app-shell .app-sidebar--executive {
+    width: min(280px, calc(100vw - 48px));
+  }
   .app.app-shell :is(.metric-grid, .requester-dashboard-stats) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -238,6 +483,9 @@
     padding-inline: 14px;
   }
   .app.app-shell .app-sidebar {
+    width: 190px;
+  }
+  .app.app-shell .app-sidebar--executive {
     width: 190px;
   }
 }
