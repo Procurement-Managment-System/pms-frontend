@@ -25,7 +25,6 @@ export interface NavigationItem {
 
 export const navigation: NavigationItem[] = [
   { label: 'Organisations', icon: LuBuilding2 },
-  { label: 'Configuration proposals', icon: LuFileText },
   { label: 'Procurement configuration', icon: LuSlidersHorizontal },
   { label: 'Workflow configuration', icon: LuWorkflow },
   { label: 'System settings', icon: LuSettings },

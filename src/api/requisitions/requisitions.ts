@@ -270,6 +270,14 @@ export const requisitionsApi = {
   list: (signal?: AbortSignal) =>
     listRecords<RequisitionRecord>('/api/requisitions/?page_size=100', signal),
 
+  async listForReview(signal?: AbortSignal): Promise<RequisitionRecord[]> {
+    const records = await listRecords<RawRequisition>(
+      '/api/requisitions/review/?page_size=100',
+      signal,
+    );
+    return records.map((record) => ({ ...normalize(record), can_review: true }));
+  },
+
   listMine: (signal?: AbortSignal) =>
     listRecords<RequisitionRecord>('/api/requisitions/my/?page_size=100', signal),
 

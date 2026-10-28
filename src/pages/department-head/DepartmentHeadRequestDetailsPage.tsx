@@ -49,6 +49,7 @@ export function DepartmentHeadRequestDetailsPage({
       />
       <div className="purchase-content">
         <PurchaseRequestsHeader
+          alignControlsRight
           onOpenMenu={() => setMobileNavOpen((open) => !open)}
           onNotice={setNotice}
           onOpenProfile={() => onNavigate('profile')}
