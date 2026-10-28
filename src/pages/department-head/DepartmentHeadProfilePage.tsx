@@ -4,7 +4,6 @@ import {
   LuCheck,
   LuLaptop,
   LuLockKeyhole,
-  LuLogOut,
   LuPencil,
   LuSave,
   LuShieldCheck,
@@ -14,7 +13,7 @@ import {
 import { DepartmentHeadHeader } from '../../components/layout/DepartmentHeadHeader.tsx';
 import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from '../../components/layout/DepartmentHeadSidebar.tsx';
 import { emptyUserProfile, readUserProfile, saveUserProfile } from '../../services/profileStore.ts';
-import { request, requestWithoutAuth } from '../../api/client.ts';
+import { requestWithoutAuth } from '../../api/client.ts';
 
 type ProfileDetails = {
   username: string;
@@ -96,7 +95,6 @@ export function DepartmentHeadProfilePage({
   const [savedNotifications, setSavedNotifications] = useState(initial.notifications);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [loggingOut, setLoggingOut] = useState(false);
   const [message, setMessage] = useState('');
   const [messageKind, setMessageKind] = useState<'success' | 'error' | 'info'>('info');
   const [errors, setErrors] = useState<{ fullName?: string; email?: string; mobile?: string }>({});
@@ -210,22 +208,6 @@ export function DepartmentHeadProfilePage({
     setEditing(false);
   }
 
-  async function logOut() {
-    if (loggingOut) return;
-    setLoggingOut(true);
-    try {
-      await request('/auth/logout/', { method: 'POST' });
-      window.location.assign(
-        import.meta.env.VITE_AUTH_PORTAL_URL?.trim() ||
-          'https://greenhill-auth-frontend2.onrender.com',
-      );
-    } catch (reason) {
-      setMessage(reason instanceof Error ? reason.message : 'Unable to sign out. Please try again.');
-      setMessageKind('error');
-      setLoggingOut(false);
-    }
-  }
-
   const profileFields: { key: keyof ProfileDetails; title: string; type: string; readOnly?: boolean }[] = [
     { key: 'username', title: 'Username', type: 'text' },
     { key: 'fullName', title: 'Full Name', type: 'text' },
@@ -290,7 +272,7 @@ export function DepartmentHeadProfilePage({
                 </section>}
               </div>
             </div>
-            <footer className="flex flex-wrap items-center justify-between gap-2 pb-1 text-[10px] text-subtle"><span>GreenHill PMS · Profile &amp; Account Settings</span><div className="flex items-center gap-4"><span>Role and authorization changes require an administrator.</span><button className="inline-flex h-9 items-center gap-2 rounded-md border border-red-300 px-3 text-[12px] font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-wait disabled:opacity-60 dark:border-red-800 dark:text-red-300 dark:hover:bg-red-950/40" type="button" onClick={() => void logOut()} disabled={loggingOut}><LuLogOut size={15} />{loggingOut ? 'Signing out…' : 'Log out'}</button></div></footer>
+            <footer className="flex flex-wrap items-center justify-between gap-2 pb-1 text-[10px] text-subtle"><span>GreenHill PMS · Profile &amp; Account Settings</span><span>Role and authorization changes require an administrator.</span></footer>
           </div>
         </main>
       </div>

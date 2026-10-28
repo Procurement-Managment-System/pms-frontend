@@ -6,11 +6,13 @@ import {
   LuCircleHelp,
   LuClipboardList,
   LuLayoutDashboard,
+  LuLogOut,
   LuShoppingCart,
   LuUserRound,
 } from 'react-icons/lu';
 import { BrandIdentity } from '../brand/BrandIdentity.tsx';
 import { getProfileDisplayName, getProfileInitials, readUserProfile, subscribeToUserProfile } from '../../services/profileStore.ts';
+import { request } from '../../api/client.ts';
 
 export type DepartmentHeadNavPage =
   | 'overview'
@@ -70,8 +72,27 @@ export function DepartmentHeadSidebar({
   onCloseMobile,
 }: DepartmentHeadSidebarProps) {
   const [profile, setProfile] = useState(readUserProfile);
+  const [signingOut, setSigningOut] = useState(false);
+  const [logoutError, setLogoutError] = useState('');
   useEffect(() => subscribeToUserProfile(() => setProfile(readUserProfile())), []);
   const profileName = getProfileDisplayName(profile);
+
+  async function signOut() {
+    if (signingOut) return;
+    setSigningOut(true);
+    setLogoutError('');
+    try {
+      await request('/auth/logout/', { method: 'POST' });
+      window.location.assign(
+        import.meta.env.VITE_AUTH_PORTAL_URL?.trim() ||
+          'https://greenhill-auth-frontend2.onrender.com',
+      );
+    } catch (reason) {
+      setLogoutError(reason instanceof Error ? reason.message : 'Unable to sign out. Please try again.');
+      setSigningOut(false);
+    }
+  }
+
   return (
     <>
       <aside
@@ -123,6 +144,16 @@ export function DepartmentHeadSidebar({
             <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-table text-[10px] font-semibold text-muted" aria-hidden="true">{getProfileInitials(profile)}</span>
             <span className="min-w-0"><strong className="block truncate text-[10px] font-semibold">{profileName}</strong><small className="mt-0.5 block truncate text-[9px] text-muted">{profileRole}</small></span>
           </div>
+          {logoutError && <p className="mt-2 px-1 text-[10px] text-red-600" role="alert">{logoutError}</p>}
+          <button
+            className="mt-3 flex min-h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[11px] font-medium text-red-700 transition-colors hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:cursor-wait disabled:opacity-60 dark:text-red-300 dark:hover:bg-red-950/40"
+            type="button"
+            onClick={() => void signOut()}
+            disabled={signingOut}
+          >
+            <LuLogOut size={15} aria-hidden="true" />
+            <span>{signingOut ? 'Signing out…' : 'Log out'}</span>
+          </button>
         </div>
       </aside>
       {mobileOpen && onCloseMobile && (
