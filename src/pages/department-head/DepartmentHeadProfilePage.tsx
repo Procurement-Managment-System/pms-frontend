@@ -250,7 +250,7 @@ export function DepartmentHeadProfilePage({
                 {showAuthorization && <section className={settingsCard} aria-labelledby="profile-authority-title">
                   <div className="mb-2 flex items-center gap-2"><span className="flex size-6 items-center justify-center rounded-md bg-[#edf3fa] text-[#203468] dark:bg-[#243c58] dark:text-blue-200"><LuShieldCheck size={13} /></span><div><h2 id="profile-authority-title" className="m-0 text-[13px] font-semibold">Role &amp; Authorization</h2><p className="mt-0.5 text-[10px] text-muted">Review your current role, approval limits and delegation scope.</p></div></div>
                   <div className="grid gap-1.5">
-                    <div className="grid gap-1.5">{[['Role', 'Budget Holder'], ['Approval Limit', 'UGX 150,000 per item'], ['Delegation Scope', 'Acting · Michael Kato can approve up to UGX 20,000,000 while Angela is unavailable'], ['Last Policy Review', '03 Jan 2026']].map(([label, value]) => <div className="grid gap-1" key={label}><span className={labelClass}>{label}</span><div className="rounded-md border border-line bg-surface px-2.5 py-2 text-[11px] text-content">{value}</div></div>)}</div>
+                    <div className="grid gap-1.5">{[['Role', 'Budget Holder'], ['Approval Limit', 'UGX 150,000 per item'], ['Delegation Scope', `Acting · Precious Peace can approve up to UGX 20,000,000 while ${profile.fullName || 'the account holder'} is unavailable`], ['Last Policy Review', '03 Jan 2026']].map(([label, value]) => <div className="grid gap-1" key={label}><span className={labelClass}>{label}</span><div className="rounded-md border border-line bg-surface px-2.5 py-2 text-[11px] text-content">{value}</div></div>)}</div>
                   </div>
                 </section>}
               </div>
@@ -268,7 +268,7 @@ export function DepartmentHeadProfilePage({
 
                 {showDelegation && <section className={settingsCard} aria-labelledby="profile-delegation-title">
                   <div className="mb-2 flex items-center gap-2"><span className="flex size-6 items-center justify-center rounded-md bg-[#edf3fa] text-[#203468] dark:bg-[#243c58] dark:text-blue-200"><LuLaptop size={13} /></span><div><h2 id="profile-delegation-title" className="m-0 text-[13px] font-semibold">Delegation Context</h2><p className="mt-0.5 text-[10px] text-muted">Review who can approve requests for this budget holder.</p></div></div>
-                  <div className="grid gap-1.5">{[['Primary Delegate', 'Michael Kato'], ['Backup Delegate', 'Not assigned'], ['Approval Scope', 'Budget approvals up to UGX 20,000,000'], ['Delegation Period', '01–31 March 2026']].map(([label, value]) => <div className="grid gap-1" key={label}><span className={labelClass}>{label}</span><div className="rounded-md border border-line bg-surface px-2.5 py-2 text-[11px] text-content">{value}</div></div>)}</div>
+                  <div className="grid gap-1.5">{[['Primary Delegate', 'Precious Peace'], ['Backup Delegate', 'Not assigned'], ['Approval Scope', 'Budget approvals up to UGX 20,000,000'], ['Delegation Period', '01–31 March 2026']].map(([label, value]) => <div className="grid gap-1" key={label}><span className={labelClass}>{label}</span><div className="rounded-md border border-line bg-surface px-2.5 py-2 text-[11px] text-content">{value}</div></div>)}</div>
                 </section>}
               </div>
             </div>

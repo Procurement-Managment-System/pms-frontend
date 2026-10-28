@@ -13,6 +13,7 @@ const COPY = {
     specLabel: 'Specification / Description',
     amountLabel: 'Quantity ',
     unitLabel: 'Unit of measure ',
+    unitPlaceholder: 'e.g. each, box',
     priceLabel: 'Estimated unit price (UGX) ',
   },
   services: {
@@ -22,6 +23,7 @@ const COPY = {
     specLabel: 'Specifications / scope',
     amountLabel: 'Duration ',
     unitLabel: 'Duration unit ',
+    unitPlaceholder: 'e.g. days, months',
     priceLabel: 'Estimated cost per unit (UGX) ',
   },
 } as const;
@@ -185,6 +187,7 @@ export function ItemRow({
               maxLength={40}
               value={item.unit}
               onChange={(e) => onChange(item.id, { unit: e.target.value })}
+              placeholder={copy.unitPlaceholder}
             />
           )}
         </FormField>

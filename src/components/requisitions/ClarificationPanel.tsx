@@ -52,6 +52,7 @@ export function ClarificationPanel({
             maxLength={1000}
             value={message}
             onChange={(e) => onMessageChange(e.target.value)}
+            placeholder="e.g. Please help confirm the required laptop specifications..."
           />
         )}
       </FormField>
