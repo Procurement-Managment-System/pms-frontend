@@ -301,6 +301,35 @@
 .department-head-screen.theme-dark .department-overview .overview-donut > strong { color: var(--overview-ink); }
 .department-head-screen.theme-dark .department-overview .budget-allocation,
 .department-head-screen.theme-dark .department-overview .approval-month-stat { border-color: var(--overview-border); }
+.department-head-screen.theme-dark .department-overview .overview-metric-icon { border: 1px solid #ffffff18; }
+.department-head-screen.theme-dark .department-overview .overview-metric-icon.tone-blue { background: #1d3a60; color: #9ec7ff !important; }
+.department-head-screen.theme-dark .department-overview .overview-metric-icon.tone-green { background: #173e35; color: #7de0b4 !important; }
+.department-head-screen.theme-dark .department-overview .overview-metric-icon.tone-purple { background: #352956; color: #c2a5ff !important; }
+.department-head-screen.theme-dark .department-overview .overview-metric-icon.tone-amber { background: #493918; color: #ffd16f !important; }
+.department-head-screen.theme-dark .department-overview .overview-metric-icon svg { color: inherit !important; stroke-width: 2.4; }
+.department-head-screen.theme-dark .department-overview .overview-metric-copy p,
+.department-head-screen.theme-dark .department-overview .overview-card-heading p,
+.department-head-screen.theme-dark .department-overview .overview-legend li > span,
+.department-head-screen.theme-dark .department-overview .overview-stat-label,
+.department-head-screen.theme-dark .department-overview .budget-allocation > span:not(.overview-stat-label),
+.department-head-screen.theme-dark .department-overview .approval-month-stat > span,
+.department-head-screen.theme-dark .department-overview .approval-month-stat p,
+.department-head-screen.theme-dark .department-overview .overview-workload-list > li > span,
+.department-head-screen.theme-dark .department-overview .followup-copy small { color: #c1cce0 !important; }
+.department-head-screen.theme-dark .department-overview .metric-note { color: #5fdda7 !important; }
+.department-head-screen.theme-dark .department-overview .metric-note.note-warning { color: #ffd071 !important; }
+.department-head-screen.theme-dark .department-overview .overview-legend li > strong,
+.department-head-screen.theme-dark .department-overview .overview-progress-row > strong { color: #f0c15b !important; }
+.department-head-screen.theme-dark .department-overview .overview-activity-table td { color: #dce5f3; }
+.department-head-screen.theme-dark .department-overview .overview-link-button { color: #8fc2ff !important; }
+.department-head-screen.theme-dark .department-overview .status-pending { background: #604719; color: #ffdb91 !important; }
+.department-head-screen.theme-dark .department-overview .status-approved { background: #174b39; color: #9bf0bf !important; }
+.department-head-screen.theme-dark .department-overview .status-in-review { background: #1c416c; color: #a8ceff !important; }
+.department-head-screen.theme-dark .department-overview .status-rejected { background: #5c2d3b; color: #ffb4c0 !important; }
+.department-head-screen.theme-dark .department-overview .overview-process-list li { color: #e0e9f6; }
+.department-head-screen.theme-dark .department-overview .overview-followup-badge.tone-warning { background: #604719; color: #ffdb91 !important; }
+.department-head-screen.theme-dark .department-overview .overview-followup-badge.tone-info { background: #1c416c; color: #a8ceff !important; }
+.department-head-screen.theme-dark .department-overview .overview-followup-badge.tone-violet { background: #3f2d67; color: #d5c1ff !important; }
 
 @media (max-width: 1120px) {
   .overview-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
