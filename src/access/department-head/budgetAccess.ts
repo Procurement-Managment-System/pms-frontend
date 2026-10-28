@@ -9,9 +9,9 @@ export interface DepartmentHeadAssignment {
 }
 
 export function departmentForBudgetAccess(departments: DepartmentHeadAssignment[]) {
+  const activeDepartments = departments.filter((item) => item.is_active !== false);
   // In preview mode there may be no signed-in user or assigned head. Use the
   // sole active department only when that choice is unambiguous.
-  const activeDepartments = departments.filter((item) => item.is_active !== false);
   const department = activeDepartments.find((item) => item.head !== null)
     ?? (activeDepartments.length === 1 ? activeDepartments[0] : undefined);
   if (!department) throw new ApiError('Select or assign a department head before viewing a department budget.');

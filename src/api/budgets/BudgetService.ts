@@ -1,5 +1,5 @@
 import { listRecords } from '../../hooks/useApiCollection.ts';
-import { request } from '../client.ts';
+import { requestWithoutAuth } from '../client.ts';
 import { requisitionsApi, type RequisitionRecord } from '../requisitions/requisitions.ts';
 import { departmentForBudgetAccess, type DepartmentHeadAssignment } from '../../access/department-head/budgetAccess.ts';
 import type { BudgetAllocationInput, BudgetAllocationRecord, BudgetCommitment, DepartmentBudgetSnapshot, FinancialYearRecord } from './budgetTypes.ts';
@@ -18,12 +18,12 @@ function reservedStatus(status: string) { return ['SUBMITTED', 'APPROVED', 'RECE
 
 export class BudgetService {
   async getDepartmentBudget(signal?: AbortSignal): Promise<DepartmentBudgetSnapshot> {
-    const departments = await listRecords<DepartmentHeadAssignment>('/api/departments/', signal);
+    const departments = await listRecords<DepartmentHeadAssignment>('/api/departments/', signal, true);
     const department = departmentForBudgetAccess(departments);
-    const allocationSummary = await request<DepartmentBudgetResponse>(`/api/department-budgets/${department.id}/`, { signal });
+    const allocationSummary = await requestWithoutAuth<DepartmentBudgetResponse>(`/api/department-budgets/${department.id}/`, { signal });
     const [costCentreResult, requisitionResult] = await Promise.allSettled([
-      listRecords<CostCentreResponse>('/api/cost-centers/', signal),
-      requisitionsApi.list(signal),
+      listRecords<CostCentreResponse>('/api/cost-centers/', signal, true),
+      requisitionsApi.list(signal, true),
     ]);
     if (signal?.aborted) throw new DOMException('Budget request was cancelled.', 'AbortError');
     const costCentres = costCentreResult.status === 'fulfilled' ? costCentreResult.value : [];
@@ -52,22 +52,22 @@ export class BudgetService {
   listAllocations(departmentId: number, financialYearId?: number, signal?: AbortSignal) {
     const query = new URLSearchParams({ department: String(departmentId) });
     if (financialYearId) query.set('financial_year', String(financialYearId));
-    return listRecords<BudgetAllocationRecord>(`/api/budget-allocations/?${query}`, signal);
+    return listRecords<BudgetAllocationRecord>(`/api/budget-allocations/?${query}`, signal, true);
   }
 
   saveAllocation(input: BudgetAllocationInput, id?: number) {
-    return request<BudgetAllocationRecord>(id ? `/api/budget-allocations/${id}/` : '/api/budget-allocations/', {
+    return requestWithoutAuth<BudgetAllocationRecord>(id ? `/api/budget-allocations/${id}/` : '/api/budget-allocations/', {
       method: id ? 'PATCH' : 'POST',
       body: JSON.stringify(input),
     });
   }
 
   listFinancialYears(currentOnly = false, signal?: AbortSignal) {
-    return listRecords<FinancialYearRecord>(`/api/financial-years/${currentOnly ? '?current=true' : ''}`, signal);
+    return listRecords<FinancialYearRecord>(`/api/financial-years/${currentOnly ? '?current=true' : ''}`, signal, true);
   }
 
   saveFinancialYear(input: Omit<FinancialYearRecord, 'id'>, id?: number) {
-    return request<FinancialYearRecord>(id ? `/api/financial-years/${id}/` : '/api/financial-years/', {
+    return requestWithoutAuth<FinancialYearRecord>(id ? `/api/financial-years/${id}/` : '/api/financial-years/', {
       method: id ? 'PATCH' : 'POST',
       body: JSON.stringify(input),
     });

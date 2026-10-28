@@ -85,7 +85,7 @@ export function DepartmentHeadApprovalsPage({
     const controller = new AbortController();
     setLoading(true);
     setError('');
-    void requisitionsApi.list(controller.signal)
+    void requisitionsApi.list(controller.signal, true)
       .then((items) => { if (!controller.signal.aborted) setRecords(items); })
       .catch((reason: unknown) => { if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'Approvals could not be loaded.'); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });

@@ -120,10 +120,10 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme, onNavigate }: {
     setTypesError('');
     setHistoryError('');
     const [typesResult, historyResult] = await Promise.allSettled([
-      reportsApi.types(),
-      reportsApi.history(historyPage),
+      reportsApi.types(true),
+      reportsApi.history(historyPage, true),
     ]);
-    const summaryResult = await reportsApi.departmentSummary().then((value) => ({ status: 'fulfilled' as const, value }), (reason: unknown) => ({ status: 'rejected' as const, reason }));
+    const summaryResult = await reportsApi.departmentSummary(true).then((value) => ({ status: 'fulfilled' as const, value }), (reason: unknown) => ({ status: 'rejected' as const, reason }));
     if (summaryResult.status === 'fulfilled') { setDepartmentSummary(summaryResult.value); setSummaryError(''); }
     else setSummaryError(summaryResult.reason instanceof Error ? summaryResult.reason.message : 'Department analytics could not be loaded.');
     if (typesResult.status === 'fulfilled') setTypes(typesResult.value);
@@ -212,11 +212,11 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme, onNavigate }: {
     if (statusFilterSupported && filters.status !== 'ALL') payload.status = filters.status;
     setGenerating(true);
     try {
-      const created = await reportsApi.generate(payload);
+      const created = await reportsApi.generate(payload, true);
       setSelectedReport(created);
       setReportMessage(`Report “${created.title}” was generated from the reporting service (${created.record_count.toLocaleString()} records).`);
       setHistoryPage(1);
-      const historyResult = await reportsApi.history(1);
+      const historyResult = await reportsApi.history(1, true);
       setHistory(historyResult.results);
       setHistoryCount(historyResult.count);
     } catch (reason) {
@@ -227,7 +227,7 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme, onNavigate }: {
   async function openReport(item: ReportHistoryItem) {
     setOpeningReport(true);
     setReportMessage('');
-    try { setSelectedReport(await reportsApi.get(item.id)); }
+    try { setSelectedReport(await reportsApi.get(item.id, true)); }
     catch (reason) { setReportMessage(reason instanceof Error ? reason.message : 'This report could not be opened.'); }
     finally { setOpeningReport(false); }
   }
@@ -238,7 +238,7 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme, onNavigate }: {
     setExporting(format);
     setReportMessage('');
     try {
-      await reportsApi.download(reportId, format);
+      await reportsApi.download(reportId, format, true);
       setReportMessage(`${format.toUpperCase()} export downloaded.`);
     } catch (reason) {
       setReportMessage(reason instanceof Error ? reason.message : 'The report export could not be downloaded.');

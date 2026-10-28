@@ -17,6 +17,7 @@ interface Props {
   canReview?: boolean;
   canReturn?: boolean;
   headerAddon?: ReactNode;
+  withoutAuth?: boolean;
 }
 
 const statusLabels: Record<string, string> = {
@@ -102,6 +103,7 @@ export default function RequestDetailsPage({
   canReview = false,
   canReturn = false,
   headerAddon,
+  withoutAuth = false,
 }: Props) {
   const [request, setRequest] = useState<RequisitionRecord | null>(null);
   const [tracking, setTracking] = useState<RequisitionTracking | null>(null);
@@ -126,13 +128,13 @@ export default function RequestDetailsPage({
     let loadError = '';
 
     // History is secondary: if it fails the page still loads without it.
-    const trackingRequest = requisitionsApi.tracking(id, controller.signal).catch((reason) => {
+    const trackingRequest = requisitionsApi.tracking(id, controller.signal, withoutAuth).catch((reason) => {
       if (controller.signal.aborted) throw reason;
       console.warn(`Could not load tracking for requisition ${id}`, reason);
       return null;
     });
 
-    Promise.all([requisitionsApi.get(id, controller.signal), trackingRequest])
+    Promise.all([requisitionsApi.get(id, controller.signal, withoutAuth), trackingRequest])
       .then(([record, trackingResult]) => {
         if (controller.signal.aborted) return;
         setRequest(record);
@@ -148,7 +150,7 @@ export default function RequestDetailsPage({
       });
 
     return () => controller.abort();
-  }, [requestId, loadKey]);
+  }, [requestId, loadKey, withoutAuth]);
 
   /* ---------- refresh when another screen changes requisitions ---------- */
   useEffect(() => {
@@ -169,10 +171,10 @@ export default function RequestDetailsPage({
       const id = Number(requestId);
       const result =
         decision === 'APPROVED'
-          ? await requisitionsApi.approve(id)
+          ? await requisitionsApi.approve(id, withoutAuth)
           : decision === 'REJECTED'
-            ? await requisitionsApi.reject(id, comment.trim())
-            : await requisitionsApi.returnForRevision(id, comment.trim());
+            ? await requisitionsApi.reject(id, comment.trim(), withoutAuth)
+            : await requisitionsApi.returnForRevision(id, comment.trim(), withoutAuth);
       setRequest(result);
       setComment('');
       setConfirmApproval(false);
@@ -197,7 +199,7 @@ export default function RequestDetailsPage({
         new CustomEvent('greenhill:records-changed', { detail: { path: '/api/requisitions/' } }),
       );
       try {
-        const trackingResult = await requisitionsApi.tracking(id);
+        const trackingResult = await requisitionsApi.tracking(id, undefined, withoutAuth);
         setTracking(trackingResult);
         setHistory(reviewEvents(trackingResult, result));
       } catch (reason: unknown) {

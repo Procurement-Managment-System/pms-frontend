@@ -1,4 +1,4 @@
-import { request } from '../client.ts';
+import { request, requestWithoutAuth } from '../client.ts';
 import { downloadReportPdf } from './reportPdf.ts';
 
 export interface ReportType {
@@ -60,8 +60,10 @@ export interface DepartmentReportSummary {
 }
 
 export const reportsApi = {
-  departmentSummary: () => request<DepartmentReportSummary>('/api/reports/department-summary/'),
-  types: () => request<ReportType[]>('/api/reports/types/'),
+  departmentSummary: (withoutAuth = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<DepartmentReportSummary>('/api/reports/department-summary/'),
+  types: (withoutAuth = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<ReportType[]>('/api/reports/types/'),
   async overview() {
     const dashboard = await request<{
       system_activity: {
@@ -97,19 +99,20 @@ export const reportsApi = {
       })),
     } satisfies ReportOverview;
   },
-  history: (page = 1) => {
+  history: (page = 1, withoutAuth = false) => {
     const query = new URLSearchParams({ page: String(page) });
-    return request<ReportHistoryPage>(`/api/reports/?${query}`);
+    return (withoutAuth ? requestWithoutAuth : request)<ReportHistoryPage>(`/api/reports/?${query}`);
   },
-  generate: (filters: Record<string, string>) =>
-    request<ReportRun>('/api/reports/', {
+  generate: (filters: Record<string, string>, withoutAuth = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<ReportRun>('/api/reports/', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(filters),
     }),
-  get: (id: number) => request<ReportRun>(`/api/reports/${id}/`),
-  download: async (id: number, format: 'csv' | 'json' | 'pdf') => {
-    const report = await request<ReportRun>(`/api/reports/${id}/`);
+  get: (id: number, withoutAuth = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<ReportRun>(`/api/reports/${id}/`),
+  download: async (id: number, format: 'csv' | 'json' | 'pdf', withoutAuth = false) => {
+    const report = await (withoutAuth ? requestWithoutAuth : request)<ReportRun>(`/api/reports/${id}/`);
     if (format === 'pdf') {
       downloadReportPdf(report);
       return;

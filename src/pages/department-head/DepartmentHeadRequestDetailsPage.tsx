@@ -40,7 +40,7 @@ export function DepartmentHeadRequestDetailsPage({
     const controller = new AbortController();
     setLoading(true);
     setError(null);
-    void requisitionsApi.get(id, controller.signal)
+    void requisitionsApi.get(id, controller.signal, true)
       .then((result) => {
         if (!controller.signal.aborted) setRecord(result);
       })

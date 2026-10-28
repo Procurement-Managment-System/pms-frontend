@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { request } from '../api/client.ts';
+import { requestWithoutAuth } from '../api/client.ts';
 import { listRecords } from '../hooks/useApiCollection.ts';
 import { DepartmentHeadHeader } from '../components/department-head/DepartmentHeadHeader.tsx';
 import { LuActivity, LuArrowRight, LuChartColumn } from 'react-icons/lu';
@@ -78,7 +78,7 @@ export function DepartmentDashboardPage({
   const [dashboardError, setDashboardError] = useState('');
   useEffect(() => {
     const controller = new AbortController();
-    void listRecords<DepartmentOption>('/api/departments/', controller.signal)
+    void listRecords<DepartmentOption>('/api/departments/', controller.signal, true)
       .then((records) => {
         if (controller.signal.aborted) return;
         const active = records.filter((department) => department.is_active);
@@ -113,7 +113,7 @@ export function DepartmentDashboardPage({
     setDashboardError('');
     window.localStorage.setItem('greenhill.department.overview', String(selectedDepartment));
     const query = new URLSearchParams({ department: String(selectedDepartment), limit: '10' });
-    void request<DepartmentDashboardResponse>(`/api/department/dashboard/?${query}`, { signal: controller.signal })
+    void requestWithoutAuth<DepartmentDashboardResponse>(`/api/department/dashboard/?${query}`, { signal: controller.signal })
       .then((data) => { if (!controller.signal.aborted) setDashboard(data); })
       .catch((error: unknown) => {
         if (!controller.signal.aborted) setDashboardError(error instanceof Error ? error.message : 'Department overview could not be loaded.');

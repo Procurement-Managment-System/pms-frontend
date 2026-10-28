@@ -388,6 +388,7 @@ export function DepartmentHeadWorkspace() {
                 requestId={String(detailId)}
                 onBack={closeRequestDetails}
                 onEditReturned={(id) => openCreateRequest(id)}
+                withoutAuth
               />
             </main>
           </div>

@@ -13,7 +13,7 @@ import {
 import { DepartmentHeadHeader } from '../../components/layout/DepartmentHeadHeader.tsx';
 import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from '../../components/layout/DepartmentHeadSidebar.tsx';
 import { emptyUserProfile, readUserProfile, saveUserProfile, type UserProfile } from '../../services/profileStore.ts';
-import { request } from '../../api/client.ts';
+import { requestWithoutAuth } from '../../api/client.ts';
 
 type ProfileDetails = {
   username: string;
@@ -102,7 +102,7 @@ export function DepartmentHeadProfilePage({
 
   useEffect(() => {
     let active = true;
-    request<{ username: string; email: string; first_name: string; last_name: string; full_name: string; phone: string }>('/api/users/me/')
+    requestWithoutAuth<{ username: string; email: string; first_name: string; last_name: string; full_name: string; phone: string }>('/api/users/me/')
       .then((user) => {
         if (!active) return;
         const saved = saveUserProfile({
@@ -165,7 +165,7 @@ export function DepartmentHeadProfilePage({
     try {
       const next: ProfileSettings = { profile: { ...profile, fullName: profile.fullName.trim(), email: profile.email.trim(), mobile: profile.mobile.trim() }, notifications };
       const nameParts = next.profile.fullName.split(/\s+/).filter(Boolean);
-      const user = await request<{ username: string; email: string; first_name: string; last_name: string; full_name: string; phone: string }>('/api/users/me/', {
+      const user = await requestWithoutAuth<{ username: string; email: string; first_name: string; last_name: string; full_name: string; phone: string }>('/api/users/me/', {
         method: 'PATCH',
         body: JSON.stringify({
           username: next.profile.username.trim(),
