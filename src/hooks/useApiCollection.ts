@@ -4,15 +4,19 @@ import { request, requestWithoutAuth } from '../api/client.ts';
 export async function listRecords<T>(path: string, signal?: AbortSignal, withoutAuth = false): Promise<T[]> {
   const records: T[] = [];
   const apiRequest = withoutAuth ? requestWithoutAuth : request;
-  for (let page = 1; ; page++) {
-    const data = await apiRequest<T[] | { results: T[]; next: string | null }>(
-      `${path}${path.includes('?') ? '&' : '?'}page=${page}`,
-      { signal },
-    );
+  let next: string | null = `${path}${path.includes('?') ? '&' : '?'}page=1`;
+  while (next) {
+    const data: T[] | { count: number; next: string | null; previous: string | null; results: T[] } =
+      await apiRequest<
+      T[] | { count: number; next: string | null; previous: string | null; results: T[] }
+      >(next, { signal });
     if (Array.isArray(data)) return data;
     records.push(...data.results);
-    if (!data.next) return records;
+    if (!data.next) break;
+    const nextUrl: URL = new URL(data.next, window.location.origin);
+    next = `${nextUrl.pathname}${nextUrl.search}`;
   }
+  return records;
 }
 
 export function useApiCollection<T extends { id: string | number }>(path: string, enabled = true, withoutAuth = false) {

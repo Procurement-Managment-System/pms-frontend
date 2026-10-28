@@ -123,6 +123,7 @@ export default function RequestDetailsPage({
   headerAddon,
   showApprovalHistory = false,
   backLabel,
+  isDepartmentHead = false,
   withoutAuth = false,
   demoMode = false,
 }: Props) {
@@ -187,7 +188,10 @@ export default function RequestDetailsPage({
       return null;
     });
 
-    Promise.all([requisitionsApi.get(id, controller.signal, withoutAuth), trackingRequest])
+    const requisitionRequest = isDepartmentHead
+      ? requisitionsApi.getReview(id, controller.signal, withoutAuth)
+      : requisitionsApi.get(id, controller.signal, withoutAuth);
+    Promise.all([requisitionRequest, trackingRequest])
       .then(([record, trackingResult]) => {
         if (controller.signal.aborted) return;
         setRequest(record);
@@ -205,7 +209,7 @@ export default function RequestDetailsPage({
       });
 
     return () => controller.abort();
-  }, [requestId, loadKey, withoutAuth, demoMode]);
+  }, [requestId, loadKey, isDepartmentHead, withoutAuth, demoMode]);
 
   /* Load the exact configured route assigned to this requisition. */
   useEffect(() => {
@@ -214,7 +218,7 @@ export default function RequestDetailsPage({
       return;
     }
     const controller = new AbortController();
-    requisitionsApi.getWorkflowRoute(request.workflow_route, controller.signal)
+    requisitionsApi.getWorkflowRoute(request.workflow_route, controller.signal, withoutAuth)
       .then((route) => {
         if (!controller.signal.aborted) setWorkflowRoute(route);
       })
@@ -225,7 +229,7 @@ export default function RequestDetailsPage({
         }
       });
     return () => controller.abort();
-  }, [request?.id, request?.workflow_route, demoMode]);
+  }, [request?.id, request?.workflow_route, demoMode, withoutAuth]);
 
   /* ---------- refresh when another screen changes requisitions ---------- */
   useEffect(() => {
@@ -428,10 +432,10 @@ export default function RequestDetailsPage({
   const showRejection = (isRejected || isReturned || Boolean(request.return_reason)) && rejectionEvent;
 
   const items = request.items ?? [];
-  const total = items.reduce(
+  const total = request.estimated_total == null ? items.reduce(
     (sum, item) => sum + Number(item.quantity || 0) * Number(item.unit_price || 0),
     0,
-  );
+  ) : Number(request.estimated_total);
   const byline = [
     `Submitted by ${request.requester_name || '—'}`,
     request.campus,
@@ -595,7 +599,7 @@ export default function RequestDetailsPage({
                     {item.notes && <small>{item.notes}</small>}
                   </span>
                   <span>
-                    {item.quantity} {item.unit} · UGX {Number(item.unit_price || 0).toLocaleString('en-UG')}
+                    {item.quantity} {item.unit} · UGX {Number(item.line_total ?? (Number(item.unit_price || 0) * item.quantity)).toLocaleString('en-UG')}
                   </span>
                 </li>
               ))}
@@ -718,7 +722,7 @@ export default function RequestDetailsPage({
           <div className="mt-3 flex flex-wrap gap-2">
             <button
               type="button"
-              disabled={reviewing}
+              disabled={reviewing || request.can_approve === false}
               onClick={() => setConfirmApproval(true)}
               className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
             >

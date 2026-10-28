@@ -23,7 +23,19 @@ export interface DepartmentBudgetSnapshot {
   allocation: number | null;
   allocationUnavailableReason: string;
   costCentreCount: number;
-  financialYear: { id: number; name: string; start_date: string; end_date: string } | null;
+  pending?: number;
+  spent?: number;
+  available?: number | null;
+  utilizationPercent?: number | null;
+  financialYear?: { id: number; name: string; start_date: string; end_date: string; is_closed: boolean } | null;
+  availableYears?: { id: number; name: string }[];
+  costCenters?: {
+    id: number;
+    code: string;
+    name: string;
+    allocated: number;
+    lines: { id: number; code: string; name: string; gl_code: string; amount: number }[];
+  }[];
   allocations: { id: number; cost_center_id: number; cost_center: string; cost_center_code: string; amount: number }[];
 }
 

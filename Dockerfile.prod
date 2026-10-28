@@ -8,10 +8,13 @@ RUN npm ci
 
 COPY . .
 
-# src/api/client.ts reads VITE_API_BASE_URL (and falls back to VITE_API_URL,
-# then to '/backend'). Vite bakes it in at build time, so it is passed in here.
+# Vite bakes these in at build time, so they are passed in here.
+# src/api/client.ts reads VITE_API_BASE_URL (falls back to VITE_API_URL, then '/backend').
 ARG VITE_API_BASE_URL
 ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
+# src/access/useRolePreview.ts shows the Preview role control when this is 'true'.
+ARG VITE_ENABLE_ROLE_PREVIEW
+ENV VITE_ENABLE_ROLE_PREVIEW=$VITE_ENABLE_ROLE_PREVIEW
 RUN npm run build
 
 FROM caddy:2-alpine

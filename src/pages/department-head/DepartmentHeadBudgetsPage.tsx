@@ -38,9 +38,9 @@ export function DepartmentHeadBudgetsPage({
   const [navigationNotice, setNavigationNotice] = useState('');
   const [search, setSearch] = useState('');
   const { data: budget, loading, error, reload } = useDepartmentBudget();
-  const commitmentTotal = budget?.committed ?? 0;
-  const available = budget?.allocation == null ? null : budget.allocation - commitmentTotal;
-  const utilization = budget?.allocation ? commitmentTotal / budget.allocation * 100 : null;
+  const commitmentTotal = (budget?.committed ?? 0) + (budget?.pending ?? 0);
+  const available = budget?.available ?? (budget?.allocation == null ? null : budget.allocation - commitmentTotal - (budget?.pending ?? 0));
+  const utilization = budget?.utilizationPercent ?? (budget?.allocation ? (commitmentTotal + (budget?.pending ?? 0)) / budget.allocation * 100 : null);
   const filteredCommitments = (budget?.commitments ?? []).filter((item) => `${item.reference} ${item.title} ${item.requester} ${item.costCentre}`.toLowerCase().includes(search.trim().toLowerCase()));
 
   function navigate(page: DepartmentHeadNavPage) {

@@ -569,7 +569,7 @@ export function AdminApp() {
                     detail: { path: '/api/requisitions/' },
                   }),
                 );
-                if (status === 'RETURNED') {
+                if (status === 'RETURNED_FOR_REVISION') {
                   notify(`Returned requisition REQ-${draftId} changes saved`);
                   navigate('Requests');
                   return;

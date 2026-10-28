@@ -89,26 +89,17 @@ export function DepartmentHeadApprovalsPage({
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
-    void Promise.allSettled([
-      requisitionsApi.list(controller.signal, true),
-      requisitionsApi.listForReview(controller.signal, true),
-    ])
-      .then((results) => {
-        if (controller.signal.aborted) return;
-        // The general request list and the review queue are independently
-        // available. Keep any records that load; an unavailable queue is an
-        // empty state until a submitted request becomes reviewable.
-        const items = results[0].status === 'fulfilled' ? results[0].value : [];
-        const reviewItems = results[1].status === 'fulfilled' ? results[1].value : [];
-        const reviewById = new Map(reviewItems.map((record) => [record.id, record]));
-        const merged = items.map((record) => reviewById.get(record.id) ?? record);
-        const knownIds = new Set(merged.map((record) => record.id));
-        setRecords([...merged, ...reviewItems.filter((record) => !knownIds.has(record.id))]);
+    void requisitionsApi.listReview(search, 100, controller.signal, true)
+      .then((items) => { if (!controller.signal.aborted) setRecords(items); })
+      .catch((reason: unknown) => {
+        if (!controller.signal.aborted) {
+          setRecords([]);
+          emitToast(reason instanceof Error ? reason.message : 'Approvals could not be loaded.', 'error');
+        }
       })
-      .catch(() => { if (!controller.signal.aborted) setRecords([]); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, []);
+  }, [search]);
 
   const pending = useMemo(() => records.filter((record) => record.status === 'SUBMITTED' && record.can_review === true), [records]);
   const approved = useMemo(

@@ -45,13 +45,13 @@ export function DepartmentHeadBudgetDetailsPage({
   const [search, setSearch] = useState('');
   const { data: budget, loading, error, reload } = useDepartmentBudget();
   const copy = metricCopy[metric];
-  const commitments = budget?.commitments.reduce((sum, item) => sum + item.amount, 0) ?? 0;
-  const available = budget?.allocation == null ? null : budget.allocation - commitments;
+  const commitments = (budget?.committed ?? 0) + (budget?.pending ?? 0);
+  const available = budget?.available ?? (budget?.allocation == null ? null : budget.allocation - commitments);
   const values: Record<BudgetMetric, string> = {
     allocation: formatBudgetAmount(budget?.allocation ?? null),
     available: formatBudgetAmount(available),
     commitments: formatBudgetAmount(commitments),
-    utilization: budget?.allocation ? `${Math.round(commitments / budget.allocation * 100)}%` : 'Unavailable',
+    utilization: budget?.utilizationPercent == null ? '—' : `${Math.round(budget.utilizationPercent)}%`,
   };
   const commitmentsList = (budget?.commitments ?? []).filter((item) =>
     `${item.reference} ${item.requester} ${item.costCentre} ${item.status}`

@@ -20,95 +20,6 @@ const money = new Intl.NumberFormat('en-UG', {
   maximumFractionDigits: 0,
 });
 
-const sampleApprovals: RequisitionRecord[] = [
-  {
-    id: 2418,
-    requester: 1,
-    requester_name: 'Grace N.',
-    title: 'Clinical supplies',
-    campus: 'Main campus',
-    cost_centre: 'CLN-204',
-    category: 'Medical supplies',
-    justification: 'Restock the clinical skills laboratory before the next training block.',
-    required_date: '2026-11-15',
-    comments: '',
-    department: 1,
-    department_name: 'Clinical services',
-    request_type: 'goods',
-    request_type_display: 'Goods',
-    status: 'SUBMITTED',
-    status_display: 'Pending budget approval',
-    can_review: true,
-    can_edit: false,
-    is_emergency: false,
-    emergency_justification: '',
-    current_level: 1,
-    current_level_name: 'Budget Holder',
-    workflow_route: 1,
-    workflow_route_name: 'Standard goods approval',
-    items: [
-      {
-        id: 1,
-        catalogue_item: null,
-        catalogue_item_name: 'Clinical supplies',
-        custom_name: '',
-        custom_details: '',
-        quantity: 1,
-        unit: 'lot',
-        unit_price: 12_400_000,
-        notes: '',
-      },
-    ],
-    technical_specifications: '',
-    submitted_at: '2026-10-26T09:30:00Z',
-    created_at: '2026-10-25T15:00:00Z',
-    updated_at: '2026-10-26T09:30:00Z',
-  },
-  {
-    id: 2415,
-    requester: 2,
-    requester_name: 'David Okello',
-    title: 'Emergency request',
-    campus: 'East campus',
-    cost_centre: 'ICT-110',
-    category: 'ICT equipment',
-    justification: 'Replace failed network equipment to restore campus services.',
-    required_date: '2026-11-05',
-    comments: '',
-    department: 2,
-    department_name: 'IT services',
-    request_type: 'goods',
-    request_type_display: 'Goods',
-    status: 'SUBMITTED',
-    status_display: 'Pending budget approval',
-    can_review: true,
-    can_edit: false,
-    is_emergency: true,
-    emergency_justification: 'Network service is currently unavailable in two buildings.',
-    current_level: 1,
-    current_level_name: 'Budget Holder',
-    workflow_route: 2,
-    workflow_route_name: 'Emergency goods approval',
-    items: [
-      {
-        id: 2,
-        catalogue_item: null,
-        catalogue_item_name: 'Network equipment',
-        custom_name: '',
-        custom_details: '',
-        quantity: 1,
-        unit: 'lot',
-        unit_price: 8_900_000,
-        notes: '',
-      },
-    ],
-    technical_specifications: '',
-    submitted_at: '2026-10-25T08:15:00Z',
-    created_at: '2026-10-24T14:00:00Z',
-    updated_at: '2026-10-25T08:15:00Z',
-  },
-];
-
 function requestAmount(record: RequisitionRecord) {
   return record.items.reduce(
     (total, item) => total + Number(item.unit_price || 0) * Number(item.quantity || 0),
@@ -178,7 +89,7 @@ export function BudgetApprovalPage() {
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [previewData, setPreviewData] = useState(false);
+  const previewData = false;
   const [filter, setFilter] = useState<RequestFilter>('Pending');
   const [search, setSearch] = useState('');
   const [oldestFirst, setOldestFirst] = useState(true);
@@ -204,20 +115,14 @@ export function BudgetApprovalPage() {
     const controller = new AbortController();
     setLoading(true);
     setError('');
-    setPreviewData(false);
     void requisitionsApi
-      .list(controller.signal)
+      .listReview('', 100, controller.signal)
       .then((items) => {
         if (!controller.signal.aborted) setRecords(items);
       })
       .catch((reason: unknown) => {
         if (controller.signal.aborted) return;
-        if (import.meta.env.DEV) {
-          setRecords(sampleApprovals);
-          setPreviewData(true);
-        } else {
-          setError(reason instanceof Error ? reason.message : 'Procurement requests could not be loaded.');
-        }
+        setError(reason instanceof Error ? reason.message : 'Procurement requests could not be loaded.');
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -281,11 +186,8 @@ export function BudgetApprovalPage() {
   const sessionPercent = sessionTotal ? Math.round((sessionApproved / sessionTotal) * 100) : 0;
 
   function budgetAfter(record: RequisitionRecord) {
-    if (!budget || budget.allocation == null) return null;
-    const otherCommitments = budget.commitments
-      .filter((commitment) => commitment.id !== record.id)
-      .reduce((total, commitment) => total + Number(commitment.amount || 0), 0);
-    return budget.allocation - otherCommitments - requestAmount(record);
+    if (!budget || budget.available == null) return null;
+    return budget.available - requestAmount(record);
   }
 
   function canApprove(record: RequisitionRecord) {

@@ -100,9 +100,9 @@ export function requestWithoutAuth<T>(path: string, options: RequestInit = {}) {
   return request<T>(path, options, true);
 }
 
-export async function download(path: string, filename: string) {
+export async function download(path: string, filename: string, withoutAuth = false) {
   const response = await fetch(`${configuredBaseUrl.replace(/\/$/, '')}${path}`, {
-    credentials: 'include',
+    credentials: withoutAuth ? 'omit' : 'include',
   });
   if (!response.ok) throw new ApiError('Unable to download this document.', response.status);
   const url = URL.createObjectURL(await response.blob());
