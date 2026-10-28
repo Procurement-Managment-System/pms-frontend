@@ -130,11 +130,13 @@ test('requires emergency justification of at least 20 non-whitespace characters'
       (issue) => issue.field === 'emergencyJustification',
     ),
   );
+  
   assert.deepEqual(
     validateRequisition({
       ...requisition,
       priority: 'emergency',
       emergencyJustification: 'Generator failure threatens operations.',
+      requiredDate: '2099-12-31',
     }),
     [],
   );

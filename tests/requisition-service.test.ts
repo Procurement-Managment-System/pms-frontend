@@ -30,6 +30,9 @@ test('saving creates a backend draft and never submits it', async () => {
   assert.equal(client.calls[0].method, 'POST');
   assert.equal(client.calls[0].path, '/api/requisitions/');
   assert.deepEqual(client.calls[0].body, {
+    is_emergency: false,
+    is_non_catalogue: false,
+    emergency_justification: '',
     title: '',
     campus: '',
     cost_centre: '',
@@ -39,8 +42,6 @@ test('saving creates a backend draft and never submits it', async () => {
     comments: '',
     department: null,
     request_type: '',
-    is_emergency: false,
-    emergency_justification: '',
     items: [],
   });
 });
