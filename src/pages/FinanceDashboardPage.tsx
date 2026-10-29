@@ -377,8 +377,7 @@ export function FinanceDashboardPage() {
               )}
             </tbody>
           </table>
-        </div>
-      </section>
+        </div>      </section>
     </DashboardPageLayout>
   );
 }

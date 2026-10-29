@@ -24,7 +24,7 @@ interface SidebarProps {
   primaryGroupLabel?: string;
   singleWorkspaceGroup?: boolean;
   executiveStyle?: boolean;
-  financeNavigationGroups?: boolean;
+  financeStyle?: boolean;
   activeModuleStyle?: boolean;
   budgetHolderStyle?: boolean;
   profileName?: string;
@@ -48,7 +48,7 @@ export function Sidebar({
   primaryGroupLabel = 'ADMINISTRATION',
   singleWorkspaceGroup = false,
   executiveStyle = false,
-  financeNavigationGroups = false,
+  financeStyle = false,
   activeModuleStyle = false,
   budgetHolderStyle = false,
   profileName = 'GreenHill user',
@@ -64,7 +64,7 @@ export function Sidebar({
   const financeBudgetItems = items.filter(
     ({ label }) => !['Finance Dashboard', 'Approval queue', 'Request review', 'Audit trail'].includes(label),
   );
-  const defaultGroup: NavigationGroup = financeNavigationGroups
+  const defaultGroup: NavigationGroup = financeStyle
     ? financeDashboardItems.some(({ label }) => label === page)
       ? 'finance-dashboard'
       : 'finance-budget'
@@ -109,12 +109,14 @@ export function Sidebar({
               >
                 <BrandIdentity />
               </a>
-              <section className="executive-sidebar-profile" aria-label="Signed-in user">
-                <span className="executive-sidebar-user">
-                  <small>{primaryGroupLabel === 'FINANCE' ? 'FINANCE' : 'EXECUTIVE'}</small>
-                  <strong>{displayedProfileName}</strong>
-                </span>
-              </section>
+              {!financeStyle && (
+                <section className="executive-sidebar-profile" aria-label="Signed-in user">
+                  <span className="executive-sidebar-user">
+                    <small>{primaryGroupLabel === 'FINANCE' ? 'FINANCE' : 'EXECUTIVE'}</small>
+                    <strong>{displayedProfileName}</strong>
+                  </span>
+                </section>
+              )}
             </>
           ) : budgetHolderStyle ? (
             <>
@@ -147,7 +149,7 @@ export function Sidebar({
           )}
         </div>
         <nav className="sidebar-navigation">
-          {financeNavigationGroups ? (
+          {financeStyle ? (
             <div>
               <button
                 type="button"
@@ -204,7 +206,9 @@ export function Sidebar({
                       onClick={() => navigate(label)}
                     >
                       <NavIcon size={20} aria-hidden="true" />
-                      <span className="whitespace-nowrap leading-5" title={label}>{label}</span>
+                      <span className="whitespace-nowrap leading-5" title={label}>
+                        {label}
+                      </span>
                     </button>
                   ))}
                 </div>
@@ -306,7 +310,7 @@ export function Sidebar({
                         >
                           <NavIcon size={20} aria-hidden="true" />
                           <span className="whitespace-nowrap leading-5" title={name}>
-                            {name === 'Finance Dashboard' ? 'Dashboard' : name}
+                            {name}
                           </span>
                         </button>
                       ))}
@@ -388,7 +392,7 @@ export function Sidebar({
               </span>
             </button>
           </div>
-          {executiveStyle && (
+          {executiveStyle && !financeStyle && (
             <div className="executive-sidebar-status" role="status">
               <span aria-hidden="true" />
               Workspace connected
@@ -409,6 +413,14 @@ export function Sidebar({
                 get support
               </span>
             </button>
+          )}
+          {financeStyle && (
+            <section className="executive-sidebar-profile" aria-label="Signed-in user">
+              <span className="executive-sidebar-user">
+                <small>{primaryGroupLabel}</small>
+                <strong>{profileName}</strong>
+              </span>
+            </section>
           )}
           {budgetHolderStyle && (
             <section className="budget-holder-sidebar-profile" aria-label="Signed-in user">
