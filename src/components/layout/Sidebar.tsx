@@ -130,10 +130,6 @@ export function Sidebar({
               >
                 <BrandIdentity />
               </a>
-              <section className="budget-holder-sidebar-profile" aria-label="Signed-in user">
-                <small>{primaryGroupLabel}</small>
-                <strong>{displayedProfileName}</strong>
-              </section>
             </>
           ) : (
             <a
