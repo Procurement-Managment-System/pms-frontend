@@ -284,7 +284,7 @@
   font-size: 10px;
 }
 
-/* Finance and CFO sidebar text follows the Admin sidebar scale. */
+/* CFO sidebar text follows the Admin sidebar scale. */
 .app.app-shell .app-sidebar--executive .nav-item {
   font-size: var(--font-caption);
 }
@@ -301,7 +301,7 @@
   font-size: var(--font-body);
 }
 
-/* Finance and CFO keep the reference blue state on every selected module. */
+/* CFO keeps the reference blue state on every selected module. */
 .app:not(.light) .app-sidebar--module-active .nav-item.selected,
 .app:not(.light) .app-sidebar--module-active .nav-item.selected span,
 .app:not(.light) .app-sidebar--module-active .nav-item.selected svg {

@@ -75,7 +75,11 @@ export const requestNavigation: NavigationItem[] = [
   { label: 'Drafts', icon: LuFileText },
 ];
 
-export type NavigationGroup = 'administration' | 'requests';
+export type NavigationGroup =
+  | 'administration'
+  | 'requests'
+  | 'finance-dashboard'
+  | 'finance-budget';
 
 export function toggleNavigationGroup(
   openGroup: NavigationGroup | null,
