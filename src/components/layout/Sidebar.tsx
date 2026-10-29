@@ -341,7 +341,7 @@ export function Sidebar({
               </span>
             </button>
           </div>
-          {executiveStyle && (
+          {executiveStyle && !financeStyle && (
             <div className="executive-sidebar-status" role="status">
               <span aria-hidden="true" />
               Workspace connected
