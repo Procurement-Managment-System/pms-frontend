@@ -183,6 +183,9 @@
 .app-shell .app-sidebar--executive .sidebar-footer {
   gap: 10px;
 }
+.app-shell .app-sidebar--executive .sidebar-footer .executive-sidebar-profile {
+  margin: 0 8px;
+}
 .executive-sidebar-status {
   display: flex;
   align-items: center;

@@ -7,7 +7,6 @@ import {
   LuFileText,
   LuFilter,
   LuHistory,
-  LuRefreshCw,
   LuSearch,
   LuX,
 } from 'react-icons/lu';
@@ -66,8 +65,6 @@ export function DepartmentHeadApprovalsPage({
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [reloadVersion, setReloadVersion] = useState(0);
   const [tab, setTab] = useState<Tab>('pending');
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<Sort>('oldest');
@@ -92,13 +89,17 @@ export function DepartmentHeadApprovalsPage({
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
-    setError('');
-    void requisitionsApi.list(controller.signal)
+    void requisitionsApi.listReview(search, 100, controller.signal, true)
       .then((items) => { if (!controller.signal.aborted) setRecords(items); })
-      .catch((reason: unknown) => { if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'Approvals could not be loaded.'); })
+      .catch((reason: unknown) => {
+        if (!controller.signal.aborted) {
+          setRecords([]);
+          emitToast(reason instanceof Error ? reason.message : 'Approvals could not be loaded.', 'error');
+        }
+      })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [reloadVersion]);
+  }, [search]);
 
   const pending = useMemo(() => records.filter((record) => record.status === 'SUBMITTED' && record.can_review === true), [records]);
   const approved = useMemo(
@@ -299,7 +300,7 @@ export function DepartmentHeadApprovalsPage({
 
           <section className="approval-table-card" aria-label="Approval requests">
             <div className="approval-table-heading"><span>Request Details</span><span>Department</span><span>Amount</span><span>Priority</span><span>Submitted</span><span>Actions</span></div>
-            {loading ? <div className="approval-empty" role="status"><span className="approval-loading-indicator" aria-hidden="true" /><strong>Loading approvals…</strong></div> : error ? <div className="approval-empty approval-error" role="alert"><strong>Approvals could not be loaded</strong><span>{error}</span><button className="approval-button-secondary" type="button" onClick={() => { setError(''); setLoading(true); setReloadVersion((version) => version + 1); }}><LuRefreshCw size={13} />Retry</button></div> : filtered.length ? filtered.map((record) => renderRequest(record)) : <div className="approval-empty"><LuFileText size={22} /><strong>{search || Object.values(filters).some(Boolean) ? 'No matching requests' : 'No approval requests found'}</strong><span>{search || Object.values(filters).some(Boolean) ? 'Try changing your search or filters.' : `There are no ${tab} requests available for review.`}</span></div>}
+            {loading ? <div className="approval-empty" role="status"><span className="approval-loading-indicator" aria-hidden="true" /><strong>Loading approvals…</strong></div> : filtered.length ? filtered.map((record) => renderRequest(record)) : <div className="approval-empty"><LuFileText size={22} /><strong>{search || Object.values(filters).some(Boolean) ? 'No matching requests' : 'No approvals'}</strong><span>{search || Object.values(filters).some(Boolean) ? 'Try changing your search or filters.' : 'Approval requests will appear here after a request is submitted for review.'}</span></div>}
           </section>
 
           <section className="approval-pending-panel" aria-label="Pending approvals workflow">

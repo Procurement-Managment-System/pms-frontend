@@ -2,16 +2,7 @@ import { DepartmentHeadWorkspace } from './pages/DepartmentHeadWorkspace.tsx';
 import { SupplierOnboarding } from './pages/SupplierOnboardingPage.tsx';
 import { emptyDashboard } from './data/admin-dashboard/emptyDashboard.ts';
 import { request } from './api/client.ts';
-import {
-  costCenterSavePayload,
-  mapCostCenter,
-  type CostCenterApiRecord,
-} from './api/organisations/costCenters.ts';
-import {
-  campusSavePayload,
-  mapCampusDetails,
-  type CampusApiRecord,
-} from './api/organisations/campuses.ts';
+import type { CampusApiRecord } from './api/organisations/campuses.ts';
 import { useApiCollection } from './hooks/useApiCollection.ts';
 import { useEffect, useRef, useState } from 'react';
 import { LuCircleCheck, LuPlus, LuTriangleAlert, LuUserRoundPlus } from 'react-icons/lu';
@@ -19,6 +10,8 @@ import { AppShell } from './components/layout/AppShell.tsx';
 import { navigationForAccess, requestNavigation } from './config/navigation.ts';
 import { AssignRoleDialog } from './components/users/AssignRoleDialog.tsx';
 import { DashboardPage } from './pages/DashboardPage.tsx';
+import { BudgetHolderDashboardPage } from './pages/BudgetHolderDashboardPage.tsx';
+import { BudgetHolderBudgetAvailabilityPage } from './pages/BudgetHolderBudgetAvailabilityPage.tsx';
 import { ReportsPage } from './pages/ReportsPage.tsx';
 import { ModulePage } from './pages/ModulePage.tsx';
 import UsersPermissionsPage from './pages/Users&Permissions.tsx';
@@ -26,8 +19,7 @@ import { CreateRequisitionPage } from './pages/requisitions/CreateRequisitionPag
 import { PersonalSettingsPage } from './pages/PersonalSettings.tsx';
 import { useDashboard } from './hooks/admin-dashboard/useDashboard.ts';
 import { useToast } from './hooks/useToast.ts';
-import type { Department, User } from './types';
-import { organisationsApi } from './api/organisations/organisations.ts';
+import type { User } from './types';
 import { CatalogueSelectionPage } from './pages/CatalogueSelectionPage.tsx';
 import { NonCatalogueRequestForm } from './components/department-head/NonCatalogueRequestForm.tsx';
 import { RequestsPage } from './pages/RequestsPage.tsx';
@@ -110,7 +102,7 @@ export function AdminApp() {
     return access.landingPage;
   });
   const mainRef = useRef<HTMLElement>(null);
-  const [dark, setDark] = useState(true);
+  const [dark, setDark] = useState(false);
   const [sidebar, setSidebar] = useState(false);
   const [modal, setModal] = useState(false);
   const [nonCatalogueRequestOpen, setNonCatalogueRequestOpen] = useState(false);
@@ -118,20 +110,10 @@ export function AdminApp() {
   const [procurementCreateRequest, setProcurementCreateRequest] = useState(0);
   const [workflowCreateRequest, setWorkflowCreateRequest] = useState(0);
   const [procurementSection, setProcurementSection] = useState('Catalogue');
-  const [apiDepartments, setApiDepartments] = useState<Department[]>([]);
-  const [apiDepartmentUsers, setApiDepartmentUsers] = useState<User[]>([]);
-  const [departmentApiLoading, setDepartmentApiLoading] = useState(true);
-  const [departmentApiError, setDepartmentApiError] = useState('');
-  const costCenterApi = useApiCollection<CostCenterApiRecord>(
-    '/api/cost-centers/',
-    access.id === 'system-admin',
-  );
   const campusApi = useApiCollection<CampusApiRecord>(
     '/api/campuses/',
     access.id === 'system-admin',
   );
-  const costCenters = costCenterApi.records.map(mapCostCenter);
-  const campusDetails = mapCampusDetails(campusApi.records);
   const {
     data: loadedData,
     loading,
@@ -207,56 +189,6 @@ export function AdminApp() {
     window.addEventListener('popstate', handleHistoryNavigation);
     return () => window.removeEventListener('popstate', handleHistoryNavigation);
   }, [access]);
-
-  useEffect(() => {
-    if (access.id !== 'system-admin') {
-      return;
-    }
-    const controller = new AbortController();
-    let candidatesController: AbortController | null = null;
-    const refreshCandidates = (event: Event) => {
-      if (!['/api/users/', '/api/frontend/staff/'].includes((event as CustomEvent<{ path: string }>).detail?.path)) return;
-      candidatesController?.abort();
-      const pending = new AbortController();
-      candidatesController = pending;
-      organisationsApi
-        .loadDepartmentHeadCandidates(pending.signal)
-        .then((records) => {
-          if (!pending.signal.aborted) setApiDepartmentUsers(records);
-        })
-        .catch((reason: unknown) => {
-          if (!pending.signal.aborted)
-            setDepartmentApiError(
-              reason instanceof Error ? reason.message : 'Unable to refresh department owners.',
-            );
-        });
-    };
-    window.addEventListener('greenhill:records-changed', refreshCandidates);
-    Promise.all([
-      organisationsApi.loadDepartments(controller.signal),
-      organisationsApi.loadDepartmentHeadCandidates(controller.signal),
-    ])
-      .then(([departmentRecords, candidates]) => {
-        if (controller.signal.aborted) return;
-        setApiDepartments(departmentRecords);
-        setApiDepartmentUsers(candidates);
-        setDepartmentApiError('');
-      })
-      .catch((reason) => {
-        if (!controller.signal.aborted)
-          setDepartmentApiError(
-            reason instanceof Error ? reason.message : 'Unable to load departments from the API.',
-          );
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setDepartmentApiLoading(false);
-      });
-    return () => {
-      controller.abort();
-      candidatesController?.abort();
-      window.removeEventListener('greenhill:records-changed', refreshCandidates);
-    };
-  }, [access.id]);
 
   const navigationItems = navigationForAccess(access.pages);
   const requestItems = requestNavigation.filter((item) =>
@@ -398,17 +330,6 @@ export function AdminApp() {
     setSelectedDeliveryRequisitionId(null);
   }
 
-  async function saveDepartment(department: Department) {
-    const exists = apiDepartments.some((item) => item.id === department.id);
-    const saved = await organisationsApi.saveDepartment(department, exists);
-    setApiDepartments((current) =>
-      exists
-        ? current.map((item) => (item.id === saved.id ? saved : item))
-        : [...current, saved].sort((left, right) => left.name.localeCompare(right.name)),
-    );
-    notify('Department saved successfully');
-  }
-
   if (access.id === 'department-head') {
     return (
       <AccessProvider value={{ profile: access, isDevelopmentPreview: rolePreview.enabled }}>
@@ -455,8 +376,9 @@ export function AdminApp() {
             budgetHolderStyle: access.id === 'budget-holder',
             singleWorkspaceGroup:
               access.id === 'general-user' || access.id === 'budget-holder',
-          executiveStyle: access.id === 'cfo' || access.id === 'finance',
-          activeModuleStyle: access.id === 'cfo' || access.id === 'finance',
+            executiveStyle: access.id === 'cfo',
+            financeNavigationGroups: access.id === 'finance',
+            activeModuleStyle: access.id === 'cfo',
           profileName:
             access.id === 'finance'
               ? 'Suzan'
@@ -581,7 +503,7 @@ export function AdminApp() {
                       disabled={
                         page !== 'Procurement configuration' &&
                         page !== 'Workflow configuration' &&
-                        (!loadedData || !apiDepartmentUsers.length || !data.roles.length)
+                        (!loadedData || !assignUsers.length || !data.roles.length)
                       }
                       onClick={() =>
                         page === 'Procurement configuration'
@@ -648,7 +570,7 @@ export function AdminApp() {
                     detail: { path: '/api/requisitions/' },
                   }),
                 );
-                if (status === 'RETURNED') {
+                if (status === 'RETURNED_FOR_REVISION') {
                   notify(`Returned requisition REQ-${draftId} changes saved`);
                   navigate('Requests');
                   return;
@@ -682,6 +604,8 @@ export function AdminApp() {
             <FinanceDashboardPage />
           ) : access.id === 'finance' && page === 'Payments' ? (
             <PaymentConfirmationPage />
+          ) : access.id === 'budget-holder' && page === 'Budget availability' ? (
+            <BudgetHolderBudgetAvailabilityPage />
           ) : access.id === 'budget-holder' &&
             (page === 'Approve request' || page === 'Approval queue') ? (
             <BudgetApprovalPage />
@@ -690,7 +614,13 @@ export function AdminApp() {
           ) : page === 'Item Categorization' ? (
             <CatalogueSelectionPage onOtherRequest={() => setNonCatalogueRequestOpen(true)} onEditDraft={openDraft} />
           ) : page === 'Dashboard' ? (
-            access.id === 'general-user' ? (
+            access.id === 'budget-holder' ? (
+              <BudgetHolderDashboardPage
+                onCreateRequest={openNewRequisition}
+                onOpenApprovals={() => navigate('Approval queue')}
+                onOpenBudgets={() => navigate('Budget availability')}
+              />
+            ) : access.id === 'general-user' ? (
               <RequesterDashboardPage />
             ) : (
               <DashboardPage
@@ -744,52 +674,9 @@ export function AdminApp() {
               onOpenDelivery={openDelivery}
               onViewRequest={openRequest}
               toggleTheme={toggleTheme}
-              departments={apiDepartments}
-              departmentUsers={apiDepartmentUsers}
-              departmentApiLoading={
-                access.id === 'system-admin' &&
-                (departmentApiLoading || campusApi.loading || costCenterApi.loading)
-              }
-              departmentApiError={departmentApiError || campusApi.error || costCenterApi.error}
-              campuses={campusApi.records.map((item) => item.name)}
-              costCenters={costCenters}
-              saveCostCenter={async (costCenter) => {
-                const existing = costCenterApi.records.find(
-                  (item) => String(item.id) === costCenter.id,
-                );
-                const saved = await costCenterApi.save(
-                  existing ? { id: existing.id } : {},
-                  costCenterSavePayload(costCenter),
-                );
-                if (!saved)
-                  throw new Error(
-                    'Cost centre could not be saved. Check its code, department and owner.',
-                  );
-                notify('Cost centre saved successfully');
-              }}
-              addCampus={() => campusApi.reload()}
               procurementCreateRequest={procurementCreateRequest}
               onProcurementSectionChange={setProcurementSection}
               workflowCreateRequest={workflowCreateRequest}
-              saveDepartment={saveDepartment}
-              campusDetails={campusDetails}
-              saveCampusDetails={async (name, details) => {
-                const existing = campusApi.records.find((item) => item.name === name);
-                const payload = campusSavePayload(name, details);
-                const saved = await request<CampusApiRecord>(
-                  existing ? `/api/campuses/${existing.id}/` : '/api/campuses/',
-                  {
-                    method: existing ? 'PATCH' : 'POST',
-                    body: JSON.stringify(payload),
-                  },
-                );
-                campusApi.setRecords((records) =>
-                  existing
-                    ? records.map((campus) => (campus.id === existing.id ? saved : campus))
-                    : [...records, saved],
-                );
-                notify('Campus saved successfully');
-              }}
               onSystemSettingsSaved={notify}
               onOpenIssue={() => setReportIssueOpen(true)}
               onSupportReplySent={() => {

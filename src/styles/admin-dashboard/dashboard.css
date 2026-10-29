@@ -109,10 +109,6 @@
   }
 }
 .dashboard-filters {
-  display: grid;
-  grid-template-columns: 75px minmax(0, 1fr);
-  align-items: start;
-  column-gap: 16px;
   padding: 7px 15px 9px;
   border-radius: var(--card-radius);
   background: #1b2030;
@@ -121,26 +117,15 @@
   background: var(--panel);
 }
 .dashboard-filters h2 {
-  grid-column: 1;
-  grid-row: 1;
-  align-self: start;
-  margin: 0;
-  font-size: 10px;
-  line-height: 12px;
+  font-size: 14px;
+  line-height: 17px;
   font-weight: 600;
 }
 .dashboard-filter-controls {
-  grid-column: 2;
-  grid-row: 1;
-  align-self: start;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr)) 22px;
   gap: 18px;
-  min-width: 0;
-  margin: 0;
-}
-.dashboard-filters > .api-error {
-  grid-column: 1 / -1;
+  margin-left: 75px;
 }
 .dashboard-filter-controls label {
   display: flex;
@@ -669,6 +654,9 @@
   }
   .dashboard-filters {
   }
+  .dashboard-filter-controls {
+    margin-top: 5px;
+  }
   .dashboard-stats .stat {
     height: 76px;
   }
@@ -845,7 +833,7 @@
   .dashboard-filters {
   }
   .dashboard-filter-controls {
-    margin: 0;
+    margin: 8px 0 0;
     gap: 8px;
   }
   .dashboard-page .calendar-card {
@@ -858,12 +846,8 @@
   }
 }
 @media (max-width: 600px) {
-  .dashboard-filters {
-    grid-template-columns: 75px minmax(522px, 1fr);
-    overflow-x: auto;
-  }
   .dashboard-filter-controls {
-    grid-template-columns: repeat(5, minmax(92px, 1fr)) 22px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .dashboard-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -871,6 +855,12 @@
   }
   .dashboard-layout {
     grid-template-columns: 1fr;
+  }
+  .dashboard-filter-controls label:last-of-type {
+    grid-column: 1;
+  }
+  .dashboard-reset {
+    justify-self: end;
   }
 }
 .dashboard-module-summary {

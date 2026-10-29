@@ -27,8 +27,8 @@ export class ApiError extends Error {
   }
 }
 
-// Database credentials belong on the server. The browser only calls authenticated APIs.
-export async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+// Database credentials stay on the server. Calls can opt out of browser sessions for public workspaces.
+export async function request<T>(path: string, options: RequestInit = {}, withoutAuth = false): Promise<T> {
   if (!configuredBaseUrl) {
     throw new ApiError('Set VITE_API_URL or VITE_API_BASE_URL to connect the data service.');
   }
@@ -36,15 +36,15 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
   const headers = new Headers({ Accept: 'application/json' });
   if (typeof options.body === 'string') headers.set('Content-Type', 'application/json');
   new Headers(options.headers).forEach((value, key) => headers.set(key, value));
-  if (!['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(method) && !csrfToken()) {
+  if (!withoutAuth && !['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(method) && !csrfToken()) {
     await request<{ csrfToken: string }>('/auth/session/');
   }
-  const csrf = csrfToken();
+  const csrf = withoutAuth ? '' : csrfToken();
   if (!['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(method) && csrf)
     headers.set('X-CSRFToken', csrf);
   const response = await fetch(`${configuredBaseUrl.replace(/\/$/, '')}${path}`, {
     ...options,
-    credentials: 'include',
+    credentials: withoutAuth ? 'omit' : 'include',
     headers,
   });
   if (!response.ok) {
@@ -95,9 +95,14 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
   return data as T;
 }
 
-export async function download(path: string, filename: string) {
+/** Request a backend endpoint without cookies, sessions, or CSRF bootstrap. */
+export function requestWithoutAuth<T>(path: string, options: RequestInit = {}) {
+  return request<T>(path, options, true);
+}
+
+export async function download(path: string, filename: string, withoutAuth = false) {
   const response = await fetch(`${configuredBaseUrl.replace(/\/$/, '')}${path}`, {
-    credentials: 'include',
+    credentials: withoutAuth ? 'omit' : 'include',
   });
   if (!response.ok) throw new ApiError('Unable to download this document.', response.status);
   const url = URL.createObjectURL(await response.blob());

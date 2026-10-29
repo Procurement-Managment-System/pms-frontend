@@ -24,9 +24,10 @@ export interface RequisitionRequest {
   items: {
     catalogue_item: number | null;
     custom_name: string;
-    quantity: number;
+    custom_details: string;
     unit: string;
-    unit_price: number;
+    quantity: number;
+    estimated_unit_cost: string | null;
     notes: string;
   }[];
 }
@@ -45,6 +46,9 @@ const TOP_LEVEL_FIELDS: Record<string, string> = {
   request_type: 'requestKind',
   is_emergency: 'priority',
   emergency_justification: 'emergencyJustification',
+  estimated_unit_cost: 'items',
+  custom_name: 'name',
+  custom_details: 'specification',
   detail: 'form',
   non_field_errors: 'form',
 };
@@ -93,7 +97,10 @@ export class RequisitionMapper {
           custom_details: item.isCustom ? item.specification : '',
           quantity: item[amountKey],
           unit: item.unit,
-          unit_price: item.unitPrice,
+          estimated_unit_cost:
+            Number.isFinite(item.unitPrice) && item.unitPrice >= 0
+              ? item.unitPrice.toFixed(2)
+              : null,
           notes: item.specification,
         })),
     };
@@ -119,10 +126,10 @@ export class RequisitionMapper {
               id: `draft-item-${item.id}`,
               catalogueItemId: item.catalogue_item,
               isCustom: item.catalogue_item == null && Boolean(item.custom_name),
-              name: item.custom_name || item.catalogue_item_name || '',
+              name: item.item_name || item.custom_name || item.catalogue_item_name || '',
               specification: item.custom_details || item.notes || '',
               quantity: Number(item.quantity) || 1,
-              unitPrice: Number(item.unit_price) || 0,
+              unitPrice: Number(item.estimated_unit_cost ?? item.unit_price) || 0,
               duration: Number(item.quantity) || 1,
               unit: item.unit ?? '',
             }))
@@ -190,7 +197,10 @@ export class RequisitionMapper {
 
       const fieldFor: Record<string, string> = {
         catalogue_item: 'name',
+        custom_name: 'name',
+        custom_details: 'specification',
         quantity: amountKeyFor(form.requestKind || 'goods'),
+        estimated_unit_cost: 'unitPrice',
         notes: 'specification',
       };
       return Object.entries(entry).flatMap(([key, messages]) =>

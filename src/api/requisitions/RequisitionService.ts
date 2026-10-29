@@ -1,11 +1,11 @@
 import type { RequisitionPayload } from '../../types';
-import type { RequisitionRecord } from './requisitions.ts';
+import { normalizeRequisition, type RawRequisition, type RequisitionRecord } from './requisitions.ts';
 import { ApiClient } from './ApiClient.ts';
 import { RequisitionMapper } from './RequisitionMapper.ts';
 
 export interface SavedRequisition {
   id: number;
-  status: 'DRAFT' | 'RETURNED' | 'SUBMITTED' | 'APPROVED' | 'REJECTED' | 'DELIVERED';
+  status: 'DRAFT' | 'RETURNED_FOR_REVISION' | 'SUBMITTED' | 'APPROVED' | 'REJECTED' | 'RECEIVED' | 'DELIVERED' | 'VERIFIED' | 'DISPUTED';
 }
 
 const BASE_PATH = '/api/requisitions/';
@@ -18,7 +18,9 @@ export class RequisitionService {
   }
 
   getDraft(draftId: number): Promise<RequisitionRecord> {
-    return this.client.get<RequisitionRecord>(`${BASE_PATH}${draftId}/`);
+    return this.client
+      .get<RawRequisition>(`${BASE_PATH}${draftId}/`)
+      .then(normalizeRequisition);
   }
 
   /** Creates the draft, or updates it when it was already saved once. */
@@ -30,7 +32,7 @@ export class RequisitionService {
     if (!Number.isSafeInteger(saved.id) || saved.id < 1) {
       throw new Error('The server did not return a valid requisition ID.');
     }
-    if (saved.status !== 'DRAFT' && saved.status !== 'RETURNED') {
+    if (saved.status !== 'DRAFT' && saved.status !== 'RETURNED_FOR_REVISION') {
       throw new Error('The server did not save this requisition as a draft or returned request.');
     }
     return saved;

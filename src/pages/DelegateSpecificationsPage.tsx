@@ -9,24 +9,13 @@ import {
   LuRefreshCw,
   LuSend,
 } from 'react-icons/lu';
+import { requisitionsApi } from '../api/requisitions/requisitions.ts';
 import {
-  delegationUsers,
-  loadDelegations,
-  saveDelegations,
   type DelegatedSpecificationRequest,
 } from '../utils/delegationStore.ts';
 import '../styles/department-head/createPurchaseRequest.css';
 
 type LoadStatus = 'loading' | 'empty' | 'error' | 'success';
-const delegateUserKey = 'greenhill.current-technical-delegate';
-
-function formatTotal(value: number) {
-  return new Intl.NumberFormat('en-UG', {
-    style: 'currency',
-    currency: 'UGX',
-    maximumFractionDigits: 0,
-  }).format(value);
-}
 
 export function DelegateSpecificationsPage({
   dark,
@@ -37,60 +26,52 @@ export function DelegateSpecificationsPage({
   toggleTheme: () => void;
   onNavigate: (page: string) => void;
 }) {
-  const [delegate, setDelegate] = useState(() => {
-    try {
-      return window.localStorage.getItem(delegateUserKey) || delegationUsers[0];
-    } catch {
-      return delegationUsers[0];
-    }
-  });
   const [requests, setRequests] = useState<DelegatedSpecificationRequest[]>([]);
   const [loadStatus, setLoadStatus] = useState<LoadStatus>('loading');
+  const [reloadVersion, setReloadVersion] = useState(0);
   const [selectedId, setSelectedId] = useState('');
   const [specifications, setSpecifications] = useState('');
   const [search, setSearch] = useState('');
   const [notice, setNotice] = useState('');
   const [saving, setSaving] = useState(false);
 
-  function reloadRequests() {
-    setLoadStatus('loading');
-    window.setTimeout(() => {
-      try {
-        const assigned = loadDelegations().filter((request) => request.delegate === delegate);
-        setRequests(assigned);
-        setLoadStatus(assigned.length ? 'success' : 'empty');
-        setSelectedId((current) =>
-          assigned.some((request) => request.id === current) ? current : '',
-        );
-        setNotice('');
-      } catch {
-        setRequests([]);
-        setLoadStatus('error');
-        setNotice(
-          'Delegated requests could not be loaded from this browser. Check the saved data and try again.',
-        );
-      }
-    }, 120);
-  }
-
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      try {
-        const assigned = loadDelegations().filter((request) => request.delegate === delegate);
+    const controller = new AbortController();
+    setLoadStatus('loading');
+    void requisitionsApi.listSpecificationDelegations(controller.signal, true)
+      .then((items) => {
+        if (controller.signal.aborted) return;
+        const assigned = items.map((item) => ({
+          id: String(item.requisition),
+          requestTitle: item.requisition_title,
+          requester: item.delegated_by_name,
+          department: '',
+          itemDescription: '',
+          quantity: 0,
+          estimatedTotal: 0,
+          delegate: item.delegated_to_name,
+          note: item.note,
+          status: 'Awaiting specifications' as const,
+          specifications: '',
+          createdAt: item.created_at,
+        }));
         setRequests(assigned);
+        setSelectedId((current) => assigned.some((request) => request.id === current) ? current : '');
         setLoadStatus(assigned.length ? 'success' : 'empty');
-        setSelectedId('');
         setNotice('');
-      } catch {
+      })
+      .catch((reason: unknown) => {
+        if (controller.signal.aborted) return;
         setRequests([]);
         setLoadStatus('error');
-        setNotice(
-          'Delegated requests could not be loaded from this browser. Check the saved data and try again.',
-        );
-      }
-    }, 120);
-    return () => window.clearTimeout(timer);
-  }, [delegate]);
+        setNotice(reason instanceof Error ? reason.message : 'Assigned requests could not be loaded.');
+      });
+    return () => controller.abort();
+  }, [reloadVersion]);
+
+  function reloadRequests() {
+    setReloadVersion((version) => version + 1);
+  }
 
   const selected = requests.find((request) => request.id === selectedId);
   const filtered = useMemo(() => {
@@ -104,24 +85,13 @@ export function DelegateSpecificationsPage({
     );
   }, [requests, search]);
 
-  function changeDelegate(value: string) {
-    setDelegate(value);
-    setSelectedId('');
-    setSpecifications('');
-    try {
-      window.localStorage.setItem(delegateUserKey, value);
-    } catch {
-      /* This selector remains usable for this session. */
-    }
-  }
-
   function openRequest(request: DelegatedSpecificationRequest) {
     setSelectedId(request.id);
     setSpecifications(request.specifications || '');
     setNotice('');
   }
 
-  function submitSpecifications(event: FormEvent<HTMLFormElement>) {
+  async function submitSpecifications(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selected || !specifications.trim()) {
       setNotice('Technical specifications are required before returning this request.');
@@ -129,66 +99,14 @@ export function DelegateSpecificationsPage({
     }
     setSaving(true);
     try {
-      const allRequests = loadDelegations();
-      const updated = allRequests.map((request) =>
-        request.id === selected.id
-          ? {
-              ...request,
-              specifications: specifications.trim(),
-              status: 'Completed' as const,
-              completedAt: new Date().toISOString(),
-            }
-          : request,
-      );
-      saveDelegations(updated);
-
-      const savedDraft = window.localStorage.getItem('greenhill.create-purchase-request.draft');
-      if (savedDraft) {
-        try {
-          const draft = JSON.parse(savedDraft) as Record<string, unknown>;
-          if (draft.delegationId === selected.id) {
-            window.localStorage.setItem(
-              'greenhill.create-purchase-request.draft',
-              JSON.stringify({ ...draft, delegateStatus: 'Completed' }),
-            );
-          }
-        } catch {
-          /* Updating the saved form status is optional; delegation completion is already stored. */
-        }
-      }
-      try {
-        const nonCatalogueRequests = JSON.parse(
-          window.localStorage.getItem('greenhill.non-catalogue-requests') || '[]',
-        ) as unknown;
-        if (Array.isArray(nonCatalogueRequests)) {
-          window.localStorage.setItem(
-            'greenhill.non-catalogue-requests',
-            JSON.stringify(
-              nonCatalogueRequests.map((request) => {
-                if (
-                  !request ||
-                  typeof request !== 'object' ||
-                  !('delegationId' in request) ||
-                  request.delegationId !== selected.id
-                )
-                  return request;
-                return { ...request, delegateStatus: 'Completed' };
-              }),
-            ),
-          );
-        }
-      } catch {
-        /* The completed delegation record remains the source of truth. */
-      }
-
-      const assigned = updated.filter((request) => request.delegate === delegate);
-      setRequests(assigned);
-      setLoadStatus('success');
+      await requisitionsApi.submitTechnicalSpecifications(Number(selected.id), specifications.trim(), true);
+      setRequests((current) => current.filter((request) => request.id !== selected.id));
+      setLoadStatus(requests.length > 1 ? 'success' : 'empty');
       setSelectedId('');
       setSpecifications('');
-      setNotice('Technical specifications returned. The delegation is now marked Completed.');
+      setNotice('Technical specifications returned to the requester.');
     } catch {
-      setNotice('The specifications could not be saved in this browser. Please try again.');
+      setNotice('The specifications could not be returned to the server. Please try again.');
     } finally {
       setSaving(false);
     }
@@ -232,16 +150,7 @@ export function DelegateSpecificationsPage({
             />
           </label>
           <DepartmentHeadRolePreview />
-          <label className="delegate-identity-select">
-            <span>View as</span>
-            <select value={delegate} onChange={(event) => changeDelegate(event.target.value)}>
-              {delegationUsers.map((user) => (
-                <option key={user} value={user}>
-                  {user}
-                </option>
-              ))}
-            </select>
-          </label>
+          <span className="delegate-identity-select">Assigned to me</span>
         </header>
 
         <main className="purchase-main delegate-main">
@@ -316,7 +225,7 @@ export function DelegateSpecificationsPage({
                         key={request.id}
                       >
                         <div className="delegate-request-card-heading">
-                          <span>{request.id}</span>
+                          <span>REQ-{String(request.id).padStart(4, '0')}</span>
                           <b
                             className={`delegate-status${request.status === 'Completed' ? ' is-complete' : ''}`}
                           >
@@ -352,9 +261,7 @@ export function DelegateSpecificationsPage({
                   <>
                     <div className="purchase-card-heading">
                       <h2>{selected.requestTitle || 'Untitled request'}</h2>
-                      <p>
-                        {selected.id} · {selected.department || 'Department not specified'}
-                      </p>
+                      <p>REQ-{String(selected.id).padStart(4, '0')} · {selected.department || 'Department not provided by the delegation API'}</p>
                     </div>
                     <div className="purchase-card-body">
                       <dl className="delegate-request-summary">
@@ -368,7 +275,7 @@ export function DelegateSpecificationsPage({
                         </div>
                         <div>
                           <dt>Estimated total</dt>
-                          <dd>{formatTotal(selected.estimatedTotal)}</dd>
+                          <dd>Not provided by the delegation API</dd>
                         </div>
                         <div>
                           <dt>Status</dt>

@@ -9,6 +9,7 @@ const noAction = () => undefined;
 export interface DepartmentHeadHeaderProps {
   showSearch?: boolean;
   showSearchIcon?: boolean;
+  alignControlsRight?: boolean;
   searchPlaceholder?: string;
   searchValue?: string;
   onSearch?: (value: string) => void;
@@ -23,6 +24,7 @@ export function DepartmentHeadHeader({
   searchPlaceholder = 'Search by name, request ID, supplier...',
   showSearch = true,
   showSearchIcon = false,
+  alignControlsRight = false,
   searchValue,
   onSearch,
   onOpenMenu,
@@ -51,13 +53,13 @@ export function DepartmentHeadHeader({
         </label>
       )}
       {children ?? (
-        <>
+        <div className={`flex shrink-0 items-center gap-3 ${alignControlsRight ? 'ml-auto' : ''}`}>
           <DepartmentHeadRolePreview />
           <div className="relative flex shrink-0 items-center gap-3">
             <PurchaseRequestsNotifications onNotice={onNotice} />
             <PurchaseRequestsProfileMenu onOpenProfile={onOpenProfile} />
           </div>
-        </>
+        </div>
       )}
     </header>
   );

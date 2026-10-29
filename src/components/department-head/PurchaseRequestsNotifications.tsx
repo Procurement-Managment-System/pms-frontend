@@ -5,13 +5,13 @@ import { useApiCollection } from '../../hooks/useApiCollection.ts';
 
 export function PurchaseRequestsNotifications({ onNotice }: { onNotice: (message: string) => void }) {
   const [open, setOpen] = useState(false);
-  const notifications = useApiCollection<NotificationRecord>('/api/notifications/');
+  const notifications = useApiCollection<NotificationRecord>('/api/notifications/', true, true);
   const unreadCount = notifications.records.filter((item) => !item.is_read).length;
 
   async function openNotification(item: NotificationRecord) {
     setOpen(false);
     if (!item.is_read) {
-      try { await notificationsApi.markRead(item.id); notifyNotificationsChanged(); }
+      try { await notificationsApi.markRead(item.id, true); notifyNotificationsChanged(); }
       catch { onNotice('Could not mark the notification as read.'); }
     }
     const id = notificationRelatedRequisitionId(item);
@@ -37,6 +37,20 @@ export function PurchaseRequestsNotifications({ onNotice }: { onNotice: (message
           : notifications.records.length ? notifications.records.slice(0, 8).map((item) => <button className="flex w-full items-start gap-3 border-b border-line px-4 py-3 text-left text-xs hover:bg-table" type="button" key={item.id} onClick={() => void openNotification(item)}>
             <LuBell className="mt-0.5 shrink-0" size={17} /><span className="min-w-0"><strong className="font-semibold">{item.title}</strong><br />{item.message}<small className="mt-1 block text-muted">{new Date(item.created_at).toLocaleString()}</small></span>{!item.is_read && <i className="mt-1 size-2 shrink-0 rounded-full bg-accent" aria-label="Unread" />}
           </button>) : <p className="dh-notifications-empty">You’re all caught up. No notifications yet.</p>}
+      <div className="border-t border-line px-4 py-3">
+        <button
+          className="w-full rounded-md px-3 py-2 text-center text-xs font-semibold text-accent hover:bg-table"
+          type="button"
+          onClick={() => {
+            const url = new URL(window.location.href);
+            url.pathname = '/department-head/notifications';
+            url.search = '';
+            window.location.assign(url.toString());
+          }}
+        >
+          View all notifications
+        </button>
+      </div>
     </section>}
   </div>;
 }

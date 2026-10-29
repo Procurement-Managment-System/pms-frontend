@@ -1,46 +1,33 @@
 import type { RequestKind } from '../../types';
-import { request } from '../client.ts';
+import { request, requestWithoutAuth } from '../client.ts';
 import { listRecords } from '../../hooks/useApiCollection.ts';
-import { sampleDepartmentHeadRequests } from '../../utils/departmentHeadRequisition.ts';
-
-// Requisition routes are backed by the API; sample records stay available for explicit previews only.
-const USE_SAMPLE_DATA = false;
-const sampleFor = (id: number) =>
-  USE_SAMPLE_DATA ? sampleDepartmentHeadRequests.find((r) => r.id === id) : undefined;
-
-const sampleTracking = (r: RequisitionRecord): RequisitionTracking => ({
-  id: r.id,
-  title: r.title,
-  status: r.status,
-  status_display: r.status_display,
-  is_emergency: r.is_emergency,
-  current_level: r.current_level,
-  current_level_name: r.current_level_name,
-  workflow_route: r.workflow_route,
-  workflow_route_name: r.workflow_route_name,
-  submitted_at: r.submitted_at,
-  updated_at: r.updated_at,
-  needs_changes: r.status === 'RETURNED_FOR_REVISION',
-  latest_review: null,
-  reviews: [],
-});
-
-const sampleDecision = (r: RequisitionRecord, status: string, reason = ''): RequisitionRecord => ({
-  ...r,
-  status,
-  status_display: status,
-  return_reason: reason,
-  returned_at: new Date().toISOString(),
-});
 export type RequisitionType = Exclude<RequestKind, ''>;
 
-export type RequisitionStatus = string;
+export type RequisitionStatus =
+  | 'RETURNED'
+  | 'DRAFT'
+  | 'SUBMITTED'
+  | 'RETURNED_FOR_REVISION'
+  | 'REJECTED'
+  | 'APPROVED'
+  | 'RECEIVED'
+  | 'DELIVERED'
+  | 'VERIFIED'
+  | 'DISPUTED';
+
+export interface RequisitionAttachment {
+  id: number;
+  file: string;
+  original_name: string;
+  uploaded_by: number | null;
+  uploaded_at: string;
+}
 
 export interface RequisitionReviewEvent {
   id: number;
   action: 'SUBMITTED' | 'RESUBMITTED' | 'APPROVED' | 'RETURNED' | 'REJECTED';
   previous_status: RequisitionStatus | '';
-  status: RequisitionStatus;
+  status: RequisitionStatus | string;
   status_display: string;
   comment: string;
   actor: number | null;
@@ -94,18 +81,48 @@ export interface RequisitionApprovalHistory {
   title: string;
   current_stage: string | null;
   pending_approvers: { id: number; name: string }[];
+  stages: RequisitionApprovalStage[];
   history: RequisitionApprovalHistoryEntry[];
+}
+
+export interface RequisitionApprovalStage {
+  id: number;
+  name: string;
+  order: number;
+  role: string;
+  state: 'completed' | 'current' | 'rejected' | 'upcoming' | 'not_required' | 'not_reached';
+  approver: string | null;
+  approver_id: number | null;
+  acted_at: string | null;
+  comment: string;
+}
+
+export interface SpecificationDelegationRecord {
+  id: number;
+  requisition: number;
+  requisition_title: string;
+  delegated_by: number;
+  delegated_by_name: string;
+  delegated_to: number;
+  delegated_to_name: string;
+  status: 'PENDING' | 'RETURNED';
+  note: string;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface RequisitionDraftItem {
   id: number;
   catalogue_item: number | null;
   catalogue_item_name: string;
+  item_name?: string;
   custom_name?: string;
   custom_details?: string;
   quantity: number;
   unit?: string;
   unit_price?: number | string | null;
+  line_total?: number | string | null;
+  estimated_unit_cost?: number | string | null;
   notes?: string;
 }
 
@@ -127,13 +144,37 @@ export interface RequisitionRecord {
   department_name?: string | null;
   request_type: RequisitionType | '';
   request_type_display: string;
-  status: string;
+  status: RequisitionStatus;
   status_display: string;
   return_reason?: string;
   returned_at?: string | null;
+  rejection_reason?: string;
+  rejected_at?: string | null;
   can_review?: boolean;
   can_return?: boolean;
   can_edit?: boolean;
+  can_approve?: boolean;
+  approval_completes_workflow?: boolean;
+  estimated_total?: number | string | null;
+  department_budget?: {
+    financial_year: {
+      id: number;
+      name: string;
+      start_date: string;
+      end_date: string;
+      is_closed: boolean;
+    } | null;
+    has_budget: boolean;
+    allocated: string;
+    pending: string;
+    committed: string;
+    spent: string;
+    available: string;
+    request_total: string;
+    available_after_request: string;
+    exceeds_available: boolean;
+  } | null;
+  attachments?: RequisitionAttachment[];
   is_emergency: boolean;
   is_non_catalogue?: boolean;
   emergency_justification: string;
@@ -198,8 +239,10 @@ export interface WorkflowRoute {
   is_active: boolean;
   stages: WorkflowRouteStage[];
 }
-type RawItem = Partial<RequisitionDraftItem> & {
+type RawItem = Partial<Omit<RequisitionDraftItem, 'catalogue_item_name'>> & {
+  catalogue_item_name?: string | null;
   estimated_unit_cost?: number | string | null;
+  item_name?: string | null;
 };
 export type RawRequisition = Partial<Omit<RequisitionRecord, 'items'>> & {
   id: number;
@@ -207,21 +250,24 @@ export type RawRequisition = Partial<Omit<RequisitionRecord, 'items'>> & {
 };
 
 function normalizeItem(raw: RawItem): RequisitionDraftItem {
+  const displayName = raw.item_name ?? '';
   return {
     id: raw.id ?? 0,
     catalogue_item: raw.catalogue_item ?? null,
-    catalogue_item_name: raw.catalogue_item_name ?? '',
-    custom_name: raw.custom_name ?? '',
+    catalogue_item_name: raw.catalogue_item_name ?? (raw.catalogue_item != null ? displayName : ''),
+    item_name: displayName || raw.custom_name || raw.catalogue_item_name || '',
+    custom_name: raw.custom_name ?? (raw.catalogue_item == null ? displayName : ''),
     custom_details: raw.custom_details ?? '',
     quantity: raw.quantity ?? 1,
     unit: raw.unit ?? '',
-    unit_price: raw.unit_price ?? raw.estimated_unit_cost ?? null,
+    unit_price: raw.estimated_unit_cost ?? raw.unit_price ?? null,
+    line_total: raw.line_total ?? null,
     notes: raw.notes ?? '',
   };
 }
 
-function normalize(raw: RawRequisition): RequisitionRecord {
-  const status = raw.status ?? 'DRAFT';
+export function normalizeRequisition(raw: RawRequisition): RequisitionRecord {
+  const status = raw.status === 'RETURNED' ? 'RETURNED_FOR_REVISION' : raw.status ?? 'DRAFT';
   return {
     ...raw,
     id: raw.id,
@@ -240,8 +286,16 @@ function normalize(raw: RawRequisition): RequisitionRecord {
     request_type_display: raw.request_type_display ?? '',
     status,
     status_display: raw.status_display ?? status,
+    return_reason: raw.return_reason ?? raw.rejection_reason,
+    returned_at: raw.returned_at ?? raw.rejected_at,
     can_review: raw.can_review ?? status === 'SUBMITTED',
-    can_edit: raw.can_edit ?? ['DRAFT', 'RETURNED_FOR_REVISION'].includes(status),
+    can_edit: status !== 'REJECTED' && (raw.can_edit ?? ['DRAFT', 'RETURNED_FOR_REVISION'].includes(status)),
+    can_approve: raw.can_approve,
+    can_return: raw.can_return,
+    rejection_reason: raw.rejection_reason,
+    rejected_at: raw.rejected_at,
+    estimated_total: raw.estimated_total,
+    attachments: raw.attachments,
     is_emergency: raw.is_emergency ?? false,
     emergency_justification: raw.emergency_justification ?? '',
     current_level: raw.current_level ?? null,
@@ -256,94 +310,185 @@ function normalize(raw: RawRequisition): RequisitionRecord {
   };
 }
 
+function moneyString(value: number | string | null | undefined): string | null {
+  if (value == null || value === '') return null;
+  const amount = Number(value);
+  if (!Number.isFinite(amount)) throw new Error('Enter a valid estimated unit cost.');
+  return amount.toFixed(2);
+}
+
+function draftPayload(payload: DraftPayload | Partial<DraftPayload>) {
+  const { status: _status, items, ...fields } = payload as DraftPayload & { status?: unknown };
+  return {
+    ...fields,
+    ...(items
+      ? {
+          items: items.map((item) => {
+            const catalogueItem = item.catalogue_item ?? null;
+            return {
+              catalogue_item: catalogueItem,
+              custom_name: catalogueItem === null ? (item.custom_name ?? '').trim() : (item.custom_name ?? ''),
+              custom_details: item.custom_details ?? '',
+              unit: item.unit ?? '',
+              quantity: item.quantity,
+              estimated_unit_cost: moneyString(item.unit_price),
+              notes: item.notes ?? '',
+            };
+          }),
+        }
+      : {}),
+  };
+}
+
+async function loadAttachments(id: number, signal?: AbortSignal, withoutAuth = false): Promise<RequisitionAttachment[]> {
+  return listRecords<RequisitionAttachment>(`/api/requisitions/my/${id}/attachments/`, signal, withoutAuth);
+}
+
+function historyFromStages(stages: RequisitionApprovalStage[]): RequisitionApprovalHistoryEntry[] {
+  return stages.map((stage) => ({
+    id: stage.id,
+    action: stage.state.toUpperCase(),
+    stage: stage.name,
+    stage_id: stage.id,
+    approver: stage.approver,
+    approver_id: stage.approver_id,
+    details: stage.comment ?? '',
+    timestamp: stage.acted_at ?? '',
+  }));
+}
+
 export const requisitionsApi = {
-  // The backend's /my/ endpoint already returns only the current user's
-  // requests, so no session check or requester filter is needed here.
-  async listDrafts(signal?: AbortSignal): Promise<RequisitionDraft[]> {
-    const records = await listRecords<RequisitionRecord>(
+  async listDrafts(signal?: AbortSignal, withoutAuth = false): Promise<RequisitionDraft[]> {
+    const records = await listRecords<RawRequisition>(
       '/api/requisitions/my/?status=DRAFT&page_size=100',
       signal,
+      withoutAuth,
     );
-    return records.filter((record) => record.status === 'DRAFT');
+    return records.map(normalizeRequisition).filter((record) => record.status === 'DRAFT');
   },
 
-  list: (signal?: AbortSignal) =>
-    listRecords<RequisitionRecord>('/api/requisitions/?page_size=100', signal),
+  list: async (signal?: AbortSignal, withoutAuth = false) =>
+    (await listRecords<RawRequisition>('/api/requisitions/my/?page_size=100', signal, withoutAuth)).map(normalizeRequisition),
 
-  listMine: (signal?: AbortSignal) =>
-    listRecords<RequisitionRecord>('/api/requisitions/my/?page_size=100', signal),
+  listAll: async (signal?: AbortSignal, withoutAuth = false) =>
+    (await listRecords<RawRequisition>('/api/requisitions/?page_size=100', signal, withoutAuth)).map(normalizeRequisition),
 
-  listEmergencies: (signal?: AbortSignal) =>
-    listRecords<RequisitionRecord>(
-      '/api/requisitions/?is_emergency=true&page_size=100',
+  listMine: (signal?: AbortSignal, withoutAuth = false) =>
+    requisitionsApi.list(signal, withoutAuth),
+
+  listEmergencies: (signal?: AbortSignal, withoutAuth = false) =>
+    requisitionsApi.list(signal, withoutAuth).then((records) => records.filter((record) => record.is_emergency)),
+
+  listReview: async (search = '', pageSize = 100, signal?: AbortSignal, withoutAuth = false) => {
+    const query = new URLSearchParams({ page_size: String(pageSize) });
+    if (search.trim()) query.set('search', search.trim());
+    const records = await listRecords<RawRequisition>(`/api/requisitions/review/?${query}`, signal, withoutAuth);
+    return records.map(normalizeRequisition);
+  },
+
+  listForReview: async (signal?: AbortSignal, withoutAuth = false) => {
+    const records = await requisitionsApi.listReview('', 100, signal, withoutAuth);
+    return records.map((record) => ({ ...record, can_review: true }));
+  },
+
+  get: async (id: number, signal?: AbortSignal, withoutAuth = false) => {
+    const apiRequest = withoutAuth ? requestWithoutAuth : request;
+    const record = normalizeRequisition(await apiRequest<RawRequisition>(`/api/requisitions/my/${id}/`, { signal }));
+    record.attachments = await loadAttachments(id, signal, withoutAuth);
+    return record;
+  },
+
+  getReview: async (id: number, signal?: AbortSignal, withoutAuth = false) => {
+    const apiRequest = withoutAuth ? requestWithoutAuth : request;
+    return normalizeRequisition(await apiRequest<RawRequisition>(`/api/requisitions/review/${id}/`, { signal }));
+  },
+
+  tracking: async (id: number, signal?: AbortSignal, withoutAuth = false) => {
+    const apiRequest = withoutAuth ? requestWithoutAuth : request;
+    const tracking = await apiRequest<RequisitionTracking>(`/api/requisitions/${id}/tracking/`, { signal });
+    const normalizeReview = (review: RequisitionTrackingReview | null) =>
+      review ? { ...review, decision: review.decision.toLowerCase() as 'approved' | 'rejected' } : null;
+    return {
+      ...tracking,
+      latest_review: normalizeReview(tracking.latest_review),
+      reviews: tracking.reviews?.map((review) => normalizeReview(review)!),
+    };
+  },
+
+  approvalHistory: async (id: number, signal?: AbortSignal, withoutAuth = false) => {
+    const apiRequest = withoutAuth ? requestWithoutAuth : request;
+    const response = await apiRequest<
+      Omit<RequisitionApprovalHistory, 'history'> & {
+        history: RequisitionApprovalHistoryEntry[];
+        stages: RequisitionApprovalStage[];
+      }
+    >(`/api/requisitions/${id}/approval-history/`, { signal });
+    return {
+      ...response,
+      history: response.history.length ? response.history : historyFromStages(response.stages ?? []),
+    };
+  },
+
+  approve: async (id: number, withoutAuth = false) => {
+    const apiRequest = withoutAuth ? requestWithoutAuth : request;
+    return normalizeRequisition(await apiRequest<RawRequisition>(`/api/requisitions/${id}/approve/`, { method: 'POST' }));
+  },
+
+  returnForRevision: async (id: number, reason: string, withoutAuth = false) => {
+    const apiRequest = withoutAuth ? requestWithoutAuth : request;
+    return normalizeRequisition(
+      await apiRequest<RawRequisition>(`/api/requisitions/${id}/return/`, {
+        method: 'POST',
+        body: JSON.stringify({ reason }),
+      }),
+    );
+  },
+
+  reject: async (id: number, reason: string, withoutAuth = false) => {
+    const apiRequest = withoutAuth ? requestWithoutAuth : request;
+    return normalizeRequisition(
+      await apiRequest<RawRequisition>(`/api/requisitions/${id}/reject/`, {
+        method: 'POST',
+        body: JSON.stringify({ reason }),
+      }),
+    );
+  },
+  listSpecificationDelegations: (signal?: AbortSignal, withoutAuth = false) =>
+    listRecords<SpecificationDelegationRecord>(
+      '/api/requisitions/specification-delegations/?status=PENDING&page_size=100',
       signal,
+      withoutAuth,
     ),
 
- get: async (id: number, signal?: AbortSignal) => {
-  const sample = sampleFor(id);
-  if (sample) return normalize(sample as RawRequisition);
-  return normalize(await request<RawRequisition>(`/api/requisitions/${id}/`, { signal }));
-},
-
-tracking: async (id: number, signal?: AbortSignal) => {
-  const sample = sampleFor(id);
-  if (sample) return sampleTracking(sample);
-  return request<RequisitionTracking>(`/api/requisitions/${id}/tracking/`, { signal });
-},
-
-approvalHistory: async (id: number, signal?: AbortSignal) =>
-  request<RequisitionApprovalHistory>(`/api/requisitions/${id}/approval-history/`, { signal }),
-
-approve: async (id: number) => {
-  const sample = sampleFor(id);
-  if (sample) return sampleDecision(sample, 'APPROVED');
-  return normalize(await request<RawRequisition>(`/api/requisitions/${id}/approve/`, { method: 'POST' }));
-},
-
-returnForRevision: async (id: number, reason: string) => {
-  const sample = sampleFor(id);
-  if (sample) return sampleDecision(sample, 'RETURNED_FOR_REVISION', reason);
-  return normalize(
-    await request<RawRequisition>(`/api/requisitions/${id}/return/`, {
+  submitTechnicalSpecifications: (requisitionId: number, technicalSpecifications: string, withoutAuth = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<RawRequisition>(`/api/requisitions/${requisitionId}/specifications/`, {
       method: 'POST',
-      body: JSON.stringify({ reason }),
-    }),
-  );
-},
-
-reject: async (id: number, reason: string) => {
-  const sample = sampleFor(id);
-  if (sample) return sampleDecision(sample, 'DRAFT', reason);
-  return normalize(
-    await request<RawRequisition>(`/api/requisitions/${id}/reject/`, {
-      method: 'POST',
-      body: JSON.stringify({ reason }),
-    }),
-  );
-},
-  getWorkflowRoute: async (id: number, signal?: AbortSignal) =>
-    request<WorkflowRoute>(`/api/workflow-routes/${id}/`, { signal }),
-
-  createDraft: (payload: DraftPayload) =>
-    request<RequisitionDraft>('/api/requisitions/', {
-      method: 'POST',
-      body: JSON.stringify({ ...payload, status: 'DRAFT' }),
+      body: JSON.stringify({ technical_specifications: technicalSpecifications }),
     }),
 
-  submitDraft: (draftId: number) =>
-    request<RequisitionDraft>(`/api/requisitions/${draftId}/submit/`, { method: 'POST' }),
+  getWorkflowRoute: async (id: number, signal?: AbortSignal, withoutAuth = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<WorkflowRoute>(`/api/workflow-routes/${id}/`, { signal }),
 
-  delegateDraft: (draftId: number, delegatedTo: number, note: string) =>
-    request<unknown>(`/api/requisitions/${draftId}/delegate/`, {
+  createDraft: (payload: DraftPayload, withoutAuth = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<RequisitionDraft>('/api/requisitions/', {
+      method: 'POST',
+      body: JSON.stringify(draftPayload(payload)),
+    }).then(normalizeRequisition),
+
+  submitDraft: (draftId: number, withoutAuth = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<RequisitionDraft>(`/api/requisitions/${draftId}/submit/`, { method: 'POST' }),
+
+  delegateDraft: (draftId: number, delegatedTo: number, note: string, withoutAuth = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<unknown>(`/api/requisitions/${draftId}/delegate/`, {
       method: 'POST',
       body: JSON.stringify({ delegated_to: delegatedTo, note }),
     }),
 
-  updateDraft: (draftId: number, payload: Partial<DraftPayload>) =>
-    request<RequisitionDraft>(`/api/requisitions/${draftId}/`, {
+  updateDraft: (draftId: number, payload: Partial<DraftPayload>, withoutAuth = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<RawRequisition>(`/api/requisitions/${draftId}/`, {
       method: 'PATCH',
-      body: JSON.stringify({ ...payload, status: 'DRAFT' }),
-    }),
+      body: JSON.stringify(draftPayload(payload)),
+    }).then(normalizeRequisition),
 
   updateItems: (
     draft: RequisitionDraft,
@@ -351,16 +496,34 @@ reject: async (id: number, reason: string) => {
       catalogue_item: number | null;
       custom_name: string;
       quantity: number;
+      custom_details?: string;
+      unit?: string;
+      unit_price?: number | string | null;
       notes: string;
     }[],
+    withoutAuth = false,
   ) =>
-    request<RequisitionDraft>(`/api/requisitions/${draft.id}/`, {
+    (withoutAuth ? requestWithoutAuth : request)<RawRequisition>(`/api/requisitions/${draft.id}/`, {
       method: 'PATCH',
-      body: JSON.stringify({ items }),
-    }),
+      body: JSON.stringify(draftPayload({ items })),
+    }).then(normalizeRequisition),
 
-  deleteDraft: (draftId: number) =>
-    request<void>(`/api/requisitions/${draftId}/`, { method: 'DELETE' }),
+  listAttachments: loadAttachments,
+
+  uploadAttachment: (id: number, file: File, withoutAuth = false) => {
+    const body = new FormData();
+    body.set('file', file);
+    return (withoutAuth ? requestWithoutAuth : request)<RequisitionAttachment>(`/api/requisitions/my/${id}/attachments/`, {
+      method: 'POST',
+      body,
+    });
+  },
+
+  deleteAttachment: (id: number, attachmentId: number, withoutAuth = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<void>(`/api/requisitions/my/${id}/attachments/${attachmentId}/`, { method: 'DELETE' }),
+
+  deleteDraft: (draftId: number, withoutAuth = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<void>(`/api/requisitions/${draftId}/`, { method: 'DELETE' }),
 };
 
 /** Resolve legacy rejected/returned records that the API still stores as drafts. */
