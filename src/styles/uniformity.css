@@ -1,11 +1,11 @@
 ﻿/* Shared sizes: dashboard and administration screens read the same tokens. */
 .app.app-shell {
-  --font-page-title: 16px;
-  --font-card-title: 13px;
-  --font-body: 10px;
-  --font-label: 9px;
-  --font-caption: 8px;
-  --font-metric: 20px;
+  --font-page-title: 28px;
+  --font-card-title: 18px;
+  --font-body: 13px;
+  --font-label: 13px;
+  --font-caption: 12px;
+  --font-metric: 16px;
   --card-radius: 8px;
   --card-padding: 12px 10px;
   --metric-height: 62px;
@@ -28,13 +28,13 @@
 .app.app-shell .workspace-dashboard h1[class] {
   font-size: var(--font-page-title);
   line-height: 1.4;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: -0.2px;
   margin-bottom: 5px;
 }
 .app.app-shell .workspace-dashboard h2,
 .app.app-shell .workspace-dashboard h2[class] {
-  font-size: 10px;
+  font-size: 18px;
   line-height: 1.4;
   font-weight: 600;
   letter-spacing: -0.2px;
@@ -275,30 +275,35 @@
 
 /* Role dashboards use the same compact type scale as the Admin dashboard. */
 .app.app-shell .workspace-dashboard .workspace-metric-label {
-  font-size: var(--font-label);
+  font-size: 13px;
+  font-weight: 500;
 }
 .app.app-shell .workspace-dashboard .workspace-metric-note {
-  font-size: var(--font-caption);
+  font-size: 12px;
 }
 .app.app-shell .uniform-page .workspace-dashboard :is(h2, h3)[class] {
-  font-size: 10px;
+  font-size: 18px;
 }
 
 /* Finance and CFO sidebar text follows the Admin sidebar scale. */
 .app.app-shell .app-sidebar--executive .nav-item {
-  font-size: var(--font-caption);
+  font-size: 13px;
+  font-weight: 500;
 }
 .app.app-shell .app-sidebar--executive .sidebar-bottom button {
-  font-size: var(--font-label);
+  font-size: 12px;
 }
 .app.app-shell .app-sidebar--executive .nav-group-toggle {
-  font-size: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
 }
 .app.app-shell .app-sidebar--executive .executive-sidebar-user small {
-  font-size: var(--font-label);
+  font-size: 11px;
+  font-weight: 400;
 }
 .app.app-shell .app-sidebar--executive .executive-sidebar-user strong {
-  font-size: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
 }
 
 /* Finance and CFO keep the reference blue state on every selected module. */

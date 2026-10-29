@@ -605,7 +605,7 @@ export function AdminApp() {
             <FinanceDashboardPage />
           ) : access.id === 'finance' && page === 'Payments' ? (
             <PaymentConfirmationPage />
-          ) : access.id === 'finance' && page === 'Approval queue' ? (
+          ) : access.pages.includes('Finance Dashboard') && page === 'Approval queue' ? (
             <FinanceApprovalQueuePage />
           ) : access.id === 'budget-holder' && page === 'Budget availability' ? (
             <BudgetHolderBudgetAvailabilityPage />
