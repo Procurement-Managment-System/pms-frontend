@@ -1,11 +1,11 @@
 /* Shared sizes: dashboard and administration screens read the same tokens. */
 .app.app-shell {
-  --font-page-title: 27px;
-  --font-card-title: 17px;
-  --font-body: 12px;
-  --font-label: 12px;
-  --font-caption: 11px;
-  --font-metric: 15px;
+  --font-page-title: 25px;
+  --font-card-title: 15px;
+  --font-body: 11px;
+  --font-label: 10px;
+  --font-caption: 9px;
+  --font-metric: 21px;
   --card-radius: 8px;
   --card-padding: 12px 10px;
   --metric-height: 62px;
@@ -34,7 +34,7 @@
 }
 .app.app-shell .workspace-dashboard h2,
 .app.app-shell .workspace-dashboard h2[class] {
-  font-size: 17px;
+  font-size: 15px;
   line-height: 1.4;
   font-weight: 600;
   letter-spacing: -0.2px;
@@ -275,23 +275,23 @@
 
 /* Role dashboards use the same compact type scale as the Admin dashboard. */
 .app.app-shell .workspace-dashboard .workspace-metric-label {
-  font-size: 12px;
+  font-size: 10px;
   font-weight: 500;
 }
 .app.app-shell .workspace-dashboard .workspace-metric-note {
-  font-size: 11px;
+  font-size: 9px;
 }
 .app.app-shell .uniform-page .workspace-dashboard :is(h2, h3)[class] {
-  font-size: 17px;
+  font-size: 15px;
 }
 
 /* Finance and CFO sidebar text follows the Admin sidebar scale. */
 .app.app-shell .app-sidebar--executive .nav-item {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 500;
 }
 .app.app-shell .app-sidebar--executive .sidebar-bottom button {
-  font-size: 11px;
+  font-size: 10px;
 }
 .app.app-shell .app-sidebar--executive .nav-group-toggle {
   font-size: 10px;
@@ -351,7 +351,7 @@
 }
 .budget-holder-sidebar-profile small {
   color: #64748b;
-  font-size: 7px;
+  font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -359,7 +359,7 @@
 .budget-holder-sidebar-profile strong {
   overflow: hidden;
   color: #1e293b;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -367,7 +367,7 @@
 .app.app-shell .app-sidebar--budget-holder .requester-workspace-heading {
   margin: 8px 10px 7px;
   color: #64748b;
-  font-size: 7px;
+  font-size: 9px;
 }
 .app.app-shell .app-sidebar--budget-holder .nav-item {
   min-height: 36px;
@@ -376,7 +376,7 @@
   gap: 10px;
   border-radius: 6px;
   color: #64748b;
-  font-size: 8px;
+  font-size: 10px;
   font-weight: 500;
 }
 .app.app-shell .app-sidebar--budget-holder .nav-item svg {

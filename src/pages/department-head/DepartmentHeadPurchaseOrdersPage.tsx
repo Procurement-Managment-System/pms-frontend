@@ -13,6 +13,7 @@ import {
   type DepartmentHeadNavPage,
 } from '../../components/layout/DepartmentHeadSidebar.tsx';
 import { DepartmentHeadHeader } from '../../components/layout/DepartmentHeadHeader.tsx';
+import '../../styles/departmentHeadPurchaseOrders.css';
 
 type OrderStage = 'all' | 'draft' | 'issued' | 'partial' | 'closed';
 type PurchaseOrder = {
@@ -133,7 +134,7 @@ export function DepartmentHeadPurchaseOrdersPage({
           onOpenProfile={() => onNavigate('profile')}
         />
 
-        <main className="mx-auto flex min-h-0 w-full min-w-0 max-w-[1400px] flex-col gap-2 overflow-y-auto overscroll-contain px-3 py-4 lg:px-6">
+        <main className="department-purchase-orders-main mx-auto flex min-h-0 w-full min-w-0 max-w-[1400px] flex-col gap-2 overflow-y-auto overscroll-contain px-3 py-4 lg:px-6">
           <div className="flex flex-col items-start justify-between gap-2 sm:flex-row sm:items-end">
             <div className="min-w-0">
               <p className="mb-1 text-[9px] text-muted">Department Head / Purchase Orders</p>
@@ -197,7 +198,7 @@ export function DepartmentHeadPurchaseOrdersPage({
             </div>
           )}
 
-          <section className={`${surfaceClass} min-w-0 overflow-hidden`} aria-label="Purchase orders">
+          <section className={`${surfaceClass} purchase-orders-table-section min-w-0 overflow-hidden`} aria-label="Purchase orders">
             <div className="min-w-0 overflow-x-auto">
               <table className="w-full min-w-[790px] border-collapse text-left text-[9px]">
                 <thead className="bg-table text-[8px] uppercase tracking-wide text-muted">
@@ -226,7 +227,7 @@ export function DepartmentHeadPurchaseOrdersPage({
             </div>
           </section>
 
-          <section className="grid gap-2 sm:grid-cols-2">
+          <section className="purchase-orders-detail-cards grid gap-2 sm:grid-cols-2">
             <article className={`${surfaceClass} p-3`}><h2 className="m-0 flex items-center gap-1.5 text-[11px] font-semibold"><LuInfo size={13} />Delivery evidence</h2><p className="mt-2 text-[9px] text-muted">PO-2602 v2 · <strong className="text-content">2 of 4 switches accepted; 1 damaged, 1 outstanding</strong></p><p className="text-[9px] leading-relaxed text-muted">Inspection checklist, damage photos and the GRN are recorded by Store Manager. Procurement can view but not alter receipt evidence.</p><button className="rounded-md border border-line px-2 py-1 text-[9px] text-content" type="button" onClick={() => setToast('Fulfilment detail is shown in the linked purchase order.')}>Open fulfilment detail</button></article>
             <article className={`${surfaceClass} p-3`}><h2 className="m-0 flex items-center gap-1.5 text-[11px] font-semibold"><LuRefreshCw size={13} />Versions and exchange state</h2><p className="mt-2 text-[9px] leading-relaxed text-muted">PO-2602 v1 was superseded after an authorized specification amendment. Version 2 carries its own approval and supplier acceptance record.</p><div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[9px]"><span className="text-muted">Pending</span><span>Exchange sent; confirmation not yet received</span><span className="text-muted">Confirmed / Failed</span><span>SAGE reference retained / error logged for retry</span></div></article>
           </section>
