@@ -310,7 +310,7 @@
 .app:not(.light) .app-sidebar--module-active .nav-item.selected,
 .app:not(.light) .app-sidebar--module-active .nav-item.selected span,
 .app:not(.light) .app-sidebar--module-active .nav-item.selected svg {
-  background: #214c77;
+  background: #704cf3;
   color: #fff;
 }
 .app:not(.light) .app-sidebar--module-active .nav-item.selected {
@@ -320,8 +320,8 @@
 .app.light .app-sidebar--module-active .nav-item.selected,
 .app.light .app-sidebar--module-active .nav-item.selected span,
 .app.light .app-sidebar--module-active .nav-item.selected svg {
-  background: #dbeafe;
-  color: #173b63;
+  background: #704cf3;
+  color: #fff;
 }
 .app.light .app-sidebar--module-active .nav-item.selected {
   border-radius: 8px;

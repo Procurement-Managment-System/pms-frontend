@@ -25,7 +25,7 @@
   --color-subtle: var(--subtle);
   --color-line: var(--line);
   --color-table: var(--table);
-  --color-accent: #6fa7e8;
+  --color-accent: #704cf3;
   --color-success: #46c77d;
   --color-warning: #f1c744;
 }
@@ -41,7 +41,7 @@
     --muted: #616b82;
     --subtle: #737e94;
     --line: #dce1ec;
-    --dh-nav-active: #214c77;
+    --dh-nav-active: #704cf3;
     --dh-notice-bg: #eaf1fb;
     --dh-notice-text: #1d3555;
     color-scheme: light;
@@ -55,7 +55,7 @@
     --muted: #c3c6d3;
     --subtle: #989db0;
     --line: #3a4258;
-    --dh-nav-active: #214c77;
+    --dh-nav-active: #704cf3;
     --dh-notice-bg: #202b42;
     --dh-notice-text: #c4d4f4;
     color-scheme: dark;
@@ -187,7 +187,7 @@
     min-height: 0;
     padding: 10px 14px;
     border: 0;
-    border-radius: 15px;
+    border-radius: var(--card-radius);
     color: #fff;
     overflow: clip;
   }
@@ -214,7 +214,7 @@
     margin: 0;
     color: #fff;
     font-size: 9px;
-    line-height: 10px;
+    line-height: 12px;
     overflow: clip;
     text-overflow: clip;
     white-space: nowrap;
@@ -225,7 +225,7 @@
     align-self: center;
     margin: 0;
     color: #fff;
-    font-size: 21px;
+    font-size: 20px;
     font-weight: 600;
     line-height: 22px;
   }
@@ -3132,7 +3132,7 @@
     @apply flex min-h-[42px] w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-[14px] font-medium hover:bg-table;
   }
   .nav-item.selected {
-    @apply bg-[#1f446b] text-white;
+    @apply bg-[#704cf3] text-white;
   }
   .nav-label {
     @apply mx-3 my-3 text-[10px] font-bold tracking-[0.08em] text-muted;

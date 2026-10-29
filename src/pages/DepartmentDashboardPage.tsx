@@ -5,7 +5,6 @@ import {
   LuChartColumn,
   LuCheck,
   LuCircleAlert,
-  LuCircleCheck,
   LuClock3,
   LuDownload,
   LuFileText,
@@ -217,14 +216,6 @@ export function DepartmentDashboardPage({
               </div>
             </article>
 
-            <article className="overview-card overview-process-card">
-              <div className="overview-card-heading"><div><h2>Your Process Summary</h2><p>Department request overview and next steps.</p></div><button className="overview-more-button" type="button" aria-label="Open approvals" onClick={onOpenApprovals}><span aria-hidden="true">⋮</span></button></div>
-              <ul className="overview-process-list">
-                {departmentHeadOverview.processSummary.map((item) => <li key={item}><LuCircleCheck size={16} aria-hidden="true" /><span>{item}</span></li>)}
-              </ul>
-              <div className="overview-next-priority"><LuCircleAlert size={19} aria-hidden="true" /><div><strong>Next Priority</strong><p>Review pending requests and check their budget availability.</p></div></div>
-              <button className="overview-button overview-button-success" type="button" onClick={onOpenApprovals}>Open Pending Requests</button>
-            </article>
           </section>
 
           <section className="overview-bottom-grid">

@@ -85,13 +85,6 @@
   color: #fff;
 }
 
-.department-head-screen .department-overview .overview-button-success {
-  min-height: 36px;
-  border-color: #11835e;
-  background: #11835e;
-  color: #fff;
-}
-
 .overview-card {
   min-width: 0;
   border: 1px solid var(--overview-border);
@@ -141,7 +134,7 @@
 }
 
 .overview-chart-grid { grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr); }
-.overview-middle-grid { grid-template-columns: minmax(0, 1.8fr) minmax(330px, 1fr); }
+.overview-middle-grid { grid-template-columns: minmax(0, 1fr); }
 .overview-bottom-grid { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
 .overview-chart-card { min-height: 196px; padding: 15px 17px; }
 
@@ -225,7 +218,6 @@
 .department-head-screen .department-overview .approval-month-stat small { display: inline-flex; align-items: center; gap: 3px; color: #16835d; font-size: 10px !important; white-space: nowrap; }
 
 .overview-activity-card,
-.overview-process-card,
 .overview-workload-card,
 .overview-followup-card { padding: 14px 16px; }
 .overview-activity-card .overview-card-heading { align-items: center; }
@@ -243,17 +235,6 @@
 .status-approved { background: #ddf5e9; color: #127348; }
 .status-in-review { background: #e5efff; color: #1f68be; }
 .status-rejected { background: #ffe4e8; color: #bb2f48; }
-
-.overview-process-card { display: flex; flex-direction: column; }
-.overview-process-list { display: grid; gap: 12px; margin: 2px 0 15px; padding: 0; list-style: none; }
-.overview-process-list li { display: flex; align-items: center; gap: 9px; color: #19365d; }
-.overview-process-list li svg { flex: 0 0 16px; color: #14936a; fill: #14936a; stroke: #fff; }
-.department-head-screen .department-overview .overview-process-list li span { font-size: 11px !important; }
-.overview-next-priority { display: flex; align-items: flex-start; gap: 10px; margin: auto 0 10px; border-radius: 8px; padding: 11px; background: #fff1d5; color: #182f50; }
-.overview-next-priority > svg { flex: 0 0 19px; color: #e89a00; }
-.overview-next-priority strong { display: block; margin-bottom: 3px; font-size: 12px; }
-.department-head-screen .department-overview .overview-next-priority p { color: #384b65; font-size: 11px !important; }
-.department-head-screen .department-overview .overview-button-success { align-self: flex-start; }
 
 .overview-workload-list { display: grid; gap: 13px; margin: 7px 0 0; padding: 0 7px; list-style: none; }
 .overview-workload-list > li { display: grid; grid-template-columns: 100px minmax(0, 1fr) 24px; align-items: center; gap: 12px; }
@@ -294,8 +275,6 @@
 .department-head-screen.theme-dark .department-overview .overview-activity-table th { background: #30384f; color: #d4ddef; }
 .department-head-screen.theme-dark .department-overview .overview-activity-table td,
 .department-head-screen.theme-dark .department-overview .overview-followup-list li { border-color: var(--overview-border); }
-.department-head-screen.theme-dark .department-overview .overview-next-priority { background: #4a3a1d; color: #f2e7cd; }
-.department-head-screen.theme-dark .department-overview .overview-next-priority p { color: #e4d8bc; }
 .department-head-screen.theme-dark .department-overview .overview-progress-row > i,
 .department-head-screen.theme-dark .department-overview .overview-workload-list > li > i { background: #3a4258; }
 .department-head-screen.theme-dark .department-overview .overview-donut > strong { color: var(--overview-ink); }
@@ -326,7 +305,6 @@
 .department-head-screen.theme-dark .department-overview .status-approved { background: #174b39; color: #9bf0bf !important; }
 .department-head-screen.theme-dark .department-overview .status-in-review { background: #1c416c; color: #a8ceff !important; }
 .department-head-screen.theme-dark .department-overview .status-rejected { background: #5c2d3b; color: #ffb4c0 !important; }
-.department-head-screen.theme-dark .department-overview .overview-process-list li { color: #e0e9f6; }
 .department-head-screen.theme-dark .department-overview .overview-followup-badge.tone-warning { background: #604719; color: #ffdb91 !important; }
 .department-head-screen.theme-dark .department-overview .overview-followup-badge.tone-info { background: #1c416c; color: #a8ceff !important; }
 .department-head-screen.theme-dark .department-overview .overview-followup-badge.tone-violet { background: #3f2d67; color: #d5c1ff !important; }
@@ -334,14 +312,13 @@
 @media (max-width: 1120px) {
   .overview-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .overview-chart-grid { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
-  .overview-middle-grid { grid-template-columns: minmax(0, 1.55fr) minmax(280px, 1fr); }
+  .overview-middle-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 860px) {
   .overview-chart-grid,
   .overview-middle-grid,
   .overview-bottom-grid { grid-template-columns: 1fr; }
-  .overview-process-card { min-height: 230px; }
 }
 
 @media (max-width: 620px) {
@@ -359,7 +336,6 @@
   .budget-allocation,
   .approval-month-stat { width: 100%; border-top: 1px solid var(--overview-border); border-left: 0; padding: 10px 0 0; }
   .overview-activity-card,
-  .overview-process-card,
   .overview-workload-card,
   .overview-followup-card { padding: 12px; }
   .overview-workload-list > li { grid-template-columns: 75px minmax(0, 1fr) 20px; gap: 8px; }
