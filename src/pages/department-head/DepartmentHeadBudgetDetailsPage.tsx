@@ -73,7 +73,7 @@ export function DepartmentHeadBudgetDetailsPage({
   }
 
   return <div className={`purchase-screen department-head-screen dh-budget-page dh-budget-detail-page ${dark ? 'theme-dark dark' : 'theme-light'}`}>
-    <DepartmentHeadSidebar activePage="budgets" dark={dark} approvalCount={0} mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} toggleTheme={toggleTheme} onNavigate={navigate} />
+    <DepartmentHeadSidebar activePage="budgets" dark={dark} mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} toggleTheme={toggleTheme} onNavigate={navigate} />
     <div className="purchase-content">
       <PurchaseRequestsHeader
         onOpenMenu={() => setMobileNavOpen((open) => !open)}

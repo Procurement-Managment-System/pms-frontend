@@ -35,6 +35,13 @@ interface DepartmentHeadSidebarProps {
   onCloseMobile?: () => void;
 }
 
+const APPROVAL_COUNT_STORAGE_KEY = 'greenhill.department-head.pending-approvals';
+
+function readSavedApprovalCount() {
+  const count = Number(window.sessionStorage.getItem(APPROVAL_COUNT_STORAGE_KEY));
+  return Number.isFinite(count) && count > 0 ? count : 0;
+}
+
 const navigationGroups = [
   {
     title: 'MAIN',
@@ -66,16 +73,23 @@ export function DepartmentHeadSidebar({
   dark,
   toggleTheme,
   onNavigate,
-  approvalCount = 0,
+  approvalCount,
   profileRole = 'Department Head',
   mobileOpen = false,
   onCloseMobile,
 }: DepartmentHeadSidebarProps) {
   const [profile, setProfile] = useState(readUserProfile);
+  const [savedApprovalCount, setSavedApprovalCount] = useState(readSavedApprovalCount);
   const [signingOut, setSigningOut] = useState(false);
   const [logoutError, setLogoutError] = useState('');
   useEffect(() => subscribeToUserProfile(() => setProfile(readUserProfile())), []);
+  useEffect(() => {
+    if (approvalCount === undefined) return;
+    setSavedApprovalCount(approvalCount);
+    window.sessionStorage.setItem(APPROVAL_COUNT_STORAGE_KEY, String(approvalCount));
+  }, [approvalCount]);
   const profileName = getProfileDisplayName(profile);
+  const displayedApprovalCount = approvalCount ?? savedApprovalCount;
 
   async function signOut() {
     if (signingOut) return;
@@ -116,8 +130,8 @@ export function DepartmentHeadSidebar({
                 >
                   <Icon size={14} aria-hidden="true" />
                   <span>{label}</span>
-                  {page === 'approvals' && approvalCount > 0 && (
-                    <b className="department-head-nav-badge">{approvalCount}</b>
+                  {page === 'approvals' && displayedApprovalCount > 0 && (
+                    <b className="department-head-nav-badge">{displayedApprovalCount}</b>
                   )}
                 </button>
               ))}

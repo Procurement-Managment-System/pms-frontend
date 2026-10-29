@@ -116,7 +116,6 @@ export function DepartmentHeadPurchaseOrdersPage({
         activePage="purchase-orders"
         dark={dark}
         toggleTheme={toggleTheme}
-        approvalCount={0}
         mobileOpen={mobileNavOpen}
         onCloseMobile={() => setMobileNavOpen(false)}
         onNavigate={(page) => {
