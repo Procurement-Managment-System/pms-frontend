@@ -376,8 +376,9 @@ export function AdminApp() {
             budgetHolderStyle: access.id === 'budget-holder',
             singleWorkspaceGroup:
               access.id === 'general-user' || access.id === 'budget-holder',
-          executiveStyle: access.id === 'cfo' || access.id === 'finance',
-          activeModuleStyle: access.id === 'cfo' || access.id === 'finance',
+            executiveStyle: access.id === 'cfo',
+            financeNavigationGroups: access.id === 'finance',
+            activeModuleStyle: access.id === 'cfo',
           profileName:
             access.id === 'finance'
               ? 'Suzan'
