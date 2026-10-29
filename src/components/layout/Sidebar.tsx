@@ -91,30 +91,26 @@ export function Sidebar({
               >
                 <BrandIdentity />
               </a>
-              <section className="executive-sidebar-profile" aria-label="Signed-in user">
-                <span className="executive-sidebar-user">
-                  <small>{primaryGroupLabel === 'FINANCE' ? 'FINANCE' : 'EXECUTIVE'}</small>
-                  <strong>{profileName}</strong>
-                </span>
-              </section>
+              {!financeStyle && (
+                <section className="executive-sidebar-profile" aria-label="Signed-in user">
+                  <span className="executive-sidebar-user">
+                    <small>EXECUTIVE</small>
+                    <strong>{profileName}</strong>
+                  </span>
+                </section>
+              )}
             </>
           ) : budgetHolderStyle ? (
-            <>
-              <a
-                className="brand"
-                href="#"
-                onClick={(event) => {
-                  event.preventDefault();
-                  navigate('Dashboard');
-                }}
-              >
-                <BrandIdentity />
-              </a>
-              <section className="budget-holder-sidebar-profile" aria-label="Signed-in user">
-                <small>{primaryGroupLabel}</small>
-                <strong>{profileName}</strong>
-              </section>
-            </>
+            <a
+              className="brand"
+              href="#"
+              onClick={(event) => {
+                event.preventDefault();
+                navigate('Dashboard');
+              }}
+            >
+              <BrandIdentity />
+            </a>
           ) : (
             <a
               className="brand"
@@ -362,6 +358,20 @@ export function Sidebar({
                 get support
               </span>
             </button>
+          )}
+          {financeStyle && (
+            <section className="executive-sidebar-profile" aria-label="Signed-in user">
+              <span className="executive-sidebar-user">
+                <small>{primaryGroupLabel}</small>
+                <strong>{profileName}</strong>
+              </span>
+            </section>
+          )}
+          {budgetHolderStyle && (
+            <section className="budget-holder-sidebar-profile" aria-label="Signed-in user">
+              <small>{primaryGroupLabel}</small>
+              <strong>{profileName}</strong>
+            </section>
           )}
         </div>
       </aside>
