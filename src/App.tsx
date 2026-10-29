@@ -463,7 +463,7 @@ export function AdminApp() {
       >
         <main
           ref={mainRef}
-          className={`w-full px-4 pt-7 pb-6 ${page === 'Dashboard' || page === 'My Drafts' ? '' : 'uniform-page'}`}
+          className={`w-full px-4 pt-7 pb-6 ${access.id === 'finance' ? 'role-spacing-finance' : access.id === 'budget-holder' ? 'role-spacing-budget-holder' : ''} ${page === 'Dashboard' || page === 'My Drafts' ? '' : 'uniform-page'}`}
         >
           {!selectedRequestId &&
             !(access.id === 'system-admin' && isConfigurationPage(page)) &&
