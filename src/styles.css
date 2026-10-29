@@ -10,13 +10,13 @@
 @theme inline {
   --font-sans: Montserrat, Arial, sans-serif;
   /* Shared page scale follows the Organisations screens: 12px UI text and 17px section titles. */
-  --text-xs: 12px;
-  --text-sm: 12px;
-  --text-base: 17px;
-  --text-lg: 17px;
-  --text-xl: 20px;
-  --text-2xl: 24px;
-  --text-3xl: 26px;
+  --text-xs: 11px;
+  --text-sm: 11px;
+  --text-base: 16px;
+  --text-lg: 16px;
+  --text-xl: 19px;
+  --text-2xl: 23px;
+  --text-3xl: 25px;
   --color-surface: var(--surface);
   --color-panel: var(--panel);
   --color-shell: var(--shell);

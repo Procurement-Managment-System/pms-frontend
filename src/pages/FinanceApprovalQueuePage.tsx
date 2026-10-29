@@ -11,6 +11,7 @@ import {
   LuX,
 } from 'react-icons/lu';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
+import '../styles/financeApprovalQueue.css';
 
 type QueueStatus = 'Pending' | 'Approved' | 'Rejected' | 'Returned';
 type Approval = {
@@ -72,7 +73,7 @@ export function FinanceApprovalQueuePage() {
           <p className="workspace-metric-note mb-0 mt-3 text-xs text-muted">5 of 12 reviews completed</p>
         </article>
       </div>
-      <section className="executive-panel overflow-hidden rounded-xl border border-line bg-panel">
+      <section className="executive-panel finance-approval-queue overflow-hidden rounded-xl border border-line bg-panel">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
           <div><h2 className="m-0 text-sm font-bold">Approval queue</h2><p className="mb-0 mt-1 text-xs text-muted">Requests requiring finance review</p></div>
           <div className="flex gap-1 rounded-lg bg-surface p-1" aria-label="Filter by status">
@@ -81,8 +82,8 @@ export function FinanceApprovalQueuePage() {
         </div>
         <div className="flex items-center justify-between border-b border-line bg-surface/60 px-4 py-2 text-[10px] text-muted"><span>{filtered.length} request{filtered.length === 1 ? '' : 's'} · Sorted by submission date</span><button type="button" className="inline-flex items-center gap-1 font-semibold" onClick={() => setApprovals((items) => [...items].reverse())}><LuArrowDownUp size={12} />Newest first</button></div>
         <div className="divide-y divide-line">
-          {filtered.map((item) => <article key={item.id} className="p-4">
-            <div className="flex flex-wrap items-start justify-between gap-3">
+          {filtered.map((item) => <article key={item.id} className="finance-approval-item p-4">
+            <div className="finance-approval-item-header flex flex-wrap items-start justify-between gap-3">
               <div className="flex min-w-0 items-start gap-3"><span className="rounded-lg bg-surface p-2 text-muted"><LuFileText size={17} /></span><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="m-0 text-sm font-bold">Request review · {item.title}</h3><span className="rounded-full bg-amber-50 px-2 py-0.5 text-[9px] font-bold text-amber-800">{item.status}</span></div><p className="mb-0 mt-1 text-[11px] text-muted">{item.code} <span className="mx-1">·</span> {item.department} <span className="mx-1">·</span> Requested by {item.requester} <span className="mx-1">·</span> {item.submitted}</p></div></div>
               <strong className="text-sm">{money.format(item.amount)}</strong>
             </div>
@@ -92,7 +93,7 @@ export function FinanceApprovalQueuePage() {
               <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-emerald-600" style={{ width: `${item.budgetUsed}%` }} /></div>
               <p className="mb-0 mt-1 text-right text-[9px] text-muted">{item.budgetUsed}% budget used</p>
             </div>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2"><button type="button" className="inline-flex items-center gap-1 text-[10px] font-semibold text-muted hover:text-content" onClick={() => setNotice(`${item.code} details are shown in this approval preview.`)}>View request details <LuChevronRight size={12} /></button><div className="flex flex-wrap gap-2"><button type="button" disabled={item.status !== 'Pending'} onClick={() => decide(item.id, 'Approved')} className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-3 py-1.5 text-[10px] font-semibold text-white disabled:opacity-40"><LuCheck size={12} />Approve</button><button type="button" disabled={item.status !== 'Pending'} onClick={() => decide(item.id, 'Rejected')} className="inline-flex items-center gap-1 rounded-md border border-line bg-panel px-3 py-1.5 text-[10px] font-semibold disabled:opacity-40"><LuX size={12} />Reject</button><button type="button" disabled={item.status !== 'Pending'} onClick={() => decide(item.id, 'Returned')} className="rounded-md border border-line bg-panel px-3 py-1.5 text-[10px] font-semibold disabled:opacity-40">Request changes</button></div></div>
+            <div className="finance-approval-item-footer mt-3 flex flex-wrap items-center justify-between gap-2"><button type="button" className="inline-flex items-center gap-1 text-[10px] font-semibold text-muted hover:text-content" onClick={() => setNotice(`${item.code} details are shown in this approval preview.`)}>View request details <LuChevronRight size={12} /></button><div className="flex flex-wrap gap-2"><button type="button" disabled={item.status !== 'Pending'} onClick={() => decide(item.id, 'Approved')} className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-3 py-1.5 text-[10px] font-semibold text-white disabled:opacity-40"><LuCheck size={12} />Approve</button><button type="button" disabled={item.status !== 'Pending'} onClick={() => decide(item.id, 'Rejected')} className="inline-flex items-center gap-1 rounded-md border border-line bg-panel px-3 py-1.5 text-[10px] font-semibold disabled:opacity-40"><LuX size={12} />Reject</button><button type="button" disabled={item.status !== 'Pending'} onClick={() => decide(item.id, 'Returned')} className="rounded-md border border-line bg-panel px-3 py-1.5 text-[10px] font-semibold disabled:opacity-40">Request changes</button></div></div>
           </article>)}
           {!filtered.length && <p className="p-8 text-center text-xs text-muted">No approvals match this view.</p>}
         </div>
