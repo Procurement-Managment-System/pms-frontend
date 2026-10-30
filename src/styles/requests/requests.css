@@ -490,6 +490,52 @@
   color: #ef8294;
 }
 
+/* Use high-contrast semantic badges in the shared System Admin and General User requests table. */
+.app.light .requests-page .request-status {
+  border: 1px solid transparent;
+  padding: 4px 9px;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.app.light .requests-page .request-status--under-review,
+.app.light .requests-page .request-status--received,
+.app.light .requests-page .request-status--returned {
+  border-color: #e9cf82;
+  background: #fff5d8;
+  color: #704b00;
+}
+
+.app.light .requests-page .request-status--draft {
+  border-color: #b6d9c0;
+  background: #eaf6ed;
+  color: #205c36;
+}
+
+.app.light .requests-page .request-status--delivered,
+.app.light .requests-page .request-status--verified,
+.app.light .requests-page .request-status--approved {
+  border-color: #b6d9c0;
+  background: #e8f5ec;
+  color: #205b39;
+}
+
+.app.light .requests-page .request-status--disputed,
+.app.light .requests-page .request-status--rejected {
+  border-color: #e7b7bd;
+  background: #fcebed;
+  color: #862a38;
+}
+
+.app.light .requests-page .request-emergency-flag {
+  border: 1px solid #e7b7bd;
+  background: #fcebed;
+  color: #862a38;
+  font-size: 9px;
+  font-weight: 700;
+}
+
 .request-emergency-flag {
   display: inline-flex;
   align-items: center;
