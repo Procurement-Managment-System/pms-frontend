@@ -166,11 +166,18 @@ export function DepartmentHeadWorkspace() {
   }
 
   function openRequest(id?: string, demo = false) {
-    const path = id ? `/department-head/requests/${encodeURIComponent(id)}${demo ? '?demo=1' : ''}` : viewPath.requests;
+    const url = new URL(window.location.href);
+    url.pathname = viewPath.dashboard;
+    url.searchParams.set('view', 'requests');
+    if (id) url.searchParams.set('request', id);
+    else url.searchParams.delete('request');
+    if (demo && id) url.searchParams.set('demo', '1');
+    else url.searchParams.delete('demo');
+    url.searchParams.delete('budgetMetric');
     window.history.pushState(
       { departmentHeadView: 'requests', departmentHeadRequest: Boolean(id) },
       '',
-      workspaceUrl(path),
+      `${url.pathname}${url.search}${url.hash}`,
     );
     setView('requests');
     setDetailId(id ? Number(id) : null);
@@ -180,7 +187,7 @@ export function DepartmentHeadWorkspace() {
 
   function openApprovalDetail(requestId: number) {
     const url = new URL(window.location.href);
-    url.pathname = viewPath.approvals;
+    url.pathname = viewPath.dashboard;
     url.searchParams.delete('budgetMetric');
     url.searchParams.set('view', 'approval-detail');
     url.searchParams.set('request', String(requestId));

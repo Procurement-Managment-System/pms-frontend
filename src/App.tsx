@@ -38,6 +38,7 @@ import { isConfigurationPage } from './data/system-admin/navigation.ts';
 import { ExecutiveDashboardPage } from './pages/ExecutiveDashboardPage.tsx';
 import { FinanceDashboardPage } from './pages/FinanceDashboardPage.tsx';
 import { FinanceApprovalQueuePage } from './pages/FinanceApprovalQueuePage.tsx';
+import { FinanceFinancialCodingPage } from './pages/FinanceFinancialCodingPage.tsx';
 import { BudgetApprovalPage } from './pages/BudgetApprovalPage.tsx';
 import { PaymentConfirmationPage } from './pages/PaymentConfirmationPage.tsx';
 import { ToastViewport } from './components/layout/ToastViewport.tsx';
@@ -473,6 +474,7 @@ export function AdminApp() {
             page !== 'Dashboard' &&
             page !== 'Executive Dashboard' &&
             page !== 'Finance Dashboard' &&
+            page !== 'Financial coding' &&
             page !== 'Approval queue' &&
             !(access.id === 'finance' && page === 'Budget availability') &&
             !(access.id === 'budget-holder' && ['Approve request', 'Approval queue'].includes(page)) &&
@@ -606,6 +608,8 @@ export function AdminApp() {
             <FinanceDashboardPage />
           ) : access.id === 'finance' && page === 'Payments' ? (
             <PaymentConfirmationPage />
+          ) : access.id === 'finance' && page === 'Financial coding' ? (
+            <FinanceFinancialCodingPage />
           ) : access.pages.includes('Finance Dashboard') && page === 'Approval queue' ? (
             <FinanceApprovalQueuePage />
           ) : access.id === 'budget-holder' && page === 'Budget availability' ? (

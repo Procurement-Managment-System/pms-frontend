@@ -189,7 +189,7 @@ export default function RequestDetailsPage({
     });
 
     const requisitionRequest = isDepartmentHead
-      ? requisitionsApi.getReview(id, controller.signal, withoutAuth)
+      ? requisitionsApi.getVisible(id, controller.signal, withoutAuth)
       : requisitionsApi.get(id, controller.signal, withoutAuth);
     Promise.all([requisitionRequest, trackingRequest])
       .then(([record, trackingResult]) => {

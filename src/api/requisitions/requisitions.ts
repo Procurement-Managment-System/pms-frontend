@@ -398,9 +398,10 @@ export const requisitionsApi = {
     return record;
   },
 
-  getReview: async (id: number, signal?: AbortSignal, withoutAuth = false) => {
+  // Shared requisition detail endpoint; unlike get(), this is not scoped to the owner-only /my/ route.
+  getVisible: async (id: number, signal?: AbortSignal, withoutAuth = false) => {
     const apiRequest = withoutAuth ? requestWithoutAuth : request;
-    return normalizeRequisition(await apiRequest<RawRequisition>(`/api/requisitions/review/${id}/`, { signal }));
+    return normalizeRequisition(await apiRequest<RawRequisition>(`/api/requisitions/${id}/`, { signal }));
   },
 
   tracking: async (id: number, signal?: AbortSignal, withoutAuth = false) => {

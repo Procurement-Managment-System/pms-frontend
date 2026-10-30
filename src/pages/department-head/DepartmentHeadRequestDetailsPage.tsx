@@ -67,7 +67,6 @@ export function DepartmentHeadRequestDetailsPage({
             showApprovalHistory
             backLabel={backLabel ?? (activeNavPage === 'approvals' ? 'Approvals' : 'Purchase requests')}
             isDepartmentHead
-            withoutAuth
             demoMode={demoMode}
           />
         </main>

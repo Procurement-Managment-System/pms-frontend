@@ -25,11 +25,11 @@ export function useDepartmentHeadPurchaseRequests(reloadToken: number) {
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true); setLoadError(''); setTrackingWarning('');
-    void requisitionsApi.listReview(search, 100, controller.signal, true)
+    void requisitionsApi.listAll(controller.signal)
       .then(async (items) => {
         if (controller.signal.aborted) return;
         setRecords(items);
-        const results = await Promise.allSettled(items.map((item) => requisitionsApi.tracking(item.id, controller.signal, true)));
+        const results = await Promise.allSettled(items.map((item) => requisitionsApi.tracking(item.id, controller.signal)));
         if (controller.signal.aborted) return;
         const tracking: Record<number, RequisitionTracking> = {};
         let failures = 0;
@@ -45,7 +45,7 @@ export function useDepartmentHeadPurchaseRequests(reloadToken: number) {
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [reloadToken, search]);
+  }, [reloadToken]);
 
   const sourceRecords = records;
   const approvalCount = sourceRecords.filter((record) => record.status === 'SUBMITTED' && record.current_level !== null).length;

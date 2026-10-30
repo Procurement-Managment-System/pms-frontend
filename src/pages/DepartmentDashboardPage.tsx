@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   LuArrowDownRight,
   LuArrowUpRight,
@@ -13,6 +13,7 @@ import {
 import { Cell, Pie, PieChart, ResponsiveContainer } from 'recharts';
 import { DepartmentHeadHeader } from '../components/department-head/DepartmentHeadHeader.tsx';
 import { DepartmentHeadSidebar } from '../components/layout/DepartmentHeadSidebar.tsx';
+import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { departmentHeadOverview, formatOverviewUgx } from '../data/departmentHeadOverview.ts';
 import '../styles/department-head/createPurchaseRequest.css';
 import '../styles/department-head/departmentDashboard.css';
@@ -26,6 +27,34 @@ const metricIcons = {
 } as const;
 
 const csvCell = (value: string | number) => `"${String(value).replace(/"/g, '""')}"`;
+
+function requestActivity(record: RequisitionRecord) {
+  const dateValue = record.updated_at || record.submitted_at || record.created_at;
+  const parsedDate = dateValue ? new Date(dateValue) : null;
+  const date = parsedDate && !Number.isNaN(parsedDate.getTime())
+    ? parsedDate.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+    : '—';
+  const amount = record.estimated_total == null
+    ? record.items.reduce((sum, item) => sum + Number(item.quantity || 0) * Number(item.unit_price || 0), 0)
+    : Number(record.estimated_total);
+  const status = record.status === 'SUBMITTED'
+    ? 'Pending'
+    : ['APPROVED', 'RECEIVED', 'DELIVERED', 'VERIFIED'].includes(record.status)
+      ? 'Approved'
+      : ['REJECTED', 'RETURNED', 'RETURNED_FOR_REVISION'].includes(record.status)
+        ? 'Rejected'
+        : record.status_display || record.status;
+
+  return {
+    date,
+    reference: `REQ-${String(record.id).padStart(4, '0')}`,
+    title: record.title || 'Untitled request',
+    requester: record.requester_name || '—',
+    amount: Number.isFinite(amount) ? amount : 0,
+    status,
+    requestId: record.id,
+  };
+}
 
 export function DepartmentDashboardPage({
   dark,
@@ -51,11 +80,37 @@ export function DepartmentDashboardPage({
   onOpenRequest: (id: string) => void;
 }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [activityRecords, setActivityRecords] = useState<RequisitionRecord[]>([]);
+  const [activityLoading, setActivityLoading] = useState(true);
+  const [activityError, setActivityError] = useState('');
+
+  useEffect(() => {
+    const controller = new AbortController();
+    requisitionsApi.listAll(controller.signal)
+      .then((records) => {
+        if (!controller.signal.aborted) setActivityRecords(records);
+      })
+      .catch((reason: unknown) => {
+        if (!controller.signal.aborted) {
+          setActivityError(reason instanceof Error ? reason.message : 'Recent requests could not be loaded.');
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setActivityLoading(false);
+      });
+    return () => controller.abort();
+  }, []);
+
+  const activity = activityRecords
+    .slice()
+    .sort((left, right) => Date.parse(right.updated_at || right.submitted_at || right.created_at) - Date.parse(left.updated_at || left.submitted_at || left.created_at))
+    .slice(0, 5)
+    .map(requestActivity);
 
   function downloadReport() {
     const rows = [
       ['Date', 'Reference', 'Title', 'Requester', 'Amount', 'Status'],
-      ...departmentHeadOverview.activity.map((item) => [
+      ...activity.map((item) => [
         item.date,
         item.reference,
         item.title,
@@ -204,13 +259,17 @@ export function DepartmentDashboardPage({
                 <table className="overview-activity-table">
                   <thead><tr><th>Date</th><th>Reference</th><th>Title</th><th>Requester</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead>
                   <tbody>
-                    {departmentHeadOverview.activity.map((item) => (
+                    {activityLoading ? (
+                      <tr><td colSpan={7}>Loading recent requests…</td></tr>
+                    ) : activity.length ? activity.map((item) => (
                       <tr key={item.reference}>
                         <td>{item.date}</td><td>{item.reference}</td><td>{item.title}</td><td>{item.requester}</td><td>{formatOverviewUgx(item.amount)}</td>
                         <td><span className={`overview-status status-${item.status.toLowerCase().replace(' ', '-')}`}>{item.status}</span></td>
                         <td><button className="overview-link-button" type="button" onClick={() => onOpenRequest(String(item.requestId))} aria-label={`View ${item.reference}`}>View</button></td>
                       </tr>
-                    ))}
+                    )) : (
+                      <tr><td colSpan={7}>{activityError || 'No recent requests are available.'}</td></tr>
+                    )}
                   </tbody>
                 </table>
               </div>
