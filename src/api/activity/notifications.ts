@@ -2,6 +2,7 @@ import { listRecords } from '../../hooks/useApiCollection.ts';
 import { request, requestWithoutAuth } from '../client.ts';
 import type { NotificationRecord } from './notificationsModel.ts';
 export {
+  notificationIsApprovalRequest,
   notificationIsDelivery,
   notificationRelatedRequisitionId,
   notificationRequisitionId,

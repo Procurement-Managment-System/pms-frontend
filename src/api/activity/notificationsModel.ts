@@ -23,6 +23,10 @@ export function notificationIsDelivery(notification: NotificationRecord): boolea
   return notification.event.trim().toLowerCase() === 'delivered';
 }
 
+export function notificationIsApprovalRequest(notification: NotificationRecord): boolean {
+  return notification.event.trim().toLowerCase() === 'approval_request';
+}
+
 /** Backwards-compatible helper for callers that specifically need delivery notifications. */
 export function notificationRequisitionId(notification: NotificationRecord): number | null {
   return notificationIsDelivery(notification)

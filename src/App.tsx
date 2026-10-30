@@ -91,6 +91,7 @@ export function AdminApp() {
       return value && /^\d+$/.test(value) ? Number(value) : null;
     },
   );
+  const [approvalRequestId, setApprovalRequestId] = useState<number | null>(null);
   const [page, setPage] = useState(() => {
     const requisitionPath = /^\/requisitions\/(?:new|\d+\/edit)$/.test(window.location.pathname);
     if (requisitionPath && can(access, 'createRequisition')) return 'Create Requisition';
@@ -268,6 +269,17 @@ export function AdminApp() {
     setSelectedRequestId(id);
   }
 
+  function openBudgetApprovalRequest(id: number) {
+    if (access.id !== 'budget-holder') {
+      openRequest(id);
+      return;
+    }
+    setSelectedRequestId(null);
+    setSelectedDeliveryRequisitionId(null);
+    setApprovalRequestId(id);
+    navigate('Approval queue');
+  }
+
   function openNewRequisition() {
     window.history.replaceState({ appPage: page }, '', window.location.href);
     window.history.pushState({ requisitionPage: true, appPage: page }, '', '/requisitions/new');
@@ -398,6 +410,7 @@ export function AdminApp() {
           data,
           navigate,
           onOpenRequest: openRequest,
+          onOpenApprovalRequest: openBudgetApprovalRequest,
           onOpenDelivery: openDelivery,
           openSidebar: () => setSidebar(true),
           action: (
@@ -614,7 +627,7 @@ export function AdminApp() {
             <FinanceBudgetAvailabilityPage queueRole="budget-holder" />
           ) : access.id === 'budget-holder' &&
             (page === 'Approve request' || page === 'Approval queue') ? (
-            <BudgetApprovalPage />
+            <BudgetApprovalPage focusRequestId={approvalRequestId} />
           ) : page === 'Reports' && access.id === 'cfo' ? null : page === 'Reports' ? (
             <ReportsPage />
           ) : page === 'Item Categorization' ? (

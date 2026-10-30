@@ -91,7 +91,7 @@ function useBudgetSnapshot(revision: number, departmentId?: number) {
   return { budget, budgetLoading: loading, budgetError: error };
 }
 
-export function BudgetApprovalPage() {
+export function BudgetApprovalPage({ focusRequestId = null }: { focusRequestId?: number | null }) {
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -140,6 +140,28 @@ export function BudgetApprovalPage() {
       });
     return () => controller.abort();
   }, [revision]);
+
+  useEffect(() => {
+    if (focusRequestId == null || loading) return;
+    setFilter('All');
+    setSearch(requestReference(focusRequestId));
+    setExpandedRequestId(focusRequestId);
+    if (reviewDetails[focusRequestId]) return;
+
+    const controller = new AbortController();
+    setLoadingDetailsId(focusRequestId);
+    void requisitionsApi.getReview(focusRequestId, controller.signal)
+      .then((detail) => {
+        if (!controller.signal.aborted) setReviewDetails((current) => ({ ...current, [focusRequestId]: detail }));
+      })
+      .catch((reason: unknown) => {
+        if (!controller.signal.aborted) setActionError(reason instanceof Error ? reason.message : 'Request details could not be loaded.');
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoadingDetailsId((current) => current === focusRequestId ? null : current);
+      });
+    return () => controller.abort();
+  }, [focusRequestId, loading, reviewDetails]);
 
   const counts = useMemo(() => statusCounts(records), [records]);
   const pending = useMemo(
@@ -451,7 +473,7 @@ export function BudgetApprovalPage() {
             const rejectedRecord = record.status === 'REJECTED';
             const waitingDecision = record.status === 'SUBMITTED';
             return (
-              <article key={record.id} className="budget-approval-request-card rounded-xl border border-line bg-panel p-3 sm:p-4">
+              <article id={`approval-request-${record.id}`} key={record.id} className={`budget-approval-request-card rounded-xl border bg-panel p-3 sm:p-4 ${focusRequestId === record.id ? 'border-accent ring-2 ring-accent/20' : 'border-line'}`}>
                 <header className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex min-w-0 items-start gap-2.5">
                     <span className="grid size-8 shrink-0 place-items-center rounded-full bg-surface text-[10px] font-bold text-muted">BH</span>

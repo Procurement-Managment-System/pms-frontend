@@ -12,6 +12,7 @@ import type { DashboardData, Navigate } from '../../types';
 import { getProfileDisplayName, getProfileInitials, readUserProfile, subscribeToUserProfile } from '../../services/profileStore.ts';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
 import {
+  notificationIsApprovalRequest,
   notificationIsDelivery,
   notificationRelatedRequisitionId,
   notifyNotificationsChanged,
@@ -24,6 +25,7 @@ interface HeaderProps {
   navigate: Navigate;
   openSidebar: () => void;
   onOpenRequest: (id: number) => void;
+  onOpenApprovalRequest: (id: number) => void;
   onOpenDelivery: (id: number) => void;
   action?: ReactNode;
 }
@@ -33,6 +35,7 @@ export function Header({
   navigate,
   openSidebar,
   onOpenRequest,
+  onOpenApprovalRequest,
   onOpenDelivery,
   action,
 }: HeaderProps) {
@@ -64,6 +67,7 @@ export function Header({
     }
     const requisitionId = notificationRelatedRequisitionId(item);
     if (requisitionId !== null && notificationIsDelivery(item)) onOpenDelivery(requisitionId);
+    else if (requisitionId !== null && notificationIsApprovalRequest(item)) onOpenApprovalRequest(requisitionId);
     else if (requisitionId !== null) onOpenRequest(requisitionId);
     else navigate('Notifications');
   }
