@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { requisitionsApi, type RequisitionRecord, type RequisitionTracking } from '../../api/requisitions/requisitions.ts';
 import { matchesRequestFilter, requestListFilters, requestStatusLabel, type RequestListFilter } from '../../utils/departmentHeadRequisition.ts';
+import { sampleDepartmentHeadRequests } from '../../utils/departmentHeadRequisition.ts';
 
 const PAGE_SIZE = 10;
 
@@ -9,7 +10,7 @@ function itemSummary(record: RequisitionRecord) {
   return record.items.length ? record.items.map((item) => item.catalogue_item_name || 'Catalogue item').join(', ') : 'No items added';
 }
 
-export function useDepartmentHeadPurchaseRequests(reloadToken: number) {
+export function useDepartmentHeadPurchaseRequests(reloadToken: number, demoMode = false) {
   const [filter, setFilter] = useState<RequestListFilter>('All');
   const [currentPage, setCurrentPage] = useState(1);
   const [search, setSearch] = useState('');
@@ -23,6 +24,15 @@ export function useDepartmentHeadPurchaseRequests(reloadToken: number) {
   const [notice, setNotice] = useState('');
 
   useEffect(() => {
+    if (demoMode) {
+      setRecords(sampleDepartmentHeadRequests);
+      setTrackingById({});
+      setLoadError('');
+      setTrackingWarning('');
+      setLoading(false);
+      return;
+    }
+
     const controller = new AbortController();
     setLoading(true); setLoadError(''); setTrackingWarning('');
     void requisitionsApi.listAll(controller.signal)
@@ -45,7 +55,7 @@ export function useDepartmentHeadPurchaseRequests(reloadToken: number) {
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [reloadToken]);
+  }, [reloadToken, demoMode]);
 
   const sourceRecords = records;
   const approvalCount = sourceRecords.filter((record) => record.status === 'SUBMITTED' && record.current_level !== null).length;

@@ -417,7 +417,7 @@ export function DepartmentHeadWorkspace() {
         />
       ) : detailId ? (
         <DepartmentHeadRequestDetailsPage
-          key={`purchase-request-${detailId}`}
+          key={`purchase-request-${detailId}-${demoRequestDetail ? 'demo' : 'live'}`}
           id={detailId}
           demoMode={demoRequestDetail}
           dark={dark}
@@ -453,6 +453,7 @@ export function DepartmentHeadWorkspace() {
           dark={dark}
           toggleTheme={toggleTheme}
           reloadToken={requestsVersion}
+          demoMode={true}
           onOpenRequests={() => navigateTo('requests')}
           onCreateRequest={() => openCreateRequest()}
           onViewRequest={(id, demo) => openRequest(String(id), demo)}

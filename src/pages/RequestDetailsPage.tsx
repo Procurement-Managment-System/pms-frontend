@@ -124,7 +124,7 @@ export default function RequestDetailsPage({
   showApprovalHistory = false,
   backLabel,
   isDepartmentHead = false,
-  withoutAuth = false,
+  withoutAuth = true,
   demoMode = false,
 }: Props) {
   const [request, setRequest] = useState<RequisitionRecord | null>(null);
