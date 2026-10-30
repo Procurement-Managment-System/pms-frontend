@@ -11,6 +11,9 @@ import {
   LuFileCheck2,
   LuFileText,
   LuLandmark,
+  LuPlus,
+  LuSearch,
+  LuX,
   LuWorkflow,
 } from 'react-icons/lu';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
@@ -25,6 +28,21 @@ type Invoice = {
   amount: number;
   status: InvoiceStatus;
 };
+type MappingStatus = 'Active' | 'Inactive';
+type FinancialMapping = {
+  id: number;
+  category: string;
+  campus: string;
+  department: string;
+  costCentre: string;
+  ledgerAccount: string;
+  status: MappingStatus;
+  description: string;
+  validFor: string;
+  createdBy: string;
+  createdOn: string;
+  updatedOn: string;
+};
 
 const tabs: { label: CodingTab; icon: typeof LuWorkflow }[] = [
   { label: 'Coding Rules', icon: LuWorkflow },
@@ -38,6 +56,16 @@ const invoices: Invoice[] = [
   { number: 'INV-2026-101', supplier: 'ABC Suppliers Ltd', purchaseOrder: 'PO-2026-055', date: '25 Oct 2026', amount: 12_500_000, status: 'Pending' },
   { number: 'INV-2026-100', supplier: 'SchoolTech Ltd', purchaseOrder: 'PO-2026-053', date: '24 Oct 2026', amount: 8_750_000, status: 'Verified' },
   { number: 'INV-2026-099', supplier: 'Edu Supplies Ltd', purchaseOrder: 'PO-2026-052', date: '22 Oct 2026', amount: 5_200_000, status: 'On Hold' },
+];
+const initialMappings: FinancialMapping[] = [
+  { id: 1, category: 'IT Equipment', campus: 'Secondary', department: 'ICT', costCentre: 'CC-SEC-ICT', ledgerAccount: '1500 - IT Equipment', status: 'Active', description: 'Default mapping for IT equipment purchases.', validFor: 'Goods', createdBy: 'System Administrator', createdOn: '12 Oct 2025', updatedOn: '24 Oct 2025' },
+  { id: 2, category: 'Educational Materials', campus: 'Primary', department: 'Academics', costCentre: 'CC-PRI-ACD', ledgerAccount: '6200 - Teaching Materials', status: 'Active', description: 'Maps classroom and teaching materials to the primary academics cost centre.', validFor: 'Goods', createdBy: 'Finance Officer', createdOn: '10 Oct 2025', updatedOn: '20 Oct 2025' },
+  { id: 3, category: 'Office Supplies', campus: 'Head Office', department: 'Administration', costCentre: 'CC-HO-ADM', ledgerAccount: '6100 - Office Supplies', status: 'Active', description: 'Standard mapping for stationery and office consumables.', validFor: 'Goods', createdBy: 'Finance Officer', createdOn: '8 Oct 2025', updatedOn: '18 Oct 2025' },
+  { id: 4, category: 'Cleaning Services', campus: 'Junior High', department: 'Facilities', costCentre: 'CC-JH-FAC', ledgerAccount: '6300 - Cleaning Services', status: 'Active', description: 'Facilities cleaning services for Junior High.', validFor: 'Services', createdBy: 'System Administrator', createdOn: '3 Oct 2025', updatedOn: '17 Oct 2025' },
+  { id: 5, category: 'Consultancy Services', campus: 'Head Office', department: 'Finance', costCentre: 'CC-HO-FIN', ledgerAccount: '6400 - Consultancy', status: 'Active', description: 'Consultancy and professional service engagements.', validFor: 'Services', createdBy: 'Finance Officer', createdOn: '29 Sep 2025', updatedOn: '10 Oct 2025' },
+  { id: 6, category: 'Furniture & Fittings', campus: 'Secondary', department: 'Administration', costCentre: 'CC-SEC-ADM', ledgerAccount: '1510 - Furniture', status: 'Inactive', description: 'Legacy furniture mapping retained for historical reference.', validFor: 'Goods', createdBy: 'System Administrator', createdOn: '20 Sep 2025', updatedOn: '2 Oct 2025' },
+  { id: 7, category: 'Transport Services', campus: 'Primary', department: 'Operations', costCentre: 'CC-PRI-OPS', ledgerAccount: '6500 - Transport', status: 'Active', description: 'Transport services and delivery costs for Primary campus.', validFor: 'Services', createdBy: 'Finance Officer', createdOn: '18 Sep 2025', updatedOn: '1 Oct 2025' },
+  { id: 8, category: 'ICT Services', campus: 'Head Office', department: 'ICT', costCentre: 'CC-HO-ICT', ledgerAccount: '6450 - IT Services', status: 'Active', description: 'IT support, subscription and maintenance services.', validFor: 'Services', createdBy: 'System Administrator', createdOn: '15 Sep 2025', updatedOn: '28 Sep 2025' },
 ];
 
 const money = new Intl.NumberFormat('en-UG', { style: 'currency', currency: 'UGX', maximumFractionDigits: 0 });
@@ -90,6 +118,7 @@ export function FinanceFinancialCodingPage() {
         </div>
       </nav>
 
+      {activeTab === 'Default Mappings' ? <DefaultMappingsWorkspace /> : <>
       <section aria-label="Invoice summary" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard label="Pending Verification" count="28" amount="UGX 245,600,000" icon={<LuFileText size={18} />} />
         <MetricCard label="Verified Invoices" count="42" amount="UGX 480,350,000" icon={<LuBadgeCheck size={18} />} />
@@ -153,6 +182,7 @@ export function FinanceFinancialCodingPage() {
         </div>
         <p className="m-0 border-t border-line px-4 py-2.5 text-[10px] text-muted sm:px-5">Example invoice records for layout preview. No backend requests or verification changes are made.</p>
       </section>
+      </>}
     </DashboardPageLayout>
   );
 }
@@ -167,6 +197,165 @@ function MetricCard({ label, count, amount, icon }: { label: string; count: stri
       <p className="workspace-metric-note mb-0 mt-3 text-xs font-medium text-muted">{amount}</p>
     </article>
   );
+}
+
+function DefaultMappingsWorkspace() {
+  const [mappings, setMappings] = useState(initialMappings);
+  const [selectedId, setSelectedId] = useState<number | null>(initialMappings[0]?.id ?? null);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('All Statuses');
+  const [categoryFilter, setCategoryFilter] = useState('All Categories');
+  const [campusFilter, setCampusFilter] = useState('All Campuses');
+  const [departmentFilter, setDepartmentFilter] = useState('All Departments');
+  const [addingMapping, setAddingMapping] = useState(false);
+  const [draftCategory, setDraftCategory] = useState('');
+  const [draftCampus, setDraftCampus] = useState('');
+  const [draftDepartment, setDraftDepartment] = useState('');
+  const [draftCostCentre, setDraftCostCentre] = useState('');
+  const [draftLedger, setDraftLedger] = useState('');
+
+  const categories = Array.from(new Set(mappings.map((mapping) => mapping.category)));
+  const campuses = Array.from(new Set(mappings.map((mapping) => mapping.campus)));
+  const departments = Array.from(new Set(mappings.map((mapping) => mapping.department)));
+  const filtered = mappings.filter((mapping) => {
+    const matchesSearch = `${mapping.category} ${mapping.campus} ${mapping.department} ${mapping.costCentre} ${mapping.ledgerAccount}`.toLowerCase().includes(search.toLowerCase());
+    return matchesSearch
+      && (statusFilter === 'All Statuses' || mapping.status === statusFilter)
+      && (categoryFilter === 'All Categories' || mapping.category === categoryFilter)
+      && (campusFilter === 'All Campuses' || mapping.campus === campusFilter)
+      && (departmentFilter === 'All Departments' || mapping.department === departmentFilter);
+  });
+  const selected = filtered.find((mapping) => mapping.id === selectedId) ?? null;
+  const activeCount = mappings.filter((mapping) => mapping.status === 'Active').length + 15;
+  const inactiveCount = mappings.filter((mapping) => mapping.status === 'Inactive').length;
+  const totalCount = mappings.length + 16;
+  const additionalCategories = categories.filter((category) => !initialMappings.some((item) => item.category === category)).length;
+  const categoryCount = 7 + additionalCategories;
+
+  function createMapping(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const mapping: FinancialMapping = {
+      id: Math.max(0, ...mappings.map((item) => item.id)) + 1,
+      category: draftCategory,
+      campus: draftCampus,
+      department: draftDepartment,
+      costCentre: draftCostCentre,
+      ledgerAccount: draftLedger,
+      status: 'Active',
+      description: `Default mapping for ${draftCategory.toLowerCase()} purchases.`,
+      validFor: 'Goods and services',
+      createdBy: 'Finance Officer',
+      createdOn: new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date()),
+      updatedOn: 'Just now',
+    };
+    setMappings((current) => [mapping, ...current]);
+    setSelectedId(mapping.id);
+    setAddingMapping(false);
+    setDraftCategory('');
+    setDraftCampus('');
+    setDraftDepartment('');
+    setDraftCostCentre('');
+    setDraftLedger('');
+  }
+
+  const selectClass = 'h-9 min-w-0 rounded-lg border border-line bg-panel px-2.5 text-xs text-content';
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <h2 className="m-0 text-xl font-bold tracking-tight text-content">Default Mappings</h2>
+        <p className="mb-0 mt-1 text-sm text-muted">View how purchase categories, campuses and departments are mapped to financial codes.</p>
+      </div>
+
+      <section aria-label="Mapping summary" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <MetricCard label="Total Mappings" count={String(totalCount)} amount="All configured mappings" icon={<LuBookOpen size={18} />} />
+        <MetricCard label="Active Mappings" count={String(activeCount)} amount="Currently in use" icon={<LuBadgeCheck size={18} />} />
+        <MetricCard label="Inactive Mappings" count={String(inactiveCount)} amount="Not in use" icon={<LuClock3 size={18} />} />
+        <MetricCard label="Purchase Categories" count={String(categoryCount)} amount="Mapped to financial codes" icon={<LuBuilding2 size={18} />} />
+      </section>
+
+      <section className="grid min-w-0 gap-3 xl:grid-cols-[minmax(0,1fr)_300px]" aria-label="Configured financial mappings">
+        <div className="min-w-0 overflow-hidden rounded-xl border border-line bg-panel">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
+            <div><h3 className="m-0 text-sm font-bold text-content">Configured Financial Mappings</h3><p className="mb-0 mt-1 text-xs text-muted">Assign default cost centres and ledger accounts by request context.</p></div>
+            <button type="button" onClick={() => setAddingMapping(true)} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-semibold text-white hover:brightness-95"><LuPlus size={14} />Add Mapping</button>
+          </div>
+
+          <div className="grid gap-2 border-b border-line bg-surface/50 p-3 sm:grid-cols-2 xl:grid-cols-5">
+            <select aria-label="Filter by purchase category" className={selectClass} value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}><option>All Categories</option>{categories.map((category) => <option key={category}>{category}</option>)}</select>
+            <select aria-label="Filter by campus" className={selectClass} value={campusFilter} onChange={(event) => setCampusFilter(event.target.value)}><option>All Campuses</option>{campuses.map((campus) => <option key={campus}>{campus}</option>)}</select>
+            <select aria-label="Filter by department" className={selectClass} value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)}><option>All Departments</option>{departments.map((department) => <option key={department}>{department}</option>)}</select>
+            <select aria-label="Filter by mapping status" className={selectClass} value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option>All Statuses</option><option>Active</option><option>Inactive</option></select>
+            <label className="flex h-9 min-w-0 items-center gap-2 rounded-lg border border-line bg-panel px-2.5 text-muted"><LuSearch size={14} /><input aria-label="Search mappings" className="min-w-0 flex-1 bg-transparent text-xs text-content outline-none placeholder:text-muted" placeholder="Search mappings…" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[760px] border-collapse text-left text-xs">
+              <thead className="bg-surface text-[10px] font-semibold uppercase tracking-wide text-muted"><tr>{['Purchase Category', 'Campus', 'Department', 'Cost Centre', 'Ledger Account', 'Status', 'Action'].map((heading) => <th key={heading} className="px-3 py-2.5">{heading}</th>)}</tr></thead>
+              <tbody className="divide-y divide-line">
+                {filtered.map((mapping) => (
+                  <tr key={mapping.id} className={`text-content transition-colors hover:bg-surface/70 ${selectedId === mapping.id ? 'bg-accent/5' : ''}`}>
+                    <td className="whitespace-nowrap px-3 py-2.5 font-medium">{mapping.category}</td>
+                    <td className="whitespace-nowrap px-3 py-2.5 text-muted">{mapping.campus}</td>
+                    <td className="whitespace-nowrap px-3 py-2.5 text-muted">{mapping.department}</td>
+                    <td className="whitespace-nowrap px-3 py-2.5 text-muted">{mapping.costCentre}</td>
+                    <td className="whitespace-nowrap px-3 py-2.5 text-muted">{mapping.ledgerAccount}</td>
+                    <td className="px-3 py-2.5"><span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${mapping.status === 'Active' ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'}`}>{mapping.status}</span></td>
+                    <td className="px-3 py-2.5"><button type="button" onClick={() => setSelectedId(mapping.id)} className="rounded-md border border-line bg-panel px-2.5 py-1.5 text-xs font-semibold text-content hover:bg-surface">View</button></td>
+                  </tr>
+                ))}
+                {!filtered.length && <tr><td colSpan={7} className="px-4 py-10 text-center text-xs text-muted">No mappings match these filters.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-2.5 text-[10px] text-muted"><span>Showing {filtered.length ? 1 : 0} to {filtered.length} of {totalCount} mappings · preview records</span><span>Page 1 of 3</span></div>
+        </div>
+
+        {selected ? (
+          <aside className="min-w-0 rounded-xl border border-line bg-panel p-4" aria-label="Mapping details">
+            <div className="mb-3 flex items-start justify-between gap-3 border-b border-line pb-3">
+              <div><p className="m-0 text-[10px] font-semibold uppercase tracking-wide text-muted">Mapping details</p><h3 className="mb-0 mt-1 text-base font-bold text-content">{selected.category}</h3></div>
+              <button type="button" aria-label="Close mapping details" onClick={() => setSelectedId(null)} className="rounded-md p-1.5 text-muted hover:bg-surface hover:text-content"><LuX size={15} /></button>
+            </div>
+            <div className="mb-3 flex items-center gap-2"><span className="flex size-8 items-center justify-center rounded-lg bg-accent/10 text-accent"><LuBookOpen size={15} /></span><div><p className="m-0 text-xs font-semibold text-content">{selected.category}</p><p className="mb-0 mt-0.5 text-[10px] text-muted">Default mapping configuration</p></div><span className={`ml-auto rounded-full px-2 py-1 text-[10px] font-semibold ${selected.status === 'Active' ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'}`}>{selected.status}</span></div>
+            <dl className="divide-y divide-line text-xs">
+              <MappingDetail label="Purchase Category" value={selected.category} />
+              <MappingDetail label="Campus" value={selected.campus} />
+              <MappingDetail label="Department" value={selected.department} />
+              <MappingDetail label="Cost Centre" value={selected.costCentre} />
+              <MappingDetail label="Ledger Account" value={selected.ledgerAccount} />
+              <MappingDetail label="Description" value={selected.description} />
+              <MappingDetail label="Valid For" value={selected.validFor} />
+              <MappingDetail label="Created By" value={selected.createdBy} />
+              <MappingDetail label="Created On" value={selected.createdOn} />
+              <MappingDetail label="Last Updated" value={selected.updatedOn} />
+            </dl>
+            <p className="mb-0 mt-3 rounded-lg border border-line bg-surface/60 p-2.5 text-[10px] leading-relaxed text-muted">This mapping is preview data. Changes are kept in this page only.</p>
+          </aside>
+        ) : <aside className="flex min-h-40 items-center justify-center rounded-xl border border-dashed border-line p-5 text-center text-xs text-muted">Select a mapping to view its details.</aside>}
+      </section>
+
+      {addingMapping && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setAddingMapping(false); }}>
+          <form onSubmit={createMapping} className="w-full max-w-lg space-y-4 rounded-2xl border border-line bg-panel p-5 text-content shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="add-mapping-title">
+            <div className="flex items-start justify-between gap-3"><div><h3 id="add-mapping-title" className="m-0 text-lg font-bold">Add Financial Mapping</h3><p className="mb-0 mt-1 text-xs text-muted">Create a local preview mapping for a purchase category.</p></div><button type="button" onClick={() => setAddingMapping(false)} aria-label="Close add mapping form" className="rounded-md p-1.5 text-muted hover:bg-surface"><LuX size={16} /></button></div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="grid gap-1 text-xs font-semibold text-muted">Purchase category<input required className="h-9 rounded-lg border border-line bg-panel px-2.5 text-xs font-normal text-content" value={draftCategory} onChange={(event) => setDraftCategory(event.target.value)} placeholder="e.g. Laboratory Supplies" /></label>
+              <label className="grid gap-1 text-xs font-semibold text-muted">Campus<input required className="h-9 rounded-lg border border-line bg-panel px-2.5 text-xs font-normal text-content" value={draftCampus} onChange={(event) => setDraftCampus(event.target.value)} placeholder="Campus" /></label>
+              <label className="grid gap-1 text-xs font-semibold text-muted">Department<input required className="h-9 rounded-lg border border-line bg-panel px-2.5 text-xs font-normal text-content" value={draftDepartment} onChange={(event) => setDraftDepartment(event.target.value)} placeholder="Department" /></label>
+              <label className="grid gap-1 text-xs font-semibold text-muted">Cost centre<input required className="h-9 rounded-lg border border-line bg-panel px-2.5 text-xs font-normal text-content" value={draftCostCentre} onChange={(event) => setDraftCostCentre(event.target.value)} placeholder="Cost centre code" /></label>
+              <label className="grid gap-1 text-xs font-semibold text-muted sm:col-span-2">Ledger account<input required className="h-9 rounded-lg border border-line bg-panel px-2.5 text-xs font-normal text-content" value={draftLedger} onChange={(event) => setDraftLedger(event.target.value)} placeholder="Code and account name" /></label>
+            </div>
+            <div className="flex justify-end gap-2"><button type="button" onClick={() => setAddingMapping(false)} className="rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-content hover:bg-surface">Cancel</button><button type="submit" className="rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white hover:brightness-95">Save Preview Mapping</button></div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MappingDetail({ label, value }: { label: string; value: string }) {
+  return <div className="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] gap-2 py-2"><dt className="text-muted">{label}</dt><dd className="m-0 break-words font-medium text-content">{value}</dd></div>;
 }
 
 function Detail({ label, value }: { label: string; value: string }) {
