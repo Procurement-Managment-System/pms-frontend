@@ -1,15 +1,25 @@
 import { useState } from 'react';
-import type { DepartmentHeadNavPage } from '../../../components/department-head/DepartmentHeadSidebar.tsx';
+import type { DepartmentHeadNavPage } from '../../../components/layout/DepartmentHeadSidebar.tsx';
 
 export function useBudgetNavigation({
   onBack,
   onOpenDashboard,
   onOpenReports,
+  onOpenRequests,
+  onOpenApprovals,
+  onOpenPurchaseOrders,
+  onOpenHelp,
+  onOpenProfile,
   backOnBudgets = false,
 }: {
   onBack: () => void;
   onOpenDashboard: () => void;
   onOpenReports: () => void;
+  onOpenRequests?: () => void;
+  onOpenApprovals?: () => void;
+  onOpenPurchaseOrders?: () => void;
+  onOpenHelp?: () => void;
+  onOpenProfile?: () => void;
   backOnBudgets?: boolean;
 }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -17,21 +27,26 @@ export function useBudgetNavigation({
 
   function navigate(page: DepartmentHeadNavPage) {
     setMobileNavOpen(false);
-    if (page === 'requests' || (page === 'budgets' && backOnBudgets)) onBack();
-    if (page === 'overview') onOpenDashboard();
-    if (page === 'reports') onOpenReports();
-    if (!['budgets', 'requests', 'overview', 'reports'].includes(page)) {
-      const labels: Record<DepartmentHeadNavPage, string> = {
-        overview: 'Overview',
-        approvals: 'Approvals',
-        requests: 'Purchase Requests',
-        'purchase-orders': 'Purchase Orders',
-        budgets: 'Budgets',
-        reports: 'Reports',
-        profile: 'Profile',
-        help: 'Help & Support',
-      };
-      setNavigationNotice(`${labels[page]} is shown in the navigation, but its screen is not available here.`);
+    setNavigationNotice('');
+    if (page === 'budgets' && backOnBudgets) onBack();
+    else if (page === 'requests') (onOpenRequests ?? onBack)();
+    else if (page === 'overview') onOpenDashboard();
+    else if (page === 'approvals') {
+      if (onOpenApprovals) onOpenApprovals();
+      else setNavigationNotice('Approvals are not available here.');
+    }
+    else if (page === 'reports') onOpenReports();
+    else if (page === 'purchase-orders') {
+      if (onOpenPurchaseOrders) onOpenPurchaseOrders();
+      else setNavigationNotice('Purchase Orders are not available here.');
+    }
+    else if (page === 'help') {
+      if (onOpenHelp) onOpenHelp();
+      else setNavigationNotice('Help & Support is not available here.');
+    }
+    else if (page === 'profile') {
+      if (onOpenProfile) onOpenProfile();
+      else setNavigationNotice('Profile is not available here.');
     }
   }
 

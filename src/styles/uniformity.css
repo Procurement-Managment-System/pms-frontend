@@ -1,15 +1,82 @@
-﻿/* Shared sizes: dashboard and administration screens read the same tokens. */
+/* Shared sizes: dashboard and administration screens read the same tokens. */
 .app.app-shell {
-  --font-page-title: 16px;
-  --font-card-title: 13px;
-  --font-body: 10px;
-  --font-label: 9px;
-  --font-caption: 8px;
-  --font-metric: 20px;
+  --font-page-title: 25px;
+  --font-card-title: 15px;
+  --font-body: 11px;
+  --font-label: 10px;
+  --font-caption: 9px;
+  --font-metric: 21px;
   --card-radius: 8px;
   --card-padding: 12px 10px;
   --metric-height: 62px;
   --control-height: 30px;
+}
+.app.app-shell .workspace-dashboard {
+  font-size: var(--font-body);
+  line-height: 1.5;
+}
+
+/* The System Admin dashboard uses the app main's 16px inset without an extra page-frame gutter. */
+.app.app-shell main:is(.role-spacing-finance, .role-spacing-budget-holder) .workspace-dashboard {
+  max-width: none;
+  margin-inline: 0;
+  padding-inline: 0;
+}
+.app.app-shell .workspace-dashboard :is(.text-xs, .text-sm, .text-base) {
+  font-size: var(--font-body);
+}
+.app.app-shell .workspace-dashboard :is(.text-lg, .text-xl) {
+  font-size: var(--font-card-title);
+}
+.app.app-shell .workspace-dashboard :is(.text-2xl, .text-3xl, .text-4xl) {
+  font-size: var(--font-metric);
+}
+.app.app-shell .workspace-dashboard h1,
+.app.app-shell .workspace-dashboard h1[class] {
+  font-size: var(--font-page-title);
+  line-height: 1.4;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+  margin-bottom: 5px;
+}
+.app.app-shell .workspace-dashboard h2,
+.app.app-shell .workspace-dashboard h2[class] {
+  font-size: 15px;
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+}
+.app.app-shell .workspace-dashboard p {
+  font-size: var(--font-body);
+  line-height: 1.5;
+}
+.app.app-shell .workspace-dashboard small {
+  font-size: var(--font-caption);
+}
+.app.app-shell .workspace-dashboard label {
+  font-size: var(--font-label);
+}
+.app.app-shell .workspace-dashboard :is(th, td) {
+  font-size: var(--font-body);
+}
+.app.app-shell
+  .workspace-dashboard
+  :is(input:not([type='checkbox']):not([type='radio']), select, textarea, button) {
+  font-size: var(--font-body);
+}
+.app.app-shell .workspace-dashboard .workspace-metric-label {
+  font-size: var(--font-label);
+}
+.app.app-shell .workspace-dashboard .workspace-metric-value {
+  font-size: var(--font-metric);
+}
+.app.app-shell .workspace-dashboard .workspace-metric-note {
+  font-size: var(--font-caption);
+}
+.app.app-shell .workspace-dashboard [class~='text-[9px]'],
+.app.app-shell .workspace-dashboard [class~='text-[10px]'],
+.app.app-shell .workspace-dashboard [class~='text-[11px]'] {
+  font-size: var(--font-body);
 }
 .app.app-shell .uniform-page {
   font-size: var(--font-body);
@@ -211,4 +278,145 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }
+}
+
+/* Role dashboards use the same compact type scale as the Admin dashboard. */
+.app.app-shell .workspace-dashboard .workspace-metric-label {
+  font-size: 10px;
+  font-weight: 500;
+}
+.app.app-shell .workspace-dashboard .workspace-metric-note {
+  font-size: 9px;
+}
+.app.app-shell .uniform-page .workspace-dashboard :is(h2, h3)[class] {
+  font-size: 15px;
+}
+
+/* Finance and CFO sidebar text follows the Admin sidebar scale. */
+.app.app-shell .app-sidebar--executive .nav-item {
+  font-size: 11px;
+  font-weight: 500;
+}
+.app.app-shell .app-sidebar--executive .sidebar-bottom button {
+  font-size: 10px;
+}
+.app.app-shell .app-sidebar--executive .nav-group-toggle {
+  font-size: 10px;
+  font-weight: 600;
+}
+.app.app-shell .app-sidebar--executive .executive-sidebar-user small {
+  font-size: 10px;
+  font-weight: 400;
+}
+.app.app-shell .app-sidebar--executive .executive-sidebar-user strong {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* Finance and CFO keep the reference blue state on every selected module. */
+.app:not(.light) .app-sidebar--module-active .nav-item.selected,
+.app:not(.light) .app-sidebar--module-active .nav-item.selected span,
+.app:not(.light) .app-sidebar--module-active .nav-item.selected svg {
+  background: #704cf3;
+  color: #fff;
+}
+.app:not(.light) .app-sidebar--module-active .nav-item.selected {
+  border-radius: 8px;
+  box-shadow: none;
+}
+.app.light .app-sidebar--module-active .nav-item.selected,
+.app.light .app-sidebar--module-active .nav-item.selected span,
+.app.light .app-sidebar--module-active .nav-item.selected svg {
+  background: #704cf3;
+  color: #fff;
+}
+.app.light .app-sidebar--module-active .nav-item.selected {
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+.app.app-shell .app-sidebar--budget-holder {
+  width: 206px;
+  padding: 14px 10px;
+  border-right: 1px solid #d9e3ef;
+  background: #eaf2fa;
+  color: #334155;
+}
+.app.app-shell .app-sidebar--budget-holder .brand {
+  margin: 0 4px 12px;
+}
+.budget-holder-sidebar-profile {
+  display: flex;
+  min-height: 56px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  margin: 0 4px 10px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+.budget-holder-sidebar-profile small {
+  color: #64748b;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.budget-holder-sidebar-profile strong {
+  overflow: hidden;
+  color: #1e293b;
+  font-size: 11px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app.app-shell .app-sidebar--budget-holder .requester-workspace-heading {
+  margin: 8px 10px 7px;
+  color: #64748b;
+  font-size: 9px;
+}
+.app.app-shell .app-sidebar--budget-holder .nav-item {
+  min-height: 36px;
+  margin: 1px 0;
+  padding: 7px 10px;
+  gap: 10px;
+  border-radius: 6px;
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 500;
+}
+.app.app-shell .app-sidebar--budget-holder .nav-item svg {
+  width: 13px;
+  height: 13px;
+}
+.app.light .app-sidebar--budget-holder .nav-item.selected,
+.app.light .app-sidebar--budget-holder .nav-item.selected span,
+.app.light .app-sidebar--budget-holder .nav-item.selected svg {
+  background: #fff;
+  color: #1f446b;
+}
+.app:not(.light) .app-sidebar--budget-holder {
+  border-right-color: #343b50;
+  background: #202638;
+  color: #f3f3fb;
+}
+.app:not(.light) .budget-holder-sidebar-profile {
+  background: #23293b;
+}
+.app:not(.light) .budget-holder-sidebar-profile small,
+.app:not(.light) .app-sidebar--budget-holder .requester-workspace-heading {
+  color: #aab1c5;
+}
+.app:not(.light) .budget-holder-sidebar-profile strong {
+  color: #f3f3fb;
+}
+
+.app:not(.light) .budget-approval-warning {
+  border-color: #705c32;
+  background: #342b1b;
+  color: #f5dfa6;
+}
+.app:not(.light) .budget-approval-warning :is(p, div) {
+  color: #f5dfa6;
 }

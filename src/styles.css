@@ -9,14 +9,14 @@
 /* Semantic colors keep light and dark themes consistent across components. */
 @theme inline {
   --font-sans: Montserrat, Arial, sans-serif;
-  /* Shared page scale follows the Organisations screens: 12px UI text and 17px section titles. */
-  --text-xs: 12px;
-  --text-sm: 12px;
-  --text-base: 17px;
-  --text-lg: 17px;
-  --text-xl: 20px;
-  --text-2xl: 24px;
-  --text-3xl: 26px;
+  /* Shared type scale matches the System Administrator dashboard reference. */
+  --text-xs: 10px;
+  --text-sm: 11px;
+  --text-base: 13px;
+  --text-lg: 15px;
+  --text-xl: 19px;
+  --text-2xl: 25px;
+  --text-3xl: 27px;
   --color-surface: var(--surface);
   --color-panel: var(--panel);
   --color-shell: var(--shell);
@@ -25,9 +25,41 @@
   --color-subtle: var(--subtle);
   --color-line: var(--line);
   --color-table: var(--table);
-  --color-accent: #8980ff;
+  --color-accent: #704cf3;
   --color-success: #46c77d;
   --color-warning: #f1c744;
+}
+
+/* Shared Department Head theme tokens for Tailwind based page and layout components. */
+@layer base {
+  .department-head-screen.theme-light {
+    --surface: #f2f4fa;
+    --shell: #edf2f8;
+    --panel: #fff;
+    --table: #edf0f8;
+    --content: #222a40;
+    --muted: #616b82;
+    --subtle: #737e94;
+    --line: #dce1ec;
+    --dh-nav-active: #704cf3;
+    --dh-notice-bg: #eaf1fb;
+    --dh-notice-text: #1d3555;
+    color-scheme: light;
+  }
+  .department-head-screen.theme-dark {
+    --surface: #191d2c;
+    --shell: #171d31;
+    --panel: #222738;
+    --table: #30384f;
+    --content: #f1f3fa;
+    --muted: #c3c6d3;
+    --subtle: #989db0;
+    --line: #3a4258;
+    --dh-nav-active: #704cf3;
+    --dh-notice-bg: #202b42;
+    --dh-notice-text: #c4d4f4;
+    color-scheme: dark;
+  }
 }
 @layer base {
   :root {
@@ -67,14 +99,14 @@
 }
 @layer components {
   .app {
-    --surface: #191e2e;
-    --shell: #202638;
-    --panel: #23293b;
-    --table: #2c3349;
-    --content: #f3f3fb;
-    --muted: #aab1c5;
-    --subtle: #8c98b4;
-    --line: #343b50;
+    --surface: #191d2c;
+    --shell: #171d31;
+    --panel: #222738;
+    --table: #30384f;
+    --content: #f1f3fa;
+    --muted: #c3c6d3;
+    --subtle: #989db0;
+    --line: #3a4258;
     color-scheme: dark;
     @apply h-screen overflow-hidden bg-surface text-content;
   }
@@ -86,7 +118,7 @@
   }
   .app.light {
     --surface: #f2f4fa;
-    --shell: #fff;
+    --shell: #edf2f8;
     --panel: #fff;
     --table: #edf0f8;
     --content: #222a40;
@@ -155,7 +187,7 @@
     min-height: 0;
     padding: 10px 14px;
     border: 0;
-    border-radius: 15px;
+    border-radius: var(--card-radius);
     color: #fff;
     overflow: clip;
   }
@@ -171,6 +203,7 @@
   .app.app-shell .requester-dashboard-stats .requester-kpi--rose {
     background: #e9607c;
   }
+  .app.app-shell .requester-dashboard-stats .requester-kpi--red { background: #d94f64; }
   .app.app-shell .requester-dashboard-stats .requester-kpi > div:first-child {
     display: contents;
   }
@@ -180,8 +213,8 @@
     min-width: 0;
     margin: 0;
     color: #fff;
-    font-size: 8px;
-    line-height: 10px;
+    font-size: 9px;
+    line-height: 12px;
     overflow: clip;
     text-overflow: clip;
     white-space: nowrap;
@@ -210,8 +243,8 @@
     height: 13px;
   }
   .app.app-shell .requester-dashboard-stats {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 16px;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 12px;
   }
   @media (min-width: 1400px) {
     .app.app-shell .requester-dashboard-stats .requester-kpi {
@@ -247,15 +280,15 @@
     --requester-panel: var(--panel);
     --requester-panel-edge: transparent;
     color: #f5f6fb;
-    font-size: 10px;
+    font-size: 11px;
   }
   .app.app-shell .requester-dashboard-page .requester-analytics-panel > div p {
     color: #aeb5c7;
-    font-size: 10px;
+    font-size: 11px;
   }
   .requester-dashboard-filters {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto;
     align-items: end;
     gap: 2px 8px;
     min-width: 0;
@@ -268,10 +301,11 @@
     background: #1b2030;
   }
   .requester-dashboard-filters h2 {
-    grid-column: 1 / -1;
+    grid-column: auto;
+    align-self: center;
     margin: 0;
     color: var(--content);
-    font-size: 12px;
+    font-size: 13px;
     line-height: 14px;
     font-weight: 600;
   }
@@ -287,7 +321,7 @@
   .requester-dashboard-filters label > span {
     overflow: hidden;
     color: var(--muted);
-    font-size: 8px;
+    font-size: 9px;
     line-height: 10px;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -303,7 +337,7 @@
     background: var(--table);
     color: var(--content);
     font-family: inherit;
-    font-size: 9px;
+    font-size: 10px;
   }
   .requester-filter-actions {
     display: flex;
@@ -320,7 +354,7 @@
     border-radius: 4px;
     background: var(--table);
     color: var(--content);
-    font-size: 9px;
+    font-size: 10px;
     white-space: nowrap;
   }
   .requester-filter-actions button[type='submit'] {
@@ -331,7 +365,7 @@
     grid-column: 1 / -1;
     margin: 0;
     color: #ff8a9e;
-    font-size: 9px;
+    font-size: 10px;
   }
   .requester-dashboard-top-grid,
   .requester-dashboard-primary,
@@ -370,7 +404,7 @@
     background: #353b4b;
     padding: 4px 8px;
     color: #e3e5ec;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 600;
   }
   .requester-status--approved,
@@ -404,12 +438,12 @@
   }
   .requester-donut-total strong {
     color: #f5f6fb;
-    font-size: 18px;
+    font-size: 19px;
     line-height: 1.2;
   }
   .requester-donut-total span {
     color: #aeb5c7;
-    font-size: 8px;
+    font-size: 9px;
   }
   .requester-category-legend {
     display: grid;
@@ -427,7 +461,7 @@
   .requester-category-legend li {
     justify-content: space-between;
     color: #c3c8d5;
-    font-size: 8px;
+    font-size: 9px;
   }
   .requester-legend-name {
     overflow: hidden;
@@ -467,7 +501,7 @@
   .app.app-shell .requester-dashboard-page .requester-analytics-panel h2 {
     margin: 0;
     color: #f5f6fb;
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.4;
     font-weight: 600;
     overflow-wrap: anywhere;
@@ -510,7 +544,7 @@
   }
   .app.app-shell .requester-dashboard-page .calendar-card .card-heading h2 {
     color: #f5f6fb;
-    font-size: 12px;
+    font-size: 13px;
   }
   .app.app-shell .requester-dashboard-page .calendar-controls {
     position: absolute;
@@ -532,11 +566,11 @@
   .app.app-shell .requester-dashboard-page .calendar-grid > span,
   .app.app-shell .requester-dashboard-page .calendar-grid > button {
     height: 22px;
-    font-size: 9px;
+    font-size: 10px;
   }
   .app.app-shell .requester-dashboard-page .calendar-grid .weekday {
     height: 16px;
-    font-size: 8px;
+    font-size: 9px;
     color: #aeb5c7;
   }
   .app.app-shell .requester-dashboard-page .calendar-grid button {
@@ -555,7 +589,7 @@
     )
     .requester-analytics-panel
     h2 {
-    font-size: 11px;
+    font-size: 12px;
   }
   .dashboard-layout--requester
     .dashboard-slot:is(
@@ -566,7 +600,7 @@
     )
     .requester-analytics-panel
     p {
-    font-size: 9px;
+    font-size: 10px;
     line-height: 1.3;
   }
   .dashboard-layout--requester
@@ -579,12 +613,12 @@
     .requester-analytics-panel
     .requester-count,
   .dashboard-layout--requester .dashboard-slot--recent .requester-analytics-panel li > div > span {
-    font-size: 9px;
+    font-size: 10px;
   }
   .dashboard-layout--requester .dashboard-slot--users .requester-rank {
     width: 24px;
     height: 24px;
-    font-size: 10px;
+    font-size: 11px;
   }
   .dashboard-layout--requester .dashboard-slot--overview .requester-monthly-overview > ul,
   .requester-dashboard-bottom-grid .requester-analytics-panel > :is(ol, ul) {
@@ -652,7 +686,7 @@
   }
   .requester-chart-axis {
     fill: #c3c8d5;
-    font-size: 10px;
+    font-size: 11px;
   }
   .requester-chart-line {
     fill: none;
@@ -709,7 +743,7 @@
   .requester-overview-total {
     margin-top: 6px;
     color: #aeb5c7;
-    font-size: 10px;
+    font-size: 11px;
   }
   .requester-dashboard-page .requester-bar-track {
     background: #3a4052;
@@ -2033,10 +2067,19 @@
     @apply rounded-lg border border-line px-4 py-2.5 text-xs;
   }
   .toast {
-    @apply fixed right-4 bottom-4 left-auto z-80 inline-flex h-auto max-h-11 min-h-0 w-max max-w-[min(80vw,320px)] items-center gap-2 overflow-hidden whitespace-nowrap rounded-lg border border-success bg-panel px-3 py-1.5 text-xs leading-tight text-ellipsis shadow-lg sm:right-6 sm:bottom-6;
+    @apply fixed right-4 top-4 bottom-auto left-auto z-80 inline-flex h-auto min-h-0 w-max max-w-[min(90vw,420px)] items-center gap-2 whitespace-normal rounded-lg border px-4 py-3 text-xs leading-snug shadow-lg sm:right-6 sm:top-6;
   }
-  .toast svg {
-    @apply shrink-0 text-success;
+  .toast-success {
+    @apply border-emerald-500 bg-emerald-50 text-emerald-950 dark:bg-emerald-950 dark:text-emerald-100;
+  }
+  .toast-error {
+    @apply border-red-500 bg-red-50 text-red-950 dark:bg-red-950 dark:text-red-100;
+  }
+  .toast-success svg {
+    @apply shrink-0 text-emerald-600 dark:text-emerald-300;
+  }
+  .toast-error svg {
+    @apply shrink-0 text-red-600 dark:text-red-300;
   }
   .procurement-module,
   .procurement-page {
@@ -2583,6 +2626,53 @@
   }
 }
 
+/* Shared Department Head dropdown surfaces also work outside request-list pages. */
+.department-head-screen.theme-dark .dh-dropdown {
+  border-color: var(--line);
+  background: var(--panel);
+  color: var(--content);
+}
+.department-head-screen.theme-dark .dh-dropdown-title,
+.department-head-screen.theme-dark .dh-notification-item {
+  border-color: var(--line);
+  color: var(--content);
+}
+.department-head-screen.theme-dark .dh-profile-description,
+.department-head-screen.theme-dark .dh-notifications-empty {
+  color: var(--muted);
+}
+.department-head-screen.theme-dark .dh-profile-action:hover,
+.department-head-screen.theme-dark .dh-notification-item:hover {
+  background: var(--table);
+}
+
+/* Keep legacy page-level button resets from changing the shared Tailwind sidebar. */
+.department-head-screen .department-head-sidebar nav button {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--content);
+}
+.department-head-screen .department-head-sidebar nav button[aria-current='page'] {
+  color: #fff;
+  font-weight: 600;
+}
+
+/* Help & Support typography is intentionally a little larger than the compact workspace pages. */
+.help-support-page main [class~="text-[7px]"],
+.help-support-page [role="dialog"] [class~="text-[7px]"] { font-size: 10px !important; }
+.help-support-page main [class~="text-[8px]"],
+.help-support-page [role="dialog"] [class~="text-[8px]"] { font-size: 11px !important; }
+.help-support-page main [class~="text-[9px]"],
+.help-support-page [role="dialog"] [class~="text-[9px]"] { font-size: 12px !important; }
+.help-support-page main [class~="text-[10px]"],
+.help-support-page [role="dialog"] [class~="text-[10px]"] { font-size: 13px !important; }
+.help-support-page main [class~="text-[11px]"],
+.help-support-page [role="dialog"] [class~="text-[11px]"] { font-size: 14px !important; }
+.help-support-page main [class~="text-[16px]"],
+.help-support-page [role="dialog"] [class~="text-[16px]"] { font-size: 19px !important; }
+.help-support-page main [class~="text-[17px]"],
+.help-support-page [role="dialog"] [class~="text-[17px]"] { font-size: 20px !important; }
+
 /* Dashboard-specific sizing overrides follow the legacy unlayered dashboard stylesheet. */
 .dashboard-layout--requester .dashboard-slot--calendar {
   height: 214px;
@@ -2618,7 +2708,7 @@
   text-align: left;
   color: var(--muted);
   min-width: 205px;
-  font-size: 12px;
+  font-size: 13px;
   padding: 15px 12px;
 }
 .workflow-tabs button[aria-selected='true'] {
@@ -2646,12 +2736,12 @@
   border: 0;
 }
 .workflow-summary strong {
-  font-size: 26px;
+  font-size: 27px;
   line-height: 1.2;
 }
 .workflow-summary span {
   color: var(--subtle);
-  font-size: 12px;
+  font-size: 13px;
 }
 .workflow-ready {
   color: #46c77d;
@@ -2674,7 +2764,7 @@
 }
 .workflow-filters input,
 .workflow-filters select {
-  font-size: 12px;
+  font-size: 13px;
 }
 .workflow-matrix-card {
   min-height: 0;
@@ -2689,10 +2779,10 @@
   margin-bottom: 12px;
 }
 .workflow-matrix-heading h2 {
-  font-size: 17px;
+  font-size: 18px;
 }
 .workflow-matrix-heading span {
-  font-size: 12px;
+  font-size: 13px;
 }
 .workflow-table {
   width: 100%;
@@ -2704,12 +2794,12 @@
   color: var(--muted);
   text-align: left;
   padding: 10px 16px;
-  font-size: 12px;
+  font-size: 13px;
 }
 .workflow-table td {
   height: 43px;
   padding: 5px 16px;
-  font-size: 12px;
+  font-size: 13px;
 }
 .workflow-table tbody tr {
   cursor: pointer;
@@ -2724,16 +2814,16 @@
   text-align: left;
 }
 .workflow-table td small {
-  font-size: 10px;
+  font-size: 11px;
   margin-top: 2px;
 }
 .workflow-table .text-button {
-  font-size: 12px;
+  font-size: 13px;
   white-space: nowrap;
 }
 .workflow-count {
   margin-top: 7px;
-  font-size: 12px;
+  font-size: 13px;
 }
 .workflow-bottom {
   display: grid;
@@ -2748,7 +2838,7 @@
 }
 .workflow-route > small,
 .workflow-form-preview > small {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--subtle);
 }
@@ -2760,10 +2850,10 @@
   margin: 6px 0 12px;
 }
 .workflow-route-heading h2 {
-  font-size: 17px;
+  font-size: 18px;
 }
 .workflow-route-heading > strong {
-  font-size: 12px;
+  font-size: 13px;
 }
 .workflow-route-steps {
   display: flex;
@@ -2778,11 +2868,11 @@
   padding: 14px;
 }
 .workflow-route-steps strong {
-  font-size: 12px;
+  font-size: 13px;
 }
 .workflow-route-steps small {
   display: block;
-  font-size: 10px;
+  font-size: 11px;
   color: var(--muted);
   margin-top: 7px;
 }
@@ -2793,19 +2883,19 @@
 }
 .workflow-route p {
   margin: 18px 0 8px;
-  font-size: 12px;
+  font-size: 13px;
 }
 .workflow-route > span,
 .workflow-configuration > small {
   color: var(--subtle);
-  font-size: 10px;
+  font-size: 11px;
 }
 .workflow-configuration h2 {
-  font-size: 17px;
+  font-size: 18px;
 }
 .workflow-configuration p {
   color: var(--subtle);
-  font-size: 12px;
+  font-size: 13px;
   margin-top: 5px;
 }
 .workflow-chart-row {
@@ -2831,17 +2921,17 @@
   flex-direction: column;
 }
 .workflow-donut strong {
-  font-size: 24px;
+  font-size: 25px;
 }
 .workflow-donut small {
-  font-size: 9px;
+  font-size: 10px;
   color: var(--subtle);
 }
 .workflow-legend {
   flex: 1;
   display: grid;
   gap: 10px;
-  font-size: 12px;
+  font-size: 13px;
 }
 .workflow-legend > div {
   display: flex;
@@ -2877,23 +2967,23 @@
   margin-bottom: 22px;
 }
 .workflow-rule-dialog .card-heading h2 {
-  font-size: 20px;
+  font-size: 21px;
 }
 .workflow-rule-dialog .card-heading p {
-  font-size: 12px;
+  font-size: 13px;
 }
 .workflow-rule-dialog .item-form-grid {
   gap: 17px 24px;
 }
 .workflow-rule-dialog .item-form-grid label {
-  font-size: 12px;
+  font-size: 13px;
 }
 .workflow-rule-dialog .item-form-grid input,
 .workflow-rule-dialog .item-form-grid select {
   background: var(--table);
   border: 0;
   height: 44px;
-  font-size: 12px;
+  font-size: 13px;
   padding: 0 14px;
 }
 .workflow-rule-options {
@@ -2907,7 +2997,7 @@
   align-items: center;
   gap: 10px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
 }
 .workflow-rule-options input {
   width: 18px;
@@ -2922,7 +3012,7 @@
   min-width: 0;
 }
 .workflow-form-note {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--subtle);
   margin: 12px 0 18px;
 }
@@ -2940,7 +3030,7 @@
   justify-content: space-between;
   gap: 12px;
   margin: 10px 0;
-  font-size: 12px;
+  font-size: 13px;
 }
 .workflow-form-preview svg {
   flex-shrink: 0;
@@ -2949,7 +3039,7 @@
 }
 .workflow-form-preview p {
   color: var(--subtle);
-  font-size: 12px;
+  font-size: 13px;
 }
 .workflow-rule-dialog .modal-actions {
   border-top: 1px solid var(--line);
@@ -2985,7 +3075,7 @@
   .workflow-tabs button {
     min-width: 0;
     flex: 1;
-    font-size: 12px;
+    font-size: 13px;
   }
   .workflow-matrix-heading,
   .workflow-route-heading {
@@ -3004,7 +3094,7 @@
   }
   .workflow-form-preview > div {
     flex-wrap: wrap;
-    font-size: 12px;
+    font-size: 13px;
   }
   .workflow-rule-dialog .modal-actions button {
     min-width: 0 !important;
@@ -3018,11 +3108,11 @@
   color: var(--content);
 }
 .app main [class~='text-xs'] {
-  font-size: 12px;
+  font-size: 13px;
 }
 .app main .text-button,
 .app main .report-link {
-  font-size: 12px;
+  font-size: 13px;
 }
 
 @layer components {
@@ -3042,7 +3132,7 @@
     @apply flex min-h-[42px] w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-[14px] font-medium hover:bg-table;
   }
   .nav-item.selected {
-    @apply bg-[#1f446b] text-white;
+    @apply bg-[#704cf3] text-white;
   }
   .nav-label {
     @apply mx-3 my-3 text-[10px] font-bold tracking-[0.08em] text-muted;
@@ -3088,4 +3178,98 @@
   .shell-help span {
     @apply text-[11px] leading-[18px] text-white/80;
   }
+}
+
+.requester-radar-quantities {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px 10px;
+  margin: 5px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.requester-radar-quantities li {
+  display: grid;
+  grid-template-columns: 7px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 10px;
+}
+.requester-radar-quantities i { width: 7px; height: 7px; border-radius: 50%; }
+.requester-radar-quantities span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.requester-radar-quantities strong { color: var(--content); font-weight: 600; }
+.requester-process-times { display: grid; gap: 5px; min-width: 0; }
+.requester-process-time { display: grid; grid-template-columns: minmax(0, 1fr) minmax(70px, 1fr); align-items: center; gap: 7px; min-width: 0; padding: 4px 7px; border: 1px solid color-mix(in srgb, var(--muted) 45%, transparent); border-radius: 8px; }
+.requester-process-time > div:first-child { display: grid; gap: 1px; min-width: 0; }
+.requester-process-time strong { color: var(--content); font-size: 11px; line-height: 1.2; }
+.requester-process-time span { min-width: 0; overflow: hidden; color: var(--muted); font-size: 9px; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+.requester-process-segments { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; min-width: 0; }
+.requester-process-segments i { display: block; width: 100%; min-width: 0; height: 6px; border-radius: 2px; opacity: .2; background: var(--process-color); }
+.requester-process-segments i.is-filled { opacity: 1; }
+.requester-process-time--approval { --process-color: #64ed88; }
+.requester-process-time--procurement { --process-color: #e5ad3f; }
+.requester-process-time--accounting { --process-color: #f3d36a; }
+.requester-process-time--delivery { --process-color: #ef6c83; }
+.dashboard-layout--requester .dashboard-slot--configuration .requester-analytics-panel > div:first-child { margin-bottom: 8px !important; }
+.dashboard-layout--requester { grid-template-rows: 82px 76px 244px 222px; }
+@media (min-width: 1400px) {
+  .dashboard-layout--requester { grid-template-rows: 92px 92px 294px 272px; }
+}
+
+@media (max-width: 900px) {
+  .dashboard-layout--requester {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto;
+    gap: 14px;
+  }
+  .dashboard-layout--requester > .requester-dashboard-top-grid,
+  .dashboard-layout--requester > .requester-dashboard-bottom-grid { display: contents; }
+  .dashboard-layout--requester .requester-dashboard-primary,
+  .dashboard-layout--requester .requester-dashboard-charts,
+  .dashboard-layout--requester .requester-dashboard-rail { display: contents; }
+  .dashboard-layout--requester .dashboard-slot {
+    grid-column: auto !important;
+    grid-row: auto !important;
+    min-width: 0;
+    height: auto;
+    min-height: 230px;
+    margin: 0;
+  }
+  .dashboard-layout--requester .dashboard-slot--filters,
+  .dashboard-layout--requester .dashboard-slot--statistics,
+  .dashboard-layout--requester .dashboard-slot--activity,
+  .dashboard-layout--requester .dashboard-slot--recent {
+    grid-column: 1 / -1 !important;
+  }
+  .dashboard-layout--requester .dashboard-slot--filters { min-height: 0; }
+  .dashboard-layout--requester .dashboard-slot--statistics { min-height: 62px; }
+  .app.app-shell .requester-dashboard-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .dashboard-layout--requester .dashboard-slot--statistics { min-height: 140px; }
+  .dashboard-layout--requester .dashboard-slot--activity,
+  .dashboard-layout--requester .dashboard-slot--modules { min-height: 310px; }
+  .dashboard-layout--requester .dashboard-slot--configuration { height: auto; min-height: 230px; }
+  .app.app-shell .requester-dashboard-page .dashboard-layout--requester .requester-analytics-panel {
+    height: auto;
+    min-height: inherit;
+    overflow: visible;
+  }
+}
+@media (max-width: 600px) {
+  .dashboard-layout--requester { grid-template-columns: minmax(0, 1fr); }
+  .dashboard-layout--requester .dashboard-slot,
+  .dashboard-layout--requester .dashboard-slot--filters,
+  .dashboard-layout--requester .dashboard-slot--statistics,
+  .dashboard-layout--requester .dashboard-slot--activity,
+  .dashboard-layout--requester .dashboard-slot--recent { grid-column: 1 !important; }
+  .dashboard-layout--requester .dashboard-slot--statistics { min-height: 134px; }
+  .app.app-shell .requester-dashboard-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dashboard-layout--requester .dashboard-slot--statistics { min-height: 214px; }
+  .dashboard-layout--requester .dashboard-slot--calendar { min-height: 230px; }
+  .requester-radar-quantities { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .requester-dashboard-filters { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto; gap: 2px 5px; padding-right: 7px; padding-left: 7px; }
+  .requester-dashboard-filters h2 { font-size: 11px; }
+  .requester-filter-actions { gap: 3px; }
+  .requester-filter-actions button { padding-right: 5px; padding-left: 5px; }
 }

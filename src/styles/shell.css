@@ -3,17 +3,17 @@
 .app.app-shell {
   --surface: #191d2c;
   --panel: #222738;
-  --shell: #202537;
+  --shell: #171d31;
   --table: #30384f;
   --muted: #c3c6d3;
   --subtle: #989db0;
-  --line: #51576a;
+  --line: #3a4258;
   font-family: Montserrat, Arial, sans-serif;
 }
 .app.app-shell.light {
   --surface: #f2f4fa;
   --panel: #fff;
-  --shell: #fff;
+  --shell: #edf2f8;
   --table: #edf0f8;
   --muted: #616b82;
   --subtle: #737e94;
@@ -56,7 +56,7 @@
   line-height: 14px;
 }
 .app-shell .nav-item.selected {
-  background: #817dff;
+  background: #214c77;
 }
 .app-shell .sidebar-bottom {
   margin: 20px 0 0;
@@ -104,7 +104,7 @@
   line-height: 1.4;
 }
 .app-shell .app-sidebar--executive {
-  width: 248px;
+  width: 200px;
   padding: 18px 14px;
   border-right: 1px solid #e5e7eb;
   background: #fff;
@@ -153,6 +153,16 @@
 .app-shell .app-sidebar--executive .sidebar-navigation {
   padding: 0 2px;
 }
+.app-shell .app-sidebar--executive .finance-navigation-label {
+  margin: 14px 10px 4px;
+  color: #64748b;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+.app-shell .app-sidebar--executive .finance-navigation-label--budget {
+  margin-top: 18px;
+}
 .app-shell .app-sidebar--executive .nav-group-toggle {
   padding: 10px 10px;
   color: #64748b;
@@ -182,6 +192,9 @@
 }
 .app-shell .app-sidebar--executive .sidebar-footer {
   gap: 10px;
+}
+.app-shell .app-sidebar--executive .sidebar-footer .executive-sidebar-profile {
+  margin: 0 8px;
 }
 .executive-sidebar-status {
   display: flex;
@@ -251,6 +264,10 @@
 }
 .app:not(.light) .app-sidebar--executive .sidebar-bottom button {
   color: #c3c6d3;
+}
+.executive-dashboard,
+.finance-dashboard {
+  font-family: Montserrat, Arial, sans-serif;
 }
 .executive-dashboard {
   min-height: 100%;
@@ -482,7 +499,7 @@
     width: 190px;
   }
   .app.app-shell .app-sidebar--executive {
-    width: 220px;
+    width: 190px;
   }
 }
 

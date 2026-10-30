@@ -1,0 +1,27 @@
+# SITE_ADDRESS comes from /srv/frontend/.env, for example
+# 167-99-103-237.sslip.io  (Caddy gets the HTTPS certificate automatically)
+{$SITE_ADDRESS} {
+	encode gzip zstd
+
+	# The Vite client defaults to /backend in production and strips this prefix
+	# in the development proxy. Preserve that behavior here as well.
+	@backend_with_prefix path /backend/*
+	handle @backend_with_prefix {
+		uri strip_prefix /backend
+		reverse_proxy pms-backend:8000
+	}
+
+	# Also accept direct same-origin API paths for explicitly configured clients.
+	@backend path /api/* /auth/* /admin/* /static/*
+	handle @backend {
+		reverse_proxy pms-backend:8000
+	}
+
+	# Everything else is the React/Vite app. Unknown paths fall back to
+	# index.html so refreshing a page does not give a 404.
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

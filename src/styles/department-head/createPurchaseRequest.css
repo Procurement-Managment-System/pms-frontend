@@ -987,6 +987,17 @@
   }
 }
 
+/* Keep Department Head page content aligned to the same inset as Approvals. */
+.department-head-screen .purchase-main {
+  padding-inline: 16px !important;
+}
+
+@media (max-width: 760px) {
+  .department-head-screen .purchase-main {
+    padding-inline: 12px !important;
+  }
+}
+
 @media (max-width: 520px) {
   .purchase-heading {
     flex-direction: column;
@@ -1649,6 +1660,11 @@
   color: #a13d3d;
 }
 
+.department-head-status.status-rejected {
+  background: #ffebeb;
+  color: #a13d3d;
+}
+
 .department-head-emergency-tag {
   background: #fff2d1;
   color: #896400;
@@ -1667,6 +1683,26 @@
 .department-head-row-action:hover,
 .department-head-row-action:focus-visible {
   text-decoration: underline;
+}
+
+.department-head-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.department-head-screen .department-head-row-action-button {
+  border: 1px solid var(--purchase-line);
+  border-radius: 5px;
+  background: var(--purchase-panel, #f0f6f3);
+  padding: 4px 7px;
+}
+
+.department-head-screen.theme-dark .department-head-row-action-button {
+  border-color: var(--line);
+  background: var(--table);
+  color: var(--content);
 }
 
 .department-head-no-results {
@@ -2413,11 +2449,15 @@
 
 /* The same theme control works on both Department Head screens. */
 .department-head-screen.theme-dark {
-  --purchase-ink: #e7eef5;
-  --purchase-muted: #aebdca;
-  --purchase-subtle: #94a5b4;
-  --purchase-line: #34495b;
-  --purchase-canvas: #111a24;
+  --purchase-ink: var(--content);
+  --purchase-muted: var(--muted);
+  --purchase-subtle: var(--subtle);
+  --purchase-line: var(--line);
+  --purchase-canvas: var(--surface);
+  --purchase-sidebar: var(--shell);
+  --purchase-panel: var(--panel);
+  --purchase-control: var(--table);
+  --purchase-accent: var(--dh-nav-active);
   --purchase-green: #61c69c;
   background: var(--purchase-canvas);
   color: var(--purchase-ink);
@@ -2427,11 +2467,20 @@
 .department-head-screen.theme-dark .purchase-sidebar,
 .department-head-screen.theme-dark .purchase-topbar {
   border-color: var(--purchase-line);
-  background: #182635;
+  background: var(--purchase-sidebar);
   color: var(--purchase-ink);
 }
 
 .department-head-screen.theme-light {
+  --purchase-ink: var(--content);
+  --purchase-muted: var(--muted);
+  --purchase-subtle: var(--subtle);
+  --purchase-line: var(--line);
+  --purchase-canvas: var(--surface);
+  --purchase-sidebar: var(--shell);
+  --purchase-panel: var(--panel);
+  --purchase-control: var(--table);
+  --purchase-accent: var(--dh-nav-active);
   color-scheme: light;
 }
 
@@ -2482,7 +2531,7 @@
 .department-head-screen.theme-dark .purchase-main .department-head-records,
 .department-head-screen.theme-dark .purchase-main .department-head-guidance article {
   border-color: var(--purchase-line);
-  background: #1a2938;
+  background: var(--panel);
   color: var(--purchase-ink);
 }
 
@@ -2701,15 +2750,15 @@
 }
 
 .department-head-screen.theme-dark {
-  --purchase-ink: #f3f4fb;
-  --purchase-muted: #a7afc3;
-  --purchase-subtle: #8f99b1;
-  --purchase-line: #333a4f;
-  --purchase-canvas: #191e2e;
-  --purchase-sidebar: #171d30;
-  --purchase-panel: #242a3d;
-  --purchase-control: #2d3449;
-  --purchase-accent: #8980ff;
+  --purchase-ink: var(--content);
+  --purchase-muted: var(--muted);
+  --purchase-subtle: var(--subtle);
+  --purchase-line: var(--line);
+  --purchase-canvas: var(--surface);
+  --purchase-sidebar: var(--shell);
+  --purchase-panel: var(--panel);
+  --purchase-control: var(--table);
+  --purchase-accent: var(--dh-nav-active);
   color-scheme: dark;
 }
 
@@ -3502,6 +3551,11 @@
   color: inherit;
 }
 
+.department-head-screen.theme-dark .department-head-role-preview select option {
+  background: var(--purchase-panel, #242a3d);
+  color: var(--purchase-ink, #f1f5f9);
+}
+
 @media (max-height: 700px) and (min-width: 761px) {
   .department-head-screen .purchase-sidebar {
     padding-top: 8px;
@@ -3720,6 +3774,10 @@
 .department-head-request-detail .department-head-empty { display: grid; justify-items: start; gap: .75rem; padding: 2rem; }
 .department-head-request-detail .purchase-heading > .department-head-status { align-self: center; }
 @media (max-width: 700px) { .department-head-request-detail .department-head-guidance article dl { grid-template-columns: 1fr; } }
+.department-head-request-progress { display: grid; justify-items: start; gap: .3rem; }
+.department-head-request-progress small { color: #64748b; line-height: 1.35; }
+.department-head-screen.theme-dark .department-head-request-progress small { color: #aab2c6; }
+.department-head-row-actions { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
 .department-head-screen .department-head-record-row { font-size: .875rem; }
 .department-head-screen .purchase-main .department-head-record-header { font-size: 13px !important; }
 .department-head-screen .purchase-main .department-head-row-action { padding: 6px 10px; border-radius: 6px; }
@@ -3811,7 +3869,7 @@
 }
 
 .dh-reports-screen { --purchase-panel:#fff; }
-.dh-reports-screen.theme-dark { --purchase-panel:#1a2938; }
+.dh-reports-screen.theme-dark { --purchase-panel:var(--panel); }
 .dh-reports-generate-toggle,.dh-reports-generate-submit { display:inline-flex; min-height:32px; align-items:center; justify-content:center; border:1px solid #247b59; border-radius:7px; background:#247b59; color:#fff; padding:0 11px; font-size:10px; font-weight:600; white-space:nowrap; }
 .dh-reports-generate-submit:disabled { cursor:wait; opacity:.65; }
 .dh-reports-placeholder-button:disabled { cursor:not-allowed; opacity:.48; }
@@ -3828,7 +3886,7 @@
 .dh-reports-permission-note { margin-top:12px; border:1px solid #cbdcf1; border-radius:6px; background:#edf5ff; color:#33516f; padding:9px 10px; }
 .dh-reports-permission-note strong { display:block; font-size:9px; }
 .dh-reports-permission-note p { margin:3px 0 0; font-size:8px; line-height:1.45; }
-.department-head-screen.theme-dark .dh-reports-permission-note { border-color:#344a6a; background:#1d2a40; color:#c3d4ef; }
+.department-head-screen.theme-dark .dh-reports-permission-note { border-color:var(--line); background:var(--table); color:var(--content); }
 .dh-reports-table-section,.dh-report-generator { min-width:0; border:1px solid var(--purchase-line); border-radius:9px; background:var(--purchase-panel); color:var(--purchase-ink); padding:14px; }
 .dh-reports-table-heading { align-items:center; margin-bottom:10px; }
 .dh-reports-refresh { display:inline-flex; align-items:center; gap:6px; border:1px solid var(--purchase-line); border-radius:6px; background:var(--purchase-panel); color:var(--purchase-ink); padding:5px 8px; font-size:9px; }
@@ -3836,7 +3894,7 @@
 .dh-reports-table-scroll,.dh-report-results-scroll { width:100%; overflow:auto; }
 .dh-reports-table { width:100%; border-collapse:collapse; font-size:9px; text-align:left; }
 .dh-reports-table th { background:#f1f5f4; color:#61736b; font-size:8px; font-weight:600; letter-spacing:.035em; text-transform:uppercase; }
-.department-head-screen.theme-dark .dh-reports-table th { background:#223344; color:#bac9d6; }
+.department-head-screen.theme-dark .dh-reports-table th { background:var(--table); color:var(--muted); }
 .dh-reports-table th,.dh-reports-table td { min-width:80px; border-bottom:1px solid var(--purchase-line); padding:9px 8px; vertical-align:middle; }
 .dh-reports-table th:first-child,.dh-reports-table td:first-child { min-width:180px; }
 .dh-reports-table td { color:var(--purchase-muted); }
@@ -3877,11 +3935,46 @@
 @media(max-width:620px) { .dh-reports-summary-grid { grid-template-columns:1fr; } .dh-report-generator-form { grid-template-columns:1fr; } .dh-reports-generate-submit { width:100%; margin-top:0; } .dh-reports-table { min-width:720px; } .dh-reports-pagination { align-items:flex-start; flex-direction:column; } }
 
 /* Keep Department Head sidebars consistent across workspace pages. */
+.dh-request-details-shell {
+  grid-template-columns: 162px minmax(0, 1fr);
+}
+
+.dh-request-details-shell .department-head-sidebar {
+  width: 162px;
+}
+
+.dh-request-details-shell .purchase-content {
+  display: grid;
+  width: auto;
+  height: 100dvh;
+  min-width: 0;
+  margin-left: 0;
+  grid-template-rows: 58px minmax(0, 1fr);
+  overflow: hidden;
+}
+
+.dh-request-details-shell .purchase-main {
+  min-width: 0;
+  overflow: auto;
+  padding: 18px 20px 24px;
+}
+
+/* Match the System Admin card inset across Department Head pages. */
+.department-head-screen .purchase-main {
+  padding: 16px !important;
+}
+
+@media (max-width: 600px) {
+  .department-head-screen .purchase-main {
+    padding: 12px !important;
+  }
+}
+
 .department-head-screen .department-head-sidebar {
   box-sizing: border-box;
   width: 162px;
-  border-right: 1px solid #e0e8eb;
-  background: #eef3f9;
+  border-right: 1px solid var(--line);
+  background: var(--shell);
   font-family: Inter, Arial, sans-serif;
 }
 
@@ -3911,7 +4004,7 @@
 }
 
 .department-head-screen .department-head-sidebar .purchase-nav-item.is-current {
-  background: #1f446b !important;
+  background: var(--dh-nav-active) !important;
   color: #fff !important;
 }
 
@@ -3952,7 +4045,36 @@
 }
 
 @media (max-width: 760px) {
-  .department-head-screen:not(.dh-purchase-requests) .department-head-sidebar {
+  .department-head-screen:not(.dh-purchase-requests):not(.dh-reports-screen) .department-head-sidebar {
     width: auto;
+  }
+}
+
+@media (max-width: 760px) {
+  .department-head-screen:not(.dh-purchase-requests):not(.dh-orders-screen):not(.dh-reports-screen) .department-head-sidebar {
+    position: fixed;
+    z-index: 30;
+    inset: 0 auto 0 0;
+    width: 230px;
+    height: 100dvh;
+    min-height: 0;
+    transform: translateX(-105%);
+    transition: transform .2s ease;
+  }
+  .department-head-screen:not(.dh-purchase-requests):not(.dh-orders-screen):not(.dh-reports-screen) .department-head-sidebar.mobile-open {
+    transform: translateX(0);
+  }
+  .department-head-screen:not(.dh-purchase-requests):not(.dh-orders-screen):not(.dh-reports-screen) .dh-nav-backdrop {
+    position: fixed;
+    z-index: 29;
+    inset: 0;
+    background: #10231e66;
+  }
+  .department-head-screen:not(.dh-purchase-requests):not(.dh-orders-screen):not(.dh-reports-screen) .department-head-menu-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
   }
 }

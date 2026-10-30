@@ -4,12 +4,11 @@ import {
   LuArrowDownRight,
   LuArrowUpRight,
   LuClipboardList,
-  LuFileClock,
+  LuRotateCcw,
   LuTruck,
   LuSearch,
-  LuTriangleAlert,
 } from 'react-icons/lu';
-import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
+import { requisitionsApi, resolveRequesterVisibleStatuses, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import '../styles/requests/requests.css';
 
 interface RequestsPageProps {
@@ -29,16 +28,20 @@ function RequestStatus({ request }: { request: RequisitionRecord }) {
   const statusLabels: Record<string, string> = {
     DRAFT: 'Draft',
     SUBMITTED: 'Under review',
+    RECEIVED: 'Received by procurement',
     APPROVED: 'Approved',
     RETURNED: 'Returned',
+    RETURNED_FOR_REVISION: 'Returned for revision',
     REJECTED: 'Rejected',
     DELIVERED: 'Delivered',
     VERIFIED: 'Delivered',
+    DISPUTED: 'Delivery issue reported',
   };
-  const statusClass =
-    request.status === 'SUBMITTED'
-      ? 'under-review'
-      : request.status === 'VERIFIED'
+  const statusClass = ['SUBMITTED', 'RECEIVED'].includes(request.status)
+    ? 'under-review'
+    : ['RETURNED', 'RETURNED_FOR_REVISION'].includes(request.status)
+      ? 'returned'
+      : ['DELIVERED', 'VERIFIED', 'DISPUTED'].includes(request.status)
         ? 'delivered'
         : request.status.toLowerCase();
   return (
@@ -69,9 +72,10 @@ export function RequestsPage({ onViewRequest }: RequestsPageProps) {
     const controller = new AbortController();
     requisitionsApi
       .list(controller.signal)
-      .then((records) => {
+      .then(async (records) => {
         if (!controller.signal.aborted) {
-          setRequests(records);
+          setRequests(await resolveRequesterVisibleStatuses(records, controller.signal));
+          if (controller.signal.aborted) return;
           setError('');
         }
       })
@@ -90,8 +94,16 @@ export function RequestsPage({ onViewRequest }: RequestsPageProps) {
       if ((event as CustomEvent<{ path: string }>).detail?.path === '/api/requisitions/')
         setRevision((current) => current + 1);
     };
+    const refresh = () => setRevision((current) => current + 1);
+    const refreshWhenVisible = () => { if (!document.hidden) refresh(); };
+    const timer = window.setInterval(() => { if (!document.hidden) refresh(); }, 30_000);
     window.addEventListener('greenhill:records-changed', refreshRequests);
-    return () => window.removeEventListener('greenhill:records-changed', refreshRequests);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('greenhill:records-changed', refreshRequests);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
+    };
   }, []);
 
   const visibleRequests = useMemo(() => {
@@ -108,7 +120,7 @@ export function RequestsPage({ onViewRequest }: RequestsPageProps) {
         (status === 'Draft' && item.status === 'DRAFT') ||
         (status === 'Under review' && item.status === 'SUBMITTED') ||
         (status === 'Approved' && item.status === 'APPROVED') ||
-        (status === 'Returned' && item.status === 'RETURNED') ||
+        (status === 'Returned' && ['RETURNED', 'RETURNED_FOR_REVISION'].includes(item.status)) ||
         (status === 'Rejected' && item.status === 'REJECTED') ||
         (status === 'Delivered' && ['DELIVERED', 'VERIFIED', 'DISPUTED'].includes(item.status));
       const matchesType =
@@ -117,18 +129,31 @@ export function RequestsPage({ onViewRequest }: RequestsPageProps) {
     });
   }, [requests, requestType, search, status]);
 
-  const submitted = requests.filter((item) =>
-    ['SUBMITTED', 'APPROVED', 'RECEIVED'].includes(item.status),
-  ).length;
+  const inProgress = requests.filter((item) => ![
+    'DRAFT', 'RETURNED', 'RETURNED_FOR_REVISION', 'REJECTED', 'DELIVERED', 'VERIFIED', 'DISPUTED',
+  ].includes(item.status)).length;
   const drafts = requests.filter((item) => item.status === 'DRAFT').length;
+  const returned = requests.filter((item) => ['RETURNED', 'RETURNED_FOR_REVISION'].includes(item.status)).length;
+  const rejected = requests.filter((item) => item.status === 'REJECTED').length;
+  const returnedOrRejected = returned + rejected;
   const delivered = requests.filter((item) =>
     ['DELIVERED', 'VERIFIED', 'DISPUTED'].includes(item.status),
   ).length;
-  const emergencies = requests.filter((item) => item.is_emergency).length;
-  const progressPercent = requests.length ? (submitted / requests.length) * 100 : 0;
-  const deliveredEndPercent = requests.length
-    ? progressPercent + (delivered / requests.length) * 100
-    : 0;
+  const statusSlices = [
+    { count: inProgress, color: '#f0ba39' },
+    { count: returned, color: '#ec9c3d' },
+    { count: rejected, color: '#ef6981' },
+    { count: delivered, color: '#2aa4dd' },
+    { count: drafts, color: '#9ba6b9' },
+  ];
+  let statusOffset = 0;
+  const statusGradient = requests.length
+    ? `conic-gradient(${statusSlices.map(({ count, color }) => {
+      const start = statusOffset;
+      statusOffset += (count / requests.length) * 100;
+      return `${color} ${start}% ${statusOffset}%`;
+    }).join(', ')})`
+    : 'var(--line)';
   const monthCounts = useMemo(() => {
     const now = monthWindow;
     const months = Array.from({ length: 6 }, (_, index) => {
@@ -231,32 +256,26 @@ export function RequestsPage({ onViewRequest }: RequestsPageProps) {
         <article className="requests-stat-card">
           <span>Total requests</span>
           <strong>{loading ? '—' : requests.length}</strong>
-          <small>Across all request statuses</small>
+          <small>Your requests across all statuses</small>
           <LuClipboardList aria-hidden="true" />
         </article>
         <article className="requests-stat-card requests-stat-card--progress">
           <span>In progress</span>
-          <strong>{loading ? '—' : submitted}</strong>
-          <small>Submitted for review</small>
+          <strong>{loading ? '-' : inProgress}</strong>
+          <small>Moving through approval and fulfilment</small>
           <LuArrowUpRight aria-hidden="true" />
-        </article>
-        <article className="requests-stat-card requests-stat-card--draft">
-          <span>Drafts</span>
-          <strong>{loading ? '—' : drafts}</strong>
-          <small>Not yet submitted</small>
-          <LuFileClock aria-hidden="true" />
-        </article>
-        <article className="requests-stat-card requests-stat-card--emergency">
-          <span>Emergency</span>
-          <strong>{loading ? '—' : emergencies}</strong>
-          <small>Flagged for expedited review</small>
-          <LuTriangleAlert aria-hidden="true" />
         </article>
         <article className="requests-stat-card requests-stat-card--delivered">
           <span>Delivered</span>
           <strong>{loading ? '—' : delivered}</strong>
-          <small>Awaiting or completed verification</small>
+          <small>Delivered or awaiting verification</small>
           <LuTruck aria-hidden="true" />
+        </article>
+        <article className="requests-stat-card requests-stat-card--returned">
+          <span>Returned / rejected</span>
+          <strong>{loading ? '-' : returnedOrRejected}</strong>
+          <small>Returned for changes or rejected</small>
+          <LuRotateCcw aria-hidden="true" />
         </article>
       </section>
 
@@ -297,10 +316,7 @@ export function RequestsPage({ onViewRequest }: RequestsPageProps) {
               className="requests-donut"
               aria-hidden="true"
               style={{
-                background:
-                  requests.length === 0
-                    ? 'var(--line)'
-                    : `conic-gradient(#f0ba39 0 ${progressPercent}%, #2aa4dd ${progressPercent}% ${deliveredEndPercent}%, #49c884 ${deliveredEndPercent}% 100%)`,
+                background: statusGradient,
               }}
             >
               <div>
@@ -312,13 +328,15 @@ export function RequestsPage({ onViewRequest }: RequestsPageProps) {
               <li>
                 <i className="is-progress" />
                 <span>In progress</span>
-                <strong>{submitted}</strong>
+                <strong>{inProgress}</strong>
               </li>
               <li>
                 <i className="is-delivered" />
                 <span>Delivered</span>
                 <strong>{delivered}</strong>
               </li>
+              <li><i className="is-returned" /><span>Returned</span><strong>{returned}</strong></li>
+              <li><i className="is-rejected" /><span>Rejected</span><strong>{rejected}</strong></li>
               <li>
                 <i className="is-draft" />
                 <span>Drafts</span>

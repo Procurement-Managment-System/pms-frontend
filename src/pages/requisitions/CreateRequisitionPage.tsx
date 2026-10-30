@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { LuArrowLeft } from 'react-icons/lu';
 import { CreateRequisitionForm } from '../../components/requisitions/CreateRequisitionModal.tsx';
-import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from '../../components/department-head/DepartmentHeadSidebar.tsx';
+import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from '../../components/layout/DepartmentHeadSidebar.tsx';
 import { PurchaseRequestsHeader } from '../../components/department-head/PurchaseRequestsHeader.tsx';
 import type { RequisitionPayload } from '../../types';
 import type { SavedRequisition } from '../../api/requisitions/RequisitionService.ts';
@@ -10,7 +10,7 @@ interface CreateRequisitionPageProps {
   dark?: boolean;
   draftId?: number;
   onCancel: () => void;
-  onSubmitted?: () => void;
+  onSubmitted?: (requestId?: number) => void;
   onDraftSaved?: (draftId: number, status: SavedRequisition['status']) => Promise<void> | void;
   onRequestClarification?: (
     data: Pick<RequisitionPayload, 'title' | 'clarificationRecipient' | 'clarificationMessage'>,

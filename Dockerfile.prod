@@ -1,0 +1,22 @@
+# Production image: build the Vite app, then serve it with Caddy.
+# Your existing Dockerfile (dev server) stays for local development.
+FROM node:22-alpine AS build
+WORKDIR /app
+
+COPY package*.json ./
+RUN npm ci
+
+COPY . .
+
+# Vite bakes these in at build time, so they are passed in here.
+# src/api/client.ts reads VITE_API_BASE_URL (falls back to VITE_API_URL, then '/backend').
+ARG VITE_API_BASE_URL
+ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
+# src/access/useRolePreview.ts shows the Preview role control when this is 'true'.
+ARG VITE_ENABLE_ROLE_PREVIEW
+ENV VITE_ENABLE_ROLE_PREVIEW=$VITE_ENABLE_ROLE_PREVIEW
+RUN npm run build
+
+FROM caddy:2-alpine
+COPY Caddyfile /etc/caddy/Caddyfile
+COPY --from=build /app/dist /srv

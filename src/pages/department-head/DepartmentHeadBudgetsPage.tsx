@@ -1,73 +1,76 @@
 import { useBudgetNavigation } from '../../hooks/department-head/budgets/useBudgetNavigation.ts';
-import { useMemo, useState } from 'react';
-import { DepartmentHeadSidebar } from '../../components/department-head/DepartmentHeadSidebar.tsx';
+import { useState } from 'react';
+import { DepartmentHeadSidebar } from '../../components/layout/DepartmentHeadSidebar.tsx';
 import { PurchaseRequestsHeader } from '../../components/department-head/PurchaseRequestsHeader.tsx';
-import { BudgetPageHeader, BudgetSummaryCards, BudgetUtilizationCard, BudgetCommitmentsTable, BudgetPeriodSelector, BudgetLoadingState, BudgetErrorState, OverBudgetWarning } from '../../components/department-head/budgets/BudgetComponents.tsx';
-import { formatBudgetAmount } from '../../utils/budgets/budgetFormatters.ts';
-import { useDepartmentBudget } from '../../hooks/department-head/budgets/useDepartmentBudget.ts';
-import { availablePeriods, periodKey } from '../../utils/budgets/budgetPeriods.ts';
-import { availableBalance, commitmentTotal, utilizationPercent } from '../../utils/budgets/budgetCalculations.ts';
+import { BudgetCommitmentsTable, BudgetEmptyState, BudgetErrorState, BudgetLoadingState, BudgetPageHeader, BudgetSummaryCards, BudgetUtilizationCard } from '../../components/department-head/budgets/BudgetComponents.tsx';
 import type { BudgetMetric } from '../../api/budgets/budgetTypes.ts';
+import { useDepartmentBudget } from '../../hooks/department-head/budgets/useDepartmentBudget.ts';
 import '../../styles/department-head/budgets/budgets.css';
+import '../../styles/department-head/compactWorkspaceTypography.css';
 
 export function DepartmentHeadBudgetsPage({
    dark, 
    toggleTheme, 
    onBack, 
-   onOpenRequest, 
-   onOpenDetails,
+   onOpenRequests,
    onOpenDashboard,
-   onOpenReports }: {
-  dark: boolean; toggleTheme: () => void; onBack: () => void; onOpenRequest: (id: number) => void; onOpenDetails: (metric: BudgetMetric) => void; onOpenDashboard: () => void; onOpenReports: () => void;
+   onOpenApprovals,
+   onOpenReports,
+   onOpenPurchaseOrders,
+   onOpenHelp,
+   onOpenProfile,
+   onOpenRequest,
+   onOpenDetails }: {
+  dark: boolean;
+  toggleTheme: () => void;
+  onBack: () => void;
+  onOpenRequest: (id: number) => void;
+  onOpenDetails: (metric: BudgetMetric) => void;
+  onOpenDashboard: () => void;
+  onOpenRequests?: () => void;
+  onOpenBudgets?: () => void;
+  onOpenApprovals?: () => void;
+  onOpenReports: () => void;
+  onOpenPurchaseOrders?: () => void;
+  onOpenHelp?: () => void;
+  onOpenProfile?: () => void;
 }) {
-  const budget = useDepartmentBudget();
   const { mobileNavOpen, setMobileNavOpen, navigationNotice, navigate } = useBudgetNavigation({
     onBack,
     onOpenDashboard,
     onOpenReports,
+    onOpenRequests,
+    onOpenApprovals,
+    onOpenPurchaseOrders,
+    onOpenHelp,
+    onOpenProfile,
   });
-  const [period, setPeriod] = useState('all');
   const [search, setSearch] = useState('');
-  const periods = useMemo(() => availablePeriods(budget.data?.commitments || []), [budget.data]);
-  const commitments = useMemo(() => (budget.data?.commitments || []).filter((item) => {
-    const matchesPeriod = period === 'all' || periodKey(item.date) === period;
-    const query = search.trim().toLowerCase();
-    const matchesSearch = !query || [item.reference, item.title, item.requester, item.costCentre].some((value) => value.toLowerCase().includes(query));
-    return matchesPeriod && matchesSearch;
-  }), [budget.data, period, search]);
-  const commitmentAmount = commitmentTotal(commitments);
-  const allocation = budget.data?.allocation ?? null;
-  const available = availableBalance(allocation, commitmentAmount);
-  const utilization = utilizationPercent(allocation, commitmentAmount);
+  const { data: budget, loading, error, reload } = useDepartmentBudget();
+  const commitmentTotal = (budget?.committed ?? 0) + (budget?.pending ?? 0);
+  const available = budget?.available ?? (budget?.allocation == null ? null : budget.allocation - commitmentTotal - (budget?.pending ?? 0));
+  const utilization = budget?.utilizationPercent ?? (budget?.allocation ? (commitmentTotal + (budget?.pending ?? 0)) / budget.allocation * 100 : null);
+  const filteredCommitments = (budget?.commitments ?? []).filter((item) => `${item.reference} ${item.title} ${item.requester} ${item.costCentre}`.toLowerCase().includes(search.trim().toLowerCase()));
 
-  return <div className={`purchase-screen department-head-screen dh-purchase-requests dh-budget-page ${dark ? 'theme-dark dark' : 'theme-light'}`}>
+  return <div className={`purchase-screen department-head-screen dh-budget-page ${dark ? 'theme-dark dark' : 'theme-light'}`}>
     <DepartmentHeadSidebar activePage="budgets" dark={dark} approvalCount={0} mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} toggleTheme={toggleTheme} onNavigate={navigate} />
     <div className="purchase-content">
       <PurchaseRequestsHeader onOpenMenu={() => 
         setMobileNavOpen((open) => !open)} 
         onNotice={() => undefined} 
-        onOpenProfile={() => undefined} 
+        onOpenProfile={onOpenProfile}
         searchValue={search} 
         onSearch={setSearch} />
       <main className="purchase-main department-head-requests flex min-w-0 animate-[budgetFadeIn_.28s_ease-out_both] flex-col gap-3.5">
-        <div className="flex min-w-0 flex-col items-start justify-between gap-3.5 sm:flex-row sm:items-end"><BudgetPageHeader title="Budgets" departmentName={budget.data?.department.name} onBack={onBack} /><BudgetPeriodSelector value={period} periods={periods} onChange={setPeriod} /></div>
+        <BudgetPageHeader title="Budgets" onBack={onBack} />
         {navigationNotice && <p className="m-0 rounded-lg border border-line bg-panel px-3 py-2 text-[10px] text-muted" role="status">{navigationNotice}</p>}
-        {budget.loading ? 
-        <BudgetLoadingState /> : budget.error ? 
-        <BudgetErrorState status={budget.error.status} 
-        message={budget.error.message} onRetry={budget.reload} /> 
-        : budget.data && <>
-          <BudgetSummaryCards allocation={allocation} 
-          available={available} commitments={commitmentAmount} 
-          utilization={utilization} onOpen={onOpenDetails} />
-          {budget.data.allocation === null && 
-          <div className="rounded-lg border border-[#c9daf2] bg-[#eef5ff] px-3 py-2.5 text-[10px] leading-relaxed text-[#385577] dark:border-[#344a6a] dark:bg-[#1d2a40] dark:text-[#c3d4ef]" role="status">{budget.data.allocationUnavailableReason} Commitments below are calculated from live requisition data.</div>}
-          <BudgetUtilizationCard value={utilization} 
-          onClick={() => onOpenDetails('utilization')} />
-          {available !== null && available < 0 && 
-          <OverBudgetWarning exceeds amount=
-          {formatBudgetAmount(Math.abs(available))} />}
-          <BudgetCommitmentsTable items={commitments} onViewRequest={onOpenRequest} />
+        {loading && !budget ? <BudgetLoadingState /> : error ? <BudgetErrorState status={error.status} message={error.message} onRetry={reload} /> : budget && <>
+          <p className="m-0 text-[11px] text-muted">{budget.department.name} department · {budget.costCentreCount} active cost centres{budget.financialYear ? ` · ${budget.financialYear.name}` : ''}</p>
+          <BudgetSummaryCards allocation={budget.allocation} available={available} commitments={commitmentTotal} utilization={utilization} onOpen={onOpenDetails} />
+          <BudgetUtilizationCard value={utilization} onClick={() => onOpenDetails('utilization')} />
+          {budget.allocationUnavailableReason && <p className="m-0 text-[10px] text-muted" role="status">{budget.allocationUnavailableReason}</p>}
+          <label className="block"><span className="sr-only">Search commitments</span><input className="h-9 w-full rounded-md border border-line bg-panel px-3 text-[10px] text-content" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search request, requester or cost centre..." /></label>
+          {filteredCommitments.length ? <BudgetCommitmentsTable items={filteredCommitments} onViewRequest={onOpenRequest} /> : <BudgetEmptyState title={budget.commitmentsUnavailable ? 'Commitment details are unavailable' : 'No commitments'} detail={budget.commitmentsUnavailable ? 'The budget totals loaded successfully, but request details could not be retrieved. Retry to refresh the data.' : 'Submitted and approved requisitions for your department will appear here.'} />}
         </>}
       </main>
     </div>

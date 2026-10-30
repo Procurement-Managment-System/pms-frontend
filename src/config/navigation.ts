@@ -13,6 +13,7 @@ import {
   LuListFilter,
   LuClipboardList,
   LuFileText,
+  LuSearch,
   LuTriangleAlert,
 } from 'react-icons/lu';
 import type { IconType } from 'react-icons';
@@ -44,13 +45,40 @@ export const executiveNavigation: NavigationItem[] = [
   { label: 'Audit trail', icon: LuSettings2 },
 ];
 
+export const financeNavigation: NavigationItem[] = [
+  { label: 'Finance Dashboard', icon: LuLayoutDashboard },
+  { label: 'Budget availability', icon: LuWallet },
+  { label: 'Approval queue', icon: LuCircleCheck },
+  { label: 'Request review', icon: LuClipboardList },
+  { label: 'Budget exceptions', icon: LuTriangleAlert },
+  { label: 'Financial coding', icon: LuSettings2 },
+  { label: 'Budget periods', icon: LuChartColumn },
+  { label: 'Purchase orders', icon: LuClipboardList },
+  { label: 'Payments', icon: LuWallet },
+  { label: 'Audit trail', icon: LuSettings2 },
+];
+
+export const budgetHolderNavigation: NavigationItem[] = [
+  { label: 'Budget availability', icon: LuWallet },
+  { label: 'Approval queue', icon: LuCircleCheck },
+  { label: 'Review request', icon: LuSearch },
+  { label: 'Approve request', icon: LuClipboardList },
+  { label: 'Return request', icon: LuFileText },
+  { label: 'Reject request', icon: LuTriangleAlert },
+  { label: 'Delegation', icon: LuWorkflow },
+];
+
 export const requestNavigation: NavigationItem[] = [
   { label: 'Item Categorization', icon: LuListFilter },
   { label: 'Requests', icon: LuClipboardList },
   { label: 'Drafts', icon: LuFileText },
 ];
 
-export type NavigationGroup = 'administration' | 'requests';
+export type NavigationGroup =
+  | 'administration'
+  | 'requests'
+  | 'finance-dashboard'
+  | 'finance-budget';
 
 export function toggleNavigationGroup(
   openGroup: NavigationGroup | null,
@@ -62,6 +90,14 @@ export function toggleNavigationGroup(
 // Account access is supplied by the authenticated user, not by duplicating sidebars.
 export function navigationForAccess(allowedPages?: readonly string[]): NavigationItem[] {
   if (allowedPages === undefined) return navigation;
-  const source = allowedPages.includes('Executive Dashboard') ? executiveNavigation : navigation;
+  const source = allowedPages.includes('Executive Dashboard')
+    ? executiveNavigation
+    : allowedPages.includes('Finance Dashboard')
+      ? financeNavigation
+    : allowedPages.includes('Approval queue')
+      ? budgetHolderNavigation
+      : allowedPages.includes('Budget availability')
+        ? financeNavigation
+        : navigation;
   return source.filter((item) => allowedPages.includes(item.label));
 }

@@ -1,224 +1,77 @@
-import { requestCode as code } from '../../utils/recordCodes.ts';
-import { useCallback, useEffect, useState } from 'react';
-import { requisitionsApi, type RequisitionRecord } from '../../api/requisitions/requisitions.ts';
-import { ApiError } from '../../api/client.ts';
-import { formatUGX } from '../../config/requisitions/formConfig.ts';
-import {
-  requestStatusDisplay,
-  sampleDepartmentHeadRequests,
-} from '../../utils/departmentHeadRequisition.ts';
-import { RequestBudgetImpact } from '../../components/department-head/budgets/BudgetComponents.tsx';
-import { DepartmentHeadRolePreview } from '../../components/department-head/DepartmentHeadRolePreview.tsx';
+import { useState } from 'react';
+import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from '../../components/layout/DepartmentHeadSidebar.tsx';
+import { PurchaseRequestsHeader } from '../../components/department-head/PurchaseRequestsHeader.tsx';
+import RequestDetailsPage from '../RequestDetailsPage.tsx';
 import '../../styles/department-head/createPurchaseRequest.css';
-
-function display(value: string | number | null | undefined) {
-  return value === null || value === undefined || value === '' ? 'Not provided' : String(value);
-}
-function purchaseRequestsHref() {
-  const url = new URL(window.location.href);
-  url.pathname = '/department-head/purchase-requests';
-  url.searchParams.delete('view');
-  url.searchParams.delete('request');
-  url.searchParams.delete('budgetMetric');
-  return `${url.pathname}${url.search}${url.hash}`;
-}
+import '../../styles/requests/requests.css';
 
 export function DepartmentHeadRequestDetailsPage({
   id,
   dark,
+  toggleTheme = () => window.dispatchEvent(new CustomEvent('greenhill:toggle-theme')),
   onBack,
+  onEditReturned = () => {},
+  onNavigate = () => {},
+  canReview = false,
+  canReturn = false,
+  activeNavPage = 'requests',
+  backLabel,
+  demoMode = false,
 }: {
   id: number;
   dark: boolean;
+  toggleTheme?: () => void;
   onBack: () => void;
+  onEditReturned?: (id: number) => void;
+  onNavigate?: (page: DepartmentHeadNavPage) => void;
+  canReview?: boolean;
+  canReturn?: boolean;
+  activeNavPage?: DepartmentHeadNavPage;
+  backLabel?: string;
+  demoMode?: boolean;
 }) {
-  const [record, setRecord] = useState<RequisitionRecord | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<{ status?: number; message: string } | null>(null);
-  const load = useCallback(() => {
-    const controller = new AbortController();
-    setLoading(true);
-    setError(null);
-    void requisitionsApi
-      .get(id, controller.signal)
-      .then((result) => {
-        if (!controller.signal.aborted) setRecord(result);
-      })
-      .catch((cause: unknown) => {
-        if (controller.signal.aborted) return;
-        setRecord(null);
-        const apiError = cause instanceof ApiError ? cause : null;
-        setError({
-          status: apiError?.status,
-          message: cause instanceof Error ? cause.message : 'Request could not be loaded.',
-        });
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-    return () => controller.abort();
-  }, [id]);
-  useEffect(() => {
-    const sample = sampleDepartmentHeadRequests.find((item) => item.id === id);
-    if (sample) {
-      setRecord(sample);
-      setError(null);
-      setLoading(false);
-      return;
-    }
-    return load();
-  }, [id, load]);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [notice, setNotice] = useState('');
 
-  const total =
-    record?.items.reduce((sum, item) => sum + Number(item.unit_price || 0) * item.quantity, 0) ?? 0;
-  const status = record ? requestStatusDisplay(record) : null;
-  const errorMessage =
-    error?.status === 403
-      ? "You don't have permission to view this request"
-      : error?.status === 404
-        ? 'Request not found'
-        : error?.status === 401
-          ? 'Your session has expired. Please sign in again.'
-          : error?.message || 'Request could not be loaded.';
+  function navigate(page: DepartmentHeadNavPage) {
+    setMobileNavOpen(false);
+    if (page === activeNavPage) onBack();
+    else onNavigate(page);
+  }
 
   return (
-    <div
-      className={`purchase-screen department-head-screen ${dark ? 'theme-dark dark' : 'theme-light'}`}
-    >
-      <main className="purchase-main department-head-requests department-head-request-detail">
-        <div className="department-head-detail-role-preview">
-          <DepartmentHeadRolePreview />
-        </div>
-        <p className="department-head-breadcrumb">
-          <a
-            href={purchaseRequestsHref()}
-            onClick={(event) => {
-              event.preventDefault();
-              onBack();
-            }}
-          >
-            Purchase Requests
-          </a>{' '}
-          / {code(id)}
-        </p>
-        {loading ? (
-          <section className="department-head-records" role="status">
-            <div className="department-head-empty">
-              <strong>Loading request details…</strong>
-            </div>
-          </section>
-        ) : error ? (
-          <section className="department-head-records" role="alert">
-            <div className="department-head-empty">
-              <strong>{errorMessage}</strong>
-              {error.status !== 403 && error.status !== 404 && (
-                <button
-                  className="purchase-button purchase-button-outline"
-                  type="button"
-                  onClick={load}
-                >
-                  Retry
-                </button>
-              )}
-            </div>
-          </section>
-        ) : (
-          record && (
-            <>
-              <div className="purchase-heading">
-                <div>
-                  <h1>{record.title || code(record.id)}</h1>
-                  <p>{code(record.id)}</p>
-                </div>
-                <b className={`department-head-status status-${status?.color}`}>{status?.label}</b>
-              </div>
-              <section className="department-head-guidance">
-                <article>
-                  <h2>Request information</h2>
-                  <dl>
-                    <div>
-                      <dt>Reference number</dt>
-                      <dd>{code(record.id)}</dd>
-                    </div>
-                    <div>
-                      <dt>Requester</dt>
-                      <dd>{display(record.requester_name)}</dd>
-                    </div>
-                    <div>
-                      <dt>Department</dt>
-                      <dd>{display(record.department_name)}</dd>
-                    </div>
-                    <div>
-                      <dt>Campus</dt>
-                      <dd>{display(record.campus)}</dd>
-                    </div>
-                    <div>
-                      <dt>Cost centre</dt>
-                      <dd>{display(record.cost_centre)}</dd>
-                    </div>
-                    <div>
-                      <dt>Category</dt>
-                      <dd>{display(record.category || record.request_type_display)}</dd>
-                    </div>
-                    <div>
-                      <dt>Required date</dt>
-                      <dd>{display(record.required_date)}</dd>
-                    </div>
-                    <div>
-                      <dt>Emergency</dt>
-                      <dd>{record.is_emergency ? 'Yes' : 'No'}</dd>
-                    </div>
-                    <div>
-                      <dt>Approval stage</dt>
-                      <dd>{display(record.current_level_name)}</dd>
-                    </div>
-                    <div className="department-head-detail-wide">
-                      <dt>Justification</dt>
-                      <dd>{display(record.justification)}</dd>
-                    </div>
-                    {record.is_emergency && (
-                      <div className="department-head-detail-wide">
-                        <dt>Emergency justification</dt>
-                        <dd>{display(record.emergency_justification)}</dd>
-                      </div>
-                    )}
-                  </dl>
-                </article>
-              </section>
-              <section className="department-head-records department-head-detail-items">
-                <h2>Items</h2>
-                <div className="department-head-record-header">
-                  <span>Name</span>
-                  <span>Quantity</span>
-                  <span>Unit</span>
-                  <span>Unit price</span>
-                  <span>Line total</span>
-                </div>
-                {record.items.map((item) => (
-                  <div className="department-head-record-row" key={item.id}>
-                    <span>{item.custom_name || item.catalogue_item_name || 'Item'}</span>
-                    <span>{item.quantity}</span>
-                    <span>{display(item.unit)}</span>
-                    <span>{formatUGX(Number(item.unit_price || 0))}</span>
-                    <span>{formatUGX(Number(item.unit_price || 0) * item.quantity)}</span>
-                  </div>
-                ))}
-                <p className="department-head-detail-total">
-                  <strong>Estimated total</strong>
-                  <strong>{formatUGX(total)}</strong>
-                </p>
-              </section>
-              <RequestBudgetImpact items={record.items} />
-              <section className="department-head-guidance">
-                <article>
-                  <h2>Supporting documents</h2>
-                  <p>No attachments were uploaded for this request.</p>
-                </article>
-              </section>
-            </>
-          )
-        )}
-      </main>
+    <div className={`purchase-screen department-head-screen dh-request-details-shell ${dark ? 'theme-dark' : 'theme-light'}`}>
+      <DepartmentHeadSidebar
+        activePage={activeNavPage}
+        dark={dark}
+        toggleTheme={toggleTheme}
+        mobileOpen={mobileNavOpen}
+        onCloseMobile={() => setMobileNavOpen(false)}
+        onNavigate={navigate}
+      />
+      <div className="purchase-content">
+        <PurchaseRequestsHeader
+          alignControlsRight
+          onOpenMenu={() => setMobileNavOpen((open) => !open)}
+          onNotice={setNotice}
+          onOpenProfile={() => onNavigate('profile')}
+        />
+        <main className="purchase-main dh-request-details-main">
+          {notice && <p className="department-head-notice" role="status">{notice}</p>}
+          <RequestDetailsPage
+            requestId={String(id)}
+            onBack={onBack}
+            onEditReturned={onEditReturned}
+            canReview={canReview}
+            canReturn={canReturn}
+            showApprovalHistory
+            backLabel={backLabel ?? (activeNavPage === 'approvals' ? 'Approvals' : 'Purchase requests')}
+            isDepartmentHead
+            withoutAuth
+            demoMode={demoMode}
+          />
+        </main>
+      </div>
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { budgetStatus, type BudgetStatus } from '../../../utils/budgets/budgetSt
 import { useRequestBudgetImpact } from '../../../hooks/department-head/budgets/useRequestBudgetImpact.ts';
 import { useMemo } from 'react';
 
-export function BudgetPageHeader({ title, departmentName, onBack, backLabel = 'Purchase Requests' }: { title: string; departmentName?: string; onBack: () => void; backLabel?: string }) {
+export function BudgetPageHeader({ title, departmentName, onBack, backLabel = 'Requests' }: { title: string; departmentName?: string; onBack: () => void; backLabel?: string }) {
   return <div className="flex min-w-0 flex-col gap-1">
     <button type="button" className="w-fit rounded px-1 py-1 text-[11px] font-medium text-[#4778bd] hover:bg-[#4778bd]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4778bd]" onClick={onBack}>← {backLabel}</button>
     <h1 className="m-0 text-[20px] font-bold leading-tight text-content">{title}</h1>

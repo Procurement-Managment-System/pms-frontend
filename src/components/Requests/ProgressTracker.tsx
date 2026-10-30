@@ -1,128 +1,8 @@
-import { formatDay as day } from '../../utils/dateFormatters.ts';
 import { LuCheck, LuX } from 'react-icons/lu';
-import type {
-     RequisitionRecord,
-  RequisitionTracking,
-  WorkflowRoute,
-}from '../../api/requisitions/requisitions.ts';
 import type { WorkflowStage } from '../../types/requests.ts';
 
 type Tone = 'good' | 'warn' | 'bad' | 'neutral';
 type Status = 'completed' | 'in_progress' | 'returned' | 'rejected' | 'pending';
-
-const DEFAULT_APPROVALS = [
-  { name: 'Department', role: 'review', levelName: 'Department' },
-  { name: 'Budget / Finance', role: 'review', levelName: 'Budget / Finance' },
-  { name: 'Procurement', role: 'sourcing', levelName: 'Procurement' },
-  { name: 'CFO decision', role: '(if required)', levelName: 'CFO' },
-];
-
-const APPROVED_STATUSES = ['APPROVED', 'RECEIVED', 'DELIVERED', 'VERIFIED', 'DISPUTED'];
-
-
-
-
-export function buildTrackerStages({
-  request,
-  tracking,
-  route,
-}: {
-  request: RequisitionRecord;
-  tracking: RequisitionTracking | null;
-  route: WorkflowRoute | null;
-}): { stages: WorkflowStage[]; currentLabel: string; tone: Tone } {
-  const reviews = tracking?.reviews ?? [];
-  const approvals = reviews.filter((r) => r.decision === 'approved');
-  const lastReview = tracking?.latest_review ?? reviews[reviews.length - 1] ?? null;
-  const status = request.status;
-
-  const approvalDone = APPROVED_STATUSES.includes(status);
-  const rejected =
-    status === 'REJECTED' || (status === 'DRAFT' && lastReview?.decision === 'rejected');
-  const returned =
-    !rejected &&
-    (status === 'RETURNED_FOR_REVISION' || (status === 'DRAFT' && Boolean(tracking?.needs_changes)));
-  const underReview = status === 'SUBMITTED';
-
-  const defs = route?.stages?.length
-    ? [...route.stages]
-        .sort((a, b) => a.order - b.order)
-        .map((s) => ({
-          name: s.approval_level_name || s.name,
-          role: s.is_required ? 'approval' : '(if required)',
-          levelName: s.approval_level_name || s.name,
-        }))
-    : DEFAULT_APPROVALS;
-
-  let active = Math.min(approvals.length, defs.length - 1);
-  if (underReview && request.current_level_name) {
-    const found = defs.findIndex((d) => d.levelName === request.current_level_name);
-    if (found >= 0) active = found;
-  }
-
-  const rows: { name: string; role: string; date: string; status: Status }[] = [
-    {
-      name: 'Requisition',
-      role: 'submitted',
-      date: day(request.submitted_at),
-      status: request.submitted_at ? 'completed' : 'pending',
-    },
-  ];
-
-  defs.forEach((def, index) => {
-    let s: Status = 'pending';
-    let date = '';
-    if (approvalDone || index < active) {
-      s = 'completed';
-      date = day(approvals[index]?.created_at);
-    } else if (index === active) {
-      if (rejected) {
-        s = 'rejected';
-        date = day(lastReview?.created_at);
-      } else if (returned) {
-        s = 'returned';
-        date = day(request.returned_at || request.updated_at);
-      } else if (underReview) s = 'in_progress';
-    }
-    rows.push({ name: def.name, role: def.role, date, status: s });
-  });
-
-  const rank =
-    status === 'VERIFIED' ? 3 : status === 'DELIVERED' || status === 'DISPUTED' ? 2 : status === 'RECEIVED' ? 1 : 0;
-  const after = [
-    { name: 'Order / Contract', role: 'issued' },
-    { name: 'Goods / Service', role: 'fulfilled' },
-    { name: 'Delivery / Service', role: 'accepted' },
-  ];
-  let marked = false;
-  after.forEach((stage, index) => {
-    let s: Status = 'pending';
-    if (rank > index) s = 'completed';
-    else if (approvalDone && !marked) {
-      marked = true;
-      s = status === 'DISPUTED' && index === 2 ? 'rejected' : 'in_progress';
-    }
-    rows.push({ ...stage, role: s === 'rejected' ? 'issue reported' : stage.role, date: '', status: s });
-  });
-
-  const stages = rows as unknown as WorkflowStage[];
-  const stopped = rows.find((r) => r.status === 'rejected' || r.status === 'returned');
-  const current = rows.find((r) => r.status === 'in_progress');
-
-  if (stopped) {
-    return {
-      stages,
-      currentLabel: `${stopped.status === 'rejected' ? 'Rejected' : 'Returned'} at ${stopped.name}`,
-      tone: stopped.status === 'rejected' ? 'bad' : 'warn',
-    };
-  }
-  if (rows.every((r) => r.status === 'completed')) {
-    return { stages, currentLabel: 'Completed', tone: 'good' };
-  }
-  if (current) return { stages, currentLabel: `In progress: ${current.name}`, tone: 'neutral' };
-  return { stages, currentLabel: '', tone: 'neutral' };
-}
-
 
 const circle: Record<Status, string> = {
   completed: 'bg-emerald-500 text-white',
@@ -208,7 +88,7 @@ export default function ProgressTracker({
   return (
     <section className="rounded-xl border border-line bg-panel p-5 text-content" aria-labelledby="request-progress-title">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
-        <h2 id="request-progress-title" className="text-base font-semibold text-content">Request progress</h2>
+        <h2 id="request-progress-title" className="text-base font-semibold text-content">Request Progress</h2>
         {currentLabel && (
           <span className={`text-sm font-medium ${toneText[labelTone]}`} >
             {currentLabel}
@@ -262,10 +142,6 @@ export default function ProgressTracker({
           </li>
         ))}
       </ul>
-      <p className="request-progress-footnote">
-        Approval steps follow the current approval level. Procurement and delivery steps follow
-        status changes recorded by the system.
-      </p>
     </section>
   );
 }

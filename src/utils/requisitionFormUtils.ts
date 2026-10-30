@@ -35,7 +35,7 @@ export interface RequisitionValidationIssue {
   message: string;
 }
 
-export const MAX_SUPPORTING_DOCUMENT_SIZE = 10 * 1024 * 1024;
+export const MAX_SUPPORTING_DOCUMENT_SIZE = 5 * 1024 * 1024;
 export const MIN_EMERGENCY_JUSTIFICATION_LENGTH = 20;
 
 export function calculateItemTotal(item: RequisitionItem, requestKind: RequestKind): number {
