@@ -278,6 +278,8 @@
 .department-head-screen.theme-dark .department-overview .overview-progress-row > i,
 .department-head-screen.theme-dark .department-overview .overview-workload-list > li > i { background: #3a4258; }
 .department-head-screen.theme-dark .department-overview .overview-donut > strong { color: var(--overview-ink); }
+.department-head-screen .department-overview .overview-heading-actions .overview-button { border-color:#704cf3; background:#704cf3; color:#fff; }
+.department-head-screen .department-overview .overview-heading-actions .overview-button:hover { border-color:#6240e3; background:#6240e3; }
 .department-head-screen.theme-dark .department-overview .budget-allocation,
 .department-head-screen.theme-dark .department-overview .approval-month-stat { border-color: var(--overview-border); }
 .department-head-screen.theme-dark .department-overview .overview-metric-icon { border: 1px solid #ffffff18; }
