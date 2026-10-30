@@ -1,5 +1,6 @@
+import { useBudgetNavigation } from '../../hooks/department-head/budgets/useBudgetNavigation.ts';
 import { useState } from 'react';
-import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from '../../components/layout/DepartmentHeadSidebar.tsx';
+import { DepartmentHeadSidebar } from '../../components/layout/DepartmentHeadSidebar.tsx';
 import { PurchaseRequestsHeader } from '../../components/department-head/PurchaseRequestsHeader.tsx';
 import { BudgetEmptyState, BudgetErrorState, BudgetLoadingState, BudgetPageHeader } from '../../components/department-head/budgets/BudgetComponents.tsx';
 import type { BudgetMetric } from '../../api/budgets/budgetTypes.ts';
@@ -40,8 +41,17 @@ export function DepartmentHeadBudgetDetailsPage({
   onOpenHelp?: () => void;
   onOpenProfile?: () => void;
 }) {
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [navigationNotice, setNavigationNotice] = useState('');
+  const { mobileNavOpen, setMobileNavOpen, navigationNotice, navigate } = useBudgetNavigation({
+    onBack,
+    onOpenDashboard,
+    onOpenReports,
+    onOpenRequests,
+    onOpenApprovals,
+    onOpenPurchaseOrders,
+    onOpenHelp,
+    onOpenProfile,
+    backOnBudgets: true,
+  });
   const [search, setSearch] = useState('');
   const { data: budget, loading, error, reload } = useDepartmentBudget();
   const copy = metricCopy[metric];
@@ -58,19 +68,6 @@ export function DepartmentHeadBudgetDetailsPage({
       .toLowerCase()
       .includes(search.trim().toLowerCase()),
   );
-
-  function navigate(page: DepartmentHeadNavPage) {
-    setMobileNavOpen(false);
-    setNavigationNotice('');
-    if (page === 'budgets') onBack();
-    else if (page === 'requests') (onOpenRequests ?? onBack)();
-    else if (page === 'overview') onOpenDashboard();
-    else if (page === 'approvals') onOpenApprovals ? onOpenApprovals() : setNavigationNotice('Approvals are not available here.');
-    else if (page === 'reports') onOpenReports();
-    else if (page === 'purchase-orders') onOpenPurchaseOrders ? onOpenPurchaseOrders() : setNavigationNotice('Purchase Orders are not available here.');
-    else if (page === 'help') onOpenHelp ? onOpenHelp() : setNavigationNotice('Help & Support is not available here.');
-    else if (page === 'profile') onOpenProfile ? onOpenProfile() : setNavigationNotice('Profile is not available here.');
-  }
 
   return <div className={`purchase-screen department-head-screen dh-budget-page dh-budget-detail-page ${dark ? 'theme-dark dark' : 'theme-light'}`}>
     <DepartmentHeadSidebar activePage="budgets" dark={dark} approvalCount={0} mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} toggleTheme={toggleTheme} onNavigate={navigate} />

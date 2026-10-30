@@ -37,6 +37,7 @@ import { isConfigurationPage } from './data/system-admin/navigation.ts';
 import { ExecutiveDashboardPage } from './pages/ExecutiveDashboardPage.tsx';
 import { FinanceDashboardPage } from './pages/FinanceDashboardPage.tsx';
 import { FinanceBudgetAvailabilityPage } from './pages/FinanceBudgetAvailabilityPage.tsx';
+import { FinanceApprovalQueuePage } from './pages/FinanceApprovalQueuePage.tsx';
 import { BudgetApprovalPage } from './pages/BudgetApprovalPage.tsx';
 import { PaymentConfirmationPage } from './pages/PaymentConfirmationPage.tsx';
 import { ToastViewport } from './components/layout/ToastViewport.tsx';
@@ -377,6 +378,7 @@ export function AdminApp() {
             singleWorkspaceGroup:
               access.id === 'general-user' || access.id === 'budget-holder',
           executiveStyle: access.id === 'cfo' || access.id === 'finance',
+          financeStyle: access.id === 'finance',
           activeModuleStyle: access.id === 'cfo' || access.id === 'finance',
           profileName:
             access.id === 'finance'
@@ -462,7 +464,7 @@ export function AdminApp() {
       >
         <main
           ref={mainRef}
-          className={`w-full px-4 pt-7 pb-6 ${page === 'Dashboard' || page === 'My Drafts' ? '' : 'uniform-page'}`}
+          className={`w-full px-4 pt-7 pb-6 ${access.id === 'finance' ? 'role-spacing-finance' : access.id === 'budget-holder' ? 'role-spacing-budget-holder' : ''} ${page === 'Dashboard' || page === 'My Drafts' ? '' : 'uniform-page'}`}
         >
           {!selectedRequestId &&
             !(access.id === 'system-admin' && isConfigurationPage(page)) &&
@@ -471,6 +473,7 @@ export function AdminApp() {
             page !== 'Dashboard' &&
             page !== 'Executive Dashboard' &&
             page !== 'Finance Dashboard' &&
+            page !== 'Approval queue' &&
             !(access.id === 'finance' && page === 'Budget availability') &&
             !(access.id === 'budget-holder' && ['Approve request', 'Approval queue'].includes(page)) &&
             page !== 'Support & activity' &&
@@ -605,6 +608,8 @@ export function AdminApp() {
             <FinanceBudgetAvailabilityPage />
           ) : access.id === 'finance' && page === 'Payments' ? (
             <PaymentConfirmationPage />
+          ) : access.pages.includes('Finance Dashboard') && page === 'Approval queue' ? (
+            <FinanceApprovalQueuePage />
           ) : access.id === 'budget-holder' && page === 'Budget availability' ? (
             <FinanceBudgetAvailabilityPage queueRole="budget-holder" />
           ) : access.id === 'budget-holder' &&

@@ -1,0 +1,37 @@
+.finance-approval-queue {
+  text-align: left;
+}
+
+.finance-approval-item .finance-approval-item-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.finance-approval-item-header > strong {
+  justify-self: end;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.finance-approval-item-footer {
+  align-items: center;
+}
+
+.finance-approval-item-footer > div:last-child {
+  justify-content: flex-end;
+}
+
+@media (max-width: 640px) {
+  .finance-approval-item .finance-approval-item-header {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .finance-approval-item-header > strong {
+    justify-self: start;
+  }
+
+  .finance-approval-item-footer > div:last-child {
+    justify-content: flex-start;
+  }
+}
