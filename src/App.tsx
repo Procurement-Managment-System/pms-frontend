@@ -11,7 +11,6 @@ import { navigationForAccess, requestNavigation } from './config/navigation.ts';
 import { AssignRoleDialog } from './components/users/AssignRoleDialog.tsx';
 import { DashboardPage } from './pages/DashboardPage.tsx';
 import { BudgetHolderDashboardPage } from './pages/BudgetHolderDashboardPage.tsx';
-import { BudgetHolderBudgetAvailabilityPage } from './pages/BudgetHolderBudgetAvailabilityPage.tsx';
 import { ReportsPage } from './pages/ReportsPage.tsx';
 import { ModulePage } from './pages/ModulePage.tsx';
 import UsersPermissionsPage from './pages/Users&Permissions.tsx';
@@ -37,6 +36,7 @@ import { ConfigurationWorkspace, ConfigurationProvider } from './components/syst
 import { isConfigurationPage } from './data/system-admin/navigation.ts';
 import { ExecutiveDashboardPage } from './pages/ExecutiveDashboardPage.tsx';
 import { FinanceDashboardPage } from './pages/FinanceDashboardPage.tsx';
+import { FinanceBudgetAvailabilityPage } from './pages/FinanceBudgetAvailabilityPage.tsx';
 import { BudgetApprovalPage } from './pages/BudgetApprovalPage.tsx';
 import { PaymentConfirmationPage } from './pages/PaymentConfirmationPage.tsx';
 import { ToastViewport } from './components/layout/ToastViewport.tsx';
@@ -599,12 +599,14 @@ export function AdminApp() {
           ) : page === 'Executive Dashboard' ? (
             <ExecutiveDashboardPage onViewAll={() => navigate('Reports')} />
           ) : access.id === 'finance' &&
-            (page === 'Finance Dashboard' || page === 'Budget availability') ? (
+            page === 'Finance Dashboard' ? (
             <FinanceDashboardPage />
+          ) : access.id === 'finance' && page === 'Budget availability' ? (
+            <FinanceBudgetAvailabilityPage />
           ) : access.id === 'finance' && page === 'Payments' ? (
             <PaymentConfirmationPage />
           ) : access.id === 'budget-holder' && page === 'Budget availability' ? (
-            <BudgetHolderBudgetAvailabilityPage />
+            <FinanceBudgetAvailabilityPage queueRole="budget-holder" />
           ) : access.id === 'budget-holder' &&
             (page === 'Approve request' || page === 'Approval queue') ? (
             <BudgetApprovalPage />
