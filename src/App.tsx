@@ -477,6 +477,7 @@ export function AdminApp() {
             page !== 'Financial coding' &&
             page !== 'Approval queue' &&
             !(access.id === 'finance' && page === 'Budget availability') &&
+            !(access.id === 'budget-holder' && page === 'Budget availability') &&
             !(access.id === 'budget-holder' && ['Approve request', 'Approval queue'].includes(page)) &&
             page !== 'Support & activity' &&
             page !== 'Users & Permissions' &&
