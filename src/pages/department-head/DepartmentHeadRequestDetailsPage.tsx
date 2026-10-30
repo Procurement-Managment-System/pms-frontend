@@ -1,3 +1,4 @@
+import { requestCode as code } from '../../utils/recordCodes.ts';
 import { useCallback, useEffect, useState } from 'react';
 import { requisitionsApi, type RequisitionRecord } from '../../api/requisitions/requisitions.ts';
 import { ApiError } from '../../api/client.ts';
@@ -10,9 +11,6 @@ import { RequestBudgetImpact } from '../../components/department-head/budgets/Bu
 import { DepartmentHeadRolePreview } from '../../components/department-head/DepartmentHeadRolePreview.tsx';
 import '../../styles/department-head/createPurchaseRequest.css';
 
-function code(id: number) {
-  return `REQ-${String(id).padStart(4, '0')}`;
-}
 function display(value: string | number | null | undefined) {
   return value === null || value === undefined || value === '' ? 'Not provided' : String(value);
 }

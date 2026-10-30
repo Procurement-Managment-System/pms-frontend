@@ -1,13 +1,10 @@
+import { formatDate } from '../../utils/dateFormatters.ts';
+import { requestCode } from '../../utils/recordCodes.ts';
 import { LuFileText } from 'react-icons/lu';
 import type { RequisitionRecord, RequisitionTracking } from '../../api/requisitions/requisitions.ts';
 import { requestStatusDisplay } from '../../utils/departmentHeadRequisition.ts';
 import { PurchaseRequestsPagination } from './PurchaseRequestsPagination.tsx';
 
-function requestCode(id: number) { return `REQ-${String(id).padStart(4, '0')}`; }
-function formatDate(value: string) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? 'Unknown' : date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-}
 function itemSummary(record: RequisitionRecord) {
   return record.items.length ? record.items.map((item) => item.catalogue_item_name || 'Catalogue item').join(', ') : 'No items added';
 }

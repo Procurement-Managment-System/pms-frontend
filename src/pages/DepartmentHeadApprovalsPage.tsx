@@ -1,3 +1,5 @@
+import { formatDate } from '../utils/dateFormatters.ts';
+import { requestCode } from '../utils/recordCodes.ts';
 import { useEffect, useState } from 'react';
 import { LuFileText } from 'react-icons/lu';
 import {
@@ -17,9 +19,6 @@ interface DepartmentHeadApprovalsPageProps {
   onReviewRequest: (requestId: number) => void;
 }
 
-function requestCode(id: number) {
-  return `REQ-${String(id).padStart(4, '0')}`;
-}
 
 function itemSummary(request: RequisitionRecord) {
   return request.items.length
@@ -29,12 +28,6 @@ function itemSummary(request: RequisitionRecord) {
     : 'No items added';
 }
 
-function formatDate(value: string) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? 'Unknown'
-    : date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-}
 
 function totalValue(request: RequisitionRecord) {
   return request.items.reduce((sum, item) => sum + Number(item.unit_price || 0) * item.quantity, 0);

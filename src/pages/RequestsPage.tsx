@@ -1,3 +1,4 @@
+import { requestCode } from '../utils/recordCodes.ts';
 import { useEffect, useMemo, useState } from 'react';
 import {
   LuArrowDownRight,
@@ -23,9 +24,6 @@ function formatDate(value: string) {
   }).format(new Date(value));
 }
 
-function requestCode(id: number) {
-  return `REQ-${String(id).padStart(4, '0')}`;
-}
 
 function RequestStatus({ request }: { request: RequisitionRecord }) {
   const statusLabels: Record<string, string> = {

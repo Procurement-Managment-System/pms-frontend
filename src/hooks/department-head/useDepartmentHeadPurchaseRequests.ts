@@ -1,10 +1,10 @@
+import { requestCode } from '../../utils/recordCodes.ts';
 import { useEffect, useMemo, useState } from 'react';
 import { requisitionsApi, type RequisitionRecord, type RequisitionTracking } from '../../api/requisitions/requisitions.ts';
 import { matchesRequestFilter, requestListFilters, requestStatusLabel, sampleDepartmentHeadRequests, type RequestListFilter } from '../../utils/departmentHeadRequisition.ts';
 
 const PAGE_SIZE = 10;
 
-function requestCode(id: number) { return `REQ-${String(id).padStart(4, '0')}`; }
 function itemSummary(record: RequisitionRecord) {
   return record.items.length ? record.items.map((item) => item.catalogue_item_name || 'Catalogue item').join(', ') : 'No items added';
 }

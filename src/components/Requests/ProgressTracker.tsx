@@ -1,3 +1,4 @@
+import { formatDay as day } from '../../utils/dateFormatters.ts';
 import { LuCheck, LuX } from 'react-icons/lu';
 import type {
      RequisitionRecord,
@@ -19,15 +20,6 @@ const DEFAULT_APPROVALS = [
 const APPROVED_STATUSES = ['APPROVED', 'RECEIVED', 'DELIVERED', 'VERIFIED', 'DISPUTED'];
 
 
-function day(value?: string | null) {
-  if (!value) return '';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? ''
-    : new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(
-        date,
-      );
-}
 
 
 export function buildTrackerStages({
