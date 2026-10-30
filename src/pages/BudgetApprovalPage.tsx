@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  LuCheck,
   LuFileText,
   LuRefreshCw,
   LuSearch,
@@ -19,6 +18,7 @@ const money = new Intl.NumberFormat('en-UG', {
   currency: 'UGX',
   maximumFractionDigits: 0,
 });
+const decisionButtonBase = 'inline-flex items-center justify-center rounded-lg border bg-transparent px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
 
 function requestAmount(record: RequisitionRecord) {
   return record.items.reduce(
@@ -57,17 +57,23 @@ function statusCounts(records: RequisitionRecord[]) {
   };
 }
 
-function useBudgetSnapshot(revision: number) {
+function useBudgetSnapshot(revision: number, departmentId?: number) {
   const [budget, setBudget] = useState<DepartmentBudgetSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
+    if (departmentId == null) {
+      setBudget(null);
+      setError('');
+      setLoading(false);
+      return;
+    }
     const controller = new AbortController();
     setLoading(true);
     setError('');
     void budgetsApi
-      .getDepartmentBudget(controller.signal)
+      .getDepartmentBudget(controller.signal, undefined, false, departmentId)
       .then((snapshot) => {
         if (!controller.signal.aborted) setBudget(snapshot);
       })
@@ -80,7 +86,7 @@ function useBudgetSnapshot(revision: number) {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [revision]);
+  }, [departmentId, revision]);
 
   return { budget, budgetLoading: loading, budgetError: error };
 }
@@ -96,6 +102,10 @@ export function BudgetApprovalPage() {
   const [revision, setRevision] = useState(0);
   const [savingId, setSavingId] = useState<number | null>(null);
   const [noteForId, setNoteForId] = useState<number | null>(null);
+  const [noteAction, setNoteAction] = useState<'reject' | 'return'>('return');
+  const [expandedRequestId, setExpandedRequestId] = useState<number | null>(null);
+  const [reviewDetails, setReviewDetails] = useState<Record<number, RequisitionRecord>>({});
+  const [loadingDetailsId, setLoadingDetailsId] = useState<number | null>(null);
   const [decisionNotes, setDecisionNotes] = useState<Record<number, string>>({});
   const [actionError, setActionError] = useState('');
   const [notice, setNotice] = useState('');
@@ -109,14 +119,15 @@ export function BudgetApprovalPage() {
       return 0;
     }
   });
-  const { budget, budgetLoading, budgetError } = useBudgetSnapshot(revision);
+  const budgetDepartmentId = records.find((record) => record.status === 'SUBMITTED' && record.can_review)?.department ?? undefined;
+  const { budget, budgetLoading, budgetError } = useBudgetSnapshot(revision, budgetDepartmentId);
 
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
     setError('');
     void requisitionsApi
-      .listReview('', 100, controller.signal)
+      .listForReview(controller.signal)
       .then((items) => {
         if (!controller.signal.aborted) setRecords(items);
       })
@@ -186,6 +197,14 @@ export function BudgetApprovalPage() {
   const sessionPercent = sessionTotal ? Math.round((sessionApproved / sessionTotal) * 100) : 0;
 
   function budgetAfter(record: RequisitionRecord) {
+    const requestBudget = record.department_budget;
+    if (requestBudget) {
+      if (!requestBudget.has_budget) return null;
+      const availableAfter = Number(requestBudget.available_after_request);
+      if (Number.isFinite(availableAfter)) return availableAfter;
+      const requestAvailable = Number(requestBudget.available);
+      if (Number.isFinite(requestAvailable)) return requestAvailable - requestAmount(record);
+    }
     if (!budget || budget.available == null) return null;
     return budget.available - requestAmount(record);
   }
@@ -197,11 +216,31 @@ export function BudgetApprovalPage() {
         record.status === 'SUBMITTED' &&
         record.can_review &&
         amountIsComplete(record) &&
+        record.department_budget?.exceeds_available !== true &&
         !budgetLoading &&
         !budgetError &&
         after !== null &&
         after >= 0,
     );
+  }
+
+  async function toggleRequestDetails(record: RequisitionRecord) {
+    if (expandedRequestId === record.id) {
+      setExpandedRequestId(null);
+      return;
+    }
+    setExpandedRequestId(record.id);
+    setActionError('');
+    if (reviewDetails[record.id]) return;
+    setLoadingDetailsId(record.id);
+    try {
+      const detail = await requisitionsApi.getReview(record.id);
+      setReviewDetails((current) => ({ ...current, [record.id]: detail }));
+    } catch (reason: unknown) {
+      setActionError(reason instanceof Error ? reason.message : 'Request details could not be loaded.');
+    } finally {
+      setLoadingDetailsId(null);
+    }
   }
 
   async function decide(record: RequisitionRecord, decision: Decision) {
@@ -246,11 +285,12 @@ export function BudgetApprovalPage() {
       }
       setDecisionNotes((current) => ({ ...current, [record.id]: '' }));
       setNoteForId(null);
+      setNoteAction('return');
       setNotice(
         decision === 'approve'
           ? `${requestReference(record.id)} approved and sent to the next workflow stage.`
           : decision === 'reject'
-            ? `${requestReference(record.id)} rejected and returned to the requester.`
+            ? `${requestReference(record.id)} rejected. The requester has been notified with the reason.`
             : `${requestReference(record.id)} returned to the requester for changes.`,
       );
       window.dispatchEvent(
@@ -409,8 +449,7 @@ export function BudgetApprovalPage() {
             const after = budgetAfter(record);
             const approvedRecord = record.status === 'APPROVED';
             const rejectedRecord = record.status === 'REJECTED';
-            const waitingDecision = record.status === 'SUBMITTED' && record.can_review;
-            const decisionNote = decisionNotes[record.id] ?? '';
+            const waitingDecision = record.status === 'SUBMITTED';
             return (
               <article key={record.id} className="budget-approval-request-card rounded-xl border border-line bg-panel p-3 sm:p-4">
                 <header className="flex flex-wrap items-start justify-between gap-3">
@@ -429,6 +468,26 @@ export function BudgetApprovalPage() {
                   </div>
                 </header>
 
+                <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label={`Actions for ${requestReference(record.id)}`}>
+                  <button type="button" className="secondary-button !px-3 !py-1.5" disabled={loadingDetailsId === record.id} onClick={() => void toggleRequestDetails(record)}>{expandedRequestId === record.id ? 'Hide details' : 'View details'}</button>
+                  {waitingDecision ? <>
+                    <button type="button" className={`${decisionButtonBase} border-emerald-700 text-emerald-800 hover:border-emerald-900 hover:text-emerald-900 focus-visible:ring-emerald-600 dark:border-emerald-500 dark:text-emerald-300 dark:hover:border-emerald-300 dark:hover:text-emerald-200`} disabled={!canApprove(record) || savingId === record.id} onClick={() => void decide(record, 'approve')} title={budgetError || (after == null ? 'A live budget balance is required before approval.' : after < 0 ? 'This request exceeds the available budget.' : undefined)}>Approve</button>
+                    <button type="button" className={`${decisionButtonBase} border-rose-700 text-rose-800 hover:border-rose-900 hover:text-rose-900 focus-visible:ring-rose-600 dark:border-rose-500 dark:text-rose-300 dark:hover:border-rose-300 dark:hover:text-rose-200`} disabled={savingId === record.id} onClick={() => { const closing = noteForId === record.id && noteAction === 'reject'; if (!closing) setDecisionNotes((current) => ({ ...current, [record.id]: '' })); setNoteForId(closing ? null : record.id); setNoteAction('reject'); setActionError(''); }}>Reject</button>
+                    <button type="button" className={`${decisionButtonBase} border-orange-700 text-orange-800 hover:border-orange-900 hover:text-orange-900 focus-visible:ring-orange-600 dark:border-orange-500 dark:text-orange-300 dark:hover:border-orange-300 dark:hover:text-orange-200`} disabled={savingId === record.id} onClick={() => { const closing = noteForId === record.id && noteAction === 'return'; if (!closing) setDecisionNotes((current) => ({ ...current, [record.id]: '' })); setNoteForId(closing ? null : record.id); setNoteAction('return'); setActionError(''); }}>Request changes</button>
+                  </> : <span className="rounded-full bg-surface px-2.5 py-1 text-[9px] font-semibold text-muted">{record.status_display || record.status}</span>}
+                </div>
+
+                {waitingDecision && !previewData && noteForId === record.id && (
+                  <div className="mt-2 rounded-md border border-line bg-surface p-3">
+                    <label className="flex flex-col gap-1 text-[10px] font-medium text-muted">
+                      <span>{noteAction === 'reject' ? 'Reason for rejection (required)' : 'Reason for requesting changes (required)'}</span>
+                      <textarea required aria-label={noteAction === 'reject' ? 'Required rejection reason' : 'Required reason for changes'} className="w-full rounded-md border border-line bg-panel px-3 py-2 text-xs text-content" rows={2} value={decisionNotes[record.id] ?? ''} onChange={(event) => setDecisionNotes((current) => ({ ...current, [record.id]: event.target.value }))} placeholder={noteAction === 'reject' ? 'Explain why this request cannot be approved' : 'Explain what the requester needs to correct'} />
+                      {noteAction === 'reject' && <span className="font-normal text-muted">The requester will receive this reason in a notification.</span>}
+                    </label>
+                    <div className="mt-2 flex justify-end"><button type="button" className={noteAction === 'reject' ? 'danger-button !px-3 !py-1.5' : 'secondary-button !px-3 !py-1.5'} disabled={!(decisionNotes[record.id] ?? '').trim() || savingId === record.id} onClick={() => void decide(record, noteAction)}>{savingId === record.id ? 'Saving…' : noteAction === 'reject' ? 'Confirm rejection' : 'Send back with reason'}</button></div>
+                  </div>
+                )}
+
                 <div className="budget-approval-workflow mt-3 grid grid-cols-4 items-center gap-1 rounded-md bg-surface px-2 py-2 text-[9px]">
                   {['Budget holder', 'Finance', 'CFO', 'Final decision'].map((stage, index) => {
                     const active = !approvedRecord && !rejectedRecord && index === 0;
@@ -441,32 +500,30 @@ export function BudgetApprovalPage() {
 
                 <div className="mt-2 rounded-md border border-line/70 px-3 py-2">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-[9px]">
-                    <span className="inline-flex items-center gap-1.5 font-semibold"><LuWallet size={12} className="text-accent" />Budget impact</span>
-                    <span className="text-muted">{after == null ? 'Budget balance unavailable' : `Remaining after request · ${money.format(after)}`}</span>
+                    <span className="inline-flex items-center gap-1.5 font-semibold"><LuWallet size={12} className="text-accent" />Budget line · {record.cost_centre || 'Not assigned'}</span>
+                    <span className={after == null ? 'text-amber-800' : after < 0 ? 'font-semibold text-rose-700' : 'text-emerald-800'}>{after == null ? 'Available balance unavailable' : after < 0 ? `Insufficient · short by ${money.format(Math.abs(after))}` : `Available after request · ${money.format(after)}`}</span>
                   </div>
                   <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface">
-                    <span className={`block h-full rounded-full ${after == null ? 'w-1/3 bg-slate-400' : after < 0 ? 'w-full bg-rose-500' : 'w-3/4 bg-emerald-600'}`} />
+                    <span className={`block h-full rounded-full ${after == null ? 'w-1/3 bg-amber-400' : after < 0 ? 'w-full bg-rose-500' : 'w-3/4 bg-emerald-600'}`} />
                   </div>
+                  {record.department_budget?.exceeds_available && <p role="alert" className="mb-0 mt-2 text-[10px] font-medium text-rose-700">This request exceeds the budget line’s available balance. Approval is blocked.</p>}
                 </div>
 
-                {waitingDecision && !previewData && noteForId === record.id && (
-                  <label className="mt-2 flex flex-col gap-1 text-[10px] font-medium text-muted">
-                    <span>Reason for returning or rejecting this request</span>
-                    <textarea className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs text-content" rows={2} value={decisionNote} onChange={(event) => setDecisionNotes((current) => ({ ...current, [record.id]: event.target.value }))} placeholder="Enter a short decision reason" />
-                  </label>
+                {expandedRequestId === record.id && (
+                  <section className="mt-3 rounded-md border border-line bg-surface p-3" aria-label={`Details for ${requestReference(record.id)}`}>
+                    {loadingDetailsId === record.id ? <p role="status" className="m-0 text-xs text-muted">Loading request details…</p> : (() => {
+                      const detail = reviewDetails[record.id];
+                      if (!detail) return <p className="m-0 text-xs text-muted">Request details are unavailable.</p>;
+                      return <div className="grid gap-3 text-xs">
+                        <div><h3 className="m-0 text-xs font-semibold">Justification</h3><p className="mb-0 mt-1 whitespace-pre-wrap text-muted">{detail.justification || detail.emergency_justification || 'No justification was provided.'}</p></div>
+                        <div><h3 className="m-0 text-xs font-semibold">Items</h3>{detail.items.length ? <div className="mt-1 overflow-x-auto"><table className="w-full min-w-[420px] text-left"><thead><tr className="border-b border-line text-[10px] text-muted"><th className="py-1.5 pr-3">Item</th><th className="px-2 py-1.5 text-right">Quantity</th><th className="px-2 py-1.5 text-right">Unit cost</th><th className="py-1.5 pl-2 text-right">Line total</th></tr></thead><tbody>{detail.items.map((item, index) => { const unitCost = item.unit_price == null ? null : Number(item.unit_price); const lineTotal = unitCost == null ? null : unitCost * item.quantity; return <tr key={item.id || index} className="border-b border-line last:border-0"><td className="py-2 pr-3">{item.item_name || item.custom_name || item.catalogue_item_name || 'Request item'}{item.custom_details && <small className="block text-muted">{item.custom_details}</small>}</td><td className="px-2 py-2 text-right">{item.quantity} {item.unit || ''}</td><td className="px-2 py-2 text-right">{unitCost == null ? 'Price pending' : money.format(unitCost)}</td><td className="py-2 pl-2 text-right">{lineTotal == null ? '—' : money.format(lineTotal)}</td></tr>; })}</tbody></table></div> : <p className="mb-0 mt-1 text-muted">No items listed.</p>}</div>
+                        {detail.technical_specifications && <div><h3 className="m-0 text-xs font-semibold">Specifications</h3><p className="mb-0 mt-1 whitespace-pre-wrap text-muted">{detail.technical_specifications}</p></div>}
+                        <div><h3 className="m-0 text-xs font-semibold">Supporting documents</h3>{detail.attachments?.length ? <ul className="mb-0 mt-1 grid list-none gap-1 p-0">{detail.attachments.map((attachment) => <li key={attachment.id}><a className="text-sky-800 underline" href={attachment.file} target="_blank" rel="noreferrer">{attachment.original_name || 'Open attachment'}</a></li>)}</ul> : <p className="mb-0 mt-1 text-muted">No supporting documents attached.</p>}</div>
+                      </div>;
+                    })()}
+                  </section>
                 )}
 
-                <footer className="mt-2 flex flex-wrap gap-2">
-                  {waitingDecision ? (
-                    <>
-                      <button type="button" className="primary-button inline-flex items-center gap-1.5 !px-3 !py-1.5" disabled={!canApprove(record) || savingId === record.id} onClick={() => void decide(record, 'approve')} title={previewData ? 'Live requests and budget allocation are required.' : after == null ? 'A live budget balance is required before approval.' : after < 0 ? 'This request exceeds the available budget.' : undefined}><LuCheck size={12} aria-hidden="true" />Approve</button>
-                      <button type="button" className="secondary-button !px-3 !py-1.5" disabled={previewData || savingId === record.id} onClick={() => { setNoteForId(noteForId === record.id ? null : record.id); setActionError(''); }}>Reject</button>
-                      <button type="button" className="secondary-button !px-3 !py-1.5" disabled={previewData || savingId === record.id} onClick={() => { setNoteForId(noteForId === record.id ? null : record.id); setActionError(''); }}>Request changes</button>
-                      {noteForId === record.id && !previewData && <button type="button" className="secondary-button !px-3 !py-1.5" disabled={!decisionNote.trim() || savingId === record.id} onClick={() => void decide(record, 'return')}>Send back with reason</button>}
-                    </>
-                  ) : <span className="rounded-full bg-surface px-2.5 py-1 text-[9px] font-semibold text-muted">{record.status_display || record.status}</span>}
-                  {previewData && waitingDecision && <span className="self-center text-[9px] text-muted">Preview only · decisions disabled</span>}
-                </footer>
               </article>
             );
           })}
