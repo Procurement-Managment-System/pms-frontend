@@ -201,7 +201,7 @@ function MetricCard({ label, count, amount, icon }: { label: string; count: stri
 
 function DefaultMappingsWorkspace() {
   const [mappings, setMappings] = useState(initialMappings);
-  const [selectedId, setSelectedId] = useState<number | null>(initialMappings[0]?.id ?? null);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All Statuses');
   const [categoryFilter, setCategoryFilter] = useState('All Categories');
@@ -274,7 +274,7 @@ function DefaultMappingsWorkspace() {
         <MetricCard label="Purchase Categories" count={String(categoryCount)} amount="Mapped to financial codes" icon={<LuBuilding2 size={18} />} />
       </section>
 
-      <section className="grid min-w-0 gap-3 xl:grid-cols-[minmax(0,1fr)_300px]" aria-label="Configured financial mappings">
+      <section className="min-w-0" aria-label="Configured financial mappings">
         <div className="min-w-0 overflow-hidden rounded-xl border border-line bg-panel">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
             <div><h3 className="m-0 text-sm font-bold text-content">Configured Financial Mappings</h3><p className="mb-0 mt-1 text-xs text-muted">Assign default cost centres and ledger accounts by request context.</p></div>
@@ -311,29 +311,43 @@ function DefaultMappingsWorkspace() {
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-2.5 text-[10px] text-muted"><span>Showing {filtered.length ? 1 : 0} to {filtered.length} of {totalCount} mappings · preview records</span><span>Page 1 of 3</span></div>
         </div>
 
-        {selected ? (
-          <aside className="min-w-0 rounded-xl border border-line bg-panel p-4" aria-label="Mapping details">
-            <div className="mb-3 flex items-start justify-between gap-3 border-b border-line pb-3">
-              <div><p className="m-0 text-[10px] font-semibold uppercase tracking-wide text-muted">Mapping details</p><h3 className="mb-0 mt-1 text-base font-bold text-content">{selected.category}</h3></div>
-              <button type="button" aria-label="Close mapping details" onClick={() => setSelectedId(null)} className="rounded-md p-1.5 text-muted hover:bg-surface hover:text-content"><LuX size={15} /></button>
-            </div>
-            <div className="mb-3 flex items-center gap-2"><span className="flex size-8 items-center justify-center rounded-lg bg-accent/10 text-accent"><LuBookOpen size={15} /></span><div><p className="m-0 text-xs font-semibold text-content">{selected.category}</p><p className="mb-0 mt-0.5 text-[10px] text-muted">Default mapping configuration</p></div><span className={`ml-auto rounded-full px-2 py-1 text-[10px] font-semibold ${selected.status === 'Active' ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'}`}>{selected.status}</span></div>
-            <dl className="divide-y divide-line text-xs">
-              <MappingDetail label="Purchase Category" value={selected.category} />
-              <MappingDetail label="Campus" value={selected.campus} />
-              <MappingDetail label="Department" value={selected.department} />
-              <MappingDetail label="Cost Centre" value={selected.costCentre} />
-              <MappingDetail label="Ledger Account" value={selected.ledgerAccount} />
-              <MappingDetail label="Description" value={selected.description} />
-              <MappingDetail label="Valid For" value={selected.validFor} />
-              <MappingDetail label="Created By" value={selected.createdBy} />
-              <MappingDetail label="Created On" value={selected.createdOn} />
-              <MappingDetail label="Last Updated" value={selected.updatedOn} />
-            </dl>
-            <p className="mb-0 mt-3 rounded-lg border border-line bg-surface/60 p-2.5 text-[10px] leading-relaxed text-muted">This mapping is preview data. Changes are kept in this page only.</p>
-          </aside>
-        ) : <aside className="flex min-h-40 items-center justify-center rounded-xl border border-dashed border-line p-5 text-center text-xs text-muted">Select a mapping to view its details.</aside>}
       </section>
+
+      {selected && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/45 p-4 backdrop-blur-[2px]"
+          role="presentation"
+          onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedId(null); }}
+        >
+          <section className="my-auto w-full max-w-2xl overflow-hidden rounded-2xl border border-line bg-panel text-content shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="mapping-details-title">
+            <header className="flex items-start justify-between gap-4 border-b border-line bg-surface/70 px-5 py-4 sm:px-6">
+              <div className="flex min-w-0 items-start gap-3">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent"><LuBookOpen size={19} /></span>
+                <div className="min-w-0"><p className="m-0 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">Financial Coding / Default Mappings</p><h2 id="mapping-details-title" className="mb-0 mt-1 truncate text-lg font-bold text-content">{selected.category}</h2><p className="mb-0 mt-1 text-xs text-muted">Mapping details and financial account assignment</p></div>
+              </div>
+              <div className="flex shrink-0 items-center gap-2"><span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${selected.status === 'Active' ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'}`}>{selected.status}</span><button type="button" aria-label="Close mapping details" onClick={() => setSelectedId(null)} className="rounded-lg p-2 text-muted transition hover:bg-table hover:text-content"><LuX size={17} /></button></div>
+            </header>
+
+            <form className="space-y-5 px-5 py-5 sm:px-6" onSubmit={(event) => event.preventDefault()}>
+              <div><h3 className="m-0 text-sm font-bold text-content">Mapping configuration</h3><p className="mb-0 mt-1 text-xs text-muted">These defaults are used to assign financial codes to matching purchases.</p></div>
+              <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
+                <MappingField label="Purchase category" value={selected.category} />
+                <MappingField label="Campus" value={selected.campus} />
+                <MappingField label="Department" value={selected.department} />
+                <MappingField label="Cost centre" value={selected.costCentre} />
+                <MappingField label="Ledger account" value={selected.ledgerAccount} />
+                <MappingField label="Valid for" value={selected.validFor} />
+                <label className="grid gap-1.5 text-xs font-semibold text-muted sm:col-span-2">Description<textarea readOnly rows={2} value={selected.description} className="resize-none rounded-lg border border-line bg-surface px-3 py-2.5 text-xs font-normal leading-relaxed text-content outline-none" /></label>
+              </div>
+              <div className="rounded-xl border border-line bg-surface/60 p-3.5">
+                <h3 className="mb-2 mt-0 text-xs font-bold text-content">Record history</h3>
+                <div className="grid gap-3 sm:grid-cols-3"><MappingField label="Created by" value={selected.createdBy} /><MappingField label="Created on" value={selected.createdOn} /><MappingField label="Last updated" value={selected.updatedOn} /></div>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4"><p className="m-0 text-[10px] text-muted">Preview record · details are not connected to the backend</p><button type="button" onClick={() => setSelectedId(null)} className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white transition hover:brightness-95">Done</button></div>
+            </form>
+          </section>
+        </div>
+      )}
 
       {addingMapping && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setAddingMapping(false); }}>
@@ -354,8 +368,8 @@ function DefaultMappingsWorkspace() {
   );
 }
 
-function MappingDetail({ label, value }: { label: string; value: string }) {
-  return <div className="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] gap-2 py-2"><dt className="text-muted">{label}</dt><dd className="m-0 break-words font-medium text-content">{value}</dd></div>;
+function MappingField({ label, value }: { label: string; value: string }) {
+  return <label className="grid gap-1.5 text-xs font-semibold text-muted">{label}<input readOnly value={value} className="h-9 min-w-0 rounded-lg border border-line bg-surface px-3 text-xs font-medium text-content outline-none" /></label>;
 }
 
 function Detail({ label, value }: { label: string; value: string }) {
