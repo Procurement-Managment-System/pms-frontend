@@ -19,6 +19,7 @@ const emptyForm: CostCenterForm = {
   code: '',
   departmentId: '',
   campus: '',
+  description: '',
   ownerId: '',
   status: 'Active',
 };
@@ -84,6 +85,7 @@ export function CostCenterManagement({
             code: item.code,
             departmentId: item.departmentId,
             campus: item.campus,
+            description: item.description ?? '',
             ownerId: item.ownerId,
             status: item.status,
           }
@@ -479,6 +481,15 @@ export function CostCenterManagement({
                   </option>
                 ))}
               </select>
+            </label>
+            <label className="department-description">
+              Description (optional)
+              <textarea
+                rows={3}
+                maxLength={2000}
+                value={form.description ?? ''}
+                onChange={(event) => setForm({ ...form, description: event.target.value })}
+              />
             </label>
             <label>
               Owner (optional)

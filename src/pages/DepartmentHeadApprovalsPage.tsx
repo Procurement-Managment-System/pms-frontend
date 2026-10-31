@@ -17,7 +17,7 @@ import { emitToast } from '../hooks/useToast.ts';
 import '../styles/department-head/createPurchaseRequest.css';
 import '../styles/department-head/departmentApprovals.css';
 
-type Tab = 'pending' | 'approved' | 'rejected' | 'all';
+type Tab = 'pending' | 'approved' | 'rejected' | 'returned' | 'all';
 type Sort = 'oldest' | 'newest' | 'highest' | 'lowest' | 'priority';
 type Filters = { department: string; priority: string; status: string; supplier: string; requestType: string; submitted: string };
 
@@ -76,6 +76,8 @@ export function DepartmentHeadApprovalsPage({
   const [approvalTarget, setApprovalTarget] = useState<RequisitionRecord | null>(null);
   const [returnTarget, setReturnTarget] = useState<RequisitionRecord | null>(null);
   const [returnReason, setReturnReason] = useState('');
+  const [rejectTarget, setRejectTarget] = useState<RequisitionRecord | null>(null);
+  const [rejectReason, setRejectReason] = useState('');
   const [decisionBusy, setDecisionBusy] = useState(false);
   const [decisionError, setDecisionError] = useState('');
   const decisionInFlight = useRef(false);
@@ -112,7 +114,7 @@ export function DepartmentHeadApprovalsPage({
   const actionTotal = pendingAmounts.some((amount) => amount === null)
     ? null
     : pendingAmounts.reduce<number>((sum, amount) => sum + (amount ?? 0), 0);
-  const displayedBase = tab === 'pending' ? pending : tab === 'approved' ? approved : tab === 'rejected' ? rejected : records;
+  const displayedBase = tab === 'pending' ? pending : tab === 'approved' ? approved : tab === 'rejected' ? rejected : tab === 'returned' ? returned : records;
   const departments = useMemo(() => [...new Set(pending.map((record) => record.department_name).filter((name): name is string => Boolean(name)))].sort(), [pending]);
   const departmentShares = useMemo(() => departments.slice(0, 3).map((department) => {
     const departmentAmounts = pending.filter((record) => record.department_name === department).map(requestAmount);
@@ -175,7 +177,7 @@ export function DepartmentHeadApprovalsPage({
     setDecisionBusy(true);
     setDecisionError('');
     try {
-      const updated = await requisitionsApi.approve(approvalTarget.id);
+      const updated = await requisitionsApi.approve(approvalTarget.id, true);
       setRecords((current) => current.map((record) => record.id === updated.id ? { ...updated, can_review: false } : record));
       setSessionApprovedIds((current) => current.includes(updated.id) ? current : [...current, updated.id]);
       try {
@@ -207,7 +209,7 @@ export function DepartmentHeadApprovalsPage({
     setDecisionBusy(true);
     setDecisionError('');
     try {
-      const updated = await requisitionsApi.returnForRevision(returnTarget.id, reason);
+      const updated = await requisitionsApi.returnForRevision(returnTarget.id, reason, true);
       setRecords((current) => current.map((record) => record.id === updated.id ? updated : record));
       emitToast(`${requestCode(updated.id)} returned for revision. The requester can now see your reason.`);
       setReturnTarget(null);
@@ -222,10 +224,37 @@ export function DepartmentHeadApprovalsPage({
     }
   }
 
+  async function submitReject() {
+    if (!rejectTarget || decisionInFlight.current) return;
+    const reason = rejectReason.trim();
+    if (reason.length < 10) {
+      setDecisionError('Enter a rejection reason of at least 10 characters.');
+      return;
+    }
+    decisionInFlight.current = true;
+    setDecisionBusy(true);
+    setDecisionError('');
+    try {
+      const updated = await requisitionsApi.reject(rejectTarget.id, reason, true);
+      setRecords((current) => current.map((record) => record.id === updated.id ? { ...updated, status: 'REJECTED', status_display: 'Rejected', can_review: false, can_return: false } : record));
+      emitToast(`${requestCode(updated.id)} rejected. The requester can review the reason.`);
+      setRejectTarget(null);
+      setRejectReason('');
+    } catch (reason) {
+      const message = reason instanceof Error && reason.message ? reason.message : 'The request could not be rejected. Please try again.';
+      setDecisionError(message);
+      emitToast(message, 'error');
+    } finally {
+      decisionInFlight.current = false;
+      setDecisionBusy(false);
+    }
+  }
+
   const tabItems: { key: Tab; label: string; count: number }[] = [
     { key: 'pending', label: 'Pending', count: pending.length },
     { key: 'approved', label: 'Approved', count: approved.length },
     { key: 'rejected', label: 'Rejected', count: rejected.length },
+    { key: 'returned', label: 'Returned', count: returned.length },
     { key: 'all', label: 'All', count: allCount },
   ];
 
@@ -239,7 +268,7 @@ export function DepartmentHeadApprovalsPage({
       <span className="approval-amount">{formatMoney(requestAmount(record))}</span>
       <span className={`approval-priority priority-${urgency(record).toLowerCase()}`}>{urgency(record)}</span>
       {!compact && <span className="approval-submitted">{submittedLabel(record)}</span>}
-      {record.status === 'SUBMITTED' && record.can_review && <div className="approval-actions"><button className="approval-button-primary" type="button" onClick={() => { setDecisionError(''); setApprovalTarget(record); }}><LuCheck size={14} />Approve</button><button className="approval-button-secondary approval-return-button" type="button" onClick={() => { setDecisionError(''); setReturnReason(''); setReturnTarget(record); }}>Return</button></div>}
+      {record.status === 'SUBMITTED' && record.can_review && <div className="approval-actions"><button className="approval-button-primary" type="button" onClick={() => { setDecisionError(''); setApprovalTarget(record); }}><LuCheck size={14} />Approve</button><button className="approval-button-secondary" type="button" onClick={() => { setDecisionError(''); setRejectReason(''); setRejectTarget(record); }}>Reject</button>{record.can_return && <button className="approval-button-secondary approval-return-button" type="button" onClick={() => { setDecisionError(''); setReturnReason(''); setReturnTarget(record); }}>Return</button>}</div>}
       {(record.status !== 'SUBMITTED' || record.can_review === false) && <button className="approval-button-secondary" type="button" onClick={() => review(record)}>View</button>}
     </div>
   );
@@ -317,6 +346,7 @@ export function DepartmentHeadApprovalsPage({
         </main>
         {approvalTarget && <div className="approval-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !decisionBusy) setApprovalTarget(null); }}><section className="approval-decision-modal" role="dialog" aria-modal="true" aria-labelledby="approval-confirm-title"><header><div><p>Approve request</p><h2 id="approval-confirm-title">Confirm approval</h2></div><button type="button" onClick={() => setApprovalTarget(null)} disabled={decisionBusy} aria-label="Close approval confirmation"><LuX size={18} /></button></header><p>Approve <strong>{requestCode(approvalTarget.id)} · {approvalTarget.title || itemTitle(approvalTarget)}</strong>? The request will move to the next approval stage.</p>{decisionError && <p className="approval-modal-error" role="alert">{decisionError}</p>}<footer><button className="approval-button-secondary" type="button" disabled={decisionBusy} onClick={() => setApprovalTarget(null)}>Cancel</button><button className="approval-button-primary" type="button" disabled={decisionBusy} onClick={() => void submitApproval()}>{decisionBusy ? 'Approving…' : 'Confirm approval'}</button></footer></section></div>}
         {returnTarget && <div className="approval-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !decisionBusy) setReturnTarget(null); }}><section className="approval-decision-modal" role="dialog" aria-modal="true" aria-labelledby="approval-return-title"><header><div><p>Return request</p><h2 id="approval-return-title">Reason for return</h2></div><button type="button" onClick={() => setReturnTarget(null)} disabled={decisionBusy} aria-label="Close return dialog"><LuX size={18} /></button></header><p>Explain what needs correction for <strong>{requestCode(returnTarget.id)} · {returnTarget.title || itemTitle(returnTarget)}</strong>. The requester will see this reason with the returned status.</p><label className="approval-reason-field">Return reason<textarea autoFocus value={returnReason} maxLength={1000} rows={5} onChange={(event) => setReturnReason(event.target.value)} placeholder="Describe what needs correction…" /></label><div className="approval-reason-meta"><span>{returnReason.trim().length}/1000 characters (minimum 10)</span>{decisionError && <span role="alert">{decisionError}</span>}</div><footer><button className="approval-button-secondary" type="button" disabled={decisionBusy} onClick={() => setReturnTarget(null)}>Cancel</button><button className="approval-button-primary" type="button" disabled={decisionBusy || returnReason.trim().length < 10} onClick={() => void submitReturn()}>{decisionBusy ? 'Returning…' : 'Submit return'}</button></footer></section></div>}
+        {rejectTarget && <div className="approval-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !decisionBusy) setRejectTarget(null); }}><section className="approval-decision-modal" role="dialog" aria-modal="true" aria-labelledby="approval-reject-title"><header><div><p>Reject request</p><h2 id="approval-reject-title">Reason for rejection</h2></div><button type="button" onClick={() => setRejectTarget(null)} disabled={decisionBusy} aria-label="Close rejection dialog"><LuX size={18} /></button></header><p>Explain why <strong>{requestCode(rejectTarget.id)} · {rejectTarget.title || itemTitle(rejectTarget)}</strong> is rejected. The requester will see this reason and may edit and resubmit it.</p><label className="approval-reason-field">Rejection reason<textarea autoFocus value={rejectReason} maxLength={1000} rows={5} onChange={(event) => setRejectReason(event.target.value)} placeholder="Describe why this request cannot proceed…" /></label><div className="approval-reason-meta"><span>{rejectReason.trim().length}/1000 characters (minimum 10)</span>{decisionError && <span role="alert">{decisionError}</span>}</div><footer><button className="approval-button-secondary" type="button" disabled={decisionBusy} onClick={() => setRejectTarget(null)}>Cancel</button><button className="approval-button-primary" type="button" disabled={decisionBusy || rejectReason.trim().length < 10} onClick={() => void submitReject()}>{decisionBusy ? 'Rejecting…' : 'Confirm rejection'}</button></footer></section></div>}
       </div>
 
           {historyOpen && <div className="approval-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setHistoryOpen(false); }}><section className="approval-history-modal" role="dialog" aria-modal="true" aria-labelledby="approval-history-title"><header><div><p>Department Head / Approvals</p><h2 id="approval-history-title">Approval History</h2><span>Previous decisions available in the current request list.</span></div><button type="button" onClick={() => setHistoryOpen(false)} aria-label="Close history"><LuX size={18} /></button></header><div className="approval-history-table"><div className="approval-history-head"><span>Request</span><span>Department</span><span>Amount</span><span>Decision</span><span>Comments</span><span>Decision date</span><span>Action</span></div>{historyRows.length ? historyRows.map((record) => <div className="approval-history-row" key={record.id}><span><b>{requestCode(record.id)}</b><small>{record.title}</small></span><span>{record.department_name || '—'}</span><span>{formatMoney(requestAmount(record))}</span><span className={`approval-status status-${statusOf(record)}`}>{record.status_display || record.status.replaceAll('_', ' ')}</span><span>{record.return_reason || record.comments || '—'}</span><span>{new Date(record.updated_at || requestDate(record)).toLocaleDateString('en-GB')}</span><button type="button" onClick={() => { setHistoryOpen(false); review(record); }}>Details</button></div>) : <div className="approval-empty">No completed or returned decisions are available in this list.</div>}</div><p className="approval-history-note"><LuDownload size={13} />The history shows only records and comments provided by the existing requisition data.</p></section></div>}

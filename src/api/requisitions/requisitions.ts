@@ -387,8 +387,7 @@ export const requisitionsApi = {
   },
 
   listForReview: async (signal?: AbortSignal, withoutAuth = false) => {
-    const records = await requisitionsApi.listReview('', 100, signal, withoutAuth);
-    return records.map((record) => ({ ...record, can_review: true }));
+    return requisitionsApi.listReview('', 100, signal, withoutAuth);
   },
 
   get: async (id: number, signal?: AbortSignal, withoutAuth = false) => {

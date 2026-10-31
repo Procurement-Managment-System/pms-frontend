@@ -69,6 +69,10 @@ This backend checkout does not implement several `/api/frontend/` collection
 adapters listed above. Those panels display API errors until the adapters are
 restored; opening access does not create missing endpoints.
 
+### Department Head role preview
+
+In local development (`DEBUG=True`), Role Preview sends the selected Department Head's database user ID in `X-PMS-Preview-User`. Frontend API calls in preview mode omit cookies and do not call `/auth/session/`; the backend resolves that ID only when `PMS_PREVIEW_IDENTITY=True`. For an isolated deployed preview, set `VITE_ENABLE_ROLE_PREVIEW=true` and explicitly enable `PMS_PREVIEW_IDENTITY=true`. Keep preview identity disabled for normal deployments. The Department Head approvals API is `/api/requisitions/review/`; it returns actionable submissions for that head's departments, review history, and per-request `can_review` / `can_return` flags.
+
 ## SMTP later
 
 When ready, configure these private backend environment settings:

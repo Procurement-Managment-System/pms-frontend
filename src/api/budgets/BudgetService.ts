@@ -119,6 +119,11 @@ export class BudgetService {
     return listRecords<BudgetAllocationRecord>(`/api/budget-allocations/?${query}`, signal, true);
   }
 
+  listAllocationsForFinancialYear(financialYearId: number, signal?: AbortSignal) {
+    const query = new URLSearchParams({ financial_year: String(financialYearId) });
+    return listRecords<BudgetAllocationRecord>(`/api/budget-allocations/?${query}`, signal, true);
+  }
+
   saveAllocation(input: BudgetAllocationInput, id?: number) {
     return requestWithoutAuth<BudgetAllocationRecord>(id ? `/api/budget-allocations/${id}/` : '/api/budget-allocations/', {
       method: id ? 'PATCH' : 'POST',

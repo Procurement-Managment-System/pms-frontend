@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { roleProfiles, type PreviewRoleId } from './roleProfiles.ts';
+import { setPreviewUserId } from './previewIdentity.ts';
 
 const STORAGE_KEY = 'greenhill-dev-role-preview';
 
@@ -28,6 +29,7 @@ export function useRolePreview() {
 
   function selectRole(nextRole: PreviewRoleId) {
     setRoleId(nextRole);
+    if (nextRole !== 'department-head') setPreviewUserId('');
     if (!PREVIEW_ENABLED) return;
     try {
       window.sessionStorage.setItem(STORAGE_KEY, nextRole);

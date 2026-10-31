@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   LuArrowRight,
   LuBadgeCheck,
@@ -15,6 +15,11 @@ import {
   LuWorkflow,
 } from 'react-icons/lu';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
+import { mapCostCenter, type CostCenterApiRecord } from '../api/organisations/costCenters.ts';
+import { listRecords } from '../hooks/useApiCollection.ts';
+import { budgetService } from '../api/budgets/BudgetService.ts';
+import type { BudgetAllocationRecord, FinancialYearRecord } from '../api/budgets/budgetTypes.ts';
+import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 
 type CodingTab = 'Cost Centres' | 'Ledger Accounts' | 'Default Mappings' | 'Invoice Verification';
 type InvoiceStatus = 'Pending' | 'Verified' | 'On Hold' | 'Rejected';
@@ -250,16 +255,10 @@ function MappingField({ label, value }: { label: string; value: string }) {
   return <label className="grid gap-1.5 text-xs font-semibold text-muted">{label}<input readOnly value={value} className="h-9 min-w-0 rounded-lg border border-line bg-surface px-3 text-xs font-medium text-content outline-none" /></label>;
 }
 
-type ReferenceRow = { id: string; values: Record<string, string>; details: Array<{ label: string; value: string }> };
+type ReferenceRow = { id: string; values: Record<string, string>; details: Array<{ label: string; value: string }>; budget?: CostCentreBudget };
 type ReferenceFilter = { key: string; label: string; options: string[] };
-
-const costCentreRows: ReferenceRow[] = [
-  { id: 'CC-PRI-ACD', values: { 'Cost Centre Code': 'CC-PRI-ACD', 'Cost Centre Name': 'Academics', Campus: 'Primary', Department: 'Academics', 'Budget Holder': 'Grace N.', Status: 'Active' }, details: [{ label: 'Cost Centre Code', value: 'CC-PRI-ACD' }, { label: 'Cost Centre Name', value: 'Academics' }, { label: 'Campus', value: 'Primary' }, { label: 'Department', value: 'Academics' }, { label: 'Budget Holder', value: 'Grace N.' }, { label: 'Description', value: 'Academic teaching and learning activities.' }, { label: 'Status', value: 'Active' }, { label: 'Created By', value: 'System Administrator' }, { label: 'Created On', value: '12 Oct 2025' }, { label: 'Last Updated', value: '24 Oct 2025' }] },
-  { id: 'CC-SEC-ICT', values: { 'Cost Centre Code': 'CC-SEC-ICT', 'Cost Centre Name': 'ICT Department', Campus: 'Secondary', Department: 'ICT', 'Budget Holder': 'Daniel K.', Status: 'Active' }, details: [{ label: 'Cost Centre Code', value: 'CC-SEC-ICT' }, { label: 'Cost Centre Name', value: 'ICT Department' }, { label: 'Campus', value: 'Secondary' }, { label: 'Department', value: 'ICT' }, { label: 'Budget Holder', value: 'Daniel K.' }, { label: 'Description', value: 'Technology operations and equipment.' }, { label: 'Status', value: 'Active' }, { label: 'Created By', value: 'System Administrator' }, { label: 'Created On', value: '8 Oct 2025' }, { label: 'Last Updated', value: '21 Oct 2025' }] },
-  { id: 'CC-JH-FAC', values: { 'Cost Centre Code': 'CC-JH-FAC', 'Cost Centre Name': 'Facilities', Campus: 'Junior High', Department: 'Facilities', 'Budget Holder': 'Peter O.', Status: 'Active' }, details: [{ label: 'Cost Centre Code', value: 'CC-JH-FAC' }, { label: 'Cost Centre Name', value: 'Facilities' }, { label: 'Campus', value: 'Junior High' }, { label: 'Department', value: 'Facilities' }, { label: 'Budget Holder', value: 'Peter O.' }, { label: 'Description', value: 'Campus facilities and maintenance services.' }, { label: 'Status', value: 'Active' }, { label: 'Created By', value: 'System Administrator' }, { label: 'Created On', value: '4 Oct 2025' }, { label: 'Last Updated', value: '16 Oct 2025' }] },
-  { id: 'CC-HO-ADM', values: { 'Cost Centre Code': 'CC-HO-ADM', 'Cost Centre Name': 'Administration', Campus: 'Head Office', Department: 'Administration', 'Budget Holder': 'Susan M.', Status: 'Active' }, details: [{ label: 'Cost Centre Code', value: 'CC-HO-ADM' }, { label: 'Cost Centre Name', value: 'Administration' }, { label: 'Campus', value: 'Head Office' }, { label: 'Department', value: 'Administration' }, { label: 'Budget Holder', value: 'Susan M.' }, { label: 'Description', value: 'Central administration and shared services.' }, { label: 'Status', value: 'Active' }, { label: 'Created By', value: 'System Administrator' }, { label: 'Created On', value: '1 Oct 2025' }, { label: 'Last Updated', value: '12 Oct 2025' }] },
-  { id: 'CC-HO-FIN', values: { 'Cost Centre Code': 'CC-HO-FIN', 'Cost Centre Name': 'Finance Office', Campus: 'Head Office', Department: 'Finance', 'Budget Holder': 'Susan M.', Status: 'Inactive' }, details: [{ label: 'Cost Centre Code', value: 'CC-HO-FIN' }, { label: 'Cost Centre Name', value: 'Finance Office' }, { label: 'Campus', value: 'Head Office' }, { label: 'Department', value: 'Finance' }, { label: 'Budget Holder', value: 'Susan M.' }, { label: 'Description', value: 'Finance operations and reporting.' }, { label: 'Status', value: 'Inactive' }, { label: 'Created By', value: 'System Administrator' }, { label: 'Created On', value: '28 Sep 2025' }, { label: 'Last Updated', value: '10 Oct 2025' }] },
-];
+type CostCentreBudget = { financialYear: string; allocated: number | null; committed: number | null; spent: number | null; available: number | null; utilization: number | null };
+type CostCentreRow = ReferenceRow & { budget: CostCentreBudget };
 
 const ledgerRows: ReferenceRow[] = [
   { id: '1500', values: { 'Account Code': '1500', 'Account Name': 'IT Equipment', 'Account Type': 'Asset', Description: 'Computer equipment and hardware.', Status: 'Active' }, details: [{ label: 'Account Code', value: '1500' }, { label: 'Account Name', value: 'IT Equipment' }, { label: 'Account Type', value: 'Asset' }, { label: 'Description', value: 'Computer equipment and hardware.' }, { label: 'Status', value: 'Active' }, { label: 'Created By', value: 'System Administrator' }, { label: 'Created On', value: '12 Oct 2025' }, { label: 'Last Updated', value: '24 Oct 2025' }] },
@@ -270,14 +269,131 @@ const ledgerRows: ReferenceRow[] = [
 ];
 
 function CostCentresWorkspace() {
-  return <ReferenceTableWorkspace title="Cost Centres" description="View cost centres and budget ownership used for financial coding." columns={['Cost Centre Code', 'Cost Centre Name', 'Campus', 'Department', 'Budget Holder', 'Status']} rows={costCentreRows} filters={[{ key: 'Campus', label: 'All Campuses', options: ['Primary', 'Secondary', 'Junior High', 'Head Office'] }, { key: 'Department', label: 'All Departments', options: ['Academics', 'ICT', 'Facilities', 'Administration', 'Finance'] }, { key: 'Status', label: 'All Statuses', options: ['Active', 'Inactive'] }]} searchPlaceholder="Search cost centres…" />;
+  const [centres, setCentres] = useState<CostCenterApiRecord[]>([]);
+  const [allocations, setAllocations] = useState<BudgetAllocationRecord[]>([]);
+  const [years, setYears] = useState<FinancialYearRecord[]>([]);
+  const [requests, setRequests] = useState<RequisitionRecord[]>([]);
+  const [requestsLoaded, setRequestsLoaded] = useState(false);
+  const [selectedYearId, setSelectedYearId] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [budgetError, setBudgetError] = useState('');
+  const [commitmentError, setCommitmentError] = useState('');
+  const [yearsError, setYearsError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    setError('');
+    void listRecords<CostCenterApiRecord>('/api/cost-centers/', controller.signal)
+      .then((records) => {
+        if (controller.signal.aborted) return;
+        setCentres(records);
+      })
+      .catch((reason: unknown) => {
+        if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'Unable to load cost centres.');
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [reloadKey]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setYearsError('');
+    void budgetService.listFinancialYears(false, controller.signal)
+      .then((records) => {
+        if (controller.signal.aborted) return;
+        setYears(records);
+        const today = new Date().toLocaleDateString('en-CA');
+        const current = records.find((year) => !year.is_closed && year.start_date <= today && year.end_date >= today);
+        setSelectedYearId((previous) => previous || String(current?.id ?? records[0]?.id ?? ''));
+      })
+      .catch((reason: unknown) => {
+        if (!controller.signal.aborted) setYearsError(reason instanceof Error ? reason.message : 'Financial years could not be loaded.');
+      });
+    void requisitionsApi.listAll(controller.signal, true)
+      .then((records) => { if (!controller.signal.aborted) { setRequests(records); setRequestsLoaded(true); setCommitmentError(''); } })
+      .catch((reason: unknown) => {
+        if (!controller.signal.aborted) setCommitmentError(reason instanceof Error ? reason.message : 'Commitment data could not be loaded.');
+      });
+    return () => controller.abort();
+  }, [reloadKey]);
+
+  useEffect(() => {
+    if (!selectedYearId) { setAllocations([]); return; }
+    const controller = new AbortController();
+    setBudgetError('');
+    setAllocations([]);
+    void budgetService.listAllocationsForFinancialYear(Number(selectedYearId), controller.signal)
+      .then((records) => { if (!controller.signal.aborted) setAllocations(records); })
+      .catch((reason: unknown) => {
+        if (!controller.signal.aborted) setBudgetError(reason instanceof Error ? reason.message : 'Budget allocations could not be loaded.');
+      });
+    return () => controller.abort();
+  }, [selectedYearId, reloadKey]);
+
+  const year = years.find((item) => String(item.id) === selectedYearId);
+  const selectedYear = year?.name ?? 'Financial year unavailable';
+  const uniqueAllocations = Array.from(new Map(allocations.map((allocation) => [allocation.id, allocation])).values());
+  const rowByCentre = new Map<string, CostCentreRow>();
+  const numberOrNull = (value: string | number | null | undefined) => {
+    if (value == null || value === '') return null;
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : null;
+  };
+  const reservedStatuses = new Set(['SUBMITTED', 'APPROVED', 'RECEIVED', 'DELIVERED', 'VERIFIED', 'DISPUTED']);
+  const normalize = (value: string) => value.trim().toLocaleLowerCase();
+  centres.forEach((record) => {
+    const centre = mapCostCenter(record);
+    const allocation = uniqueAllocations.find((item) => item.cost_center === Number(record.id));
+    const allocated = allocation ? numberOrNull(allocation.amount) : null;
+    const committedRecords = requests.filter((request) => {
+      if (!reservedStatuses.has(request.status)) return false;
+      if (request.department != null && request.department !== record.department_id) return false;
+      const label = normalize(request.cost_centre ?? '');
+      return label === normalize(record.code) || label === normalize(record.name);
+    });
+    const committed = commitmentError || !requestsLoaded ? null : committedRecords.reduce((total, request) => total + request.items.reduce((sum, item) => sum + (numberOrNull(item.unit_price) ?? 0) * item.quantity, 0), 0);
+    const available = allocated != null && committed != null ? allocated - committed : null;
+    const utilization = allocated != null && committed != null && allocated > 0 ? (committed / allocated) * 100 : allocated === 0 && committed === 0 ? 0 : null;
+    const values = {
+      'Cost Centre Code': centre.code,
+      'Cost Centre Name': centre.name,
+      Campus: centre.campus,
+      Department: centre.departmentName,
+      'Budget Holder': centre.ownerName || 'Unassigned',
+      'Allocated Budget': allocated == null ? '—' : money.format(allocated),
+      Status: centre.status,
+    };
+    const formatDate = (value?: string) => value ? new Date(value).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Not recorded';
+    const details = [
+      ...Object.entries(values).filter(([label]) => label !== 'Allocated Budget').map(([label, value]) => ({ label, value })),
+      { label: 'Created By', value: record.created_by_name || 'Not recorded' },
+      { label: 'Created On', value: formatDate(record.created_at) },
+      { label: 'Last Updated', value: formatDate(record.updated_at) },
+      { label: 'Description', value: record.description || 'No description provided.' },
+    ];
+    rowByCentre.set(centre.id, {
+      id: centre.id,
+      values,
+      details,
+      budget: { financialYear: selectedYear, allocated, committed, spent: null, available, utilization },
+    });
+  });
+  const rows = Array.from(rowByCentre.values());
+  const optionsFor = (key: string) => Array.from(new Set(rows.map((row) => row.values[key]).filter(Boolean))).sort();
+  const budgetNotice = yearsError || budgetError || commitmentError;
+  return <ReferenceTableWorkspace title="Cost Centres" description="View cost centres and budget ownership used for financial coding." columns={['Cost Centre Code', 'Cost Centre Name', 'Campus', 'Department', 'Budget Holder', 'Allocated Budget', 'Status']} rows={rows} filters={[{ key: 'Campus', label: 'All Campuses', options: optionsFor('Campus') }, { key: 'Department', label: 'All Departments', options: optionsFor('Department') }, { key: 'Status', label: 'All Statuses', options: optionsFor('Status') }]} searchPlaceholder="Search cost centres…" loading={loading} error={error} notice={budgetNotice} onRetry={() => setReloadKey((key) => key + 1)} liveData years={years} selectedYearId={selectedYearId} onYearChange={setSelectedYearId} />;
 }
 
 function LedgerAccountsWorkspace() {
   return <ReferenceTableWorkspace title="Ledger Accounts" description="View account codes available for financial coding." columns={['Account Code', 'Account Name', 'Account Type', 'Description', 'Status']} rows={ledgerRows} filters={[{ key: 'Account Type', label: 'All Account Types', options: ['Asset', 'Expense', 'Liability', 'Revenue'] }, { key: 'Status', label: 'All Statuses', options: ['Active', 'Inactive'] }]} searchPlaceholder="Search ledger accounts…" />;
 }
 
-function ReferenceTableWorkspace({ title, description, columns, rows, filters, searchPlaceholder }: { title: string; description: string; columns: string[]; rows: ReferenceRow[]; filters: ReferenceFilter[]; searchPlaceholder: string }) {
+function ReferenceTableWorkspace({ title, description, columns, rows, filters, searchPlaceholder, loading = false, error = '', notice = '', onRetry, liveData = false, years = [], selectedYearId = '', onYearChange }: { title: string; description: string; columns: string[]; rows: ReferenceRow[]; filters: ReferenceFilter[]; searchPlaceholder: string; loading?: boolean; error?: string; notice?: string; onRetry?: () => void; liveData?: boolean; years?: FinancialYearRecord[]; selectedYearId?: string; onYearChange?: (value: string) => void }) {
   const [search, setSearch] = useState('');
   const [filterValues, setFilterValues] = useState<Record<string, string>>({});
   const [selected, setSelected] = useState<ReferenceRow | null>(null);
@@ -288,15 +404,27 @@ function ReferenceTableWorkspace({ title, description, columns, rows, filters, s
     <div className="grid gap-2 border-b border-line bg-surface/50 p-3 sm:grid-cols-2 xl:grid-cols-4">
       <label className="flex h-9 min-w-0 items-center gap-2 rounded-lg border border-line bg-panel px-2.5 text-muted"><LuSearch size={14} /><input className="min-w-0 flex-1 bg-transparent text-xs text-content outline-none placeholder:text-muted" aria-label={searchPlaceholder} placeholder={searchPlaceholder} value={search} onChange={(event) => setSearch(event.target.value)} /></label>
       {filters.map((filter) => <select key={filter.key} aria-label={filter.label} className="h-9 min-w-0 rounded-lg border border-line bg-panel px-2.5 text-xs text-content" value={filterValues[filter.key] ?? filter.label} onChange={(event) => setFilterValues((current) => ({ ...current, [filter.key]: event.target.value }))}><option>{filter.label}</option>{filter.options.map((option) => <option key={option}>{option}</option>)}</select>)}
+      {onYearChange && <select aria-label="Financial year" className="h-9 min-w-0 rounded-lg border border-line bg-panel px-2.5 text-xs text-content" value={selectedYearId} onChange={(event) => onYearChange(event.target.value)}><option value="">Select financial year</option>{years.map((item) => <option key={item.id} value={item.id}>{item.name}{item.is_closed ? ' · Closed' : ''}</option>)}</select>}
     </div>
-    <div className="overflow-x-auto"><table className="w-full min-w-[760px] border-collapse text-left text-xs"><thead className="bg-surface text-[10px] font-semibold uppercase tracking-wide text-muted"><tr>{[...columns, 'Action'].map((column) => <th key={column} className="px-3 py-2.5">{column}</th>)}</tr></thead><tbody className="divide-y divide-line">{filtered.map((row) => <tr key={row.id} className="text-content hover:bg-surface/60">{columns.map((column) => <td key={column} className="whitespace-nowrap px-3 py-2.5 text-muted">{column === 'Status' ? <ReferenceStatusBadge status={row.values[column]} /> : <span className={column === columns[0] ? 'font-semibold text-content' : ''}>{row.values[column]}</span>}</td>)}<td className="px-3 py-2.5"><button type="button" onClick={() => setSelected(row)} className="rounded-md border border-line bg-panel px-2.5 py-1.5 text-xs font-semibold text-content hover:bg-surface">View</button></td></tr>)}{!filtered.length && <tr><td colSpan={columns.length + 1} className="px-4 py-10 text-center text-xs text-muted">No records match these filters.</td></tr>}</tbody></table></div>
-    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-2.5 text-[10px] text-muted"><span>Showing {filtered.length} of {rows.length} preview records</span><span>Finance Officer view · read only</span></div>
+    {error && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border-b border-rose-500/20 bg-rose-500/5 px-4 py-2.5 text-xs text-rose-700 dark:text-rose-300"><span>{error}</span>{onRetry && <button type="button" onClick={onRetry} className="rounded-md border border-line bg-panel px-2.5 py-1.5 font-semibold text-content">Retry</button>}</div>}
+    {notice && <div role="status" className="border-b border-amber-500/20 bg-amber-500/5 px-4 py-2.5 text-xs text-amber-800 dark:text-amber-200">Budget figures may be incomplete: {notice}</div>}
+    <div className="overflow-x-auto"><table className="w-full min-w-[760px] border-collapse text-left text-xs"><thead className="bg-surface text-[10px] font-semibold uppercase tracking-wide text-muted"><tr>{[...columns, 'Action'].map((column) => <th key={column} className="px-3 py-2.5">{column}</th>)}</tr></thead><tbody className="divide-y divide-line">{filtered.map((row) => <tr key={row.id} className="text-content hover:bg-surface/60">{columns.map((column) => <td key={column} className="whitespace-nowrap px-3 py-2.5 text-muted">{column === 'Status' ? <ReferenceStatusBadge status={row.values[column]} /> : <span className={column === columns[0] ? 'font-semibold text-content' : ''}>{row.values[column]}</span>}</td>)}<td className="px-3 py-2.5"><button type="button" onClick={() => setSelected(row)} className="rounded-md border border-line bg-panel px-2.5 py-1.5 text-xs font-semibold text-content hover:bg-surface">View</button></td></tr>)}{!filtered.length && <tr><td colSpan={columns.length + 1} className="px-4 py-10 text-center text-xs text-muted">{loading ? 'Loading records…' : error ? 'Cost centres could not be loaded.' : 'No records match these filters.'}</td></tr>}</tbody></table></div>
+    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-2.5 text-[10px] text-muted"><span>Showing {filtered.length} of {rows.length} {liveData ? 'records' : 'preview records'}</span><span>Finance Officer view · read only</span></div>
     {selected && <RecordDetailsModal title={title} record={selected} onClose={() => setSelected(null)} />}
   </div>;
 }
 
 function RecordDetailsModal({ title, record, onClose }: { title: string; record: ReferenceRow; onClose: () => void }) {
-  return <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/45 p-4 backdrop-blur-[2px]" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section className="my-auto w-full max-w-2xl overflow-hidden rounded-2xl border border-line bg-panel text-content shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="reference-detail-heading"><header className="flex items-start justify-between gap-4 border-b border-line bg-surface/70 px-5 py-4"><div><p className="m-0 text-[10px] font-semibold uppercase tracking-wide text-muted">Financial Coding / {title}</p><h2 id="reference-detail-heading" className="mb-0 mt-1 text-lg font-bold text-content">{record.values[Object.keys(record.values)[1]] || record.id}</h2></div><button type="button" aria-label="Close details" onClick={onClose} className="rounded-lg p-2 text-muted hover:bg-table hover:text-content"><LuX size={17} /></button></header><div className="space-y-4 p-5"><div className="grid gap-3 sm:grid-cols-2">{record.details.filter((field) => field.label !== 'Description').map((field) => <MappingField key={field.label} label={field.label} value={field.value} />)}</div><label className="grid gap-1.5 text-xs font-semibold text-muted">Description<textarea readOnly rows={2} value={record.details.find((field) => field.label === 'Description')?.value ?? ''} className="resize-none rounded-lg border border-line bg-surface px-3 py-2.5 text-xs font-normal leading-relaxed text-content" /></label><div className="flex items-center justify-between gap-3 border-t border-line pt-4"><p className="m-0 text-[10px] text-muted">Read-only preview · no changes are made</p><button type="button" onClick={onClose} className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white">Close</button></div></div></section></div>;
+  const budget = record.budget;
+  const utilizationWidth = budget?.utilization == null ? 0 : Math.min(100, Math.max(0, budget.utilization));
+  const amount = (value: number | null | undefined) => value == null ? 'Not recorded' : money.format(value);
+  return <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/45 p-4 backdrop-blur-[2px]" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section className="my-auto w-full max-w-2xl overflow-hidden rounded-2xl border border-line bg-panel text-content shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="reference-detail-heading"><header className="flex items-start justify-between gap-4 border-b border-line bg-surface/70 px-5 py-4"><div><p className="m-0 text-[10px] font-semibold uppercase tracking-wide text-muted">Financial Coding / {title}</p><h2 id="reference-detail-heading" className="mb-0 mt-1 text-lg font-bold text-content">{record.values[Object.keys(record.values)[1]] || record.id}</h2></div><button type="button" aria-label="Close details" onClick={onClose} className="rounded-lg p-2 text-muted hover:bg-table hover:text-content"><LuX size={17} /></button></header><div className="space-y-4 p-5">
+    {budget && <section className="rounded-xl border border-line bg-surface/50 p-4" aria-labelledby="budget-allocation-details"><div className="flex flex-wrap items-start justify-between gap-3"><div><h3 id="budget-allocation-details" className="m-0 text-sm font-bold text-content">Budget Allocation Details</h3><p className="mb-0 mt-1 text-xs text-muted">Financial Year · {budget.financialYear}</p></div><div className="text-right"><span className="block text-[10px] font-semibold uppercase tracking-wide text-muted">Total Allocated Budget</span><strong className="mt-1 block text-xl font-bold text-content">{amount(budget.allocated)}</strong></div></div><div className="mt-4 grid gap-2 sm:grid-cols-3"><BudgetSummaryCard label="Committed Budget" value={amount(budget.committed)} /><BudgetSummaryCard label="Actual Expenditure" value={amount(budget.spent)} /><BudgetSummaryCard label="Available Budget" value={amount(budget.available)} /></div><div className="mt-4"><div className="mb-1.5 flex items-center justify-between text-xs"><span className="font-semibold text-content">Budget Utilisation</span><span className="text-muted">{budget.utilization == null ? 'Not available' : `${budget.utilization.toFixed(1)}%`}</span></div><div className="h-2 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${utilizationWidth}%` }} /></div><p className="mb-0 mt-1.5 text-[10px] text-muted">Outstanding committed budget ÷ allocated budget. Expenditure is shown separately.</p></div></section>}
+    <section><h3 className="mb-3 mt-0 text-sm font-bold text-content">Cost Centre Information</h3><div className="grid gap-3 sm:grid-cols-2">{record.details.filter((field) => field.label !== 'Description').map((field) => <MappingField key={field.label} label={field.label} value={field.value} />)}</div><label className="mt-3 grid gap-1.5 text-xs font-semibold text-muted">Description<textarea readOnly rows={2} value={record.details.find((field) => field.label === 'Description')?.value ?? ''} className="resize-none rounded-lg border border-line bg-surface px-3 py-2.5 text-xs font-normal leading-relaxed text-content" /></label></section><div className="flex items-center justify-between gap-3 border-t border-line pt-4"><p className="m-0 text-[10px] text-muted">Read-only · no changes are made</p><button type="button" onClick={onClose} className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white">Close</button></div></div></section></div>;
+}
+
+function BudgetSummaryCard({ label, value }: { label: string; value: string }) {
+  return <div className="rounded-lg border border-line bg-panel px-3 py-2.5"><span className="block text-[10px] font-medium text-muted">{label}</span><strong className="mt-1 block text-sm font-semibold text-content">{value}</strong></div>;
 }
 
 function InvoiceVerificationWorkspace({ selectedInvoice, onSelectInvoice, onBack }: { selectedInvoice: Invoice | null; onSelectInvoice: (invoice: Invoice) => void; onBack: () => void }) {
