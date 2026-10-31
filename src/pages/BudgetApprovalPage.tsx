@@ -4,7 +4,6 @@ import {
   LuRefreshCw,
   LuSearch,
   LuTriangleAlert,
-  LuWallet,
 } from 'react-icons/lu';
 import { budgetsApi, type DepartmentBudgetSnapshot } from '../api/budgets/budgets.ts';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
@@ -39,15 +38,6 @@ function amountIsComplete(record: RequisitionRecord) {
 
 function requestReference(id: number) {
   return `REQ-${String(id).padStart(4, '0')}`;
-}
-
-function requestDate(record: RequisitionRecord) {
-  const value = record.submitted_at || record.created_at;
-  if (!value) return '—';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '—';
-  const hours = Math.max(0, Math.floor((Date.now() - date.getTime()) / 3_600_000));
-  return hours < 24 ? `${hours}h ago` : `${Math.floor(hours / 24)}d ago`;
 }
 
 function statusCounts(records: RequisitionRecord[]) {
@@ -524,6 +514,16 @@ export function BudgetApprovalPage({ focusRequestId = null }: { focusRequestId?:
             const approvedRecord = record.status === 'APPROVED';
             const rejectedRecord = record.status === 'REJECTED';
             const waitingDecision = record.status === 'SUBMITTED';
+            const allocation = Number(record.department_budget?.allocated ?? 0);
+            const available = Number(record.department_budget?.available ?? 0);
+            const used = Math.max(0, allocation - available);
+            const impactPercent = allocation > 0 ? Math.min(100, Math.round((used / allocation) * 100)) : 0;
+            const workflowStages = ['Budget holder', 'Finance', 'CFO', 'Final decision'];
+            const currentStageName = (record.current_level_name || '').toLocaleLowerCase();
+            const activeStage = approvedRecord || rejectedRecord
+              ? workflowStages.length - 1
+              : currentStageName.includes('finance') ? 1
+                : currentStageName.includes('cfo') ? 2 : 0;
             return (
               <article id={`approval-request-${record.id}`} key={record.id} className={`budget-approval-request-card rounded-xl border bg-panel p-3 sm:p-4 ${focusRequestId === record.id ? 'border-accent ring-2 ring-accent/20' : 'border-line'}`}>
                 <header className="flex flex-wrap items-start justify-between gap-3">
@@ -531,24 +531,42 @@ export function BudgetApprovalPage({ focusRequestId = null }: { focusRequestId?:
                     <span className="grid size-8 shrink-0 place-items-center rounded-full bg-surface text-[10px] font-bold text-muted">BH</span>
                     <div className="min-w-0">
                       <h2 className="m-0 truncate text-sm font-semibold">{record.title || 'Purchase request'} <span className="font-normal text-muted">• {requestReference(record.id)}</span></h2>
-                      <p className="mb-0 mt-1 text-[10px] text-muted">Requester · {record.requester_name || 'Unknown'} · {record.department_name || 'Department not set'}</p>
-                      {record.is_emergency && <span className="mt-1 inline-flex rounded-full bg-orange-100 px-2 py-0.5 text-[9px] font-semibold text-orange-800">Priority review</span>}
+                      <p className="mb-0 mt-1 text-[10px] text-muted">Requester · {record.department_name || 'Department not set'}</p>
+                      <span className={`mt-1.5 inline-flex rounded-full px-2.5 py-1 text-[9px] font-semibold ${record.is_emergency ? 'bg-orange-100 text-orange-800' : 'bg-orange-50 text-orange-800'}`}>{record.is_emergency ? 'Priority review' : 'Budget review'}</span>
                     </div>
                   </div>
                   <div className="text-right">
                     <p className="m-0 text-base font-bold">{priced ? money.format(amount) : 'Price pending'}</p>
-                    <p className="mb-0 mt-0.5 text-[9px] text-muted">{requestReference(record.id)} · Submitted {requestDate(record)}</p>
+                    <p className="mb-0 mt-0.5 text-[9px] text-muted">{requestReference(record.id)}</p>
                     <p className="mb-0 text-[9px] text-muted">{approvedRecord ? 'Approved' : rejectedRecord ? 'Rejected' : 'Waiting for your decision'}</p>
                   </div>
                 </header>
 
-                <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label={`Actions for ${requestReference(record.id)}`}>
-                  <button type="button" className="secondary-button !px-3 !py-1.5" disabled={loadingDetailsId === record.id} onClick={() => void toggleRequestDetails(record)}>{expandedRequestId === record.id ? 'Hide details' : 'View details'}</button>
+                <div className="budget-approval-workflow mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-surface px-3 py-2 text-[9px]" aria-label={`Workflow for ${requestReference(record.id)}`}>
+                  {workflowStages.map((stage, index) => <span key={stage} className="contents">
+                    {index > 0 && <span className={`px-1 font-bold ${index <= activeStage ? 'text-emerald-700' : 'text-slate-400'}`} aria-hidden="true">→</span>}
+                    <span className={`rounded-full px-3 py-1.5 text-center ${index < activeStage || approvedRecord ? 'bg-emerald-100 font-semibold text-emerald-800' : index === activeStage && !rejectedRecord ? index === 0 ? 'bg-emerald-100 font-semibold text-emerald-800' : 'bg-orange-100 font-semibold text-orange-800' : 'bg-slate-100 font-semibold text-slate-500'}`}>
+                      {index === 0 ? `${index === activeStage && waitingDecision ? '✓ ' : ''}${stage}` : index === 1 ? '2 Finance' : index === 2 ? '3 CFO' : stage}
+                    </span>
+                    {index === 0 && <span className="text-muted">Submitted</span>}
+                    {index === 1 && <span className="text-muted">Validated</span>}
+                  </span>)}
+                </div>
+
+                <div className="mt-1.5 flex items-center gap-3 rounded-lg border border-line px-3 py-1.5 text-[9px]">
+                  <span className="grid size-6 shrink-0 place-items-center rounded-md bg-violet-50 text-sm font-bold text-violet-500" aria-hidden="true">✣</span>
+                  <span className="min-w-0 flex-1"><span className="block font-semibold">{record.cost_centre || 'Budget impact'}</span><span className="block text-muted">{record.department_budget && allocation > 0 ? `Used ${money.format(used)} · Remaining ${money.format(available)} · Total ${money.format(allocation)}` : after == null ? 'Budget impact details unavailable' : `Request ${money.format(amount)} · Available after request ${money.format(after)}`}</span></span>
+                  <span className="shrink-0 font-semibold text-content">{record.department_budget && allocation > 0 ? `${impactPercent}%` : priced ? '—' : 'Price pending'}</span>
+                  {record.department_budget && allocation > 0 && <span className="sr-only">Budget used progress {impactPercent}%</span>}
+                </div>
+
+                <div className="mt-1 flex flex-wrap items-center gap-1.5" role="group" aria-label={`Actions for ${requestReference(record.id)}`}>
                   {waitingDecision ? <>
-                    <button type="button" className={`${decisionButtonBase} border-emerald-700 text-emerald-800 hover:border-emerald-900 hover:text-emerald-900 focus-visible:ring-emerald-600 dark:border-emerald-500 dark:text-emerald-300 dark:hover:border-emerald-300 dark:hover:text-emerald-200`} disabled={!canApprove(record) || savingId === record.id} onClick={() => void decide(record, 'approve')} title={budgetError || (after == null ? 'A live budget balance is required before approval.' : after < 0 ? 'This request exceeds the available budget.' : undefined)}>Approve</button>
-                    <button type="button" className={`${decisionButtonBase} border-rose-700 text-rose-800 hover:border-rose-900 hover:text-rose-900 focus-visible:ring-rose-600 dark:border-rose-500 dark:text-rose-300 dark:hover:border-rose-300 dark:hover:text-rose-200`} disabled={savingId === record.id} onClick={() => { const closing = noteForId === record.id && noteAction === 'reject'; if (!closing) setDecisionNotes((current) => ({ ...current, [record.id]: '' })); setNoteForId(closing ? null : record.id); setNoteAction('reject'); setActionError(''); }}>Reject</button>
-                    <button type="button" className={`${decisionButtonBase} border-orange-700 text-orange-800 hover:border-orange-900 hover:text-orange-900 focus-visible:ring-orange-600 dark:border-orange-500 dark:text-orange-300 dark:hover:border-orange-300 dark:hover:text-orange-200`} disabled={savingId === record.id} onClick={() => { const closing = noteForId === record.id && noteAction === 'return'; if (!closing) setDecisionNotes((current) => ({ ...current, [record.id]: '' })); setNoteForId(closing ? null : record.id); setNoteAction('return'); setActionError(''); }}>Request changes</button>
+                    <button type="button" className={`${decisionButtonBase} border-[#173d67] bg-[#173d67] text-white hover:bg-[#214f7e] focus-visible:ring-[#173d67]`} disabled={!canApprove(record) || savingId === record.id} onClick={() => void decide(record, 'approve')} title={budgetError || (after == null ? 'A live budget balance is required before approval.' : after < 0 ? 'This request exceeds the available budget.' : undefined)}>✓ Approve</button>
+                    <button type="button" className={`${decisionButtonBase} border-line bg-panel text-content hover:bg-surface focus-visible:ring-slate-400`} disabled={savingId === record.id} onClick={() => { const closing = noteForId === record.id && noteAction === 'reject'; if (!closing) setDecisionNotes((current) => ({ ...current, [record.id]: '' })); setNoteForId(closing ? null : record.id); setNoteAction('reject'); setActionError(''); }}>× Reject</button>
+                    <button type="button" className={`${decisionButtonBase} border-line bg-panel text-content hover:bg-surface focus-visible:ring-slate-400`} disabled={savingId === record.id} onClick={() => { const closing = noteForId === record.id && noteAction === 'return'; if (!closing) setDecisionNotes((current) => ({ ...current, [record.id]: '' })); setNoteForId(closing ? null : record.id); setNoteAction('return'); setActionError(''); }}>▱ Request changes</button>
                   </> : <span className="rounded-full bg-surface px-2.5 py-1 text-[9px] font-semibold text-muted">{record.status_display || record.status}</span>}
+                  <button type="button" className="ml-auto text-[10px] font-medium text-muted hover:text-content" disabled={loadingDetailsId === record.id} onClick={() => void toggleRequestDetails(record)}>{expandedRequestId === record.id ? 'Hide details' : 'View details'}</button>
                 </div>
 
                 {waitingDecision && !previewData && noteForId === record.id && (
@@ -562,26 +580,7 @@ export function BudgetApprovalPage({ focusRequestId = null }: { focusRequestId?:
                   </div>
                 )}
 
-                <div className="budget-approval-workflow mt-3 grid grid-cols-4 items-center gap-1 rounded-md bg-surface px-2 py-2 text-[9px]">
-                  {['Budget holder', 'Finance', 'CFO', 'Final decision'].map((stage, index) => {
-                    const active = !approvedRecord && !rejectedRecord && index === 0;
-                    const done = approvedRecord || index < 0;
-                    return <span key={stage} className={`truncate rounded-full px-2 py-1 text-center ${done ? 'bg-emerald-100 text-emerald-800' : active ? 'bg-amber-100 font-semibold text-amber-900' : 'text-muted'}`}>
-                      {done ? '✓ ' : active ? '• ' : ''}{stage}
-                    </span>;
-                  })}
-                </div>
-
-                <div className="mt-2 rounded-md border border-line/70 px-3 py-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[9px]">
-                    <span className="inline-flex items-center gap-1.5 font-semibold"><LuWallet size={12} className="text-accent" />Budget line · {record.cost_centre || 'Not assigned'}</span>
-                    <span className={after == null ? 'text-amber-800' : after < 0 ? 'font-semibold text-rose-700' : 'text-emerald-800'}>{after == null ? 'Available balance unavailable' : after < 0 ? `Insufficient · short by ${money.format(Math.abs(after))}` : `Available after request · ${money.format(after)}`}</span>
-                  </div>
-                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface">
-                    <span className={`block h-full rounded-full ${after == null ? 'w-1/3 bg-amber-400' : after < 0 ? 'w-full bg-rose-500' : 'w-3/4 bg-emerald-600'}`} />
-                  </div>
-                  {record.department_budget?.exceeds_available && <p role="alert" className="mb-0 mt-2 text-[10px] font-medium text-rose-700">This request exceeds the budget line’s available balance. Approval is blocked.</p>}
-                </div>
+                {record.department_budget?.exceeds_available && <p role="alert" className="mb-0 mt-2 text-[10px] font-medium text-rose-700">This request exceeds the budget line’s available balance. Approval is blocked.</p>}
 
                 {expandedRequestId === record.id && (
                   <section className="mt-3 rounded-md border border-line bg-surface p-3" aria-label={`Details for ${requestReference(record.id)}`}>
