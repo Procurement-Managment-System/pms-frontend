@@ -54,8 +54,12 @@ export class BudgetService {
     signal?: AbortSignal,
     financialYear?: number | string,
     withoutAuth = false,
+    departmentId?: number,
   ): Promise<DepartmentBudgetSnapshot> {
-    const query = financialYear ? `?financial_year=${encodeURIComponent(String(financialYear))}` : '';
+    const params = new URLSearchParams();
+    if (financialYear) params.set('financial_year', String(financialYear));
+    if (departmentId != null) params.set('department', String(departmentId));
+    const query = params.size ? `?${params.toString()}` : '';
     const apiRequest = withoutAuth ? requestWithoutAuth : request;
     const response = await apiRequest<ApiBudgetResponse>(`/api/requisitions/budget/${query}`, { signal });
     const requisitionResult = await Promise.allSettled([requisitionsApi.listAll(signal, true)]);

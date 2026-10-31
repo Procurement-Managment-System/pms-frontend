@@ -98,14 +98,14 @@ export function DepartmentHeadSidebar({
       <aside
         className={`department-head-sidebar sticky top-0 z-30 flex h-dvh w-[200px] shrink-0 flex-col overflow-hidden border-r border-line bg-shell px-3 py-4 text-content transition-transform duration-200 max-[760px]:fixed max-[760px]:inset-y-0 max-[760px]:left-0 max-[760px]:w-[230px] ${mobileOpen ? 'mobile-open max-[760px]:translate-x-0' : 'max-[760px]:-translate-x-full'}`}
       >
-        <div className="mb-5 flex min-h-10 items-center border-b border-line px-1 pb-4">
+        <div className="mb-4 flex min-h-10 items-center border-b border-line px-1 pb-3">
           <BrandIdentity />
         </div>
         <nav className="min-h-0 flex-1 overflow-y-hidden" aria-label="Department Head navigation">
           {navigationGroups.map((group) => (
-            <div className="mb-4" key={group.title}>
+            <div className="mb-3" key={group.title}>
               <p className="mb-1 px-2 text-[9px] font-semibold tracking-[0.08em] text-muted">{group.title}</p>
-              <div className="grid gap-1">
+              <div className="grid gap-0.5">
               {group.items.map(({ page, label, icon: Icon }) => (
                 <button
                   className={`purchase-nav-item flex min-h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[11px] transition-colors hover:bg-table focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${page === 'requests' ? 'whitespace-nowrap' : ''} ${activePage === page ? 'is-current bg-[var(--dh-nav-active)] font-semibold text-white hover:bg-[var(--dh-nav-active)]' : 'text-content'}`}
@@ -138,7 +138,7 @@ export function DepartmentHeadSidebar({
               )}
               {group.title === 'FINANCE' && (
                 <button
-                  className="mt-3 flex min-h-9 w-full items-center justify-between border-t border-line px-2 pt-2 text-left text-[10px] text-content"
+                  className="mt-2 flex min-h-9 w-full items-center justify-between border-t border-line px-2 pt-2 text-left text-[10px] text-content"
                   type="button"
                   aria-label={`Dark Mode. Switch to ${dark ? 'light' : 'dark'} mode`}
                   aria-pressed={dark}

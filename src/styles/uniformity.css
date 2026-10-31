@@ -1,11 +1,11 @@
-﻿/* Shared sizes: dashboard and administration screens read the same tokens. */
+/* Shared sizes: dashboard and administration screens read the same tokens. */
 .app.app-shell {
-  --font-page-title: 16px;
-  --font-card-title: 13px;
-  --font-body: 10px;
-  --font-label: 9px;
-  --font-caption: 8px;
-  --font-metric: 20px;
+  --font-page-title: 25px;
+  --font-card-title: 15px;
+  --font-body: 11px;
+  --font-label: 10px;
+  --font-caption: 9px;
+  --font-metric: 21px;
   --card-radius: 8px;
   --card-padding: 12px 10px;
   --metric-height: 62px;
@@ -14,6 +14,13 @@
 .app.app-shell .workspace-dashboard {
   font-size: var(--font-body);
   line-height: 1.5;
+}
+
+/* The System Admin dashboard uses the app main's 16px inset without an extra page-frame gutter. */
+.app.app-shell main:is(.role-spacing-finance, .role-spacing-budget-holder) .workspace-dashboard {
+  max-width: none;
+  margin-inline: 0;
+  padding-inline: 0;
 }
 .app.app-shell .workspace-dashboard :is(.text-xs, .text-sm, .text-base) {
   font-size: var(--font-body);
@@ -28,13 +35,13 @@
 .app.app-shell .workspace-dashboard h1[class] {
   font-size: var(--font-page-title);
   line-height: 1.4;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: -0.2px;
   margin-bottom: 5px;
 }
 .app.app-shell .workspace-dashboard h2,
 .app.app-shell .workspace-dashboard h2[class] {
-  font-size: 10px;
+  font-size: 15px;
   line-height: 1.4;
   font-weight: 600;
   letter-spacing: -0.2px;
@@ -275,37 +282,42 @@
 
 /* Role dashboards use the same compact type scale as the Admin dashboard. */
 .app.app-shell .workspace-dashboard .workspace-metric-label {
-  font-size: var(--font-label);
+  font-size: 10px;
+  font-weight: 500;
 }
 .app.app-shell .workspace-dashboard .workspace-metric-note {
-  font-size: var(--font-caption);
+  font-size: 9px;
 }
 .app.app-shell .uniform-page .workspace-dashboard :is(h2, h3)[class] {
-  font-size: 10px;
+  font-size: 15px;
 }
 
 /* Finance and CFO sidebar text follows the Admin sidebar scale. */
 .app.app-shell .app-sidebar--executive .nav-item {
-  font-size: var(--font-caption);
+  font-size: 11px;
+  font-weight: 500;
 }
 .app.app-shell .app-sidebar--executive .sidebar-bottom button {
-  font-size: var(--font-label);
+  font-size: 10px;
 }
 .app.app-shell .app-sidebar--executive .nav-group-toggle {
-  font-size: var(--font-body);
+  font-size: 10px;
+  font-weight: 600;
 }
 .app.app-shell .app-sidebar--executive .executive-sidebar-user small {
-  font-size: var(--font-label);
+  font-size: 10px;
+  font-weight: 400;
 }
 .app.app-shell .app-sidebar--executive .executive-sidebar-user strong {
-  font-size: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
 }
 
 /* Finance and CFO keep the reference blue state on every selected module. */
 .app:not(.light) .app-sidebar--module-active .nav-item.selected,
 .app:not(.light) .app-sidebar--module-active .nav-item.selected span,
 .app:not(.light) .app-sidebar--module-active .nav-item.selected svg {
-  background: #214c77;
+  background: #704cf3;
   color: #fff;
 }
 .app:not(.light) .app-sidebar--module-active .nav-item.selected {
@@ -315,8 +327,8 @@
 .app.light .app-sidebar--module-active .nav-item.selected,
 .app.light .app-sidebar--module-active .nav-item.selected span,
 .app.light .app-sidebar--module-active .nav-item.selected svg {
-  background: #dbeafe;
-  color: #173b63;
+  background: #704cf3;
+  color: #fff;
 }
 .app.light .app-sidebar--module-active .nav-item.selected {
   border-radius: 8px;
@@ -370,7 +382,7 @@
 }
 .budget-holder-sidebar-profile small {
   color: #64748b;
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -390,6 +402,9 @@
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.08em;
+
+  font-size: 9px;
+
 }
 .app.app-shell .app-sidebar--budget-holder .nav-item {
   min-height: 34px;
@@ -398,7 +413,7 @@
   gap: 9px;
   border-radius: 6px;
   color: #64748b;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 500;
 }
 .app.app-shell .app-sidebar--budget-holder .nav-item svg {
