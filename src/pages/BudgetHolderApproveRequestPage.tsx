@@ -7,6 +7,7 @@ const pendingStatus = {
   complete: 5,
   completion: 61,
 };
+const periodBars = [14, 21, 17, 28, 23, 25] as const;
 
 export function BudgetHolderApproveRequestPage() {
   const { pending, inProgress, complete, completion } = pendingStatus;
@@ -58,6 +59,24 @@ export function BudgetHolderApproveRequestPage() {
                 <strong className="text-content">{complete}</strong>
               </li>
             </ul>
+          </div>
+        </section>
+        <section className="budget-approval-summary-card rounded-xl border border-line bg-panel px-4 py-3">
+          <h2 className="mb-2 text-[10px] font-semibold">Current period</h2>
+          <div className="flex min-h-10 items-end justify-between gap-2">
+            <div className="flex min-w-0 flex-col items-start gap-[3px]">
+              <strong className="text-[17px] font-bold leading-none">FY 2026</strong>
+              <span className="text-[9px] leading-tight text-muted">View workflow details</span>
+            </div>
+            <div className="flex h-[30px] shrink-0 items-end gap-[6px]" aria-hidden="true">
+              {periodBars.map((height, index) => (
+                <span
+                  key={index}
+                  className={`w-[11px] rounded-[3px] ${index === periodBars.length - 1 ? 'bg-[#4a84af]' : 'bg-[#d7e4f1]'}`}
+                  style={{ height }}
+                />
+              ))}
+            </div>
           </div>
         </section>
       </div>
