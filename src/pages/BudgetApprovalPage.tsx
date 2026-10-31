@@ -9,6 +9,7 @@ import {
 import { budgetsApi, type DepartmentBudgetSnapshot } from '../api/budgets/budgets.ts';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
+import '../styles/budget-holder/approval-queue.css';
 
 type RequestFilter = 'Pending' | 'Approved' | 'Rejected' | 'All';
 type Decision = 'approve' | 'reject' | 'return';
@@ -222,6 +223,18 @@ export function BudgetApprovalPage({ focusRequestId = null }: { focusRequestId?:
   const sessionRemaining = counts.pending;
   const sessionTotal = sessionApproved + sessionRemaining;
   const sessionPercent = sessionTotal ? Math.round((sessionApproved / sessionTotal) * 100) : 0;
+  const sessionTicks = Array.from({ length: 17 }, (_, index) => {
+    const angle = ((-160 + index * (140 / 16)) * Math.PI) / 180;
+    const innerRadius = 38;
+    const outerRadius = 47;
+    return {
+      x1: 50 + innerRadius * Math.cos(angle),
+      y1: 56 + innerRadius * Math.sin(angle),
+      x2: 50 + outerRadius * Math.cos(angle),
+      y2: 56 + outerRadius * Math.sin(angle),
+      complete: index < Math.round((sessionPercent / 100) * 17),
+    };
+  });
 
   function budgetAfter(record: RequisitionRecord) {
     const requestBudget = record.department_budget;
@@ -345,13 +358,16 @@ export function BudgetApprovalPage({ focusRequestId = null }: { focusRequestId?:
       description="Open a request and inspect the amount, budget line and attachments before deciding."
       className="budget-approval-page"
       controls={
-        <button
-          type="button"
-          className="secondary-button inline-flex items-center gap-2"
-          onClick={() => setOldestFirst((value) => !value)}
-        >
-          Review {oldestFirst ? 'oldest' : 'newest'} first
-        </button>
+        <label className="flex h-9 w-full items-center gap-2 rounded-md border border-line bg-panel px-3 text-muted sm:w-[170px]">
+          <LuSearch size={13} aria-hidden="true" />
+          <span className="sr-only">Search anything</span>
+          <input
+            className="min-w-0 flex-1 border-0 bg-transparent text-xs text-content outline-none"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search anything"
+          />
+        </label>
       }
     >
       {(error || actionError) && (
@@ -381,14 +397,23 @@ export function BudgetApprovalPage({ focusRequestId = null }: { focusRequestId?:
             </button>
           ))}
         </div>
-        <button
-          type="button"
-          className="secondary-button inline-flex items-center gap-2"
-          disabled={loading || budgetLoading}
-          onClick={() => setRevision((value) => value + 1)}
-        >
-          <LuRefreshCw size={13} aria-hidden="true" /> Refresh
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            className="inline-flex items-center gap-2 rounded-md border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-content hover:bg-surface"
+            onClick={() => setOldestFirst((value) => !value)}
+          >
+            Review {oldestFirst ? 'oldest' : 'newest'} first
+          </button>
+          <button
+            type="button"
+            className="secondary-button inline-flex items-center gap-2"
+            disabled={loading || budgetLoading}
+            onClick={() => setRevision((value) => value + 1)}
+          >
+            <LuRefreshCw size={13} aria-hidden="true" /> Refresh
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-[minmax(230px,0.8fr)_minmax(280px,1.1fr)_minmax(230px,0.9fr)]">
@@ -434,17 +459,40 @@ export function BudgetApprovalPage({ focusRequestId = null }: { focusRequestId?:
 
         <section className="budget-approval-summary-card rounded-xl border border-line bg-panel p-4">
           <h2 className="mb-2 text-xs font-semibold">This session</h2>
-          <p className="m-0 text-[10px] text-muted">Approved <span className="float-right">Remaining</span></p>
-          <div className="mt-2 flex items-center justify-center gap-3">
-            <div
-              className="budget-approval-session-gauge grid size-24 place-items-center rounded-full"
-              style={{ background: `conic-gradient(#526454 0 ${sessionPercent}%, #e6e8e5 ${sessionPercent}% 100%)` }}
-              role="img"
-              aria-label={`${sessionPercent}% completed this session`}
-            >
-              <span className="grid size-[68px] place-items-center rounded-full bg-panel text-center"><strong className="text-sm">{sessionPercent}%</strong></span>
+          <div className="mt-1 grid min-h-[116px] grid-rows-[auto_1fr_auto]">
+            <div className="flex justify-between text-[10px] text-muted">
+              <span>Approved</span>
+              <span>Remaining</span>
             </div>
-            <div className="grid gap-1 text-[10px] text-muted"><span>{sessionApproved} approved</span><span>{sessionRemaining} remaining</span><span>{sessionTotal} assigned</span></div>
+            <svg
+              className="mx-auto block h-[92px] w-full max-w-[190px] overflow-visible"
+              viewBox="0 0 100 74"
+              role="img"
+              aria-label={`${sessionPercent}% resolved; ${sessionApproved} approved of ${sessionTotal} assigned`}
+            >
+              {sessionTicks.map((tick, index) => (
+                <line
+                  key={index}
+                  x1={tick.x1}
+                  y1={tick.y1}
+                  x2={tick.x2}
+                  y2={tick.y2}
+                  stroke={tick.complete ? '#526b57' : '#e7ecea'}
+                  strokeLinecap="round"
+                  strokeWidth="6"
+                />
+              ))}
+              <text x="50" y="53" fill="var(--content)" fontSize="10" fontWeight="700" textAnchor="middle">
+                {sessionPercent}%
+              </text>
+              <text x="50" y="61" fill="var(--muted)" fontSize="5.5" textAnchor="middle">
+                resolved
+              </text>
+            </svg>
+            <div className="flex justify-between px-[18%] text-[9px] text-muted">
+              <span>{sessionApproved}</span>
+              <span>{sessionTotal}</span>
+            </div>
           </div>
         </section>
       </div>

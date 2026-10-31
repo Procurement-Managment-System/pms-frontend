@@ -201,7 +201,7 @@ export function BudgetHolderApproveRequestPage({ onViewBudget }: { onViewBudget:
 
   return (
     <DashboardPageLayout
-      eyebrow="Budget Holder / Approval request"
+      eyebrow="Budget Holder / Approve request"
       title="Approve request"
       description="Approve and route the request to the next authorized approver."
       className="budget-approve-request-page"
