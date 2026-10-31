@@ -5,6 +5,9 @@ import {
   LuCircleCheck,
   LuClipboardList,
   LuChevronDown,
+  LuCircleHelp,
+  LuFilePlus,
+  LuFileText,
   LuLayoutDashboard,
   LuLogOut,
   LuMoon,
@@ -13,6 +16,13 @@ import {
 } from 'react-icons/lu';
 import { BrandIdentity } from '../brand/BrandIdentity.tsx';
 import { request } from '../../api/client.ts';
+import {
+  getProfileDisplayName,
+  getProfileInitials,
+  readUserProfile,
+  subscribeToUserProfile,
+} from '../../services/profileStore.ts';
+import '../../styles/department-head/sidebar.css';
 
 export type DepartmentHeadNavPage =
   | 'overview'
@@ -30,6 +40,7 @@ interface DepartmentHeadSidebarProps {
   toggleTheme: () => void;
   onNavigate: (page: DepartmentHeadNavPage) => void;
   approvalCount?: number;
+  activeRequestItem?: 'create' | 'categorization' | 'my-requests' | 'drafts';
   profileRole?: string;
   mobileOpen?: boolean;
   onCloseMobile?: () => void;
@@ -44,15 +55,21 @@ function readSavedApprovalCount() {
 
 const primaryItems = [
   { page: 'overview', label: 'Overview', icon: LuLayoutDashboard },
+  { page: 'approvals', label: 'Approvals', icon: LuCircleCheck },
+  { page: 'requests', label: 'Requests', icon: LuClipboardList },
+  { page: 'purchase-orders', label: 'Purchase Orders', icon: LuShoppingCart },
+] as const;
+
+const financeItems = [
   { page: 'budgets', label: 'Budgets', icon: LuCalendarDays },
   { page: 'reports', label: 'Reports', icon: LuChartColumn },
-  { page: 'profile', label: 'Profile', icon: LuSettings },
 ] as const;
 
 const requestItems = [
-  { page: 'approvals', label: 'Approvals', icon: LuCircleCheck },
-  { page: 'requests', label: 'Purchase Requests', icon: LuClipboardList },
-  { page: 'purchase-orders', label: 'Purchase Orders', icon: LuShoppingCart },
+  { key: 'create', page: 'requests', label: 'Create Requisition', icon: LuFilePlus },
+  { key: 'categorization', page: 'requests', label: 'Item Categorization', icon: LuClipboardList },
+  { key: 'my-requests', page: 'requests', label: 'My Requests', icon: LuShoppingCart },
+  { key: 'drafts', page: 'requests', label: 'Drafts', icon: LuFileText },
 ] as const;
 
 export function DepartmentHeadSidebar({
@@ -61,12 +78,15 @@ export function DepartmentHeadSidebar({
   toggleTheme,
   onNavigate,
   approvalCount,
+  activeRequestItem = 'my-requests',
   mobileOpen = false,
   onCloseMobile,
 }: DepartmentHeadSidebarProps) {
   const [savedApprovalCount, setSavedApprovalCount] = useState(readSavedApprovalCount);
+  const [profile, setProfile] = useState(readUserProfile);
+  const [workspaceOpen, setWorkspaceOpen] = useState(activePage !== 'requests');
   const [requestsOpen, setRequestsOpen] = useState(
-    () => requestItems.some((item) => item.page === activePage),
+    () => activePage === 'requests',
   );
   const [signingOut, setSigningOut] = useState(false);
   const [logoutError, setLogoutError] = useState('');
@@ -76,8 +96,10 @@ export function DepartmentHeadSidebar({
     setSavedApprovalCount(approvalCount);
     window.sessionStorage.setItem(APPROVAL_COUNT_STORAGE_KEY, String(approvalCount));
   }, [approvalCount]);
+  useEffect(() => subscribeToUserProfile(() => setProfile(readUserProfile())), []);
 
   const displayedApprovalCount = approvalCount ?? savedApprovalCount;
+  const profileName = getProfileDisplayName(profile);
 
   async function signOut() {
     if (signingOut) return;
@@ -100,6 +122,16 @@ export function DepartmentHeadSidebar({
     onCloseMobile?.();
   }
 
+  function openWorkspaceView(path: string, view?: string) {
+    const url = new URL(window.location.href);
+    url.pathname = path;
+    url.search = '';
+    if (view) url.searchParams.set('view', view);
+    window.history.pushState({ departmentHeadView: view ?? path }, '', `${url.pathname}${url.search}`);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    onCloseMobile?.();
+  }
+
   return (
     <>
       <aside
@@ -117,42 +149,40 @@ export function DepartmentHeadSidebar({
             <BrandIdentity />
           </a>
         </div>
-        <nav className="sidebar-navigation" aria-label="Department Head navigation">
+        <nav className="sidebar-navigation min-h-0 overflow-hidden" aria-label="Department Head navigation">
           <button
             type="button"
             className="nav-group-toggle"
-            aria-expanded="true"
-            aria-controls="department-head-primary-navigation"
+            aria-expanded={workspaceOpen}
+            aria-controls="department-head-workspace-navigation"
+            onClick={() => {
+              setWorkspaceOpen((open) => !open);
+              setRequestsOpen(false);
+            }}
           >
-            <span>WORKSPACE</span>
+            <span>MY WORKSPACE</span>
+            <LuChevronDown className={workspaceOpen ? 'is-expanded' : ''} size={15} aria-hidden="true" />
           </button>
-          <div id="department-head-primary-navigation">
-            {primaryItems.map(({ page, label, icon: Icon }) => (
-              <button
-                className={`nav-item ${activePage === page ? 'selected' : ''}`}
-                type="button"
-                key={page}
-                aria-current={activePage === page ? 'page' : undefined}
-                onClick={() => navigate(page)}
-              >
-                <Icon size={20} aria-hidden="true" />
-                <span>{label}</span>
-              </button>
-            ))}
-          </div>
-          <button
-            type="button"
-            className="nav-group-toggle"
-            aria-expanded={requestsOpen}
-            aria-controls="department-head-requests-navigation"
-            onClick={() => setRequestsOpen((open) => !open)}
-          >
-            <span>REQUESTS</span>
-            <LuChevronDown className={requestsOpen ? 'is-expanded' : ''} size={16} aria-hidden="true" />
-          </button>
-          {requestsOpen && (
-            <div id="department-head-requests-navigation">
-              {requestItems.map(({ page, label, icon: Icon }) => (
+          {workspaceOpen && (
+            <div id="department-head-workspace-navigation">
+              <p className="requester-workspace-heading">MAIN</p>
+              {primaryItems.map(({ page, label, icon: Icon }) => (
+                <button
+                  className={`nav-item ${activePage === page ? 'selected' : ''}`}
+                  type="button"
+                  key={label}
+                  aria-current={activePage === page ? 'page' : undefined}
+                  onClick={() => navigate(page)}
+                >
+                  <Icon size={14} aria-hidden="true" />
+                  <span>{label}</span>
+                  {page === 'approvals' && displayedApprovalCount > 0 && (
+                    <b className="department-head-nav-badge">{displayedApprovalCount}</b>
+                  )}
+                </button>
+              ))}
+              <p className="requester-workspace-heading">FINANCE</p>
+              {financeItems.map(({ page, label, icon: Icon }) => (
                 <button
                   className={`nav-item ${activePage === page ? 'selected' : ''}`}
                   type="button"
@@ -160,11 +190,42 @@ export function DepartmentHeadSidebar({
                   aria-current={activePage === page ? 'page' : undefined}
                   onClick={() => navigate(page)}
                 >
-                  <Icon size={20} aria-hidden="true" />
+                  <Icon size={14} aria-hidden="true" />
                   <span>{label}</span>
-                  {page === 'approvals' && displayedApprovalCount > 0 && (
-                    <b className="department-head-nav-badge">{displayedApprovalCount}</b>
-                  )}
+                </button>
+              ))}
+            </div>
+          )}
+          <button
+            type="button"
+            className="nav-group-toggle"
+            aria-expanded={requestsOpen}
+            aria-controls="department-head-requests-navigation"
+            onClick={() => {
+              setRequestsOpen((open) => !open);
+              setWorkspaceOpen(false);
+            }}
+          >
+            <span>REQUESTS</span>
+            <LuChevronDown className={requestsOpen ? 'is-expanded' : ''} size={16} aria-hidden="true" />
+          </button>
+          {requestsOpen && (
+            <div id="department-head-requests-navigation">
+              {requestItems.map(({ key, page, label, icon: Icon }) => (
+                <button
+                  className={`nav-item ${key === activeRequestItem && activePage === page ? 'selected' : ''}`}
+                  type="button"
+                  key={key}
+                  aria-current={key === activeRequestItem && activePage === page ? 'page' : undefined}
+                  onClick={() => {
+                    if (key === 'create') openWorkspaceView('/department-head', 'create');
+                    else if (key === 'categorization') openWorkspaceView('/department-head/item-categorization');
+                    else if (key === 'drafts') openWorkspaceView('/department-head/drafts');
+                    else navigate(page);
+                  }}
+                >
+                  <Icon size={14} aria-hidden="true" />
+                  <span>{label}</span>
                 </button>
               ))}
             </div>
@@ -174,29 +235,35 @@ export function DepartmentHeadSidebar({
           <div className="sidebar-bottom mt-0 shrink-0 border-t border-line px-2 pt-2">
             <button className="flex w-full items-center justify-between py-2 text-left text-sm" onClick={toggleTheme} aria-pressed={dark}>
               <span className="flex items-center gap-3">
-                <LuMoon size={20} aria-hidden="true" />
+                <LuMoon size={14} aria-hidden="true" />
                 Dark Mode
               </span>
               <span className={`toggle ${dark ? 'on' : ''}`}><i /></span>
             </button>
             <button className="flex w-full items-center py-2 text-left text-sm" onClick={() => navigate('profile')}>
               <span className="flex items-center gap-3">
-                <LuSettings size={20} aria-hidden="true" />
-                Personal settings
+                <LuSettings size={14} aria-hidden="true" />
+                Profile
+              </span>
+            </button>
+            <button className="flex w-full items-center py-2 text-left text-sm" onClick={() => navigate('help')}>
+              <span className="flex items-center gap-3">
+                <LuCircleHelp size={14} aria-hidden="true" />
+                Help &amp; Support
               </span>
             </button>
             <button className="flex w-full items-center py-2 text-left text-sm disabled:opacity-60" onClick={() => void signOut()} disabled={signingOut}>
               <span className="flex items-center gap-3">
-                <LuLogOut size={20} aria-hidden="true" />
+                <LuLogOut size={14} aria-hidden="true" />
                 {signingOut ? 'Signing out…' : 'Log out'}
               </span>
             </button>
             {logoutError && <p className="px-2 text-xs text-red-600" role="alert">{logoutError}</p>}
           </div>
-          <button className="shell-help" onClick={() => navigate('help')}>
-            <strong>Need Help?</strong>
-            <span>Contact our team to<br />get support</span>
-          </button>
+          <section className="flex items-center gap-2 border-t border-line px-2 pt-2" aria-label="Signed-in user">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-table text-[9px] font-semibold text-muted" aria-hidden="true">{getProfileInitials(profile)}</span>
+            <span className="min-w-0"><strong className="block truncate text-[10px] font-semibold">{profileName}</strong><small className="block truncate text-[8px] text-muted">Department Head</small></span>
+          </section>
         </div>
       </aside>
       {mobileOpen && onCloseMobile && (

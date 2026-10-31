@@ -1,0 +1,115 @@
+.department-head-sidebar {
+  width: 162px !important;
+  padding: 18px 10px !important;
+  font-family: Montserrat, Arial, sans-serif;
+}
+
+.department-head-sidebar .brand {
+  display: flex;
+  justify-content: center;
+  margin: 0 0 24px;
+}
+
+.department-head-sidebar .brand-identity {
+  gap: 10px;
+  padding: 4px 0;
+}
+
+.department-head-sidebar .brand-identity .brand-identity-logo {
+  width: 65px;
+  height: 65px;
+}
+
+.department-head-sidebar .brand-identity-statement {
+  font-size: 9px !important;
+  line-height: 12px;
+}
+
+.department-head-sidebar .nav-group-toggle {
+  min-height: 30px;
+  padding: 5px 8px;
+  font-size: 10px !important;
+}
+
+.department-head-sidebar .requester-workspace-heading {
+  margin: 7px 8px 3px;
+  font-size: 10px !important;
+  line-height: 12px;
+}
+
+.department-head-sidebar .nav-item {
+  min-height: 30px;
+  gap: 7px;
+  padding: 5px 8px;
+  font-size: 9px !important;
+  line-height: 12px;
+}
+
+.department-head-sidebar .nav-item span {
+  min-height: 0;
+  padding: 0;
+  font-size: 9px !important;
+  line-height: 12px;
+}
+
+.department-head-sidebar .nav-item svg {
+  width: 14px;
+  height: 14px;
+}
+
+.department-head-sidebar .nav-item.selected {
+  background: #704cf3 !important;
+  color: #fff !important;
+}
+
+.department-head-sidebar .nav-item.selected span,
+.department-head-sidebar .nav-item.selected svg {
+  color: #fff !important;
+}
+
+.department-head-sidebar .sidebar-bottom button {
+  min-height: 29px;
+  padding: 5px 0;
+  font-size: 9px !important;
+}
+
+.department-head-sidebar .sidebar-bottom button svg {
+  width: 14px;
+  height: 14px;
+}
+
+.department-head-sidebar .sidebar-bottom .toggle {
+  width: 25px;
+  height: 14px;
+  padding: 2px;
+}
+
+.department-head-sidebar .sidebar-bottom .toggle i {
+  width: 10px;
+  height: 10px;
+}
+
+.department-head-sidebar .sidebar-bottom .toggle.on i {
+  margin-left: 11px;
+}
+
+.department-head-screen .purchase-main.department-head-drafts-main {
+  padding: 28px 16px 24px !important;
+}
+
+.department-head-screen .department-head-drafts-main > div:first-child h1 {
+  margin: 0;
+  font-size: 12px !important;
+  line-height: 1.5;
+}
+
+.department-head-screen .department-head-drafts-main > div:first-child p {
+  margin: 0;
+  font-size: 9px !important;
+}
+
+@media (max-width: 760px) {
+  .department-head-sidebar {
+    width: min(230px, 85vw) !important;
+  }
+}
