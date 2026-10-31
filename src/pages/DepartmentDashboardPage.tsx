@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   LuArrowDownRight,
   LuArrowUpRight,
@@ -13,7 +13,6 @@ import {
 import { Cell, Pie, PieChart, ResponsiveContainer } from 'recharts';
 import { DepartmentHeadHeader } from '../components/department-head/DepartmentHeadHeader.tsx';
 import { DepartmentHeadSidebar } from '../components/layout/DepartmentHeadSidebar.tsx';
-import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { departmentHeadOverview, formatOverviewUgx } from '../data/departmentHeadOverview.ts';
 import '../styles/department-head/createPurchaseRequest.css';
 import '../styles/department-head/departmentDashboard.css';
@@ -27,34 +26,6 @@ const metricIcons = {
 } as const;
 
 const csvCell = (value: string | number) => `"${String(value).replace(/"/g, '""')}"`;
-
-function requestActivity(record: RequisitionRecord) {
-  const dateValue = record.updated_at || record.submitted_at || record.created_at;
-  const parsedDate = dateValue ? new Date(dateValue) : null;
-  const date = parsedDate && !Number.isNaN(parsedDate.getTime())
-    ? parsedDate.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
-    : '—';
-  const amount = record.estimated_total == null
-    ? record.items.reduce((sum, item) => sum + Number(item.quantity || 0) * Number(item.unit_price || 0), 0)
-    : Number(record.estimated_total);
-  const status = record.status === 'SUBMITTED'
-    ? 'Pending'
-    : ['APPROVED', 'RECEIVED', 'DELIVERED', 'VERIFIED'].includes(record.status)
-      ? 'Approved'
-      : ['REJECTED', 'RETURNED', 'RETURNED_FOR_REVISION'].includes(record.status)
-        ? 'Rejected'
-        : record.status_display || record.status;
-
-  return {
-    date,
-    reference: `REQ-${String(record.id).padStart(4, '0')}`,
-    title: record.title || 'Untitled request',
-    requester: record.requester_name || '—',
-    amount: Number.isFinite(amount) ? amount : 0,
-    status,
-    requestId: record.id,
-  };
-}
 
 export function DepartmentDashboardPage({
   dark,
@@ -80,32 +51,7 @@ export function DepartmentDashboardPage({
   onOpenRequest: (id: string) => void;
 }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [activityRecords, setActivityRecords] = useState<RequisitionRecord[]>([]);
-  const [activityLoading, setActivityLoading] = useState(true);
-  const [activityError, setActivityError] = useState('');
-
-  useEffect(() => {
-    const controller = new AbortController();
-    requisitionsApi.listAll(controller.signal)
-      .then((records) => {
-        if (!controller.signal.aborted) setActivityRecords(records);
-      })
-      .catch((reason: unknown) => {
-        if (!controller.signal.aborted) {
-          setActivityError(reason instanceof Error ? reason.message : 'Recent requests could not be loaded.');
-        }
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setActivityLoading(false);
-      });
-    return () => controller.abort();
-  }, []);
-
-  const activity = activityRecords
-    .slice()
-    .sort((left, right) => Date.parse(right.updated_at || right.submitted_at || right.created_at) - Date.parse(left.updated_at || left.submitted_at || left.created_at))
-    .slice(0, 5)
-    .map(requestActivity);
+  const activity = departmentHeadOverview.activity;
 
   function downloadReport() {
     const rows = [
@@ -199,7 +145,7 @@ export function DepartmentDashboardPage({
               </div>
               <div className="budget-chart-content">
                 <div className="overview-donut-block">
-                  <div className="overview-donut" role="img" aria-label="Budget utilisation: 72 percent committed, 18 percent spent, 10 percent available">
+                  <div className="overview-donut" role="img" aria-label="Budget utilisation: 0 percent committed, 0 percent spent, 0 percent available">
                     <ResponsiveContainer width="100%" height="100%">
                       <PieChart>
                         <Pie data={budgetSegments} dataKey="value" nameKey="name" innerRadius="69%" outerRadius="98%" paddingAngle={1} stroke="none">
@@ -207,7 +153,7 @@ export function DepartmentDashboardPage({
                         </Pie>
                       </PieChart>
                     </ResponsiveContainer>
-                    <strong>72%</strong>
+                    <strong>0%</strong>
                   </div>
                   <ul className="overview-legend">
                     {budgetSegments.map((segment) => <li key={segment.name}><i style={{ background: segment.color }} /><span>{segment.name}</span><strong>{segment.value}%</strong></li>)}
@@ -218,7 +164,7 @@ export function DepartmentDashboardPage({
                   <strong className="overview-allocation-total">{formatOverviewUgx(departmentHeadOverview.budget.total)}</strong>
                   <span className="overview-stat-label">Committed</span>
                   <span>{formatOverviewUgx(departmentHeadOverview.budget.committed)}</span>
-                  <div className="overview-progress-row"><i><b style={{ width: `${departmentHeadOverview.budget.utilization}%` }} /></i><strong>72%</strong></div>
+                  <div className="overview-progress-row"><i><b style={{ width: `${departmentHeadOverview.budget.utilization}%` }} /></i><strong>{departmentHeadOverview.budget.utilization}%</strong></div>
                 </div>
               </div>
             </article>
@@ -230,7 +176,7 @@ export function DepartmentDashboardPage({
               </div>
               <div className="approval-chart-content">
                 <div className="overview-donut-block">
-                  <div className="overview-donut" role="img" aria-label="Approval activity: 24 total, 50 percent approved, 8 percent rejected, 42 percent in review">
+                  <div className="overview-donut" role="img" aria-label="Approval activity: 0 total, 0 percent approved, 0 percent rejected, 0 percent in review">
                     <ResponsiveContainer width="100%" height="100%">
                       <PieChart>
                         <Pie data={approvalSegments} dataKey="value" nameKey="name" innerRadius="69%" outerRadius="98%" paddingAngle={1} stroke="none">
@@ -238,13 +184,13 @@ export function DepartmentDashboardPage({
                         </Pie>
                       </PieChart>
                     </ResponsiveContainer>
-                    <strong>24<small>Total</small></strong>
+                    <strong>{departmentHeadOverview.approvals.total}<small>Total</small></strong>
                   </div>
                   <ul className="overview-legend">
                     {approvalSegments.map((segment) => <li key={segment.name}><i style={{ background: segment.color }} /><span>{segment.name}</span><strong>{segment.value}%</strong></li>)}
                   </ul>
                 </div>
-                <div className="approval-month-stat"><span>This Month</span><strong>24</strong><p>Requests processed</p><small><LuArrowUpRight size={14} aria-hidden="true" /> 8 more than last month</small></div>
+                <div className="approval-month-stat"><span>This Month</span><strong>0</strong><p>Requests processed</p><small>0 requests this month</small></div>
               </div>
             </article>
           </section>
@@ -259,17 +205,13 @@ export function DepartmentDashboardPage({
                 <table className="overview-activity-table">
                   <thead><tr><th>Date</th><th>Reference</th><th>Title</th><th>Requester</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead>
                   <tbody>
-                    {activityLoading ? (
-                      <tr><td colSpan={7}>Loading recent requests…</td></tr>
-                    ) : activity.length ? activity.map((item) => (
+                    {activity.length ? activity.map((item) => (
                       <tr key={item.reference}>
                         <td>{item.date}</td><td>{item.reference}</td><td>{item.title}</td><td>{item.requester}</td><td>{formatOverviewUgx(item.amount)}</td>
                         <td><span className={`overview-status status-${item.status.toLowerCase().replace(' ', '-')}`}>{item.status}</span></td>
                         <td><button className="overview-link-button" type="button" onClick={() => onOpenRequest(String(item.requestId))} aria-label={`View ${item.reference}`}>View</button></td>
                       </tr>
-                    )) : (
-                      <tr><td colSpan={7}>{activityError || 'No recent requests are available.'}</td></tr>
-                    )}
+                    )) : <tr><td colSpan={7}>No recent requests are available.</td></tr>}
                   </tbody>
                 </table>
               </div>
@@ -287,11 +229,11 @@ export function DepartmentDashboardPage({
             <article className="overview-card overview-followup-card">
               <div className="overview-card-heading"><div><h2>Follow-up List</h2><p>Items that need your attention.</p></div><button className="overview-more-button" type="button" aria-label="Open requests" onClick={onOpenRequests}><span aria-hidden="true">⋮</span></button></div>
               <ul className="overview-followup-list">
-                {departmentHeadOverview.followUps.map((item) => <li key={item.reference}><span className="followup-copy"><strong>{item.reference} – {item.title}</strong><small>{item.detail}</small></span><span className={`overview-followup-badge tone-${item.tone}`}>{item.badge}</span></li>)}
+                {departmentHeadOverview.followUps.length ? departmentHeadOverview.followUps.map((item) => <li key={item.reference}><span className="followup-copy"><strong>{item.reference} – {item.title}</strong><small>{item.detail}</small></span><span className={`overview-followup-badge tone-${item.tone}`}>{item.badge}</span></li>) : <li><span className="followup-copy"><strong>No follow-ups</strong><small>Nothing is currently listed for attention.</small></span></li>}
               </ul>
             </article>
           </section>
-          <p className="overview-demo-note">Department Head Overview · Sample dashboard data</p>
+          <p className="overview-demo-note">Department Head Overview · No request or budget figures are currently available.</p>
         </main>
       </div>
     </div>
