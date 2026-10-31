@@ -11,6 +11,7 @@ import { navigationForAccess, requestNavigationForAccess } from './config/naviga
 import { AssignRoleDialog } from './components/users/AssignRoleDialog.tsx';
 import { DashboardPage } from './pages/DashboardPage.tsx';
 import { BudgetHolderDashboardPage } from './pages/BudgetHolderDashboardPage.tsx';
+import { BudgetHolderBudgetAvailabilityPage } from './pages/BudgetHolderBudgetAvailabilityPage.tsx';
 import { ReportsPage } from './pages/ReportsPage.tsx';
 import { ModulePage } from './pages/ModulePage.tsx';
 import UsersPermissionsPage from './pages/Users&Permissions.tsx';
@@ -385,7 +386,7 @@ export function AdminApp() {
                   : access.id === 'general-user'
                     ? 'MY WORKSPACE'
                     : 'ADMINISTRATION',
-            budgetHolderStyle: false,
+            budgetHolderStyle: access.id === 'budget-holder',
             singleWorkspaceGroup: access.id === 'general-user',
           executiveStyle: access.id === 'cfo',
           financeStyle: false,
@@ -626,7 +627,7 @@ export function AdminApp() {
           ) : access.pages.includes('Finance Dashboard') && page === 'Approval queue' ? (
             <FinanceApprovalQueuePage />
           ) : access.id === 'budget-holder' && page === 'Budget availability' ? (
-            <FinanceBudgetAvailabilityPage queueRole="budget-holder" />
+            <BudgetHolderBudgetAvailabilityPage />
           ) : access.id === 'budget-holder' &&
             (page === 'Approve request' || page === 'Approval queue') ? (
             <BudgetApprovalPage focusRequestId={approvalRequestId} />

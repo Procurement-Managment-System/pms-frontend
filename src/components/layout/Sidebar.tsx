@@ -1,6 +1,14 @@
 import { BrandIdentity } from '../brand/BrandIdentity.tsx';
 import { useEffect, useState } from 'react';
-import { LuChevronDown, LuLayoutDashboard, LuLogOut, LuMoon, LuSettings } from 'react-icons/lu';
+import {
+  LuChevronDown,
+  LuCircleDollarSign,
+  LuLayoutDashboard,
+  LuLogOut,
+  LuMoon,
+  LuSettings,
+  LuWallet,
+} from 'react-icons/lu';
 import { LuFilePlus } from 'react-icons/lu';
 import {
   navigation,
@@ -76,6 +84,8 @@ export function Sidebar({
     page: string;
     group: NavigationGroup | null;
   }>({ page, group: defaultGroup });
+  const [budgetOpen, setBudgetOpen] = useState(page === 'Budget availability');
+  const [activeBudgetMetric, setActiveBudgetMetric] = useState<string | null>(null);
   const [savedProfile, setSavedProfile] = useState(readUserProfile);
   useEffect(() => subscribeToUserProfile(() => setSavedProfile(readUserProfile())), []);
   const displayedProfileName = savedProfile.fullName || savedProfile.username
@@ -84,6 +94,17 @@ export function Sidebar({
   const openGroup = openGroupState.page === page ? openGroupState.group : defaultGroup;
   const toggleGroup = (group: NavigationGroup) =>
     setOpenGroupState({ page, group: toggleNavigationGroup(openGroup, group) });
+  const openBudgetMetric = (id: string) => {
+    setActiveBudgetMetric(id);
+    setBudgetOpen(true);
+    navigate('Budget availability');
+    const scrollWhenReady = (attempt = 0) => {
+      const target = document.getElementById(`budget-holder-${id}`);
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      else if (attempt < 40) window.setTimeout(() => scrollWhenReady(attempt + 1), 100);
+    };
+    window.setTimeout(() => scrollWhenReady(), 80);
+  };
 
   return (
     <>
@@ -146,7 +167,97 @@ export function Sidebar({
           )}
         </div>
         <nav className="sidebar-navigation">
-          {financeStyle ? (
+          {budgetHolderStyle ? (
+            <>
+              <button
+                type="button"
+                className="nav-group-toggle"
+                aria-expanded={openGroup === 'administration'}
+                aria-controls="budget-holder-workspace-navigation"
+                onClick={() => toggleGroup('administration')}
+              >
+                <span>MY WORKSPACE</span>
+                <LuChevronDown className={openGroup === 'administration' ? 'is-expanded' : ''} size={16} aria-hidden="true" />
+              </button>
+              {openGroup === 'administration' && (
+                <div id="budget-holder-workspace-navigation">
+                  <p className="requester-workspace-heading">MAIN</p>
+                  {showDashboard && (
+                    <button type="button" className={`nav-item ${page === 'Dashboard' ? 'selected' : ''}`} onClick={() => navigate('Dashboard')}>
+                      <LuLayoutDashboard size={20} aria-hidden="true" />
+                      <span>Overview</span>
+                    </button>
+                  )}
+                  {items.filter(({ label }) => label !== 'Reports').map(({ label, icon: NavIcon }) => (
+                    <button type="button" key={label} className={`nav-item ${page === label ? 'selected' : ''}`} onClick={() => navigate(label)}>
+                      <NavIcon size={20} aria-hidden="true" />
+                      <span className="whitespace-nowrap leading-5" title={label}>{label}</span>
+                    </button>
+                  ))}
+                  <p className="requester-workspace-heading">FINANCE</p>
+                  {items.filter(({ label }) => label === 'Reports').map(({ label, icon: NavIcon }) => (
+                    <button type="button" key={label} className={`nav-item ${page === label ? 'selected' : ''}`} onClick={() => navigate(label)}>
+                      <NavIcon size={20} aria-hidden="true" />
+                      <span>{label}</span>
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    className="nav-group-toggle"
+                    aria-expanded={budgetOpen}
+                    aria-controls="budget-holder-budget-navigation"
+                    onClick={() => setBudgetOpen((open) => !open)}
+                  >
+                    <span>BUDGET</span>
+                    <LuChevronDown className={budgetOpen ? 'is-expanded' : ''} size={16} aria-hidden="true" />
+                  </button>
+                  {budgetOpen && (
+                    <div id="budget-holder-budget-navigation">
+                      <button type="button" className={`nav-item ${page === 'Budget availability' && activeBudgetMetric === null ? 'selected' : ''}`} onClick={() => { setActiveBudgetMetric(null); navigate('Budget availability'); }}>
+                        <LuWallet size={20} aria-hidden="true" />
+                        <span>Budget availability</span>
+                      </button>
+                      {[
+                        { id: 'total-allocation', label: 'Allocated' },
+                        { id: 'committed', label: 'Committed' },
+                        { id: 'available', label: 'Available' },
+                        { id: 'utilization', label: 'Utilization' },
+                      ].map(({ id, label }) => (
+                        <button type="button" key={id} className={`nav-item ${activeBudgetMetric === id ? 'selected' : ''}`} onClick={() => openBudgetMetric(id)}>
+                          <LuCircleDollarSign size={20} aria-hidden="true" />
+                          <span>{label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+              {(showCreateRequisition || requestItems.length > 0) && (
+                <>
+                  <button type="button" className="nav-group-toggle" aria-expanded={openGroup === 'requests'} aria-controls="requests-navigation" onClick={() => toggleGroup('requests')}>
+                    <span>REQUESTS</span>
+                    <LuChevronDown className={openGroup === 'requests' ? 'is-expanded' : ''} size={16} aria-hidden="true" />
+                  </button>
+                  {openGroup === 'requests' && (
+                    <div id="requests-navigation">
+                      {showCreateRequisition && (
+                        <button type="button" className="nav-item" onClick={() => { onCreateRequisition(); setSidebar(false); }}>
+                          <LuFilePlus size={20} aria-hidden="true" />
+                          <span>Create Requisition</span>
+                        </button>
+                      )}
+                      {requestItems.map(({ label: name, icon: NavIcon }) => (
+                        <button key={name} className={`nav-item ${page === (name === 'Drafts' ? 'My Drafts' : name) ? 'selected' : ''}`} onClick={() => navigate(name === 'Drafts' ? 'My Drafts' : name)}>
+                          <NavIcon size={20} aria-hidden="true" />
+                          <span>{name}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
+            </>
+          ) : financeStyle ? (
             <div>
               <button
                 type="button"
@@ -212,24 +323,44 @@ export function Sidebar({
               )}
             </div>
           ) : executiveStyle ? (
-            <div className="executive-navigation">
-              {items.map(({ label: name, icon: NavIcon }) => {
-                const isDashboard = name === 'Executive Dashboard' || name === 'Finance Dashboard';
-                const visibleName = isDashboard ? 'Dashboard' : name;
+            <>
+              <div className="executive-navigation">
+                {items.map(({ label: name, icon: NavIcon }) => {
+                  const isDashboard = name === 'Executive Dashboard' || name === 'Finance Dashboard';
+                  const visibleName = isDashboard ? 'Dashboard' : name;
 
-                return (
-                  <button
-                    key={name}
-                    type="button"
-                    className={`nav-item ${page === name ? 'selected' : ''} ${isDashboard && page === name ? 'dashboard-selected' : ''}`}
-                    onClick={() => navigate(name)}
-                  >
-                    <NavIcon size={20} aria-hidden="true" />
-                    <span>{visibleName}</span>
+                  return (
+                    <button
+                      key={name}
+                      type="button"
+                      className={`nav-item ${page === name ? 'selected' : ''} ${isDashboard && page === name ? 'dashboard-selected' : ''}`}
+                      onClick={() => navigate(name)}
+                    >
+                      <NavIcon size={20} aria-hidden="true" />
+                      <span>{visibleName}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              {requestItems.length > 0 && (
+                <>
+                  <button type="button" className="nav-group-toggle" aria-expanded={openGroup === 'requests'} aria-controls="requests-navigation" onClick={() => toggleGroup('requests')}>
+                    <span>REQUESTS</span>
+                    <LuChevronDown className={openGroup === 'requests' ? 'is-expanded' : ''} size={16} aria-hidden="true" />
                   </button>
-                );
-              })}
-            </div>
+                  {openGroup === 'requests' && (
+                    <div id="requests-navigation">
+                      {requestItems.map(({ label: name, icon: NavIcon }) => (
+                        <button key={name} type="button" className={`nav-item ${page === (name === 'Drafts' ? 'My Drafts' : name) ? 'selected' : ''}`} onClick={() => navigate(name === 'Drafts' ? 'My Drafts' : name)}>
+                          <NavIcon size={20} aria-hidden="true" />
+                          <span>{name}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
+            </>
           ) : singleWorkspaceGroup ? (
             <div className="requester-workspace-navigation">
               <p className="requester-workspace-heading">{primaryGroupLabel}</p>
