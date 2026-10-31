@@ -404,6 +404,9 @@ export const requisitionsApi = {
     return normalizeRequisition(await apiRequest<RawRequisition>(`/api/requisitions/${id}/`, { signal }));
   },
 
+  getReview: async (id: number, signal?: AbortSignal, withoutAuth = false) =>
+    requisitionsApi.getVisible(id, signal, withoutAuth),
+
   tracking: async (id: number, signal?: AbortSignal, withoutAuth = false) => {
     const apiRequest = withoutAuth ? requestWithoutAuth : request;
     const tracking = await apiRequest<RequisitionTracking>(`/api/requisitions/${id}/tracking/`, { signal });
