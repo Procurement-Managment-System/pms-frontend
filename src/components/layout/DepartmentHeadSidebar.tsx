@@ -18,7 +18,6 @@ import { BrandIdentity } from '../brand/BrandIdentity.tsx';
 import { request } from '../../api/client.ts';
 import {
   getProfileDisplayName,
-  getProfileInitials,
   readUserProfile,
   subscribeToUserProfile,
 } from '../../services/profileStore.ts';
@@ -231,7 +230,7 @@ export function DepartmentHeadSidebar({
             </div>
           )}
         </nav>
-        <div className="sidebar-footer grid grid-rows-[auto_auto] content-end gap-3">
+        <div className="sidebar-footer grid grid-rows-[auto_auto] content-end gap-2">
           <div className="sidebar-bottom mt-0 shrink-0 border-t border-line px-2 pt-2">
             <button className="flex w-full items-center justify-between py-2 text-left text-sm" onClick={toggleTheme} aria-pressed={dark}>
               <span className="flex items-center gap-3">
@@ -260,9 +259,9 @@ export function DepartmentHeadSidebar({
             </button>
             {logoutError && <p className="px-2 text-xs text-red-600" role="alert">{logoutError}</p>}
           </div>
-          <section className="flex items-center gap-2 border-t border-line px-2 pt-2" aria-label="Signed-in user">
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-table text-[9px] font-semibold text-muted" aria-hidden="true">{getProfileInitials(profile)}</span>
-            <span className="min-w-0"><strong className="block truncate text-[10px] font-semibold">{profileName}</strong><small className="block truncate text-[8px] text-muted">Department Head</small></span>
+          <section className="budget-holder-sidebar-profile" aria-label="Signed-in user">
+            <small>DEPARTMENT HEAD</small>
+            <strong>{profileName}</strong>
           </section>
         </div>
       </aside>

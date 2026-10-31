@@ -103,9 +103,9 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
     id: 'finance',
     label: 'Finance',
     screenStatus: 'ready',
-    pages: [...financeNavigation.map((item) => item.label), ...personalPages, 'My Drafts'],
+    pages: [...financeNavigation.map((item) => item.label), 'Create Requisition', ...requestPages, ...personalPages],
     landingPage: 'Finance Dashboard',
-    capabilities: [],
+    capabilities: ['createRequisition'],
   },
   'procurement-officer': {
     id: 'procurement-officer',

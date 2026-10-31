@@ -50,9 +50,8 @@ export const financeNavigation: NavigationItem[] = [
   { label: 'Budget availability', icon: LuWallet },
   { label: 'Approval queue', icon: LuCircleCheck },
   { label: 'Request review', icon: LuClipboardList },
-  { label: 'Budget exceptions', icon: LuTriangleAlert },
+  { label: 'Delegation', icon: LuWorkflow },
   { label: 'Financial coding', icon: LuSettings2 },
-  { label: 'Budget periods', icon: LuChartColumn },
   { label: 'Purchase orders', icon: LuClipboardList },
   { label: 'Payments', icon: LuWallet },
   { label: 'Reports', icon: LuChartColumn },
@@ -66,6 +65,7 @@ export const budgetHolderNavigation: NavigationItem[] = [
   { label: 'Return request', icon: LuFileText },
   { label: 'Reject request', icon: LuTriangleAlert },
   { label: 'Delegation', icon: LuWorkflow },
+  { label: 'Purchase orders', icon: LuClipboardList },
   { label: 'Budget availability', icon: LuWallet },
   { label: 'Reports', icon: LuChartColumn },
 ];
@@ -108,25 +108,16 @@ export function navigationForAccess(allowedPages?: readonly string[]): Navigatio
       : allowedPages.includes('Budget availability')
         ? financeNavigation
         : navigation;
-  const requestLabels = new Set(
-    (allowedPages.includes('Finance Dashboard') ? financeRequestNavigation : [])
-      .map((item) => item.label),
-  );
   return source.filter(
     (item) =>
       allowedPages.includes(item.label) &&
-      !requestLabels.has(item.label) &&
-      !(allowedPages.includes('Approval queue') && item.label === 'Budget availability'),
+      !(allowedPages.includes('Approval queue') &&
+        !allowedPages.includes('Finance Dashboard') &&
+        item.label === 'Budget availability'),
   );
 }
 
 export function requestNavigationForAccess(allowedPages?: readonly string[]): NavigationItem[] {
-  if (allowedPages?.includes('Finance Dashboard')) {
-    const financeItems = financeRequestNavigation.filter((item) => allowedPages.includes(item.label));
-    return allowedPages.includes('My Drafts')
-      ? [...financeItems, { label: 'Drafts', icon: LuFileText }]
-      : financeItems;
-  }
   return requestNavigation.filter((item) =>
     allowedPages?.includes(item.label === 'Drafts' ? 'My Drafts' : item.label),
   );

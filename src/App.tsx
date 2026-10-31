@@ -114,6 +114,7 @@ export function AdminApp() {
   const [procurementCreateRequest, setProcurementCreateRequest] = useState(0);
   const [workflowCreateRequest, setWorkflowCreateRequest] = useState(0);
   const [procurementSection, setProcurementSection] = useState('Catalogue');
+  const [budgetTab, setBudgetTab] = useState('Available Budget');
   const campusApi = useApiCollection<CampusApiRecord>(
     '/api/campuses/',
     access.id === 'system-admin',
@@ -389,7 +390,7 @@ export function AdminApp() {
             budgetHolderStyle: access.id === 'budget-holder',
             singleWorkspaceGroup: access.id === 'general-user',
           executiveStyle: access.id === 'cfo',
-          financeStyle: false,
+          financeStyle: access.id === 'finance',
           activeModuleStyle: access.id === 'cfo',
           profileName:
             access.id === 'finance'
@@ -565,6 +566,25 @@ export function AdminApp() {
               )}
             </section>
           )}
+          {(access.id === 'finance' || access.id === 'budget-holder') &&
+            (page === 'Budget availability' || (access.id === 'finance' && page === 'Financial coding')) && (
+              <nav className="mb-5 flex flex-wrap border-b border-line" aria-label="Budget sections" role="tablist">
+                {['Allocated Budget', 'Committed Budget', 'Available Budget', 'Cost Centre'].map((tab) => {
+                  const active = tab === 'Cost Centre'
+                    ? access.id === 'finance' && page === 'Financial coding'
+                    : page === 'Budget availability' && budgetTab === tab;
+                  return <button key={tab} type="button" role="tab" aria-selected={active}
+                    className={`border-b-2 px-4 py-3 text-sm font-semibold ${active ? 'border-accent text-accent' : 'border-transparent text-muted hover:text-content'}`}
+                    onClick={() => {
+                      if (tab === 'Cost Centre' && access.id === 'finance') navigate('Financial coding');
+                      else {
+                        setBudgetTab(tab);
+                        if (page === 'Financial coding') navigate('Budget availability');
+                      }
+                    }}>{tab}</button>;
+                })}
+              </nav>
+            )}
           {page === 'Create Requisition' ? (
             <CreateRequisitionPage
               key={window.location.pathname}

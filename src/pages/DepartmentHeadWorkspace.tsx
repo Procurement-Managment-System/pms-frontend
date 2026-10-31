@@ -167,8 +167,11 @@ function DepartmentHeadWorkspaceTool({
   onEditDraft: (draftId: number) => void;
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const draftsWorkspace = view === 'drafts';
   return (
-    <div className={`purchase-screen department-head-screen ${dark ? 'theme-dark' : 'theme-light'}`}>
+    <div className={draftsWorkspace
+      ? `app app-shell grid grid-cols-1 sm:grid-cols-[max-content_minmax(0,1fr)] ${dark ? '' : 'light'}`
+      : `purchase-screen department-head-screen ${dark ? 'theme-dark' : 'theme-light'}`}>
       <DepartmentHeadSidebar
         activePage="requests"
         activeRequestItem={activeRequestItem}
@@ -180,7 +183,7 @@ function DepartmentHeadWorkspaceTool({
       />
       <div className="purchase-content">
         <DepartmentHeadHeader onOpenMenu={() => setMobileOpen((open) => !open)} />
-        <main className={`purchase-main department-head-requests ${view === 'drafts' ? 'department-head-drafts-main' : ''}`}>
+        <main className={draftsWorkspace ? 'w-full px-4 pt-7 pb-6' : 'purchase-main department-head-requests'}>
           {view === 'drafts' && (
             <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
               <div>

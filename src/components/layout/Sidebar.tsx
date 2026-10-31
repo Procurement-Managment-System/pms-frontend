@@ -2,7 +2,7 @@ import { BrandIdentity } from '../brand/BrandIdentity.tsx';
 import { useEffect, useState } from 'react';
 import {
   LuChevronDown,
-  LuCircleDollarSign,
+  LuCircleHelp,
   LuLayoutDashboard,
   LuLogOut,
   LuMoon,
@@ -68,24 +68,22 @@ export function Sidebar({
     page === 'My Drafts' || requestItems.some((item) => item.label === page) ||
     requestNavigation.some((item) => item.label === page);
   const financeDashboardItems = items.filter(({ label }) =>
-    ['Finance Dashboard', 'Approval queue', 'Request review', 'Audit trail'].includes(label),
+    ['Finance Dashboard', 'Approval queue', 'Purchase orders'].includes(label),
   );
   const financeBudgetItems = items.filter(
-    ({ label }) => !['Finance Dashboard', 'Approval queue', 'Request review', 'Audit trail'].includes(label),
+    ({ label }) => !['Finance Dashboard', 'Approval queue', 'Purchase orders'].includes(label),
   );
-  const defaultGroup: NavigationGroup = financeStyle
-    ? financeDashboardItems.some(({ label }) => label === page)
+  const financeBudgetNavigation = [{ label: 'Budgets', icon: LuWallet }];
+  const financeOperationalItems = financeBudgetItems.filter(({ label }) => !['Budget availability', 'Request review', 'Delegation'].includes(label));
+  const defaultGroup: NavigationGroup = isRequestPage || page === 'Create Requisition'
+    ? 'requests'
+    : financeStyle
       ? 'finance-dashboard'
-      : 'finance-budget'
-    : isRequestPage
-      ? 'requests'
       : 'administration';
   const [openGroupState, setOpenGroupState] = useState<{
     page: string;
     group: NavigationGroup | null;
   }>({ page, group: defaultGroup });
-  const [budgetOpen, setBudgetOpen] = useState(page === 'Budget availability');
-  const [activeBudgetMetric, setActiveBudgetMetric] = useState<string | null>(null);
   const [savedProfile, setSavedProfile] = useState(readUserProfile);
   useEffect(() => subscribeToUserProfile(() => setSavedProfile(readUserProfile())), []);
   const displayedProfileName = savedProfile.fullName || savedProfile.username
@@ -94,17 +92,6 @@ export function Sidebar({
   const openGroup = openGroupState.page === page ? openGroupState.group : defaultGroup;
   const toggleGroup = (group: NavigationGroup) =>
     setOpenGroupState({ page, group: toggleNavigationGroup(openGroup, group) });
-  const openBudgetMetric = (id: string) => {
-    setActiveBudgetMetric(id);
-    setBudgetOpen(true);
-    navigate('Budget availability');
-    const scrollWhenReady = (attempt = 0) => {
-      const target = document.getElementById(`budget-holder-${id}`);
-      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      else if (attempt < 40) window.setTimeout(() => scrollWhenReady(attempt + 1), 100);
-    };
-    window.setTimeout(() => scrollWhenReady(), 80);
-  };
 
   return (
     <>
@@ -116,7 +103,7 @@ export function Sidebar({
         />
       )}
       <aside
-        className={`app-sidebar ${executiveStyle ? 'app-sidebar--executive' : ''} ${activeModuleStyle ? 'app-sidebar--module-active' : ''} ${budgetHolderStyle ? 'app-sidebar--budget-holder' : ''} fixed inset-y-0 left-0 z-30 grid w-[240px] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-shell px-3 py-3 transition-transform sm:sticky sm:top-0 sm:h-screen sm:translate-x-0 ${sidebar ? 'translate-x-0' : '-translate-x-full'}`}
+        className={`app-sidebar ${executiveStyle ? 'app-sidebar--executive' : ''} ${activeModuleStyle ? 'app-sidebar--module-active' : ''} ${budgetHolderStyle ? 'app-sidebar--budget-holder' : ''} ${financeStyle ? 'app-sidebar--finance' : ''} fixed inset-y-0 left-0 z-30 grid w-[240px] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-shell px-3 py-3 transition-transform sm:sticky sm:top-0 sm:h-screen sm:translate-x-0 ${sidebar ? 'translate-x-0' : '-translate-x-full'}`}
       >
         <div className="sidebar-heading">
           {executiveStyle ? (
@@ -188,48 +175,23 @@ export function Sidebar({
                       <span>Overview</span>
                     </button>
                   )}
-                  {items.filter(({ label }) => label !== 'Reports').map(({ label, icon: NavIcon }) => (
-                    <button type="button" key={label} className={`nav-item ${page === label ? 'selected' : ''}`} onClick={() => navigate(label)}>
-                      <NavIcon size={20} aria-hidden="true" />
-                      <span className="whitespace-nowrap leading-5" title={label}>{label}</span>
-                    </button>
-                  ))}
-                  <p className="requester-workspace-heading">FINANCE</p>
-                  {items.filter(({ label }) => label === 'Reports').map(({ label, icon: NavIcon }) => (
+                  {items.filter(({ label }) => !['Budget availability', 'Delegation'].includes(label)).map(({ label, icon: NavIcon }) => (
                     <button type="button" key={label} className={`nav-item ${page === label ? 'selected' : ''}`} onClick={() => navigate(label)}>
                       <NavIcon size={20} aria-hidden="true" />
                       <span>{label}</span>
                     </button>
                   ))}
-                  <button
-                    type="button"
-                    className="nav-group-toggle"
-                    aria-expanded={budgetOpen}
-                    aria-controls="budget-holder-budget-navigation"
-                    onClick={() => setBudgetOpen((open) => !open)}
-                  >
-                    <span>BUDGET</span>
-                    <LuChevronDown className={budgetOpen ? 'is-expanded' : ''} size={16} aria-hidden="true" />
+                  <button type="button" className={`nav-item ${page === 'Budget availability' ? 'selected' : ''}`} onClick={() => navigate('Budget availability')}>
+                    <LuWallet size={14} aria-hidden="true" />
+                    <span>Budgets</span>
                   </button>
-                  {budgetOpen && (
-                    <div id="budget-holder-budget-navigation">
-                      <button type="button" className={`nav-item ${page === 'Budget availability' && activeBudgetMetric === null ? 'selected' : ''}`} onClick={() => { setActiveBudgetMetric(null); navigate('Budget availability'); }}>
-                        <LuWallet size={20} aria-hidden="true" />
-                        <span>Budget availability</span>
-                      </button>
-                      {[
-                        { id: 'total-allocation', label: 'Allocated' },
-                        { id: 'committed', label: 'Committed' },
-                        { id: 'available', label: 'Available' },
-                        { id: 'utilization', label: 'Utilization' },
-                      ].map(({ id, label }) => (
-                        <button type="button" key={id} className={`nav-item ${activeBudgetMetric === id ? 'selected' : ''}`} onClick={() => openBudgetMetric(id)}>
-                          <LuCircleDollarSign size={20} aria-hidden="true" />
-                          <span>{label}</span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
+                  <p className="requester-workspace-heading">FINANCE</p>
+                  {items.filter(({ label }) => !['Budget availability', 'Delegation'].includes(label)).map(({ label, icon: NavIcon }) => (
+                    <button type="button" key={label} className={`nav-item ${page === label ? 'selected' : ''}`} onClick={() => navigate(label)}>
+                      <NavIcon size={14} aria-hidden="true" />
+                      <span>{label}</span>
+                    </button>
+                  ))}
                 </div>
               )}
               {(showCreateRequisition || requestItems.length > 0) && (
@@ -258,7 +220,7 @@ export function Sidebar({
               )}
             </>
           ) : financeStyle ? (
-            <div>
+            <>
               <button
                 type="button"
                 className="nav-group-toggle"
@@ -266,7 +228,7 @@ export function Sidebar({
                 aria-controls="finance-dashboard-navigation"
                 onClick={() => toggleGroup('finance-dashboard')}
               >
-                <span>DASHBOARD</span>
+                <span>MY WORKSPACE</span>
                 <LuChevronDown
                   className={openGroup === 'finance-dashboard' ? 'is-expanded' : ''}
                   size={16}
@@ -275,6 +237,7 @@ export function Sidebar({
               </button>
               {openGroup === 'finance-dashboard' && (
                 <div id="finance-dashboard-navigation">
+                  <p className="requester-workspace-heading">MAIN</p>
                   {financeDashboardItems.map(({ label, icon: NavIcon }) => (
                     <button
                       key={label}
@@ -284,29 +247,23 @@ export function Sidebar({
                     >
                       <NavIcon size={20} aria-hidden="true" />
                       <span className="whitespace-nowrap leading-5" title={label}>
-                        {label === 'Finance Dashboard' ? 'Dashboard' : label}
+                        {label === 'Finance Dashboard' ? 'Overview' : label}
                       </span>
                     </button>
                   ))}
-                </div>
-              )}
-              <button
-                type="button"
-                className="nav-group-toggle"
-                aria-expanded={openGroup === 'finance-budget'}
-                aria-controls="finance-budget-navigation"
-                onClick={() => toggleGroup('finance-budget')}
-              >
-                <span>BUDGET</span>
-                <LuChevronDown
-                  className={openGroup === 'finance-budget' ? 'is-expanded' : ''}
-                  size={16}
-                  aria-hidden="true"
-                />
-              </button>
-              {openGroup === 'finance-budget' && (
-                <div id="finance-budget-navigation">
-                  {financeBudgetItems.map(({ label, icon: NavIcon }) => (
+                  <p className="requester-workspace-heading">FINANCE</p>
+                  {financeBudgetNavigation.map(({ label, icon: NavIcon }) => (
+                    <button
+                      key={label}
+                      type="button"
+                      className={`nav-item ${page === 'Budget availability' ? 'selected' : ''}`}
+                      onClick={() => navigate('Budget availability')}
+                    >
+                      <NavIcon size={14} aria-hidden="true" />
+                      <span>{label}</span>
+                    </button>
+                  ))}
+                  {financeOperationalItems.map(({ label, icon: NavIcon }) => (
                     <button
                       key={label}
                       type="button"
@@ -321,7 +278,31 @@ export function Sidebar({
                   ))}
                 </div>
               )}
-            </div>
+              {(showCreateRequisition || requestItems.length > 0) && (
+                <>
+                  <button type="button" className="nav-group-toggle" aria-expanded={openGroup === 'requests'} aria-controls="requests-navigation" onClick={() => toggleGroup('requests')}>
+                    <span>REQUESTS</span>
+                    <LuChevronDown className={openGroup === 'requests' ? 'is-expanded' : ''} size={16} aria-hidden="true" />
+                  </button>
+                  {openGroup === 'requests' && (
+                    <div id="requests-navigation">
+                      {showCreateRequisition && (
+                        <button type="button" className="nav-item" onClick={() => { onCreateRequisition(); setSidebar(false); }}>
+                          <LuFilePlus size={20} aria-hidden="true" />
+                          <span>Create Requisition</span>
+                        </button>
+                      )}
+                      {requestItems.map(({ label: name, icon: NavIcon }) => (
+                        <button key={name} type="button" className={`nav-item ${page === (name === 'Drafts' ? 'My Drafts' : name) ? 'selected' : ''}`} onClick={() => navigate(name === 'Drafts' ? 'My Drafts' : name)}>
+                          <NavIcon size={20} aria-hidden="true" />
+                          <span>{name}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
+            </>
           ) : executiveStyle ? (
             <>
               <div className="executive-navigation">
@@ -510,9 +491,17 @@ export function Sidebar({
             <button onClick={() => navigate('Personal settings')}>
               <span className="flex items-center gap-3">
                 <LuSettings size={20} aria-hidden="true" />
-                Personal settings
+                {budgetHolderStyle ? 'Profile' : 'Personal settings'}
               </span>
             </button>
+            {(budgetHolderStyle || financeStyle) && (
+              <button onClick={onNeedHelp}>
+                <span className="flex items-center gap-3">
+                  <LuCircleHelp size={20} aria-hidden="true" />
+                  Help &amp; Support
+                </span>
+              </button>
+            )}
             <button onClick={() => navigate('Log out')}>
               <span className="flex items-center gap-3">
                 <LuLogOut size={20} aria-hidden="true" />
@@ -526,7 +515,7 @@ export function Sidebar({
               Workspace connected
             </div>
           )}
-          {!executiveStyle && (
+          {!executiveStyle && !budgetHolderStyle && !financeStyle && (
             <button
               className="shell-help"
               onClick={() => {
@@ -549,11 +538,9 @@ export function Sidebar({
             </section>
           )}
           {financeStyle && (
-            <section className="executive-sidebar-profile" aria-label="Signed-in user">
-              <span className="executive-sidebar-user">
-                <small>{primaryGroupLabel}</small>
-                <strong>{profileName}</strong>
-              </span>
+            <section className="budget-holder-sidebar-profile" aria-label="Signed-in user">
+              <small>FINANCE</small>
+              <strong>{displayedProfileName}</strong>
             </section>
           )}
         </div>
