@@ -7,7 +7,7 @@ import { useApiCollection } from './hooks/useApiCollection.ts';
 import { useEffect, useRef, useState } from 'react';
 import { LuCircleCheck, LuPlus, LuTriangleAlert, LuUserRoundPlus } from 'react-icons/lu';
 import { AppShell } from './components/layout/AppShell.tsx';
-import { navigationForAccess, requestNavigation } from './config/navigation.ts';
+import { navigationForAccess, requestNavigationForAccess } from './config/navigation.ts';
 import { AssignRoleDialog } from './components/users/AssignRoleDialog.tsx';
 import { DashboardPage } from './pages/DashboardPage.tsx';
 import { BudgetHolderDashboardPage } from './pages/BudgetHolderDashboardPage.tsx';
@@ -194,9 +194,7 @@ export function AdminApp() {
   }, [access]);
 
   const navigationItems = navigationForAccess(access.pages);
-  const requestItems = requestNavigation.filter((item) =>
-    access.pages.includes(item.label === 'Drafts' ? 'My Drafts' : item.label),
-  );
+  const requestItems = requestNavigationForAccess(access.pages);
   const canManageUsers = can(access, 'manageUsers');
 
   function selectPreviewRole(roleId: (typeof roleProfileOptions)[number]['id']) {
@@ -387,12 +385,11 @@ export function AdminApp() {
                   : access.id === 'general-user'
                     ? 'MY WORKSPACE'
                     : 'ADMINISTRATION',
-            budgetHolderStyle: access.id === 'budget-holder',
-            singleWorkspaceGroup:
-              access.id === 'general-user' || access.id === 'budget-holder',
-          executiveStyle: access.id === 'cfo' || access.id === 'finance',
-          financeStyle: access.id === 'finance',
-          activeModuleStyle: access.id === 'cfo' || access.id === 'finance',
+            budgetHolderStyle: false,
+            singleWorkspaceGroup: access.id === 'general-user',
+          executiveStyle: access.id === 'cfo',
+          financeStyle: false,
+          activeModuleStyle: access.id === 'cfo',
           profileName:
             access.id === 'finance'
               ? 'Suzan'

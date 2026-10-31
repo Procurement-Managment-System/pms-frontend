@@ -24,7 +24,7 @@ export interface DepartmentBudgetSnapshot {
   allocationUnavailableReason: string;
   costCentreCount: number;
   pending?: number;
-  spent?: number;
+  spent?: number | null;
   available?: number | null;
   utilizationPercent?: number | null;
   financialYear?: { id: number; name: string; start_date: string; end_date: string; is_closed: boolean } | null;

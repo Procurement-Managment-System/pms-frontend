@@ -57,7 +57,8 @@ export function Sidebar({
   onNeedHelp,
 }: SidebarProps) {
   const isRequestPage =
-    page === 'My Drafts' || requestNavigation.some((item) => item.label === page);
+    page === 'My Drafts' || requestItems.some((item) => item.label === page) ||
+    requestNavigation.some((item) => item.label === page);
   const financeDashboardItems = items.filter(({ label }) =>
     ['Finance Dashboard', 'Approval queue', 'Request review', 'Audit trail'].includes(label),
   );

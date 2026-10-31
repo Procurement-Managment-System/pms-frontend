@@ -47,7 +47,7 @@ export function BudgetHolderBudgetAvailabilityPage() {
     const controller = new AbortController();
     setLoading(true);
     setError('');
-    void budgetsApi.getDepartmentBudget(controller.signal, selectedDepartmentId)
+    void budgetsApi.getDepartmentBudget(controller.signal, undefined, false, selectedDepartmentId)
       .then((result) => { if (!controller.signal.aborted) setBudget(result); })
       .catch((reason: unknown) => {
         if (!controller.signal.aborted) {

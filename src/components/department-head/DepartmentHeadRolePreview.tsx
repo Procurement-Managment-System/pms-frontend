@@ -52,14 +52,13 @@ export function DepartmentHeadRolePreview() {
           }}
           className="department-head-role-preview"
         />}
-      {rolePreview.profile.id === 'department-head' && (
+      {rolePreview.profile.id === 'department-head' && heads.length > 0 && (
         <label className="flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-2 py-1 text-xs font-medium text-indigo-900 dark:border-indigo-900 dark:bg-indigo-950/50 dark:text-indigo-200">
           <span>Preview head</span>
           <select
             aria-label="Preview department head identity"
             className="max-w-40 bg-transparent text-xs font-semibold outline-none"
             value={selectedHeadId}
-            disabled={!heads.length}
             onChange={(event) => {
               const id = event.target.value;
               setSelectedHeadId(id);
@@ -67,7 +66,6 @@ export function DepartmentHeadRolePreview() {
               window.location.reload();
             }}
           >
-            {!heads.length && <option value="">No assigned heads</option>}
             {heads.map((head) => <option key={head.id} value={head.id}>{head.name}</option>)}
           </select>
         </label>

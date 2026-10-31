@@ -1,6 +1,7 @@
 import {
   executiveNavigation,
   budgetHolderNavigation,
+  budgetHolderRequestNavigation,
   financeNavigation,
   navigation,
   requestNavigation,
@@ -88,7 +89,12 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
     id: 'budget-holder',
     label: 'Budget Holder',
     screenStatus: 'ready',
-    pages: ['Dashboard', ...budgetHolderNavigation.map((item) => item.label), ...personalPages],
+    pages: [
+      'Dashboard',
+      ...budgetHolderNavigation.map((item) => item.label),
+      ...budgetHolderRequestNavigation.map((item) => item.label),
+      ...personalPages,
+    ],
     landingPage: 'Approval queue',
     capabilities: ['reviewRequests'],
   },

@@ -55,17 +55,29 @@ export const financeNavigation: NavigationItem[] = [
   { label: 'Budget periods', icon: LuChartColumn },
   { label: 'Purchase orders', icon: LuClipboardList },
   { label: 'Payments', icon: LuWallet },
+  { label: 'Reports', icon: LuChartColumn },
   { label: 'Audit trail', icon: LuSettings2 },
 ];
 
 export const budgetHolderNavigation: NavigationItem[] = [
   { label: 'Budget availability', icon: LuWallet },
+  { label: 'Delegation', icon: LuWorkflow },
+  { label: 'Reports', icon: LuChartColumn },
+];
+
+export const budgetHolderRequestNavigation: NavigationItem[] = [
   { label: 'Approval queue', icon: LuCircleCheck },
   { label: 'Review request', icon: LuSearch },
   { label: 'Approve request', icon: LuClipboardList },
   { label: 'Return request', icon: LuFileText },
   { label: 'Reject request', icon: LuTriangleAlert },
-  { label: 'Delegation', icon: LuWorkflow },
+];
+
+export const financeRequestNavigation: NavigationItem[] = [
+  { label: 'Approval queue', icon: LuCircleCheck },
+  { label: 'Request review', icon: LuClipboardList },
+  { label: 'Purchase orders', icon: LuClipboardList },
+  { label: 'Payments', icon: LuWallet },
 ];
 
 export const requestNavigation: NavigationItem[] = [
@@ -99,5 +111,20 @@ export function navigationForAccess(allowedPages?: readonly string[]): Navigatio
       : allowedPages.includes('Budget availability')
         ? financeNavigation
         : navigation;
-  return source.filter((item) => allowedPages.includes(item.label));
+  const requestLabels = new Set(
+    (allowedPages.includes('Finance Dashboard')
+      ? financeRequestNavigation
+      : allowedPages.includes('Approval queue')
+        ? budgetHolderRequestNavigation
+        : []).map((item) => item.label),
+  );
+  return source.filter((item) => allowedPages.includes(item.label) && !requestLabels.has(item.label));
+}
+
+export function requestNavigationForAccess(allowedPages?: readonly string[]): NavigationItem[] {
+  if (allowedPages?.includes('Finance Dashboard'))
+    return financeRequestNavigation.filter((item) => allowedPages.includes(item.label));
+  if (allowedPages?.includes('Approval queue'))
+    return budgetHolderRequestNavigation.filter((item) => allowedPages.includes(item.label));
+  return requestNavigation.filter((item) => allowedPages?.includes(item.label));
 }

@@ -18,13 +18,22 @@ export interface OverviewFollowUp {
   tone: 'warning' | 'info' | 'violet';
 }
 
+export interface OverviewMetric {
+  label: string;
+  value: string;
+  note: string;
+  trend: 'up' | 'down' | 'attention';
+  icon: 'requests' | 'pending' | 'complete' | 'time';
+  tone: 'blue' | 'green' | 'purple' | 'amber';
+}
+
 export const departmentHeadOverview = {
   metrics: [
     { label: 'Department Requests', value: '0', note: 'No request data available', trend: 'attention', icon: 'requests', tone: 'blue' },
     { label: 'Pending Decisions', value: '0', note: 'No pending decisions', trend: 'attention', icon: 'pending', tone: 'green' },
     { label: 'Completed This Month', value: '0', note: 'No completed requests', trend: 'attention', icon: 'complete', tone: 'purple' },
     { label: 'Average Review Time', value: '0 days', note: 'No review data available', trend: 'attention', icon: 'time', tone: 'amber' },
-  ] as const,
+  ] as OverviewMetric[],
   budget: {
     total: 0,
     committed: 0,
@@ -43,7 +52,7 @@ export const departmentHeadOverview = {
       { name: 'In Review', value: 0, color: '#2788ee' },
     ],
   },
-  activity: [] satisfies OverviewActivity[],
+  activity: [] as OverviewActivity[],
   processSummary: [],
   workload: [
     { stage: 'Review', count: 0 },
@@ -51,7 +60,7 @@ export const departmentHeadOverview = {
     { stage: 'Sourcing', count: 0 },
     { stage: 'Fulfilment', count: 0 },
   ],
-  followUps: [] satisfies OverviewFollowUp[],
+  followUps: [] as OverviewFollowUp[],
 };
 
 export function formatOverviewUgx(amount: number) {
