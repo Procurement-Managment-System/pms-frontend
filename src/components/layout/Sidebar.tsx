@@ -128,7 +128,7 @@ export function Sidebar({
                   navigate('Dashboard');
                 }}
               >
-                <BrandIdentity />
+                <BrandIdentity variant="budget-holder" />
               </a>
             </>
           ) : (

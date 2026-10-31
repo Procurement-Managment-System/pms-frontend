@@ -355,6 +355,12 @@
   padding: 4px 0;
   text-align: center;
 }
+.app.app-shell .app-sidebar--budget-holder .brand-identity--budget-holder {
+  align-items: flex-start;
+  gap: 0;
+  padding: 4px;
+  text-align: left;
+}
 .app.app-shell .app-sidebar--budget-holder .brand-identity-logo {
   width: 65px;
   height: 65px;
@@ -500,6 +506,12 @@
 }
 .app:not(.light) .app-sidebar--budget-holder .brand-identity-statement {
   color: #f3f3fb;
+}
+.app:not(.light) .app-sidebar--budget-holder .brand-identity-wordmark strong {
+  color: #f3f3fb;
+}
+.app:not(.light) .app-sidebar--budget-holder .brand-identity-wordmark small {
+  color: #aab1c5;
 }
 
 .app:not(.light) .budget-approval-warning {
