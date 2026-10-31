@@ -189,22 +189,22 @@
     padding: 10px 14px;
     border: 0;
     border-radius: var(--card-radius);
-    color: #fff;
+    color: #fff !important;
     overflow: clip;
   }
   .app.app-shell .requester-dashboard-stats .requester-kpi--violet {
-    background: #704cf3;
+    background: #704cf3 !important;
   }
   .app.app-shell .requester-dashboard-stats .requester-kpi--green {
-    background: #4bc576;
+    background: #4bc576 !important;
   }
   .app.app-shell .requester-dashboard-stats .requester-kpi--amber {
-    background: #b68b34;
+    background: #b68b34 !important;
   }
   .app.app-shell .requester-dashboard-stats .requester-kpi--rose {
-    background: #e9607c;
+    background: #e9607c !important;
   }
-  .app.app-shell .requester-dashboard-stats .requester-kpi--red { background: #d94f64; }
+  .app.app-shell .requester-dashboard-stats .requester-kpi--red { background: #d94f64 !important; }
   .app.app-shell .requester-dashboard-stats .requester-kpi > div:first-child {
     display: contents;
   }
@@ -213,7 +213,7 @@
     grid-row: 1;
     min-width: 0;
     margin: 0;
-    color: #fff;
+    color: #fff !important;
     font-size: 9px;
     line-height: 12px;
     overflow: clip;
@@ -225,7 +225,7 @@
     grid-row: 2;
     align-self: center;
     margin: 0;
-    color: #fff;
+    color: #fff !important;
     font-size: 20px;
     font-weight: 600;
     line-height: 22px;
@@ -282,6 +282,9 @@
     --requester-panel-edge: transparent;
     color: #f5f6fb;
     font-size: 11px;
+  }
+  .app.app-shell.light .requester-dashboard-page {
+    --requester-panel: #fff;
   }
   .app.app-shell .requester-dashboard-page .requester-analytics-panel > div p {
     color: #aeb5c7;
@@ -2685,6 +2688,13 @@
   padding: 8px 10px;
   text-align: center;
 }
+.app.app-shell.light .requester-dashboard-page .requester-analytics-panel,
+.app.app-shell.light .requester-dashboard-page .calendar-card {
+  border: 1px solid var(--line) !important;
+  border-radius: var(--card-radius) !important;
+  background: var(--panel) !important;
+  box-shadow: 0 1px 3px rgb(15 23 42 / 4%) !important;
+}
 .app.app-shell .requester-dashboard-page .calendar-grid {
   gap: 0;
   margin-top: 0;
@@ -2695,6 +2705,29 @@
 }
 .app.app-shell .requester-dashboard-page .calendar-grid .weekday {
   height: 16px;
+}
+.app.app-shell.light .requester-dashboard-page .calendar-card .card-heading h2 {
+  color: var(--content) !important;
+  font-size: 16px;
+  line-height: 20px;
+}
+.app.app-shell.light .requester-dashboard-page .calendar-controls button,
+.app.app-shell.light .requester-dashboard-page .calendar-grid .weekday,
+.app.app-shell.light .requester-dashboard-page .calendar-grid button:not(.chosen-day) {
+  color: var(--subtle) !important;
+}
+.app.app-shell.light .requester-dashboard-page .calendar-grid .weekday {
+  font-size: 9px;
+}
+.app.app-shell.light .requester-dashboard-page .calendar-grid button:not(.chosen-day) {
+  font-size: 9px;
+}
+.app.app-shell.light .requester-dashboard-page .calendar-grid .chosen-day {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #53596d !important;
+  color: #fff !important;
 }
 .dashboard-page .activity-card .chart svg {
   height: 112px;
