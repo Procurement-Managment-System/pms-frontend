@@ -8,6 +8,19 @@ const pendingStatus = {
   completion: 61,
 };
 const periodBars = [14, 21, 17, 28, 23, 25] as const;
+const workflowProgress = 60;
+const workflowTicks = Array.from({ length: 11 }, (_, index) => {
+  const angle = ((-160 + index * 14) * Math.PI) / 180;
+  const innerRadius = 30;
+  const outerRadius = 39;
+  return {
+    x1: 50 + innerRadius * Math.cos(angle),
+    y1: 49 + innerRadius * Math.sin(angle),
+    x2: 50 + outerRadius * Math.cos(angle),
+    y2: 49 + outerRadius * Math.sin(angle),
+    complete: index < 7,
+  };
+});
 
 export function BudgetHolderApproveRequestPage() {
   const { pending, inProgress, complete, completion } = pendingStatus;
@@ -77,6 +90,32 @@ export function BudgetHolderApproveRequestPage() {
                 />
               ))}
             </div>
+          </div>
+        </section>
+        <section className="budget-approval-summary-card rounded-xl border border-line bg-panel px-4 py-3">
+          <h2 className="mb-2 text-[10px] font-semibold">Workflow progress</h2>
+          <div className="return-correction-workflow-content">
+            <span className="return-correction-workflow-step">Budget availability · current step</span>
+            <svg
+              className="return-correction-workflow-gauge"
+              viewBox="0 0 100 56"
+              role="img"
+              aria-label={`Workflow ${workflowProgress}% complete`}
+            >
+              {workflowTicks.map((tick, index) => (
+                <line
+                  key={index}
+                  x1={tick.x1}
+                  y1={tick.y1}
+                  x2={tick.x2}
+                  y2={tick.y2}
+                  className={tick.complete ? 'is-complete' : ''}
+                />
+              ))}
+              <text className="return-correction-workflow-value" x="50" y="43">{workflowProgress}%</text>
+              <text className="return-correction-workflow-caption" x="50" y="51">complete</text>
+            </svg>
+            <strong className="return-correction-workflow-state">ACTIVE</strong>
           </div>
         </section>
       </div>
