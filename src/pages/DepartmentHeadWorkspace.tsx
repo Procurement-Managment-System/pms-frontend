@@ -82,10 +82,28 @@ function readViewFromUrl(): WorkspaceView {
 }
 
 function readRequestId() {
+  if (new URLSearchParams(window.location.search).get('demo') === '1') return null;
   const pathMatch = window.location.pathname.match(/^\/department-head\/requests\/(\d+)$/);
   const value = pathMatch?.[1] ?? new URLSearchParams(window.location.search).get('request');
   const id = Number(value);
   return Number.isInteger(id) && id > 0 ? id : null;
+}
+
+function clearLegacyDemoRequestUrl() {
+  const url = new URL(window.location.href);
+  if (url.searchParams.get('demo') !== '1') return;
+  const legacyPath = /^\/department-head\/requests\/\d+$/.test(url.pathname);
+  if (legacyPath) {
+    url.pathname = '/department-head/purchase-requests';
+    url.searchParams.delete('view');
+  }
+  url.searchParams.delete('demo');
+  url.searchParams.delete('request');
+  window.history.replaceState(
+    window.history.state,
+    '',
+    `${url.pathname}${url.search}${url.hash}`,
+  );
 }
 
 function readBudgetMetric(): BudgetMetric {
@@ -99,6 +117,7 @@ function workspaceUrl(pathname: string, options: { budgetMetric?: BudgetMetric }
   url.pathname = pathname;
   url.searchParams.delete('view');
   url.searchParams.delete('request');
+  url.searchParams.delete('demo');
   url.searchParams.delete('budgetMetric');
   if (options.budgetMetric) url.searchParams.set('budgetMetric', options.budgetMetric);
   return `${url.pathname}${url.search}${url.hash}`;
@@ -129,7 +148,6 @@ export function DepartmentHeadWorkspace() {
   });
   const [requestsVersion, setRequestsVersion] = useState(0);
   const [detailId, setDetailId] = useState<number | null>(readRequestId);
-  const [demoRequestDetail, setDemoRequestDetail] = useState(() => new URLSearchParams(window.location.search).get('demo') === '1');
   const [budgetMetric, setBudgetMetric] = useState<BudgetMetric>(readBudgetMetric);
   const [, setMobileNavOpen] = useState(false);
 
@@ -137,14 +155,18 @@ export function DepartmentHeadWorkspace() {
     window.localStorage.setItem(THEME_STORAGE_KEY, dark ? 'dark' : 'light');
   }, [dark]);
 
+  useEffect(() => {
+    clearLegacyDemoRequestUrl();
+  }, []);
+
   const toggleTheme = () => setDark((current) => !current);
 
   useEffect(() => {
     const handleHistoryNavigation = () => {
+      clearLegacyDemoRequestUrl();
       const nextView = readViewFromUrl();
       setView(nextView);
       setDetailId(readRequestId());
-      setDemoRequestDetail(new URLSearchParams(window.location.search).get('demo') === '1');
       setBudgetMetric(readBudgetMetric());
       setCreateRequestOpen(nextView === 'create');
       const draftId = Number(new URLSearchParams(window.location.search).get('draft'));
@@ -160,19 +182,17 @@ export function DepartmentHeadWorkspace() {
     setView(nextView);
     setMobileNavOpen(false);
     setDetailId(null);
-    setDemoRequestDetail(false);
     setCreateRequestOpen(nextView === 'create');
     if (nextView !== 'create') setDraftToEditId(undefined);
   }
 
-  function openRequest(id?: string, demo = false) {
+  function openRequest(id?: string) {
     const url = new URL(window.location.href);
     url.pathname = viewPath.dashboard;
     url.searchParams.set('view', 'requests');
     if (id) url.searchParams.set('request', id);
     else url.searchParams.delete('request');
-    if (demo && id) url.searchParams.set('demo', '1');
-    else url.searchParams.delete('demo');
+    url.searchParams.delete('demo');
     url.searchParams.delete('budgetMetric');
     window.history.pushState(
       { departmentHeadView: 'requests', departmentHeadRequest: Boolean(id) },
@@ -181,7 +201,6 @@ export function DepartmentHeadWorkspace() {
     );
     setView('requests');
     setDetailId(id ? Number(id) : null);
-    setDemoRequestDetail(Boolean(id && demo));
     setCreateRequestOpen(false);
   }
 
@@ -198,7 +217,6 @@ export function DepartmentHeadWorkspace() {
     );
     setView('approval-detail');
     setDetailId(null);
-    setDemoRequestDetail(false);
     setCreateRequestOpen(false);
   }
 
@@ -417,9 +435,8 @@ export function DepartmentHeadWorkspace() {
         />
       ) : detailId ? (
         <DepartmentHeadRequestDetailsPage
-          key={`purchase-request-${detailId}-${demoRequestDetail ? 'demo' : 'live'}`}
+          key={`purchase-request-${detailId}`}
           id={detailId}
-          demoMode={demoRequestDetail}
           dark={dark}
           canReview={false}
           canReturn={false}
@@ -453,10 +470,9 @@ export function DepartmentHeadWorkspace() {
           dark={dark}
           toggleTheme={toggleTheme}
           reloadToken={requestsVersion}
-          demoMode={true}
           onOpenRequests={() => navigateTo('requests')}
           onCreateRequest={() => openCreateRequest()}
-          onViewRequest={(id, demo) => openRequest(String(id), demo)}
+          onViewRequest={(id) => openRequest(String(id))}
           onEditDraft={(draftId) => openCreateRequest(draftId)}
           onOpenDashboard={() => navigateTo('dashboard')}
           onOpenApprovals={() => navigateTo('approvals')}
