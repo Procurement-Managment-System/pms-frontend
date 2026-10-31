@@ -167,6 +167,35 @@ function WorkflowRelatedItemsCard({ onViewBudget }: { onViewBudget: () => void }
   );
 }
 
+const relatedRecords = [
+  { reference: 'REQ-2418', description: 'Medical supplies • Ward A', status: 'Linked' },
+  { reference: 'BUD-4102', description: 'Clinical supplies budget', status: 'Available' },
+  { reference: 'SUP-028', description: 'Crestline Distributors', status: 'Verified' },
+  { reference: 'POL-04', description: 'Competitive quote policy', status: 'Compliant' },
+] as const;
+
+function RelatedRecordsSection() {
+  return (
+    <Card
+      title="Related records"
+      titleId="approve-request-related-records-title"
+      className="return-correction-records-card"
+    >
+      <ul className="return-correction-records-grid">
+        {relatedRecords.map(({ reference, description, status }) => (
+          <li key={reference}>
+            <strong className="return-correction-record-reference">{reference}</strong>
+            <span className="return-correction-record-description">{description}</span>
+            <span className={`return-correction-record-status is-${status.toLowerCase()}`}>
+              {status}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
 export function BudgetHolderApproveRequestPage({ onViewBudget }: { onViewBudget: () => void }) {
   const { pending, inProgress, complete, completion } = pendingStatus;
 
@@ -267,6 +296,13 @@ export function BudgetHolderApproveRequestPage({ onViewBudget }: { onViewBudget:
       <div className="return-correction-main-grid">
         <RecordApprovalCard />
         <WorkflowRelatedItemsCard onViewBudget={onViewBudget} />
+      </div>
+      <div className="grid gap-2">
+        <RelatedRecordsSection />
+        <footer className="return-correction-actions" aria-label="Approve request actions">
+          <button type="button" className="return-correction-save-button">Save draft</button>
+          <button type="button" className="return-correction-continue-button">Continue</button>
+        </footer>
       </div>
     </DashboardPageLayout>
   );

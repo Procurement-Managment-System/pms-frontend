@@ -396,6 +396,10 @@
   display: flex;
 }
 
+.app.app-shell .budget-approve-request-page .return-correction-actions {
+  display: flex;
+}
+
 .return-correction-actions button {
   min-height: 32px;
   border: 1px solid #dbe3ee;
