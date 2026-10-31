@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { LuSearch } from 'react-icons/lu';
+import { Card } from '../components/ui/Card.tsx';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 
 const pendingStatus = {
@@ -21,6 +23,102 @@ const workflowTicks = Array.from({ length: 11 }, (_, index) => {
     complete: index < 7,
   };
 });
+
+function RecordApprovalCard() {
+  const [decision, setDecision] = useState('');
+  const [reason, setReason] = useState('');
+  const [attachments, setAttachments] = useState<string[]>([]);
+
+  return (
+    <Card
+      title="Record approval"
+      titleId="approve-request-record-title"
+      className="return-correction-form-card"
+    >
+      <div>
+        <p className="mb-0 text-[10px] text-muted">
+          Approve and route the request to the next authorized approver.
+        </p>
+        <div className="return-correction-form-fields mt-4">
+          <label className="return-correction-field" htmlFor="approval-request-reference">
+            <span>Request reference</span>
+            <input id="approval-request-reference" value="REQ-2418" readOnly />
+          </label>
+          <label className="return-correction-field" htmlFor="approval-requester-department">
+            <span>Requester / department</span>
+            <input
+              id="approval-requester-department"
+              value="Budget holder • Clinical services"
+              readOnly
+            />
+          </label>
+          <label className="return-correction-field" htmlFor="approval-request-amount">
+            <span>Request amount</span>
+            <input id="approval-request-amount" value="UGX 12,400,000" readOnly />
+          </label>
+          <label className="return-correction-field" htmlFor="approval-budget-status">
+            <span>Budget status</span>
+            <select id="approval-budget-status" defaultValue="available">
+              <option value="available">Approved budget • available</option>
+              <option value="unavailable">Approved budget • unavailable</option>
+            </select>
+          </label>
+          <label className="return-correction-field" htmlFor="approval-decision">
+            <span>Decision</span>
+            <select
+              id="approval-decision"
+              value={decision}
+              onChange={(event) => setDecision(event.target.value)}
+            >
+              <option value="" disabled>Approve • Return • Reject</option>
+              <option value="approve">Approve</option>
+              <option value="return">Return</option>
+              <option value="reject">Reject</option>
+            </select>
+          </label>
+          <label className="return-correction-field" htmlFor="approval-reason">
+            <span>Mandatory comment / reason</span>
+            <input
+              id="approval-reason"
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+              placeholder="Enter decision note"
+              required
+            />
+          </label>
+        </div>
+      </div>
+      <div className="return-correction-supporting-documents">
+        <span className="return-correction-supporting-title">Supporting documents</span>
+        <div className="return-correction-supporting-actions">
+          <label className="return-correction-attachment-trigger">
+            + Add attachment
+            <input
+              type="file"
+              multiple
+              aria-label="Add supporting attachments"
+              onChange={(event) =>
+                setAttachments(Array.from(event.target.files ?? [], (file) => file.name))
+              }
+            />
+          </label>
+          <span>or</span>
+          <input
+            className="return-correction-record-link"
+            type="url"
+            aria-label="Link a related procurement record"
+            placeholder="Link a related procurement record"
+          />
+        </div>
+        {attachments.length > 0 && (
+          <ul className="return-correction-attachment-list" aria-label="Attached documents">
+            {attachments.map((file) => <li key={file}>{file}</li>)}
+          </ul>
+        )}
+      </div>
+    </Card>
+  );
+}
 
 export function BudgetHolderApproveRequestPage() {
   const { pending, inProgress, complete, completion } = pendingStatus;
@@ -118,6 +216,9 @@ export function BudgetHolderApproveRequestPage() {
             <strong className="return-correction-workflow-state">ACTIVE</strong>
           </div>
         </section>
+      </div>
+      <div className="return-correction-main-grid">
+        <RecordApprovalCard />
       </div>
     </DashboardPageLayout>
   );
