@@ -89,7 +89,7 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
     label: 'Budget Holder',
     screenStatus: 'ready',
     pages: ['Dashboard', ...budgetHolderNavigation.map((item) => item.label), ...personalPages],
-    landingPage: 'Approval queue',
+    landingPage: 'Dashboard',
     capabilities: ['reviewRequests'],
   },
   finance: {

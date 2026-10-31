@@ -40,6 +40,8 @@ import { FinanceBudgetAvailabilityPage } from './pages/FinanceBudgetAvailability
 import { FinanceApprovalQueuePage } from './pages/FinanceApprovalQueuePage.tsx';
 import { FinanceFinancialCodingPage } from './pages/FinanceFinancialCodingPage.tsx';
 import { BudgetApprovalPage } from './pages/BudgetApprovalPage.tsx';
+import { BudgetHolderApproveRequestPage } from './pages/BudgetHolderApproveRequestPage.tsx';
+import { BudgetHolderReturnRequestPage } from './pages/BudgetHolderReturnRequestPage.tsx';
 import { PaymentConfirmationPage } from './pages/PaymentConfirmationPage.tsx';
 import { ToastViewport } from './components/layout/ToastViewport.tsx';
 
@@ -92,7 +94,6 @@ export function AdminApp() {
       return value && /^\d+$/.test(value) ? Number(value) : null;
     },
   );
-  const [approvalRequestId, setApprovalRequestId] = useState<number | null>(null);
   const [page, setPage] = useState(() => {
     const requisitionPath = /^\/requisitions\/(?:new|\d+\/edit)$/.test(window.location.pathname);
     if (requisitionPath && can(access, 'createRequisition')) return 'Create Requisition';
@@ -112,6 +113,7 @@ export function AdminApp() {
   const [reportIssueOpen, setReportIssueOpen] = useState(false);
   const [procurementCreateRequest, setProcurementCreateRequest] = useState(0);
   const [workflowCreateRequest, setWorkflowCreateRequest] = useState(0);
+  const [approvalRequestId, setApprovalRequestId] = useState<number | null>(null);
   const [procurementSection, setProcurementSection] = useState('Catalogue');
   const campusApi = useApiCollection<CampusApiRecord>(
     '/api/campuses/',
@@ -478,7 +480,7 @@ export function AdminApp() {
       >
         <main
           ref={mainRef}
-          className={`w-full px-4 pt-7 pb-6 ${access.id === 'finance' ? 'role-spacing-finance' : access.id === 'budget-holder' ? 'role-spacing-budget-holder' : ''} ${page === 'Dashboard' || page === 'My Drafts' ? '' : 'uniform-page'}`}
+          className={`w-full px-4 pt-7 pb-6 ${access.id === 'finance' ? 'role-spacing-finance' : access.id === 'budget-holder' ? 'role-spacing-budget-holder' : ''} ${page === 'Dashboard' || page === 'My Drafts' || page === 'Return request' ? '' : 'uniform-page'}`}
         >
           {!selectedRequestId &&
             !(access.id === 'system-admin' && isConfigurationPage(page)) &&
@@ -492,6 +494,7 @@ export function AdminApp() {
             !(access.id === 'finance' && page === 'Budget availability') &&
             !(access.id === 'budget-holder' && page === 'Budget availability') &&
             !(access.id === 'budget-holder' && ['Approve request', 'Approval queue'].includes(page)) &&
+            page !== 'Return request' &&
             page !== 'Support & activity' &&
             page !== 'Users & Permissions' &&
             page !== 'System settings' &&
@@ -628,11 +631,14 @@ export function AdminApp() {
             <FinanceFinancialCodingPage />
           ) : access.pages.includes('Finance Dashboard') && page === 'Approval queue' ? (
             <FinanceApprovalQueuePage />
+          ) : access.id === 'budget-holder' && page === 'Approval queue' ? (
+            <BudgetApprovalPage focusRequestId={approvalRequestId} />
+          ) : access.id === 'budget-holder' && page === 'Approve request' ? (
+            <BudgetHolderApproveRequestPage onViewBudget={() => navigate('Budget availability')} />
+          ) : access.id === 'budget-holder' && page === 'Return request' ? (
+            <BudgetHolderReturnRequestPage onViewBudget={() => navigate('Budget availability')} />
           ) : access.id === 'budget-holder' && page === 'Budget availability' ? (
             <FinanceBudgetAvailabilityPage queueRole="budget-holder" />
-          ) : access.id === 'budget-holder' &&
-            (page === 'Approve request' || page === 'Approval queue') ? (
-            <BudgetApprovalPage focusRequestId={approvalRequestId} />
           ) : page === 'Reports' && access.id === 'cfo' ? null : page === 'Reports' ? (
             <ReportsPage />
           ) : page === 'Item Categorization' ? (

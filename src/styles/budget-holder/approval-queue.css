@@ -1,0 +1,5 @@
+@media (min-width: 1024px) {
+  .budget-approval-page .workspace-dashboard-header {
+    align-items: flex-start;
+  }
+}
