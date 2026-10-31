@@ -331,7 +331,31 @@
   color: #334155;
 }
 .app.app-shell .app-sidebar--budget-holder .brand {
-  margin: 0 4px 12px;
+  margin: 0 4px 44px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.app.app-shell .app-sidebar--budget-holder .brand-identity {
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+  text-align: center;
+}
+.app.app-shell .app-sidebar--budget-holder .brand-identity-logo {
+  width: 65px;
+  height: 65px;
+}
+.app.app-shell .app-sidebar--budget-holder .brand-identity-statement {
+  color: #173b63;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.app.app-shell .app-sidebar--budget-holder .sidebar-heading {
+  padding-top: 4px;
 }
 .budget-holder-sidebar-profile {
   display: flex;
@@ -339,7 +363,7 @@
   flex-direction: column;
   justify-content: center;
   gap: 3px;
-  margin: 0 4px 10px;
+  margin: 0 2px 0;
   padding: 9px 12px;
   border-radius: 8px;
   background: #f8fafc;
@@ -360,15 +384,18 @@
   white-space: nowrap;
 }
 .app.app-shell .app-sidebar--budget-holder .requester-workspace-heading {
-  margin: 8px 10px 7px;
+  display: block;
+  margin: 0 14px 9px;
   color: #64748b;
-  font-size: 8px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
 }
 .app.app-shell .app-sidebar--budget-holder .nav-item {
-  min-height: 36px;
-  margin: 1px 0;
-  padding: 7px 10px;
-  gap: 10px;
+  min-height: 34px;
+  margin: 2px 0;
+  padding: 7px 9px;
+  gap: 9px;
   border-radius: 6px;
   color: #64748b;
   font-size: 9px;
@@ -381,8 +408,52 @@
 .app.light .app-sidebar--budget-holder .nav-item.selected,
 .app.light .app-sidebar--budget-holder .nav-item.selected span,
 .app.light .app-sidebar--budget-holder .nav-item.selected svg {
-  background: #fff;
-  color: #1f446b;
+  background: #214c77;
+  color: #fff;
+}
+.app.app-shell .app-sidebar--budget-holder .sidebar-footer {
+  grid-template-rows: auto auto auto;
+  gap: 0.5rem;
+}
+.app.app-shell .app-sidebar--budget-holder .sidebar-bottom {
+  grid-row: 1;
+  display: block;
+  margin: 0 4px;
+  padding: 8px 6px 0;
+  border-top: 1px solid #94a3b8;
+}
+.app.app-shell .app-sidebar--budget-holder .sidebar-bottom button {
+  min-height: 36px;
+  padding: 7px 2px;
+  color: #334155;
+  font-size: 10px;
+  font-weight: 500;
+}
+.app.app-shell .app-sidebar--budget-holder .sidebar-bottom svg {
+  width: 15px;
+  height: 15px;
+  color: #334155;
+}
+.app.app-shell .app-sidebar--budget-holder .sidebar-bottom .toggle {
+  width: 15px;
+  height: 9px;
+  padding: 1px;
+}
+.app.app-shell .app-sidebar--budget-holder .sidebar-bottom .toggle i {
+  width: 7px;
+  height: 7px;
+}
+.app.app-shell .app-sidebar--budget-holder .sidebar-bottom .toggle.on i {
+  margin-left: 6px;
+}
+.app.app-shell .app-sidebar--budget-holder .budget-holder-sidebar-profile {
+  grid-row: 3;
+}
+.app.app-shell .app-sidebar--budget-holder .shell-help {
+  grid-row: 2;
+  min-height: 60px;
+  margin: 0 8px;
+  padding: 10px 14px;
 }
 .app:not(.light) .app-sidebar--budget-holder {
   border-right-color: #343b50;
@@ -392,11 +463,27 @@
 .app:not(.light) .budget-holder-sidebar-profile {
   background: #23293b;
 }
+.app:not(.light) .app-sidebar--budget-holder .sidebar-bottom {
+  border-top-color: #475569;
+}
+.app:not(.light) .app-sidebar--budget-holder .sidebar-bottom button,
+.app:not(.light) .app-sidebar--budget-holder .sidebar-bottom svg {
+  color: #c3c6d3;
+}
+.app:not(.light) .app-sidebar--budget-holder .nav-item.selected,
+.app:not(.light) .app-sidebar--budget-holder .nav-item.selected span,
+.app:not(.light) .app-sidebar--budget-holder .nav-item.selected svg {
+  background: #214c77;
+  color: #fff;
+}
 .app:not(.light) .budget-holder-sidebar-profile small,
 .app:not(.light) .app-sidebar--budget-holder .requester-workspace-heading {
   color: #aab1c5;
 }
 .app:not(.light) .budget-holder-sidebar-profile strong {
+  color: #f3f3fb;
+}
+.app:not(.light) .app-sidebar--budget-holder .brand-identity-statement {
   color: #f3f3fb;
 }
 
