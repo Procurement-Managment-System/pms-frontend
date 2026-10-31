@@ -1,5 +1,6 @@
+import { useBudgetNavigation } from '../../hooks/department-head/budgets/useBudgetNavigation.ts';
 import { useState } from 'react';
-import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from '../../components/layout/DepartmentHeadSidebar.tsx';
+import { DepartmentHeadSidebar } from '../../components/layout/DepartmentHeadSidebar.tsx';
 import { PurchaseRequestsHeader } from '../../components/department-head/PurchaseRequestsHeader.tsx';
 import { BudgetCommitmentsTable, BudgetEmptyState, BudgetErrorState, BudgetLoadingState, BudgetPageHeader, BudgetSummaryCards, BudgetUtilizationCard } from '../../components/department-head/budgets/BudgetComponents.tsx';
 import type { BudgetMetric } from '../../api/budgets/budgetTypes.ts';
@@ -34,8 +35,16 @@ export function DepartmentHeadBudgetsPage({
   onOpenHelp?: () => void;
   onOpenProfile?: () => void;
 }) {
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [navigationNotice, setNavigationNotice] = useState('');
+  const { mobileNavOpen, setMobileNavOpen, navigationNotice, navigate } = useBudgetNavigation({
+    onBack,
+    onOpenDashboard,
+    onOpenReports,
+    onOpenRequests,
+    onOpenApprovals,
+    onOpenPurchaseOrders,
+    onOpenHelp,
+    onOpenProfile,
+  });
   const [search, setSearch] = useState('');
   const { data: budget, loading, error, reload } = useDepartmentBudget();
   const commitmentTotal = (budget?.committed ?? 0) + (budget?.pending ?? 0);
@@ -43,25 +52,13 @@ export function DepartmentHeadBudgetsPage({
   const utilization = budget?.utilizationPercent ?? (budget?.allocation ? (commitmentTotal + (budget?.pending ?? 0)) / budget.allocation * 100 : null);
   const filteredCommitments = (budget?.commitments ?? []).filter((item) => `${item.reference} ${item.title} ${item.requester} ${item.costCentre}`.toLowerCase().includes(search.trim().toLowerCase()));
 
-  function navigate(page: DepartmentHeadNavPage) {
-    setMobileNavOpen(false);
-    setNavigationNotice('');
-    if (page === 'requests') (onOpenRequests ?? onBack)();
-    else if (page === 'overview') onOpenDashboard();
-    else if (page === 'approvals') onOpenApprovals ? onOpenApprovals() : setNavigationNotice('Approvals are not available here.');
-    else if (page === 'reports') onOpenReports();
-    else if (page === 'purchase-orders') onOpenPurchaseOrders ? onOpenPurchaseOrders() : setNavigationNotice('Purchase Orders are not available here.');
-    else if (page === 'help') onOpenHelp ? onOpenHelp() : setNavigationNotice('Help & Support is not available here.');
-    else if (page === 'profile') onOpenProfile ? onOpenProfile() : setNavigationNotice('Profile is not available here.');
-  }
-
   return <div className={`purchase-screen department-head-screen dh-budget-page ${dark ? 'theme-dark dark' : 'theme-light'}`}>
     <DepartmentHeadSidebar activePage="budgets" dark={dark} mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} toggleTheme={toggleTheme} onNavigate={navigate} />
     <div className="purchase-content">
       <PurchaseRequestsHeader onOpenMenu={() => 
         setMobileNavOpen((open) => !open)} 
         onNotice={() => undefined} 
-        onOpenProfile={onOpenProfile} 
+        onOpenProfile={onOpenProfile}
         searchValue={search} 
         onSearch={setSearch} />
       <main className="purchase-main department-head-requests flex min-w-0 animate-[budgetFadeIn_.28s_ease-out_both] flex-col gap-3.5">

@@ -3,6 +3,7 @@
 @import './styles/admin-dashboard/dashboard.css';
 @import './styles/shell.css';
 @import './styles/uniformity.css';
+@import './styles/finance-budget-availability.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
 

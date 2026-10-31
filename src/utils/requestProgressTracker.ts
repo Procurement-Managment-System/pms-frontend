@@ -1,3 +1,4 @@
+import { formatDay as formatStageDate } from './dateFormatters.ts';
 import type {
   RequisitionRecord,
   RequisitionTracking,
@@ -9,18 +10,6 @@ type TrackerTone = 'good' | 'warn' | 'bad' | 'neutral';
 type TrackerStatus = 'completed' | 'in_progress' | 'returned' | 'rejected' | 'pending';
 
 const APPROVED_STATUSES = ['APPROVED', 'RECEIVED', 'DELIVERED', 'VERIFIED', 'DISPUTED'];
-
-function formatStageDate(value?: string | null) {
-  if (!value) return '';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? ''
-    : new Intl.DateTimeFormat('en-GB', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-      }).format(date);
-}
 
 export function buildTrackerStages({
   request,

@@ -1,3 +1,4 @@
+import { formatDay } from '../utils/dateFormatters.ts';
 import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { LuArrowLeft } from 'react-icons/lu';
@@ -53,15 +54,6 @@ const statusColors: Record<string, string> = {
   DISPUTED: 'bg-rose-500/15 text-rose-300',
 };
 
-function formatDay(value: string | null | undefined) {
-  if (!value) return '';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? ''
-    : new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(
-        date,
-      );
-}
 
 function formatDateTime(value: string | null | undefined) {
   if (!value) return '—';

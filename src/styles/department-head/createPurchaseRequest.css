@@ -3843,7 +3843,7 @@
 .dh-reports-page-heading > div:first-child > p:last-child { margin:5px 0 0; color:var(--purchase-muted); font-size:11px; }
 .dh-reports-export-actions { display:flex; flex:none; gap:8px; padding-top:20px; }
 .dh-reports-placeholder-button,.dh-reports-filter-button { display:inline-flex; min-height:32px; align-items:center; justify-content:center; gap:6px; border:1px solid var(--purchase-line); border-radius:7px; background:var(--purchase-panel,#fff); color:var(--purchase-ink); padding:0 10px; font-size:10px; font-weight:600; white-space:nowrap; }
-.dh-reports-placeholder-button { border-color:#704cf3; background:#704cf3; color:#fff; }
+.dh-reports-placeholder-button { border-color:#704cf3; background:#704cf3; color:#fff !important; }
 .dh-reports-placeholder-button:hover { background:#6240e3; border-color:#6240e3; }
 .dh-reports-placeholder-button[aria-disabled="true"],.dh-reports-filter-button[aria-disabled="true"] { cursor:default; }
 .dh-reports-toolbar { display:grid; grid-template-columns:minmax(180px,1fr) minmax(130px,160px) minmax(120px,145px) minmax(115px,135px) auto; align-items:center; gap:8px; }
@@ -3871,7 +3871,7 @@
 
 .dh-reports-screen { --purchase-panel:#fff; }
 .dh-reports-screen.theme-dark { --purchase-panel:var(--panel); }
-.dh-reports-generate-toggle,.dh-reports-generate-submit { display:inline-flex; min-height:32px; align-items:center; justify-content:center; border:1px solid #704cf3; border-radius:7px; background:#704cf3; color:#fff; padding:0 11px; font-size:10px; font-weight:600; white-space:nowrap; }
+.dh-reports-generate-toggle,.dh-reports-generate-submit { display:inline-flex; min-height:32px; align-items:center; justify-content:center; border:1px solid #704cf3; border-radius:7px; background:#704cf3; color:#fff !important; padding:0 11px; font-size:10px; font-weight:600; white-space:nowrap; }
 .dh-reports-generate-toggle:hover,.dh-reports-generate-submit:hover { border-color:#6240e3; background:#6240e3; }
 .dh-reports-generate-submit:disabled { cursor:wait; opacity:.65; }
 .dh-reports-placeholder-button:disabled { cursor:not-allowed; opacity:.48; }

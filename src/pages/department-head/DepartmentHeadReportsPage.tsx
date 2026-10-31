@@ -256,7 +256,11 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme, onNavigate }: {
 
   async function exportReport(format: ExportFormat) {
     const reportId = selectedReport?.id ?? history[0]?.id;
-    if (!reportId) return;
+    if (!reportId) {
+      setReportMessage('Generate or open a report before exporting.');
+      setReportMessageKind('info');
+      return;
+    }
     setExporting(format);
     setReportMessage('');
     setReportMessageKind('info');
@@ -285,8 +289,8 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme, onNavigate }: {
           </div>
           <div className="dh-reports-export-actions" aria-label="Report actions">
             <button type="button" className="dh-reports-generate-toggle" onClick={() => setShowGenerator((shown) => !shown)} aria-expanded={showGenerator}>Generate Report</button>
-            <button type="button" className="dh-reports-placeholder-button" onClick={() => void exportReport('pdf')} disabled={!exportAvailable || exporting !== null} title={exportAvailable ? 'Export selected or latest report as PDF' : 'Generate or open a report before exporting'}><LuDownload size={13} aria-hidden="true" />{exporting === 'pdf' ? 'Exporting…' : 'Export PDF'}</button>
-            <button type="button" className="dh-reports-placeholder-button" onClick={() => void exportReport('csv')} disabled={!exportAvailable || exporting !== null} title={exportAvailable ? 'Export selected or latest report as CSV' : 'Generate or open a report before exporting'}><LuDownload size={13} aria-hidden="true" />{exporting === 'csv' ? 'Exporting…' : 'Export CSV'}</button>
+            <button type="button" className="dh-reports-placeholder-button" onClick={() => void exportReport('pdf')} disabled={exporting !== null} title={exportAvailable ? 'Export selected or latest report as PDF' : 'Generate or open a report before exporting'}><LuDownload size={13} aria-hidden="true" />{exporting === 'pdf' ? 'Exporting…' : 'Export PDF'}</button>
+            <button type="button" className="dh-reports-placeholder-button" onClick={() => void exportReport('csv')} disabled={exporting !== null} title={exportAvailable ? 'Export selected or latest report as CSV' : 'Generate or open a report before exporting'}><LuDownload size={13} aria-hidden="true" />{exporting === 'csv' ? 'Exporting…' : 'Export CSV'}</button>
           </div>
         </section>
 

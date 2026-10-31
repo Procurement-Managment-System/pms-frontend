@@ -14,3 +14,7 @@ export function nextRecordCode(
   }, 0);
   return sequentialRecordCode(prefix, Math.max(highest, recordCount) + 1);
 }
+
+export function requestCode(id: number) {
+  return `REQ-${String(id).padStart(4, '0')}`;
+}
