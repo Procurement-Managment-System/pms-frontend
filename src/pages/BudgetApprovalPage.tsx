@@ -211,9 +211,14 @@ export function BudgetApprovalPage({ focusRequestId = null }: { focusRequestId?:
     });
   }, [approved, filter, oldestFirst, pending, records, rejected, search]);
 
-  const distributionTotal = counts.pending + counts.approved + counts.rejected;
-  const pendingShare = distributionTotal ? (counts.pending / distributionTotal) * 100 : 0;
-  const approvedShare = distributionTotal ? (counts.approved / distributionTotal) * 100 : 0;
+  const inProgressCount = records.filter(
+    (record) => record.status === 'SUBMITTED' && !record.can_review,
+  ).length;
+  const completeCount = counts.approved + counts.rejected;
+  const statusTotal = counts.pending + inProgressCount + completeCount;
+  const pendingShare = statusTotal ? (counts.pending / statusTotal) * 100 : 0;
+  const inProgressShare = statusTotal ? (inProgressCount / statusTotal) * 100 : 0;
+  const completionShare = statusTotal ? (completeCount / statusTotal) * 100 : 0;
   const sessionRemaining = counts.pending;
   const sessionTotal = sessionApproved + sessionRemaining;
   const sessionPercent = sessionTotal ? Math.round((sessionApproved / sessionTotal) * 100) : 0;
@@ -335,7 +340,7 @@ export function BudgetApprovalPage({ focusRequestId = null }: { focusRequestId?:
 
   return (
     <DashboardPageLayout
-      eyebrow="Home / Approval queue"
+      eyebrow="Budget Holder / Approval queue"
       title="Pending budget approvals"
       description="Open a request and inspect the amount, budget line and attachments before deciding."
       className="budget-approval-page"
@@ -388,27 +393,26 @@ export function BudgetApprovalPage({ focusRequestId = null }: { focusRequestId?:
 
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-[minmax(230px,0.8fr)_minmax(280px,1.1fr)_minmax(230px,0.9fr)]">
         <section className="budget-approval-summary-card rounded-xl border border-line bg-panel p-4">
-          <h2 className="mb-3 text-xs font-semibold">Approval status</h2>
+          <h2 className="mb-3 text-xs font-semibold">Pending status</h2>
           <div className="flex items-center justify-center gap-4">
             <div
               className="budget-approval-donut grid size-24 shrink-0 place-items-center rounded-full"
               style={{
-                background: `conic-gradient(#9a72dd 0 ${pendingShare}%, #eb8e6b ${pendingShare}% ${pendingShare + approvedShare}%, #b8becb ${pendingShare + approvedShare}% 100%)`,
+                background: `conic-gradient(#9a72dd 0 ${pendingShare}%, #eb8e6b ${pendingShare}% ${pendingShare + inProgressShare}%, #b8becb ${pendingShare + inProgressShare}% 100%)`,
               }}
               role="img"
-              aria-label={`${Math.round(pendingShare)}% pending`}
+              aria-label={`${Math.round(completionShare)}% complete`}
             >
               <span className="grid size-[58px] place-items-center rounded-full bg-panel text-base font-bold">
-                {Math.round(pendingShare)}%
+                {Math.round(completionShare)}%
               </span>
             </div>
             <ul className="m-0 grid list-none gap-2 p-0 text-xs">
               <li className="flex items-center justify-between gap-4"><span><i className="mr-2 inline-block size-2 rounded-full bg-violet-400" />Pending</span><strong>{counts.pending}</strong></li>
-              <li className="flex items-center justify-between gap-4"><span><i className="mr-2 inline-block size-2 rounded-full bg-orange-400" />Approved</span><strong>{counts.approved}</strong></li>
-              <li className="flex items-center justify-between gap-4"><span><i className="mr-2 inline-block size-2 rounded-full bg-slate-400" />Rejected</span><strong>{counts.rejected}</strong></li>
+              <li className="flex items-center justify-between gap-4"><span><i className="mr-2 inline-block size-2 rounded-full bg-orange-400" />In progress</span><strong>{inProgressCount}</strong></li>
+              <li className="flex items-center justify-between gap-4"><span><i className="mr-2 inline-block size-2 rounded-full bg-slate-400" />Complete</span><strong>{completeCount}</strong></li>
             </ul>
           </div>
-          <p className="mb-0 mt-3 text-[10px] text-muted">{counts.pending} require your action</p>
         </section>
 
         <section className="budget-approval-summary-card rounded-xl border border-line bg-panel p-4">
