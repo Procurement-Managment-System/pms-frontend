@@ -120,7 +120,54 @@ function RecordApprovalCard() {
   );
 }
 
-export function BudgetHolderApproveRequestPage() {
+function WorkflowRelatedItemsCard({ onViewBudget }: { onViewBudget: () => void }) {
+  return (
+    <Card
+      title="Workflow & related items"
+      titleId="approve-request-workflow-title"
+      className="return-correction-workflow-card"
+      action={<span className="return-correction-workflow-badge">IN PROGRESS</span>}
+    >
+      <dl className="return-correction-workflow-details">
+        <div>
+          <dt>Owner</dt>
+          <dd>Grace N.</dd>
+        </div>
+        <div>
+          <dt>Current step</dt>
+          <dd>Approve request</dd>
+        </div>
+        <div>
+          <dt>Reference</dt>
+          <dd>REQ-2418 • FY26</dd>
+        </div>
+        <div>
+          <dt>Budget status</dt>
+          <dd>
+            <button type="button" onClick={onViewBudget}>See approved budget record</button>
+          </dd>
+        </div>
+        <div>
+          <dt>Next action</dt>
+          <dd>Authorized approval</dd>
+        </div>
+        <div>
+          <dt>Last updated</dt>
+          <dd>Today • sample activity</dd>
+        </div>
+      </dl>
+      <section className="return-correction-audit-trail" aria-labelledby="approve-request-audit-title">
+        <h3 id="approve-request-audit-title">Audit trail</h3>
+        <ul>
+          <li>Request submitted by J. Okello</li>
+          <li>Budget check passed automatically</li>
+        </ul>
+      </section>
+    </Card>
+  );
+}
+
+export function BudgetHolderApproveRequestPage({ onViewBudget }: { onViewBudget: () => void }) {
   const { pending, inProgress, complete, completion } = pendingStatus;
 
   return (
@@ -219,6 +266,7 @@ export function BudgetHolderApproveRequestPage() {
       </div>
       <div className="return-correction-main-grid">
         <RecordApprovalCard />
+        <WorkflowRelatedItemsCard onViewBudget={onViewBudget} />
       </div>
     </DashboardPageLayout>
   );

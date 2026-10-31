@@ -629,7 +629,7 @@ export function AdminApp() {
           ) : access.id === 'budget-holder' && page === 'Approval queue' ? (
             <BudgetApprovalPage focusRequestId={approvalRequestId} />
           ) : access.id === 'budget-holder' && page === 'Approve request' ? (
-            <BudgetHolderApproveRequestPage />
+            <BudgetHolderApproveRequestPage onViewBudget={() => navigate('Budget availability')} />
           ) : access.id === 'budget-holder' && page === 'Return request' ? (
             <BudgetHolderReturnRequestPage onViewBudget={() => navigate('Budget availability')} />
           ) : access.id === 'budget-holder' && page === 'Budget availability' ? (
