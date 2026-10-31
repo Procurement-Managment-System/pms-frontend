@@ -410,18 +410,18 @@ export function Sidebar({
               </span>
             </button>
           )}
+          {budgetHolderStyle && (
+            <section className="budget-holder-sidebar-profile" aria-label="Signed-in user">
+              <small>BUDGET HOLDER</small>
+              <strong>{displayedProfileName}</strong>
+            </section>
+          )}
           {financeStyle && (
             <section className="executive-sidebar-profile" aria-label="Signed-in user">
               <span className="executive-sidebar-user">
                 <small>{primaryGroupLabel}</small>
                 <strong>{profileName}</strong>
               </span>
-            </section>
-          )}
-          {budgetHolderStyle && (
-            <section className="budget-holder-sidebar-profile" aria-label="Signed-in user">
-              <small>{primaryGroupLabel}</small>
-              <strong>{profileName}</strong>
             </section>
           )}
         </div>

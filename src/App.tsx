@@ -383,7 +383,7 @@ export function AdminApp() {
             access.id === 'finance'
               ? 'FINANCE'
               : access.id === 'budget-holder'
-                ? 'BUDGET HOLDER'
+                ? 'MY WORKSPACE'
                   : access.id === 'general-user'
                     ? 'MY WORKSPACE'
                     : 'ADMINISTRATION',
