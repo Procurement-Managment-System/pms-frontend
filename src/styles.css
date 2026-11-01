@@ -2688,43 +2688,66 @@
   padding: 8px 10px;
   text-align: center;
 }
-.app.app-shell.light .requester-dashboard-page .requester-analytics-panel,
-.app.app-shell.light .requester-dashboard-page .calendar-card {
+.app.app-shell .requester-dashboard-page .requester-analytics-panel {
   border: 1px solid var(--line) !important;
   border-radius: var(--card-radius) !important;
   background: var(--panel) !important;
   box-shadow: 0 1px 3px rgb(15 23 42 / 4%) !important;
 }
 .app.app-shell .requester-dashboard-page .calendar-grid {
-  gap: 0;
-  margin-top: 0;
+  gap: 3px 0;
+  margin: 0;
 }
 .app.app-shell .requester-dashboard-page .calendar-grid > span,
 .app.app-shell .requester-dashboard-page .calendar-grid > button {
-  height: 22px;
+  height: 23px;
 }
 .app.app-shell .requester-dashboard-page .calendar-grid .weekday {
   height: 16px;
 }
-.app.app-shell.light .requester-dashboard-page .calendar-card .card-heading h2 {
+.app.app-shell .requester-dashboard-page .calendar-card {
+  min-height: 0;
+  padding: 4px 9px 10px !important;
+  border: 0 !important;
+  border-left: 2px solid var(--panel) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--content);
+}
+.app.app-shell .requester-dashboard-page .calendar-card .card-heading {
+  margin-bottom: 9px;
+}
+.app.app-shell .requester-dashboard-page .calendar-controls {
+  display: flex;
+  gap: 0;
+}
+.app.app-shell .requester-dashboard-page .calendar-controls svg {
+  width: 10px;
+  height: 10px;
+}
+.app.app-shell .requester-dashboard-page .calendar-card .card-heading h2 {
   color: var(--content) !important;
-  font-size: 16px;
-  line-height: 20px;
+  font-size: 10px;
+  line-height: 16px;
 }
-.app.app-shell.light .requester-dashboard-page .calendar-controls button,
-.app.app-shell.light .requester-dashboard-page .calendar-grid .weekday,
-.app.app-shell.light .requester-dashboard-page .calendar-grid button:not(.chosen-day) {
-  color: var(--subtle) !important;
+.app.app-shell .requester-dashboard-page .calendar-controls button,
+.app.app-shell .requester-dashboard-page .calendar-grid .weekday,
+.app.app-shell .requester-dashboard-page .calendar-grid button:not(.chosen-day) {
+  color: var(--muted) !important;
 }
-.app.app-shell.light .requester-dashboard-page .calendar-grid .weekday {
-  font-size: 9px;
+.app.app-shell .requester-dashboard-page .calendar-grid .weekday {
+  font-size: 7px;
 }
-.app.app-shell.light .requester-dashboard-page .calendar-grid button:not(.chosen-day) {
-  font-size: 9px;
+.app.app-shell .requester-dashboard-page .calendar-grid button:not(.chosen-day) {
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  font-size: 8px;
 }
-.app.app-shell.light .requester-dashboard-page .calendar-grid .chosen-day {
-  width: 22px;
-  height: 22px;
+.app.app-shell .requester-dashboard-page .calendar-grid .chosen-day {
+  width: 23px;
+  height: 23px;
   border-radius: 50%;
   background: #53596d !important;
   color: #fff !important;
