@@ -61,6 +61,16 @@ export default function App() {
 }
 
 type Language = 'en' | 'lg' | 'sw';
+const THEME_STORAGE_KEY = 'greenhill.pms.theme';
+
+function readInitialTheme() {
+  try {
+    return window.localStorage.getItem(THEME_STORAGE_KEY) === 'dark';
+  } catch {
+    return false;
+  }
+}
+
 export function AdminApp() {
   const rolePreview = useRolePreview();
   const access = rolePreview.profile;
@@ -107,7 +117,7 @@ export function AdminApp() {
     return access.landingPage;
   });
   const mainRef = useRef<HTMLElement>(null);
-  const [dark, setDark] = useState(false);
+  const [dark, setDark] = useState(readInitialTheme);
   const [sidebar, setSidebar] = useState(false);
   const [modal, setModal] = useState(false);
   const [nonCatalogueRequestOpen, setNonCatalogueRequestOpen] = useState(false);
@@ -135,6 +145,10 @@ export function AdminApp() {
   const data = loadedData ?? emptyDashboard;
   const { toast, notify } = useToast();
   const toggleTheme = () => setDark((current) => !current);
+
+  useEffect(() => {
+    window.localStorage.setItem(THEME_STORAGE_KEY, dark ? 'dark' : 'light');
+  }, [dark]);
 
   useEffect(() => {
     const restoreRoute = () => {

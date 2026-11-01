@@ -23,7 +23,7 @@ function initialRole(): PreviewRoleId {
   }
 }
 
-/** Persona selection for dev/test builds; it does not authenticate or authorize API calls. */
+/** Selects a dev/test persona; backend identity preview must also be explicitly enabled. */
 export function useRolePreview() {
   const [roleId, setRoleId] = useState<PreviewRoleId>(initialRole);
 

@@ -119,8 +119,7 @@ export function Header({
             className={`absolute right-4 top-full z-50 mt-3 w-[300px]
       max-w-[calc(100vw-24px)] rounded-xl border p-4
       shadow-2xl transition-colors duration-300
-      border-gray-200 bg-white text-gray-900
-      dark:border-[#353C55] dark:bg-[#20263A] dark:text-white`}
+      border-line bg-panel text-content`}
           >
             {/* Upward pointer */}
             <span
@@ -128,7 +127,7 @@ export function Header({
               className={`absolute -top-[9px] right-5 h-0 w-0
         border-x-[9px] border-x-transparent
         border-b-[9px] transition-colors duration-300
-        border-b-white dark:border-b-[#20263A]`}
+        border-b-panel`}
             />
 
             {/* User information */}
@@ -156,9 +155,7 @@ export function Header({
                 aria-label="Close profile"
                 onClick={() => setProfileOpen(false)}
                 className={`self-start rounded-md p-1 transition-colors duration-300
-          text-gray-500 hover:bg-gray-100 hover:text-gray-900
-          dark:text-[#A5A9BA] dark:hover:bg-[#353C55]
-          dark:hover:text-white`}
+          text-muted hover:bg-table hover:text-content`}
               >
                 <LuX size={16} />
               </button>
@@ -167,13 +164,13 @@ export function Header({
             {/* Divider */}
             <div
               className={`my-4 border-t transition-colors duration-300
-        border-gray-200 dark:border-[#353C55]`}
+        border-line`}
             />
 
             {/* Description */}
             <p
               className={`mb-4 text-xs leading-5 transition-colors duration-300
-        text-gray-500 dark:text-[#A5A9BA]`}
+        text-muted`}
             >
               View your full profile in Settings.
             </p>
