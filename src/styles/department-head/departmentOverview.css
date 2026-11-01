@@ -252,6 +252,11 @@
 .tone-info { background: #e4efff; color: #1b67bf; }
 .tone-violet { background: #efe5ff; color: #6639bd; }
 .department-head-screen .department-overview .overview-demo-note { color: #8997aa; font-size: 10px !important; text-align: right; }
+.department-head-screen .department-overview .overview-api-message { display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid var(--overview-border); border-radius: 8px; padding: 10px 12px; background: var(--overview-panel); color: var(--overview-muted); }
+.department-head-screen .department-overview .overview-api-message.is-error { border-color: #e6a5a5; color: #a52b38; }
+.department-head-screen .department-overview .overview-api-message button { flex: 0 0 auto; border: 1px solid var(--overview-border); border-radius: 6px; padding: 5px 10px; background: var(--overview-panel); color: var(--overview-ink); cursor: pointer; }
+.department-head-screen .department-overview .overview-budget-state { margin-top: 3px; color: var(--overview-muted); font-size: 10px; line-height: 1.4; }
+.department-head-screen .department-overview .overview-secondary-table-heading { margin: 16px 0 10px; }
 
 .department-head-screen.theme-dark .department-overview {
   --overview-ink: var(--content);
