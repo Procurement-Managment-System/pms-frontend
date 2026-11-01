@@ -28,6 +28,26 @@
   text-wrap: balance;
 }
 
+.brand-identity-wordmark {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: #1e4266;
+  line-height: 1.2;
+}
+
+.brand-identity-wordmark strong {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.brand-identity-wordmark small {
+  color: #718096;
+  font-size: 8px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
 .app-shell .brand:has(.brand-identity) {
   margin: 0 0 24px;
 }
