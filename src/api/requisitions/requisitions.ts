@@ -47,6 +47,21 @@ export interface RequisitionTrackingReview {
   created_at: string;
 }
 
+export interface FinanceBudgetValidationRecord {
+  id: number;
+  requisition: number;
+  submission_at: string;
+  financial_year: number | null;
+  financial_year_name: string | null;
+  requested_amount: string;
+  available_amount: string | null;
+  is_sufficient: boolean;
+  message: string;
+  validated_by: number | null;
+  validator_name: string | null;
+  validated_at: string;
+}
+
 export interface RequisitionTracking {
   id: number;
   title: string;
@@ -150,10 +165,13 @@ export interface RequisitionRecord {
   returned_at?: string | null;
   rejection_reason?: string;
   rejected_at?: string | null;
+  reviews?: RequisitionTrackingReview[];
   can_review?: boolean;
   can_return?: boolean;
   can_edit?: boolean;
   can_approve?: boolean;
+  can_validate_budget?: boolean;
+  finance_budget_validation?: FinanceBudgetValidationRecord | null;
   approval_completes_workflow?: boolean;
   estimated_total?: number | string | null;
   department_budget?: {
@@ -294,6 +312,10 @@ export function normalizeRequisition(raw: RawRequisition): RequisitionRecord {
     can_return: raw.can_return,
     rejection_reason: raw.rejection_reason,
     rejected_at: raw.rejected_at,
+    reviews: raw.reviews?.map((review) => ({
+      ...review,
+      decision: review.decision.toLowerCase() as 'approved' | 'rejected',
+    })),
     estimated_total: raw.estimated_total,
     attachments: raw.attachments,
     is_emergency: raw.is_emergency ?? false,
@@ -404,7 +426,7 @@ export const requisitionsApi = {
   },
 
   getReview: async (id: number, signal?: AbortSignal, withoutAuth = false) =>
-    requisitionsApi.getVisible(id, signal, withoutAuth),
+    normalizeRequisition(await (withoutAuth ? requestWithoutAuth : request)<RawRequisition>(`/api/requisitions/review/${id}/`, { signal })),
 
   tracking: async (id: number, signal?: AbortSignal, withoutAuth = false) => {
     const apiRequest = withoutAuth ? requestWithoutAuth : request;
@@ -454,6 +476,14 @@ export const requisitionsApi = {
         method: 'POST',
         body: JSON.stringify({ reason }),
       }),
+    );
+  },
+
+  validateFinanceBudget: async (id: number, withoutAuth = false) => {
+    const apiRequest = withoutAuth ? requestWithoutAuth : request;
+    return apiRequest<FinanceBudgetValidationRecord>(
+      `/api/requisitions/${id}/finance-budget-validation/`,
+      { method: 'POST' },
     );
   },
   listSpecificationDelegations: (signal?: AbortSignal, withoutAuth = false) =>
