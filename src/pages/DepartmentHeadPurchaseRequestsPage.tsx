@@ -75,6 +75,7 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenRequ
           error={requests.loadError} firstIndex={requests.firstVisibleIndex} pageSize={requests.pageSize}
           total={requests.visibleRequests.length} currentPage={requests.activePage} pageCount={requests.pageCount}
           onPageChange={requests.setCurrentPage} onClearFilters={requests.clearFilters}
+          onRetry={requests.retry}
          onViewRequest={(id) => onViewRequest(id, demoMode)}
         />
         <PurchaseRequestsGuidance onShowReturned={() => requests.selectFilter('Returned')} />

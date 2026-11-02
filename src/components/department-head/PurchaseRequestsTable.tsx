@@ -15,16 +15,17 @@ function requestAmount(record: RequisitionRecord) {
   }, 0);
   return `UGX ${new Intl.NumberFormat('en-UG').format(amount)}`;
 }
-export function PurchaseRequestsTable({ records, trackingById, loading, error, firstIndex, pageSize, total, currentPage, pageCount, onPageChange, onClearFilters, onViewRequest }: {
+export function PurchaseRequestsTable({ records, trackingById, loading, error, firstIndex, pageSize, total, currentPage, pageCount, onPageChange, onClearFilters, onRetry, onViewRequest }: {
   records: RequisitionRecord[]; trackingById: Record<number, RequisitionTracking>; loading: boolean; error: string;
   firstIndex: number; pageSize: number; total: number; currentPage: number; pageCount: number; onPageChange: (page: number) => void;
   onClearFilters: () => void;
+  onRetry: () => void;
   onViewRequest: (id: number, demo?: boolean) => void;
 }) {
   return <section className="department-head-records" aria-label="Purchase requests">
     <div className="department-head-record-header" aria-hidden="true"><span>Request / items</span><span>Department</span><span>Amount</span><span>Progress</span><span>Updated</span><span>Action</span></div>
     {loading ? <div className="department-head-empty" role="status"><strong>Loading purchase requests…</strong></div>
-      : error ? <div className="department-head-empty" role="alert"><strong>Requests could not be loaded</strong><p>{error}</p></div>
+      : error ? <div className="department-head-empty" role="alert"><strong>Requests could not be loaded</strong><p>{error}</p><button className="purchase-button purchase-button-outline" type="button" onClick={onRetry}>Retry</button></div>
         : total ? records.map((record) => {
           const tracking = trackingById[record.id];
           const display = requestStatusDisplay(record, tracking);

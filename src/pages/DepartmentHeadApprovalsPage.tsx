@@ -348,10 +348,16 @@ export function DepartmentHeadApprovalsPage({
             </article>
             <article className="approval-summary-card approval-session-card">
               <h2>This Session</h2>
-              <div className="approval-session-counts"><div><span>Decided</span><strong>{sessionDecided}</strong></div><div><span>Remaining</span><strong>{sessionRemaining}</strong></div></div>
+              <div className="approval-session-counts"><div><span>Resolved</span></div><div><span>Remaining</span></div></div>
               <div className="approval-gauge" role="img" aria-label={`${sessionPercent}% complete: ${sessionDecided} decisions confirmed and ${sessionRemaining} remaining in this page session`}>
-                <svg viewBox="0 0 220 120" aria-hidden="true"><path className="gauge-track" pathLength="100" d="M 18 106 A 92 92 0 0 1 202 106" /><path className="gauge-value" pathLength="100" strokeDasharray="100" strokeDashoffset={100 - sessionPercent} d="M 18 106 A 92 92 0 0 1 202 106" /></svg>
-                <strong>{sessionPercent}%</strong><span className="gauge-min">0</span><span className="gauge-max">{sessionCapacity}</span>
+                <svg viewBox="0 0 220 120" aria-hidden="true">{Array.from({ length: 15 }, (_, index) => {
+                  const angle = Math.PI * (1 + index / 14);
+                  const active = index < Math.round(sessionPercent / 100 * 15);
+                  const innerRadius = 74;
+                  const outerRadius = 85;
+                  return <line key={index} x1={110 + Math.cos(angle) * innerRadius} y1={106 + Math.sin(angle) * innerRadius} x2={110 + Math.cos(angle) * outerRadius} y2={106 + Math.sin(angle) * outerRadius} stroke={active ? '#708678' : '#e5ebe8'} strokeWidth="9" strokeLinecap="round" />;
+                })}</svg>
+                <strong>{sessionPercent}%</strong><small className="gauge-caption">resolved</small><span className="gauge-min">{sessionDecided}</span><span className="gauge-max">{sessionRemaining}</span>
               </div>
             </article>
           </section>

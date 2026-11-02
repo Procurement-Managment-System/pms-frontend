@@ -22,6 +22,7 @@ export function useDepartmentHeadPurchaseRequests(reloadToken: number, demoMode 
   const [loadError, setLoadError] = useState('');
   const [trackingWarning, setTrackingWarning] = useState('');
   const [notice, setNotice] = useState('');
+  const [retryToken, setRetryToken] = useState(0);
 
   useEffect(() => {
     if (demoMode) {
@@ -35,7 +36,7 @@ export function useDepartmentHeadPurchaseRequests(reloadToken: number, demoMode 
 
     const controller = new AbortController();
     setLoading(true); setLoadError(''); setTrackingWarning('');
-    void requisitionsApi.listAll(controller.signal)
+    void requisitionsApi.listDepartmentRequests(controller.signal)
       .then(async (items) => {
         if (controller.signal.aborted) return;
         setRecords(items);
@@ -55,7 +56,7 @@ export function useDepartmentHeadPurchaseRequests(reloadToken: number, demoMode 
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [reloadToken, demoMode]);
+  }, [reloadToken, demoMode, retryToken]);
 
   const sourceRecords = records;
   const approvalCount = sourceRecords.filter((record) => record.status === 'SUBMITTED' && record.current_level !== null).length;
@@ -68,7 +69,7 @@ export function useDepartmentHeadPurchaseRequests(reloadToken: number, demoMode 
       const label = requestStatusLabel(record, tracking);
       const matchesDepartment = department === 'All departments' || String(record.department) === department;
       const matchesStatus = status === 'All statuses' || label === status;
-      const matchesSearch = !query || [requestCode(record.id), record.title, record.department_name || '', String(record.requester), itemSummary(record), label].some((value) => value.toLowerCase().includes(query));
+      const matchesSearch = !query || [requestCode(record.id), record.title, record.requester_name || '', record.department_name || '', String(record.requester), itemSummary(record), label].some((value) => value.toLowerCase().includes(query));
       return matchesRequestFilter(record, filter, tracking) && matchesDepartment && matchesStatus && matchesSearch;
     });
   }, [department, filter, search, sourceRecords, status, trackingById]);
@@ -90,6 +91,7 @@ export function useDepartmentHeadPurchaseRequests(reloadToken: number, demoMode 
   return {
     filter, currentPage, setCurrentPage, search, department, status, trackingById,
     loading, loadError, trackingWarning, notice, dismissNotice, setNotice,
+    retry: () => setRetryToken((value) => value + 1),
     sourceRecords, approvalCount, departments, statuses,
     visibleRequests, pageCount, activePage, firstVisibleIndex, pageRequests,
     clearFilters, selectFilter, updateSearch, updateDepartment, updateStatus,

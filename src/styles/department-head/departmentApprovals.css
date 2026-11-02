@@ -89,6 +89,7 @@
 .approval-gauge .gauge-track { stroke: #e8edf3; }
 .approval-gauge .gauge-value { stroke: var(--approval-green); }
 .approval-gauge > strong { position: absolute; top: 65px; left: 50%; transform: translateX(-50%); color: var(--approval-text); font-size: 25px; }
+.approval-gauge > .gauge-caption { position: absolute; top: 86px; left: 50%; transform: translateX(-50%); color: var(--approval-muted); font-size: 8px; }
 .approval-gauge .gauge-min, .approval-gauge .gauge-max { position: absolute; bottom: 1px; color: var(--approval-text); font-size: 10px; }
 .approval-gauge .gauge-min { left: 9px; }.approval-gauge .gauge-max { right: 9px; }
 .approval-session-hint { margin-top: 8px; }
@@ -405,6 +406,7 @@
     width: 96px;
     height: 96px;
     flex-basis: 96px;
+    background: #b8becb;
   }
 
   .approvals-workspace .approval-donut::before {
@@ -429,8 +431,24 @@
     margin-top: 6px;
   }
 
+  .approvals-workspace .approval-category-bar {
+    height: 8px;
+    background: #f0f2f8;
+  }
+
   .approvals-workspace .approval-session-counts {
+    grid-template-columns: 1fr 1fr;
     margin: 2px 0 0;
+    text-align: left;
+  }
+
+  .approvals-workspace .approval-session-counts > div + div {
+    border: 0;
+    text-align: right;
+  }
+
+  .approvals-workspace .approval-session-counts span {
+    font-size: 9px;
   }
 
   .approvals-workspace .approval-session-counts strong {
@@ -454,5 +472,14 @@
   .approvals-workspace .approval-gauge > strong {
     top: 48px;
     font-size: 18px;
+  }
+
+  .approvals-workspace .approval-gauge > .gauge-caption {
+    position: absolute;
+    top: 67px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: var(--approval-muted);
+    font-size: 7px;
   }
 }

@@ -1,5 +1,6 @@
 import type { RequestKind } from '../../types';
 import { request, requestWithoutAuth } from '../client.ts';
+import { getDepartmentDashboard } from '../department/departmentDashboardApi.ts';
 import { listRecords } from '../../hooks/useApiCollection.ts';
 export type RequisitionType = Exclude<RequestKind, ''>;
 
@@ -374,6 +375,13 @@ export const requisitionsApi = {
 
   listAll: async (signal?: AbortSignal, withoutAuth = false) =>
     (await listRecords<RawRequisition>('/api/requisitions/?page_size=100', signal, withoutAuth)).map(normalizeRequisition),
+
+  listDepartmentRequests: async (signal?: AbortSignal): Promise<RequisitionRecord[]> => {
+    const dashboard = await getDepartmentDashboard(1, signal);
+    const query = new URLSearchParams({ department: String(dashboard.department.id), page_size: '100' });
+    const records = await listRecords<RawRequisition>(`/api/requisitions/?${query}`, signal);
+    return records.map(normalizeRequisition);
+  },
 
   listMine: (signal?: AbortSignal, withoutAuth = false) =>
     requisitionsApi.list(signal, withoutAuth),
