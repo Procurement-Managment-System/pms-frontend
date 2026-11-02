@@ -36,6 +36,7 @@ export const activityApi = {
     search?: string;
     date_from?: string;
     date_to?: string;
+    page_size?: number;
   }, signal?: AbortSignal) {
     const query = new URLSearchParams({ page: String(params.page) });
     Object.entries(params).forEach(([key, value]) => {

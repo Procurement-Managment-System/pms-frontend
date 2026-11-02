@@ -13,6 +13,7 @@ import '../styles/requests/requests.css';
 
 interface RequestsPageProps {
   onViewRequest: (id: number) => void;
+  requestTitle?: string;
 }
 
 function formatDate(value: string) {
@@ -58,7 +59,7 @@ function RequestStatus({ request }: { request: RequisitionRecord }) {
   );
 }
 
-export function RequestsPage({ onViewRequest }: RequestsPageProps) {
+export function RequestsPage({ onViewRequest, requestTitle = 'Requests' }: RequestsPageProps) {
   const [requests, setRequests] = useState<RequisitionRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -180,7 +181,7 @@ export function RequestsPage({ onViewRequest }: RequestsPageProps) {
     <section className="requests-page" aria-labelledby="requests-page-title">
       <header className="requests-heading">
         <div>
-          <h1 id="requests-page-title">Requests</h1>
+          <h1 id="requests-page-title">{requestTitle}</h1>
           <p>Explore submitted requests, review their status and track progress.</p>
         </div>
         <span className="requests-date-range">

@@ -175,18 +175,30 @@ export function Sidebar({
                       <span>Overview</span>
                     </button>
                   )}
-                  {items.filter(({ label }) => !['Budget availability', 'Delegation'].includes(label)).map(({ label, icon: NavIcon }) => (
+                  {items.filter(({ label }) => label === 'Approval queue').map(({ label, icon: NavIcon }) => (
                     <button type="button" key={label} className={`nav-item ${page === label ? 'selected' : ''}`} onClick={() => navigate(label)}>
                       <NavIcon size={20} aria-hidden="true" />
                       <span>{label}</span>
                     </button>
                   ))}
+                  {items.filter(({ label }) => label === 'Incoming requests').map(({ label, icon: NavIcon }) => (
+                    <button type="button" key={label} className={`nav-item ${page === label ? 'selected' : ''}`} onClick={() => navigate(label)}>
+                      <NavIcon size={20} aria-hidden="true" />
+                      <span>Requests</span>
+                    </button>
+                  ))}
+                  {items.filter(({ label }) => label === 'Purchase orders').map(({ label, icon: NavIcon }) => (
+                    <button type="button" key={label} className={`nav-item ${page === label ? 'selected' : ''}`} onClick={() => navigate(label)}>
+                      <NavIcon size={20} aria-hidden="true" />
+                      <span>{label}</span>
+                    </button>
+                  ))}
+                  <p className="requester-workspace-heading">FINANCE</p>
                   <button type="button" className={`nav-item ${page === 'Budget availability' ? 'selected' : ''}`} onClick={() => navigate('Budget availability')}>
                     <LuWallet size={14} aria-hidden="true" />
-                    <span>Budgets</span>
+                    <span>Budget</span>
                   </button>
-                  <p className="requester-workspace-heading">FINANCE</p>
-                  {items.filter(({ label }) => !['Budget availability', 'Delegation', 'Approval queue', 'Review request', 'Reject request', 'Return request'].includes(label)).map(({ label, icon: NavIcon }) => (
+                  {items.filter(({ label }) => label === 'Reports').map(({ label, icon: NavIcon }) => (
                     <button type="button" key={label} className={`nav-item ${page === label ? 'selected' : ''}`} onClick={() => navigate(label)}>
                       <NavIcon size={14} aria-hidden="true" />
                       <span>{label}</span>
@@ -211,7 +223,7 @@ export function Sidebar({
                       {requestItems.map(({ label: name, icon: NavIcon }) => (
                         <button key={name} className={`nav-item ${page === (name === 'Drafts' ? 'My Drafts' : name) ? 'selected' : ''}`} onClick={() => navigate(name === 'Drafts' ? 'My Drafts' : name)}>
                           <NavIcon size={20} aria-hidden="true" />
-                          <span>{name}</span>
+                          <span>{name === 'Requests' ? 'My Requests' : name}</span>
                         </button>
                       ))}
                     </div>

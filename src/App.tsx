@@ -42,6 +42,7 @@ import { FinanceDashboardPage } from './pages/FinanceDashboardPage.tsx';
 import { FinanceAllocatedBudgetPage } from './pages/FinanceAllocatedBudgetPage.tsx';
 import { FinanceBudgetAvailabilityPage } from './pages/FinanceBudgetAvailabilityPage.tsx';
 import { FinanceApprovalQueuePage } from './pages/FinanceApprovalQueuePage.tsx';
+import { FinanceAuditTrailPage } from './pages/FinanceAuditTrailPage.tsx';
 import { FinanceFinancialCodingPage } from './pages/FinanceFinancialCodingPage.tsx';
 import { BudgetApprovalPage } from './pages/BudgetApprovalPage.tsx';
 import { BudgetHolderApproveRequestPage } from './pages/BudgetHolderApproveRequestPage.tsx';
@@ -501,6 +502,7 @@ export function AdminApp() {
           {!selectedRequestId &&
             !(access.id === 'system-admin' && isConfigurationPage(page)) &&
             !(access.id === 'finance' && page === 'Payments') &&
+            !(access.id === 'finance' && page === 'Audit trail') &&
             page !== 'Requests' &&
             page !== 'Dashboard' &&
             page !== 'Executive Dashboard' &&
@@ -509,7 +511,7 @@ export function AdminApp() {
             page !== 'Approval queue' &&
             !(access.id === 'finance' && page === 'Budget availability') &&
             !(access.id === 'budget-holder' && page === 'Budget availability') &&
-            !(access.id === 'budget-holder' && ['Approve request', 'Approval queue', 'Review request'].includes(page)) &&
+            !(access.id === 'budget-holder' && ['Approve request', 'Approval queue', 'Incoming requests', 'Review request'].includes(page)) &&
             !(access.id === 'budget-holder' && page === 'Purchase orders') &&
             page !== 'Return request' &&
             page !== 'Support & activity' &&
@@ -651,7 +653,7 @@ export function AdminApp() {
               canReturn={false}
             />
           ) : page === 'Requests' ? (
-            <RequestsPage onViewRequest={openRequest} />
+            <RequestsPage onViewRequest={openRequest} requestTitle={access.id === 'budget-holder' ? 'My Requests' : 'Requests'} />
           ) : access.id === 'system-admin' && isConfigurationPage(page) ? (
             <ConfigurationWorkspace key={page} page={page} navigate={navigate} />
           ) : page === 'Executive Dashboard' ? (
@@ -665,10 +667,14 @@ export function AdminApp() {
             <PaymentConfirmationPage />
           ) : access.id === 'finance' && page === 'Financial coding' ? (
             <FinanceFinancialCodingPage />
+          ) : access.id === 'finance' && page === 'Audit trail' ? (
+            <FinanceAuditTrailPage />
           ) : access.pages.includes('Finance Dashboard') && page === 'Approval queue' ? (
             <FinanceApprovalQueuePage />
           ) : access.id === 'budget-holder' && page === 'Approval queue' ? (
             <BudgetApprovalPage focusRequestId={approvalRequestId} />
+          ) : access.id === 'budget-holder' && page === 'Incoming requests' ? (
+            <BudgetApprovalPage />
           ) : access.id === 'budget-holder' && page === 'Review request' ? (
             <BudgetApprovalPage focusRequestId={approvalRequestId} openFirstPending />
           ) : access.id === 'budget-holder' && page === 'Approve request' ? (
