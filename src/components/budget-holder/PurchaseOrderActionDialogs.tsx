@@ -139,11 +139,12 @@ export function PurchaseOrderActionDialogs({
               <label className="bho-dialog-field">Subject<input value={subject} onChange={(event) => { setSubject(event.target.value); setValidation(''); }} required maxLength={255} placeholder="Subject" /></label>
               <label className="bho-dialog-field">Message<textarea value={message} onChange={(event) => { setMessage(event.target.value); setValidation(''); }} required rows={5} placeholder="Write your message to the Procurement Officer..." /></label>
               {validation && <p className="bho-dialog-validation" role="alert">{validation}</p>}
+              <div className="bho-dialog-send-row"><span>Sending is unavailable until Django supports purchase order messaging.</span><button className="bho-dialog-primary" type="submit" disabled title="No purchase order messaging API is available">Send Message</button></div>
             </section>
           </div>
           <footer className="bho-dialog-footer bho-dialog-footer-split">
             <p>Send is disabled until the backend supports order messaging. No message will be sent from this form.</p>
-            <div><button className="bho-dialog-secondary" type="button" onClick={onClose}>Cancel</button><button className="bho-dialog-primary" type="submit" disabled title="No purchase order messaging API is available">Send Message</button></div>
+            <div><button className="bho-dialog-secondary" type="button" onClick={onClose}>Cancel</button></div>
           </footer>
         </form>
       </>}

@@ -651,9 +651,12 @@ export function AdminApp() {
               onEditReturned={openReturnedRequisition}
               canReview={can(access, 'reviewRequests')}
               canReturn={false}
+              sharedRequestAccess={access.id === 'finance'}
+              withoutAuth={access.id !== 'finance'}
+              showTrackingApprovalHistory={access.id === 'finance'}
             />
           ) : page === 'Requests' ? (
-            <RequestsPage onViewRequest={openRequest} requestTitle={access.id === 'budget-holder' ? 'My Requests' : 'Requests'} />
+            <RequestsPage onViewRequest={openRequest} requestTitle={access.id === 'budget-holder' ? 'My Requests' : 'Requests'} financeView={access.id === 'finance'} />
           ) : access.id === 'system-admin' && isConfigurationPage(page) ? (
             <ConfigurationWorkspace key={page} page={page} navigate={navigate} />
           ) : page === 'Executive Dashboard' ? (

@@ -27,6 +27,8 @@ interface Props {
   showApprovalHistory?: boolean;
   backLabel?: string;
   isDepartmentHead?: boolean;
+  sharedRequestAccess?: boolean;
+  showTrackingApprovalHistory?: boolean;
   withoutAuth?: boolean;
   demoMode?: boolean;
   beforeApprove?: (requisitionId: number) => Promise<void>;
@@ -121,6 +123,8 @@ export default function RequestDetailsPage({
   showApprovalHistory = false,
   backLabel,
   isDepartmentHead = false,
+  sharedRequestAccess = false,
+  showTrackingApprovalHistory = false,
   withoutAuth = true,
   demoMode = false,
   beforeApprove,
@@ -191,7 +195,7 @@ export default function RequestDetailsPage({
 
     const requisitionRequest = reviewMode
       ? requisitionsApi.getReview(id, controller.signal, withoutAuth)
-      : isDepartmentHead
+      : isDepartmentHead || sharedRequestAccess
         ? requisitionsApi.getVisible(id, controller.signal, withoutAuth)
         : requisitionsApi.get(id, controller.signal, withoutAuth);
     Promise.all([requisitionRequest, trackingRequest])
@@ -212,7 +216,7 @@ export default function RequestDetailsPage({
       });
 
     return () => controller.abort();
-  }, [requestId, loadKey, isDepartmentHead, withoutAuth, demoMode, reviewMode]);
+  }, [requestId, loadKey, isDepartmentHead, sharedRequestAccess, withoutAuth, demoMode, reviewMode]);
 
   /* Load the exact configured route assigned to this requisition. */
   useEffect(() => {
@@ -773,6 +777,28 @@ export default function RequestDetailsPage({
           {!approvalHistoryLoading && !approvalHistoryError && !approvalHistory && (
             <p className="request-detail-muted">No approval history recorded yet.</p>
           )}
+        </section>
+      )}
+
+      {showTrackingApprovalHistory && tracking && (
+        <section className="request-detail-card">
+          <h2>Approval history</h2>
+          {tracking.pending_approvers?.length ? (
+            <p className="request-detail-muted">Pending: {tracking.pending_approvers.map((approver) => approver.name).join(', ')}</p>
+          ) : null}
+          {tracking.reviews?.length ? (
+            <ul className="request-summary-items">
+              {tracking.reviews.map((review) => (
+                <li key={review.id}>
+                  <span>
+                    <strong>{review.decision_display}</strong>
+                    <small>{review.reviewer_name || 'Reviewer'} · {review.level_name || 'Approval stage'} · {formatDateTime(review.created_at)}</small>
+                    {review.comment && <small>{review.comment}</small>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="request-detail-muted">No approval decisions recorded yet.</p>}
         </section>
       )}
 
