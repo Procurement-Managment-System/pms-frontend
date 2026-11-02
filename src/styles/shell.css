@@ -1,13 +1,13 @@
 
 /* Reference layout: three columns of reports and a calendar rail. */
 .app.app-shell {
-  --surface: #191d2c;
-  --panel: #222738;
-  --shell: #171d31;
-  --table: #30384f;
-  --muted: #c3c6d3;
-  --subtle: #989db0;
-  --line: #3a4258;
+  --surface: var(--gh-dark-topbar);
+  --panel: var(--gh-dark-card);
+  --shell: var(--gh-dark-sidebar);
+  --table: var(--gh-dark-sidebar);
+  --muted: var(--gh-dark-secondary);
+  --subtle: var(--gh-dark-muted);
+  --line: var(--gh-dark-border);
   font-family: Montserrat, Arial, sans-serif;
 }
 .app.app-shell.light {
@@ -15,6 +15,7 @@
   --panel: #fff;
   --shell: #edf2f8;
   --table: #edf0f8;
+  --content: #222a40;
   --muted: #616b82;
   --subtle: #737e94;
   --line: #dce1ec;

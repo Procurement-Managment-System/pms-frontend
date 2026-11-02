@@ -40,11 +40,11 @@ const THEME_STORAGE_KEY = 'greenhill.pms.theme';
 const LIGHT_DEFAULT_MIGRATION_KEY = 'greenhill.pms.theme-default-light-v1';
 
 function readInitialTheme() {
-  // Reset the old dark default once, then continue respecting future user choices.
+  // Migrate old installations to light mode only when no preference was saved.
   if (window.localStorage.getItem(LIGHT_DEFAULT_MIGRATION_KEY) !== 'done') {
-    window.localStorage.setItem(THEME_STORAGE_KEY, 'light');
+    if (window.localStorage.getItem(THEME_STORAGE_KEY) === null)
+      window.localStorage.setItem(THEME_STORAGE_KEY, 'light');
     window.localStorage.setItem(LIGHT_DEFAULT_MIGRATION_KEY, 'done');
-    return false;
   }
   return window.localStorage.getItem(THEME_STORAGE_KEY) === 'dark';
 }

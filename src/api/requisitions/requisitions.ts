@@ -366,19 +366,6 @@ async function loadAttachments(id: number, signal?: AbortSignal, withoutAuth = f
   return listRecords<RequisitionAttachment>(`/api/requisitions/my/${id}/attachments/`, signal, withoutAuth);
 }
 
-function historyFromStages(stages: RequisitionApprovalStage[]): RequisitionApprovalHistoryEntry[] {
-  return stages.map((stage) => ({
-    id: stage.id,
-    action: stage.state.toUpperCase(),
-    stage: stage.name,
-    stage_id: stage.id,
-    approver: stage.approver,
-    approver_id: stage.approver_id,
-    details: stage.comment ?? '',
-    timestamp: stage.acted_at ?? '',
-  }));
-}
-
 export const requisitionsApi = {
   async listDrafts(signal?: AbortSignal, withoutAuth = false): Promise<RequisitionDraft[]> {
     const records = await listRecords<RawRequisition>(
@@ -442,16 +429,7 @@ export const requisitionsApi = {
 
   approvalHistory: async (id: number, signal?: AbortSignal, withoutAuth = false) => {
     const apiRequest = withoutAuth ? requestWithoutAuth : request;
-    const response = await apiRequest<
-      Omit<RequisitionApprovalHistory, 'history'> & {
-        history: RequisitionApprovalHistoryEntry[];
-        stages: RequisitionApprovalStage[];
-      }
-    >(`/api/requisitions/${id}/approval-history/`, { signal });
-    return {
-      ...response,
-      history: response.history.length ? response.history : historyFromStages(response.stages ?? []),
-    };
+    return apiRequest<RequisitionApprovalHistory>(`/api/requisitions/${id}/approval-history/`, { signal });
   },
 
   approve: async (id: number, withoutAuth = false) => {

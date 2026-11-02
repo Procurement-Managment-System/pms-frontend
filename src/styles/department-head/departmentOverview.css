@@ -252,12 +252,17 @@
 .tone-info { background: #e4efff; color: #1b67bf; }
 .tone-violet { background: #efe5ff; color: #6639bd; }
 .department-head-screen .department-overview .overview-demo-note { color: #8997aa; font-size: 10px !important; text-align: right; }
+.department-head-screen .department-overview .overview-api-message { display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid var(--overview-border); border-radius: 8px; padding: 10px 12px; background: var(--overview-panel); color: var(--overview-muted); }
+.department-head-screen .department-overview .overview-api-message.is-error { border-color: #e6a5a5; color: #a52b38; }
+.department-head-screen .department-overview .overview-api-message button { flex: 0 0 auto; border: 1px solid var(--overview-border); border-radius: 6px; padding: 5px 10px; background: var(--overview-panel); color: var(--overview-ink); cursor: pointer; }
+.department-head-screen .department-overview .overview-budget-state { margin-top: 3px; color: var(--overview-muted); font-size: 10px; line-height: 1.4; }
+.department-head-screen .department-overview .overview-secondary-table-heading { margin: 16px 0 10px; }
 
 .department-head-screen.theme-dark .department-overview {
-  --overview-ink: #edf2fb;
-  --overview-muted: #b6c1d4;
-  --overview-border: #3a4258;
-  --overview-panel: #222738;
+  --overview-ink: var(--content);
+  --overview-muted: var(--muted);
+  --overview-border: var(--line);
+  --overview-panel: var(--panel);
   color: var(--overview-ink);
 }
 .department-head-screen.theme-dark .department-overview .overview-heading h1,
@@ -272,7 +277,7 @@
 .department-head-screen.theme-dark .department-overview .overview-button-secondary,
 .department-head-screen.theme-dark .department-overview .overview-view-activity { border-color: var(--overview-border); background: var(--overview-panel); color: var(--overview-ink); }
 .department-head-screen.theme-dark .department-overview .overview-activity-table { color: var(--overview-ink); }
-.department-head-screen.theme-dark .department-overview .overview-activity-table th { background: #30384f; color: #d4ddef; }
+.department-head-screen.theme-dark .department-overview .overview-activity-table th { background: var(--shell); color: var(--muted); }
 .department-head-screen.theme-dark .department-overview .overview-activity-table td,
 .department-head-screen.theme-dark .department-overview .overview-followup-list li { border-color: var(--overview-border); }
 .department-head-screen.theme-dark .department-overview .overview-progress-row > i,

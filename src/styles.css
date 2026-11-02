@@ -7,6 +7,16 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+:root {
+  --gh-dark-topbar: #1D2132;
+  --gh-dark-sidebar: #32374E;
+  --gh-dark-card: #252A41;
+  --gh-dark-primary: #F1F3F8;
+  --gh-dark-secondary: #AAB2C5;
+  --gh-dark-muted: #7F8AA3;
+  --gh-dark-border: #3A4058;
+}
+
 /* Semantic colors keep light and dark themes consistent across components. */
 @theme inline {
   --font-sans: Montserrat, Arial, sans-serif;
@@ -48,14 +58,14 @@
     color-scheme: light;
   }
   .department-head-screen.theme-dark {
-    --surface: #191d2c;
-    --shell: #171d31;
-    --panel: #222738;
-    --table: #30384f;
-    --content: #f1f3fa;
-    --muted: #c3c6d3;
-    --subtle: #989db0;
-    --line: #3a4258;
+    --surface: var(--gh-dark-topbar);
+    --shell: var(--gh-dark-sidebar);
+    --panel: var(--gh-dark-card);
+    --table: var(--gh-dark-sidebar);
+    --content: var(--gh-dark-primary);
+    --muted: var(--gh-dark-secondary);
+    --subtle: var(--gh-dark-muted);
+    --line: var(--gh-dark-border);
     --dh-nav-active: #704cf3;
     --dh-notice-bg: #202b42;
     --dh-notice-text: #c4d4f4;
@@ -100,14 +110,14 @@
 }
 @layer components {
   .app {
-    --surface: #191d2c;
-    --shell: #171d31;
-    --panel: #222738;
-    --table: #30384f;
-    --content: #f1f3fa;
-    --muted: #c3c6d3;
-    --subtle: #989db0;
-    --line: #3a4258;
+    --surface: var(--gh-dark-topbar);
+    --shell: var(--gh-dark-sidebar);
+    --panel: var(--gh-dark-card);
+    --table: var(--gh-dark-sidebar);
+    --content: var(--gh-dark-primary);
+    --muted: var(--gh-dark-secondary);
+    --subtle: var(--gh-dark-muted);
+    --line: var(--gh-dark-border);
     color-scheme: dark;
     @apply h-screen overflow-hidden bg-surface text-content;
   }
@@ -3329,4 +3339,204 @@
   .requester-dashboard-filters h2 { font-size: 11px; }
   .requester-filter-actions { gap: 3px; }
   .requester-filter-actions button { padding-right: 5px; padding-left: 5px; }
+}
+
+/* Shared dark palette for every application shell and the standalone Department Head shell. */
+.app.app-shell:not(.light),
+.department-head-screen.theme-dark {
+  --surface: var(--gh-dark-topbar) !important;
+  --shell: var(--gh-dark-sidebar) !important;
+  --panel: var(--gh-dark-card) !important;
+  --table: var(--gh-dark-sidebar) !important;
+  --content: var(--gh-dark-primary) !important;
+  --muted: var(--gh-dark-secondary) !important;
+  --subtle: var(--gh-dark-muted) !important;
+  --line: var(--gh-dark-border) !important;
+  color-scheme: dark;
+}
+
+.app.app-shell:not(.light) {
+  background: var(--gh-dark-topbar) !important;
+  color: var(--gh-dark-primary);
+}
+.app.app-shell:not(.light) .topbar,
+.department-head-screen.theme-dark > header {
+  border-color: var(--gh-dark-border) !important;
+  background: var(--gh-dark-topbar) !important;
+  color: var(--gh-dark-primary) !important;
+}
+.app.app-shell:not(.light) .app-sidebar,
+.department-head-screen.theme-dark .department-head-sidebar,
+.department-head-screen.theme-dark .purchase-sidebar {
+  border-color: var(--gh-dark-border) !important;
+  background: var(--gh-dark-sidebar) !important;
+  color: var(--gh-dark-primary) !important;
+}
+.app.app-shell:not(.light) .app-sidebar .nav-item:not(.selected):hover,
+.app.app-shell:not(.light) .app-sidebar .nav-group-toggle:hover {
+  background: rgb(255 255 255 / 8%);
+}
+.app.app-shell:not(.light) .app-sidebar .nav-item.selected {
+  background: #704cf3 !important;
+  color: #fff !important;
+}
+.app.app-shell:not(.light) .app-sidebar .nav-item.selected :is(span, svg) { color: #fff !important; }
+.department-head-screen.theme-dark .department-head-sidebar .nav-item:not(.selected):hover,
+.department-head-screen.theme-dark .department-head-sidebar .nav-group-toggle:hover {
+  background: rgb(255 255 255 / 8%);
+}
+.department-head-screen.theme-dark .department-head-sidebar .nav-item.selected {
+  background: #704cf3 !important;
+  color: #fff !important;
+}
+.department-head-screen.theme-dark .department-head-sidebar .nav-item.selected :is(span, svg) { color: #fff !important; }
+.department-head-screen.theme-dark .department-head-sidebar .purchase-nav-item.is-current {
+  background: #704cf3 !important;
+  color: #fff !important;
+}
+
+.app.app-shell:not(.light) :is(.card, .metric-card, .requester-kpi, .requester-analytics-panel, .calendar-card, .executive-panel, .executive-kpi, .budget-holder-sidebar-profile, .executive-sidebar-profile, .dashboard-users-card, .dashboard-recent-card, .dashboard-config-card),
+.department-head-screen.theme-dark :is(article, section, div)[class*="card"],
+.department-head-screen.theme-dark :is(article, section, div)[class*="panel"] {
+  border-color: var(--gh-dark-border) !important;
+  background: var(--gh-dark-card) !important;
+  color: var(--gh-dark-primary);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 18%);
+}
+
+/* Keep the established accent colors on admin, requester, and drafts KPIs in dark mode. */
+.app.app-shell:not(.light) .dashboard-page .stat.metric-card,
+.app.app-shell:not(.light) .drafts-page .metric-card {
+  background: #704cf3 !important;
+  color: #fff !important;
+}
+.app.app-shell:not(.light) .dashboard-page .stat.metric-card.green,
+.app.app-shell:not(.light) .drafts-page .metric-card.green {
+  background: #4bc576 !important;
+}
+.app.app-shell:not(.light) .dashboard-page .stat.metric-card.yellow,
+.app.app-shell:not(.light) .drafts-page .metric-card.yellow {
+  background: #b68b34 !important;
+}
+.app.app-shell:not(.light) .dashboard-page .stat.metric-card.lavender,
+.app.app-shell:not(.light) .drafts-page .metric-card.lavender {
+  background: #e9607c !important;
+}
+.app.app-shell:not(.light) .requester-dashboard-stats .requester-kpi--violet {
+  background: #704cf3 !important;
+}
+.app.app-shell:not(.light) .requester-dashboard-stats .requester-kpi--green {
+  background: #4bc576 !important;
+}
+.app.app-shell:not(.light) .requester-dashboard-stats .requester-kpi--amber {
+  background: #b68b34 !important;
+}
+.app.app-shell:not(.light) .requester-dashboard-stats .requester-kpi--rose {
+  background: #e9607c !important;
+}
+.app.app-shell:not(.light) :is(article, section, div)[class*="bg-surface"]:is(.rounded-lg, .rounded-xl, .rounded-2xl),
+.department-head-screen.theme-dark :is(article, section, div)[class*="bg-surface"]:is(.rounded-lg, .rounded-xl, .rounded-2xl) {
+  border-color: var(--gh-dark-border) !important;
+  background: var(--gh-dark-card) !important;
+}
+
+.app.app-shell:not(.light) :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea),
+.department-head-screen.theme-dark :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  border-color: var(--gh-dark-border) !important;
+  background-color: var(--gh-dark-sidebar) !important;
+  color: var(--gh-dark-primary) !important;
+  color-scheme: dark;
+}
+.app.app-shell:not(.light) :is(.bg-white, .bg-gray-50, .bg-gray-100, .bg-slate-50, .bg-slate-100),
+.department-head-screen.theme-dark :is(.bg-white, .bg-gray-50, .bg-gray-100, .bg-slate-50, .bg-slate-100) {
+  border-color: var(--gh-dark-border) !important;
+  background-color: var(--gh-dark-card) !important;
+  color: var(--gh-dark-primary) !important;
+}
+.app.app-shell:not(.light) :not(input):not(select):not(textarea):not(th)[class*="bg-[#20263A]"],
+.app.app-shell:not(.light) :not(input):not(select):not(textarea):not(th)[class*="dark:bg-[#20263A]"],
+.app.app-shell:not(.light) :not(input):not(select):not(textarea):not(th)[class*="dark:bg-[#282E43]"],
+.app.app-shell:not(.light) :not(input):not(select):not(textarea):not(th)[class*="dark:bg-[#292F43]"],
+.department-head-screen.theme-dark :not(input):not(select):not(textarea):not(th)[class*="dark:bg-[#20263A]"],
+.department-head-screen.theme-dark :not(input):not(select):not(textarea):not(th)[class*="dark:bg-[#282E43]"],
+.department-head-screen.theme-dark :not(input):not(select):not(textarea):not(th)[class*="dark:bg-[#292F43]"] {
+  border-color: var(--gh-dark-border) !important;
+  background-color: var(--gh-dark-card) !important;
+}
+.app.app-shell:not(.light) :not(input):not(select):not(textarea)[class*="bg-[#171B2B]"],
+.app.app-shell:not(.light) :not(input):not(select):not(textarea)[class*="dark:bg-[#171B2B]"],
+.department-head-screen.theme-dark :not(input):not(select):not(textarea)[class*="bg-[#171B2B]"],
+.department-head-screen.theme-dark :not(input):not(select):not(textarea)[class*="dark:bg-[#171B2B]"] {
+  background-color: var(--gh-dark-topbar) !important;
+}
+.app.app-shell:not(.light) .card,
+.app.app-shell:not(.light) [role="dialog"],
+.app.app-shell:not(.light) [role="menu"],
+.app.app-shell:not(.light) [role="listbox"],
+.department-head-screen.theme-dark [role="dialog"],
+.department-head-screen.theme-dark [role="menu"] {
+  border-color: var(--gh-dark-border) !important;
+  background-color: var(--gh-dark-card) !important;
+  color: var(--gh-dark-primary);
+}
+.app.app-shell:not(.light) input::placeholder,
+.app.app-shell:not(.light) textarea::placeholder,
+.department-head-screen.theme-dark input::placeholder,
+.department-head-screen.theme-dark textarea::placeholder {
+  color: var(--gh-dark-muted) !important;
+}
+.app.app-shell:not(.light) table,
+.department-head-screen.theme-dark table {
+  border-color: var(--gh-dark-border);
+  color: var(--gh-dark-primary);
+}
+.app.app-shell:not(.light) th,
+.department-head-screen.theme-dark th {
+  border-color: var(--gh-dark-border) !important;
+  background: var(--gh-dark-sidebar) !important;
+  color: var(--gh-dark-secondary) !important;
+}
+.app.app-shell:not(.light) td,
+.department-head-screen.theme-dark td {
+  border-color: var(--gh-dark-border) !important;
+}
+.app.app-shell:not(.light) :is(.text-black, .text-gray-900, .text-gray-800, .text-slate-900, .text-slate-800),
+.department-head-screen.theme-dark :is(.text-black, .text-gray-900, .text-gray-800, .text-slate-900, .text-slate-800) {
+  color: var(--gh-dark-primary) !important;
+}
+.app.app-shell:not(.light) :is(.text-gray-700, .text-gray-600, .text-gray-500, .text-slate-700, .text-slate-600, .text-slate-500),
+.department-head-screen.theme-dark :is(.text-gray-700, .text-gray-600, .text-gray-500, .text-slate-700, .text-slate-600, .text-slate-500) {
+  color: var(--gh-dark-secondary) !important;
+}
+
+.app.app-shell:not(.light) .topbar :is([class~="bg-white"], [class*="dark:bg-[#20263A]"]),
+.app.app-shell:not(.light) .topbar [role="menu"],
+.app.app-shell:not(.light) .topbar [role="dialog"],
+.department-head-screen.theme-dark :is(.dh-dropdown, .dh-notification-dropdown, .purchase-profile-menu) {
+  border-color: var(--gh-dark-border) !important;
+  background: var(--gh-dark-card) !important;
+  color: var(--gh-dark-primary) !important;
+}
+
+.department-head-screen.theme-dark .purchase-main,
+.department-head-screen.theme-dark .purchase-content,
+.department-head-screen.theme-dark .approval-main {
+  background: var(--gh-dark-topbar) !important;
+  color: var(--gh-dark-primary) !important;
+}
+.department-head-screen.theme-dark > header,
+.department-head-screen.theme-dark header.sticky.top-0 {
+  border-color: var(--gh-dark-border) !important;
+  background: var(--gh-dark-topbar) !important;
+  color: var(--gh-dark-primary) !important;
+}
+.department-head-screen.theme-dark .department-overview {
+  --overview-ink: var(--gh-dark-primary);
+  --overview-muted: var(--gh-dark-secondary);
+  --overview-border: var(--gh-dark-border);
+  --overview-panel: var(--gh-dark-card);
+}
+.department-head-screen.theme-dark .department-overview .overview-activity-table th {
+  background: var(--gh-dark-sidebar) !important;
+  color: var(--gh-dark-secondary) !important;
 }

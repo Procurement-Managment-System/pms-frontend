@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { requisitionsApi, type RequisitionRecord } from '../../api/requisitions/requisitions.ts';
+import { getReviewableApprovals } from '../../utils/departmentHeadApprovals.ts';
 
 const viewedKey = 'greenhill.department-head.viewed-approvals.v1';
 const changedEvent = 'greenhill:department-head-approval-viewed';
@@ -31,7 +32,7 @@ export function useDepartmentHeadApprovalSignal(fallbackCount = 0) {
 
   useEffect(() => {
     const controller = new AbortController();
-    void requisitionsApi.listReview('', 100, controller.signal, true)
+    void requisitionsApi.listReview('', 100, controller.signal)
       .then((items) => {
         if (!controller.signal.aborted) setRecords(items);
       })
@@ -54,10 +55,7 @@ export function useDepartmentHeadApprovalSignal(fallbackCount = 0) {
     };
   }, []);
 
-  const pending = useMemo(
-    () => records.filter((record) => record.status === 'SUBMITTED' && record.can_review === true),
-    [records],
-  );
+  const pending = useMemo(() => getReviewableApprovals(records), [records]);
   const approvalCount = loaded
     ? pending.filter((record) => !viewedIds.has(record.id)).length
     : fallbackCount;
