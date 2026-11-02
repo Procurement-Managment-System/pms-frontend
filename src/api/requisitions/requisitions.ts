@@ -156,6 +156,7 @@ export interface RequisitionRecord {
   can_approve?: boolean;
   can_validate_budget?: boolean;
   finance_budget_validation?: FinanceBudgetValidationResult | null;
+  reviews?: RequisitionTrackingReview[];
   approval_completes_workflow?: boolean;
   estimated_total?: number | string | null;
   department_budget?: {
