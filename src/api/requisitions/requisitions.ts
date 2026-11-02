@@ -154,6 +154,8 @@ export interface RequisitionRecord {
   can_return?: boolean;
   can_edit?: boolean;
   can_approve?: boolean;
+  can_validate_budget?: boolean;
+  finance_budget_validation?: FinanceBudgetValidationResult | null;
   approval_completes_workflow?: boolean;
   estimated_total?: number | string | null;
   department_budget?: {
@@ -187,6 +189,18 @@ export interface RequisitionRecord {
   submitted_at: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface FinanceBudgetValidationResult {
+  id: number;
+  requisition: number;
+  financial_year: number | null;
+  financial_year_name: string | null;
+  requested_amount: string;
+  available_amount: string | null;
+  is_sufficient: boolean;
+  message: string;
+  validated_at: string;
 }
 
 export type RequisitionDraft = RequisitionRecord;
@@ -390,8 +404,10 @@ export const requisitionsApi = {
     return normalizeRequisition(await apiRequest<RawRequisition>(`/api/requisitions/${id}/`, { signal }));
   },
 
-  getReview: async (id: number, signal?: AbortSignal, withoutAuth = false) =>
-    requisitionsApi.getVisible(id, signal, withoutAuth),
+  getReview: async (id: number, signal?: AbortSignal, withoutAuth = false) => {
+    const apiRequest = withoutAuth ? requestWithoutAuth : request;
+    return normalizeRequisition(await apiRequest<RawRequisition>(`/api/requisitions/review/${id}/`, { signal }));
+  },
 
   tracking: async (id: number, signal?: AbortSignal, withoutAuth = false) => {
     const apiRequest = withoutAuth ? requestWithoutAuth : request;
@@ -414,6 +430,12 @@ export const requisitionsApi = {
     const apiRequest = withoutAuth ? requestWithoutAuth : request;
     return normalizeRequisition(await apiRequest<RawRequisition>(`/api/requisitions/${id}/approve/`, { method: 'POST' }));
   },
+
+  validateFinanceBudget: async (id: number, withoutAuth = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<FinanceBudgetValidationResult>(
+      `/api/requisitions/${id}/finance-budget-validation/`,
+      { method: 'POST' },
+    ),
 
   returnForRevision: async (id: number, reason: string, withoutAuth = false) => {
     const apiRequest = withoutAuth ? requestWithoutAuth : request;

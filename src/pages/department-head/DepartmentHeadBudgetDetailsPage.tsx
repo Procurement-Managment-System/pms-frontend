@@ -56,7 +56,7 @@ export function DepartmentHeadBudgetDetailsPage({
   const { data: budget, loading, error, reload } = useDepartmentBudget();
   const copy = metricCopy[metric];
   const commitments = (budget?.committed ?? 0) + (budget?.pending ?? 0);
-  const available = budget?.available ?? (budget?.allocation == null ? null : budget.allocation - commitments);
+  const available = budget?.available ?? (budget?.allocation == null || budget.spent == null ? null : budget.allocation - (budget.committed ?? 0) - budget.spent);
   const values: Record<BudgetMetric, string> = {
     allocation: formatBudgetAmount(budget?.allocation ?? null),
     available: formatBudgetAmount(available),

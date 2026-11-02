@@ -8,6 +8,7 @@ import {
 import { budgetsApi, type DepartmentBudgetSnapshot } from '../api/budgets/budgets.ts';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
+import RequestDetailsPage from './RequestDetailsPage.tsx';
 import '../styles/budget-holder/approval-queue.css';
 
 type RequestFilter = 'Pending' | 'Approved' | 'Rejected' | 'All';
@@ -82,7 +83,7 @@ function useBudgetSnapshot(revision: number, departmentId?: number) {
   return { budget, budgetLoading: loading, budgetError: error };
 }
 
-export function BudgetApprovalPage({ focusRequestId = null }: { focusRequestId?: number | null }) {
+export function BudgetApprovalPage({ focusRequestId = null, openFirstPending = false }: { focusRequestId?: number | null; openFirstPending?: boolean }) {
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -95,6 +96,7 @@ export function BudgetApprovalPage({ focusRequestId = null }: { focusRequestId?:
   const [noteForId, setNoteForId] = useState<number | null>(null);
   const [noteAction, setNoteAction] = useState<'reject' | 'return'>('return');
   const [expandedRequestId, setExpandedRequestId] = useState<number | null>(null);
+  const [reviewPageId, setReviewPageId] = useState<number | null>(null);
   const [reviewDetails, setReviewDetails] = useState<Record<number, RequisitionRecord>>({});
   const [loadingDetailsId, setLoadingDetailsId] = useState<number | null>(null);
   const [decisionNotes, setDecisionNotes] = useState<Record<number, string>>({});
@@ -137,6 +139,7 @@ export function BudgetApprovalPage({ focusRequestId = null }: { focusRequestId?:
     setFilter('All');
     setSearch(requestReference(focusRequestId));
     setExpandedRequestId(focusRequestId);
+    setReviewPageId(focusRequestId);
     if (reviewDetails[focusRequestId]) return;
 
     const controller = new AbortController();
@@ -153,6 +156,13 @@ export function BudgetApprovalPage({ focusRequestId = null }: { focusRequestId?:
       });
     return () => controller.abort();
   }, [focusRequestId, loading, reviewDetails]);
+
+  useEffect(() => {
+    if (openFirstPending && !loading && reviewPageId === null) {
+      const firstPending = records.find((record) => record.status === 'SUBMITTED' && record.can_review);
+      if (firstPending) setReviewPageId(firstPending.id);
+    }
+  }, [openFirstPending, loading, records, reviewPageId]);
 
   const counts = useMemo(() => statusCounts(records), [records]);
   const pending = useMemo(
@@ -225,6 +235,22 @@ export function BudgetApprovalPage({ focusRequestId = null }: { focusRequestId?:
       complete: index < Math.round((sessionPercent / 100) * 17),
     };
   });
+
+  if (reviewPageId !== null) {
+    return <DashboardPageLayout eyebrow="Budget Holder / Approval queue / Review" title="Review request" description="Review request details, workflow, budget impact, items and supporting documents." className="budget-approval-page">
+      <RequestDetailsPage
+        requestId={String(reviewPageId)}
+        onBack={() => { setReviewPageId(null); setRevision((value) => value + 1); }}
+        onEditReturned={() => undefined}
+        canReview
+        canReturn
+        reviewMode
+        showApprovalHistory
+        withoutAuth={false}
+        approvalReviewDesign
+      />
+    </DashboardPageLayout>;
+  }
 
   function budgetAfter(record: RequisitionRecord) {
     const requestBudget = record.department_budget;
@@ -567,6 +593,7 @@ export function BudgetApprovalPage({ focusRequestId = null }: { focusRequestId?:
                     <button type="button" className={`${decisionButtonBase} border-line bg-panel text-content hover:bg-surface focus-visible:ring-slate-400`} disabled={savingId === record.id} onClick={() => { const closing = noteForId === record.id && noteAction === 'return'; if (!closing) setDecisionNotes((current) => ({ ...current, [record.id]: '' })); setNoteForId(closing ? null : record.id); setNoteAction('return'); setActionError(''); }}>▱ Request changes</button>
                   </> : <span className="rounded-full bg-surface px-2.5 py-1 text-[9px] font-semibold text-muted">{record.status_display || record.status}</span>}
                   <button type="button" className="ml-auto text-[10px] font-medium text-muted hover:text-content" disabled={loadingDetailsId === record.id} onClick={() => void toggleRequestDetails(record)}>{expandedRequestId === record.id ? 'Hide details' : 'View details'}</button>
+                  <button type="button" className="text-[10px] font-semibold text-accent hover:underline" onClick={() => setReviewPageId(record.id)}>Review request</button>
                 </div>
 
                 {waitingDecision && !previewData && noteForId === record.id && (

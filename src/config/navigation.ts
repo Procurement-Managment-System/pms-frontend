@@ -52,7 +52,6 @@ export const financeNavigation: NavigationItem[] = [
   { label: 'Request review', icon: LuClipboardList },
   { label: 'Delegation', icon: LuWorkflow },
   { label: 'Financial coding', icon: LuSettings2 },
-  { label: 'Purchase orders', icon: LuClipboardList },
   { label: 'Payments', icon: LuWallet },
   { label: 'Reports', icon: LuChartColumn },
   { label: 'Audit trail', icon: LuSettings2 },
@@ -73,7 +72,6 @@ export const budgetHolderNavigation: NavigationItem[] = [
 export const financeRequestNavigation: NavigationItem[] = [
   { label: 'Approval queue', icon: LuCircleCheck },
   { label: 'Request review', icon: LuClipboardList },
-  { label: 'Purchase orders', icon: LuClipboardList },
   { label: 'Payments', icon: LuWallet },
 ];
 

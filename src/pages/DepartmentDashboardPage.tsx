@@ -10,6 +10,7 @@ import {
 import { ApiError } from '../api/client.ts';
 import { DepartmentHeadHeader } from '../components/department-head/DepartmentHeadHeader.tsx';
 import { DepartmentHeadSidebar } from '../components/layout/DepartmentHeadSidebar.tsx';
+import { useDepartmentBudget } from '../hooks/department-head/budgets/useDepartmentBudget.ts';
 import { formatDate } from '../utils/dateFormatters.ts';
 import '../styles/department-head/createPurchaseRequest.css';
 import '../styles/department-head/departmentDashboard.css';
@@ -88,6 +89,7 @@ export function DepartmentDashboardPage({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
+  const { data: budgetSnapshot, loading: budgetLoading, error: budgetError, reload: reloadBudget } = useDepartmentBudget();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -121,19 +123,20 @@ export function DepartmentDashboardPage({
     [statusCounts],
   );
 
-  const budget = dashboard?.budget;
-  const allocated = budget?.allocated == null ? null : Number(budget.allocated);
-  const spent = budget?.spent == null ? null : Number(budget.spent);
-  const remaining = budget?.remaining == null ? null : Number(budget.remaining);
-  const denominator = allocated != null && allocated > 0
-    ? allocated
-    : (spent != null ? spent : 0) + (remaining != null ? remaining : 0);
+  const allocated = budgetSnapshot?.allocation ?? null;
+  const committed = budgetSnapshot?.committed ?? null;
+  const spent = budgetSnapshot?.spent ?? null;
+  const remaining = budgetSnapshot?.available ?? null;
+  const denominator = allocated != null && allocated > 0 ? allocated : 0;
   const budgetSegments = denominator > 0
     ? [
+        { name: 'Committed', amount: Math.max(0, committed ?? 0), color: '#153a70' },
         { name: 'Spent', amount: Math.max(0, spent ?? 0), color: '#2788ee' },
         { name: 'Remaining', amount: Math.max(0, remaining ?? 0), color: '#f5a400' },
       ].filter((segment) => segment.amount > 0)
     : [];
+  const budgetStatusMessage = budgetError?.message
+    ?? (budgetSnapshot?.allocationUnavailableReason || (budgetLoading ? 'Loading department budget…' : budgetSnapshot ? 'Live budget figures loaded.' : 'Budget information is unavailable.'));
 
   function downloadReport() {
     const rows: (string | number)[][] = [
@@ -223,14 +226,14 @@ export function DepartmentDashboardPage({
           <section className="overview-chart-grid" aria-label="Budget and request status charts">
             <article className="overview-card overview-chart-card overview-budget-card">
               <div className="overview-card-heading">
-                <div><h2>Department Budget</h2><p>Budget availability reported for this department.</p></div>
+                <div><h2>Department Budget</h2><p>Live allocation, commitments, spending and remaining balance.</p></div>
                 <button className="overview-more-button" type="button" aria-label="Budget details" onClick={onOpenBudgets}><span aria-hidden="true">⋮</span></button>
               </div>
               <div className="budget-chart-content">
                 <div className="overview-donut-block">
-                  <div className="overview-donut" role="img" aria-label={budgetSegments.length ? 'Department budget spent and remaining' : 'Department budget amounts unavailable'}>
+                  <div className="overview-donut" role="img" aria-label={budgetSegments.length ? 'Department budget committed, spent and remaining' : 'Department budget amounts unavailable'}>
                     {budgetSegments.length > 0 && <ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={budgetSegments} dataKey="amount" nameKey="name" innerRadius="69%" outerRadius="98%" paddingAngle={1} stroke="none">{budgetSegments.map((segment) => <Cell key={segment.name} fill={segment.color} />)}</Pie></PieChart></ResponsiveContainer>}
-                    <strong>{budgetSegments.length ? `${Math.round(((spent ?? 0) / denominator) * 100)}%` : '—'}</strong>
+                    <strong>{budgetSegments.length && budgetSnapshot?.utilizationPercent != null ? `${Math.round(budgetSnapshot.utilizationPercent)}%` : '—'}</strong>
                   </div>
                   <ul className="overview-legend">
                     {budgetSegments.length ? budgetSegments.map((segment) => <li key={segment.name}><i style={{ background: segment.color }} /><span>{segment.name}</span><strong>{denominator ? `${Math.round(segment.amount / denominator * 100)}%` : '—'}</strong></li>) : <li><i style={{ background: '#f5a400' }} /><span>Amounts unavailable</span><strong>—</strong></li>}
@@ -238,10 +241,11 @@ export function DepartmentDashboardPage({
                 </div>
                 <div className="budget-allocation">
                   <span className="overview-stat-label">Allocated</span>
-                  <strong className="overview-allocation-total">{formatMoney(budget?.allocated)}</strong>
-                  <span className="overview-stat-label">Spent · Remaining</span>
-                  <span>{formatMoney(budget?.spent)} · {formatMoney(budget?.remaining)}</span>
-                  <small className="overview-budget-state">{budget?.status ?? (loading ? 'Loading budget state…' : 'Status unavailable')}{budget?.reason ? ` · ${budget.reason}` : !budget && !loading ? ' · Budget information is unavailable.' : ''}</small>
+                  <strong className="overview-allocation-total">{formatMoney(allocated)}</strong>
+                  <span className="overview-stat-label">Spent · Available</span>
+                  <span>{formatMoney(spent)} · {formatMoney(remaining)}</span>
+                  <small className="overview-budget-state" role={budgetError ? 'alert' : 'status'}>{budgetStatusMessage}{budgetSnapshot?.financialYear ? ` · ${budgetSnapshot.financialYear.name}` : ''}</small>
+                  {budgetError && <button className="overview-link-button" type="button" onClick={reloadBudget}>Retry budget data</button>}
                 </div>
               </div>
             </article>

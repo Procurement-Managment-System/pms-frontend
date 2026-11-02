@@ -1,0 +1,28 @@
+/* Allocated Budget KPI colors follow the active app theme. */
+.app.light .budget-holder-availability-page .budget-holder-kpi {
+  color: #24324b;
+  box-shadow: 0 2px 8px rgb(25 39 65 / 8%);
+}
+.app.light .budget-holder-availability-page .budget-holder-kpi p,
+.app.light .budget-holder-availability-page .budget-holder-kpi small { color: #3f4b62; }
+.app.light .budget-holder-availability-page .budget-holder-kpi strong { color: #202c41; }
+.app.light .budget-holder-availability-page .budget-holder-kpi--allocated { background: #eee8ff; border-color: #d7c8ff; }
+.app.light .budget-holder-availability-page .budget-holder-kpi--committed { background: #def4e9; border-color: #b5e2ca; }
+.app.light .budget-holder-availability-page .budget-holder-kpi--available { background: #fff0d8; border-color: #f4d5a1; }
+.app.light .budget-holder-availability-page .budget-holder-kpi--utilization { background: #fbe5e9; border-color: #edc3cb; }
+
+.app:not(.light) .budget-holder-availability-page .budget-holder-kpi {
+  color: #f5f7fc;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 18%);
+}
+.app:not(.light) .budget-holder-availability-page .budget-holder-kpi p,
+.app:not(.light) .budget-holder-availability-page .budget-holder-kpi small { color: #f0eff8; }
+.app:not(.light) .budget-holder-availability-page .budget-holder-kpi strong { color: #fff; }
+.app:not(.light) .budget-holder-availability-page .budget-holder-kpi--allocated { background: linear-gradient(120deg,#5942a8,#36276d); border-color: #7058c0; }
+.app:not(.light) .budget-holder-availability-page .budget-holder-kpi--committed { background: linear-gradient(120deg,#19805e,#146345); border-color: #24956f; }
+.app:not(.light) .budget-holder-availability-page .budget-holder-kpi--available { background: linear-gradient(120deg,#b8770c,#885106); border-color: #d18d18; }
+.app:not(.light) .budget-holder-availability-page .budget-holder-kpi--utilization { background: linear-gradient(120deg,#ab3d59,#7a293d); border-color: #c4506b; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .budget-holder-availability-page .budget-holder-kpi { transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease; }
+}

@@ -11,7 +11,7 @@ export interface BudgetCommitment {
   requester: string;
   costCentre: string;
   status: string;
-  amount: number;
+  amount: number | null;
   date: string;
 }
 

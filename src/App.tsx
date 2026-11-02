@@ -11,6 +11,7 @@ import { navigationForAccess, requestNavigationForAccess } from './config/naviga
 import { AssignRoleDialog } from './components/users/AssignRoleDialog.tsx';
 import { DashboardPage } from './pages/DashboardPage.tsx';
 import { BudgetHolderDashboardPage } from './pages/BudgetHolderDashboardPage.tsx';
+import { BudgetHolderPurchaseOrdersPage } from './pages/BudgetHolderPurchaseOrdersPage.tsx';
 import { BudgetHolderBudgetAvailabilityPage } from './pages/BudgetHolderBudgetAvailabilityPage.tsx';
 import { ReportsPage } from './pages/ReportsPage.tsx';
 import { ModulePage } from './pages/ModulePage.tsx';
@@ -37,6 +38,7 @@ import { ConfigurationWorkspace, ConfigurationProvider } from './components/syst
 import { isConfigurationPage } from './data/system-admin/navigation.ts';
 import { ExecutiveDashboardPage } from './pages/ExecutiveDashboardPage.tsx';
 import { FinanceDashboardPage } from './pages/FinanceDashboardPage.tsx';
+import { FinanceAllocatedBudgetPage } from './pages/FinanceAllocatedBudgetPage.tsx';
 import { FinanceBudgetAvailabilityPage } from './pages/FinanceBudgetAvailabilityPage.tsx';
 import { FinanceApprovalQueuePage } from './pages/FinanceApprovalQueuePage.tsx';
 import { FinanceFinancialCodingPage } from './pages/FinanceFinancialCodingPage.tsx';
@@ -506,7 +508,8 @@ export function AdminApp() {
             page !== 'Approval queue' &&
             !(access.id === 'finance' && page === 'Budget availability') &&
             !(access.id === 'budget-holder' && page === 'Budget availability') &&
-            !(access.id === 'budget-holder' && ['Approve request', 'Approval queue'].includes(page)) &&
+            !(access.id === 'budget-holder' && ['Approve request', 'Approval queue', 'Review request'].includes(page)) &&
+            !(access.id === 'budget-holder' && page === 'Purchase orders') &&
             page !== 'Return request' &&
             page !== 'Support & activity' &&
             page !== 'Users & Permissions' &&
@@ -654,9 +657,9 @@ export function AdminApp() {
             <ExecutiveDashboardPage onViewAll={() => navigate('Reports')} />
           ) : access.id === 'finance' &&
             page === 'Finance Dashboard' ? (
-            <FinanceDashboardPage />
+            <FinanceDashboardPage onOpenBudget={(tab) => { setBudgetTab(tab); navigate('Budget availability'); }} />
           ) : access.id === 'finance' && page === 'Budget availability' ? (
-            <FinanceBudgetAvailabilityPage />
+            budgetTab === 'Allocated Budget' ? <FinanceAllocatedBudgetPage /> : <FinanceBudgetAvailabilityPage />
           ) : access.id === 'finance' && page === 'Payments' ? (
             <PaymentConfirmationPage />
           ) : access.id === 'finance' && page === 'Financial coding' ? (
@@ -665,12 +668,16 @@ export function AdminApp() {
             <FinanceApprovalQueuePage />
           ) : access.id === 'budget-holder' && page === 'Approval queue' ? (
             <BudgetApprovalPage focusRequestId={approvalRequestId} />
+          ) : access.id === 'budget-holder' && page === 'Review request' ? (
+            <BudgetApprovalPage focusRequestId={approvalRequestId} openFirstPending />
           ) : access.id === 'budget-holder' && page === 'Approve request' ? (
             <BudgetHolderApproveRequestPage onViewBudget={() => navigate('Budget availability')} />
           ) : access.id === 'budget-holder' && page === 'Return request' ? (
             <BudgetHolderReturnRequestPage onViewBudget={() => navigate('Budget availability')} />
           ) : access.id === 'budget-holder' && page === 'Budget availability' ? (
-            <BudgetHolderBudgetAvailabilityPage />
+            <BudgetHolderBudgetAvailabilityPage onCreateRequest={openNewRequisition} />
+          ) : access.id === 'budget-holder' && page === 'Purchase orders' ? (
+            <BudgetHolderPurchaseOrdersPage />
           ) : page === 'Reports' && access.id === 'cfo' ? null : page === 'Reports' ? (
             <ReportsPage />
           ) : page === 'Item Categorization' ? (

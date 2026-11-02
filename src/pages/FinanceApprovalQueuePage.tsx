@@ -1,108 +1,195 @@
-import { useMemo, useState } from 'react';
-import type { ReactNode } from 'react';
-import {
-  LuArrowDownUp,
-  LuCheck,
-  LuChevronRight,
-  LuClock3,
-  LuFileText,
-  LuSearch,
-  LuSlidersHorizontal,
-  LuX,
-} from 'react-icons/lu';
+import { useEffect, useMemo, useState } from 'react';
+import { LuCheck, LuChevronDown, LuChevronRight, LuFileText, LuRefreshCw, LuSearch, LuSlidersHorizontal } from 'react-icons/lu';
+import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
+import RequestDetailsPage from './RequestDetailsPage.tsx';
 import '../styles/financeApprovalQueue.css';
 
-type QueueStatus = 'Pending' | 'Approved' | 'Rejected' | 'Returned';
-type Approval = {
-  id: string;
-  title: string;
-  code: string;
-  department: string;
-  requester: string;
-  submitted: string;
-  amount: number;
-  budget: string;
-  budgetUsed: number;
-  status: QueueStatus;
-  flags: string[];
-};
+type Decision = 'approve' | 'reject' | 'return';
+type FinanceOutcome = 'Approved' | 'Rejected' | 'Returned';
+type FinanceFilter = 'Pending' | 'Approved' | 'Rejected' | 'All';
+const currency = new Intl.NumberFormat('en-UG', { style: 'currency', currency: 'UGX', maximumFractionDigits: 0 });
 
-const initialApprovals: Approval[] = [
-  { id: '1', title: 'Clinical supplies', code: 'REQ-2026-0148', department: 'Clinical services', requester: 'N. Akello', submitted: 'Today, 09:12', amount: 12_400_000, budget: 'Medical supplies', budgetUsed: 72, status: 'Pending', flags: ['Budget available', 'Within policy', 'PO required'], },
-  { id: '2', title: 'IT services', code: 'REQ-2026-0145', department: 'Information technology', requester: 'J. Kato', submitted: 'Today, 08:46', amount: 8_900_000, budget: 'IT operations', budgetUsed: 86, status: 'Pending', flags: ['Budget available', 'Review vendor', 'PO required'], },
-  { id: '3', title: 'Laboratory equipment', code: 'REQ-2026-0142', department: 'Science department', requester: 'P. Namusoke', submitted: 'Yesterday, 16:30', amount: 6_750_000, budget: 'Laboratory equipment', budgetUsed: 64, status: 'Pending', flags: ['Budget available', 'Within policy'], },
-];
-const money = new Intl.NumberFormat('en-UG', { style: 'currency', currency: 'UGX', maximumFractionDigits: 0 });
-
-export function FinanceApprovalQueuePage() {
-  const [approvals, setApprovals] = useState(initialApprovals);
-  const [statusFilter, setStatusFilter] = useState<QueueStatus | 'All'>('Pending');
-  const [search, setSearch] = useState('');
-  const [notice, setNotice] = useState('');
-  const pending = approvals.filter((item) => item.status === 'Pending');
-  const filtered = useMemo(() => approvals.filter((item) =>
-    (statusFilter === 'All' || item.status === statusFilter) &&
-    `${item.title} ${item.code} ${item.department} ${item.requester}`.toLowerCase().includes(search.toLowerCase()),
-  ), [approvals, search, statusFilter]);
-  const pendingValue = pending.reduce((sum, item) => sum + item.amount, 0);
-  const decide = (id: string, status: QueueStatus) => {
-    const title = approvals.find((item) => item.id === id)?.title;
-    setApprovals((items) => items.map((item) => item.id === id ? { ...item, status } : item));
-    setNotice(`${title} marked ${status.toLowerCase()} in this preview.`);
-  };
-
-  return (
-    <DashboardPageLayout
-      eyebrow="Finance / Approval queue"
-      title="Open pending approvals"
-      description="Review submitted requests, check budget availability and record your next action."
-      className="finance-dashboard"
-      controls={<>
-        <label className="executive-search !h-9 !w-48 !justify-self-auto"><LuSearch size={15} aria-hidden="true" /><input aria-label="Search approvals" placeholder="Search by title or ID" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
-        <button type="button" className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-xs font-semibold" onClick={() => setStatusFilter(statusFilter === 'Pending' ? 'All' : 'Pending')}><LuSlidersHorizontal size={14} />{statusFilter === 'Pending' ? 'Pending only' : 'All requests'}</button>
-      </>}
-    >
-      {notice && <div role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">{notice}</div>}
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Metric label="Pending approvals" value={String(pending.length)} note="Awaiting finance review" icon={<LuClock3 />} />
-        <Metric label="Pending value" value={money.format(pendingValue)} note="Across open requests" icon={<LuFileText />} />
-        <Metric label="Approved this month" value="28" note="UGX 186.4M total value" icon={<LuCheck />} />
-        <article className="executive-kpi rounded-xl border border-line bg-panel p-4">
-          <div className="flex items-start justify-between"><div><p className="workspace-metric-label m-0 text-xs font-semibold uppercase tracking-wide text-muted">This session</p><p className="workspace-metric-value mb-0 mt-2 text-2xl font-bold">42%</p></div><div className="flex h-12 w-12 items-center justify-center rounded-full border-[5px] border-emerald-100 border-t-emerald-600 text-[9px] font-bold text-emerald-700">42%</div></div>
-          <p className="workspace-metric-note mb-0 mt-3 text-xs text-muted">5 of 12 reviews completed</p>
-        </article>
-      </div>
-      <section className="executive-panel finance-approval-queue overflow-hidden rounded-xl border border-line bg-panel">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
-          <div><h2 className="m-0 text-sm font-bold">Approval queue</h2><p className="mb-0 mt-1 text-xs text-muted">Requests requiring finance review</p></div>
-          <div className="flex gap-1 rounded-lg bg-surface p-1" aria-label="Filter by status">
-            {(['Pending', 'Approved', 'Rejected', 'All'] as const).map((status) => <button key={status} type="button" onClick={() => setStatusFilter(status)} className={`rounded-md px-2.5 py-1.5 text-[11px] font-semibold ${statusFilter === status ? 'bg-panel text-content shadow-sm' : 'text-muted'}`}>{status === 'Pending' ? 'Pending' : status} {status === 'Pending' && <span className="ml-1 rounded-full bg-emerald-100 px-1.5 text-emerald-800">{pending.length}</span>}</button>)}
-          </div>
-        </div>
-        <div className="flex items-center justify-between border-b border-line bg-surface/60 px-4 py-2 text-[10px] text-muted"><span>{filtered.length} request{filtered.length === 1 ? '' : 's'} · Sorted by submission date</span><button type="button" className="inline-flex items-center gap-1 font-semibold" onClick={() => setApprovals((items) => [...items].reverse())}><LuArrowDownUp size={12} />Newest first</button></div>
-        <div className="divide-y divide-line">
-          {filtered.map((item) => <article key={item.id} className="finance-approval-item p-4">
-            <div className="finance-approval-item-header flex flex-wrap items-start justify-between gap-3">
-              <div className="flex min-w-0 items-start gap-3"><span className="rounded-lg bg-surface p-2 text-muted"><LuFileText size={17} /></span><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="m-0 text-sm font-bold">Request review · {item.title}</h3><span className="rounded-full bg-amber-50 px-2 py-0.5 text-[9px] font-bold text-amber-800">{item.status}</span></div><p className="mb-0 mt-1 text-[11px] text-muted">{item.code} <span className="mx-1">·</span> {item.department} <span className="mx-1">·</span> Requested by {item.requester} <span className="mx-1">·</span> {item.submitted}</p></div></div>
-              <strong className="text-sm">{money.format(item.amount)}</strong>
-            </div>
-            <div className="mt-3 rounded-lg border border-line bg-surface/50 p-3">
-              <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[10px]"><strong className="text-content">Budget exception · {item.budget}</strong><span className="text-muted">UGX 25.0M available</span></div>
-              <div className="flex flex-wrap gap-2">{item.flags.map((flag) => <span key={flag} className={`rounded-full px-2 py-1 text-[9px] font-semibold ${flag.includes('available') ? 'bg-emerald-50 text-emerald-800' : flag.includes('Review') ? 'bg-orange-50 text-orange-800' : 'bg-slate-100 text-slate-700'}`}>{flag}</span>)}</div>
-              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-emerald-600" style={{ width: `${item.budgetUsed}%` }} /></div>
-              <p className="mb-0 mt-1 text-right text-[9px] text-muted">{item.budgetUsed}% budget used</p>
-            </div>
-            <div className="finance-approval-item-footer mt-3 flex flex-wrap items-center justify-between gap-2"><button type="button" className="inline-flex items-center gap-1 text-[10px] font-semibold text-muted hover:text-content" onClick={() => setNotice(`${item.code} details are shown in this approval preview.`)}>View request details <LuChevronRight size={12} /></button><div className="flex flex-wrap gap-2"><button type="button" disabled={item.status !== 'Pending'} onClick={() => decide(item.id, 'Approved')} className="inline-flex items-center gap-1 rounded-md bg-accent px-3 py-1.5 text-[10px] font-semibold text-white hover:brightness-110 disabled:opacity-40"><LuCheck size={12} />Approve</button><button type="button" disabled={item.status !== 'Pending'} onClick={() => decide(item.id, 'Rejected')} className="inline-flex items-center gap-1 rounded-md border border-line bg-panel px-3 py-1.5 text-[10px] font-semibold disabled:opacity-40"><LuX size={12} />Reject</button><button type="button" disabled={item.status !== 'Pending'} onClick={() => decide(item.id, 'Returned')} className="rounded-md border border-line bg-panel px-3 py-1.5 text-[10px] font-semibold disabled:opacity-40">Request changes</button></div></div>
-          </article>)}
-          {!filtered.length && <p className="p-8 text-center text-xs text-muted">No approvals match this view.</p>}
-        </div>
-      </section>
-      <p className="m-0 text-[10px] text-muted">Preview data only. Decisions are kept in this page session and are not submitted to a server.</p>
-    </DashboardPageLayout>
-  );
+function amountFor(record: RequisitionRecord): number | null {
+  if (!record.items.length || record.items.some((item) => item.unit_price == null || item.unit_price === '')) return null;
+  const values = record.items.map((item) => Number(item.unit_price) * item.quantity);
+  return values.every(Number.isFinite) ? values.reduce((sum, value) => sum + value, 0) : null;
 }
 
-function Metric({ label, value, note, icon }: { label: string; value: string; note: string; icon: ReactNode }) {
-  return <article className="executive-kpi rounded-xl border border-line bg-panel p-4"><div className="flex items-start justify-between gap-3"><div><p className="workspace-metric-label m-0 text-xs font-semibold uppercase tracking-wide text-muted">{label}</p><p className="workspace-metric-value mb-0 mt-2 text-xl font-bold tracking-tight">{value}</p></div><span className="rounded-lg bg-emerald-50 p-2.5 text-emerald-700">{icon}</span></div><p className="workspace-metric-note mb-0 mt-3 text-xs text-muted">{note}</p></article>;
+function requestCode(id: number) { return `REQ-${String(id).padStart(4, '0')}`; }
+function dateLabel(value: string | null) {
+  if (!value) return 'Submission date unavailable';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? 'Submission date unavailable' : new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+}
+
+export function FinanceApprovalQueuePage() {
+  const [records, setRecords] = useState<RequisitionRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [revision, setRevision] = useState(0);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<FinanceFilter>('Pending');
+  const [oldestFirst, setOldestFirst] = useState(false);
+  const [savingId, setSavingId] = useState<number | null>(null);
+  const [detailId, setDetailId] = useState<number | null>(null);
+  const [reasonFor, setReasonFor] = useState<number | null>(null);
+  const [reason, setReason] = useState('');
+  const [actionError, setActionError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [outcomes, setOutcomes] = useState<Record<number, FinanceOutcome>>({});
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    setError('');
+    void requisitionsApi.listForReview(controller.signal)
+      .then((items) => { if (!controller.signal.aborted) setRecords(items); })
+      .catch((cause: unknown) => { if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : 'Finance approvals could not be loaded.'); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [revision]);
+
+  const pending = useMemo(() => records.filter((record) => record.status === 'SUBMITTED' && record.can_review && !outcomes[record.id]), [records, outcomes]);
+  const inProgressCount = records.filter((record) => record.status === 'SUBMITTED' && !record.can_review).length;
+  const completeCount = Object.keys(outcomes).length;
+  const statusTotal = pending.length + inProgressCount + completeCount;
+  const pendingShare = statusTotal ? (pending.length / statusTotal) * 100 : 0;
+  const inProgressShare = statusTotal ? (inProgressCount / statusTotal) * 100 : 0;
+  const completionShare = statusTotal ? (completeCount / statusTotal) * 100 : 0;
+  const pendingAmounts = pending.map(amountFor);
+  const pendingValue = pendingAmounts.every((value) => value != null)
+    ? pendingAmounts.reduce<number>((sum, value) => sum + (value ?? 0), 0)
+    : null;
+  const displayed = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase();
+    const filtered = records.filter((record) => {
+      const outcome = outcomes[record.id];
+      if (statusFilter === 'Pending') return pending.some((item) => item.id === record.id);
+      if (statusFilter === 'Approved') return outcome === 'Approved';
+      if (statusFilter === 'Rejected') return outcome === 'Rejected';
+      return true;
+    });
+    return filtered.filter((record) => [requestCode(record.id), record.title, record.department_name, record.requester_name, record.cost_centre].filter(Boolean).join(' ').toLocaleLowerCase().includes(query))
+      .sort((a, b) => {
+        const left = new Date(a.submitted_at || a.created_at).getTime();
+        const right = new Date(b.submitted_at || b.created_at).getTime();
+        return oldestFirst ? left - right : right - left;
+      });
+  }, [oldestFirst, outcomes, pending, records, search, statusFilter]);
+
+  async function validateBudgetBeforeApproval(id: number) {
+    const validation = await requisitionsApi.validateFinanceBudget(id);
+    if (!validation.is_sufficient) {
+      throw new Error(validation.message || 'The available budget is insufficient. The request was not approved.');
+    }
+  }
+
+  async function decide(record: RequisitionRecord, decision: Decision) {
+    const note = reasonFor === record.id ? reason.trim() : '';
+    if (decision !== 'approve' && !note) {
+      setReasonFor(record.id);
+      setActionError('Enter a reason before rejecting or returning this request.');
+      return;
+    }
+    setSavingId(record.id);
+    setActionError('');
+    setNotice('');
+    try {
+      if (decision === 'approve') {
+        await validateBudgetBeforeApproval(record.id);
+        await requisitionsApi.approve(record.id);
+      } else if (decision === 'reject') {
+        await requisitionsApi.reject(record.id, note);
+      } else {
+        await requisitionsApi.returnForRevision(record.id, note);
+      }
+      const outcome: FinanceOutcome = decision === 'approve' ? 'Approved' : decision === 'reject' ? 'Rejected' : 'Returned';
+      setOutcomes((current) => ({ ...current, [record.id]: outcome }));
+      setReasonFor(null);
+      setReason('');
+      setNotice(`${requestCode(record.id)} ${outcome.toLowerCase()} successfully.`);
+      window.dispatchEvent(new CustomEvent('greenhill:records-changed', { detail: { path: '/api/requisitions/' } }));
+    } catch (cause: unknown) {
+      setActionError(cause instanceof Error ? cause.message : 'The decision could not be saved.');
+    } finally {
+      setSavingId(null);
+    }
+  }
+
+  if (detailId !== null) {
+    return <DashboardPageLayout eyebrow="Finance / Approval queue / Review" title="Review request" description="Review request information, workflow progress, budget details, items and supporting documents." className="finance-dashboard" controls={<button type="button" className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-xs font-semibold" onClick={() => setRevision((value) => value + 1)}><LuRefreshCw size={14}/>Refresh queue</button>}>
+      <RequestDetailsPage
+        requestId={String(detailId)}
+        onBack={() => { setDetailId(null); setRevision((value) => value + 1); }}
+        onEditReturned={() => undefined}
+        canReview
+        canReturn
+        reviewMode
+        showApprovalHistory
+        isDepartmentHead
+        withoutAuth={false}
+        beforeApprove={validateBudgetBeforeApproval}
+        approvalReviewDesign
+      />
+    </DashboardPageLayout>;
+  }
+  return <DashboardPageLayout
+    eyebrow="Finance / Approval queue"
+    title="Pending Finance approvals"
+    description="Review requests assigned to Finance, validate available budget, then record an approval or return decision."
+    className="finance-dashboard"
+    controls={<>
+      <label className="executive-search !h-9 !w-56 !justify-self-auto"><LuSearch size={15} aria-hidden="true"/><input aria-label="Search approvals" placeholder="Search by title or ID" value={search} onChange={(event) => setSearch(event.target.value)}/></label>
+      <button type="button" className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-xs font-semibold" onClick={() => setRevision((value) => value + 1)} disabled={loading}><LuRefreshCw className={loading ? 'animate-spin' : ''} size={14}/>{loading ? 'Refreshing' : 'Refresh'}</button>
+    </>}
+  >
+    {(error || actionError) && <section role="alert" className="rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-xs text-rose-900 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200"><strong className="mb-1 block">{error ? 'Approval queue could not be loaded' : 'Action could not be completed'}</strong>{error || actionError}</section>}
+    {notice && <div role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200">{notice}</div>}
+    <div className="flex flex-wrap items-center justify-between gap-3" aria-label="Filter finance approvals">
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Approval status">
+        {(['Pending', 'Approved', 'Rejected', 'All'] as FinanceFilter[]).map((tab) => {
+          const count = tab === 'Pending' ? pending.length : tab === 'Approved' ? Object.values(outcomes).filter((value) => value === 'Approved').length : tab === 'Rejected' ? Object.values(outcomes).filter((value) => value === 'Rejected').length : records.length;
+          return <button key={tab} type="button" role="tab" aria-selected={statusFilter === tab} className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${statusFilter === tab ? 'border-accent bg-accent text-white' : 'border-line bg-panel text-content hover:bg-surface'}`} onClick={() => setStatusFilter(tab)}>{tab} ({count})</button>;
+        })}
+      </div>
+      <span className="text-[10px] text-muted">{loading ? 'Loading Finance queue…' : `${displayed.length} request${displayed.length === 1 ? '' : 's'} · ${oldestFirst ? 'Oldest' : 'Newest'} first`}</span>
+    </div>
+    <section className="grid grid-cols-1 gap-3 xl:grid-cols-[minmax(230px,0.8fr)_minmax(280px,1.1fr)_minmax(230px,0.9fr)]" aria-label="Finance approval summary">
+      <article className="rounded-xl border border-line bg-panel p-4"><h2 className="mb-3 text-xs font-semibold">Pending status</h2><div className="flex items-center justify-center gap-4"><div className="grid size-24 shrink-0 place-items-center rounded-full" style={{background:`conic-gradient(#9a72dd 0 ${pendingShare}%, #eb8e6b ${pendingShare}% ${pendingShare + inProgressShare}%, #b8becb ${pendingShare + inProgressShare}% 100%)`}} role="img" aria-label={`${Math.round(completionShare)}% complete`}><span className="grid size-[58px] place-items-center rounded-full bg-panel text-sm font-bold">{Math.round(completionShare)}%</span></div><ul className="m-0 grid list-none gap-2 p-0 text-xs"><li className="flex items-center justify-between gap-4"><span><i className="mr-2 inline-block size-2 rounded-full bg-violet-400"/>Pending</span><strong>{loading ? '…' : pending.length}</strong></li><li className="flex items-center justify-between gap-4"><span><i className="mr-2 inline-block size-2 rounded-full bg-orange-400"/>In progress</span><strong>{inProgressCount}</strong></li><li className="flex items-center justify-between gap-4"><span><i className="mr-2 inline-block size-2 rounded-full bg-slate-400"/>Complete</span><strong>{completeCount}</strong></li></ul></div></article>
+      <article className="rounded-xl border border-line bg-panel p-4"><h2 className="mb-2 text-xs font-semibold">Pending value</h2><p className="m-0 text-xl font-bold">{pendingValue == null ? 'Pricing incomplete' : currency.format(pendingValue)}</p><div className="mt-4 h-2 overflow-hidden rounded-full bg-surface"><span className="block h-full rounded-full bg-accent transition-all" style={{width: pending.length ? `${Math.max(6, pendingShare)}%` : '0%'}}/></div><p className="mb-0 mt-3 text-[10px] text-muted">{pendingValue == null ? 'Some request item prices are missing.' : 'Total of priced requests awaiting Finance review.'}</p><p className="mb-0 mt-2 text-[10px] text-muted">{pending.length} pending request{pending.length === 1 ? '' : 's'} across {new Set(pending.map((record) => record.department_name).filter(Boolean)).size} departments</p></article>
+      <article className="rounded-xl border border-line bg-panel p-4"><h2 className="mb-2 text-xs font-semibold">This session</h2><div className="mt-1 grid min-h-[116px] grid-rows-[auto_1fr_auto]"><div className="flex justify-between text-[10px] text-muted"><span>Approved</span><span>Remaining</span></div><svg className="mx-auto block h-[92px] w-full max-w-[190px] overflow-visible" viewBox="0 0 100 74" role="img" aria-label={`${Math.round(completionShare)}% resolved; ${completeCount} completed of ${statusTotal} assigned`}>{Array.from({length:11},(_,index)=>{const angle=((-160+index*14)*Math.PI)/180;const done=index<Math.round((completionShare/100)*11);return <line key={index} x1={50+30*Math.cos(angle)} y1={49+30*Math.sin(angle)} x2={50+39*Math.cos(angle)} y2={49+39*Math.sin(angle)} stroke={done?'#526b57':'#e7ecea'} strokeLinecap="round" strokeWidth="6"/>})}<text x="50" y="53" fill="var(--content)" fontSize="10" fontWeight="700" textAnchor="middle">{Math.round(completionShare)}%</text><text x="50" y="61" fill="var(--muted)" fontSize="5.5" textAnchor="middle">resolved</text></svg><div className="flex justify-between px-[18%] text-[9px] text-muted"><span>{completeCount}</span><span>{statusTotal}</span></div></div></article>
+    </section>
+    <section className="executive-panel finance-approval-queue overflow-hidden rounded-xl border border-line bg-panel">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
+        <div><h2 className="m-0 text-sm font-bold">Requests requiring Finance review</h2><p className="mb-0 mt-1 text-xs text-muted">Queue data is loaded from the approval API.</p></div>
+        <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">{pending.length} pending</span>
+      </div>
+      <div className="flex items-center justify-between border-b border-line bg-surface/60 px-4 py-2 text-[10px] text-muted"><span>Showing {statusFilter.toLowerCase()} requests</span><button type="button" className="inline-flex items-center gap-1 font-semibold" onClick={() => setOldestFirst((value) => !value)}><LuSlidersHorizontal size={12}/>{oldestFirst ? 'Oldest first' : 'Newest first'}<LuChevronDown size={12}/></button></div>
+      <div className="divide-y divide-line">
+        {displayed.map((record) => {
+          const total = amountFor(record);
+          const budget = record.department_budget;
+          const outcome = outcomes[record.id];
+          const available = budget?.available == null ? null : Number(budget.available);
+          const utilization = budget?.allocated && available != null ? Math.max(0, Math.min(100, Math.round(((Number(budget.allocated) - available) / Number(budget.allocated)) * 100))) : null;
+          return <article key={record.id} className="finance-approval-item p-4">
+            <div className="finance-approval-item-header flex flex-wrap items-start justify-between gap-3">
+              <div className="flex min-w-0 items-start gap-3"><span className="rounded-lg bg-surface p-2 text-muted"><LuFileText size={17}/></span><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="m-0 text-sm font-bold">{record.title || 'Purchase request'}</h3><span className={`rounded-full px-2 py-0.5 text-[9px] font-bold ${outcome === 'Approved' ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200' : outcome ? 'bg-rose-50 text-rose-800 dark:bg-rose-950/50 dark:text-rose-200' : 'bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-200'}`}>{outcome || 'Pending'}</span></div><p className="mb-0 mt-1 text-[11px] text-muted">{requestCode(record.id)} · {record.department_name || 'Department not set'} · Requested by {record.requester_name || `User ${record.requester}`} · {dateLabel(record.submitted_at)}</p></div></div>
+              <strong className="text-sm">{total == null ? 'Amount incomplete' : currency.format(total)}</strong>
+            </div>
+            <div className="mt-3 rounded-lg border border-line bg-surface/50 p-3">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[10px]"><strong className="text-content">Budget line · {record.cost_centre || 'Not assigned'}</strong><span className="text-muted">{available == null ? 'Available balance unavailable' : `${currency.format(available)} available`}</span></div>
+              <div className="flex flex-wrap gap-2"><span className={`rounded-full px-2 py-1 text-[9px] font-semibold ${budget?.has_budget ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200' : 'bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-200'}`}>{budget?.has_budget ? 'Budget assigned' : 'Budget validation required'}</span><span className="rounded-full bg-slate-100 px-2 py-1 text-[9px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">{record.current_level_name || 'Finance approval stage'}</span><span className={`rounded-full px-2 py-1 text-[9px] font-semibold ${total == null ? 'bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-200' : 'bg-sky-50 text-sky-800 dark:bg-sky-950/50 dark:text-sky-200'}`}>{total == null ? 'Item pricing incomplete' : `${record.items.length} priced item${record.items.length === 1 ? '' : 's'}`}</span></div>
+              {utilization != null && <><div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"><div className="h-full rounded-full bg-emerald-600" style={{ width: `${utilization}%` }}/></div><p className="mb-0 mt-1 text-right text-[9px] text-muted">{utilization}% budget committed or spent</p></>}
+            </div>
+            {reasonFor === record.id && <div className="mt-3 grid gap-2"><label className="text-[10px] font-semibold text-muted">{reasonFor === record.id ? 'Reason for returning or rejecting' : 'Reason'}<textarea className="mt-1 min-h-20 w-full rounded-lg border border-line bg-panel p-2 text-xs text-content" value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Explain what needs to change or why the request is rejected."/></label></div>}
+            <div className="finance-approval-item-footer mt-3 flex flex-wrap items-center justify-between gap-2"><button type="button" className="inline-flex items-center gap-1 text-[10px] font-semibold text-accent hover:underline" onClick={() => { setActionError(''); setDetailId(record.id); }}>Review request <LuChevronRight size={12}/></button>{outcome ? <span className="text-[10px] font-semibold text-muted">Decision submitted: {outcome}</span> : <div className="flex flex-wrap gap-2">{reasonFor === record.id ? <><button type="button" className="rounded-md border border-line bg-panel px-3 py-1.5 text-[10px] font-semibold" onClick={() => { setReasonFor(null); setReason(''); setActionError(''); }}>Cancel</button><button type="button" disabled={!reason.trim() || savingId === record.id} onClick={() => void decide(record, 'return')} className="rounded-md border border-line bg-panel px-3 py-1.5 text-[10px] font-semibold disabled:opacity-40">{savingId === record.id ? 'Sending…' : 'Return request'}</button><button type="button" disabled={!reason.trim() || savingId === record.id} onClick={() => void decide(record, 'reject')} className="rounded-md border border-line bg-panel px-3 py-1.5 text-[10px] font-semibold disabled:opacity-40">Reject</button></> : <><button type="button" disabled={savingId === record.id || total == null} onClick={() => void decide(record, 'approve')} className="inline-flex items-center gap-1 rounded-md bg-accent px-3 py-1.5 text-[10px] font-semibold text-white hover:brightness-110 disabled:opacity-40">{savingId === record.id ? <LuRefreshCw className="animate-spin" size={12}/> : <LuCheck size={12}/>}Validate budget & approve</button><button type="button" disabled={savingId === record.id} onClick={() => { setReasonFor(record.id); setActionError(''); }} className="rounded-md border border-line bg-panel px-3 py-1.5 text-[10px] font-semibold disabled:opacity-40">Return / reject</button></>}</div>}</div>
+          </article>;
+        })}
+        {!loading && !error && !displayed.length && <p className="p-8 text-center text-xs text-muted">No Finance approvals match this view.</p>}
+      </div>
+    </section>
+    <p className="m-0 text-[10px] text-muted">Approvals, budget validation, returns and rejections are submitted to the backend and recorded in the request workflow.</p>
+  </DashboardPageLayout>;
 }

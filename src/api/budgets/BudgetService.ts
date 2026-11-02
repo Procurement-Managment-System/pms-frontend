@@ -45,8 +45,9 @@ function reservedStatus(status: string) {
   return ['SUBMITTED', 'APPROVED', 'RECEIVED', 'DELIVERED', 'VERIFIED', 'DISPUTED'].includes(status.toUpperCase());
 }
 
-function requestAmount(record: RequisitionRecord) {
-  return record.items.reduce((sum, item) => sum + Number(item.unit_price || 0) * item.quantity, 0);
+function requestAmount(record: RequisitionRecord): number | null {
+  if (!record.items.length || record.items.some((item) => item.unit_price == null)) return null;
+  return record.items.reduce((sum, item) => sum + Number(item.unit_price) * item.quantity, 0);
 }
 
 export class BudgetService {
@@ -83,7 +84,7 @@ export class BudgetService {
         amount: requestAmount(record),
         date: record.submitted_at || record.updated_at,
       }));
-    const allocated = numeric(response.allocated);
+    const allocated = response.has_budget ? numeric(response.allocated) : null;
     const costCenters = response.cost_centers.map((costCenter) => ({
       id: costCenter.id,
       code: costCenter.code,
@@ -96,13 +97,13 @@ export class BudgetService {
       commitments,
       commitmentsUnavailable: requisitionResult[0]?.status === 'rejected',
       allocation: allocated,
-      allocationUnavailableReason: response.has_budget ? '' : 'No active budget allocations were found for this department and financial year.',
+      allocationUnavailableReason: response.has_budget ? '' : `No budget has been allocated to ${response.department.name} for this financial year. Available balance and utilization are unavailable until an allocation is made.`,
       costCentreCount: costCenters.length,
       pending: numeric(response.pending) ?? 0,
       committed: numeric(response.committed) ?? 0,
       spent: numeric(response.spent),
-      available: numeric(response.available),
-      utilizationPercent: numeric(response.utilization_percent),
+      available: response.has_budget ? numeric(response.available) : null,
+      utilizationPercent: response.has_budget ? numeric(response.utilization_percent) : null,
       financialYear: response.financial_year,
       availableYears: response.available_years,
       costCenters,

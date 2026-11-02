@@ -63,32 +63,33 @@ function MetricCard({
   note,
   icon: Icon,
   tone,
+  onClick,
 }: {
   label: string;
   value: string;
   note: string;
   icon: IconType;
   tone: string;
+  onClick?: () => void;
 }) {
+  const content = <>
+    <div className="flex items-start justify-between gap-3">
+      <div className="min-w-0">
+        <p className="workspace-metric-label m-0 text-xs font-semibold uppercase tracking-wide text-muted">{label}</p>
+        <p className="workspace-metric-value mb-0 mt-2 text-2xl font-bold tracking-tight">{value}</p>
+      </div>
+      <span className={`rounded-lg p-2.5 ${tone}`}><Icon size={20} aria-hidden="true" /></span>
+    </div>
+    <p className="workspace-metric-note mb-0 mt-3 text-xs text-muted">{note}</p>
+  </>;
   return (
     <article className="executive-kpi rounded-xl border border-line bg-panel p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="workspace-metric-label m-0 text-xs font-semibold uppercase tracking-wide text-muted">
-            {label}
-          </p>
-          <p className="workspace-metric-value mb-0 mt-2 text-2xl font-bold tracking-tight">{value}</p>
-        </div>
-        <span className={`rounded-lg p-2.5 ${tone}`}>
-          <Icon size={20} aria-hidden="true" />
-        </span>
-      </div>
-      <p className="workspace-metric-note mb-0 mt-3 text-xs text-muted">{note}</p>
+      {onClick ? <button type="button" className="block w-full rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent" onClick={onClick}>{content}</button> : content}
     </article>
   );
 }
 
-export function FinanceDashboardPage() {
+export function FinanceDashboardPage({ onOpenBudget }: { onOpenBudget: (tab: 'Allocated Budget' | 'Committed Budget') => void }) {
   const [data, setData] = useState<FinanceBudgetDashboard | null>(null);
   const [requisitions, setRequisitions] = useState<RequisitionRecord[]>([]);
   const [financialYear, setFinancialYear] = useState('');
@@ -302,8 +303,9 @@ export function FinanceDashboardPage() {
         </section>
       )}
 
-      <section aria-label="Finance key performance indicators" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard label="Budget allocated" value={amount(data?.summary.allocated)} note="Selected approved allocation" icon={LuWallet} tone="bg-sky-50 text-sky-700" />
+      <section aria-label="Finance key performance indicators" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        <MetricCard label="Budget allocated" value={amount(data?.summary.allocated)} note="Selected approved allocation · View details" icon={LuWallet} tone="bg-sky-50 text-sky-700" onClick={() => onOpenBudget('Allocated Budget')} />
+        <MetricCard label="Committed budget" value={amount(data?.summary.committed)} note="Reserved and pending commitments · View details" icon={LuWallet} tone="bg-violet-50 text-violet-700" onClick={() => onOpenBudget('Committed Budget')} />
         <MetricCard label="Pending approvals" value={requestsLoading ? '…' : requestsError ? '—' : String(pendingApprovals)} note="Open finance queue" icon={LuCircleDollarSign} tone="bg-amber-50 text-amber-700" />
         <MetricCard label="Approved orders" value="—" note="Purchase order summary unavailable" icon={LuClipboardList} tone="bg-emerald-50 text-emerald-700" />
         <MetricCard label="Payments to process" value="—" note="Payment summary unavailable" icon={LuChartNoAxesColumnIncreasing} tone="bg-rose-50 text-rose-700" />
