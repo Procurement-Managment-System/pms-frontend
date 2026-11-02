@@ -31,17 +31,23 @@ export interface SystemActivitySummary {
 export const activityApi = {
   auditLogs(params: {
     page: number;
+    page_size?: number;
     module?: string;
     action?: string;
+    actor?: string;
     search?: string;
     date_from?: string;
     date_to?: string;
   }, signal?: AbortSignal) {
-    const query = new URLSearchParams({ page: String(params.page) });
+    const query = new URLSearchParams({ page: String(params.page), page_size: String(params.page_size ?? 20) });
     Object.entries(params).forEach(([key, value]) => {
       if (key !== 'page' && value) query.set(key, String(value));
     });
     return request<AuditActivityPage>(`/api/audit-logs/?${query}`, { signal });
+  },
+
+  auditLog(id: number, signal?: AbortSignal) {
+    return request<AuditActivityRecord>(`/api/audit-logs/${id}/`, { signal });
   },
 
   systemSummary(signal?: AbortSignal) {
