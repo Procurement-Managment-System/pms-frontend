@@ -175,7 +175,7 @@ export function Sidebar({
                       <span>Overview</span>
                     </button>
                   )}
-                  {items.filter(({ label }) => !['Budget availability', 'Delegation'].includes(label)).map(({ label, icon: NavIcon }) => (
+                  {items.filter(({ label }) => !['Budget availability', 'Delegation', 'Purchase orders', 'Reports'].includes(label)).map(({ label, icon: NavIcon }) => (
                     <button type="button" key={label} className={`nav-item ${page === label ? 'selected' : ''}`} onClick={() => navigate(label)}>
                       <NavIcon size={20} aria-hidden="true" />
                       <span>{label}</span>
@@ -186,7 +186,7 @@ export function Sidebar({
                     <span>Budgets</span>
                   </button>
                   <p className="requester-workspace-heading">FINANCE</p>
-                  {items.filter(({ label }) => !['Budget availability', 'Delegation'].includes(label)).map(({ label, icon: NavIcon }) => (
+                  {items.filter(({ label }) => ['Purchase orders', 'Reports'].includes(label)).map(({ label, icon: NavIcon }) => (
                     <button type="button" key={label} className={`nav-item ${page === label ? 'selected' : ''}`} onClick={() => navigate(label)}>
                       <NavIcon size={14} aria-hidden="true" />
                       <span>{label}</span>
