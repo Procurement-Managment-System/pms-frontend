@@ -6,6 +6,18 @@ const configuredBaseUrl =
 const previewIdentityEnabled =
   Boolean(import.meta.env?.DEV) || import.meta.env?.VITE_ENABLE_ROLE_PREVIEW === 'true';
 
+export function resolveApiIdentity(
+  previewEnabled: boolean,
+  selectedUserId: string,
+  withoutAuth = false,
+) {
+  const previewUserId = previewEnabled ? selectedUserId.trim() : '';
+  return {
+    previewUserId,
+    skipAuth: withoutAuth || Boolean(previewUserId),
+  };
+}
+
 let sessionCsrfToken = '';
 
 function csrfToken() {
@@ -38,12 +50,11 @@ export async function request<T>(path: string, options: RequestInit = {}, withou
     throw new ApiError('Set VITE_API_URL or VITE_API_BASE_URL to connect the data service.');
   }
   const method = (options.method ?? 'GET').toUpperCase();
-  const anonymousPreview = previewIdentityEnabled;
-  const skipAuth = withoutAuth || anonymousPreview;
+  const identity = resolveApiIdentity(previewIdentityEnabled, getPreviewUserId(), withoutAuth);
+  const { previewUserId, skipAuth } = identity;
   const headers = new Headers({ Accept: 'application/json' });
   if (typeof options.body === 'string') headers.set('Content-Type', 'application/json');
   new Headers(options.headers).forEach((value, key) => headers.set(key, value));
-  const previewUserId = previewIdentityEnabled ? getPreviewUserId() : '';
   if (previewUserId) headers.set('X-PMS-Preview-User', previewUserId);
   if (!skipAuth && !['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(method) && !csrfToken()) {
     await request<{ csrfToken: string }>('/auth/session/');
@@ -117,10 +128,15 @@ export function requestWithoutAuth<T>(path: string, options: RequestInit = {}) {
 }
 
 export async function download(path: string, filename: string, withoutAuth = false) {
+  const { previewUserId, skipAuth } = resolveApiIdentity(
+    previewIdentityEnabled,
+    getPreviewUserId(),
+    withoutAuth,
+  );
   const response = await fetch(`${configuredBaseUrl.replace(/\/$/, '')}${path}`, {
-    credentials: withoutAuth || previewIdentityEnabled ? 'omit' : 'include',
-    headers: previewIdentityEnabled && getPreviewUserId()
-      ? { 'X-PMS-Preview-User': getPreviewUserId() }
+    credentials: skipAuth ? 'omit' : 'include',
+    headers: previewUserId
+      ? { 'X-PMS-Preview-User': previewUserId }
       : undefined,
   });
   if (!response.ok) throw new ApiError('Unable to download this document.', response.status);
