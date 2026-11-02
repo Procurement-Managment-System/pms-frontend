@@ -38,6 +38,7 @@ export function FinanceApprovalQueuePage() {
   const [actionError, setActionError] = useState('');
   const [notice, setNotice] = useState('');
   const [outcomes, setOutcomes] = useState<Record<number, FinanceOutcome>>({});
+  const [votedIds, setVotedIds] = useState<number[]>([]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -50,8 +51,8 @@ export function FinanceApprovalQueuePage() {
     return () => controller.abort();
   }, [revision]);
 
-  const pending = useMemo(() => records.filter((record) => record.status === 'SUBMITTED' && record.can_review && !outcomes[record.id]), [records, outcomes]);
-  const inProgressCount = records.filter((record) => record.status === 'SUBMITTED' && !record.can_review).length;
+  const pending = useMemo(() => records.filter((record) => record.status === 'SUBMITTED' && record.can_review && !outcomes[record.id] && !votedIds.includes(record.id)), [records, outcomes, votedIds]);
+  const inProgressCount = records.filter((record) => !outcomes[record.id] && record.status === 'SUBMITTED' && (!record.can_review || votedIds.includes(record.id))).length;
   const completeCount = Object.keys(outcomes).length;
   const statusTotal = pending.length + inProgressCount + completeCount;
   const pendingShare = statusTotal ? (pending.length / statusTotal) * 100 : 0;
@@ -96,19 +97,25 @@ export function FinanceApprovalQueuePage() {
     setActionError('');
     setNotice('');
     try {
+      let updated: RequisitionRecord;
       if (decision === 'approve') {
         await validateBudgetBeforeApproval(record.id);
-        await requisitionsApi.approve(record.id);
+        updated = await requisitionsApi.approve(record.id);
       } else if (decision === 'reject') {
-        await requisitionsApi.reject(record.id, note);
+        updated = await requisitionsApi.reject(record.id, note);
       } else {
-        await requisitionsApi.returnForRevision(record.id, note);
+        updated = await requisitionsApi.returnForRevision(record.id, note);
       }
       const outcome: FinanceOutcome = decision === 'approve' ? 'Approved' : decision === 'reject' ? 'Rejected' : 'Returned';
-      setOutcomes((current) => ({ ...current, [record.id]: outcome }));
+      setRecords((current) => current.map((item) => item.id === record.id ? updated : item));
+      const stageCompleted = decision !== 'approve' || updated.status !== 'SUBMITTED' || updated.current_level !== record.current_level;
+      if (decision === 'approve' && !stageCompleted) setVotedIds((current) => current.includes(record.id) ? current : [...current, record.id]);
+      if (stageCompleted) setOutcomes((current) => ({ ...current, [record.id]: outcome }));
       setReasonFor(null);
       setReason('');
-      setNotice(`${requestCode(record.id)} ${outcome.toLowerCase()} successfully.`);
+      setNotice(stageCompleted
+        ? `${requestCode(record.id)} ${outcome.toLowerCase()} successfully.`
+        : `${requestCode(record.id)} approval recorded. The backend has kept it at the Finance stage.`);
       window.dispatchEvent(new CustomEvent('greenhill:records-changed', { detail: { path: '/api/requisitions/' } }));
     } catch (cause: unknown) {
       setActionError(cause instanceof Error ? cause.message : 'The decision could not be saved.');
@@ -123,13 +130,18 @@ export function FinanceApprovalQueuePage() {
         requestId={String(detailId)}
         onBack={() => { setDetailId(null); setRevision((value) => value + 1); }}
         onEditReturned={() => undefined}
-        canReview
-        canReturn
+        canReview={records.find((record) => record.id === detailId)?.can_review === true && !votedIds.includes(detailId)}
+        canReturn={records.find((record) => record.id === detailId)?.can_review === true && !votedIds.includes(detailId)}
         reviewMode
-        showApprovalHistory
+        showTrackingApprovalHistory
         isDepartmentHead
         withoutAuth={false}
         beforeApprove={validateBudgetBeforeApproval}
+        onDecisionSaved={(decision, id) => {
+          if (decision === 'APPROVED') setVotedIds((current) => current.includes(id) ? current : [...current, id]);
+          else setOutcomes((current) => ({ ...current, [id]: decision === 'REJECTED' ? 'Rejected' : 'Returned' }));
+          setRevision((value) => value + 1);
+        }}
         approvalReviewDesign
       />
     </DashboardPageLayout>;
@@ -184,7 +196,7 @@ export function FinanceApprovalQueuePage() {
               {utilization != null && <><div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"><div className="h-full rounded-full bg-emerald-600" style={{ width: `${utilization}%` }}/></div><p className="mb-0 mt-1 text-right text-[9px] text-muted">{utilization}% budget committed or spent</p></>}
             </div>
             {reasonFor === record.id && <div className="mt-3 grid gap-2"><label className="text-[10px] font-semibold text-muted">{reasonFor === record.id ? 'Reason for returning or rejecting' : 'Reason'}<textarea className="mt-1 min-h-20 w-full rounded-lg border border-line bg-panel p-2 text-xs text-content" value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Explain what needs to change or why the request is rejected."/></label></div>}
-            <div className="finance-approval-item-footer mt-3 flex flex-wrap items-center justify-between gap-2"><button type="button" className="inline-flex items-center gap-1 text-[10px] font-semibold text-accent hover:underline" onClick={() => { setActionError(''); setDetailId(record.id); }}>Review request <LuChevronRight size={12}/></button>{outcome ? <span className="text-[10px] font-semibold text-muted">Decision submitted: {outcome}</span> : <div className="flex flex-wrap gap-2">{reasonFor === record.id ? <><button type="button" className="rounded-md border border-line bg-panel px-3 py-1.5 text-[10px] font-semibold" onClick={() => { setReasonFor(null); setReason(''); setActionError(''); }}>Cancel</button><button type="button" disabled={!reason.trim() || savingId === record.id} onClick={() => void decide(record, 'return')} className="rounded-md border border-line bg-panel px-3 py-1.5 text-[10px] font-semibold disabled:opacity-40">{savingId === record.id ? 'Sending…' : 'Return request'}</button><button type="button" disabled={!reason.trim() || savingId === record.id} onClick={() => void decide(record, 'reject')} className="rounded-md border border-line bg-panel px-3 py-1.5 text-[10px] font-semibold disabled:opacity-40">Reject</button></> : <><button type="button" disabled={savingId === record.id || total == null} onClick={() => void decide(record, 'approve')} className="inline-flex items-center gap-1 rounded-md bg-accent px-3 py-1.5 text-[10px] font-semibold text-white hover:brightness-110 disabled:opacity-40">{savingId === record.id ? <LuRefreshCw className="animate-spin" size={12}/> : <LuCheck size={12}/>}Validate budget & approve</button><button type="button" disabled={savingId === record.id} onClick={() => { setReasonFor(record.id); setActionError(''); }} className="rounded-md border border-line bg-panel px-3 py-1.5 text-[10px] font-semibold disabled:opacity-40">Return / reject</button></>}</div>}</div>
+            <div className="finance-approval-item-footer mt-3 flex flex-wrap items-center justify-between gap-2"><button type="button" className="inline-flex items-center gap-1 text-[10px] font-semibold text-accent hover:underline" onClick={() => { setActionError(''); setDetailId(record.id); }}>Review request <LuChevronRight size={12}/></button>{outcome ? <span className="text-[10px] font-semibold text-muted">Finance stage decision: {outcome}</span> : votedIds.includes(record.id) ? <span className="text-[10px] text-muted">Your approval was recorded; awaiting the backend workflow update.</span> : !record.can_review ? <span className="text-[10px] text-muted">Awaiting an eligible Finance approver</span> : <div className="flex flex-wrap gap-2">{reasonFor === record.id ? <><button type="button" className="rounded-md border border-line bg-panel px-3 py-1.5 text-[10px] font-semibold" onClick={() => { setReasonFor(null); setReason(''); setActionError(''); }}>Cancel</button><button type="button" disabled={!reason.trim() || savingId === record.id} onClick={() => void decide(record, 'return')} className="rounded-md border border-line bg-panel px-3 py-1.5 text-[10px] font-semibold disabled:opacity-40">{savingId === record.id ? 'Sending…' : 'Return request'}</button><button type="button" disabled={!reason.trim() || savingId === record.id} onClick={() => void decide(record, 'reject')} className="rounded-md border border-line bg-panel px-3 py-1.5 text-[10px] font-semibold disabled:opacity-40">Reject</button></> : <><button type="button" disabled={savingId === record.id || total == null} onClick={() => void decide(record, 'approve')} className="inline-flex items-center gap-1 rounded-md bg-accent px-3 py-1.5 text-[10px] font-semibold text-white hover:brightness-110 disabled:opacity-40">{savingId === record.id ? <LuRefreshCw className="animate-spin" size={12}/> : <LuCheck size={12}/>}Validate budget & approve</button><button type="button" disabled={savingId === record.id} onClick={() => { setReasonFor(record.id); setActionError(''); }} className="rounded-md border border-line bg-panel px-3 py-1.5 text-[10px] font-semibold disabled:opacity-40">Return / reject</button></>}</div>}</div>
           </article>;
         })}
         {!loading && !error && !displayed.length && <p className="p-8 text-center text-xs text-muted">No Finance approvals match this view.</p>}

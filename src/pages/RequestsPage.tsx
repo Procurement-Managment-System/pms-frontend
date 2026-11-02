@@ -63,7 +63,10 @@ function RequestStatus({ request }: { request: RequisitionRecord }) {
 const currency = new Intl.NumberFormat('en-UG', { style: 'currency', currency: 'UGX', maximumFractionDigits: 0 });
 
 function requestAmount(request: RequisitionRecord): number | null {
-  if (request.estimated_total != null) return Number(request.estimated_total);
+  if (request.estimated_total != null) {
+    const estimated = Number(request.estimated_total);
+    return Number.isFinite(estimated) ? estimated : null;
+  }
   if (!request.items.length || request.items.some((item) => item.unit_price == null || item.unit_price === '')) return null;
   const amounts = request.items.map((item) => Number(item.unit_price) * item.quantity);
   return amounts.every(Number.isFinite) ? amounts.reduce((sum, amount) => sum + amount, 0) : null;
