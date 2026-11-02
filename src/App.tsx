@@ -13,6 +13,7 @@ import { DashboardPage } from './pages/DashboardPage.tsx';
 import { BudgetHolderDashboardPage } from './pages/BudgetHolderDashboardPage.tsx';
 import { BudgetHolderPurchaseOrdersPage } from './pages/BudgetHolderPurchaseOrdersPage.tsx';
 import { BudgetHolderBudgetAvailabilityPage } from './pages/BudgetHolderBudgetAvailabilityPage.tsx';
+import { BudgetHolderExceptionalBudgetPage } from './pages/BudgetHolderExceptionalBudgetPage.tsx';
 import { ReportsPage } from './pages/ReportsPage.tsx';
 import { ModulePage } from './pages/ModulePage.tsx';
 import UsersPermissionsPage from './pages/Users&Permissions.tsx';
@@ -589,7 +590,7 @@ export function AdminApp() {
           {(access.id === 'finance' || access.id === 'budget-holder') &&
             (page === 'Budget availability' || (access.id === 'finance' && page === 'Financial coding')) && (
               <nav className="mb-5 flex flex-wrap border-b border-line" aria-label="Budget sections" role="tablist">
-                {['Allocated Budget', 'Committed Budget', 'Available Budget', 'Cost Centre'].map((tab) => {
+                {['Allocated Budget', 'Committed Budget', 'Available Budget', ...(access.id === 'budget-holder' ? ['Exceptional Budget'] : []), 'Cost Centre'].map((tab) => {
                   const active = tab === 'Cost Centre'
                     ? access.id === 'finance' && page === 'Financial coding'
                     : page === 'Budget availability' && budgetTab === tab;
@@ -675,7 +676,9 @@ export function AdminApp() {
           ) : access.id === 'budget-holder' && page === 'Return request' ? (
             <BudgetHolderReturnRequestPage onViewBudget={() => navigate('Budget availability')} />
           ) : access.id === 'budget-holder' && page === 'Budget availability' ? (
-            <BudgetHolderBudgetAvailabilityPage onCreateRequest={openNewRequisition} />
+            budgetTab === 'Exceptional Budget'
+              ? <BudgetHolderExceptionalBudgetPage />
+              : <BudgetHolderBudgetAvailabilityPage onCreateRequest={openNewRequisition} />
           ) : access.id === 'budget-holder' && page === 'Purchase orders' ? (
             <BudgetHolderPurchaseOrdersPage />
           ) : page === 'Reports' && access.id === 'cfo' ? null : page === 'Reports' ? (
