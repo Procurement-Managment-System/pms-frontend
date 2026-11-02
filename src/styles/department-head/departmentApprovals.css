@@ -379,3 +379,80 @@
 .approval-history-table > h3, .approval-history-table > h4 { margin: 12px 16px 6px; color: var(--approval-text); font-size: 12px; }
 .approval-history-table > h4 { font-size: 10px; }
 .workflow-approvers, .workflow-reviews { color: var(--approval-muted); font-size: 9px; }
+
+@media (min-width: 1101px) {
+  .approvals-workspace .approval-summary-grid {
+    grid-template-columns: minmax(0, .9fr) minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .approvals-workspace .approval-summary-card {
+    height: 177px;
+    min-height: 177px;
+    padding: 10px 12px;
+  }
+
+  .approvals-workspace .approval-summary-card h2 {
+    margin-bottom: 7px;
+  }
+
+  .approvals-workspace .approval-donut-layout {
+    min-height: 96px;
+    gap: 8px;
+  }
+
+  .approvals-workspace .approval-donut {
+    width: 96px;
+    height: 96px;
+    flex-basis: 96px;
+  }
+
+  .approvals-workspace .approval-donut::before {
+    width: 68px;
+    height: 68px;
+  }
+
+  .approvals-workspace .approval-legend {
+    min-width: 96px;
+    gap: 5px;
+  }
+
+  .approvals-workspace .approval-summary-foot {
+    margin-top: 7px;
+  }
+
+  .approvals-workspace .approval-summary-card > .approval-muted {
+    margin-bottom: 8px;
+  }
+
+  .approvals-workspace .approval-category-legend {
+    margin-top: 6px;
+  }
+
+  .approvals-workspace .approval-session-counts {
+    margin: 2px 0 0;
+  }
+
+  .approvals-workspace .approval-session-counts strong {
+    font-size: 16px;
+  }
+
+  .approvals-workspace .approval-gauge {
+    width: min(100%, 190px);
+    height: 91px;
+    margin-top: 0;
+  }
+
+  .approvals-workspace .approval-gauge svg {
+    height: 90px;
+  }
+
+  .approvals-workspace .approval-gauge path {
+    stroke-width: 11;
+  }
+
+  .approvals-workspace .approval-gauge > strong {
+    top: 48px;
+    font-size: 18px;
+  }
+}
