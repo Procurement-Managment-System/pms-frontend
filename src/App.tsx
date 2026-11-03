@@ -25,6 +25,7 @@ import type { User } from './types';
 import { CatalogueSelectionPage } from './pages/CatalogueSelectionPage.tsx';
 import { NonCatalogueRequestForm } from './components/department-head/NonCatalogueRequestForm.tsx';
 import { RequestsPage } from './pages/RequestsPage.tsx';
+import { ProcurementRequisitionsPage } from './pages/ProcurementRequisitionsPage.tsx';
 import RequestDetailsPage from './pages/RequestDetailsPage.tsx';
 import { DeliveryDetailsPage } from './pages/DeliveryDetailsPage.tsx';
 import DraftsPage from './pages/DraftsPage.tsx';
@@ -693,6 +694,8 @@ export function AdminApp() {
               : <BudgetHolderBudgetAvailabilityPage onCreateRequest={openNewRequisition} />
           ) : access.id === 'budget-holder' && page === 'Purchase orders' ? (
             <BudgetHolderPurchaseOrdersPage />
+          ) : access.pages.includes('Requisitions') && page === 'Requisitions' ? (
+            <ProcurementRequisitionsPage onViewRequest={openRequest} />
           ) : page === 'Reports' && access.id === 'cfo' ? null : page === 'Reports' ? (
             <ReportsPage audience={access.id === 'finance' ? 'finance' : undefined} />
           ) : page === 'Item Categorization' ? (
