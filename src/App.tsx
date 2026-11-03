@@ -406,8 +406,11 @@ export function AdminApp() {
                 ? 'MY WORKSPACE'
                   : access.id === 'general-user'
                     ? 'MY WORKSPACE'
-                    : 'ADMINISTRATION',
+                    : access.id === 'procurement-officer'
+                      ? 'MY WORKSPACE'
+                      : 'ADMINISTRATION',
             budgetHolderStyle: access.id === 'budget-holder',
+            procurementOfficerStyle: access.id === 'procurement-officer',
             singleWorkspaceGroup: access.id === 'general-user',
           executiveStyle: access.id === 'cfo',
           financeStyle: access.id === 'finance',
@@ -691,7 +694,7 @@ export function AdminApp() {
           ) : access.id === 'budget-holder' && page === 'Purchase orders' ? (
             <BudgetHolderPurchaseOrdersPage />
           ) : page === 'Reports' && access.id === 'cfo' ? null : page === 'Reports' ? (
-            <ReportsPage />
+            <ReportsPage audience={access.id === 'finance' ? 'finance' : undefined} />
           ) : page === 'Item Categorization' ? (
             <CatalogueSelectionPage onOtherRequest={() => setNonCatalogueRequestOpen(true)} onEditDraft={openDraft} />
           ) : page === 'Dashboard' ? (

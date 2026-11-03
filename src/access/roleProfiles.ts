@@ -3,6 +3,7 @@ import {
   budgetHolderNavigation,
   financeNavigation,
   navigation,
+  procurementOfficerNavigation,
   requestNavigation,
 } from '../config/navigation.ts';
 
@@ -110,10 +111,16 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
   'procurement-officer': {
     id: 'procurement-officer',
     label: 'Procurement Officer',
-    screenStatus: 'coming-soon',
-    pages: [...personalPages, 'My Drafts'],
-    landingPage: 'Coming soon',
-    capabilities: [],
+    screenStatus: 'ready',
+    pages: [
+      ...procurementOfficerNavigation.map((item) => item.label),
+      'Item Categorization',
+      'Requests',
+      'My Drafts',
+      ...personalPages,
+    ],
+    landingPage: 'Dashboard',
+    capabilities: ['createRequisition'],
   },
   cfo: {
     id: 'cfo',

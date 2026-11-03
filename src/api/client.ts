@@ -108,7 +108,7 @@ export async function request<T>(path: string, options: RequestInit = {}, withou
           (response.status === 403
             ? 'You do not have permission to access this data.'
             : response.status === 404
-              ? 'The API endpoint was not found. Check the production API base URL and reverse-proxy configuration.'
+              ? 'Not found please try again.'
               : 'The data service could not complete this request. Please try again.'));
     throw new ApiError(message, response.status, errorBody);
   }

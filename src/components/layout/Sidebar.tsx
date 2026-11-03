@@ -32,6 +32,7 @@ interface SidebarProps {
   primaryGroupLabel?: string;
   singleWorkspaceGroup?: boolean;
   executiveStyle?: boolean;
+  procurementOfficerStyle?: boolean;
   financeStyle?: boolean;
   activeModuleStyle?: boolean;
   budgetHolderStyle?: boolean;
@@ -56,6 +57,7 @@ export function Sidebar({
   primaryGroupLabel = 'ADMINISTRATION',
   singleWorkspaceGroup = false,
   executiveStyle = false,
+  procurementOfficerStyle = false,
   financeStyle = false,
   activeModuleStyle = false,
   budgetHolderStyle = false,
@@ -77,7 +79,9 @@ export function Sidebar({
   const financeOperationalItems = financeBudgetItems.filter(({ label }) => !['Budget availability', 'Request review', 'Delegation'].includes(label));
   const defaultGroup: NavigationGroup = isRequestPage || page === 'Create Requisition'
     ? 'requests'
-    : financeStyle
+    : procurementOfficerStyle
+      ? 'procurement-workspace'
+      : financeStyle
       ? 'finance-dashboard'
       : 'administration';
   const [openGroupState, setOpenGroupState] = useState<{
@@ -224,6 +228,53 @@ export function Sidebar({
                         <button key={name} className={`nav-item ${page === (name === 'Drafts' ? 'My Drafts' : name) ? 'selected' : ''}`} onClick={() => navigate(name === 'Drafts' ? 'My Drafts' : name)}>
                           <NavIcon size={20} aria-hidden="true" />
                           <span>{name === 'Requests' ? 'My Requests' : name}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
+            </>
+          ) : procurementOfficerStyle ? (
+            <>
+              <button
+                type="button"
+                className="nav-group-toggle"
+                aria-expanded={openGroup === 'procurement-workspace'}
+                aria-controls="procurement-workspace-navigation"
+                onClick={() => toggleGroup('procurement-workspace')}
+              >
+                <span>MY WORKSPACE</span>
+                <LuChevronDown className={openGroup === 'procurement-workspace' ? 'is-expanded' : ''} size={16} aria-hidden="true" />
+              </button>
+              {openGroup === 'procurement-workspace' && (
+                <div id="procurement-workspace-navigation">
+                  {items.map(({ label, icon: NavIcon }) => (
+                    <button key={label} type="button" className={`nav-item ${page === label ? 'selected' : ''}`} onClick={() => navigate(label)}>
+                      <NavIcon size={20} aria-hidden="true" />
+                      <span className="whitespace-nowrap leading-5" title={label}>{label}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {(showCreateRequisition || requestItems.length > 0) && (
+                <>
+                  <button type="button" className="nav-group-toggle" aria-expanded={openGroup === 'requests'} aria-controls="requests-navigation" onClick={() => toggleGroup('requests')}>
+                    <span>REQUESTS</span>
+                    <LuChevronDown className={openGroup === 'requests' ? 'is-expanded' : ''} size={16} aria-hidden="true" />
+                  </button>
+                  {openGroup === 'requests' && (
+                    <div id="requests-navigation">
+                      {showCreateRequisition && (
+                        <button type="button" className="nav-item" onClick={() => { onCreateRequisition(); setSidebar(false); }}>
+                          <LuFilePlus size={20} aria-hidden="true" />
+                          <span>Create Requisition</span>
+                        </button>
+                      )}
+                      {requestItems.map(({ label, icon: NavIcon }) => (
+                        <button key={label} type="button" className={`nav-item ${page === (label === 'Drafts' ? 'My Drafts' : label) ? 'selected' : ''}`} onClick={() => navigate(label === 'Drafts' ? 'My Drafts' : label)}>
+                          <NavIcon size={20} aria-hidden="true" />
+                          <span>{label === 'Requests' ? 'My Requests' : label}</span>
                         </button>
                       ))}
                     </div>

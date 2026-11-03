@@ -3,7 +3,7 @@ import { downloadReportPdf } from './reportPdf.ts';
 
 export interface ReportType {
   report_type: string;
-  audience?: 'administrator' | 'department_head';
+  audience?: 'administrator' | 'department_head' | 'finance';
   name: string;
   description: string;
   filters: string[];
