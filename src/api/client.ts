@@ -109,7 +109,7 @@ export async function request<T>(path: string, options: RequestInit = {}, withou
             ? 'You do not have permission to access this data.'
             : response.status === 404
               ? 'Not found please try again.'
-              : 'The data service could not complete this request. Please try again.'));
+              : 'Please try again.'));
     throw new ApiError(message, response.status, errorBody);
   }
   if (response.status === 204) return undefined as T;

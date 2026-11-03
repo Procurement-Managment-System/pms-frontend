@@ -8,22 +8,31 @@ const STORAGE_KEY = 'greenhill-dev-role-preview';
 const PREVIEW_ENABLED =
   import.meta.env.DEV || import.meta.env.VITE_ENABLE_ROLE_PREVIEW === 'true';
 
+const DEPT_HEAD_USER_ID = (import.meta.env.VITE_DEPT_HEAD_USER_ID ?? '').trim();
+
+function applyIdentity(roleId: PreviewRoleId) {
+  setPreviewUserId(roleId === 'department-head' ? DEPT_HEAD_USER_ID : '');
+}
+
 function initialRole(): PreviewRoleId {
   if (!PREVIEW_ENABLED || typeof window === 'undefined') return 'system-admin';
+
   const useRole = (roleId: PreviewRoleId) => {
-    if (roleId !== 'department-head') setPreviewUserId('');
+    applyIdentity(roleId);
     return roleId;
   };
+
   const requestedRole = new URLSearchParams(window.location.search).get('previewRole');
   const matchedRole = Object.values(roleProfiles).find(
     (profile) => profile.id === requestedRole,
   )?.id;
   if (matchedRole) return useRole(matchedRole);
+
   try {
     const value = window.sessionStorage.getItem(STORAGE_KEY) as PreviewRoleId | null;
     return useRole(value && value in roleProfiles ? value : 'system-admin');
   } catch {
-    setPreviewUserId('');
+    applyIdentity('system-admin');
     return 'system-admin';
   }
 }
@@ -34,7 +43,7 @@ export function useRolePreview() {
 
   function selectRole(nextRole: PreviewRoleId) {
     setRoleId(nextRole);
-    if (nextRole !== 'department-head') setPreviewUserId('');
+    applyIdentity(nextRole);
     if (!PREVIEW_ENABLED) return;
     try {
       window.sessionStorage.setItem(STORAGE_KEY, nextRole);

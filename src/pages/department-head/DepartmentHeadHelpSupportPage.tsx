@@ -29,6 +29,7 @@ const statusTone: Record<HelpRequestStatus, string> = {
 const cardClass = 'rounded-lg border border-line bg-panel text-content';
 const panelHeadingClass = 'text-[11px] font-semibold text-content';
 const panelSubheadingClass = 'mt-0.5 text-[9px] leading-relaxed text-muted';
+const supportEndpointAvailable: boolean = false;
 
 function fromApiRequest(item: SupportMessage): HelpSupportRequest {
   const status: HelpRequestStatus = item.status === 'Resolved'
@@ -68,7 +69,7 @@ export function DepartmentHeadHelpSupportPage({
   toggleTheme: () => void;
   onNavigate: (page: DepartmentHeadNavPage) => void;
 }) {
-  const ticketApi = useApiCollection<SupportMessage>('/api/frontend/support-tickets/', true, true);
+  const ticketApi = useApiCollection<SupportMessage>('/api/frontend/support-tickets/', supportEndpointAvailable, true);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [requests, setRequests] = useState<HelpSupportRequest[]>([]);
@@ -159,6 +160,10 @@ export function DepartmentHeadHelpSupportPage({
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) return;
     if (submitting) return;
+    if (!supportEndpointAvailable) {
+      showNotice('The backend does not currently provide a support-ticket API.', 'error');
+      return;
+    }
 
     setSubmitting(true);
     setNotice('');

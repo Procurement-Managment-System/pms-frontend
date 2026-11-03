@@ -13,7 +13,7 @@ import {
 import { DepartmentHeadHeader } from '../../components/layout/DepartmentHeadHeader.tsx';
 import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from '../../components/layout/DepartmentHeadSidebar.tsx';
 import { emptyUserProfile, readUserProfile, saveUserProfile } from '../../services/profileStore.ts';
-import { requestWithoutAuth } from '../../api/client.ts';
+import { ApiError, request } from '../../api/client.ts';
 
 type ProfileDetails = {
   username: string;
@@ -32,6 +32,17 @@ type NotificationPreferences = {
 };
 
 type ProfileSettings = { profile: ProfileDetails; notifications: NotificationPreferences };
+type SessionResponse = {
+  authenticated: boolean;
+  user: { id: string; email: string; name: string } | null;
+};
+type ApiUserProfile = {
+  username: string;
+  email: string;
+  first_name: string;
+  last_name: string;
+  full_name: string;
+};
 
 const NOTIFICATION_STORAGE_KEY = 'greenhill.department-head.notification-preferences.v1';
 const defaultSettings: ProfileSettings = {
@@ -100,17 +111,24 @@ export function DepartmentHeadProfilePage({
   const [errors, setErrors] = useState<{ fullName?: string; email?: string; mobile?: string }>({});
   const [search, setSearch] = useState('');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [serverUserId, setServerUserId] = useState('');
 
   useEffect(() => {
     let active = true;
-    requestWithoutAuth<{ username: string; email: string; first_name: string; last_name: string; full_name: string; phone: string }>('/api/users/me/')
+    request<SessionResponse>('/auth/session/')
+      .then((session) => {
+        if (!session.authenticated || !session.user) {
+          throw new ApiError('Please sign in to view your workspace.');
+        }
+        setServerUserId(session.user.id);
+        return request<ApiUserProfile>(`/api/users/${encodeURIComponent(session.user.id)}/`);
+      })
       .then((user) => {
         if (!active) return;
         const saved = saveUserProfile({
           username: user.username,
           fullName: user.full_name || `${user.first_name} ${user.last_name}`.trim(),
           email: user.email,
-          phone: user.phone || '',
         });
         const loaded = { ...profile, ...saved, mobile: saved.phone || '' };
         setProfile(loaded);
@@ -166,23 +184,23 @@ export function DepartmentHeadProfilePage({
     if (saving || !validateProfile()) return;
     setSaving(true);
     try {
+      if (!serverUserId) throw new ApiError('Please sign in to save your profile.');
       const next: ProfileSettings = { profile: { ...profile, fullName: profile.fullName.trim(), email: profile.email.trim(), mobile: profile.mobile.trim() }, notifications };
       const nameParts = next.profile.fullName.split(/\s+/).filter(Boolean);
-      const user = await requestWithoutAuth<{ username: string; email: string; first_name: string; last_name: string; full_name: string; phone: string }>('/api/users/me/', {
+      const user = await request<ApiUserProfile>(`/api/users/${encodeURIComponent(serverUserId)}/`, {
         method: 'PATCH',
         body: JSON.stringify({
           username: next.profile.username.trim(),
           email: next.profile.email,
           first_name: nameParts[0] ?? '',
           last_name: nameParts.slice(1).join(' '),
-          phone: next.profile.mobile,
         }),
       });
       const saved = saveUserProfile({
         username: user.username,
         fullName: user.full_name || `${user.first_name} ${user.last_name}`.trim(),
         email: user.email,
-        phone: user.phone || '',
+        phone: next.profile.mobile,
         jobTitle: next.profile.jobTitle,
       });
       const savedDetails = { ...next.profile, username: saved.username, fullName: saved.fullName, email: saved.email, mobile: saved.phone };
@@ -192,7 +210,7 @@ export function DepartmentHeadProfilePage({
       setNotifications(next.notifications);
       setSavedNotifications(next.notifications);
       setEditing(false);
-      setMessage('Profile changes saved to the server and applied to the topbar and sidebar.');
+      setMessage('Name and email saved to the server. Other profile details and notification preferences are saved in this browser.');
       setMessageKind('success');
     } catch (reason) {
       setMessage(reason instanceof Error ? `Could not save profile: ${reason.message}` : 'Could not save profile to the server.');

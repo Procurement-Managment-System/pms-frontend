@@ -31,7 +31,7 @@ export interface AccessProfile {
   id: PreviewRoleId;
   label: string;
   screenStatus: 'ready' | 'coming-soon';
-  /** Pages this role can open in the frontend. Backend permissions remain authoritative. */
+  /** Pages this role can open in the frontend. */
   pages: readonly string[];
   landingPage: string;
   capabilities: readonly AccessCapability[];
