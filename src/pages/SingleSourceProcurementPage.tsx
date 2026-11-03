@@ -2,7 +2,6 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { procurementRulesApi, type ProcurementRuleRecord } from '../api/configuration/procurementRules.ts';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { suppliersApi, type ProcurementSupplier } from '../api/suppliers.ts';
-import { request } from '../api/client.ts';
 
 const MAX_DOCUMENT_SIZE = 10 * 1024 * 1024;
 const allowedDocumentTypes = ['application/pdf', 'image/jpeg', 'image/png'];
@@ -90,7 +89,7 @@ export function SingleSourceProcurementPage() {
   const [solicitationType, setSolicitationType] = useState<'RFQ' | 'RFP'>('RFQ');
   const [closingAt, setClosingAt] = useState('');
   const [selectedSuppliers, setSelectedSuppliers] = useState<number[]>([]);
-  const publishedSolicitationType = sourcingRoute === 'rfp' ? 'RFP' : solicitationType;
+  const publishedSolicitationType = solicitationType;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -294,27 +293,11 @@ export function SingleSourceProcurementPage() {
         return;
       }
 
-      const result = await request<{ id: number; status: string }>(
-        `/api/requisitions/${record.id}/rfqs/`,
-        {
-          method: 'POST',
-          body: JSON.stringify({
-            procurement_rule: rule.id,
-            solicitation_type: publishedSolicitationType,
-            closing_at: deadline.toISOString(),
-            invited_supplier_ids: invitedSupplierIds,
-          }),
-        },
+      setStatus(
+        `${publishedSolicitationType} details are valid. Publishing is unavailable until the backend provides POST /api/requisitions/{id}/rfqs/.`,
       );
-      window.dispatchEvent(
-        new CustomEvent('greenhill:records-changed', {
-          detail: { path: '/api/requisitions/' },
-        }),
-      );
-      setStatus(`${publishedSolicitationType} ${result.id} published to ${invitedSupplierIds.length} supplier(s).`);
-      setSelectedSuppliers([]);
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : 'The RFQ/RFP could not be published.');
+      setStatus(error instanceof Error ? error.message : 'The RFQ/RFP details could not be validated.');
     } finally {
       setBusy(false);
     }
@@ -340,15 +323,20 @@ export function SingleSourceProcurementPage() {
           >
             <option value="open_tender">Open tender</option>
             <option value="restricted_tender">Restricted tender</option>
-            <option value="rfq_rfp">RFQ / RFP</option>
-            <option value="rfp">RFP publishing</option>
+            <option value="rfq_rfp">Request for quotation</option>
+            <option value="rfp">Request for proposal</option>
             <option value="single_source">Single-source procurement</option>
           </select>
+          {(sourcingRoute === 'open_tender' || sourcingRoute === 'restricted_tender') && (
+            <div className="mt-4 rounded-lg border border-line bg-surface p-4 text-sm leading-6 text-muted">
+              Selection sets required documents and response deadlines.
+            </div>
+          )}
           {(sourcingRoute === 'rfq_rfp' || sourcingRoute === 'rfp') && (
             <>
               <div className="mt-4 rounded-lg border border-line bg-surface p-4 text-sm leading-6 text-content">
                 Publish an electronic request to selected suppliers. They will submit their quotes
-                or proposals through the supplier portal before the closing date.
+                or proposals through the supplier portal once publishing is connected.
               </div>
               {suppliersLoading && <p className="mt-3 text-xs text-muted" role="status">Loading active suppliers…</p>}
               {!suppliersLoading && suppliersError && (
@@ -374,19 +362,18 @@ export function SingleSourceProcurementPage() {
                       aria-describedby={errors.rfqRequisition ? 'rfq-requisition-error' : undefined}
                     />
                   </Field>
-                  {sourcingRoute === 'rfq_rfp' && (
-                    <Field id="rfq-type" label="Solicitation type">
-                      <select
-                        id="rfq-type"
-                        className={inputClassName}
-                        value={solicitationType}
-                        onChange={(event) => setSolicitationType(event.target.value as 'RFQ' | 'RFP')}
-                      >
-                        <option value="RFQ">Request for quotation (RFQ)</option>
-                        <option value="RFP">Request for proposal (RFP)</option>
-                      </select>
-                    </Field>
-                  )}
+                  <Field id="rfq-type" label="Solicitation type">
+                    <select
+                      id="rfq-type"
+                      className={inputClassName}
+                      required
+                      value={solicitationType}
+                      onChange={(event) => setSolicitationType(event.target.value as 'RFQ' | 'RFP')}
+                    >
+                      <option value="RFQ">Request for quotation (RFQ)</option>
+                      <option value="RFP">Request for proposal (RFP)</option>
+                    </select>
+                  </Field>
                   <Field id="rfq-closing-date" label="Closing date and time" error={errors.closingAt}>
                     <input
                       id="rfq-closing-date"
@@ -428,7 +415,7 @@ export function SingleSourceProcurementPage() {
                     )}
                   </div>
                   <p className="mt-1 text-xs text-muted">
-                    Selected: {selectedSuppliers.length} supplier(s). Invitations are sent when you publish.
+                    Selected: {selectedSuppliers.length} supplier(s).
                   </p>
                 </Field>
 
@@ -438,7 +425,7 @@ export function SingleSourceProcurementPage() {
                     className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                     disabled={busy || suppliersLoading || Boolean(suppliersError) || rulesLoading || Boolean(rulesError) || !suppliers.length || !rules.some((rule) => rule.procurement_method === 'rfq')}
                   >
-                    {busy ? 'Publishing…' : `Publish ${publishedSolicitationType}`}
+                    {busy ? 'Checking…' : 'Validate publication details'}
                   </button>
                 </div>
                 {status && <p className="text-sm text-content" role="status" aria-live="polite">{status}</p>}
@@ -623,3 +610,4 @@ function Field({
     </div>
   );
 }
+
