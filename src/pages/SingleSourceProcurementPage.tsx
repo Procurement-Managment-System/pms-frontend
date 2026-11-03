@@ -14,6 +14,12 @@ function requisitionId(value: string): number | null {
   return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
 
+function recordDate(value?: string | null) {
+  if (!value) return 'Not recorded';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? 'Not recorded' : date.toLocaleDateString();
+}
+
 function localDateTimeMin() {
   const date = new Date(Date.now() + 60_000);
   date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
@@ -74,6 +80,7 @@ export function SingleSourceProcurementPage() {
   const [rulesLoading, setRulesLoading] = useState(true);
   const [rulesError, setRulesError] = useState('');
   const [requisition, setRequisition] = useState('');
+  const [linkedRequisition, setLinkedRequisition] = useState<RequisitionRecord | null>(null);
   const [supplier, setSupplier] = useState('');
   const [amount, setAmount] = useState('');
   const [reason, setReason] = useState('');
@@ -172,6 +179,7 @@ export function SingleSourceProcurementPage() {
 
     try {
       const record = await requisitionsApi.getVisible(id!);
+      setLinkedRequisition(record);
       if (record.status !== 'APPROVED') {
         setErrors({ requisition: 'Choose a requisition that has completed its initial approval.' });
         return null;
@@ -209,7 +217,7 @@ export function SingleSourceProcurementPage() {
 
     setBusy(true);
     try {
-      await requisitionsApi.saveProcurementMethod(assignment.id, {
+      const savedRecord = await requisitionsApi.saveProcurementMethod(assignment.id, {
         procurementRuleId: assignment.rule.id,
         proposedSupplier: supplier.trim(),
         estimatedAmount: amount,
@@ -217,7 +225,8 @@ export function SingleSourceProcurementPage() {
         justification: justification.trim(),
         evidence: document,
       });
-      return assignment;
+      setLinkedRequisition(savedRecord);
+      return { ...assignment, record: savedRecord };
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'The procurement details could not be saved.');
       return null;
@@ -240,7 +249,8 @@ export function SingleSourceProcurementPage() {
 
     setBusy(true);
     try {
-      await requisitionsApi.submitProcurementMethod(assignment.id);
+      const submittedRecord = await requisitionsApi.submitProcurementMethod(assignment.id);
+      setLinkedRequisition(submittedRecord);
       window.dispatchEvent(
         new CustomEvent('greenhill:records-changed', {
           detail: { path: '/api/requisitions/' },
@@ -277,6 +287,7 @@ export function SingleSourceProcurementPage() {
     setBusy(true);
     try {
       const record = await requisitionsApi.getVisible(id!);
+      setLinkedRequisition(record);
       if (record.status !== 'APPROVED') {
         setErrors({ rfqRequisition: 'Choose a requisition that has completed its initial approval.' });
         return;
@@ -303,9 +314,52 @@ export function SingleSourceProcurementPage() {
     }
   };
 
+
+  const displayedRequisitionId = requisitionId(requisition);
+  const activeRule = linkedRequisition
+    ? sourcingRoute === 'single_source'
+      ? matchingSingleSourceRule(linkedRequisition, rules)
+      : sourcingRoute === 'rfq_rfp' || sourcingRoute === 'rfp'
+        ? matchingMethodRule(linkedRequisition, rules, ['rfq'])
+        : undefined
+    : undefined;
+  const workflowStatus = linkedRequisition?.sourcing_status ?? (displayedRequisitionId ? 'Not checked' : 'Needs requisition');
+  const workflowStatusLabel = workflowStatus.replace(/_/g, ' ').toLowerCase();
+  const workflowStep = linkedRequisition?.current_level_name
+    || linkedRequisition?.workflow_route_name
+    || (sourcingRoute === 'single_source'
+      ? 'Single-source justification'
+      : sourcingRoute === 'open_tender'
+        ? 'Open tender requirements'
+        : sourcingRoute === 'restricted_tender'
+          ? 'Restricted tender requirements'
+          : 'RFQ / RFP details');
+  const workflowNextAction = !linkedRequisition
+    ? 'Enter a requisition reference and validate it to load its workflow.'
+    : linkedRequisition.status !== 'APPROVED'
+      ? 'Complete the requisition approval before continuing.'
+      : linkedRequisition.sourcing_status === 'PENDING_APPROVAL'
+        ? 'Await the procurement approval decision.'
+        : sourcingRoute === 'single_source'
+          ? 'Complete the justification and attach supporting evidence.'
+          : sourcingRoute === 'rfq_rfp' || sourcingRoute === 'rfp'
+            ? 'Validate the details. Publishing awaits the RFQ/RFP backend endpoint.'
+            : 'Review the required documents and response deadlines.';
+  const budgetSummary = linkedRequisition?.department_budget;
+  const requiresRuleMatch = ['single_source', 'rfq_rfp', 'rfp'].includes(sourcingRoute);
+  const relatedSupplier = sourcingRoute === 'single_source'
+    ? supplier.trim() || linkedRequisition?.proposed_supplier || ''
+    : selectedSuppliers.map((id) => suppliers.find((entry) => entry.id === id)?.name).filter(Boolean).join(', ');
+  const relatedItems = [
+    { title: 'Requisition', reference: displayedRequisitionId ? `REQ-${displayedRequisitionId}` : 'No reference entered', description: linkedRequisition?.title || 'Requisition details appear after validation.', status: linkedRequisition?.status_display || (displayedRequisitionId ? 'Not checked' : 'Not linked') },
+    { title: 'Budget', reference: budgetSummary?.financial_year?.name || 'Budget record', description: budgetSummary?.has_budget ? `Available after request: ${budgetSummary.available_after_request}` : 'Budget availability is not present on the loaded requisition.', status: budgetSummary ? (!budgetSummary.has_budget ? 'No budget' : budgetSummary.exceeds_available ? 'Insufficient' : 'Available') : 'Not loaded' },
+    { title: 'Supplier', reference: relatedSupplier || 'No supplier selected', description: sourcingRoute === 'single_source' ? 'Proposed supplier' : `${selectedSuppliers.length} active supplier(s) selected`, status: relatedSupplier ? (sourcingRoute === 'single_source' ? 'Entered' : 'Selected') : 'Not linked' },
+    { title: 'Procurement rule', reference: activeRule?.code || activeRule?.name || (requiresRuleMatch ? 'No matching rule loaded' : 'Not applicable'), description: activeRule ? `${activeRule.procurement_method_display} · ${activeRule.currency} ${activeRule.min_amount}${activeRule.max_amount == null ? '+' : `–${activeRule.max_amount}`}` : requiresRuleMatch ? 'Rule match appears after validating the requisition.' : 'This route does not use the single-source or RFQ value band.', status: activeRule ? 'Matched' : requiresRuleMatch ? (rulesLoading ? 'Loading' : 'Not matched') : 'Not applicable' },
+  ];
   return (
     <section className="card detail-card">
-      <div className="max-w-3xl">
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(260px,.8fr)]">
+        <div className="min-w-0">
         <h2>Sourcing route</h2>
         <p className="mt-1">Choose how this purchase will be sourced.</p>
         <div className="mt-6 max-w-xl">
@@ -356,7 +410,7 @@ export function SingleSourceProcurementPage() {
                       id="rfq-requisition"
                       className={inputClassName}
                       value={requisition}
-                      onChange={(event) => setRequisition(event.target.value)}
+                      onChange={(event) => { setRequisition(event.target.value); setLinkedRequisition(null); }}
                       placeholder="e.g. REQ-2418"
                       aria-invalid={Boolean(errors.rfqRequisition)}
                       aria-describedby={errors.rfqRequisition ? 'rfq-requisition-error' : undefined}
@@ -462,7 +516,7 @@ export function SingleSourceProcurementPage() {
                       id="single-source-requisition"
                       className={inputClassName}
                       value={requisition}
-                      onChange={(event) => setRequisition(event.target.value)}
+                      onChange={(event) => { setRequisition(event.target.value); setLinkedRequisition(null); }}
                       placeholder="e.g. REQ-2418"
                       aria-invalid={Boolean(errors.requisition)}
                       aria-describedby={errors.requisition ? 'single-source-requisition-error' : undefined}
@@ -576,6 +630,43 @@ export function SingleSourceProcurementPage() {
             </>
           )}
         </div>
+        </div>
+        <aside className="rounded-xl border border-line bg-panel p-4" aria-labelledby="workflow-related-heading">
+          <div className="flex items-start justify-between gap-3">
+            <h3 id="workflow-related-heading" className="m-0 text-base font-bold">Workflow &amp; related items</h3>
+            <span className="shrink-0 rounded-full bg-accent/10 px-2.5 py-1 text-[10px] font-semibold uppercase text-accent">{workflowStatusLabel}</span>
+          </div>
+          <dl className="mt-4 grid gap-3 text-sm">
+            <div><dt className="text-[10px] font-semibold uppercase tracking-wide text-muted">Owner</dt><dd className="mb-0 mt-1">{linkedRequisition?.requester_name || 'Available after requisition lookup'}</dd></div>
+            <div><dt className="text-[10px] font-semibold uppercase tracking-wide text-muted">Current step</dt><dd className="mb-0 mt-1">{workflowStep}</dd></div>
+            <div><dt className="text-[10px] font-semibold uppercase tracking-wide text-muted">Reference</dt><dd className="mb-0 mt-1">{displayedRequisitionId ? `REQ-${displayedRequisitionId}` : 'No requisition selected'}</dd></div>
+            <div><dt className="text-[10px] font-semibold uppercase tracking-wide text-muted">Budget status</dt><dd className="mb-0 mt-1">{budgetSummary ? (!budgetSummary.has_budget ? 'No budget record' : budgetSummary.exceeds_available ? `Insufficient · ${budgetSummary.available_after_request} after request` : `Available · ${budgetSummary.available_after_request} after request`) : 'Not available on loaded record'}</dd></div>
+            <div><dt className="text-[10px] font-semibold uppercase tracking-wide text-muted">Next action</dt><dd className="mb-0 mt-1">{workflowNextAction}</dd></div>
+          </dl>
+          <div className="mt-5 border-t border-line pt-4">
+            <h4 className="m-0 text-[10px] font-semibold uppercase tracking-wide text-muted">Record timeline</h4>
+            {linkedRequisition ? (
+              <ul className="mb-0 mt-2 grid list-none gap-2 p-0 text-xs text-muted">
+                <li>Created {recordDate(linkedRequisition.created_at)}</li>
+                {linkedRequisition.submitted_at && <li>Submitted {recordDate(linkedRequisition.submitted_at)}</li>}
+                <li>Last updated {recordDate(linkedRequisition.updated_at)}</li>
+              </ul>
+            ) : <p className="mb-0 mt-2 text-xs text-muted">Load a requisition to view its record dates.</p>}
+          </div>
+        </aside>
+        <section className="rounded-xl border border-line bg-panel p-4 xl:col-span-2" aria-labelledby="related-records-heading">
+          <h3 id="related-records-heading" className="m-0 text-base font-bold">Related records</h3>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {relatedItems.map((item) => (
+              <article key={item.title} className="min-w-0 border-t border-line pt-3">
+                <h4 className="m-0 truncate text-xs font-semibold text-content">{item.title}</h4>
+                <p className="mb-1 mt-1 truncate text-xs font-semibold text-accent">{item.reference}</p>
+                <p className="!mb-2 !mt-0 line-clamp-2 text-xs text-muted">{item.description}</p>
+                <span className="rounded-full bg-surface px-2.5 py-1 text-[10px] font-semibold text-muted">{item.status}</span>
+              </article>
+            ))}
+          </div>
+        </section>
       </div>
     </section>
   );
