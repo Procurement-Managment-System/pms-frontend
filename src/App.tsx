@@ -50,6 +50,7 @@ import { BudgetHolderApproveRequestPage } from './pages/BudgetHolderApproveReque
 import { BudgetHolderReturnRequestPage } from './pages/BudgetHolderReturnRequestPage.tsx';
 import { PaymentConfirmationPage } from './pages/PaymentConfirmationPage.tsx';
 import { ToastViewport } from './components/layout/ToastViewport.tsx';
+import { SingleSourceProcurementPage } from './pages/SingleSourceProcurementPage.tsx';
 
 export default function App() {
   const supplierOnboarding = new URLSearchParams(window.location.search).has('supplierOnboarding');
@@ -664,6 +665,8 @@ export function AdminApp() {
             <RequestsPage onViewRequest={openRequest} requestTitle={access.id === 'budget-holder' ? 'My Requests' : 'Requests'} financeView={access.id === 'finance'} />
           ) : access.id === 'system-admin' && isConfigurationPage(page) ? (
             <ConfigurationWorkspace key={page} page={page} navigate={navigate} />
+          ) : page === 'Sourcing & RFQs' ? (
+            <SingleSourceProcurementPage />
           ) : page === 'Executive Dashboard' ? (
             <ExecutiveDashboardPage onViewAll={() => navigate('Reports')} />
           ) : access.id === 'finance' &&
