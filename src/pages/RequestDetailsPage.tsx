@@ -673,6 +673,47 @@ export default function RequestDetailsPage({
               <strong>Emergency justification:</strong> {request.emergency_justification}
             </p>
           )}
+          {request.sourcing_status === 'PENDING_APPROVAL' && (
+            <section className="mt-4 rounded-lg border border-line bg-surface p-4" aria-labelledby="sourcing-approval-title">
+              <h3 id="sourcing-approval-title" className="mt-0">Procurement method approval</h3>
+              <dl className="request-summary-fields">
+                <div>
+                  <dt>Method</dt>
+                  <dd>{request.procurement_method_display || 'Single-source procurement'}</dd>
+                </div>
+                <div>
+                  <dt>Proposed supplier</dt>
+                  <dd>{request.proposed_supplier || '—'}</dd>
+                </div>
+                <div>
+                  <dt>Estimated amount</dt>
+                  <dd>
+                    {request.estimated_procurement_amount == null
+                      ? '—'
+                      : `UGX ${Number(request.estimated_procurement_amount).toLocaleString('en-UG')}`}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Reason</dt>
+                  <dd>{request.single_source_reason_category || '—'}</dd>
+                </div>
+                <div>
+                  <dt>Justification</dt>
+                  <dd className="whitespace-pre-wrap">{request.single_source_justification || '—'}</dd>
+                </div>
+                {request.single_source_evidence_url && (
+                  <div>
+                    <dt>Supporting evidence</dt>
+                    <dd>
+                      <a href={request.single_source_evidence_url} target="_blank" rel="noreferrer">
+                        {request.single_source_evidence_name || 'Open supporting document'}
+                      </a>
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            </section>
+          )}
           <h3>Items</h3>
           {items.length ? (
             <ul className="request-summary-items">

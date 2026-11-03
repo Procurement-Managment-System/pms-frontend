@@ -186,6 +186,17 @@ export interface RequisitionRecord {
   current_level_name: string | null;
   workflow_route: number | null;
   workflow_route_name: string | null;
+  procurement_rule?: number | null;
+  procurement_rule_name?: string | null;
+  procurement_method?: string;
+  procurement_method_display?: string;
+  sourcing_status?: 'NOT_ASSIGNED' | 'DRAFT' | 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED' | string;
+  proposed_supplier?: string;
+  estimated_procurement_amount?: number | string | null;
+  single_source_reason_category?: string;
+  single_source_justification?: string;
+  single_source_evidence_name?: string;
+  single_source_evidence_url?: string | null;
   items: RequisitionItemRecord[];
   technical_specifications: string;
   submitted_at: string | null;
@@ -411,6 +422,44 @@ export const requisitionsApi = {
   getVisible: async (id: number, signal?: AbortSignal, withoutAuth = false) => {
     const apiRequest = withoutAuth ? requestWithoutAuth : request;
     return normalizeRequisition(await apiRequest<RawRequisition>(`/api/requisitions/${id}/`, { signal }));
+  },
+
+  saveProcurementMethod: async (
+    id: number,
+    values: {
+      procurementRuleId: number;
+      proposedSupplier?: string;
+      estimatedAmount?: string;
+      reasonCategory?: string;
+      justification?: string;
+      evidence?: File | null;
+    },
+    withoutAuth = false,
+  ) => {
+    const formData = new FormData();
+    formData.set('procurement_rule', String(values.procurementRuleId));
+    formData.set('proposed_supplier', values.proposedSupplier ?? '');
+    if (values.estimatedAmount) {
+      formData.set('estimated_procurement_amount', values.estimatedAmount);
+    }
+    formData.set('single_source_reason_category', values.reasonCategory ?? '');
+    formData.set('single_source_justification', values.justification ?? '');
+    if (values.evidence) formData.set('single_source_evidence', values.evidence);
+    const apiRequest = withoutAuth ? requestWithoutAuth : request;
+    const record = await apiRequest<RawRequisition>(
+      `/api/requisitions/${id}/procurement-method/`,
+      { method: 'POST', body: formData },
+    );
+    return normalizeRequisition(record);
+  },
+
+  submitProcurementMethod: async (id: number, withoutAuth = false) => {
+    const apiRequest = withoutAuth ? requestWithoutAuth : request;
+    const record = await apiRequest<RawRequisition>(
+      `/api/requisitions/${id}/procurement-method/submit/`,
+      { method: 'POST' },
+    );
+    return normalizeRequisition(record);
   },
 
   getReview: async (id: number, signal?: AbortSignal, withoutAuth = false) => {

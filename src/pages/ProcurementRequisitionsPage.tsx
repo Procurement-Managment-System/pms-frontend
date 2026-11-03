@@ -40,7 +40,8 @@ function matchesRule(value: number | null, rule: ProcurementRuleRecord) {
   return value >= min && (max == null || value <= max);
 }
 
-function statusLabel(status: string) {
+function statusLabel(status: string, sourcingStatus?: string) {
+  if (status === 'SUBMITTED' && sourcingStatus === 'PENDING_APPROVAL') return 'Sourcing approval';
   const labels: Record<string, string> = {
     APPROVED: 'Approved', RECEIVED: 'Received', DELIVERED: 'Delivered', VERIFIED: 'Processed',
     RETURNED_FOR_REVISION: 'Returned', REJECTED: 'Rejected', DISPUTED: 'Delivery issue', SUBMITTED: 'In approval',
@@ -85,7 +86,7 @@ export function ProcurementRequisitionsPage({ onViewRequest }: { onViewRequest: 
   const tabRecords = useMemo(() => {
     switch (activeTab) {
       case 'Approved': return records.filter((record) => record.status === 'APPROVED');
-      case 'Awaiting Method': return records.filter((record) => record.status === 'APPROVED');
+      case 'Awaiting Method': return records.filter((record) => record.status === 'APPROVED' && !record.procurement_rule);
       case 'Under Procurement': return records.filter((record) => ['RECEIVED', 'DELIVERED'].includes(record.status));
       case 'Returned': return records.filter((record) => record.status === 'RETURNED_FOR_REVISION');
       default: return records;
@@ -111,7 +112,7 @@ export function ProcurementRequisitionsPage({ onViewRequest }: { onViewRequest: 
   const visible = filtered.slice((activePage - 1) * PAGE_SIZE, activePage * PAGE_SIZE);
   const approvalDateRequestKey = visible.filter((record) => record.status === 'APPROVED').map((record) => record.id).join(',');
   const approved = records.filter((record) => record.status === 'APPROVED').length;
-  const awaitingMethod = approved; // Method assignment is not represented by the current requisition API.
+  const awaitingMethod = records.filter((record) => record.status === 'APPROVED' && !record.procurement_rule).length;
   const underProcurement = records.filter((record) => ['RECEIVED', 'DELIVERED'].includes(record.status)).length;
   const processed = records.filter((record) => record.status === 'VERIFIED').length;
   const counts: Record<RequisitionTab, number> = {
@@ -181,8 +182,8 @@ export function ProcurementRequisitionsPage({ onViewRequest }: { onViewRequest: 
                 <td className="px-3 py-3 text-content">{record.department_name || '—'}</td>
                 <td className="whitespace-nowrap px-3 py-3 font-medium text-content">{amount == null ? 'Not priced' : currency.format(amount)}</td>
                 <td className="whitespace-nowrap px-3 py-3 text-muted">{amountDate(approvalDates[record.id])}</td>
-                <td className="px-3 py-3 text-muted">—</td>
-                <td className="px-3 py-3"><span className={`inline-flex whitespace-nowrap rounded-full px-2 py-1 text-[9px] font-semibold ${record.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200' : ['RETURNED_FOR_REVISION','REJECTED'].includes(record.status) ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200'}`}>{statusLabel(record.status)}</span></td>
+                <td className="px-3 py-3 text-muted">{record.procurement_method_display || '—'}</td>
+                <td className="px-3 py-3"><span className={`inline-flex whitespace-nowrap rounded-full px-2 py-1 text-[9px] font-semibold ${record.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200' : ['RETURNED_FOR_REVISION','REJECTED'].includes(record.status) ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200'}`}>{statusLabel(record.status, record.sourcing_status)}</span></td>
                 <td className="whitespace-nowrap px-3 py-3">{awaitingAssignment ? <button type="button" className="rounded-md border border-accent px-2.5 py-1.5 text-[10px] font-semibold text-accent hover:bg-accent/10" onClick={() => openMethodDialog(record)}>Assign Method</button> : <button type="button" className="rounded-md border border-line px-2.5 py-1.5 text-[10px] font-semibold text-content hover:bg-surface" onClick={() => onViewRequest(record.id)}>View</button>}{rule && <span className="sr-only">Suggested rule: {rule.name}</span>}</td>
               </tr>;
             })}

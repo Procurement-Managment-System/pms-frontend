@@ -1,11 +1,54 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { procurementRulesApi, type ProcurementRuleRecord } from '../api/configuration/procurementRules.ts';
+import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 
 const MAX_DOCUMENT_SIZE = 10 * 1024 * 1024;
 const allowedDocumentTypes = ['application/pdf', 'image/jpeg', 'image/png'];
 const allowedDocumentExtensions = /\.(pdf|jpe?g|png)$/i;
 
+function requisitionId(value: string): number | null {
+  const match = value.trim().match(/^(?:REQ-)?(\d+)$/i);
+  if (!match) return null;
+  const id = Number(match[1]);
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
+function requisitionValue(record: RequisitionRecord): number | null {
+  if (record.estimated_total != null) {
+    const value = Number(record.estimated_total);
+    return Number.isFinite(value) ? value : null;
+  }
+  const amounts = record.items.map((item) => {
+    if (item.unit_price == null || item.unit_price === '') return null;
+    const value = Number(item.unit_price) * item.quantity;
+    return Number.isFinite(value) ? value : null;
+  });
+  return amounts.length && amounts.every((amount) => amount !== null)
+    ? amounts.reduce<number>((total, amount) => total + (amount ?? 0), 0)
+    : null;
+}
+
+function matchingSingleSourceRule(
+  record: RequisitionRecord,
+  rules: ProcurementRuleRecord[],
+): ProcurementRuleRecord | undefined {
+  const value = requisitionValue(record);
+  if (value == null) return undefined;
+  return rules
+    .filter((rule) => ['single_source', 'direct'].includes(rule.procurement_method))
+    .filter((rule) => {
+      const min = Number(rule.min_amount);
+      const max = rule.max_amount == null ? null : Number(rule.max_amount);
+      return value >= min && (max == null || value <= max);
+    })
+    .sort((a, b) => Number(b.min_amount) - Number(a.min_amount))[0];
+}
+
 export function SingleSourceProcurementPage() {
   const [sourcingRoute, setSourcingRoute] = useState('open_tender');
+  const [rules, setRules] = useState<ProcurementRuleRecord[]>([]);
+  const [rulesLoading, setRulesLoading] = useState(true);
+  const [rulesError, setRulesError] = useState('');
   const [requisition, setRequisition] = useState('');
   const [supplier, setSupplier] = useState('');
   const [amount, setAmount] = useState('');
@@ -15,6 +58,22 @@ export function SingleSourceProcurementPage() {
   const [documentError, setDocumentError] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [status, setStatus] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void procurementRulesApi.listActive(controller.signal)
+      .then((records) => setRules(records.filter((rule) => rule.is_active)))
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          setRulesError(error instanceof Error ? error.message : 'Procurement rules could not be loaded.');
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setRulesLoading(false);
+      });
+    return () => controller.abort();
+  }, []);
 
   const handleDocumentChange = (file?: File) => {
     setDocument(file ?? null);
@@ -34,22 +93,117 @@ export function SingleSourceProcurementPage() {
     }
   };
 
-  const handleContinue = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const prepareAssignment = async (requireComplete: boolean) => {
     const nextErrors: Record<string, string> = {};
-    if (!requisition.trim()) nextErrors.requisition = 'Enter the requisition reference.';
-    if (!supplier.trim()) nextErrors.supplier = 'Enter the proposed supplier.';
-    if (!amount || Number(amount) <= 0) nextErrors.amount = 'Enter an amount greater than zero.';
-    if (!reason) nextErrors.reason = 'Select a reason for using single-source procurement.';
-    if (justification.trim().length < 50) {
+    const id = requisitionId(requisition);
+    if (!id) nextErrors.requisition = 'Enter a requisition reference such as REQ-2418.';
+    if (requireComplete && !supplier.trim()) nextErrors.supplier = 'Enter the proposed supplier.';
+    if (requireComplete && (!amount || Number(amount) <= 0)) {
+      nextErrors.amount = 'Enter an amount greater than zero.';
+    }
+    if (requireComplete && !reason) nextErrors.reason = 'Select a reason for using single-source procurement.';
+    if (requireComplete && justification.trim().length < 50) {
       nextErrors.justification = 'Explain the reason in at least 50 characters.';
     }
-    if (!document) nextErrors.document = documentError || 'Attach a supporting document.';
+    if (documentError) nextErrors.document = documentError;
 
-    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length) {
+      setErrors(nextErrors);
+      return null;
+    }
+
+    if (rulesLoading) {
+      setStatus('Procurement rules are still loading. Try again in a moment.');
+      return null;
+    }
+    if (rulesError) {
+      setStatus(`Procurement rules are unavailable: ${rulesError}`);
+      return null;
+    }
+
+    try {
+      const record = await requisitionsApi.getVisible(id!);
+      if (record.status !== 'APPROVED') {
+        setErrors({ requisition: 'Choose a requisition that has completed its initial approval.' });
+        return null;
+      }
+      if (record.sourcing_status === 'PENDING_APPROVAL' || record.sourcing_status === 'APPROVED') {
+        setErrors({ requisition: 'This requisition already has a submitted procurement decision.' });
+        return null;
+      }
+      const rule = matchingSingleSourceRule(record, rules);
+      if (!rule) {
+        setErrors({
+          requisition: 'No active single-source procurement rule matches this requisition amount.',
+        });
+        return null;
+      }
+      if (requireComplete && !document && !record.single_source_evidence_url) {
+        setErrors({ document: 'Attach a supporting document before submitting.' });
+        return null;
+      }
+
+      setErrors({});
+      return { id: record.id, rule, record };
+    } catch (error) {
+      setErrors({
+        requisition: error instanceof Error ? error.message : 'The requisition could not be loaded.',
+      });
+      return null;
+    }
+  };
+
+  const saveAssignment = async (requireComplete: boolean) => {
     setStatus('');
-    if (Object.keys(nextErrors).length === 0) {
-      setStatus('The form is complete. It is ready to continue to the approval step.');
+    const assignment = await prepareAssignment(requireComplete);
+    if (!assignment) return;
+
+    setBusy(true);
+    try {
+      await requisitionsApi.saveProcurementMethod(assignment.id, {
+        procurementRuleId: assignment.rule.id,
+        proposedSupplier: supplier.trim(),
+        estimatedAmount: amount,
+        reasonCategory: reason,
+        justification: justification.trim(),
+        evidence: document,
+      });
+      return assignment;
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'The procurement details could not be saved.');
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSaveDraft = async () => {
+    const assignment = await saveAssignment(false);
+    if (assignment) {
+      setStatus(`Draft saved for REQ-${assignment.id}. It is not in the approval queue yet.`);
+    }
+  };
+
+  const handleContinue = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const assignment = await saveAssignment(true);
+    if (!assignment) return;
+
+    setBusy(true);
+    try {
+      await requisitionsApi.submitProcurementMethod(assignment.id);
+      window.dispatchEvent(
+        new CustomEvent('greenhill:records-changed', {
+          detail: { path: '/api/requisitions/' },
+        }),
+      );
+      setStatus(
+        `REQ-${assignment.id} was sent to the configured approval route. The single-source decision skips competitive tendering.`,
+      );
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'The procurement decision could not be submitted.');
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -86,6 +240,19 @@ export function SingleSourceProcurementPage() {
                 without an open tender and goes to approval.
               </div>
 
+              {rulesLoading && <p className="mt-3 text-xs text-muted" role="status">Loading procurement rules…</p>}
+              {!rulesLoading && rulesError && (
+                <p className="mt-3 text-xs text-red-600" role="alert">
+                  Procurement rules could not be loaded: {rulesError}
+                </p>
+              )}
+              {!rulesLoading && !rulesError && !rules.some((rule) => ['single_source', 'direct'].includes(rule.procurement_method)) && (
+                <p className="mt-3 text-xs text-amber-700" role="alert">
+                  No active single-source procurement rule is configured. Ask an administrator to
+                  configure the value band before continuing.
+                </p>
+              )}
+
               <form className="mt-6 space-y-5" noValidate onSubmit={handleContinue}>
                 <div className="grid gap-5 sm:grid-cols-2">
                   <Field id="single-source-requisition" label="Requisition" error={errors.requisition}>
@@ -96,9 +263,7 @@ export function SingleSourceProcurementPage() {
                       onChange={(event) => setRequisition(event.target.value)}
                       placeholder="e.g. REQ-2418"
                       aria-invalid={Boolean(errors.requisition)}
-                      aria-describedby={
-                        errors.requisition ? 'single-source-requisition-error' : undefined
-                      }
+                      aria-describedby={errors.requisition ? 'single-source-requisition-error' : undefined}
                     />
                   </Field>
                   <Field id="single-source-supplier" label="Proposed supplier" error={errors.supplier}>
@@ -186,24 +351,23 @@ export function SingleSourceProcurementPage() {
                 <div className="flex flex-wrap items-center justify-end gap-3 border-t border-line pt-4">
                   <button
                     type="button"
-                    className="rounded-lg border border-line px-4 py-2 text-sm font-semibold text-content hover:bg-surface"
-                    onClick={() => setStatus('Draft details are kept on this page for now.')}
+                    className="rounded-lg border border-line px-4 py-2 text-sm font-semibold text-content hover:bg-surface disabled:opacity-50"
+                    disabled={busy || rulesLoading || Boolean(rulesError)}
+                    onClick={() => void handleSaveDraft()}
                   >
                     Save draft
                   </button>
                   <button
                     type="submit"
-                    className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
+                    className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                    disabled={busy || rulesLoading || Boolean(rulesError) || !rules.some((rule) => ['single_source', 'direct'].includes(rule.procurement_method))}
                   >
-                    Continue to approval
+                    {busy ? 'Submitting…' : 'Continue to approval'}
                   </button>
                 </div>
-                {(status || errors.document || documentError) && (
-                  <p
-                    className={`text-sm ${Object.keys(errors).length || documentError ? 'text-red-600' : 'text-muted'}`}
-                    role={Object.keys(errors).length || documentError ? 'alert' : 'status'}
-                  >
-                    {status || errors.document || documentError}
+                {status && (
+                  <p className="text-sm text-content" role="status" aria-live="polite">
+                    {status}
                   </p>
                 )}
               </form>
