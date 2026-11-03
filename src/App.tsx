@@ -517,6 +517,7 @@ export function AdminApp() {
             !(access.id === 'budget-holder' && page === 'Budget availability') &&
             !(access.id === 'budget-holder' && ['Approve request', 'Approval queue', 'Incoming requests', 'Review request'].includes(page)) &&
             !(access.id === 'budget-holder' && page === 'Purchase orders') &&
+            !(access.id === 'procurement-officer' && page === 'Requisitions') &&
             page !== 'Return request' &&
             page !== 'Support & activity' &&
             page !== 'Users & Permissions' &&
