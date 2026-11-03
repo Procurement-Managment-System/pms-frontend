@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { procurementRulesApi, type ProcurementRuleRecord } from '../api/configuration/procurementRules.ts';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
+import { suppliersApi, type ProcurementSupplier } from '../api/suppliers.ts';
+import { request } from '../api/client.ts';
 
 const MAX_DOCUMENT_SIZE = 10 * 1024 * 1024;
 const allowedDocumentTypes = ['application/pdf', 'image/jpeg', 'image/png'];
@@ -11,6 +13,12 @@ function requisitionId(value: string): number | null {
   if (!match) return null;
   const id = Number(match[1]);
   return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
+function localDateTimeMin() {
+  const date = new Date(Date.now() + 60_000);
+  date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
+  return date.toISOString().slice(0, 16);
 }
 
 function requisitionValue(record: RequisitionRecord): number | null {
@@ -44,6 +52,23 @@ function matchingSingleSourceRule(
     .sort((a, b) => Number(b.min_amount) - Number(a.min_amount))[0];
 }
 
+function matchingMethodRule(
+  record: RequisitionRecord,
+  rules: ProcurementRuleRecord[],
+  methods: string[],
+): ProcurementRuleRecord | undefined {
+  const value = requisitionValue(record);
+  if (value == null) return undefined;
+  return rules
+    .filter((rule) => methods.includes(rule.procurement_method))
+    .filter((rule) => {
+      const min = Number(rule.min_amount);
+      const max = rule.max_amount == null ? null : Number(rule.max_amount);
+      return value >= min && (max == null || value <= max);
+    })
+    .sort((a, b) => Number(b.min_amount) - Number(a.min_amount))[0];
+}
+
 export function SingleSourceProcurementPage() {
   const [sourcingRoute, setSourcingRoute] = useState('open_tender');
   const [rules, setRules] = useState<ProcurementRuleRecord[]>([]);
@@ -59,6 +84,13 @@ export function SingleSourceProcurementPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
+  const [suppliers, setSuppliers] = useState<ProcurementSupplier[]>([]);
+  const [suppliersLoading, setSuppliersLoading] = useState(false);
+  const [suppliersError, setSuppliersError] = useState('');
+  const [solicitationType, setSolicitationType] = useState<'RFQ' | 'RFP'>('RFQ');
+  const [closingAt, setClosingAt] = useState('');
+  const [selectedSuppliers, setSelectedSuppliers] = useState<number[]>([]);
+  const publishedSolicitationType = sourcingRoute === 'rfp' ? 'RFP' : solicitationType;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -74,6 +106,24 @@ export function SingleSourceProcurementPage() {
       });
     return () => controller.abort();
   }, []);
+
+  useEffect(() => {
+    if (sourcingRoute !== 'rfq_rfp' && sourcingRoute !== 'rfp') return;
+    const controller = new AbortController();
+    setSuppliersLoading(true);
+    setSuppliersError('');
+    void suppliersApi.listActive(controller.signal)
+      .then((records) => setSuppliers(records.filter((supplier) => supplier.status === 'ACTIVE')))
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          setSuppliersError(error instanceof Error ? error.message : 'The supplier list could not be loaded.');
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setSuppliersLoading(false);
+      });
+    return () => controller.abort();
+  }, [sourcingRoute]);
 
   const handleDocumentChange = (file?: File) => {
     setDocument(file ?? null);
@@ -207,6 +257,69 @@ export function SingleSourceProcurementPage() {
     }
   };
 
+  const handlePublishSolicitation = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setStatus('');
+    const nextErrors: Record<string, string> = {};
+    const id = requisitionId(requisition);
+    const deadline = new Date(closingAt);
+    if (!id) nextErrors.rfqRequisition = 'Enter a requisition reference such as REQ-2418.';
+    if (!closingAt || Number.isNaN(deadline.getTime()) || deadline <= new Date()) {
+      nextErrors.closingAt = 'Choose a future closing date and time.';
+    }
+    if (!selectedSuppliers.length) nextErrors.suppliers = 'Select at least one active supplier.';
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length) return;
+    if (suppliersError || suppliersLoading || rulesLoading || rulesError) {
+      setStatus('Supplier and procurement rule data must be available before publishing.');
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const record = await requisitionsApi.getVisible(id!);
+      if (record.status !== 'APPROVED') {
+        setErrors({ rfqRequisition: 'Choose a requisition that has completed its initial approval.' });
+        return;
+      }
+      const rule = matchingMethodRule(record, rules, ['rfq']);
+      if (!rule) {
+        setErrors({ rfqRequisition: 'No active RFQ rule matches this requisition amount.' });
+        return;
+      }
+      const activeSupplierIds = new Set(suppliers.map((supplier) => supplier.id));
+      const invitedSupplierIds = selectedSuppliers.filter((supplierId) => activeSupplierIds.has(supplierId));
+      if (!invitedSupplierIds.length) {
+        setErrors({ suppliers: 'Select at least one active supplier.' });
+        return;
+      }
+
+      const result = await request<{ id: number; status: string }>(
+        `/api/requisitions/${record.id}/rfqs/`,
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            procurement_rule: rule.id,
+            solicitation_type: publishedSolicitationType,
+            closing_at: deadline.toISOString(),
+            invited_supplier_ids: invitedSupplierIds,
+          }),
+        },
+      );
+      window.dispatchEvent(
+        new CustomEvent('greenhill:records-changed', {
+          detail: { path: '/api/requisitions/' },
+        }),
+      );
+      setStatus(`${publishedSolicitationType} ${result.id} published to ${invitedSupplierIds.length} supplier(s).`);
+      setSelectedSuppliers([]);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'The RFQ/RFP could not be published.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <section className="card detail-card">
       <div className="max-w-3xl">
@@ -227,9 +340,111 @@ export function SingleSourceProcurementPage() {
           >
             <option value="open_tender">Open tender</option>
             <option value="restricted_tender">Restricted tender</option>
-            <option value="rfq">RFQ / quotation</option>
+            <option value="rfq_rfp">RFQ / RFP</option>
+            <option value="rfp">RFP publishing</option>
             <option value="single_source">Single-source procurement</option>
           </select>
+          {(sourcingRoute === 'rfq_rfp' || sourcingRoute === 'rfp') && (
+            <>
+              <div className="mt-4 rounded-lg border border-line bg-surface p-4 text-sm leading-6 text-content">
+                Publish an electronic request to selected suppliers. They will submit their quotes
+                or proposals through the supplier portal before the closing date.
+              </div>
+              {suppliersLoading && <p className="mt-3 text-xs text-muted" role="status">Loading active suppliers…</p>}
+              {!suppliersLoading && suppliersError && (
+                <p className="mt-3 text-xs text-red-600" role="alert">Active suppliers could not be loaded: {suppliersError}</p>
+              )}
+              {!rulesLoading && !rulesError && !rules.some((rule) => rule.procurement_method === 'rfq') && (
+                <p className="mt-3 text-xs text-amber-700" role="alert">
+                  No active RFQ procurement rule is configured. Ask an administrator to configure
+                  the value band before publishing.
+                </p>
+              )}
+
+              <form className="mt-6 space-y-5" noValidate onSubmit={handlePublishSolicitation}>
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <Field id="rfq-requisition" label="Requisition" error={errors.rfqRequisition}>
+                    <input
+                      id="rfq-requisition"
+                      className={inputClassName}
+                      value={requisition}
+                      onChange={(event) => setRequisition(event.target.value)}
+                      placeholder="e.g. REQ-2418"
+                      aria-invalid={Boolean(errors.rfqRequisition)}
+                      aria-describedby={errors.rfqRequisition ? 'rfq-requisition-error' : undefined}
+                    />
+                  </Field>
+                  {sourcingRoute === 'rfq_rfp' && (
+                    <Field id="rfq-type" label="Solicitation type">
+                      <select
+                        id="rfq-type"
+                        className={inputClassName}
+                        value={solicitationType}
+                        onChange={(event) => setSolicitationType(event.target.value as 'RFQ' | 'RFP')}
+                      >
+                        <option value="RFQ">Request for quotation (RFQ)</option>
+                        <option value="RFP">Request for proposal (RFP)</option>
+                      </select>
+                    </Field>
+                  )}
+                  <Field id="rfq-closing-date" label="Closing date and time" error={errors.closingAt}>
+                    <input
+                      id="rfq-closing-date"
+                      className={inputClassName}
+                      type="datetime-local"
+                      min={localDateTimeMin()}
+                      value={closingAt}
+                      onChange={(event) => setClosingAt(event.target.value)}
+                      aria-invalid={Boolean(errors.closingAt)}
+                      aria-describedby={errors.closingAt ? 'rfq-closing-date-error' : undefined}
+                    />
+                  </Field>
+                </div>
+
+                <Field id="rfq-suppliers" label="Invite suppliers" error={errors.suppliers}>
+                  <div className="max-h-56 space-y-1 overflow-y-auto rounded-lg border border-line bg-panel p-2">
+                    {suppliers.map((supplier) => (
+                      <label
+                        key={supplier.id}
+                        className="flex cursor-pointer items-start gap-3 rounded-md px-2 py-2 text-sm hover:bg-surface"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={selectedSuppliers.includes(supplier.id)}
+                          onChange={(event) => {
+                            setSelectedSuppliers((current) => event.target.checked
+                              ? [...new Set([...current, supplier.id])]
+                              : current.filter((id) => id !== supplier.id));
+                          }}
+                        />
+                        <span className="min-w-0">
+                          <span className="block font-semibold text-content">{supplier.name}</span>
+                          <span className="block text-xs text-muted">{supplier.email}</span>
+                        </span>
+                      </label>
+                    ))}
+                    {!suppliersLoading && !suppliersError && suppliers.length === 0 && (
+                      <p className="px-2 py-3 text-xs text-muted">No active suppliers are available to invite.</p>
+                    )}
+                  </div>
+                  <p className="mt-1 text-xs text-muted">
+                    Selected: {selectedSuppliers.length} supplier(s). Invitations are sent when you publish.
+                  </p>
+                </Field>
+
+                <div className="flex justify-end border-t border-line pt-4">
+                  <button
+                    type="submit"
+                    className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                    disabled={busy || suppliersLoading || Boolean(suppliersError) || rulesLoading || Boolean(rulesError) || !suppliers.length || !rules.some((rule) => rule.procurement_method === 'rfq')}
+                  >
+                    {busy ? 'Publishing…' : `Publish ${publishedSolicitationType}`}
+                  </button>
+                </div>
+                {status && <p className="text-sm text-content" role="status" aria-live="polite">{status}</p>}
+              </form>
+            </>
+          )}
           {sourcingRoute === 'single_source' && (
             <>
               <div
