@@ -761,6 +761,7 @@ export function AdminApp() {
             <ModulePage
               key={page}
               page={page}
+              financeView={access.id === 'finance'}
               data={data}
               dark={dark}
               navigate={navigate}
