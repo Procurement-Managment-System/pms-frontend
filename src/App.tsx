@@ -26,6 +26,7 @@ import { CatalogueSelectionPage } from './pages/CatalogueSelectionPage.tsx';
 import { NonCatalogueRequestForm } from './components/department-head/NonCatalogueRequestForm.tsx';
 import { RequestsPage } from './pages/RequestsPage.tsx';
 import { ProcurementRequisitionsPage } from './pages/ProcurementRequisitionsPage.tsx';
+import { PurchaseOrdersPage } from './pages/PurchaseOrdersPage.tsx';
 import RequestDetailsPage from './pages/RequestDetailsPage.tsx';
 import { DeliveryDetailsPage } from './pages/DeliveryDetailsPage.tsx';
 import DraftsPage from './pages/DraftsPage.tsx';
@@ -667,6 +668,8 @@ export function AdminApp() {
             <ConfigurationWorkspace key={page} page={page} navigate={navigate} />
           ) : page === 'Sourcing & RFQs' ? (
             <SingleSourceProcurementPage />
+          ) : access.id === 'procurement-officer' && page === 'Purchase Orders' ? (
+            <PurchaseOrdersPage />
           ) : page === 'Executive Dashboard' ? (
             <ExecutiveDashboardPage onViewAll={() => navigate('Reports')} />
           ) : access.id === 'finance' &&
