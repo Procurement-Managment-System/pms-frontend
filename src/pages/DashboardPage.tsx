@@ -16,6 +16,20 @@ import {
   ConfigurationStats,
 } from '../components/system-admin/ConfigurationWorkspace.tsx';
 
+const procurementRecentRequisitions = [
+  { id: 'REQ-2408', title: 'Projector replacement', status: 'Method needed', tone: 'amber' },
+  { id: 'REQ-2407', title: 'Cleaning supplies', status: 'Requisition review', tone: 'violet' },
+  { id: 'REQ-2406', title: 'Library reference books', status: 'Pending', tone: 'slate' },
+  { id: 'REQ-2405', title: 'Network switches', status: 'Sourcing / RFQ', tone: 'green' },
+];
+
+const procurementSourcingDeadlines = [
+  { id: 'RFQ-2026-021', title: 'ICT laptops', deadline: '06 Nov 2026' },
+  { id: 'RFQ-2026-018', title: 'Network switches', deadline: '07 Nov 2026' },
+  { id: 'RFP-2026-006', title: 'Laboratory equipment', deadline: '12 Nov 2026' },
+  { id: 'RFQ-2026-019', title: 'Office furniture', deadline: '16 Nov 2026' },
+];
+
 interface DashboardPageProps {
   data: DashboardData;
   days: number;
@@ -244,7 +258,7 @@ export function DashboardPage({
           ),
           users: (
             <Card
-              title={procurementView ? 'Pending Actions' : 'User activity'}
+              title={procurementView ? 'Recent Requisitions' : 'User activity'}
               className="dashboard-users-card"
               action={
                 <button className="text-button" onClick={() => navigate(procurementView ? 'Requisitions' : 'Users & Permissions')}>
@@ -253,9 +267,12 @@ export function DashboardPage({
               }
             >
               {procurementView ? (
-                <div className="dashboard-module-summary">
-                  {['Requisitions to Process', 'RFQs to Publish', 'Supplier Responses to Review', 'Deliveries to Confirm'].map((label) => (
-                    <div key={label}><span>{label}</span><strong>0</strong></div>
+                <div className="space-y-2">
+                  {procurementRecentRequisitions.map((item) => (
+                    <div key={item.id} className="flex items-center justify-between gap-2 border-b border-line pb-2 last:border-0 last:pb-0">
+                      <div className="min-w-0"><strong className="block text-[10px] font-semibold">{item.title}</strong><span className="text-[9px] text-muted">{item.id}</span></div>
+                      <span className={`shrink-0 rounded-full border px-2 py-1 text-[8px] font-semibold ${item.tone === 'amber' ? 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300' : item.tone === 'green' ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : item.tone === 'violet' ? 'border-accent/30 bg-accent/10 text-accent' : 'border-line bg-surface text-muted'}`}>{item.status}</span>
+                    </div>
                   ))}
                 </div>
               ) : <DashboardUserActivity users={data.users.slice(0, 5)} />}
@@ -263,7 +280,7 @@ export function DashboardPage({
           ),
           recent: (
             <Card
-              title={procurementView ? 'Recent Procurement Activity' : 'Recent admin activity'}
+              title={procurementView ? 'Sourcing Deadlines' : 'Recent admin activity'}
               className="dashboard-recent-card"
               action={
                 <button className="text-button" onClick={() => navigate(procurementView ? 'Requisitions' : 'Support & activity')}>
@@ -271,7 +288,16 @@ export function DashboardPage({
                 </button>
               }
             >
-              <div className="dashboard-admin-feed">
+              {procurementView ? (
+                <div className="space-y-2">
+                  {procurementSourcingDeadlines.map((item) => (
+                    <div key={item.id} className="flex items-center justify-between gap-2 border-b border-line pb-2 last:border-0 last:pb-0">
+                      <div className="min-w-0"><strong className="block text-[10px] font-semibold">{item.title}</strong><span className="text-[9px] text-muted">{item.id}</span></div>
+                      <span className="shrink-0 text-right"><small className="block text-[8px] uppercase tracking-wide text-muted">Closing date</small><strong className="text-[9px] font-semibold">{item.deadline}</strong></span>
+                    </div>
+                  ))}
+                </div>
+              ) : <div className="dashboard-admin-feed">
                 {records.length ? (
                   records.slice(0, 3).map((record) => (
                     <div key={record.id} title={record.details}>
@@ -296,7 +322,7 @@ export function DashboardPage({
                 ) : (
                   <p>{procurementView ? 'No recent procurement activity matches these filters.' : 'No activity matches these filters.'}</p>
                 )}
-              </div>
+              </div>}
             </Card>
           ),
           accounts: procurementView ? (
