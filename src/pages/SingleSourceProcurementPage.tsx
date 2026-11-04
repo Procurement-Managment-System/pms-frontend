@@ -1,7 +1,10 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { LuArrowRight, LuClipboardList, LuFileText, LuSearch, LuSend } from 'react-icons/lu';
 import { procurementRulesApi, type ProcurementRuleRecord } from '../api/configuration/procurementRules.ts';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { suppliersApi, type ProcurementSupplier } from '../api/suppliers.ts';
+import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
+import { requestCode } from '../utils/recordCodes.ts';
 
 const MAX_DOCUMENT_SIZE = 10 * 1024 * 1024;
 const allowedDocumentTypes = ['application/pdf', 'image/jpeg', 'image/png'];
@@ -75,6 +78,13 @@ function matchingMethodRule(
 }
 
 export function SingleSourceProcurementPage() {
+  const [pageView, setPageView] = useState<'overview' | 'route-select' | 'form'>('overview');
+  const [routeChoice, setRouteChoice] = useState('');
+  const [overviewRecords, setOverviewRecords] = useState<RequisitionRecord[]>([]);
+  const [overviewLoading, setOverviewLoading] = useState(true);
+  const [overviewError, setOverviewError] = useState('');
+  const [overviewSearch, setOverviewSearch] = useState('');
+  const [overviewTab, setOverviewTab] = useState('Sourcing Pipeline');
   const [sourcingRoute, setSourcingRoute] = useState('open_tender');
   const [rules, setRules] = useState<ProcurementRuleRecord[]>([]);
   const [rulesLoading, setRulesLoading] = useState(true);
@@ -97,6 +107,17 @@ export function SingleSourceProcurementPage() {
   const [closingAt, setClosingAt] = useState('');
   const [selectedSuppliers, setSelectedSuppliers] = useState<number[]>([]);
   const publishedSolicitationType = solicitationType;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void requisitionsApi.listAll(controller.signal)
+      .then(setOverviewRecords)
+      .catch((reason: unknown) => {
+        if (!controller.signal.aborted) setOverviewError(reason instanceof Error ? reason.message : 'Sourcing records could not be loaded.');
+      })
+      .finally(() => { if (!controller.signal.aborted) setOverviewLoading(false); });
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -356,8 +377,35 @@ export function SingleSourceProcurementPage() {
     { title: 'Supplier', reference: relatedSupplier || 'No supplier selected', description: sourcingRoute === 'single_source' ? 'Proposed supplier' : `${selectedSuppliers.length} active supplier(s) selected`, status: relatedSupplier ? (sourcingRoute === 'single_source' ? 'Entered' : 'Selected') : 'Not linked' },
     { title: 'Procurement rule', reference: activeRule?.code || activeRule?.name || (requiresRuleMatch ? 'No matching rule loaded' : 'Not applicable'), description: activeRule ? `${activeRule.procurement_method_display} · ${activeRule.currency} ${activeRule.min_amount}${activeRule.max_amount == null ? '+' : `–${activeRule.max_amount}`}` : requiresRuleMatch ? 'Rule match appears after validating the requisition.' : 'This route does not use the single-source or RFQ value band.', status: activeRule ? 'Matched' : requiresRuleMatch ? (rulesLoading ? 'Loading' : 'Not matched') : 'Not applicable' },
   ];
+  const sourcingRecords = overviewRecords.filter((record) => record.status === 'APPROVED' && (record.procurement_method || record.procurement_rule || record.sourcing_status !== 'NOT_ASSIGNED'));
+  const rfqRecords = sourcingRecords.filter((record) => /rfq|quotation|proposal/i.test(`${record.procurement_method ?? ''} ${record.procurement_method_display ?? ''}`));
+  const tenderRecords = sourcingRecords.filter((record) => /tender/i.test(`${record.procurement_method ?? ''} ${record.procurement_method_display ?? ''}`));
+  const directRecords = sourcingRecords.filter((record) => /direct|single/i.test(`${record.procurement_method ?? ''} ${record.procurement_method_display ?? ''}`));
+  const visibleSourcingRecords = (overviewTab === 'RFQs' ? rfqRecords : overviewTab === 'Tenders' ? tenderRecords : overviewTab === 'Direct Procurement' ? directRecords : sourcingRecords)
+    .filter((record) => !overviewSearch.trim() || [requestCode(record.id), record.title, record.procurement_method_display ?? '', record.proposed_supplier ?? ''].some((value) => value.toLowerCase().includes(overviewSearch.trim().toLowerCase())));
+
+  if (pageView === 'overview') {
+    return <DashboardPageLayout eyebrow="Home / Sourcing / Sourcing Overview" title="Sourcing Overview" description="Track sourcing from method assignment through supplier quotations and award." controls={<button type="button" onClick={() => { setRouteChoice(''); setPageView('route-select'); }} className="rounded-lg bg-blue-600 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-blue-700">+ Create Sourcing</button>} className="procurement-sourcing-overview">
+      <section className="flex gap-1.5 overflow-x-auto pb-1" aria-label="Procurement workflow stages">{['Requisition', 'Method', 'Sourcing', 'Quotations', 'Evaluation', 'Committee', 'Award', 'PO', 'Delivery', 'GRN'].map((stage) => <span key={stage} aria-current={stage === 'Sourcing' ? 'step' : undefined} className={`shrink-0 rounded-full px-4 py-2 text-[10px] font-semibold ${stage === 'Sourcing' ? 'bg-blue-600 text-white' : 'bg-table text-muted'}`}>{stage}</span>)}</section>
+      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Sourcing summary"><SourcingMetric icon={<LuClipboardList size={18} />} label="Active sourcing" value={overviewLoading ? '…' : sourcingRecords.length} detail="Approved requisitions with a method" /><SourcingMetric icon={<LuFileText size={18} />} label="RFQ routes" value={overviewLoading ? '…' : rfqRecords.length} detail="Using an RFQ or RFP method" /><SourcingMetric icon={<LuSend size={18} />} label="Tender routes" value={overviewLoading ? '…' : tenderRecords.length} detail="Open or restricted tender" /><SourcingMetric icon={<LuArrowRight size={18} />} label="Direct procurement" value={overviewLoading ? '…' : directRecords.length} detail="Direct or single-source method" /></section>
+      <section className="overflow-hidden rounded-xl border border-line bg-panel">
+        <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="m-0 text-base font-bold text-content">Sourcing pipeline</h2><p className="mb-0 mt-1 text-xs text-muted">Explore approved requisitions by sourcing route.</p></div><label className="relative block w-full sm:max-w-[320px]" htmlFor="sourcing-overview-search"><span className="sr-only">Search sourcing records</span><LuSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" size={15} /><input id="sourcing-overview-search" value={overviewSearch} onChange={(event) => setOverviewSearch(event.target.value)} placeholder="Search by reference, description…" className="h-10 w-full rounded-lg border border-line bg-surface pl-9 pr-3 text-xs text-content placeholder:text-muted" /></label></div>
+        <div className="flex gap-5 overflow-x-auto border-b border-line px-4" role="tablist" aria-label="Sourcing record views">{['Sourcing Pipeline', 'RFQs', 'Tenders', 'Direct Procurement'].map((tab) => <button key={tab} type="button" role="tab" aria-selected={overviewTab === tab} onClick={() => setOverviewTab(tab)} className={`shrink-0 border-b-2 px-1 py-3 text-xs font-semibold transition-colors ${overviewTab === tab ? 'border-blue-600 text-blue-700 dark:text-blue-300' : 'border-transparent text-muted hover:text-blue-600'}`}>{tab}{tab === 'Sourcing Pipeline' ? ` (${sourcingRecords.length})` : tab === 'RFQs' ? ` (${rfqRecords.length})` : tab === 'Tenders' ? ` (${tenderRecords.length})` : ` (${directRecords.length})`}</button>)}</div>
+        {overviewLoading ? <p className="m-0 p-6 text-sm text-muted" role="status">Loading sourcing records…</p> : overviewError ? <div className="p-6" role="alert"><p className="m-0 text-sm text-red-700 dark:text-red-300">{overviewError}</p></div> : visibleSourcingRecords.length === 0 ? <p className="m-0 p-8 text-sm text-muted">No sourcing records match this view yet. Start one with <strong>+ Create Sourcing</strong>.</p> : <div className="overflow-x-auto"><table className="w-full min-w-[760px] border-collapse text-left text-xs"><thead className="bg-table text-muted"><tr>{['Requisition', 'Description', 'Method', 'Proposed supplier', 'Stage', 'Action'].map((label) => <th key={label} className="px-4 py-3 text-[10px] font-semibold uppercase tracking-wide">{label}</th>)}</tr></thead><tbody>{visibleSourcingRecords.map((record) => <tr key={record.id} className="border-t border-line text-content hover:bg-surface/70"><td className="whitespace-nowrap px-4 py-3 font-semibold">{requestCode(record.id)}</td><td className="max-w-56 truncate px-4 py-3" title={record.title}>{record.title}</td><td className="px-4 py-3">{record.procurement_method_display || 'Method not specified'}</td><td className="px-4 py-3">{record.proposed_supplier || 'Supplier not selected'}</td><td className="px-4 py-3"><span className="rounded-full bg-blue-100 px-2.5 py-1 text-[10px] font-semibold text-blue-800 dark:bg-blue-950/60 dark:text-blue-200">{(record.sourcing_status || record.status_display).replace(/_/g, ' ')}</span></td><td className="px-4 py-3"><button type="button" onClick={() => { setRouteChoice(''); setPageView('route-select'); }} className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-2 text-[11px] font-semibold text-white hover:bg-blue-700">Open route <LuArrowRight size={13} /></button></td></tr>)}</tbody></table></div>}
+        <p className="m-0 border-t border-line px-4 py-3 text-[10px] text-muted">RFQ invitations, bids, and progress percentages will appear when those records are connected.</p>
+      </section>
+    </DashboardPageLayout>;
+  }
+
+  if (pageView === 'route-select') {
+    return <DashboardPageLayout eyebrow="Home / Sourcing / Create Sourcing" title="Choose a sourcing route" description="Select a route to open its corresponding sourcing form." controls={<button type="button" onClick={() => setPageView('overview')} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Back to overview</button>} className="procurement-sourcing-overview">
+      <section className="max-w-2xl rounded-xl border border-line bg-panel p-5"><label htmlFor="sourcing-route-launcher" className="mb-2 block text-sm font-semibold text-content">Sourcing route</label><select id="sourcing-route-launcher" className="w-full rounded-lg border border-line bg-panel px-3 py-3 text-sm text-content" value={routeChoice} onChange={(event) => { const route = event.target.value; setRouteChoice(route); if (route) { setSourcingRoute(route); setPageView('form'); } }}><option value="">Choose a route…</option><option value="open_tender">Open tender</option><option value="restricted_tender">Restricted tender</option><option value="rfq_rfp">Request for quotation (RFQ)</option><option value="rfp">Request for proposal (RFP)</option><option value="single_source">Single-source procurement</option></select><p className="mb-0 mt-3 text-xs text-muted">Selecting a route opens its form. You can switch routes from the form.</p></section>
+    </DashboardPageLayout>;
+  }
+
   return (
     <section className="card detail-card">
+      <div className="mb-4 flex justify-end"><button type="button" onClick={() => setPageView('overview')} className="rounded-lg border border-line bg-panel px-4 py-2 text-xs font-semibold text-content hover:bg-surface">Back to Sourcing Overview</button></div>
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(260px,.8fr)]">
         <div className="min-w-0">
         <h2>Sourcing route</h2>
@@ -700,5 +748,9 @@ function Field({
       )}
     </div>
   );
+}
+
+function SourcingMetric({ icon, label, value, detail }: { icon: ReactNode; label: string; value: number | string; detail: string }) {
+  return <article className="flex min-w-0 items-center gap-3 rounded-xl border border-line bg-panel p-4"><span className="grid size-9 shrink-0 place-items-center rounded-lg bg-blue-600/10 text-blue-700 dark:text-blue-300">{icon}</span><div className="min-w-0"><p className="m-0 text-xs text-muted">{label}</p><strong className="mt-1 block truncate text-xl text-content">{value}</strong><small className="mt-1 block text-[10px] text-muted">{detail}</small></div></article>;
 }
 
