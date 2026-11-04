@@ -84,7 +84,7 @@ export function PurchaseOrderTrackingPage({ navigate }: { navigate: Navigate }) 
       title="Purchase Order Tracking"
       description="Track each PO from issue to goods received."
       className="procurement-purchase-orders"
-      controls={<button type="button" onClick={exportRecords} className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-3.5 py-2.5 text-xs font-semibold text-content hover:bg-surface"><LuDownload size={14} />Export</button>}
+      controls={<div className="flex flex-wrap gap-2"><button type="button" onClick={() => navigate('Purchase Orders')} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Back to Purchase Orders</button><button type="button" onClick={exportRecords} className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-3.5 py-2.5 text-xs font-semibold text-content hover:bg-surface"><LuDownload size={14} />Export</button></div>}
     >
       <div className="flex flex-wrap items-center gap-2" aria-label="Procurement workflow stages">
         {stages.map(({ label, page }, index) => (
