@@ -6,6 +6,8 @@ import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.ts
 import { requestCode } from '../utils/recordCodes.ts';
 import { ProcurementRequisitionDetail } from './procurement/ProcurementRequisitionDetail.tsx';
 import { ProcurementMethodAssignment } from './procurement/ProcurementMethodAssignment.tsx';
+import { SupplierQuotationsPage } from './procurement/SupplierQuotationsPage.tsx';
+import { SupplierEvaluationPage } from './procurement/SupplierEvaluationPage.tsx';
 import { procurementDemoRequisitions, procurementDemoRules } from '../data/procurementDemo.ts';
 
 type RequisitionTab = 'All' | 'Needs Method' | 'Method Assigned' | 'In Sourcing' | 'Completed';
@@ -65,6 +67,8 @@ export function ProcurementRequisitionsPage() {
   const [page, setPage] = useState(1);
   const [methodRecord, setMethodRecord] = useState<RequisitionRecord | null>(null);
   const [detailRecordId, setDetailRecordId] = useState<number | null>(null);
+  const [showQuotations, setShowQuotations] = useState(false);
+  const [showEvaluation, setShowEvaluation] = useState(false);
   const approvalDates = Object.fromEntries(records.filter((record) => record.status === 'APPROVED' && record.submitted_at).map((record) => [record.id, record.submitted_at as string]));
 
   const departments = [...new Map(records.filter((record) => record.department != null).map((record) => [String(record.department), record.department_name || `Department ${record.department}`]))];
@@ -134,6 +138,9 @@ export function ProcurementRequisitionsPage() {
 
   const detailRecord = records.find((record) => record.id === detailRecordId) ?? null;
 
+  if (showEvaluation) return <SupplierEvaluationPage onBack={() => setShowEvaluation(false)} />;
+  if (showQuotations) return <SupplierQuotationsPage onBack={() => setShowQuotations(false)} onOpenEvaluation={() => setShowEvaluation(true)} />;
+
   if (detailRecord) {
     return <DashboardPageLayout eyebrow="Procurement / Requisitions / Review" title="Requisition details" description="Review the request, its items, and approval progress." className="procurement-requisitions" showHeader={false}>
       <ProcurementRequisitionDetail record={detailRecord} onBack={() => setDetailRecordId(null)} onAssign={() => setMethodRecord(detailRecord)} />
@@ -152,7 +159,11 @@ export function ProcurementRequisitionsPage() {
 
     <section className="overflow-hidden rounded-xl border border-line bg-panel shadow-sm">
       <nav className="grid grid-cols-5 gap-1 border-b border-line bg-surface/30 p-2 sm:grid-cols-10" aria-label="Procurement workflow">
-        {workflowStages.map((stage, index) => <span key={stage} aria-current={index === 0 ? 'step' : undefined} className={`rounded-full px-2 py-1.5 text-center text-[9px] font-semibold ${index === 0 ? 'bg-sky-500 text-white' : 'bg-surface text-muted'}`}>{stage}</span>)}
+        {workflowStages.map((stage, index) => stage === 'Quotations'
+          ? <button key={stage} type="button" onClick={() => setShowQuotations(true)} className="rounded-full bg-surface px-2 py-1.5 text-center text-[9px] font-semibold text-muted transition-colors hover:bg-accent hover:text-white">{stage}</button>
+          : stage === 'Evaluation'
+            ? <button key={stage} type="button" onClick={() => setShowEvaluation(true)} className="rounded-full bg-surface px-2 py-1.5 text-center text-[9px] font-semibold text-muted transition-colors hover:bg-accent hover:text-white">{stage}</button>
+            : <span key={stage} aria-current={index === 0 ? 'step' : undefined} className={`rounded-full px-2 py-1.5 text-center text-[9px] font-semibold ${index === 0 ? 'bg-sky-500 text-white' : 'bg-surface text-muted'}`}>{stage}</span>)}
       </nav>
       <div className="flex gap-1 overflow-x-auto border-b border-line px-3 pt-2" role="tablist" aria-label="Requisition status">
         {tabs.map((tab) => <button key={tab} type="button" role="tab" aria-selected={activeTab === tab} className={`shrink-0 border-b-2 px-3 py-3 text-xs font-semibold transition-colors ${activeTab === tab ? 'border-accent text-accent' : 'border-transparent text-muted hover:text-content'}`} onClick={() => {setActiveTab(tab);setPage(1);}}>{tab} <span className="ml-1 text-[10px]">({counts[tab]})</span></button>)}
