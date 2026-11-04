@@ -106,15 +106,12 @@ export function FinanceDashboardPage() {
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
+    setData(null);
     setError('');
     void loadFinanceBudgetDashboard({ financialYear, campus, department }, controller.signal)
       .then((snapshot) => {
         if (controller.signal.aborted) return;
         setData(snapshot);
-        if (!financialYear && snapshot.financial_years.length) {
-          const current = snapshot.financial_years.find((year) => year.is_current);
-          if (current) setFinancialYear(String(current.id));
-        }
       })
       .catch((reason: unknown) => {
         if (!controller.signal.aborted) {
@@ -284,11 +281,18 @@ export function FinanceDashboardPage() {
       )}
 
       <section aria-label="Finance key performance indicators" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard label="Available budget" value={amount(data?.summary.allocated)} note="Approved budget balance" icon={LuWallet} tone="bg-sky-50 text-sky-700" />
+        <MetricCard label="Allocated budget" value={amount(data?.summary.allocated)} note="Approved budget allocations" icon={LuWallet} tone="bg-sky-50 text-sky-700" />
         <MetricCard label="Pending approvals" value={requestsLoading ? '…' : requestsError ? '—' : String(pendingApprovals)} note="Open finance queue" icon={LuCircleDollarSign} tone="bg-amber-50 text-amber-700" />
         <MetricCard label="Approved orders" value="—" note="Purchase order summary unavailable" icon={LuClipboardList} tone="bg-emerald-50 text-emerald-700" />
         <MetricCard label="Payments to process" value="—" note="Payment summary unavailable" icon={LuChartNoAxesColumnIncreasing} tone="bg-rose-50 text-rose-700" />
       </section>
+
+      <section aria-label="Budget balances" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <MetricCard label="Commitments" value={amount(data?.summary.committed)} note="Approved requests awaiting verification" icon={LuClipboardList} tone="bg-amber-50 text-amber-700" />
+        <MetricCard label="Spent" value={amount(data?.summary.spent)} note="Estimated value of verified requests" icon={LuCircleDollarSign} tone="bg-sky-50 text-sky-700" />
+        <MetricCard label="Remaining balance" value={amount(data?.summary.remaining)} note="Allocated less commitments and spent" icon={LuWallet} tone="bg-emerald-50 text-emerald-700" />
+      </section>
+      {data?.calculation_basis && <p className="m-0 text-xs text-muted">{data.calculation_basis}</p>}
 
       <section className="grid grid-cols-1 gap-3 xl:grid-cols-5">
         <article className="executive-panel rounded-xl border border-line bg-panel p-4 xl:col-span-3">
@@ -297,10 +301,10 @@ export function FinanceDashboardPage() {
               <h2 className="m-0 text-base font-semibold">Spend by month</h2>
               <p className="mb-0 mt-1 text-xs text-muted">Actual spend · UGX</p>
             </div>
-            <span className="text-xs text-muted">{data?.financial_years.find((year) => String(year.id) === financialYear)?.name ?? 'Selected period'}</span>
+            <span className="text-xs text-muted">{data?.financial_years.find((year) => String(year.id) === financialYear)?.name ?? 'All financial years'}</span>
           </div>
           <div className="overflow-x-auto">
-            <div className="executive-chart flex h-40 min-w-[460px] items-end justify-between gap-1 border-b border-line px-1 pt-6 sm:gap-2" aria-label="Monthly actual spend chart" role="img">
+            <div className="executive-chart flex h-40 min-w-[460px] items-end justify-between gap-1 border-b border-line px-1 pt-6 sm:gap-2" aria-label="Monthly verified requisition value chart" role="img">
               {monthlySpend.map((month) => {
                 const spend = numeric(month.spent) ?? 0;
                 const height = spend > 0 ? `${Math.max(2, (spend / maxMonthly) * 100)}%` : '0%';
@@ -335,6 +339,18 @@ export function FinanceDashboardPage() {
             <p className="mb-0 pt-1 text-[10px] text-muted">Indicators will populate when the Finance service provides these figures.</p>
           </div>
         </article>
+      </section>
+
+      <section aria-label="Department budgets" className="overflow-hidden rounded-xl border border-line bg-panel">
+        <h2 className="m-0 px-4 py-3 text-base font-semibold">Department budgets</h2>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[640px] text-left text-xs">
+            <thead className="border-y border-line text-muted"><tr>{['Department', 'Campus', 'Allocated', 'Committed', 'Spent', 'Remaining'].map((heading) => <th key={heading} scope="col" className="px-4 py-2">{heading}</th>)}</tr></thead>
+            <tbody>{(data?.department_budgets ?? []).map((item) => <tr key={item.id} className="border-b border-line last:border-0"><td className="px-4 py-2">{item.name}</td><td className="px-4 py-2">{item.campus || '?'}</td>{[item.allocated, item.committed, item.spent, item.remaining].map((value, index) => <td key={index} className="px-4 py-2">{amount(value)}</td>)}</tr>)}
+              {!data?.department_budgets.length && <tr><td colSpan={6} className="px-4 py-6 text-center text-muted">{loading ? 'Loading budgets?' : 'No departments match these filters.'}</td></tr>}
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <section className="executive-activity overflow-hidden rounded-xl border border-line bg-panel">

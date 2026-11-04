@@ -1,3 +1,4 @@
+import { DashboardFilters } from '../components/admin-dashboard/DashboardFilters.tsx';
 import { DashboardLayout } from '../components/admin-dashboard/DashboardLayout.tsx';
 import { useState } from 'react';
 import { LuFilter, LuRotateCcw } from 'react-icons/lu';
@@ -104,101 +105,93 @@ export function DashboardPage({
         title="Administrator dashboard"
         panels={{
           filters: (
-            <section className="dashboard-filters" aria-labelledby="dashboard-filter-title">
-              <h2 id="dashboard-filter-title">Filter By</h2>
-              {filterError && (
-                <p role="alert" className="api-error">
-                  {filterError}
-                </p>
-              )}
-              <div className="dashboard-filter-controls">
-                <label>
-                  <span>From</span>
-                  <input
-                    type="date"
-                    aria-label="From date"
-                    value={from}
-                    max={to}
-                    onChange={(event) => updateDates('from', event.target.value)}
-                  />
-                </label>
-                <label>
-                  <span>To</span>
-                  <input
-                    type="date"
-                    aria-label="To date"
-                    value={to}
-                    min={from}
-                    onChange={(event) => updateDates('to', event.target.value)}
-                  />
-                </label>
-                <label>
-                  <span>Workspace</span>
-                  <div className="dashboard-select">
-                    <select
-                      aria-label="Filter by workspace"
-                      value={data.currentWorkspaceId}
-                      onChange={(event) => onWorkspaceChange(event.target.value)}
-                    >
-                      {data.workspaces.map((workspace) => (
-                        <option key={workspace.id} value={workspace.id}>
-                          {workspace.name}
-                        </option>
-                      ))}
-                    </select>
-                    <LuFilter size={12} aria-hidden="true" />
-                  </div>
-                </label>
-                <label>
-                  <span>Module</span>
-                  <div className="dashboard-select">
-                    <select
-                      aria-label="Filter by module"
-                      value={module}
-                      onChange={(event) => setModule(event.target.value)}
-                    >
-                      <option>All</option>
-                      {modules.map((item) => (
-                        <option key={item}>{item}</option>
-                      ))}
-                    </select>
-                    <LuFilter size={12} aria-hidden="true" />
-                  </div>
-                </label>
-                <label>
-                  <span>Status</span>
-                  <div className="dashboard-select">
-                    <select
-                      aria-label="Filter by activity status"
-                      value={status}
-                      onChange={(event) => setStatus(event.target.value)}
-                    >
-                      <option>All</option>
-                      {statuses.map((item) => (
-                        <option key={item}>{item}</option>
-                      ))}
-                    </select>
-                    <LuFilter size={12} aria-hidden="true" />
-                  </div>
-                </label>
-                <button
-                  className="dashboard-reset"
-                  aria-label="Reset dashboard filters"
-                  onClick={() => {
-                    setFrom(dates.from);
-                    setTo(dates.to);
-                    setDateFilter(false);
-                    setModule('All');
-                    setStatus('All');
-                    setFilterError('');
-                    onPeriodChange(30);
-                    onRangeChange(dates);
-                  }}
-                >
-                  <LuRotateCcw size={12} />
-                </button>
-              </div>
-            </section>
+            <DashboardFilters error={filterError}>
+              <label>
+                <span>From</span>
+                <input
+                  type="date"
+                  aria-label="From date"
+                  value={from}
+                  max={to}
+                  onChange={(event) => updateDates('from', event.target.value)}
+                />
+              </label>
+              <label>
+                <span>To</span>
+                <input
+                  type="date"
+                  aria-label="To date"
+                  value={to}
+                  min={from}
+                  onChange={(event) => updateDates('to', event.target.value)}
+                />
+              </label>
+              <label>
+                <span>Workspace</span>
+                <div className="dashboard-select">
+                  <select
+                    aria-label="Filter by workspace"
+                    value={data.currentWorkspaceId}
+                    onChange={(event) => onWorkspaceChange(event.target.value)}
+                  >
+                    {data.workspaces.map((workspace) => (
+                      <option key={workspace.id} value={workspace.id}>
+                        {workspace.name}
+                      </option>
+                    ))}
+                  </select>
+                  <LuFilter size={12} aria-hidden="true" />
+                </div>
+              </label>
+              <label>
+                <span>Module</span>
+                <div className="dashboard-select">
+                  <select
+                    aria-label="Filter by module"
+                    value={module}
+                    onChange={(event) => setModule(event.target.value)}
+                  >
+                    <option>All</option>
+                    {modules.map((item) => (
+                      <option key={item}>{item}</option>
+                    ))}
+                  </select>
+                  <LuFilter size={12} aria-hidden="true" />
+                </div>
+              </label>
+              <label>
+                <span>Status</span>
+                <div className="dashboard-select">
+                  <select
+                    aria-label="Filter by activity status"
+                    value={status}
+                    onChange={(event) => setStatus(event.target.value)}
+                  >
+                    <option>All</option>
+                    {statuses.map((item) => (
+                      <option key={item}>{item}</option>
+                    ))}
+                  </select>
+                  <LuFilter size={12} aria-hidden="true" />
+                </div>
+              </label>
+              <button
+                className="dashboard-reset"
+                aria-label="Reset dashboard filters"
+                onClick={() => {
+                  setFrom(dates.from);
+                  setTo(dates.to);
+                  setDateFilter(false);
+                  setModule('All');
+                  setStatus('All');
+                  setFilterError('');
+                  onPeriodChange(30);
+                  onRangeChange(dates);
+                }}
+              >
+                <LuRotateCcw size={12} />
+              </button>
+            </DashboardFilters>
           ),
           statistics: <ConfigurationStats />,
           calendar: <Calendar />,

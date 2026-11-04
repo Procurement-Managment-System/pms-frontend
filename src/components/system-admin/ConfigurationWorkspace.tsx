@@ -1,3 +1,4 @@
+import { DashboardStats } from '../admin-dashboard/DashboardStats.tsx';
 import {
   createContext,
   useCallback,
@@ -348,22 +349,7 @@ export function ConfigurationStats() {
       color: 'lavender',
     },
   ];
-  return (
-    <section className="dashboard-stats" aria-label="Configuration statistics">
-      {cards.map(({ icon: Icon, ...card }) => (
-        <article className={`stat metric-card ${card.color}`} title={card.note} key={card.label}>
-          <span>{card.label}</span>
-          <div className="dashboard-stat-value">
-            <strong>{card.value}</strong>
-            <span className="dashboard-stat-icon">
-              <Icon size={18} aria-hidden="true" />
-            </span>
-          </div>
-          <small>{card.note}</small>
-        </article>
-      ))}
-    </section>
-  );
+  return <DashboardStats cards={cards} />;
 }
 
 export function ConfigurationWorkspace({ page, navigate }: { page: string; navigate: Navigate }) {
