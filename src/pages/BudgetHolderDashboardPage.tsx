@@ -37,7 +37,7 @@ function displayDate(value: string) {
 }
 
 function budgetCodeRows(snapshots: DepartmentBudgetSnapshot[]): BudgetCodeRow[] {
-  return snapshots.flatMap((snapshot) => snapshot.costCenters.map((center) => {
+  return snapshots.flatMap((snapshot) => (snapshot.costCenters ?? []).map((center) => {
     const normalizedCode = center.code.trim().toLowerCase();
     const normalizedName = center.name.trim().toLowerCase();
     const committed = snapshot.commitments.reduce((sum, item) => {
