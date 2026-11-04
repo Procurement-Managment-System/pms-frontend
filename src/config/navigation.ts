@@ -98,6 +98,7 @@ export type NavigationGroup =
   | 'requests'
   | 'finance-dashboard'
   | 'procurement-workspace'
+  | 'purchase-orders'
   | 'finance-budget';
 
 export function toggleNavigationGroup(

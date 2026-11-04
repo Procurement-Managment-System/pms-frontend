@@ -107,7 +107,7 @@ export function Sidebar({
         />
       )}
       <aside
-        className={`app-sidebar ${executiveStyle ? 'app-sidebar--executive' : ''} ${activeModuleStyle ? 'app-sidebar--module-active' : ''} ${budgetHolderStyle ? 'app-sidebar--budget-holder' : ''} ${financeStyle ? 'app-sidebar--finance' : ''} fixed inset-y-0 left-0 z-30 grid w-[240px] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-shell px-3 py-3 transition-transform sm:sticky sm:top-0 sm:h-screen sm:translate-x-0 ${sidebar ? 'translate-x-0' : '-translate-x-full'}`}
+        className={`app-sidebar ${executiveStyle ? 'app-sidebar--executive' : ''} ${activeModuleStyle ? 'app-sidebar--module-active' : ''} ${budgetHolderStyle ? 'app-sidebar--budget-holder' : ''} ${financeStyle ? 'app-sidebar--finance' : ''} ${procurementOfficerStyle ? 'app-sidebar--procurement' : ''} fixed inset-y-0 left-0 z-30 grid w-[240px] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-shell px-3 py-3 transition-transform sm:sticky sm:top-0 sm:h-screen sm:translate-x-0 ${sidebar ? 'translate-x-0' : '-translate-x-full'}`}
       >
         <div className="sidebar-heading">
           {executiveStyle ? (
@@ -237,49 +237,36 @@ export function Sidebar({
             </>
           ) : procurementOfficerStyle ? (
             <>
-              <button
-                type="button"
-                className="nav-group-toggle"
-                aria-expanded={openGroup === 'procurement-workspace'}
-                aria-controls="procurement-workspace-navigation"
-                onClick={() => toggleGroup('procurement-workspace')}
-              >
+              <button type="button" className="procurement-section-toggle" aria-expanded={openGroup === 'procurement-workspace'} aria-controls="procurement-main-navigation" onClick={() => toggleGroup('procurement-workspace')}>
                 <span>MY WORKSPACE</span>
-                <LuChevronDown className={openGroup === 'procurement-workspace' ? 'is-expanded' : ''} size={16} aria-hidden="true" />
+                <LuChevronDown className={openGroup === 'procurement-workspace' ? 'is-expanded' : ''} size={15} aria-hidden="true" />
               </button>
               {openGroup === 'procurement-workspace' && (
-                <div id="procurement-workspace-navigation">
+                <div id="procurement-main-navigation">
                   {items.map(({ label, icon: NavIcon }) => (
-                    <button key={label} type="button" className={`nav-item ${page === label ? 'selected' : ''}`} onClick={() => navigate(label)}>
-                      <NavIcon size={20} aria-hidden="true" />
-                      <span className="whitespace-nowrap leading-5" title={label}>{label}</span>
+                    <button key={label} type="button" className={`procurement-nav-item ${page === label ? 'selected' : ''}`} onClick={() => navigate(label)}>
+                      <NavIcon size={15} aria-hidden="true" /><span>{label}</span>
                     </button>
                   ))}
                 </div>
               )}
               {(showCreateRequisition || requestItems.length > 0) && (
-                <>
-                  <button type="button" className="nav-group-toggle" aria-expanded={openGroup === 'requests'} aria-controls="requests-navigation" onClick={() => toggleGroup('requests')}>
+                <div id="procurement-requests-navigation" className="procurement-requests-navigation">
+                  <button type="button" className="procurement-section-toggle" aria-expanded={openGroup === 'requests'} aria-controls="procurement-request-links" onClick={() => toggleGroup('requests')}>
                     <span>REQUESTS</span>
-                    <LuChevronDown className={openGroup === 'requests' ? 'is-expanded' : ''} size={16} aria-hidden="true" />
+                    <LuChevronDown className={openGroup === 'requests' ? 'is-expanded' : ''} size={15} aria-hidden="true" />
                   </button>
                   {openGroup === 'requests' && (
-                    <div id="requests-navigation">
-                      {showCreateRequisition && (
-                        <button type="button" className="nav-item" onClick={() => { onCreateRequisition(); setSidebar(false); }}>
-                          <LuFilePlus size={20} aria-hidden="true" />
-                          <span>Create Requisition</span>
-                        </button>
-                      )}
-                      {requestItems.map(({ label, icon: NavIcon }) => (
-                        <button key={label} type="button" className={`nav-item ${page === (label === 'Drafts' ? 'My Drafts' : label) ? 'selected' : ''}`} onClick={() => navigate(label === 'Drafts' ? 'My Drafts' : label)}>
-                          <NavIcon size={20} aria-hidden="true" />
-                          <span>{label === 'Requests' ? 'My Requests' : label}</span>
+                    <div id="procurement-request-links">
+                      {showCreateRequisition && <button type="button" className="procurement-nav-item" onClick={() => { onCreateRequisition(); setSidebar(false); }}><LuFilePlus size={15} aria-hidden="true" /><span>Create Requisition</span></button>}
+                      {requestItems.map(({ label: requestLabel, icon: RequestIcon }) => (
+                        <button key={requestLabel} type="button" className={`procurement-nav-item ${page === (requestLabel === 'Drafts' ? 'My Drafts' : requestLabel) ? 'selected' : ''}`} onClick={() => navigate(requestLabel === 'Drafts' ? 'My Drafts' : requestLabel)}>
+                          <RequestIcon size={15} aria-hidden="true" /><span>{requestLabel === 'Requests' ? 'My Requests' : requestLabel}</span>
                         </button>
                       ))}
                     </div>
                   )}
-                </>
+                </div>
               )}
             </>
           ) : financeStyle ? (
