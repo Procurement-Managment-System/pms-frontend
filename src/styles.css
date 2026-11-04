@@ -3543,11 +3543,11 @@
 
 /* Procurement Officer sidebar follows the Purchase Order reference layout. */
 .app.app-shell .app-sidebar--procurement {
-  width: 260px !important;
-  padding: 10px 9px !important;
-  border-right: 1px solid #34415b;
-  background: #202a40 !important;
-  color: #aab4c8 !important;
+  width: 180px !important;
+  padding: 10px 8px !important;
+  border-right: 1px solid #e2e6ef;
+  background: #edf2f8 !important;
+  color: #26334b !important;
 }
 .app.app-shell .app-sidebar--procurement .sidebar-footer {
   display: grid !important;
@@ -3562,31 +3562,25 @@
   min-width: 0;
 }
 .app.app-shell .app-sidebar--procurement .sidebar-heading .brand:has(.brand-identity) {
-  width: 222px;
+  width: 100%;
   margin: 0 auto;
 }
 .app.app-shell .app-sidebar--procurement .brand-identity {
   box-sizing: border-box;
-  width: 222px;
-  height: 178px;
+  width: 100%;
+  height: 155px;
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  gap: 18px;
-  padding: 29px 0 0;
-  background: #edf2f8;
+  gap: 23px;
+  padding: 19px 0 0;
+  background: transparent;
   color: #1e4266;
   text-align: center;
 }
 .app.app-shell .app-sidebar--procurement .brand-identity .brand-identity-logo {
   width: 72px;
   height: 72px;
-}
-.app.app-shell .app-sidebar--procurement .brand-identity .brand-identity-statement {
-  color: #1e4266;
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 21px;
 }
 .app.app-shell .app-sidebar--procurement .sidebar-bottom {
   display: grid;
@@ -3598,7 +3592,7 @@
 .app.app-shell .app-sidebar--procurement .sidebar-bottom button {
   min-height: 34px;
   padding: 6px 10px;
-  color: #d8dfeb;
+  color: #334155;
   font-size: 12px;
   font-weight: 400;
 }
@@ -3639,32 +3633,58 @@
   line-height: 14px;
 }
 .app.app-shell .app-sidebar--procurement .sidebar-navigation {
+  display: flex;
+  flex-direction: column;
   min-height: 0;
   overflow-x: hidden !important;
   overflow-y: auto !important;
-  padding-top: 10px;
+  padding-top: 15px;
+  scrollbar-width: none;
+}
+.app.app-shell .app-sidebar--procurement #procurement-main-navigation,
+.app.app-shell .app-sidebar--procurement .procurement-requests-navigation {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+}
+.app.app-shell .app-sidebar--procurement .sidebar-navigation::-webkit-scrollbar {
+  display: none;
+}
+.app.app-shell .app-sidebar--procurement .procurement-workspace-heading {
+  margin: 8px 12px 8px;
+  color: #55647c;
+  font-size: 10px;
+  font-family: Montserrat, Arial, sans-serif;
+  font-weight: 600;
+  letter-spacing: .08em;
+  line-height: 1.35;
+}
+.app.app-shell .app-sidebar--procurement .procurement-requests-navigation {
+  margin-top: 8px;
 }
 .app.app-shell .app-sidebar--procurement .procurement-nav-item {
   display: flex;
   width: 100%;
-  min-height: 30px;
+  min-height: 35px;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   border: 0;
-  border-radius: 7px;
-  padding: 6px 10px;
+  border-radius: 8px;
+  padding: 6px 12px;
   background: transparent;
-  color: #aab4c8;
+  color: #263b5a;
   text-align: left;
-  font-size: 10px;
-  font-weight: 700;
+  font-size: 9px;
+  font-weight: 500;
   letter-spacing: .025em;
   line-height: 1.25;
   cursor: pointer;
 }
 .app.app-shell .app-sidebar--procurement .procurement-nav-item > svg {
   flex: 0 0 auto;
-  color: #aab4c8;
+  width: 18px;
+  height: 18px;
+  color: #64748b;
 }
 .app.app-shell .app-sidebar--procurement .procurement-nav-item > span {
   min-width: 0;
@@ -3674,62 +3694,58 @@
   text-overflow: ellipsis;
 }
 .app.app-shell .app-sidebar--procurement .procurement-nav-item:hover {
-  background: #293650;
-  color: #fff;
+  background: #e1e8f2;
+  color: #17243b;
 }
 .app.app-shell .app-sidebar--procurement .procurement-nav-item.selected {
   position: relative;
-  min-height: 34px;
-  padding-left: 14px;
-  background: #223b74;
+  min-height: 35px;
+  padding-left: 12px;
+  background: #704cf3;
   color: #fff;
+  font-weight: 600;
 }
 .app.app-shell .app-sidebar--procurement .procurement-nav-item.selected::before {
-  position: absolute;
-  inset: 5px auto 5px 0;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: #f8bd13;
-  content: '';
+  display: none;
 }
 .app.app-shell .app-sidebar--procurement .procurement-nav-item.selected > svg {
   color: #fff;
 }
 .app.app-shell .app-sidebar--procurement .procurement-nav-caret {
   margin-left: auto;
-  color: #8895ac !important;
+  color: #64748b !important;
 }
 .app.app-shell .app-sidebar--procurement .procurement-nav-item.is-unavailable {
   cursor: default;
   opacity: .7;
 }
 .app.app-shell .app-sidebar--procurement .procurement-nav-group {
-  margin-top: 1px;
+  margin-top: 0;
   text-transform: uppercase;
 }
 .app.app-shell .app-sidebar--procurement .procurement-nav-group.section-active {
-  color: #f8bd13;
+  color: #263b5a;
 }
 .app.app-shell .app-sidebar--procurement .procurement-nav-group.section-active > svg {
-  color: #aab4c8;
+  color: #64748b;
 }
 .app.app-shell .app-sidebar--procurement .procurement-order-links {
   display: grid;
-  gap: 1px;
-  padding: 1px 0 5px 8px;
+  gap: 0;
+  padding: 0 0 4px 8px;
 }
 .app.app-shell .app-sidebar--procurement .procurement-nav-subitem {
-  min-height: 30px;
+  min-height: 35px;
   padding-left: 11px;
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 500;
   letter-spacing: 0;
 }
 .app.app-shell .app-sidebar--procurement .procurement-nav-subitem:not(.selected):hover {
-  background: #293650;
+  background: #e1e8f2;
 }
 @media (max-width: 639px) {
   .app.app-shell .app-sidebar--procurement {
-    width: min(260px, 88vw) !important;
+    width: min(180px, 88vw) !important;
   }
 }

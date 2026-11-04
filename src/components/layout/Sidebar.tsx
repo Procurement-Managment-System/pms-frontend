@@ -3,14 +3,12 @@ import { useEffect, useState } from 'react';
 import {
   LuChevronRight,
   LuChevronDown,
-  LuChartColumn,
   LuCircleHelp,
   LuLayoutDashboard,
   LuLogOut,
   LuMoon,
   LuPackageCheck,
   LuSettings,
-  LuUsers,
   LuWallet,
 } from 'react-icons/lu';
 import { LuFilePlus } from 'react-icons/lu';
@@ -241,68 +239,38 @@ export function Sidebar({
             </>
           ) : procurementOfficerStyle ? (
             <>
+              <p className="procurement-workspace-heading">MY WORKSPACE</p>
               <div id="procurement-main-navigation">
-                {[
-                  { label: 'DASHBOARD', page: 'Dashboard' },
-                  { label: 'REQUISITIONS', page: 'Requisitions' },
-                  { label: 'SOURCING', page: 'Sourcing & RFQs' },
-                  { label: 'EVALUATION', page: 'Bid Evaluation' },
-                  { label: 'COMMITTEE', page: null },
-                  { label: 'SUPPLIERS', page: 'Supplier Management' },
-                ].map(({ label, page: destination }) => {
-                  const NavIcon = destination
-                    ? items.find((item) => item.label === destination)?.icon
-                    : LuUsers;
-                  return (
-                    <button key={label} type="button" disabled={!destination} className={`procurement-nav-item ${destination && page === destination ? 'selected' : ''} ${destination ? '' : 'is-unavailable'}`} onClick={() => destination && navigate(destination)}>
-                      {NavIcon && <NavIcon size={15} aria-hidden="true" />}
-                      <span>{label}</span>
-                      <LuChevronRight className="procurement-nav-caret" size={12} aria-hidden="true" />
+                {items.map(({ label, icon: NavIcon }) => label === 'Purchase Orders' ? (
+                  <div key={label}>
+                    <button type="button" className={`procurement-nav-item procurement-nav-group ${page === label ? 'section-active' : ''}`} aria-expanded={openGroup === 'purchase-orders'} aria-controls="purchase-orders-navigation" onClick={() => toggleGroup('purchase-orders')}>
+                      <NavIcon size={15} aria-hidden="true" /><span>{label}</span><LuChevronDown className={openGroup === 'purchase-orders' ? 'is-expanded' : ''} size={14} aria-hidden="true" />
                     </button>
-                  );
-                })}
-              </div>
-              <button
-                type="button"
-                className={`procurement-nav-item procurement-nav-group ${page === 'Purchase Orders' ? 'section-active' : ''}`}
-                aria-expanded={openGroup === 'purchase-orders'}
-                aria-controls="purchase-orders-navigation"
-                onClick={() => toggleGroup('purchase-orders')}
-              >
-                {items.find((item) => item.label === 'Purchase Orders')?.icon({ size: 15, 'aria-hidden': true })}
-                <span>PURCHASE ORDERS</span>
-                <LuChevronDown className={openGroup === 'purchase-orders' ? 'is-expanded' : ''} size={16} aria-hidden="true" />
-              </button>
-              {openGroup === 'purchase-orders' && (
-                <div id="purchase-orders-navigation" className="procurement-order-links">
-                  <button type="button" className={`procurement-nav-item procurement-nav-subitem ${page === 'Purchase Orders' ? 'selected' : ''}`} onClick={() => navigate('Purchase Orders')}>
-                    {items.find((item) => item.label === 'Purchase Orders')?.icon({ size: 14, 'aria-hidden': true })}
-                    <span>Purchase Order Management</span>
-                  </button>
-                  <button type="button" className="procurement-nav-item procurement-nav-subitem" onClick={() => navigate('Purchase Orders')}>
-                    <LuFilePlus size={14} aria-hidden="true" />
-                    <span>Create Purchase Order</span>
-                  </button>
-                  <button type="button" className="procurement-nav-item procurement-nav-subitem" onClick={() => navigate('Purchase Orders')}>
-                    <LuPackageCheck size={14} aria-hidden="true" />
-                    <span>Purchase Order Tracking</span>
-                  </button>
-                </div>
-              )}
-              <div id="procurement-secondary-navigation">
-                {[
-                  { label: 'DELIVERIES', page: 'Deliveries', icon: items.find((item) => item.label === 'Deliveries')?.icon },
-                  { label: 'CONTRACTS', page: 'Contracts', icon: items.find((item) => item.label === 'Contracts')?.icon },
-                  { label: 'REPORTS', page: 'Reports', icon: LuChartColumn },
-                  { label: 'SETTINGS', page: 'Personal settings', icon: LuSettings },
-                ].map(({ label, page: destination, icon: NavIcon }) => (
-                  <button key={label} type="button" className={`procurement-nav-item ${page === destination ? 'selected' : ''}`} onClick={() => navigate(destination)}>
-                    {NavIcon && <NavIcon size={15} aria-hidden="true" />}
-                    <span>{label}</span>
-                    <LuChevronRight className="procurement-nav-caret" size={12} aria-hidden="true" />
+                    {openGroup === 'purchase-orders' && (
+                      <div id="purchase-orders-navigation" className="procurement-order-links">
+                        <button type="button" className={`procurement-nav-item procurement-nav-subitem ${page === 'Purchase Orders' ? 'selected' : ''}`} onClick={() => navigate('Purchase Orders')}><NavIcon size={14} aria-hidden="true" /><span>Purchase Order Management</span></button>
+                        <button type="button" className="procurement-nav-item procurement-nav-subitem" onClick={() => navigate('Purchase Orders')}><LuFilePlus size={14} aria-hidden="true" /><span>Create Purchase Order</span></button>
+                        <button type="button" className="procurement-nav-item procurement-nav-subitem" onClick={() => navigate('Purchase Orders')}><LuPackageCheck size={14} aria-hidden="true" /><span>Purchase Order Tracking</span></button>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <button key={label} type="button" className={`procurement-nav-item ${page === label ? 'selected' : ''}`} onClick={() => navigate(label)}>
+                    <NavIcon size={15} aria-hidden="true" /><span>{label}</span><LuChevronRight className="procurement-nav-caret" size={12} aria-hidden="true" />
                   </button>
                 ))}
               </div>
+              {(showCreateRequisition || requestItems.length > 0) && (
+                <div id="procurement-requests-navigation" className="procurement-requests-navigation">
+                  <p className="procurement-workspace-heading">REQUESTS</p>
+                  {showCreateRequisition && <button type="button" className="procurement-nav-item" onClick={() => { onCreateRequisition(); setSidebar(false); }}><LuFilePlus size={15} aria-hidden="true" /><span>Create Requisition</span><LuChevronRight className="procurement-nav-caret" size={12} aria-hidden="true" /></button>}
+                  {requestItems.map(({ label: requestLabel, icon: RequestIcon }) => (
+                    <button key={requestLabel} type="button" className={`procurement-nav-item ${page === (requestLabel === 'Drafts' ? 'My Drafts' : requestLabel) ? 'selected' : ''}`} onClick={() => navigate(requestLabel === 'Drafts' ? 'My Drafts' : requestLabel)}>
+                      <RequestIcon size={15} aria-hidden="true" /><span>{requestLabel === 'Requests' ? 'My Requests' : requestLabel}</span><LuChevronRight className="procurement-nav-caret" size={12} aria-hidden="true" />
+                    </button>
+                  ))}
+                </div>
+              )}
             </>
           ) : financeStyle ? (
             <>
