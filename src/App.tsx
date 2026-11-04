@@ -530,7 +530,9 @@ export function AdminApp() {
             page !== 'Notifications' &&
             page !== 'Create Requisition' &&
             page !== 'Create Purchase Order' &&
-            page !== 'Purchase Order Tracking' && (
+            page !== 'Purchase Order Tracking' &&
+            page !== 'Sourcing & RFQs' &&
+            page !== 'Purchase Orders' && (
               <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <h1 className={page === 'My Drafts' ? 'text-[12px]' : undefined}>{page}</h1>

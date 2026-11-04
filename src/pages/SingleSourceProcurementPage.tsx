@@ -406,7 +406,7 @@ export function SingleSourceProcurementPage() {
   return (
     <section className="card detail-card">
       <div className="mb-4 flex justify-end"><button type="button" onClick={() => setPageView('overview')} className="rounded-lg border border-line bg-panel px-4 py-2 text-xs font-semibold text-content hover:bg-surface">Back to Sourcing Overview</button></div>
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(260px,.8fr)]">
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(320px,.9fr)]">
         <div className="min-w-0">
         <h2>Sourcing route</h2>
         <p className="mt-1">Choose how this purchase will be sourced.</p>
