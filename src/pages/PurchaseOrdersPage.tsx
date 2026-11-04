@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { LuArrowRight, LuClipboardList, LuFileText, LuPackageCheck, LuSearch, LuSend } from 'react-icons/lu';
+import { ApiError } from '../api/client.ts';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { suppliersApi, type ProcurementSupplier } from '../api/suppliers.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
@@ -40,7 +41,18 @@ function itemName(record: RequisitionRecord, index: number) {
   return item?.item_name || item?.catalogue_item_name || item?.custom_name || `Item ${index + 1}`;
 }
 
-export function PurchaseOrdersPage({ navigate }: { navigate: Navigate }) {
+function apiErrorMessage(reason: unknown, fallback: string) {
+  if (reason instanceof ApiError && reason.status) return `${reason.message} (HTTP ${reason.status})`;
+  return reason instanceof Error ? reason.message : fallback;
+}
+
+export function PurchaseOrdersPage({
+  navigate,
+  createMode = false,
+}: {
+  navigate: Navigate;
+  createMode?: boolean;
+}) {
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
   const [suppliers, setSuppliers] = useState<ProcurementSupplier[]>([]);
   const [loading, setLoading] = useState(true);
@@ -57,19 +69,26 @@ export function PurchaseOrdersPage({ navigate }: { navigate: Navigate }) {
   const [previewReady, setPreviewReady] = useState(false);
   const [formError, setFormError] = useState('');
   const [actionNotice, setActionNotice] = useState('');
+  const [reloadVersion, setReloadVersion] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
+    setLoading(true);
+    setSupplierLoading(true);
+    setError('');
+    setSupplierError('');
     void requisitionsApi.listAll(controller.signal)
       .then(setRecords)
-      .catch((reason: unknown) => { if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'Approved requisitions could not be loaded.'); })
+      .catch((reason: unknown) => { if (!controller.signal.aborted) setError(apiErrorMessage(reason, 'Approved requisitions could not be loaded.')); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     void suppliersApi.listActive(controller.signal)
       .then((items) => setSuppliers(items.filter((item) => item.status === 'ACTIVE')))
-      .catch((reason: unknown) => { if (!controller.signal.aborted) setSupplierError(reason instanceof Error ? reason.message : 'Active suppliers could not be loaded.'); })
+      .catch((reason: unknown) => { if (!controller.signal.aborted) setSupplierError(apiErrorMessage(reason, 'Active suppliers could not be loaded.')); })
       .finally(() => { if (!controller.signal.aborted) setSupplierLoading(false); });
     return () => controller.abort();
-  }, []);
+  }, [reloadVersion]);
+
+  const retryLoad = () => setReloadVersion((version) => version + 1);
 
   const approved = useMemo(() => records.filter((record) => record.status === 'APPROVED'), [records]);
   const ready = useMemo(
@@ -109,10 +128,12 @@ export function PurchaseOrdersPage({ navigate }: { navigate: Navigate }) {
 
   return (
     <DashboardPageLayout
-      eyebrow="Home / Purchase Orders / Purchase Order Management"
-      title="Purchase Order Management"
-      description="Prepare purchase orders from approved requisitions and review their progress."
-      controls={<button type="button" onClick={() => ready[0] ? chooseRequisition(ready[0]) : setActionNotice('No approved requisitions are ready for purchase order preparation yet.')} className="rounded-lg bg-yellow-400 px-4 py-2.5 text-xs font-bold text-slate-950 hover:bg-yellow-300">+ Create PO</button>}
+      eyebrow={createMode ? 'Home / Purchase Orders / Create Purchase Order' : 'Home / Purchase Orders / Purchase Order Management'}
+      title={createMode ? 'Create Purchase Order' : 'Purchase Order Management'}
+      description={createMode ? 'Choose an approved requisition to prepare its purchase order.' : 'Prepare purchase orders from approved requisitions and review their progress.'}
+      controls={createMode
+        ? <button type="button" onClick={() => navigate('Purchase Orders')} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Back to Purchase Orders</button>
+        : <div className="flex flex-wrap gap-2"><button type="button" onClick={() => navigate('Purchase Order Tracking')} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Track POs</button><button type="button" onClick={() => navigate('Create Purchase Order')} className="rounded-lg bg-yellow-400 px-4 py-2.5 text-xs font-bold text-slate-950 hover:bg-yellow-300">+ Create PO</button></div>}
       className="procurement-purchase-orders"
     >
       <section className="po-workflow flex gap-1.5 overflow-x-auto pb-1" aria-label="Procurement workflow stages">
@@ -128,8 +149,27 @@ export function PurchaseOrdersPage({ navigate }: { navigate: Navigate }) {
           </button>
         ))}
       </section>
-      {actionNotice && !selected && <p className="m-0 rounded-lg border border-line bg-surface px-3 py-2 text-xs text-content" role="status">{actionNotice}</p>}
+      {createMode && !selected && (
+        <section className="overflow-hidden rounded-xl border border-line bg-panel" aria-labelledby="select-approved-requisition-heading">
+          <div className="border-b border-line p-4">
+            <h2 id="select-approved-requisition-heading" className="m-0 text-base font-bold text-content">Select approved goods</h2>
+            <p className="mb-0 mt-1 text-xs text-muted">Choose an approved requisition with an approved sourcing decision.</p>
+          </div>
+          {loading ? <p className="m-0 p-6 text-sm text-muted" role="status">Loading approved requisitions…</p>
+            : error ? <div className="flex flex-wrap items-center justify-between gap-3 p-6" role="alert"><p className="m-0 text-sm text-red-700 dark:text-red-300">{error}</p><button type="button" onClick={retryLoad} className="rounded-lg border border-line px-3 py-2 text-xs font-semibold text-content hover:bg-surface">Retry</button></div>
+              : ready.length === 0 ? <p className="m-0 p-6 text-sm text-muted">No approved goods are ready for purchase order preparation.</p>
+                : <div className="divide-y divide-line">{ready.map((record) => (
+                  <button key={record.id} type="button" onClick={() => chooseRequisition(record)} className="flex w-full flex-wrap items-center justify-between gap-3 px-4 py-3 text-left hover:bg-surface">
+                    <span><strong className="block text-xs text-content">{requestCode(record.id)} · {record.title}</strong><span className="mt-1 block text-[10px] text-muted">{record.proposed_supplier || 'Choose a supplier'} · {record.procurement_method_display || 'Approved sourcing method'}</span></span>
+                    <span className="text-xs font-semibold text-accent">Prepare PO <LuArrowRight className="inline" size={13} /></span>
+                  </button>
+                ))}</div>}
+        </section>
+      )}
 
+      {!createMode && actionNotice && !selected && <p className="m-0 rounded-lg border border-line bg-surface px-3 py-2 text-xs text-content" role="status">{actionNotice}</p>}
+
+      {!createMode && <>
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Purchase order summary">
         <SummaryCard icon={<LuFileText size={18} />} label="POs issued" value="Not connected" detail="PO listing endpoint required" />
         <SummaryCard icon={<LuClipboardList size={18} />} label="Awaiting PO" value={ready.length} detail="Approved and ready" />
@@ -148,18 +188,19 @@ export function PurchaseOrdersPage({ navigate }: { navigate: Navigate }) {
         {activeTab === 'Issued POs' ? (
           <div className="p-10 text-center"><LuSend className="mx-auto text-muted" size={24} aria-hidden="true" /><h3 className="mb-0 mt-3 text-sm font-semibold text-content">Issued orders are not connected</h3><p className="mb-0 mt-1 text-xs text-muted">Issued PO records will appear when the PO listing endpoint is available.</p></div>
         ) : loading ? <p className="m-0 p-6 text-sm text-muted" role="status">Loading approved requisitions…</p>
-          : error ? <p className="m-0 p-6 text-sm text-red-700 dark:text-red-300" role="alert">{error}</p>
+          : error ? <div className="flex flex-wrap items-center justify-between gap-3 p-6" role="alert"><p className="m-0 text-sm text-red-700 dark:text-red-300">{error}</p><button type="button" onClick={retryLoad} className="rounded-lg border border-line px-3 py-2 text-xs font-semibold text-content hover:bg-surface">Retry</button></div>
             : filteredReady.length === 0 ? <div className="p-10 text-center"><LuPackageCheck className="mx-auto text-muted" size={24} aria-hidden="true" /><h3 className="mb-0 mt-3 text-sm font-semibold text-content">{ready.length === 0 ? 'No requisitions are ready for a PO' : 'No matching requisitions'}</h3><p className="mb-0 mt-1 text-xs text-muted">{ready.length === 0 ? 'A requisition must be approved and have an approved sourcing decision.' : 'Try another reference, supplier, or sourcing method.'}</p></div>
               : <div className="overflow-x-auto"><table className="w-full min-w-[780px] border-collapse text-left text-xs"><thead className="bg-table text-muted"><tr>{['Requisition', 'Supplier', 'Method', 'Value (UGX)', 'Status', 'Action'].map((label) => <th key={label} className="px-4 py-3 text-[10px] font-semibold uppercase tracking-wide">{label}</th>)}</tr></thead><tbody>{filteredReady.map((record) => { const amount = requisitionAmount(record); return <tr key={record.id} className="border-t border-line text-content hover:bg-surface/70"><td className="px-4 py-3"><div className="font-semibold">{requestCode(record.id)}</div><div className="mt-1 max-w-56 truncate text-muted" title={record.title}>{record.title}</div></td><td className="px-4 py-3">{record.proposed_supplier || <span className="text-muted">Select supplier</span>}</td><td className="px-4 py-3 text-muted">{record.procurement_method_display || 'Approved sourcing method'}</td><td className="whitespace-nowrap px-4 py-3 font-semibold">{amount == null ? 'Not provided' : money.format(amount)}</td><td className="px-4 py-3"><span className="rounded-full border border-blue-200 bg-blue-100 px-2.5 py-1 text-[10px] font-semibold text-blue-700 dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-200">Awaiting PO</span></td><td className="px-4 py-3"><button type="button" onClick={() => chooseRequisition(record)} className="inline-flex items-center gap-1 rounded-lg bg-yellow-400 px-3 py-2 text-[11px] font-semibold text-slate-950 hover:bg-yellow-300">Prepare <LuArrowRight size={13} /></button></td></tr>; })}</tbody></table></div>}
       </section>
 
       <p className="m-0 rounded-lg border border-line bg-surface px-3 py-2 text-[10px] text-muted" role="note">PO listing, dispatch, and delivery status are not yet connected. The queue uses existing requisition and supplier data; previews are not saved or sent.</p>
+      </>}
 
       {selected && <section className="overflow-hidden rounded-xl border border-line bg-panel" aria-labelledby="prepare-po-heading">
         <div className="border-b border-line p-4"><p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted">Order preparation</p><h2 id="prepare-po-heading" className="m-0 text-base font-bold text-content">Prepare PO · {requestCode(selected.id)}</h2></div>
         <form className="grid gap-4 p-4" onSubmit={preparePreview}>
           <div className="rounded-lg border border-line bg-surface p-3"><p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted">Approved goods</p><h3 className="m-0 text-sm font-semibold text-content">{selected.title}</h3>{selected.items.length ? <ul className="mb-0 mt-2 grid list-none gap-2 p-0 text-xs text-content">{selected.items.map((item, index) => <li key={item.id} className="flex justify-between gap-3 border-t border-line pt-2"><span>{itemName(selected, index)} <span className="text-muted">× {item.quantity}</span></span><span className="shrink-0 text-muted">{item.line_total != null ? money.format(Number(item.line_total)) : item.unit_price != null ? money.format(Number(item.unit_price) * item.quantity) : 'Price not provided'}</span></li>)}</ul> : <p className="mb-0 mt-2 text-xs text-muted">No line items were returned with this requisition.</p>}<div className="mt-3 flex justify-between border-t border-line pt-3 text-xs font-semibold text-content"><span>Approved requisition value</span><span>{total == null ? 'Not provided' : money.format(total)}</span></div></div>
-          {supplierLoading ? <p className="m-0 text-xs text-muted" role="status">Loading active suppliers…</p> : supplierError ? <p className="m-0 text-xs text-red-700 dark:text-red-300" role="alert">{supplierError}</p> : <label className="grid gap-1.5 text-xs font-semibold text-content" htmlFor="po-supplier">Supplier for preview <span className="text-red-600 dark:text-red-300">*</span><select id="po-supplier" className="h-10 rounded-lg border border-line bg-panel px-3 text-xs font-normal text-content" required value={supplierId} onChange={(event) => { setSupplierId(event.target.value); setPreviewReady(false); }}><option value="">Select an active supplier</option>{suppliers.map((supplier) => <option key={supplier.id} value={String(supplier.id)}>{supplier.name} · {supplier.email}</option>)}</select></label>}
+          {supplierLoading ? <p className="m-0 text-xs text-muted" role="status">Loading active suppliers…</p> : supplierError ? <div className="flex flex-wrap items-center gap-3" role="alert"><p className="m-0 text-xs text-red-700 dark:text-red-300">{supplierError}</p><button type="button" onClick={retryLoad} className="rounded-md border border-line px-2.5 py-1.5 text-[10px] font-semibold text-content">Retry</button></div> : <label className="grid gap-1.5 text-xs font-semibold text-content" htmlFor="po-supplier">Supplier for preview <span className="text-red-600 dark:text-red-300">*</span><select id="po-supplier" className="h-10 rounded-lg border border-line bg-panel px-3 text-xs font-normal text-content" required value={supplierId} onChange={(event) => { setSupplierId(event.target.value); setPreviewReady(false); }}><option value="">Select an active supplier</option>{suppliers.map((supplier) => <option key={supplier.id} value={String(supplier.id)}>{supplier.name} · {supplier.email}</option>)}</select></label>}
           <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1.5 text-xs font-semibold text-content" htmlFor="po-delivery-date">Requested delivery date <span className="text-red-600 dark:text-red-300">*</span><input id="po-delivery-date" className="h-10 rounded-lg border border-line bg-panel px-3 text-xs font-normal text-content" type="date" required value={deliveryDate} onChange={(event) => { setDeliveryDate(event.target.value); setPreviewReady(false); }} /></label><label className="grid gap-1.5 text-xs font-semibold text-content" htmlFor="po-payment-terms">Payment terms <span className="text-red-600 dark:text-red-300">*</span><select id="po-payment-terms" className="h-10 rounded-lg border border-line bg-panel px-3 text-xs font-normal text-content" required value={paymentTerms} onChange={(event) => { setPaymentTerms(event.target.value); setPreviewReady(false); }}><option value="">Choose terms</option><option value="upon_delivery">Upon delivery</option><option value="net_30">Net 30 days</option><option value="net_60">Net 60 days</option><option value="as_agreed">As agreed in contract</option></select></label></div>
           <label className="grid gap-1.5 text-xs font-semibold text-content" htmlFor="po-notes">Order notes<textarea id="po-notes" className="min-h-20 resize-y rounded-lg border border-line bg-panel px-3 py-2 text-xs font-normal text-content placeholder:text-muted" value={notes} onChange={(event) => { setNotes(event.target.value); setPreviewReady(false); }} placeholder="Optional delivery or fulfilment instructions" /></label>
           {formError && <p className="m-0 text-xs text-red-700 dark:text-red-300" role="alert">{formError}</p>}

@@ -114,6 +114,8 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
     screenStatus: 'ready',
     pages: [
       ...procurementOfficerNavigation.map((item) => item.label),
+      'Create Purchase Order',
+      'Purchase Order Tracking',
       'Item Categorization',
       'Requests',
       'My Drafts',
