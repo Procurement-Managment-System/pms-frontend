@@ -4,6 +4,8 @@ import { procurementRulesApi, type ProcurementRuleRecord } from '../api/configur
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { suppliersApi, type ProcurementSupplier } from '../api/suppliers.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
+import { ProcurementMetricCard } from '../components/procurement/ProcurementMetricCard.tsx';
+import { ProcurementWorkflowStages } from '../components/procurement/ProcurementWorkflowStages.tsx';
 import type { Navigate } from '../types';
 import { requestCode } from '../utils/recordCodes.ts';
 
@@ -77,19 +79,6 @@ function matchingMethodRule(
     })
     .sort((a, b) => Number(b.min_amount) - Number(a.min_amount))[0];
 }
-
-const sourcingWorkflowStages = [
-  { label: 'Requisition', page: 'Requisitions' },
-  { label: 'Method', page: 'Requisitions' },
-  { label: 'Sourcing', page: 'Sourcing & RFQs' },
-  { label: 'Quotations', page: 'Sourcing & RFQs' },
-  { label: 'Evaluation', page: 'Bid Evaluation' },
-  { label: 'Committee', page: 'Bid Evaluation' },
-  { label: 'Award', page: 'Bid Evaluation' },
-  { label: 'PO', page: 'Purchase Orders' },
-  { label: 'Delivery', page: 'Deliveries' },
-  { label: 'GRN', page: 'Deliveries' },
-] as const;
 
 export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }) {
   const [pageView, setPageView] = useState<'overview' | 'route-select' | 'form'>('overview');
@@ -430,11 +419,11 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
 
   if (pageView === 'overview') {
     return <DashboardPageLayout eyebrow="Home / Sourcing / Sourcing Overview" title="Sourcing Overview" description="Track sourcing from method assignment through supplier quotations and award." controls={<button type="button" onClick={() => { setRouteChoice(''); setPageView('route-select'); }} className="rounded-lg bg-blue-600 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-blue-700">+ Create Sourcing</button>} className="procurement-sourcing-overview">
-      <section className="flex gap-1.5 overflow-x-auto pb-1" aria-label="Procurement workflow stages">{sourcingWorkflowStages.map(({ label, page }) => <button key={label} type="button" aria-current={label === 'Sourcing' ? 'step' : undefined} onClick={() => { if (label === 'Sourcing') setPageView('overview'); else if (label === 'Quotations') { setSourcingRoute('rfq_rfp'); setRouteChoice('rfq_rfp'); setPageView('form'); } else navigate(page); }} className={`shrink-0 rounded-full px-4 py-2 text-[10px] font-semibold transition-colors ${label === 'Sourcing' ? 'bg-blue-600 text-white' : 'bg-table text-muted hover:bg-blue-100 hover:text-blue-800 dark:hover:bg-blue-950/60 dark:hover:text-blue-200'}`}>{label}</button>)}</section>
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Sourcing summary"><SourcingMetric icon={<LuClipboardList size={18} />} label="Active sourcing" value={overviewLoading ? '…' : sourcingRecords.length} detail="Approved requisitions with a method" /><SourcingMetric icon={<LuFileText size={18} />} label="RFQ routes" value={overviewLoading ? '…' : rfqRecords.length} detail="Using an RFQ or RFP method" /><SourcingMetric icon={<LuSend size={18} />} label="Tender routes" value={overviewLoading ? '…' : tenderRecords.length} detail="Open or restricted tender" /><SourcingMetric icon={<LuArrowRight size={18} />} label="Direct procurement" value={overviewLoading ? '…' : directRecords.length} detail="Direct or single-source method" /></section>
+      <ProcurementWorkflowStages activeLabel="Sourcing" navigate={navigate} onStageClick={(label, page) => { if (label === 'Sourcing') setPageView('overview'); else if (label === 'Quotations') { setSourcingRoute('rfq_rfp'); setRouteChoice('rfq_rfp'); setPageView('form'); } else navigate(page); }} />
+      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Sourcing summary"><ProcurementMetricCard icon={<LuClipboardList size={18} />} label="Active sourcing" value={overviewLoading ? '…' : sourcingRecords.length} detail="Approved requisitions with a method" /><ProcurementMetricCard icon={<LuFileText size={18} />} label="RFQ routes" value={overviewLoading ? '…' : rfqRecords.length} detail="Using an RFQ or RFP method" /><ProcurementMetricCard icon={<LuSend size={18} />} label="Tender routes" value={overviewLoading ? '…' : tenderRecords.length} detail="Open or restricted tender" /><ProcurementMetricCard icon={<LuArrowRight size={18} />} label="Direct procurement" value={overviewLoading ? '…' : directRecords.length} detail="Direct or single-source method" /></section>
       <section className="overflow-hidden rounded-xl border border-line bg-panel">
         <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="m-0 text-base font-bold text-content">Sourcing pipeline</h2><p className="mb-0 mt-1 text-xs text-muted">Explore approved requisitions by sourcing route.</p></div><label className="relative block w-full sm:max-w-[320px]" htmlFor="sourcing-overview-search"><span className="sr-only">Search sourcing records</span><LuSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" size={15} /><input id="sourcing-overview-search" value={overviewSearch} onChange={(event) => setOverviewSearch(event.target.value)} placeholder="Search by reference, description…" className="h-10 w-full rounded-lg border border-line bg-surface pl-9 pr-3 text-xs text-content placeholder:text-muted" /></label></div>
-        <div className="flex gap-5 overflow-x-auto border-b border-line px-4" role="tablist" aria-label="Sourcing record views">{['Sourcing Pipeline', 'RFQs', 'Tenders', 'Direct Procurement'].map((tab) => <button key={tab} type="button" role="tab" aria-selected={overviewTab === tab} onClick={() => setOverviewTab(tab)} className={`shrink-0 border-b-2 px-1 py-3 text-xs font-semibold transition-colors ${overviewTab === tab ? 'border-blue-600 text-blue-700 dark:text-blue-300' : 'border-transparent text-muted hover:text-blue-600'}`}>{tab}{tab === 'Sourcing Pipeline' ? ` (${sourcingRecords.length})` : tab === 'RFQs' ? ` (${rfqRecords.length})` : tab === 'Tenders' ? ` (${tenderRecords.length})` : ` (${directRecords.length})`}</button>)}</div>
+        <div className="flex gap-5 overflow-x-auto border-b border-line px-4" role="tablist" aria-label="Sourcing record views">{['Sourcing Pipeline', 'RFQs', 'Tenders', 'Direct Procurement'].map((tab) => <button key={tab} type="button" role="tab" aria-selected={overviewTab === tab} onClick={() => setOverviewTab(tab)} className={`shrink-0 border-b-2 px-1 py-3 text-xs font-semibold transition-colors ${overviewTab === tab ? 'border-[#22a8dc] text-[#168abb]' : 'border-transparent text-muted hover:text-blue-600'}`}>{tab}{tab === 'Sourcing Pipeline' ? ` (${sourcingRecords.length})` : tab === 'RFQs' ? ` (${rfqRecords.length})` : tab === 'Tenders' ? ` (${tenderRecords.length})` : ` (${directRecords.length})`}</button>)}</div>
         {overviewLoading ? <p className="m-0 p-6 text-sm text-muted" role="status">Loading sourcing records…</p> : overviewError ? <div className="p-6" role="alert"><p className="m-0 text-sm text-red-700 dark:text-red-300">{overviewError}</p></div> : visibleSourcingRecords.length === 0 ? <p className="m-0 p-8 text-sm text-muted">No sourcing records match this view yet. Start one with <strong>+ Create Sourcing</strong>.</p> : <div className="overflow-x-auto"><table className="w-full min-w-[760px] border-collapse text-left text-xs"><thead className="bg-table text-muted"><tr>{['Requisition', 'Description', 'Method', 'Proposed supplier', 'Stage', 'Action'].map((label) => <th key={label} className="px-4 py-3 text-[10px] font-semibold uppercase tracking-wide">{label}</th>)}</tr></thead><tbody>{visibleSourcingRecords.map((record) => <tr key={record.id} className="border-t border-line text-content hover:bg-surface/70"><td className="whitespace-nowrap px-4 py-3 font-semibold">{requestCode(record.id)}</td><td className="max-w-56 truncate px-4 py-3" title={record.title}>{record.title}</td><td className="px-4 py-3">{record.procurement_method_display || 'Method not specified'}</td><td className="px-4 py-3">{record.proposed_supplier || 'Supplier not selected'}</td><td className="px-4 py-3"><span className="rounded-full bg-blue-100 px-2.5 py-1 text-[10px] font-semibold text-blue-800 dark:bg-blue-950/60 dark:text-blue-200">{(record.sourcing_status || record.status_display).replace(/_/g, ' ')}</span></td><td className="px-4 py-3"><button type="button" onClick={() => { setRouteChoice(''); setPageView('route-select'); }} className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-2 text-[11px] font-semibold text-white hover:bg-blue-700">Open route <LuArrowRight size={13} /></button></td></tr>)}</tbody></table></div>}
         <p className="m-0 border-t border-line px-4 py-3 text-[10px] text-muted">RFQ invitations, bids, and progress percentages will appear when those records are connected.</p>
       </section>
@@ -752,29 +741,41 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
           )}
         </div>
         </div>
-        <aside className="rounded-xl border border-line bg-panel p-4" aria-labelledby="workflow-related-heading">
-          <div className="flex items-start justify-between gap-3">
-            <h3 id="workflow-related-heading" className="m-0 text-base font-bold">Workflow &amp; related items</h3>
-            <span className="shrink-0 rounded-full bg-accent/10 px-2.5 py-1 text-[10px] font-semibold uppercase text-accent">{workflowStatusLabel}</span>
-          </div>
-          <dl className="mt-4 grid gap-3 text-sm">
-            <div><dt className="text-[10px] font-semibold uppercase tracking-wide text-muted">Owner</dt><dd className="mb-0 mt-1">{linkedRequisition?.requester_name || 'Available after requisition lookup'}</dd></div>
-            <div><dt className="text-[10px] font-semibold uppercase tracking-wide text-muted">Current step</dt><dd className="mb-0 mt-1">{workflowStep}</dd></div>
-            <div><dt className="text-[10px] font-semibold uppercase tracking-wide text-muted">Reference</dt><dd className="mb-0 mt-1">{displayedRequisitionId ? `REQ-${displayedRequisitionId}` : 'No requisition selected'}</dd></div>
-            <div><dt className="text-[10px] font-semibold uppercase tracking-wide text-muted">Budget status</dt><dd className="mb-0 mt-1">{budgetSummary ? (!budgetSummary.has_budget ? 'No budget record' : budgetSummary.exceeds_available ? `Insufficient · ${budgetSummary.available_after_request} after request` : `Available · ${budgetSummary.available_after_request} after request`) : 'Not available on loaded record'}</dd></div>
-            <div><dt className="text-[10px] font-semibold uppercase tracking-wide text-muted">Next action</dt><dd className="mb-0 mt-1">{workflowNextAction}</dd></div>
-          </dl>
-          <div className="mt-5 border-t border-line pt-4">
-            <h4 className="m-0 text-[10px] font-semibold uppercase tracking-wide text-muted">Record timeline</h4>
-            {linkedRequisition ? (
-              <ul className="mb-0 mt-2 grid list-none gap-2 p-0 text-xs text-muted">
-                <li>Created {recordDate(linkedRequisition.created_at)}</li>
-                {linkedRequisition.submitted_at && <li>Submitted {recordDate(linkedRequisition.submitted_at)}</li>}
-                <li>Last updated {recordDate(linkedRequisition.updated_at)}</li>
-              </ul>
-            ) : <p className="mb-0 mt-2 text-xs text-muted">Load a requisition to view its record dates.</p>}
-          </div>
-        </aside>
+        <div className="grid content-start gap-3">
+          <aside className="rounded-xl border border-line bg-panel p-4" aria-labelledby="workflow-related-heading">
+            <div className="flex items-start justify-between gap-3">
+              <h3 id="workflow-related-heading" className="m-0 text-base font-bold">Workflow &amp; related items</h3>
+              <span className="shrink-0 rounded-full bg-accent/10 px-2.5 py-1 text-[10px] font-semibold uppercase text-accent">{workflowStatusLabel}</span>
+            </div>
+            <dl className="mt-4 grid gap-3 text-sm">
+              <div><dt className="text-[10px] font-semibold uppercase tracking-wide text-muted">Owner</dt><dd className="mb-0 mt-1">{linkedRequisition?.requester_name || 'Available after requisition lookup'}</dd></div>
+              <div><dt className="text-[10px] font-semibold uppercase tracking-wide text-muted">Current step</dt><dd className="mb-0 mt-1">{workflowStep}</dd></div>
+              <div><dt className="text-[10px] font-semibold uppercase tracking-wide text-muted">Reference</dt><dd className="mb-0 mt-1">{displayedRequisitionId ? `REQ-${displayedRequisitionId}` : 'No requisition selected'}</dd></div>
+              <div><dt className="text-[10px] font-semibold uppercase tracking-wide text-muted">Budget status</dt><dd className="mb-0 mt-1">{budgetSummary ? (!budgetSummary.has_budget ? 'No budget record' : budgetSummary.exceeds_available ? `Insufficient · ${budgetSummary.available_after_request} after request` : `Available · ${budgetSummary.available_after_request} after request`) : 'Not available on loaded record'}</dd></div>
+              <div><dt className="text-[10px] font-semibold uppercase tracking-wide text-muted">Next action</dt><dd className="mb-0 mt-1">{workflowNextAction}</dd></div>
+            </dl>
+            <div className="mt-5 border-t border-line pt-4">
+              <h4 className="m-0 text-[10px] font-semibold uppercase tracking-wide text-muted">Record timeline</h4>
+              {linkedRequisition ? (
+                <ul className="mb-0 mt-2 grid list-none gap-2 p-0 text-xs text-muted">
+                  <li>Created {recordDate(linkedRequisition.created_at)}</li>
+                  {linkedRequisition.submitted_at && <li>Submitted {recordDate(linkedRequisition.submitted_at)}</li>}
+                  <li>Last updated {recordDate(linkedRequisition.updated_at)}</li>
+                </ul>
+              ) : <p className="mb-0 mt-2 text-xs text-muted">Load a requisition to view its record dates.</p>}
+            </div>
+          </aside>
+          <section className="min-h-[280px] rounded-xl border-2 border-[#22a8dc] bg-panel p-5" aria-labelledby="sourcing-progress-heading">
+            <h3 id="sourcing-progress-heading" className="m-0 text-sm font-bold text-content">Progress &amp; next action</h3>
+            <ol className="mb-0 mt-5 grid list-none gap-4 p-0 text-xs">
+              <li className="flex gap-2"><span className={linkedRequisition?.status === 'APPROVED' ? 'text-emerald-500' : 'text-muted'}>●</span><span><strong className="block text-content">Requisition approved</strong><span className="text-muted">{linkedRequisition ? linkedRequisition.status === 'APPROVED' ? 'Complete' : linkedRequisition.status_display : 'After requisition lookup'}</span></span></li>
+              <li className="flex gap-2"><span className={linkedRequisition?.procurement_rule ? 'text-emerald-500' : 'text-muted'}>●</span><span><strong className="block text-content">Procurement method assigned</strong><span className="text-muted">{linkedRequisition?.procurement_method_display || (sourcingRoute === 'rfq_rfp' || sourcingRoute === 'rfp' ? 'RFQ / RFP' : sourcingRoute.replace(/_/g, ' '))}</span></span></li>
+              <li className="flex gap-2"><span className={rfqPreviewReady || tenderPreviewReady ? 'text-amber-500' : 'text-muted'}>●</span><span><strong className="block text-content">{sourcingRoute === 'rfq_rfp' || sourcingRoute === 'rfp' ? 'Publish RFQ & invite suppliers' : sourcingRoute === 'single_source' ? 'Submit sourcing justification' : 'Publish tender & invite suppliers'}</strong><span className="text-muted">{rfqPreviewReady || tenderPreviewReady ? 'Validated · awaiting publishing service' : 'Next in progress'}</span></span></li>
+              <li className="flex gap-2"><span className="text-muted">○</span><span><strong className="block text-content">{sourcingRoute === 'rfq_rfp' || sourcingRoute === 'rfp' ? 'Receive & open quotations' : 'Receive & open bids'}</strong><span className="text-muted">After closing date · records not connected</span></span></li>
+              <li className="flex gap-2"><span className="text-muted">○</span><span><strong className="block text-content">Submit to committee</strong><span className="text-muted">Procurement Officer</span></span></li>
+            </ol>
+          </section>
+        </div>
         <section className="overflow-hidden rounded-xl border border-line bg-panel xl:col-span-2" aria-labelledby="invited-suppliers-heading">
           <h3 id="invited-suppliers-heading" className="sr-only">Invited suppliers</h3>
           {selectedSuppliers.length ? <div className="overflow-x-auto"><table className="w-full min-w-[680px] border-collapse text-left text-xs"><thead className="bg-table text-muted"><tr>{['Invited supplier', 'Category', 'Invited', 'Viewed', 'Response'].map((label) => <th key={label} className="px-4 py-3 text-[10px] font-semibold uppercase tracking-wide">{label}</th>)}</tr></thead><tbody>{selectedSuppliers.map((supplierId) => { const selectedSupplier = suppliers.find((entry) => entry.id === supplierId); return <tr key={supplierId} className="border-t border-line text-content"><td className="px-4 py-3 font-semibold">{selectedSupplier?.name ?? 'Supplier'}</td><td className="px-4 py-3 text-muted">Not provided</td><td className="px-4 py-3 text-muted">Not sent</td><td className="px-4 py-3 text-muted">Unavailable</td><td className="px-4 py-3"><span className="rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-semibold text-amber-800 dark:bg-amber-950/60 dark:text-amber-200">Not invited</span></td></tr>; })}</tbody></table></div> : <div className="bg-table px-4 py-3 text-[10px] font-semibold uppercase tracking-wide text-muted">Invited suppliers</div>}
@@ -815,8 +816,3 @@ function Field({
     </div>
   );
 }
-
-function SourcingMetric({ icon, label, value, detail }: { icon: ReactNode; label: string; value: number | string; detail: string }) {
-  return <article className="flex min-w-0 items-center gap-3 rounded-xl border border-line bg-panel p-4"><span className="grid size-9 shrink-0 place-items-center rounded-lg bg-blue-600/10 text-blue-700 dark:text-blue-300">{icon}</span><div className="min-w-0"><p className="m-0 text-xs text-muted">{label}</p><strong className="mt-1 block truncate text-xl text-content">{value}</strong><small className="mt-1 block text-[10px] text-muted">{detail}</small></div></article>;
-}
-

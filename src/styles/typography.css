@@ -228,6 +228,41 @@ textarea {
 .app.app-shell .app-sidebar:has(#administration-navigation) {
   width: 180px;
 }
+
+@media (min-width: 601px) and (max-height: 800px) {
+  .app.app-shell {
+    --font-page-title: 23px;
+    --font-card-title: 14px;
+    --font-body: 10px;
+    --font-label: 9px;
+    --font-caption: 8px;
+    --font-metric: 19px;
+  }
+  .app.app-shell :is(h1, h1[class]) { font-size: 23px; }
+  .app.app-shell :is(h2, h2[class]) { font-size: 14px; }
+  .app.app-shell :is(h3, h3[class]) { font-size: 12px; }
+  .app.app-shell p { font-size: 10px; }
+  .app.app-shell :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
+    font-size: 10px;
+  }
+  .app.app-shell :is(th, td) { font-size: 10px; }
+  .app.app-shell th { font-size: 9px; }
+  .app.app-shell .workspace-dashboard :is(h1, h1[class]),
+  .app.app-shell .uniform-page :is(h1, h1[class]) { font-size: 23px; }
+  .app.app-shell .workspace-dashboard :is(h2, h2[class]),
+  .app.app-shell .uniform-page :is(h2, h2[class]) { font-size: 14px; }
+  .app.app-shell .workspace-dashboard :is(h3, h3[class]),
+  .app.app-shell .uniform-page :is(h3, h3[class]) { font-size: 12px; }
+  .app.app-shell .workspace-dashboard p,
+  .app.app-shell .uniform-page p { font-size: 10px; }
+  .app.app-shell .uniform-page .workspace-dashboard :is(h2, h3)[class] { font-size: 14px; }
+  .app.app-shell .uniform-page :is(input:not([type='checkbox']):not([type='radio']), select, textarea),
+  .app.app-shell .workspace-dashboard :is(input:not([type='checkbox']):not([type='radio']), select, textarea, button) {
+    font-size: 10px;
+  }
+  .app.app-shell .uniform-page :is(th, td),
+  .app.app-shell .workspace-dashboard :is(th, td) { font-size: 10px; }
+}
 .app.app-shell .sidebar-navigation:has(#administration-navigation) {
   display: flex;
   flex-direction: column;

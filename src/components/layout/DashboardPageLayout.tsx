@@ -19,7 +19,7 @@ export function DashboardPageLayout({
   className = '',
 }: DashboardPageLayoutProps) {
   return (
-    <section className={`workspace-dashboard mx-auto w-full max-w-[1500px] space-y-5 p-4 text-content sm:p-6 ${className}`}>
+    <section className={`workspace-dashboard mx-auto w-full min-w-0 max-w-[1500px] space-y-4 text-content ${className}`}>
       <header className="workspace-dashboard-header flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div>
           <p className="mb-1 text-xs font-semibold text-muted">{eyebrow}</p>

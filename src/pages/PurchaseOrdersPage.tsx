@@ -4,23 +4,12 @@ import { ApiError } from '../api/client.ts';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { suppliersApi, type ProcurementSupplier } from '../api/suppliers.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
+import { ProcurementWorkflowStages } from '../components/procurement/ProcurementWorkflowStages.tsx';
 import type { Navigate } from '../types';
 import { requestCode } from '../utils/recordCodes.ts';
 
 const money = new Intl.NumberFormat('en-UG', { style: 'currency', currency: 'UGX', maximumFractionDigits: 0 });
 type OrderTab = 'Ready for PO' | 'Issued POs';
-const workflowStages = [
-  { label: 'Requisition', page: 'Requisitions' },
-  { label: 'Method', page: 'Requisitions' },
-  { label: 'Sourcing', page: 'Sourcing & RFQs' },
-  { label: 'Quotations', page: 'Sourcing & RFQs' },
-  { label: 'Evaluation', page: 'Bid Evaluation' },
-  { label: 'Committee', page: 'Bid Evaluation' },
-  { label: 'Award', page: 'Bid Evaluation' },
-  { label: 'PO', page: 'Purchase Orders' },
-  { label: 'Delivery', page: 'Deliveries' },
-  { label: 'GRN', page: 'Deliveries' },
-] as const;
 
 function requisitionAmount(record: RequisitionRecord) {
   if (record.estimated_total != null) {
@@ -153,19 +142,7 @@ export function PurchaseOrdersPage({
         : <div className="flex flex-wrap gap-2"><button type="button" onClick={() => navigate('Purchase Order Tracking')} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Track POs</button><button type="button" onClick={() => navigate('Create Purchase Order')} className="rounded-lg bg-blue-600 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-blue-700">+ Create PO</button></div>}
       className="procurement-purchase-orders"
     >
-      <section className="po-workflow flex gap-1.5 overflow-x-auto pb-1" aria-label="Procurement workflow stages">
-        {workflowStages.map(({ label, page }) => (
-          <button
-            key={label}
-            type="button"
-            aria-current={page === 'Purchase Orders' ? 'step' : undefined}
-            onClick={() => navigate(page)}
-            className={`shrink-0 rounded-full px-4 py-2 text-[10px] font-semibold transition-colors ${page === 'Purchase Orders' ? 'bg-blue-600 text-white dark:bg-blue-500' : 'bg-table text-muted hover:bg-accent/10 hover:text-accent'}`}
-          >
-            {label}
-          </button>
-        ))}
-      </section>
+      <ProcurementWorkflowStages activeLabel="PO" navigate={navigate} />
       {createMode && !selected && (
         <section className="overflow-hidden rounded-xl border border-line bg-panel" aria-labelledby="select-approved-requisition-heading">
           <div className="border-b border-line p-4">
@@ -201,7 +178,7 @@ export function PurchaseOrdersPage({
           <label className="relative block w-full sm:max-w-[300px]" htmlFor="po-search"><span className="sr-only">Search purchase order queue</span><LuSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" size={15} aria-hidden="true" /><input id="po-search" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Search by reference, supplier…" className="h-10 w-full rounded-lg border border-line bg-surface pl-9 pr-3 text-xs text-content placeholder:text-muted" /></label>
         </div>
         <div className="flex gap-5 overflow-x-auto border-b border-line px-4" role="tablist" aria-label="Purchase order views">
-          {(['Ready for PO', 'Issued POs'] as const).map((tab) => <button key={tab} type="button" role="tab" aria-selected={activeTab === tab} onClick={() => setActiveTab(tab)} className={`shrink-0 border-b-2 px-1 py-3 text-xs font-semibold transition-colors ${activeTab === tab ? 'border-blue-600 text-blue-700 dark:border-blue-400 dark:text-blue-300' : 'border-transparent text-muted hover:border-blue-600 hover:bg-blue-50/60 hover:text-blue-700 dark:hover:border-blue-400 dark:hover:bg-blue-950/20 dark:hover:text-blue-300'}`}>{tab}{tab === 'Ready for PO' ? ` (${ready.length})` : ''}</button>)}
+          {(['Ready for PO', 'Issued POs'] as const).map((tab) => <button key={tab} type="button" role="tab" aria-selected={activeTab === tab} onClick={() => setActiveTab(tab)} className={`shrink-0 border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors ${activeTab === tab ? 'rounded-t-md border-[#2aa4dd] bg-[#2aa4dd] text-[#171b2b]' : 'border-transparent text-muted hover:border-line hover:text-content'}`}>{tab}{tab === 'Ready for PO' ? ` (${ready.length})` : ''}</button>)}
         </div>
         {activeTab === 'Issued POs' ? (
           <div className="p-10 text-center"><LuSend className="mx-auto text-muted" size={24} aria-hidden="true" /><h3 className="mb-0 mt-3 text-sm font-semibold text-content">Issued orders are not connected</h3><p className="mb-0 mt-1 text-xs text-muted">Issued PO records will appear when the PO listing endpoint is available.</p></div>

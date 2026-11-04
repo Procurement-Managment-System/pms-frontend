@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { LuCheck, LuDownload, LuFilter, LuSearch } from 'react-icons/lu';
+import { LuDownload, LuFilter, LuSearch } from 'react-icons/lu';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
+import { ProcurementWorkflowStages } from '../components/procurement/ProcurementWorkflowStages.tsx';
 import type { Navigate } from '../types';
 
 type TrackingStatus = 'PO Issued' | 'Partially Delivered' | 'Completed';
@@ -20,19 +21,6 @@ const sampleRecords: TrackingRecord[] = [
   { reference: 'PO-2026-0085', supplier: 'Bytefons Ltd', requisition: 'REQ-2026-0142', status: 'PO Issued', progress: 0, expected: '12 Nov 2026' },
   { reference: 'PO-2026-0084', supplier: 'Kampala Office Supplies', requisition: 'REQ-2026-0141', status: 'Partially Delivered', progress: 67, expected: '05 Nov 2026' },
   { reference: 'PO-2026-0083', supplier: 'TechCore Uganda Ltd', requisition: 'REQ-2026-0140', status: 'Completed', progress: 100, expected: '20 Oct 2026' },
-];
-
-const stages = [
-  { label: 'Requisition', page: 'Requisitions' },
-  { label: 'Method', page: 'Requisitions' },
-  { label: 'Sourcing', page: 'Sourcing & RFQs' },
-  { label: 'Quotations', page: 'Sourcing & RFQs' },
-  { label: 'Evaluation', page: 'Bid Evaluation' },
-  { label: 'Committee', page: 'Bid Evaluation' },
-  { label: 'Award', page: 'Bid Evaluation' },
-  { label: 'PO', page: 'Purchase Orders' },
-  { label: 'Delivery', page: 'Deliveries' },
-  { label: 'GRN', page: 'Deliveries' },
 ];
 
 function statusFilter(record: TrackingRecord, filter: TrackingFilter) {
@@ -86,20 +74,7 @@ export function PurchaseOrderTrackingPage({ navigate }: { navigate: Navigate }) 
       className="procurement-purchase-orders"
       controls={<div className="flex flex-wrap gap-2"><button type="button" onClick={() => navigate('Purchase Orders')} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Back to Purchase Orders</button><button type="button" onClick={exportRecords} className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-3.5 py-2.5 text-xs font-semibold text-content hover:bg-surface"><LuDownload size={14} />Export</button></div>}
     >
-      <div className="flex flex-wrap items-center gap-2" aria-label="Procurement workflow stages">
-        {stages.map(({ label, page }, index) => (
-          <button
-            key={label}
-            type="button"
-            aria-current={label === 'PO' ? 'step' : undefined}
-            onClick={() => navigate(page)}
-            className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3.5 py-2 text-[10px] font-semibold transition-colors ${label === 'PO' ? 'bg-amber-400 text-slate-950' : index < 7 ? 'bg-emerald-500/15 text-emerald-500 hover:bg-emerald-500/25' : 'bg-table text-muted hover:text-content'}`}
-          >
-            {index < 7 && <LuCheck size={11} aria-hidden="true" />}
-            {label}
-          </button>
-        ))}
-      </div>
+      <ProcurementWorkflowStages activeLabel="PO" navigate={navigate} />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span className="rounded-full border border-accent/30 bg-accent/10 px-3 py-1 text-[10px] font-semibold text-accent">Design preview · sample records</span>
