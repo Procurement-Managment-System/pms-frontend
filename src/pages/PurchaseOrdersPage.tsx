@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { LuArrowRight, LuClipboardList, LuFileText, LuPackageCheck, LuSend, LuTriangleAlert } from 'react-icons/lu';
+import { LuArrowRight, LuClipboardList, LuFileText, LuPackageCheck, LuSearch, LuSend } from 'react-icons/lu';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { suppliersApi, type ProcurementSupplier } from '../api/suppliers.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
@@ -35,6 +35,7 @@ export function PurchaseOrdersPage() {
   const [error, setError] = useState('');
   const [supplierError, setSupplierError] = useState('');
   const [activeTab, setActiveTab] = useState<OrderTab>('Ready for PO');
+  const [searchTerm, setSearchTerm] = useState('');
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [supplierId, setSupplierId] = useState('');
   const [deliveryDate, setDeliveryDate] = useState('');
@@ -42,6 +43,7 @@ export function PurchaseOrdersPage() {
   const [notes, setNotes] = useState('');
   const [previewReady, setPreviewReady] = useState(false);
   const [formError, setFormError] = useState('');
+  const [actionNotice, setActionNotice] = useState('');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -64,8 +66,15 @@ export function PurchaseOrdersPage() {
   const selected = ready.find((record) => record.id === selectedId) ?? null;
   const selectedSupplier = suppliers.find((item) => String(item.id) === supplierId) ?? null;
   const total = selected ? requisitionAmount(selected) : null;
+  const readyTotal = ready.reduce((sum, record) => sum + (requisitionAmount(record) ?? 0), 0);
+  const filteredReady = ready.filter((record) => {
+    const query = searchTerm.trim().toLowerCase();
+    return !query || [requestCode(record.id), record.title, record.proposed_supplier ?? '', record.procurement_method_display ?? '']
+      .some((value) => value.toLowerCase().includes(query));
+  });
 
   const chooseRequisition = (record: RequisitionRecord) => {
+    setActionNotice('');
     setSelectedId(record.id);
     setSupplierId('');
     setDeliveryDate('');
@@ -87,54 +96,61 @@ export function PurchaseOrdersPage() {
 
   return (
     <DashboardPageLayout
-      eyebrow="Procurement / Purchase Orders"
-      title="Purchase Orders"
-      description="Prepare formal orders from approved requisitions and review supplier dispatch details."
+      eyebrow="Home / Purchase Orders / Purchase Order Management"
+      title="Purchase Order Management"
+      description="Prepare purchase orders from approved requisitions and review their progress."
+      controls={<button type="button" onClick={() => ready[0] ? chooseRequisition(ready[0]) : setActionNotice('No approved requisitions are ready for purchase order preparation yet.')} className="rounded-lg bg-yellow-400 px-4 py-2.5 text-xs font-bold text-slate-950 hover:bg-yellow-300">+ Create PO</button>}
       className="procurement-purchase-orders"
     >
-      <section className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100" role="note">
-        <div className="flex items-start gap-3"><LuTriangleAlert className="mt-0.5 shrink-0" size={17} aria-hidden="true" /><p className="m-0">The backend does not yet provide PO listing, creation, or supplier-dispatch endpoints. Requisition and supplier data below use existing endpoints; previews are not saved or sent.</p></div>
+      <section className="po-workflow flex gap-1.5 overflow-x-auto pb-1" aria-label="Procurement workflow stages">
+        {['Requisition', 'Method', 'Sourcing', 'Quotations', 'Evaluation', 'Committee', 'Award', 'PO', 'Delivery', 'GRN'].map((stage) => (
+          <span key={stage} aria-current={stage === 'PO' ? 'step' : undefined} className={`shrink-0 rounded-full px-4 py-2 text-[10px] font-semibold ${stage === 'PO' ? 'bg-blue-600 text-white dark:bg-blue-500' : 'bg-table text-muted'}`}>{stage}</span>
+        ))}
+      </section>
+      {actionNotice && !selected && <p className="m-0 rounded-lg border border-line bg-surface px-3 py-2 text-xs text-content" role="status">{actionNotice}</p>}
+
+      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Purchase order summary">
+        <SummaryCard icon={<LuFileText size={18} />} label="POs issued" value="Not connected" detail="PO listing endpoint required" />
+        <SummaryCard icon={<LuClipboardList size={18} />} label="Awaiting PO" value={ready.length} detail="Approved and ready" />
+        <SummaryCard icon={<LuPackageCheck size={18} />} label="Total value" value={money.format(readyTotal)} detail="Ready requisitions" />
+        <SummaryCard icon={<LuPackageCheck size={18} />} label="Fully delivered" value="Not connected" detail="Delivery status unavailable" />
       </section>
 
-      <section className="grid gap-3 sm:grid-cols-3" aria-label="Purchase order summary">
-        <SummaryCard icon={<LuClipboardList size={18} />} label="Approved requisitions" value={approved.length} />
-        <SummaryCard icon={<LuPackageCheck size={18} />} label="Ready for PO" value={ready.length} />
-        <SummaryCard icon={<LuFileText size={18} />} label="Issued POs" value="Unavailable" />
+      <section className="overflow-hidden rounded-xl border border-line bg-panel" aria-labelledby="po-management-heading">
+        <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div><h2 id="po-management-heading" className="m-0 text-base font-bold text-content">Purchase order queue</h2><p className="mb-0 mt-1 text-xs text-muted">Approved requisitions with an approved sourcing decision are ready for order preparation.</p></div>
+          <label className="relative block w-full sm:max-w-[300px]" htmlFor="po-search"><span className="sr-only">Search purchase order queue</span><LuSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" size={15} aria-hidden="true" /><input id="po-search" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Search by reference, supplier…" className="h-10 w-full rounded-lg border border-line bg-surface pl-9 pr-3 text-xs text-content placeholder:text-muted" /></label>
+        </div>
+        <div className="flex gap-5 overflow-x-auto border-b border-line px-4" role="tablist" aria-label="Purchase order views">
+          {(['Ready for PO', 'Issued POs'] as const).map((tab) => <button key={tab} type="button" role="tab" aria-selected={activeTab === tab} onClick={() => setActiveTab(tab)} className={`shrink-0 border-b-2 px-1 py-3 text-xs font-semibold ${activeTab === tab ? 'border-blue-600 text-blue-700 dark:border-blue-400 dark:text-blue-300' : 'border-transparent text-muted hover:text-content'}`}>{tab}{tab === 'Ready for PO' ? ` (${ready.length})` : ''}</button>)}
+        </div>
+        {activeTab === 'Issued POs' ? (
+          <div className="p-10 text-center"><LuSend className="mx-auto text-muted" size={24} aria-hidden="true" /><h3 className="mb-0 mt-3 text-sm font-semibold text-content">Issued orders are not connected</h3><p className="mb-0 mt-1 text-xs text-muted">Issued PO records will appear when the PO listing endpoint is available.</p></div>
+        ) : loading ? <p className="m-0 p-6 text-sm text-muted" role="status">Loading approved requisitions…</p>
+          : error ? <p className="m-0 p-6 text-sm text-red-700 dark:text-red-300" role="alert">{error}</p>
+            : filteredReady.length === 0 ? <div className="p-10 text-center"><LuPackageCheck className="mx-auto text-muted" size={24} aria-hidden="true" /><h3 className="mb-0 mt-3 text-sm font-semibold text-content">{ready.length === 0 ? 'No requisitions are ready for a PO' : 'No matching requisitions'}</h3><p className="mb-0 mt-1 text-xs text-muted">{ready.length === 0 ? 'A requisition must be approved and have an approved sourcing decision.' : 'Try another reference, supplier, or sourcing method.'}</p></div>
+              : <div className="overflow-x-auto"><table className="w-full min-w-[780px] border-collapse text-left text-xs"><thead className="bg-table text-muted"><tr>{['Requisition', 'Supplier', 'Method', 'Value (UGX)', 'Status', 'Action'].map((label) => <th key={label} className="px-4 py-3 text-[10px] font-semibold uppercase tracking-wide">{label}</th>)}</tr></thead><tbody>{filteredReady.map((record) => { const amount = requisitionAmount(record); return <tr key={record.id} className="border-t border-line text-content hover:bg-surface/70"><td className="px-4 py-3"><div className="font-semibold">{requestCode(record.id)}</div><div className="mt-1 max-w-56 truncate text-muted" title={record.title}>{record.title}</div></td><td className="px-4 py-3">{record.proposed_supplier || <span className="text-muted">Select supplier</span>}</td><td className="px-4 py-3 text-muted">{record.procurement_method_display || 'Approved sourcing method'}</td><td className="whitespace-nowrap px-4 py-3 font-semibold">{amount == null ? 'Not provided' : money.format(amount)}</td><td className="px-4 py-3"><span className="rounded-full border border-blue-200 bg-blue-100 px-2.5 py-1 text-[10px] font-semibold text-blue-700 dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-200">Awaiting PO</span></td><td className="px-4 py-3"><button type="button" onClick={() => chooseRequisition(record)} className="inline-flex items-center gap-1 rounded-lg bg-yellow-400 px-3 py-2 text-[11px] font-semibold text-slate-950 hover:bg-yellow-300">Prepare <LuArrowRight size={13} /></button></td></tr>; })}</tbody></table></div>}
       </section>
 
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(360px,.9fr)]">
-        <section className="min-w-0 overflow-hidden rounded-xl border border-line bg-panel" aria-labelledby="po-queue-heading">
-          <div className="border-b border-line p-4"><h2 id="po-queue-heading" className="m-0 text-base font-bold">Purchase order queue</h2><p className="mb-0 mt-1 text-xs text-muted">Eligible requests need an approved requisition and sourcing decision.</p></div>
-          <div className="flex gap-2 border-b border-line px-4 py-3" role="tablist" aria-label="Purchase order views">
-            {(['Ready for PO', 'Issued POs'] as const).map((tab) => <button key={tab} type="button" role="tab" aria-selected={activeTab === tab} onClick={() => setActiveTab(tab)} className={`rounded-lg px-3 py-2 text-xs font-semibold ${activeTab === tab ? 'bg-accent text-white' : 'bg-surface text-content hover:bg-surface/70'}`}>{tab}{tab === 'Ready for PO' ? ` (${ready.length})` : ''}</button>)}
-          </div>
-          {activeTab === 'Issued POs' ? (
-            <div className="p-8 text-center"><LuSend className="mx-auto text-muted" size={24} aria-hidden="true" /><h3 className="mb-0 mt-3 text-sm font-semibold">Issued orders are not connected</h3><p className="mb-0 mt-1 text-xs text-muted">A backend PO listing endpoint is needed to show sent orders.</p></div>
-          ) : loading ? <p className="m-0 p-6 text-sm text-muted" role="status">Loading approved requisitions…</p>
-            : error ? <p className="m-0 p-6 text-sm text-rose-700" role="alert">{error}</p>
-              : ready.length === 0 ? <div className="p-8 text-center"><LuPackageCheck className="mx-auto text-muted" size={24} aria-hidden="true" /><h3 className="mb-0 mt-3 text-sm font-semibold">No requisitions are ready for a PO</h3><p className="mb-0 mt-1 text-xs text-muted">A requisition must be approved and have an approved procurement decision.</p></div>
-                : <div className="overflow-x-auto"><table className="w-full min-w-[620px] border-collapse text-left text-xs"><thead className="bg-surface text-muted"><tr>{['Requisition', 'Supplier / method', 'Approved value', ''].map((label) => <th key={label} className="px-4 py-3 font-semibold">{label}</th>)}</tr></thead><tbody>{ready.map((record) => { const amount = requisitionAmount(record); return <tr key={record.id} className="border-t border-line align-top"><td className="px-4 py-3"><div className="font-semibold text-content">{requestCode(record.id)}</div><div className="mt-1 max-w-52 truncate text-muted" title={record.title}>{record.title}</div><div className="mt-1 text-muted">{record.department_name || 'Department not provided'}</div></td><td className="px-4 py-3"><div className="font-medium text-content">{record.proposed_supplier || 'Select supplier for preview'}</div><div className="mt-1 text-muted">{record.procurement_method_display || 'Approved sourcing method'}</div></td><td className="whitespace-nowrap px-4 py-3 font-semibold text-content">{amount == null ? 'Not provided' : money.format(amount)}</td><td className="px-4 py-3"><button type="button" onClick={() => chooseRequisition(record)} className="inline-flex items-center gap-1 rounded-lg bg-accent px-3 py-2 text-[11px] font-semibold text-white hover:opacity-90">Prepare <LuArrowRight size={13} /></button></td></tr>; })}</tbody></table></div>}
-        </section>
+      <p className="m-0 rounded-lg border border-line bg-surface px-3 py-2 text-[10px] text-muted" role="note">PO listing, dispatch, and delivery status are not yet connected. The queue uses existing requisition and supplier data; previews are not saved or sent.</p>
 
-        <section className="min-w-0 rounded-xl border border-line bg-panel" aria-labelledby="prepare-po-heading">
-          <div className="border-b border-line p-4"><p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted">Order preparation</p><h2 id="prepare-po-heading" className="m-0 text-base font-bold">{selected ? `Prepare PO · ${requestCode(selected.id)}` : 'Select an approved requisition'}</h2></div>
-          {!selected ? <p className="m-0 p-6 text-sm text-muted">Choose a requisition from the queue to review its goods and prepare an order preview.</p> : (
-            <form className="grid gap-4 p-4" onSubmit={preparePreview}>
-              <div className="rounded-lg bg-surface p-3"><p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted">Approved goods</p><h3 className="m-0 text-sm font-semibold">{selected.title}</h3>{selected.items.length ? <ul className="mb-0 mt-2 grid list-none gap-2 p-0 text-xs">{selected.items.map((item, index) => <li key={item.id} className="flex justify-between gap-3 border-t border-line pt-2"><span>{itemName(selected, index)} <span className="text-muted">× {item.quantity}</span></span><span className="shrink-0 text-muted">{item.line_total != null ? money.format(Number(item.line_total)) : item.unit_price != null ? money.format(Number(item.unit_price) * item.quantity) : 'Price not provided'}</span></li>)}</ul> : <p className="mb-0 mt-2 text-xs text-muted">No line items were returned with this requisition.</p>}<div className="mt-3 flex justify-between border-t border-line pt-3 text-xs font-semibold"><span>Approved requisition value</span><span>{total == null ? 'Not provided' : money.format(total)}</span></div></div>
-              {supplierLoading ? <p className="m-0 text-xs text-muted" role="status">Loading active suppliers…</p> : supplierError ? <p className="m-0 text-xs text-rose-700" role="alert">{supplierError}</p> : <label className="grid gap-1.5 text-xs font-semibold text-content" htmlFor="po-supplier">Supplier for preview <span className="text-rose-600">*</span><select id="po-supplier" className="h-10 rounded-lg border border-line bg-panel px-3 text-xs font-normal" required value={supplierId} onChange={(event) => { setSupplierId(event.target.value); setPreviewReady(false); }}><option value="">Select an active supplier</option>{suppliers.map((supplier) => <option key={supplier.id} value={String(supplier.id)}>{supplier.name} · {supplier.email}</option>)}</select></label>}
-              <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1.5 text-xs font-semibold text-content" htmlFor="po-delivery-date">Requested delivery date <span className="text-rose-600">*</span><input id="po-delivery-date" className="h-10 rounded-lg border border-line bg-panel px-3 text-xs font-normal" type="date" required value={deliveryDate} onChange={(event) => { setDeliveryDate(event.target.value); setPreviewReady(false); }} /></label><label className="grid gap-1.5 text-xs font-semibold text-content" htmlFor="po-payment-terms">Payment terms <span className="text-rose-600">*</span><select id="po-payment-terms" className="h-10 rounded-lg border border-line bg-panel px-3 text-xs font-normal" required value={paymentTerms} onChange={(event) => { setPaymentTerms(event.target.value); setPreviewReady(false); }}><option value="">Choose terms</option><option value="upon_delivery">Upon delivery</option><option value="net_30">Net 30 days</option><option value="net_60">Net 60 days</option><option value="as_agreed">As agreed in contract</option></select></label></div>
-              <label className="grid gap-1.5 text-xs font-semibold text-content" htmlFor="po-notes">Order notes<textarea id="po-notes" className="min-h-20 resize-y rounded-lg border border-line bg-panel px-3 py-2 text-xs font-normal" value={notes} onChange={(event) => { setNotes(event.target.value); setPreviewReady(false); }} placeholder="Optional delivery or fulfilment instructions" /></label>
-              {formError && <p className="m-0 text-xs text-rose-700" role="alert">{formError}</p>}
-              <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-4"><button type="submit" className="rounded-lg border border-line px-3 py-2 text-xs font-semibold text-content hover:bg-surface">Prepare order preview</button><button type="button" disabled title="Purchase order create and dispatch endpoints are not available in the backend." className="inline-flex cursor-not-allowed items-center gap-2 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white opacity-50"><LuSend size={14} />Generate PO &amp; dispatch</button></div>
-              {previewReady && selectedSupplier && <section className="rounded-lg border border-accent/40 bg-accent/5 p-4" aria-live="polite"><div className="flex items-center justify-between gap-3"><h3 className="m-0 text-sm font-bold">Purchase order preview</h3><span className="rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-semibold text-amber-900 dark:bg-amber-950 dark:text-amber-100">Preview only</span></div><dl className="mt-3 grid gap-2 text-xs sm:grid-cols-2"><div><dt className="text-muted">Supplier</dt><dd className="mb-0 mt-1 font-semibold">{selectedSupplier.name}</dd></div><div><dt className="text-muted">Requested delivery</dt><dd className="mb-0 mt-1 font-semibold">{deliveryDate}</dd></div><div><dt className="text-muted">Payment terms</dt><dd className="mb-0 mt-1 font-semibold">{paymentTerms.replace(/_/g, ' ')}</dd></div><div><dt className="text-muted">Total</dt><dd className="mb-0 mt-1 font-semibold">{total == null ? 'Not provided' : money.format(total)}</dd></div></dl>{notes.trim() && <p className="mb-0 mt-3 border-t border-line pt-3 text-xs text-muted">{notes.trim()}</p>}<p className="mb-0 mt-3 text-xs text-amber-800 dark:text-amber-200">This preview has not been saved, assigned a PO number, or dispatched. Backend support is required to issue it.</p></section>}
-            </form>
-          )}
-        </section>
-      </div>
+      {selected && <section className="overflow-hidden rounded-xl border border-line bg-panel" aria-labelledby="prepare-po-heading">
+        <div className="border-b border-line p-4"><p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted">Order preparation</p><h2 id="prepare-po-heading" className="m-0 text-base font-bold text-content">Prepare PO · {requestCode(selected.id)}</h2></div>
+        <form className="grid gap-4 p-4" onSubmit={preparePreview}>
+          <div className="rounded-lg border border-line bg-surface p-3"><p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted">Approved goods</p><h3 className="m-0 text-sm font-semibold text-content">{selected.title}</h3>{selected.items.length ? <ul className="mb-0 mt-2 grid list-none gap-2 p-0 text-xs text-content">{selected.items.map((item, index) => <li key={item.id} className="flex justify-between gap-3 border-t border-line pt-2"><span>{itemName(selected, index)} <span className="text-muted">× {item.quantity}</span></span><span className="shrink-0 text-muted">{item.line_total != null ? money.format(Number(item.line_total)) : item.unit_price != null ? money.format(Number(item.unit_price) * item.quantity) : 'Price not provided'}</span></li>)}</ul> : <p className="mb-0 mt-2 text-xs text-muted">No line items were returned with this requisition.</p>}<div className="mt-3 flex justify-between border-t border-line pt-3 text-xs font-semibold text-content"><span>Approved requisition value</span><span>{total == null ? 'Not provided' : money.format(total)}</span></div></div>
+          {supplierLoading ? <p className="m-0 text-xs text-muted" role="status">Loading active suppliers…</p> : supplierError ? <p className="m-0 text-xs text-red-700 dark:text-red-300" role="alert">{supplierError}</p> : <label className="grid gap-1.5 text-xs font-semibold text-content" htmlFor="po-supplier">Supplier for preview <span className="text-red-600 dark:text-red-300">*</span><select id="po-supplier" className="h-10 rounded-lg border border-line bg-panel px-3 text-xs font-normal text-content" required value={supplierId} onChange={(event) => { setSupplierId(event.target.value); setPreviewReady(false); }}><option value="">Select an active supplier</option>{suppliers.map((supplier) => <option key={supplier.id} value={String(supplier.id)}>{supplier.name} · {supplier.email}</option>)}</select></label>}
+          <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1.5 text-xs font-semibold text-content" htmlFor="po-delivery-date">Requested delivery date <span className="text-red-600 dark:text-red-300">*</span><input id="po-delivery-date" className="h-10 rounded-lg border border-line bg-panel px-3 text-xs font-normal text-content" type="date" required value={deliveryDate} onChange={(event) => { setDeliveryDate(event.target.value); setPreviewReady(false); }} /></label><label className="grid gap-1.5 text-xs font-semibold text-content" htmlFor="po-payment-terms">Payment terms <span className="text-red-600 dark:text-red-300">*</span><select id="po-payment-terms" className="h-10 rounded-lg border border-line bg-panel px-3 text-xs font-normal text-content" required value={paymentTerms} onChange={(event) => { setPaymentTerms(event.target.value); setPreviewReady(false); }}><option value="">Choose terms</option><option value="upon_delivery">Upon delivery</option><option value="net_30">Net 30 days</option><option value="net_60">Net 60 days</option><option value="as_agreed">As agreed in contract</option></select></label></div>
+          <label className="grid gap-1.5 text-xs font-semibold text-content" htmlFor="po-notes">Order notes<textarea id="po-notes" className="min-h-20 resize-y rounded-lg border border-line bg-panel px-3 py-2 text-xs font-normal text-content placeholder:text-muted" value={notes} onChange={(event) => { setNotes(event.target.value); setPreviewReady(false); }} placeholder="Optional delivery or fulfilment instructions" /></label>
+          {formError && <p className="m-0 text-xs text-red-700 dark:text-red-300" role="alert">{formError}</p>}
+          {actionNotice && <p className="m-0 rounded-lg border border-line bg-surface px-3 py-2 text-xs text-content" role="status">{actionNotice}</p>}
+          <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-4"><button type="submit" className="rounded-lg border border-line px-3 py-2 text-xs font-semibold text-content hover:bg-surface">Prepare order preview</button><button type="button" onClick={() => setActionNotice('Purchase order creation and dispatch are unavailable until the PO backend endpoints are connected.')} className="inline-flex items-center gap-2 rounded-lg bg-yellow-400 px-3 py-2 text-xs font-semibold text-slate-950 hover:bg-yellow-300"><LuSend size={14} />Generate PO &amp; dispatch</button></div>
+          {previewReady && selectedSupplier && <section className="rounded-lg border border-accent/40 bg-accent/5 p-4" aria-live="polite"><div className="flex items-center justify-between gap-3"><h3 className="m-0 text-sm font-bold text-content">Purchase order preview</h3><span className="rounded-full border border-blue-200 bg-blue-100 px-2.5 py-1 text-[10px] font-semibold text-blue-700 dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-200">Preview only</span></div><dl className="mt-3 grid gap-2 text-xs text-content sm:grid-cols-2"><div><dt className="text-muted">Supplier</dt><dd className="mb-0 mt-1 font-semibold">{selectedSupplier.name}</dd></div><div><dt className="text-muted">Requested delivery</dt><dd className="mb-0 mt-1 font-semibold">{deliveryDate}</dd></div><div><dt className="text-muted">Payment terms</dt><dd className="mb-0 mt-1 font-semibold">{paymentTerms.replace(/_/g, ' ')}</dd></div><div><dt className="text-muted">Total</dt><dd className="mb-0 mt-1 font-semibold">{total == null ? 'Not provided' : money.format(total)}</dd></div></dl>{notes.trim() && <p className="mb-0 mt-3 border-t border-line pt-3 text-xs text-muted">{notes.trim()}</p>}<p className="mb-0 mt-3 text-xs text-muted">This preview has not been saved, assigned a PO number, or dispatched.</p></section>}
+        </form>
+      </section>}
     </DashboardPageLayout>
   );
 }
 
-function SummaryCard({ icon, label, value }: { icon: ReactNode; label: string; value: number | string }) {
-  return <article className="flex items-center gap-3 rounded-xl border border-line bg-panel p-4"><span className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent/10 text-accent">{icon}</span><div><p className="m-0 text-xs text-muted">{label}</p><strong className="mt-1 block text-xl text-content">{value}</strong></div></article>;
+function SummaryCard({ icon, label, value, detail }: { icon: ReactNode; label: string; value: number | string; detail: string }) {
+  return <article className="flex min-w-0 items-center gap-3 rounded-xl border border-line bg-panel p-4"><span className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent/10 text-accent">{icon}</span><div className="min-w-0"><p className="m-0 text-xs text-muted">{label}</p><strong className="mt-1 block truncate text-xl text-content">{value}</strong><small className="mt-1 block text-[10px] text-muted">{detail}</small></div></article>;
 }
