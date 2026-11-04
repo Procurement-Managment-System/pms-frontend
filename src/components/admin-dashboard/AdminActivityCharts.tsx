@@ -8,12 +8,20 @@ interface Props {
   records: ActivityRecord[];
   points: DashboardData['activity']['points'];
   total: number;
-  variant?: 'module' | 'overview' | 'both';
+  variant?: 'module' | 'overview' | 'both' | 'procurement-module' | 'procurement-overview';
 }
 export function AdminActivityCharts({ records, points, total, variant = 'both' }: Props) {
   const [hoveredModule, setHoveredModule] = useState<number | null>(null);
   const [hoveredBar, setHoveredBar] = useState<number | null>(null);
-  const moduleDefinitions = [
+  const procurementView = variant.startsWith('procurement-');
+  const moduleDefinitions = procurementView ? [
+    { label: 'Purchase Orders', aliases: ['purchase orders', 'purchase order'] },
+    { label: 'RFQs', aliases: ['rfqs', 'rfq', 'sourcing'] },
+    { label: 'Supplier Management', aliases: ['supplier management', 'suppliers'] },
+    { label: 'Deliveries', aliases: ['deliveries', 'delivery'] },
+    { label: 'Contract Management', aliases: ['contract management', 'contracts'] },
+    { label: 'Requisitions', aliases: ['requisitions', 'requisition'] },
+  ] : [
     { label: 'Users & permissions', aliases: ['users', 'users & permissions', 'permissions'] },
     { label: 'Organisations', aliases: ['organisations', 'organisation', 'departments'] },
     { label: 'Procurement', aliases: ['procurement', 'procurement configuration', 'suppliers'] },
@@ -48,8 +56,8 @@ export function AdminActivityCharts({ records, points, total, variant = 'both' }
   const maximum = Math.max(1, ...bars.map((point) => point.value));
   return (
     <>
-      {variant !== 'overview' && (
-        <Card title="Activity by module" className="dashboard-radar-card">
+      {variant !== 'overview' && variant !== 'procurement-overview' && (
+        <Card title={procurementView ? 'Procurement Activity by Module' : 'Activity by module'} className="dashboard-radar-card">
           {groups.length >= 3 ? (
             <div
               className="dashboard-chart-interactive"
@@ -69,7 +77,7 @@ export function AdminActivityCharts({ records, points, total, variant = 'both' }
                 aria-label={
                   groups.length
                     ? groups
-                        .map((group) => `${group.label}: ${group.value} recorded actions`)
+                    .map((group) => `${group.label}: ${group.value} ${procurementView ? 'transactions' : 'recorded actions'}`)
                         .join(', ')
                     : 'No module activity recorded'
                 }
@@ -175,9 +183,9 @@ export function AdminActivityCharts({ records, points, total, variant = 'both' }
           )}
         </Card>
       )}
-      {variant !== 'module' && (
-        <Card title="Activity overview" className="dashboard-bars-card">
-          <p>Recorded actions: {total}</p>
+      {variant !== 'module' && variant !== 'procurement-module' && (
+        <Card title={procurementView ? 'Procurement Summary' : 'Activity overview'} className="dashboard-bars-card">
+          <p>{procurementView ? 'Total Transactions' : 'Recorded actions'}: {total}</p>
           <div className="dashboard-chart-interactive" onPointerLeave={() => setHoveredBar(null)}>
             <svg
               className="dashboard-bars"
@@ -197,7 +205,7 @@ export function AdminActivityCharts({ records, points, total, variant = 'both' }
               aria-label={
                 bars.length
                   ? bars.map((point) => `${point.label}: ${point.value} actions`).join(', ')
-                  : 'No activity trend points available'
+                  : procurementView ? 'No transaction data available' : 'No activity trend points available'
               }
             >
               {[0, 1, 2, 3, 4].map((index) => (
@@ -269,7 +277,7 @@ export function AdminActivityCharts({ records, points, total, variant = 'both' }
               />
             )}
           </div>
-          {!bars.length && <p className="dashboard-chart-empty">No activity trend data</p>}
+          {!bars.length && <p className="dashboard-chart-empty">{procurementView ? 'No transaction data available' : 'No activity trend data'}</p>}
         </Card>
       )}
     </>

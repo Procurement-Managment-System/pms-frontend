@@ -13,6 +13,8 @@ import { DashboardPage } from './pages/DashboardPage.tsx';
 import { BudgetHolderDashboardPage } from './pages/BudgetHolderDashboardPage.tsx';
 import { BudgetHolderPurchaseOrdersPage } from './pages/BudgetHolderPurchaseOrdersPage.tsx';
 import { BudgetHolderBudgetAvailabilityPage } from './pages/BudgetHolderBudgetAvailabilityPage.tsx';
+import { BudgetHolderAllocatedBudgetPage } from './pages/BudgetHolderAllocatedBudgetPage.tsx';
+import { BudgetHolderCommittedBudgetPage } from './pages/BudgetHolderCommittedBudgetPage.tsx';
 import { BudgetHolderExceptionalBudgetPage } from './pages/BudgetHolderExceptionalBudgetPage.tsx';
 import { ReportsPage } from './pages/ReportsPage.tsx';
 import { ModulePage } from './pages/ModulePage.tsx';
@@ -606,7 +608,7 @@ export function AdminApp() {
           {(access.id === 'finance' || access.id === 'budget-holder') &&
             (page === 'Budget availability' || (access.id === 'finance' && page === 'Financial coding')) && (
               <nav className="mb-5 flex flex-wrap border-b border-line" aria-label="Budget sections" role="tablist">
-                {['Allocated Budget', 'Committed Budget', 'Available Budget', ...(access.id === 'budget-holder' ? ['Exceptional Budget'] : []), 'Cost Centre'].map((tab) => {
+                {['Allocated Budget', 'Committed Budget', 'Available Budget', ...(access.id === 'budget-holder' ? ['Exceptional Budget'] : ['Cost Centre'])].map((tab) => {
                   const active = tab === 'Cost Centre'
                     ? access.id === 'finance' && page === 'Financial coding'
                     : page === 'Budget availability' && budgetTab === tab;
@@ -707,13 +709,13 @@ export function AdminApp() {
           ) : access.id === 'budget-holder' && page === 'Return request' ? (
             <BudgetHolderReturnRequestPage onViewBudget={() => navigate('Budget availability')} />
           ) : access.id === 'budget-holder' && page === 'Budget availability' ? (
-            budgetTab === 'Exceptional Budget'
+            budgetTab === 'Allocated Budget' ? <BudgetHolderAllocatedBudgetPage /> : budgetTab === 'Committed Budget' ? <BudgetHolderCommittedBudgetPage /> : budgetTab === 'Exceptional Budget'
               ? <BudgetHolderExceptionalBudgetPage />
               : <BudgetHolderBudgetAvailabilityPage onCreateRequest={openNewRequisition} />
           ) : access.id === 'budget-holder' && page === 'Purchase orders' ? (
             <BudgetHolderPurchaseOrdersPage />
           ) : access.pages.includes('Requisitions') && page === 'Requisitions' ? (
-            <ProcurementRequisitionsPage onViewRequest={openRequest} />
+            <ProcurementRequisitionsPage />
           ) : access.id === 'procurement-officer' && page === 'Reports' ? (
             <ProcurementReportsPage onOpenRequest={openRequest} />
           ) : page === 'Reports' && access.id === 'cfo' ? null : page === 'Reports' ? (
@@ -737,6 +739,8 @@ export function AdminApp() {
                 onRangeChange={setRange}
                 navigate={navigate}
                 onWorkspaceChange={setWorkspaceId}
+                showConfigurationOverview={access.id !== 'procurement-officer'}
+                procurementView={access.id === 'procurement-officer'}
               />
             )
           ) : page === 'Coming soon' ? (

@@ -136,10 +136,8 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme, onNavigate }: {
       reportsApi.types('department_head'),
       reportsApi.history(historyPage),
     ]);
-    const summaryResult = await reportsApi.departmentSummary(false, departmentBudget.data?.department.id)
-    .then((value) => ({ status: 'fulfilled' as const, value }), (reason: unknown) => ({ status: 'rejected' as const, reason }));
-    if (summaryResult.status === 'fulfilled') { setDepartmentSummary(summaryResult.value); setSummaryError(''); }
-    else setSummaryError(summaryResult.reason instanceof Error ? summaryResult.reason.message : 'Department analytics could not be loaded.');
+    setDepartmentSummary(null);
+    setSummaryError('Department summary analytics are not exposed by the backend.');
     if (typesResult.status === 'fulfilled') setTypes(typesResult.value);
     else setTypesError(typesResult.reason instanceof Error ? typesResult.reason.message : 'Report types could not be loaded.');
     if (historyResult.status === 'fulfilled') {

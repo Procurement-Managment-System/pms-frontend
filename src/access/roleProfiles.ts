@@ -31,7 +31,7 @@ export interface AccessProfile {
   id: PreviewRoleId;
   label: string;
   screenStatus: 'ready' | 'coming-soon';
-  /** Pages this role can open in the frontend. Backend permissions remain authoritative. */
+  /** Pages this role can open in the frontend. */
   pages: readonly string[];
   landingPage: string;
   capabilities: readonly AccessCapability[];
@@ -140,7 +140,16 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
   },
 };
 
-export const roleProfileOptions = Object.values(roleProfiles);
+export const roleProfileOptions: AccessProfile[] = [
+  roleProfiles['system-admin'],
+  roleProfiles['general-user'],
+  roleProfiles['department-head'],
+  roleProfiles['budget-holder'],
+  roleProfiles.finance,
+  roleProfiles['procurement-officer'],
+  roleProfiles.cfo,
+  roleProfiles['store-manager'],
+];
 
 /** Resolve backend role names through the same registry used by the preview switcher. */
 export function accessProfileForRoles(roles: readonly string[]): AccessProfile {

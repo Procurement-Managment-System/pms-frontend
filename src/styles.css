@@ -3316,7 +3316,7 @@
 .app.app-shell:not(.light) .topbar,
 .department-head-screen.theme-dark > header {
   border-color: var(--gh-dark-border) !important;
-  background: var(--gh-dark-topbar) !important;
+  background: var(--gh-dark-sidebar) !important;
   color: var(--gh-dark-primary) !important;
 }
 .app.app-shell:not(.light) .app-sidebar,

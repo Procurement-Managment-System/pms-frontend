@@ -30,10 +30,10 @@ export class RequisitionService {
       ? this.client.post<SavedRequisition>(BASE_PATH, body)
       : this.client.patch<SavedRequisition>(`${BASE_PATH}${draftId}/`, body));
     if (!Number.isSafeInteger(saved.id) || saved.id < 1) {
-      throw new Error('The server did not return a valid requisition ID.');
+      throw new Error('Invalid requisition ID.');
     }
     if (saved.status !== 'DRAFT' && saved.status !== 'RETURNED_FOR_REVISION') {
-      throw new Error('The server did not save this requisition as a draft or returned request.');
+      throw new Error('The server did not save the requisition as a draft.');
     }
     return saved;
   }
@@ -43,7 +43,7 @@ export class RequisitionService {
       `${BASE_PATH}${draftId}/submit/`,
     );
     if (submitted.id !== draftId || submitted.status !== 'SUBMITTED') {
-      throw new Error('The server did not confirm that this requisition was submitted.');
+      throw new Error('The server did not confirm that the requisition was submitted.');
     }
     return submitted;
   }

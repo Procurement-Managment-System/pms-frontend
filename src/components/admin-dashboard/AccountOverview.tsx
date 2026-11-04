@@ -3,7 +3,7 @@ import { Card } from '../ui/Card.tsx';
 import { useState } from 'react';
 import { ChartTooltip } from './ChartTooltip.tsx';
 
-export function AccountOverview({ stats }: { stats: DashboardData['stats'] }) {
+export function AccountOverview({ stats, procurementView = false }: { stats: DashboardData['stats']; procurementView?: boolean }) {
   const [hovered, setHovered] = useState<number | null>(null);
   const segments = [
     { label: 'Active', value: stats.activeUsers, color: '#4cc777' },
@@ -15,8 +15,8 @@ export function AccountOverview({ stats }: { stats: DashboardData['stats'] }) {
   const circumference = 2 * Math.PI * radius;
   let offset = 0;
   return (
-    <Card title="Account overview" className="dashboard-account-card">
-      <p className="dashboard-panel-note">Account status distribution</p>
+    <Card title={procurementView ? 'Procurement KPIs' : 'Account overview'} className="dashboard-account-card">
+      {!procurementView && <p className="dashboard-panel-note">Account status distribution</p>}
       <div
         className="dashboard-account-chart dashboard-chart-interactive"
         onPointerLeave={() => setHovered(null)}
@@ -72,10 +72,10 @@ export function AccountOverview({ stats }: { stats: DashboardData['stats'] }) {
             );
           })}
           <text x="90" y="88" textAnchor="middle" className="dashboard-donut-total">
-            {stats.totalUsers}
+            {procurementView ? 0 : stats.totalUsers}
           </text>
           <text x="90" y="107" textAnchor="middle" className="dashboard-donut-label">
-            total users
+            {procurementView ? 'Total POs' : 'total users'}
           </text>
         </svg>
         {hovered !== null && segments[hovered] && (
@@ -86,7 +86,7 @@ export function AccountOverview({ stats }: { stats: DashboardData['stats'] }) {
         )}
       </div>
       <div className="dashboard-account-legend">
-        {segments.map((segment) => (
+        {!procurementView && segments.map((segment) => (
           <div key={segment.label}>
             <span>
               <i style={{ background: segment.color }} />

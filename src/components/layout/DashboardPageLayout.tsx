@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
 
 interface DashboardPageLayoutProps {
-  eyebrow: string;
+  eyebrow: ReactNode;
   title: string;
   description: string;
   controls?: ReactNode;
   children: ReactNode;
   className?: string;
+  showHeader?: boolean;
 }
 
 /** Shared page frame for role dashboards, keeping headers and content spacing consistent. */
@@ -17,17 +18,18 @@ export function DashboardPageLayout({
   controls,
   children,
   className = '',
+  showHeader = true,
 }: DashboardPageLayoutProps) {
   return (
     <section className={`workspace-dashboard mx-auto w-full max-w-[1500px] space-y-5 p-4 text-content sm:p-6 ${className}`}>
-      <header className="workspace-dashboard-header flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+      {showHeader && <header className="workspace-dashboard-header flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div>
           <p className="mb-1 text-xs font-semibold text-muted">{eyebrow}</p>
           <h1 className="m-0 text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>
           <p className="mb-0 mt-2 max-w-2xl text-sm text-muted">{description}</p>
         </div>
         {controls && <div className="flex flex-wrap items-center gap-3 self-start lg:self-auto">{controls}</div>}
-      </header>
+      </header>}
       {children}
     </section>
   );
