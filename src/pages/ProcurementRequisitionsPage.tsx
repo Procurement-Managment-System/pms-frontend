@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { LuChevronLeft, LuChevronRight, LuCircleCheck, LuFileText, LuLayers, LuRotateCcw, LuSearch, LuShoppingCart } from 'react-icons/lu';
+import { LuChevronLeft, LuChevronRight, LuCircleCheck, LuDownload, LuFileText, LuFilter, LuLayers, LuRotateCcw, LuSearch, LuShoppingCart } from 'react-icons/lu';
 import type { ProcurementRuleRecord } from '../api/configuration/procurementRules.ts';
 import type { RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
@@ -8,10 +8,11 @@ import { ProcurementRequisitionDetail } from './procurement/ProcurementRequisiti
 import { ProcurementMethodAssignment } from './procurement/ProcurementMethodAssignment.tsx';
 import { procurementDemoRequisitions, procurementDemoRules } from '../data/procurementDemo.ts';
 
-type RequisitionTab = 'All Requisitions' | 'Approved' | 'Awaiting Method' | 'Under Procurement' | 'Returned';
+type RequisitionTab = 'All' | 'Needs Method' | 'Method Assigned' | 'In Sourcing' | 'Completed';
 const PAGE_SIZE = 5;
 const currency = new Intl.NumberFormat('en-UG', { style: 'currency', currency: 'UGX', maximumFractionDigits: 0 });
-const tabs: RequisitionTab[] = ['All Requisitions', 'Approved', 'Awaiting Method', 'Under Procurement', 'Returned'];
+const tabs: RequisitionTab[] = ['All', 'Needs Method', 'Method Assigned', 'In Sourcing', 'Completed'];
+const workflowStages = ['Requisition', 'Method', 'Sourcing', 'Quotations', 'Evaluation', 'Committee', 'Award', 'PO', 'Delivery', 'GRN'];
 
 function amountFor(record: RequisitionRecord): number | null {
   if (record.estimated_total != null) {
@@ -55,8 +56,9 @@ function statusLabel(status: string, sourcingStatus?: string) {
 export function ProcurementRequisitionsPage() {
   const records = procurementDemoRequisitions;
   const rules: ProcurementRuleRecord[] = procurementDemoRules;
-  const [activeTab, setActiveTab] = useState<RequisitionTab>('Approved');
+  const [activeTab, setActiveTab] = useState<RequisitionTab>('Needs Method');
   const [search, setSearch] = useState('');
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [departmentFilter, setDepartmentFilter] = useState('all');
   const [valueFilter, setValueFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -68,10 +70,10 @@ export function ProcurementRequisitionsPage() {
   const departments = [...new Map(records.filter((record) => record.department != null).map((record) => [String(record.department), record.department_name || `Department ${record.department}`]))];
   const tabRecords = useMemo(() => {
     switch (activeTab) {
-      case 'Approved': return records.filter((record) => record.status === 'APPROVED');
-      case 'Awaiting Method': return records.filter((record) => record.status === 'APPROVED' && !record.procurement_rule);
-      case 'Under Procurement': return records.filter((record) => ['RECEIVED', 'DELIVERED'].includes(record.status));
-      case 'Returned': return records.filter((record) => record.status === 'RETURNED_FOR_REVISION');
+      case 'Needs Method': return records.filter((record) => record.status === 'APPROVED' && !record.procurement_rule && !record.procurement_method_display);
+      case 'Method Assigned': return records.filter((record) => record.status === 'APPROVED' && Boolean(record.procurement_rule || record.procurement_method_display));
+      case 'In Sourcing': return records.filter((record) => Boolean(record.sourcing_status) || record.status === 'SUBMITTED' && Boolean(record.procurement_rule || record.procurement_method_display));
+      case 'Completed': return records.filter((record) => ['DELIVERED', 'VERIFIED'].includes(record.status));
       default: return records;
     }
   }, [activeTab, records]);
@@ -94,16 +96,33 @@ export function ProcurementRequisitionsPage() {
   const activePage = Math.min(page, pageCount);
   const visible = filtered.slice((activePage - 1) * PAGE_SIZE, activePage * PAGE_SIZE);
   const approved = records.filter((record) => record.status === 'APPROVED').length;
-  const awaitingMethod = approved; // Approved demo records are awaiting a method selection.
+  const awaitingMethod = records.filter((record) => record.status === 'APPROVED' && !record.procurement_rule && !record.procurement_method_display).length;
   const underProcurement = records.filter((record) => ['RECEIVED', 'DELIVERED'].includes(record.status)).length;
   const processed = records.filter((record) => record.status === 'VERIFIED').length;
   const counts: Record<RequisitionTab, number> = {
-    'All Requisitions': records.length,
-    Approved: approved,
-    'Awaiting Method': awaitingMethod,
-    'Under Procurement': underProcurement,
-    Returned: records.filter((record) => record.status === 'RETURNED_FOR_REVISION').length,
+    All: records.length,
+    'Needs Method': awaitingMethod,
+    'Method Assigned': records.filter((record) => record.status === 'APPROVED' && Boolean(record.procurement_rule || record.procurement_method_display)).length,
+    'In Sourcing': records.filter((record) => Boolean(record.sourcing_status) || record.status === 'SUBMITTED' && Boolean(record.procurement_rule || record.procurement_method_display)).length,
+    Completed: records.filter((record) => ['DELIVERED', 'VERIFIED'].includes(record.status)).length,
   };
+
+  function exportRecords() {
+    const rows = [
+      ['Request ID', 'Description', 'Department', 'Value (UGX)', 'Approval Date', 'Procurement Method', 'Status'],
+      ...filtered.map((record) => [
+        requestCode(record.id), record.title, record.department_name || '', amountFor(record) ?? '',
+        amountDate(approvalDates[record.id]), record.procurement_method_display || '', statusLabel(record.status),
+      ]),
+    ];
+    const csv = rows.map((row) => row.map((value) => `"${String(value).replaceAll('"', '""')}"`).join(',')).join('\r\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'approved-requisitions.csv';
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
 
   function resetFilters() {
     setSearch(''); setDepartmentFilter('all'); setValueFilter('all'); setStatusFilter('all'); setPage(1);
@@ -122,7 +141,7 @@ export function ProcurementRequisitionsPage() {
     </DashboardPageLayout>;
   }
 
-  return <DashboardPageLayout eyebrow="Procurement / Requisitions" title="Requisitions" description="Review approved requisitions and assign the procurement method defined by the configured value bands." className="procurement-requisitions">
+  return <DashboardPageLayout eyebrow="Home / Requisitions / Approved Requisitions" title="Approved Requisitions" description="Review approved requisitions and assign the sourcing method defined by configured value bands." className="procurement-requisitions" controls={<button type="button" onClick={exportRecords} className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-content hover:bg-surface"><LuDownload size={14}/>Export</button>}>
     <div role="note" className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-[10px] text-sky-800 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-200">Sample requisition data is displayed for design review. Changes are not connected to the live system.</div>
     <section className="grid grid-cols-2 gap-3 xl:grid-cols-4" aria-label="Requisition status summary">
       <SummaryCard title="Approved Requisitions" value={approved} tone="violet" icon={<LuFileText size={20}/>}/>
@@ -132,15 +151,21 @@ export function ProcurementRequisitionsPage() {
     </section>
 
     <section className="overflow-hidden rounded-xl border border-line bg-panel shadow-sm">
+      <nav className="grid grid-cols-5 gap-1 border-b border-line bg-surface/30 p-2 sm:grid-cols-10" aria-label="Procurement workflow">
+        {workflowStages.map((stage, index) => <span key={stage} aria-current={index === 0 ? 'step' : undefined} className={`rounded-full px-2 py-1.5 text-center text-[9px] font-semibold ${index === 0 ? 'bg-sky-500 text-white' : 'bg-surface text-muted'}`}>{stage}</span>)}
+      </nav>
       <div className="flex gap-1 overflow-x-auto border-b border-line px-3 pt-2" role="tablist" aria-label="Requisition status">
         {tabs.map((tab) => <button key={tab} type="button" role="tab" aria-selected={activeTab === tab} className={`shrink-0 border-b-2 px-3 py-3 text-xs font-semibold transition-colors ${activeTab === tab ? 'border-accent text-accent' : 'border-transparent text-muted hover:text-content'}`} onClick={() => {setActiveTab(tab);setPage(1);}}>{tab} <span className="ml-1 text-[10px]">({counts[tab]})</span></button>)}
       </div>
-      <div className="grid gap-2 border-b border-line bg-surface/60 p-3 sm:grid-cols-2 xl:grid-cols-[minmax(190px,1.6fr)_repeat(3,minmax(135px,.8fr))_auto]">
-        <label className="flex h-9 min-w-0 items-center gap-2 rounded-lg border border-line bg-panel px-2.5 text-muted"><LuSearch size={14}/><input className="min-w-0 flex-1 bg-transparent text-xs text-content outline-none placeholder:text-muted" value={search} onChange={(event) => {setSearch(event.target.value);setPage(1);}} placeholder="Search request ID, item, department…" aria-label="Search requisitions"/></label>
-        <label className="grid gap-1 text-[9px] font-semibold text-muted"><span>Department</span><select className="h-9 rounded-lg border border-line bg-panel px-2 text-xs font-normal text-content" value={departmentFilter} onChange={(event) => {setDepartmentFilter(event.target.value);setPage(1);}}><option value="all">All Departments</option>{departments.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
-        <label className="grid gap-1 text-[9px] font-semibold text-muted"><span>Value Range</span><select className="h-9 rounded-lg border border-line bg-panel px-2 text-xs font-normal text-content" value={valueFilter} onChange={(event) => {setValueFilter(event.target.value);setPage(1);}}><option value="all">All</option>{rules.map((rule) => <option key={rule.id} value={String(rule.id)}>{rule.name} · {rangeLabel(rule)}</option>)}</select></label>
-        <label className="grid gap-1 text-[9px] font-semibold text-muted"><span>Status</span><select className="h-9 rounded-lg border border-line bg-panel px-2 text-xs font-normal text-content" value={statusFilter} onChange={(event) => {setStatusFilter(event.target.value);setPage(1);}}><option value="all">All statuses</option>{[...new Set(records.map((record) => record.status))].sort().map((status) => <option key={status} value={status}>{statusLabel(status)}</option>)}</select></label>
-        <button type="button" className="inline-flex h-9 items-center justify-center gap-1.5 self-end rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-muted hover:text-content" onClick={resetFilters}><LuRotateCcw size={13}/>Reset</button>
+      <div className="flex flex-wrap items-end gap-2 border-b border-line bg-surface/60 p-3">
+        <label className="flex h-9 min-w-[190px] flex-1 items-center gap-2 rounded-lg border border-line bg-panel px-2.5 text-muted"><LuSearch size={14}/><input className="min-w-0 flex-1 bg-transparent text-xs text-content outline-none placeholder:text-muted" value={search} onChange={(event) => {setSearch(event.target.value);setPage(1);}} placeholder="Search by reference, description…" aria-label="Search requisitions"/></label>
+        <button type="button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)} className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-muted hover:text-content"><LuFilter size={13}/>Filters</button>
+        {filtersOpen && <>
+          <label className="grid min-w-[145px] flex-1 gap-1 text-[9px] font-semibold text-muted"><span>Department</span><select className="h-9 rounded-lg border border-line bg-panel px-2 text-xs font-normal text-content" value={departmentFilter} onChange={(event) => {setDepartmentFilter(event.target.value);setPage(1);}}><option value="all">All Departments</option>{departments.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
+          <label className="grid min-w-[145px] flex-1 gap-1 text-[9px] font-semibold text-muted"><span>Value Range</span><select className="h-9 rounded-lg border border-line bg-panel px-2 text-xs font-normal text-content" value={valueFilter} onChange={(event) => {setValueFilter(event.target.value);setPage(1);}}><option value="all">All</option>{rules.map((rule) => <option key={rule.id} value={String(rule.id)}>{rule.name} · {rangeLabel(rule)}</option>)}</select></label>
+          <label className="grid min-w-[145px] flex-1 gap-1 text-[9px] font-semibold text-muted"><span>Status</span><select className="h-9 rounded-lg border border-line bg-panel px-2 text-xs font-normal text-content" value={statusFilter} onChange={(event) => {setStatusFilter(event.target.value);setPage(1);}}><option value="all">All statuses</option>{[...new Set(records.map((record) => record.status))].sort().map((status) => <option key={status} value={status}>{statusLabel(status)}</option>)}</select></label>
+          <button type="button" className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-muted hover:text-content" onClick={resetFilters}><LuRotateCcw size={13}/>Reset</button>
+        </>}
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[850px] text-left text-xs">
