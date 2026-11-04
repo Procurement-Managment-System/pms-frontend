@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 interface DashboardPageLayoutProps {
-  eyebrow: string;
+  eyebrow: ReactNode;
   title: string;
   description: string;
   controls?: ReactNode;
