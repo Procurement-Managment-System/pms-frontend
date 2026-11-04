@@ -31,9 +31,12 @@ export function DepartmentHeadRolePreview() {
         const nextHeads = [...unique].map(([id, name]) => ({ id, name }));
         setHeads(nextHeads);
         if (!nextHeads.some((head) => String(head.id) === getPreviewUserId()) && nextHeads[0]) {
-          setPreviewUserId(String(nextHeads[0].id));
-          setSelectedHeadId(String(nextHeads[0].id));
-          window.location.reload();
+          const nextHeadId = String(nextHeads[0].id);
+          setPreviewUserId(nextHeadId);
+          setSelectedHeadId(nextHeadId);
+          // Storage may be unavailable; only reload when the selected identity
+          // was actually persisted, otherwise this would reload indefinitely.
+          if (getPreviewUserId() === nextHeadId) window.location.reload();
         }
       })
       .catch(() => setHeads([]));

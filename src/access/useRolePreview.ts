@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { roleProfiles, type PreviewRoleId } from './roleProfiles.ts';
-import { setPreviewUserId } from './previewIdentity.ts';
+import { getPreviewUserId, setPreviewUserId } from './previewIdentity.ts';
 
 const STORAGE_KEY = 'greenhill-dev-role-preview';
 
@@ -11,7 +11,14 @@ const PREVIEW_ENABLED =
 const DEPT_HEAD_USER_ID = (import.meta.env.VITE_DEPT_HEAD_USER_ID ?? '').trim();
 
 function applyIdentity(roleId: PreviewRoleId) {
-  setPreviewUserId(roleId === 'department-head' ? DEPT_HEAD_USER_ID : '');
+  if (roleId !== 'department-head') {
+    setPreviewUserId('');
+    return;
+  }
+
+  // Keep a department head selected from the preview menu across page reloads.
+  // Use the configured default only when no preview identity has been chosen.
+  if (!getPreviewUserId() && DEPT_HEAD_USER_ID) setPreviewUserId(DEPT_HEAD_USER_ID);
 }
 
 function initialRole(): PreviewRoleId {
