@@ -1,3 +1,6 @@
+import { DashboardFilters } from '../components/admin-dashboard/DashboardFilters.tsx';
+import { DashboardStats } from '../components/admin-dashboard/DashboardStats.tsx';
+import { ActivityChart } from '../components/admin-dashboard/ActivityChart.tsx';
 import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import {
   LuChartNoAxesCombined,
@@ -8,7 +11,11 @@ import {
   LuTruck,
   LuTriangleAlert,
 } from 'react-icons/lu';
-import { requisitionsApi, resolveRequesterVisibleStatuses, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
+import {
+  requisitionsApi,
+  resolveRequesterVisibleStatuses,
+  type RequisitionRecord,
+} from '../api/requisitions/requisitions.ts';
 import { deliveriesApi } from '../api/requests/deliveries.ts';
 import { Calendar } from '../components/admin-dashboard/Calendar.tsx';
 import { DashboardLayout } from '../components/admin-dashboard/DashboardLayout.tsx';
@@ -69,7 +76,11 @@ function aggregateRequesterPeriod(
     .forEach(({ name }) => knownCategoryNames.set(name.trim().toLocaleLowerCase(), name.trim()));
   catalogueItems.forEach(({ category }) => {
     const name = category.trim();
-    if (name) knownCategoryNames.set(name.toLocaleLowerCase(), knownCategoryNames.get(name.toLocaleLowerCase()) || name);
+    if (name)
+      knownCategoryNames.set(
+        name.toLocaleLowerCase(),
+        knownCategoryNames.get(name.toLocaleLowerCase()) || name,
+      );
   });
   const categoryCounts = new Map([...knownCategoryNames.values()].map((name) => [name, 0]));
 
@@ -83,7 +94,8 @@ function aggregateRequesterPeriod(
         ? catalogueById.get(String(item.catalogue_item))
         : undefined;
       const name = item.catalogue_item_name || item.custom_name || 'Custom item';
-      const rawCategory = catalogueItem?.category?.trim() || request.category?.trim() || 'Uncategorized';
+      const rawCategory =
+        catalogueItem?.category?.trim() || request.category?.trim() || 'Uncategorized';
       const categoryKey = rawCategory.toLocaleLowerCase();
       const category = knownCategoryNames.get(categoryKey) || rawCategory;
       const itemKey = item.catalogue_item
@@ -239,10 +251,15 @@ function useRequesterDashboardData() {
   useEffect(() => {
     const refresh = () => setRevision((current) => current + 1);
     const refreshForChangedRequests = (event: Event) => {
-      if ((event as CustomEvent<{ path?: string }>).detail?.path === '/api/requisitions/') refresh();
+      if ((event as CustomEvent<{ path?: string }>).detail?.path === '/api/requisitions/')
+        refresh();
     };
-    const refreshWhenVisible = () => { if (!document.hidden) refresh(); };
-    const timer = window.setInterval(() => { if (!document.hidden) refresh(); }, 30_000);
+    const refreshWhenVisible = () => {
+      if (!document.hidden) refresh();
+    };
+    const timer = window.setInterval(() => {
+      if (!document.hidden) refresh();
+    }, 30_000);
     window.addEventListener('greenhill:records-changed', refreshForChangedRequests);
     document.addEventListener('visibilitychange', refreshWhenVisible);
     return () => {
@@ -329,38 +346,79 @@ export function RequesterDashboardPage() {
   useEffect(() => {
     const controller = new AbortController();
     const processRequests = periodSummary.processRequests;
-    void Promise.all(processRequests.map(async (record) => {
-      const historyResult = await requisitionsApi.approvalHistory(record.id, controller.signal).catch(() => null);
-      const history = historyResult?.history?.slice().sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp)) ?? [];
-      const stageDurations: Record<string, number[]> = { Approval: [], Procurement: [], Accounting: [], Delivery: [] };
-      const submitted = Date.parse(record.submitted_at || record.created_at);
-      const approvedEvents = history.filter((event) => /approved/i.test(event.action));
-      if (record.status === 'APPROVED' && Number.isFinite(submitted) && approvedEvents.length) {
-        const approvedAt = Date.parse(approvedEvents[approvedEvents.length - 1]!.timestamp);
-        if (approvedAt >= submitted) stageDurations.Approval.push((approvedAt - submitted) / 86_400_000);
-      }
-      history.forEach((event, index) => {
-        const stage = (event.stage || '').toLowerCase();
-        const key = /procurement/i.test(stage) ? 'Procurement' : /budget|finance|account/i.test(stage) ? 'Accounting' : null;
-        if (!key) return;
-        const startedAt = index > 0 ? Date.parse(history[index - 1]!.timestamp) : submitted;
-        const endedAt = Date.parse(event.timestamp);
-        if (Number.isFinite(startedAt) && Number.isFinite(endedAt) && endedAt >= startedAt) stageDurations[key].push((endedAt - startedAt) / 86_400_000);
-      });
-      if (['DELIVERED', 'RECEIVED', 'VERIFIED'].includes(record.status)) {
-        const delivery = await deliveriesApi.getForRequisition(record.id, controller.signal).catch(() => null);
-        const deliveredAt = delivery?.delivered_at ? Date.parse(delivery.delivered_at) : Number.NaN;
-        if (Number.isFinite(submitted) && Number.isFinite(deliveredAt) && deliveredAt >= submitted) stageDurations.Delivery.push((deliveredAt - submitted) / 86_400_000);
-      }
-      return stageDurations;
-    })).then((results) => {
+    void Promise.all(
+      processRequests.map(async (record) => {
+        const historyResult = await requisitionsApi
+          .approvalHistory(record.id, controller.signal)
+          .catch(() => null);
+        const history =
+          historyResult?.history
+            ?.slice()
+            .sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp)) ?? [];
+        const stageDurations: Record<string, number[]> = {
+          Approval: [],
+          Procurement: [],
+          Accounting: [],
+          Delivery: [],
+        };
+        const submitted = Date.parse(record.submitted_at || record.created_at);
+        const approvedEvents = history.filter((event) => /approved/i.test(event.action));
+        if (record.status === 'APPROVED' && Number.isFinite(submitted) && approvedEvents.length) {
+          const approvedAt = Date.parse(approvedEvents[approvedEvents.length - 1]!.timestamp);
+          if (approvedAt >= submitted)
+            stageDurations.Approval.push((approvedAt - submitted) / 86_400_000);
+        }
+        history.forEach((event, index) => {
+          const stage = (event.stage || '').toLowerCase();
+          const key = /procurement/i.test(stage)
+            ? 'Procurement'
+            : /budget|finance|account/i.test(stage)
+              ? 'Accounting'
+              : null;
+          if (!key) return;
+          const startedAt = index > 0 ? Date.parse(history[index - 1]!.timestamp) : submitted;
+          const endedAt = Date.parse(event.timestamp);
+          if (Number.isFinite(startedAt) && Number.isFinite(endedAt) && endedAt >= startedAt)
+            stageDurations[key].push((endedAt - startedAt) / 86_400_000);
+        });
+        if (['DELIVERED', 'RECEIVED', 'VERIFIED'].includes(record.status)) {
+          const delivery = await deliveriesApi
+            .getForRequisition(record.id, controller.signal)
+            .catch(() => null);
+          const deliveredAt = delivery?.delivered_at
+            ? Date.parse(delivery.delivered_at)
+            : Number.NaN;
+          if (
+            Number.isFinite(submitted) &&
+            Number.isFinite(deliveredAt) &&
+            deliveredAt >= submitted
+          )
+            stageDurations.Delivery.push((deliveredAt - submitted) / 86_400_000);
+        }
+        return stageDurations;
+      }),
+    ).then((results) => {
       if (controller.signal.aborted) return;
-      const totals: Record<string, number[]> = { Approval: [], Procurement: [], Accounting: [], Delivery: [] };
-      results.forEach((durations) => Object.entries(durations).forEach(([stage, values]) => totals[stage]!.push(...values)));
-      const times = Object.fromEntries(Object.entries(totals).map(([stage, values]) => [stage, {
-        days: values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null,
-        count: values.length,
-      }]));
+      const totals: Record<string, number[]> = {
+        Approval: [],
+        Procurement: [],
+        Accounting: [],
+        Delivery: [],
+      };
+      results.forEach((durations) =>
+        Object.entries(durations).forEach(([stage, values]) => totals[stage]!.push(...values)),
+      );
+      const times = Object.fromEntries(
+        Object.entries(totals).map(([stage, values]) => [
+          stage,
+          {
+            days: values.length
+              ? values.reduce((sum, value) => sum + value, 0) / values.length
+              : null,
+            count: values.length,
+          },
+        ]),
+      );
       setProcessTimeResult({ key: processRequestsKey, times });
     });
     return () => controller.abort();
@@ -408,197 +466,179 @@ export function RequesterDashboardPage() {
         </div>
       )}
 
-      <DashboardLayout title="Requester dashboard layout" className="dashboard-layout--requester">
-        <div className="dashboard-slot dashboard-slot--filters">
-          <form
-            className="requester-dashboard-filters"
-            aria-label="Filter requester analytics"
-            onSubmit={applyFilters}
-          >
-            <h2>Filter By</h2>
-            <label>
-              <span>From date</span>
-              <input
-                aria-label="Filter from date"
-                type="date"
-                required
-                max={filterValues.endDate}
-                value={filterValues.startDate}
-                onChange={(event) =>
-                  setFilterValues((current) => ({ ...current, startDate: event.target.value }))
-                }
-              />
-            </label>
-            <label>
-              <span>To date</span>
-              <input
-                aria-label="Filter to date"
-                type="date"
-                required
-                min={filterValues.startDate}
-                max={dashboardMonthRange.formatDate(dashboardMonthRange.today)}
-                value={filterValues.endDate}
-                onChange={(event) =>
-                  setFilterValues((current) => ({ ...current, endDate: event.target.value }))
-                }
-              />
-            </label>
-            <div className="requester-filter-actions">
-              <button type="submit" aria-label="Apply requester filters">
-                Apply
-              </button>
-              <button type="button" onClick={resetFilters}>
-                Reset
-              </button>
-            </div>
-            {filterError && (
-              <p className="requester-filter-error" role="alert">
-                {filterError}
-              </p>
-            )}
-          </form>
-        </div>
-        <div className="dashboard-slot dashboard-slot--statistics">
-          <div className="dashboard-stats requester-dashboard-stats">
-            {metrics.map(({ label, value, icon: Icon, tone }) => (
-              <article
-                key={label}
-                className={`requester-kpi requester-kpi--${tone} rounded-xl border border-line p-5 shadow-sm`}
-              >
-                <div className="flex items-center justify-between gap-3">
-                  <p className="text-sm font-medium text-muted">{label}</p>
-                  <span className="requester-kpi-icon">
-                    <Icon size={20} aria-hidden="true" />
-                  </span>
-                </div>
-                <p className="mt-3 text-3xl font-bold text-content" aria-live="polite">
-                  {loading || error || value === null ? '—' : value.toLocaleString()}
-                </p>
-              </article>
-            ))}
-          </div>
-        </div>
-
-        <div className="requester-dashboard-top-grid">
-          <div className="requester-dashboard-primary">
-            <div className="requester-dashboard-charts">
-              <div className="dashboard-slot dashboard-slot--activity">
-                <section className="requester-analytics-panel requester-trend-panel rounded-xl border border-line bg-surface p-5 shadow-sm">
-                  <div className="mb-4">
-                    <h2 className="text-lg font-semibold text-content">Request activity</h2>
-                  </div>
-                  {loading ? (
-                    <LoadingRows />
-                  ) : periodSummary.activity.length ? (
-                    <RequestActivityLineChart data={periodSummary.activity} />
-                  ) : (
-                    <EmptyInsight text="No requests in this period." />
-                  )}
-                </section>
+      <DashboardLayout
+        title="Requester dashboard"
+        panels={{
+          filters: (
+            <DashboardFilters error={filterError} onSubmit={applyFilters}>
+              <label>
+                <span>From date</span>
+                <input
+                  aria-label="Filter from date"
+                  type="date"
+                  required
+                  max={filterValues.endDate}
+                  value={filterValues.startDate}
+                  onChange={(event) =>
+                    setFilterValues((current) => ({ ...current, startDate: event.target.value }))
+                  }
+                />
+              </label>
+              <label>
+                <span>To date</span>
+                <input
+                  aria-label="Filter to date"
+                  type="date"
+                  required
+                  min={filterValues.startDate}
+                  max={dashboardMonthRange.formatDate(dashboardMonthRange.today)}
+                  value={filterValues.endDate}
+                  onChange={(event) =>
+                    setFilterValues((current) => ({ ...current, endDate: event.target.value }))
+                  }
+                />
+              </label>
+              <div className="requester-filter-actions">
+                <button type="submit" aria-label="Apply requester filters">
+                  Apply
+                </button>
+                <button type="button" onClick={resetFilters}>
+                  Reset
+                </button>
               </div>
-
-              <div className="dashboard-slot dashboard-slot--modules">
-                <section className="requester-analytics-panel requester-department-panel rounded-xl border border-line bg-surface p-5 shadow-sm">
-                  <div className="mb-4">
-                    <h2 className="text-lg font-semibold text-content">Requests by category</h2>
-                  </div>
-                  {loading ? (
-                    <LoadingRows />
-                  ) : periodSummary.categories.length ? (
-                    <div
-                      className="requester-radar-chart"
-                      role="img"
-                      aria-label={`Requests by category: ${periodSummary.categories
-                        .map(({ name, quantity }) => `${name}: ${quantity} items`)
-                        .join(', ')}`}
+            </DashboardFilters>
+          ),
+          statistics: (
+            <DashboardStats
+              cards={metrics.map(({ tone, value, ...metric }) => ({
+                ...metric,
+                color: (
+                  {
+                    violet: 'purple',
+                    green: 'green',
+                    amber: 'yellow',
+                    rose: 'lavender',
+                    red: 'red',
+                  } as Record<string, string>
+                )[tone]!,
+                value: loading || error ? '\u2014' : value.toLocaleString(),
+              }))}
+            />
+          ),
+          activity: (
+            <ActivityChart
+              title="Request activity"
+              valueLabel="Requests"
+              from={appliedFilters.startDate}
+              to={appliedFilters.endDate}
+              activity={{
+                total: periodSummary.total,
+                changePercent: null,
+                records: [],
+                points: periodSummary.processRequests.map((request) => ({
+                  date: dashboardDateKey(request.submitted_at || request.created_at),
+                  label: '',
+                  value: 1,
+                })),
+              }}
+            />
+          ),
+          modules: (
+            <section className="card requester-department-panel rounded-xl border border-line bg-surface p-5 shadow-sm">
+              <div className="card-heading">
+                <h2 >Requests by category</h2>
+              </div>
+              {loading ? (
+                <LoadingRows />
+              ) : periodSummary.categories.length ? (
+                <div
+                  className="requester-radar-chart"
+                  role="img"
+                  aria-label={`Requests by category: ${periodSummary.categories
+                    .map(({ name, quantity }) => `${name}: ${quantity} items`)
+                    .join(', ')}`}
+                >
+                  <ResponsiveContainer width="100%" height="100%">
+                    <RadarChart
+                      data={periodSummary.categories.map(({ name, quantity }) => ({
+                        name,
+                        requests: quantity,
+                      }))}
+                      outerRadius="68%"
                     >
-                      <ResponsiveContainer width="100%" height="100%">
-                        <RadarChart
-                          data={periodSummary.categories.map(({ name, quantity }) => ({
-                            name,
-                            requests: quantity,
-                          }))}
-                          outerRadius="68%"
-                        >
-                          <PolarGrid stroke="#566076" />
-                          <PolarAngleAxis
-                            dataKey="name"
-                            tick={{
-                              fill: '#c3c8d5',
-                              fontSize: periodSummary.categories.length > 10 ? 6 : 8,
-                            }}
-                            tickLine={false}
-                          />
-                          <PolarRadiusAxis
-                            angle={90}
-                            domain={[0, 'auto']}
-                            tick={false}
-                            tickLine={false}
-                            axisLine={false}
-                          />
-                          <Tooltip
-                            contentStyle={{
-                              background: '#171d2c',
-                              border: '1px solid #3b4358',
-                              borderRadius: 8,
-                              color: '#f5f6fb',
-                              fontSize: 10,
-                            }}
-                            formatter={(value) => [`${value ?? 0} items`, 'Requested']}
-                          />
-                          <Radar
-                            dataKey="requests"
-                            stroke="#8b70ff"
-                            fill="#7654f6"
-                            fillOpacity={0.48}
-                          />
-                        </RadarChart>
-                      </ResponsiveContainer>
-                    </div>
-                  ) : (
-                    <EmptyInsight text="No category totals to show yet." />
-                  )}
-                  {!loading && periodSummary.categories.length > 0 && (
-                    <ul className="requester-radar-quantities" aria-label="Category quantities">
-                      {periodSummary.categories.map(({ name, quantity }, index) => (
-                        <li key={name}><i style={{ backgroundColor: categoryColors[index % categoryColors.length] }} />
-                          <span title={name}>{name}</span><strong>{quantity}</strong>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </section>
-              </div>
-            </div>
-          </div>
-
-          <aside className="requester-dashboard-rail">
-            <div className="dashboard-slot dashboard-slot--calendar">
-              <Calendar />
-            </div>
-            <div className="dashboard-slot dashboard-slot--overview">
-              <section className="requester-analytics-panel requester-monthly-overview rounded-xl border border-line bg-surface p-5 shadow-sm">
-                <div className="mb-4">
-                  <h2 className="text-lg font-semibold text-content">Activity overview</h2>
+                      <PolarGrid stroke="#566076" />
+                      <PolarAngleAxis
+                        dataKey="name"
+                        tick={{
+                          fill: '#c3c8d5',
+                          fontSize: periodSummary.categories.length > 10 ? 6 : 8,
+                        }}
+                        tickLine={false}
+                      />
+                      <PolarRadiusAxis
+                        angle={90}
+                        domain={[0, 'auto']}
+                        tick={false}
+                        tickLine={false}
+                        axisLine={false}
+                      />
+                      <Tooltip
+                        contentStyle={{
+                          background: '#171d2c',
+                          border: '1px solid #3b4358',
+                          borderRadius: 8,
+                          color: '#f5f6fb',
+                          fontSize: 10,
+                        }}
+                        formatter={(value) => [`${value ?? 0} items`, 'Requested']}
+                      />
+                      <Radar
+                        dataKey="requests"
+                        stroke="#8b70ff"
+                        fill="#7654f6"
+                        fillOpacity={0.48}
+                      />
+                    </RadarChart>
+                  </ResponsiveContainer>
                 </div>
-                {loading ? (
-                  <LoadingRows />
-                ) : periodSummary.activity.length ? (
-                  <RequesterActivityOverview data={periodSummary.activity} />
-                ) : (
-                  <EmptyInsight text="No request activity in this period." />
-                )}
-              </section>
-            </div>
-          </aside>
-        </div>
-
-        <div className="requester-dashboard-bottom-grid">
-          <div className="dashboard-slot dashboard-slot--users">
-            <section className="requester-analytics-panel rounded-xl border border-line bg-surface p-5 shadow-sm">
-              <div className="mb-4 flex items-center justify-between gap-3">
+              ) : (
+                <EmptyInsight text="No category totals to show yet." />
+              )}
+              {!loading && periodSummary.categories.length > 0 && (
+                <ul className="requester-radar-quantities" aria-label="Category quantities">
+                  {periodSummary.categories.map(({ name, quantity }, index) => (
+                    <li key={name}>
+                      <i
+                        style={{ backgroundColor: categoryColors[index % categoryColors.length] }}
+                      />
+                      <span title={name}>{name}</span>
+                      <strong>{quantity}</strong>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          ),
+          calendar: <Calendar />,
+          overview: (
+            <section className="card requester-monthly-overview rounded-xl border border-line bg-surface p-5 shadow-sm">
+              <div className="card-heading">
+                <h2 >Activity overview</h2>
+              </div>
+              {loading ? (
+                <LoadingRows />
+              ) : periodSummary.activity.length ? (
+                <RequesterActivityOverview data={periodSummary.activity} />
+              ) : (
+                <EmptyInsight text="No request activity in this period." />
+              )}
+            </section>
+          ),
+          users: (
+            <section className="card rounded-xl border border-line bg-surface p-5 shadow-sm">
+              <div className="card-heading">
                 <div>
-                  <h2 className="text-lg font-semibold text-content">Your most requested items</h2>
+                  <h2 >Your most requested items</h2>
                 </div>
                 <span className="requester-panel-icon">
                   <LuPackage size={19} />
@@ -629,13 +669,12 @@ export function RequesterDashboardPage() {
                 <EmptyInsight text="No requested items to show yet." />
               )}
             </section>
-          </div>
-
-          <div className="dashboard-slot dashboard-slot--recent">
-            <section className="requester-analytics-panel rounded-xl border border-line bg-surface p-5 shadow-sm">
-              <div className="mb-4 flex items-center justify-between gap-3">
+          ),
+          recent: (
+            <section className="card rounded-xl border border-line bg-surface p-5 shadow-sm">
+              <div className="card-heading">
                 <div>
-                  <h2 className="text-lg font-semibold text-content">Recent requests</h2>
+                  <h2 >Recent requests</h2>
                 </div>
                 <span className="requester-panel-icon">
                   <LuPackage size={19} />
@@ -672,13 +711,12 @@ export function RequesterDashboardPage() {
                 <EmptyInsight text="No recent requests in this period." />
               )}
             </section>
-          </div>
-
-          <div className="dashboard-slot dashboard-slot--accounts">
-            <section className="requester-analytics-panel rounded-xl border border-line bg-surface p-5 shadow-sm">
-              <div className="mb-4 flex items-center justify-between gap-3">
+          ),
+          accounts: (
+            <section className="card rounded-xl border border-line bg-surface p-5 shadow-sm">
+              <div className="card-heading">
                 <div>
-                  <h2 className="text-lg font-semibold text-content">Most requested by category</h2>
+                  <h2 >Most requested by category</h2>
                 </div>
                 <span className="requester-panel-icon">
                   <LuPackage size={19} />
@@ -744,33 +782,59 @@ export function RequesterDashboardPage() {
                 <EmptyInsight text="No category totals to show yet." />
               )}
             </section>
-          </div>
-
-          <div className="dashboard-slot dashboard-slot--configuration">
-            <section className="requester-analytics-panel rounded-xl border border-line bg-surface p-5 shadow-sm">
-              <div className="mb-4 flex items-center justify-between gap-3">
-                <div><h2 className="text-lg font-semibold text-content">Average Time</h2></div>
+          ),
+          configuration: (
+            <section className="card rounded-xl border border-line bg-surface p-5 shadow-sm">
+              <div className="card-heading">
+                <div>
+                  <h2 >Average Time</h2>
+                </div>
                 <span className="requester-panel-icon">
                   <LuTruck size={19} />
                 </span>
               </div>
-              {loading ? <LoadingRows /> : <div className="requester-process-times">
-                {(['Approval', 'Procurement', 'Accounting', 'Delivery'] as const).map((stage) => {
-                  const metric = processTimes[stage];
-                  const days = metric?.days ?? null;
-                  const segments = days === null ? 0 : Math.max(1, Math.min(7, Math.ceil(days)));
-                  return <div className={`requester-process-time requester-process-time--${stage.toLowerCase()}`} key={stage}>
-                    <div><strong>{stage}</strong><span>{days === null ? 'Not available' : `${days.toFixed(1)} days${metric.count > 1 ? ` · ${metric.count} requests` : ''}`}</span></div>
-                    <div className="requester-process-segments" aria-label={days === null ? `${stage} duration unavailable` : `Average ${stage.toLowerCase()} time ${days.toFixed(1)} days`}>
-                      {Array.from({ length: 7 }, (_, index) => <i key={index} className={index < segments ? 'is-filled' : ''} />)}
-                    </div>
-                  </div>;
-                })}
-              </div>}
+              {loading ? (
+                <LoadingRows />
+              ) : (
+                <div className="requester-process-times">
+                  {(['Approval', 'Procurement', 'Accounting', 'Delivery'] as const).map((stage) => {
+                    const metric = processTimes[stage];
+                    const days = metric?.days ?? null;
+                    const segments = days === null ? 0 : Math.max(1, Math.min(7, Math.ceil(days)));
+                    return (
+                      <div
+                        className={`requester-process-time requester-process-time--${stage.toLowerCase()}`}
+                        key={stage}
+                      >
+                        <div>
+                          <strong>{stage}</strong>
+                          <span>
+                            {days === null
+                              ? 'Not available'
+                              : `${days.toFixed(1)} days${metric.count > 1 ? ` · ${metric.count} requests` : ''}`}
+                          </span>
+                        </div>
+                        <div
+                          className="requester-process-segments"
+                          aria-label={
+                            days === null
+                              ? `${stage} duration unavailable`
+                              : `Average ${stage.toLowerCase()} time ${days.toFixed(1)} days`
+                          }
+                        >
+                          {Array.from({ length: 7 }, (_, index) => (
+                            <i key={index} className={index < segments ? 'is-filled' : ''} />
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </section>
-          </div>
-        </div>
-      </DashboardLayout>
+          ),
+        }}
+      />
     </section>
   );
 }
@@ -837,78 +901,6 @@ function RequesterActivityOverview({ data }: { data: { month: string; requests: 
       <p className="requester-overview-total">
         {data.reduce((total, point) => total + point.requests, 0)} requests in this period
       </p>
-    </div>
-  );
-}
-
-function RequestActivityLineChart({ data }: { data: { month: string; requests: number }[] }) {
-  const width = 620;
-  const height = 230;
-  const left = 42;
-  const right = 14;
-  const top = 12;
-  const bottom = 34;
-  const plotHeight = height - top - bottom;
-  const plotWidth = width - left - right;
-  const maximum = Math.max(1, ...data.map((point) => point.requests));
-  const points = data.map((point, index) => ({
-    ...point,
-    x: left + (data.length <= 1 ? plotWidth / 2 : (index / (data.length - 1)) * plotWidth),
-    y: top + plotHeight - (point.requests / maximum) * plotHeight,
-  }));
-  const linePath = points.reduce((path, point, index) => {
-    if (index === 0) return `M ${point.x} ${point.y}`;
-    const previous = points[index - 1];
-    const middle = (previous.x + point.x) / 2;
-    return `${path} C ${middle} ${previous.y}, ${middle} ${point.y}, ${point.x} ${point.y}`;
-  }, '');
-  const first = points[0];
-  const last = points[points.length - 1];
-  const areaPath = `${linePath} L ${last.x} ${top + plotHeight} L ${first.x} ${top + plotHeight} Z`;
-
-  return (
-    <div
-      className="requester-line-chart"
-      role="img"
-      aria-label="Monthly request activity line chart"
-    >
-      <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none">
-        <defs>
-          <linearGradient id="requester-activity-fill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#8b70ff" stopOpacity="0.55" />
-            <stop offset="100%" stopColor="#7654f6" stopOpacity="0.04" />
-          </linearGradient>
-        </defs>
-        {[0, 1, 2, 3].map((step) => {
-          const y = top + (plotHeight / 3) * step;
-          const value = Math.round(maximum * (1 - step / 3));
-          return (
-            <g key={step}>
-              <line
-                x1={left}
-                x2={width - right}
-                y1={y}
-                y2={y}
-                className="requester-chart-gridline"
-              />
-              <text x={left - 8} y={y + 3} textAnchor="end" className="requester-chart-axis">
-                {value}
-              </text>
-            </g>
-          );
-        })}
-        <path d={areaPath} fill="url(#requester-activity-fill)" />
-        <path d={linePath} className="requester-chart-line" />
-        {points.map((point) => (
-          <g key={point.month}>
-            <circle cx={point.x} cy={point.y} r="4" className="requester-chart-point" />
-            <text x={point.x} y={height - 9} textAnchor="middle" className="requester-chart-axis">
-              {point.month}
-            </text>
-            <title>{`${point.month}: ${point.requests} requests`}</title>
-          </g>
-        ))}
-      </svg>
     </div>
   );
 }

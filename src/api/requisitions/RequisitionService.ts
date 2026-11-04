@@ -33,7 +33,7 @@ export class RequisitionService {
       throw new Error('Invalid requisition ID.');
     }
     if (saved.status !== 'DRAFT' && saved.status !== 'RETURNED_FOR_REVISION') {
-      throw new Error('Draft not saved.');
+      throw new Error('The server did not save the requisition as a draft.');
     }
     return saved;
   }
@@ -43,7 +43,7 @@ export class RequisitionService {
       `${BASE_PATH}${draftId}/submit/`,
     );
     if (submitted.id !== draftId || submitted.status !== 'SUBMITTED') {
-      throw new Error(' Requisition not submitted.');
+      throw new Error('The server did not confirm that the requisition was submitted.');
     }
     return submitted;
   }

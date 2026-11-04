@@ -26,6 +26,7 @@ export interface FinanceMonthlySpend {
 }
 
 export interface FinanceBudgetDashboard {
+  calculation_basis: string;
   financial_years: FinanceFilterOption[];
   campuses: FinanceFilterOption[];
   departments: FinanceFilterOption[];

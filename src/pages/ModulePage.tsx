@@ -6,9 +6,11 @@ import { ProcurementConfigurationPage } from './ProcurementConfigurationPage.tsx
 import { SystemSettingsPage } from './SystemSettingsPage.tsx';
 import { WorkflowConfigurationPage } from './WorkflowConfigurationPage.tsx';
 import { EmergenciesPage } from './EmergenciesPage.tsx';
+import { FinanceNotificationsPage } from './FinanceNotificationsPage.tsx';
 
 interface ModulePageProps {
   page: string;
+  financeView?: boolean;
   data: DashboardData;
   dark: boolean;
   navigate: Navigate;
@@ -26,6 +28,7 @@ interface ModulePageProps {
 
 export function ModulePage({
   page,
+  financeView = false,
   data,
   dark,
   navigate,
@@ -74,7 +77,9 @@ export function ModulePage({
           </button>
         </>
       ) : page === 'Notifications' ? (
-        <ApiNotificationsList onOpenRequest={onOpenRequest} onOpenDelivery={onOpenDelivery} />
+        financeView
+          ? <FinanceNotificationsPage onOpenRequest={onOpenRequest} onOpenDelivery={onOpenDelivery} />
+          : <ApiNotificationsList onOpenRequest={onOpenRequest} onOpenDelivery={onOpenDelivery} />
       ) : page === 'Emergencies' ? (
         <EmergenciesPage onViewRequest={onViewRequest} />
       ) : page === 'Log out' ? (

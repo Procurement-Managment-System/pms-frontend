@@ -24,36 +24,45 @@ export function buildActivityTimeline(
   const start = Date.parse(from);
   const end = Date.parse(to);
   if (!Number.isFinite(start) || !Number.isFinite(end) || start > end) return [];
+  const duration = end - start + 86400000;
   const first = new Date(start);
   const last = new Date(end);
-  const spansYears = first.getUTCFullYear() !== last.getUTCFullYear();
-  const buckets: ActivityBucket[] = [];
-  const monthIndex = new Map<string, number>();
-  const cursor = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), 1));
-  while (cursor.getTime() <= end) {
-    monthIndex.set(`${cursor.getUTCFullYear()}-${cursor.getUTCMonth()}`, buckets.length);
-    buckets.push({
-      label: cursor.toLocaleDateString('en-GB', {
-        timeZone: 'UTC',
-        month: 'short',
-        ...(spansYears ? { year: '2-digit' as const } : {}),
-      }),
-      tooltipLabel: cursor.toLocaleDateString('en-GB', {
-        timeZone: 'UTC',
-        month: 'long',
-        year: 'numeric',
-      }),
-      value: 0,
-    });
-    cursor.setUTCMonth(cursor.getUTCMonth() + 1);
-  }
+  const monthCount =
+    (last.getUTCFullYear() - first.getUTCFullYear()) * 12 +
+    last.getUTCMonth() -
+    first.getUTCMonth() +
+    1;
+  const monthly = monthCount === 6;
+  const boundaries = Array.from({ length: 7 }, (_, index) => {
+    if (index === 0) return start;
+    if (index === 6) return end + 86400000;
+    return monthly
+      ? Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + index, 1)
+      : start + (duration * index) / 6;
+  });
+  const format = (timestamp: number, options: Intl.DateTimeFormatOptions) =>
+    new Date(timestamp).toLocaleString('en-GB', { timeZone: 'UTC', ...options });
+  const buckets = boundaries.slice(0, 6).map((boundary, index) => ({
+    label: format(
+      boundary,
+      monthly
+        ? { month: 'short', year: '2-digit' }
+        : {
+            day: 'numeric',
+            month: 'short',
+            ...(duration < 6 * 86400000 ? { hour: '2-digit', minute: '2-digit' } : {}),
+          },
+    ),
+    tooltipLabel: `${format(boundary, { dateStyle: 'medium', timeStyle: 'short' })} ? ${format(boundaries[index + 1]! - 1, { dateStyle: 'medium', timeStyle: 'short' })}`,
+    value: 0,
+  }));
   for (const point of points) {
     const timestamp = activityPointDate(point, to);
-    if (timestamp < start || timestamp > end + 86400000 - 1 || !Number.isFinite(timestamp))
-      continue;
-    const date = new Date(timestamp);
-    const index = monthIndex.get(`${date.getUTCFullYear()}-${date.getUTCMonth()}`);
-    if (index !== undefined) buckets[index].value += point.value;
+    if (!Number.isFinite(timestamp) || timestamp < start || timestamp >= end + 86400000) continue;
+    const index = boundaries.findIndex(
+      (boundary, index) => index < 6 && timestamp >= boundary && timestamp < boundaries[index + 1]!,
+    );
+    if (index >= 0) buckets[index]!.value += point.value;
   }
   return buckets;
 }

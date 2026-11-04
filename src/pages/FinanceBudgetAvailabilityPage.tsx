@@ -95,7 +95,6 @@ export function FinanceBudgetAvailabilityPage({ queueRole = 'finance' }: { queue
   const [files, setFiles] = useState<string[]>([]);
   const [reservations, setReservations] = useState<Record<string, { line: string; amount: number }>>({});
   const [status, setStatus] = useState<'In progress' | 'Saved' | 'Validated' | 'Exception' | 'Reserved'>('In progress');
-  const [serverValidation, setServerValidation] = useState<{ requestId: number; requested: number; available: number | null; sufficient: boolean } | null>(null);
   const [savingValidation, setSavingValidation] = useState(false);
   const [message, setMessage] = useState('');
   const [search, setSearch] = useState('');
@@ -118,8 +117,7 @@ export function FinanceBudgetAvailabilityPage({ queueRole = 'finance' }: { queue
   const available = uncommitted == null ? null : uncommitted - reservedOnLine;
   const requested = displayRequest.amount;
   const availableBeforeRequest = uncommitted == null ? null : uncommitted - reservedByOthers;
-  const liveValidation = queueRole === 'finance' && serverValidation?.requestId === displayRequest.backendId ? serverValidation : null;
-  const balanceAfter = liveValidation ? liveValidation.available == null ? null : liveValidation.available - liveValidation.requested : displayRequest.availableAfterRequest != null && Number.isFinite(displayRequest.availableAfterRequest)
+  const balanceAfter = displayRequest.availableAfterRequest != null && Number.isFinite(displayRequest.availableAfterRequest)
     ? displayRequest.availableAfterRequest
     : availableBeforeRequest == null || requested == null ? null : availableBeforeRequest - requested;
   const hasRequest = requested != null && requested > 0;
@@ -228,7 +226,6 @@ export function FinanceBudgetAvailabilityPage({ queueRole = 'finance' }: { queue
     setBudgetLine(usingSampleRequests ? linesByDepartment[value]?.[0] ?? '' : 'Budget line not linked');
     setStatus('In progress');
     setMessage('');
-    setServerValidation(null);
   }
 
   function selectRequest(value: string) {
@@ -238,7 +235,6 @@ export function FinanceBudgetAvailabilityPage({ queueRole = 'finance' }: { queue
     setDepartment(next.department);
     setBudgetLine(next.line);
     setStatus(reservations[next.id] ? 'Reserved' : 'In progress');
-    setServerValidation(null);
     setMessage('');
   }
 
@@ -257,26 +253,6 @@ export function FinanceBudgetAvailabilityPage({ queueRole = 'finance' }: { queue
     if (!selectedRequest) {
       setStatus('Exception');
       setMessage('There is no live request at the Finance approval step to validate.');
-      return;
-    }
-    if (queueRole === 'finance') {
-      setSavingValidation(true);
-      setMessage('');
-      try {
-        const result = await requisitionsApi.validateFinanceBudget(selectedRequest.backendId);
-        const validation = { requestId: selectedRequest.backendId, requested: Number(result.requested_amount), available: result.available_amount == null ? null : Number(result.available_amount), sufficient: result.is_sufficient };
-        setServerValidation(validation);
-        setStatus(result.is_sufficient ? 'Reserved' : 'Exception');
-        setMessage(result.is_sufficient
-          ? `${result.message} ${validation.available == null ? '' : `${money.format(Math.max(0, validation.available - validation.requested))} will remain available.`}`
-          : result.message);
-        window.dispatchEvent(new CustomEvent('greenhill:records-changed', { detail: { path: '/api/requisitions/' } }));
-      } catch (reason) {
-        setStatus('Exception');
-        setMessage(reason instanceof Error ? reason.message : 'The backend could not validate this budget.');
-      } finally {
-        setSavingValidation(false);
-      }
       return;
     }
     if (requested == null) {
@@ -311,12 +287,12 @@ export function FinanceBudgetAvailabilityPage({ queueRole = 'finance' }: { queue
   }
 
   async function approveValidatedRequest() {
-    if (!selectedRequest || !liveValidation?.sufficient || status !== 'Reserved') return;
+    if (!selectedRequest || !sufficient || status !== 'Validated') return;
     setSavingValidation(true);
     setMessage('');
     try {
       await requisitionsApi.approve(selectedRequest.backendId);
-      setStatus('Reserved');
+      setStatus('Validated');
       setMessage(`${displayRequest.id} approved successfully.`);
       window.dispatchEvent(new CustomEvent('greenhill:records-changed', { detail: { path: '/api/requisitions/' } }));
     } catch (reason) {
@@ -397,6 +373,6 @@ export function FinanceBudgetAvailabilityPage({ queueRole = 'finance' }: { queue
 
     <section className="rounded-2xl border border-line bg-panel p-5 sm:p-6"><h2 className="m-0 text-base font-bold">Related records</h2><div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{matchesRelated.map((item) => <article key={item.code}><a href="#related-record" onClick={(event) => event.preventDefault()} className="text-sm font-bold text-sky-800 hover:underline">{item.code}</a><p className="mb-2 mt-1 text-xs text-muted">{item.title}</p><span className="rounded-full bg-emerald-50 px-3 py-1 text-[10px] font-semibold text-emerald-800">{item.status}</span></article>)}{!matchesRelated.length && <p className="text-sm text-muted">No related records match “{search}”.</p>}</div></section>
 
-    <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap justify-end gap-3 border-t border-line bg-panel/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6"><button type="button" className="secondary-button min-w-32 justify-center" onClick={() => { setStatus('Saved'); setMessage('Budget availability draft saved locally.'); }}>Save draft</button><button type="button" className="secondary-button min-w-40 justify-center" disabled={requestLoading || savingValidation || !selectedRequest} onClick={() => void validate()}>{savingValidation ? 'Checking…' : 'Check availability'}</button>{queueRole === 'finance' ? <button type="button" className="primary-button min-w-40 justify-center" disabled={requestLoading || savingValidation || !liveValidation?.sufficient || status !== 'Reserved'} onClick={() => void approveValidatedRequest()}>{savingValidation ? 'Saving…' : 'Approve request'}</button> : <button type="button" className="primary-button min-w-40 justify-center" disabled={requestLoading || !usingSampleRequests || !sufficient || status !== 'Validated' || isReserved} onClick={approveAndReserve} title={!usingSampleRequests ? 'Live approval and reservation are handled by the approval workflow.' : isReserved ? 'Funds are already reserved for this request.' : status !== 'Validated' ? 'Check availability before continuing.' : !sufficient ? 'Available funds are insufficient.' : undefined}>{isReserved ? 'Funds reserved' : 'Continue'}</button>}</div>
+    <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap justify-end gap-3 border-t border-line bg-panel/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6"><button type="button" className="secondary-button min-w-32 justify-center" onClick={() => { setStatus('Saved'); setMessage('Budget availability draft saved locally.'); }}>Save draft</button><button type="button" className="secondary-button min-w-40 justify-center" disabled={requestLoading || savingValidation || !selectedRequest} onClick={() => void validate()}>{savingValidation ? 'Checking…' : 'Check availability'}</button>{queueRole === 'finance' ? <button type="button" className="primary-button min-w-40 justify-center" disabled={requestLoading || savingValidation || !sufficient || status !== 'Validated'} onClick={() => void approveValidatedRequest()}>{savingValidation ? 'Saving…' : 'Approve request'}</button> : <button type="button" className="primary-button min-w-40 justify-center" disabled={requestLoading || !usingSampleRequests || !sufficient || status !== 'Validated' || isReserved} onClick={approveAndReserve} title={!usingSampleRequests ? 'Live approval and reservation are handled by the approval workflow.' : isReserved ? 'Funds are already reserved for this request.' : status !== 'Validated' ? 'Check availability before continuing.' : !sufficient ? 'Available funds are insufficient.' : undefined}>{isReserved ? 'Funds reserved' : 'Continue'}</button>}</div>
   </DashboardPageLayout>;
 }

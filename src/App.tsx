@@ -28,6 +28,7 @@ import { CatalogueSelectionPage } from './pages/CatalogueSelectionPage.tsx';
 import { NonCatalogueRequestForm } from './components/department-head/NonCatalogueRequestForm.tsx';
 import { RequestsPage } from './pages/RequestsPage.tsx';
 import { ProcurementRequisitionsPage } from './pages/ProcurementRequisitionsPage.tsx';
+import { PurchaseOrdersPage } from './pages/PurchaseOrdersPage.tsx';
 import RequestDetailsPage from './pages/RequestDetailsPage.tsx';
 import { DeliveryDetailsPage } from './pages/DeliveryDetailsPage.tsx';
 import DraftsPage from './pages/DraftsPage.tsx';
@@ -52,6 +53,7 @@ import { BudgetHolderApproveRequestPage } from './pages/BudgetHolderApproveReque
 import { BudgetHolderReturnRequestPage } from './pages/BudgetHolderReturnRequestPage.tsx';
 import { PaymentConfirmationPage } from './pages/PaymentConfirmationPage.tsx';
 import { ToastViewport } from './components/layout/ToastViewport.tsx';
+import { SingleSourceProcurementPage } from './pages/SingleSourceProcurementPage.tsx';
 
 export default function App() {
   const supplierOnboarding = new URLSearchParams(window.location.search).has('supplierOnboarding');
@@ -666,6 +668,10 @@ export function AdminApp() {
             <RequestsPage onViewRequest={openRequest} requestTitle={access.id === 'budget-holder' ? 'My Requests' : 'Requests'} financeView={access.id === 'finance'} />
           ) : access.id === 'system-admin' && isConfigurationPage(page) ? (
             <ConfigurationWorkspace key={page} page={page} navigate={navigate} />
+          ) : page === 'Sourcing & RFQs' ? (
+            <SingleSourceProcurementPage />
+          ) : access.id === 'procurement-officer' && page === 'Purchase Orders' ? (
+            <PurchaseOrdersPage />
           ) : page === 'Executive Dashboard' ? (
             <ExecutiveDashboardPage onViewAll={() => navigate('Reports')} />
           ) : access.id === 'finance' &&
@@ -759,6 +765,7 @@ export function AdminApp() {
             <ModulePage
               key={page}
               page={page}
+              financeView={access.id === 'finance'}
               data={data}
               dark={dark}
               navigate={navigate}

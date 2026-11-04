@@ -43,7 +43,8 @@ function matchesRule(value: number | null, rule: ProcurementRuleRecord) {
   return value >= min && (max == null || value <= max);
 }
 
-function statusLabel(status: string) {
+function statusLabel(status: string, sourcingStatus?: string) {
+  if (status === 'SUBMITTED' && sourcingStatus === 'PENDING_APPROVAL') return 'Sourcing approval';
   const labels: Record<string, string> = {
     APPROVED: 'Approved', RECEIVED: 'Received', DELIVERED: 'Delivered', VERIFIED: 'Processed',
     RETURNED_FOR_REVISION: 'Returned', REJECTED: 'Rejected', DISPUTED: 'Delivery issue', SUBMITTED: 'In approval',
@@ -68,7 +69,7 @@ export function ProcurementRequisitionsPage() {
   const tabRecords = useMemo(() => {
     switch (activeTab) {
       case 'Approved': return records.filter((record) => record.status === 'APPROVED');
-      case 'Awaiting Method': return records.filter((record) => record.status === 'APPROVED');
+      case 'Awaiting Method': return records.filter((record) => record.status === 'APPROVED' && !record.procurement_rule);
       case 'Under Procurement': return records.filter((record) => ['RECEIVED', 'DELIVERED'].includes(record.status));
       case 'Returned': return records.filter((record) => record.status === 'RETURNED_FOR_REVISION');
       default: return records;

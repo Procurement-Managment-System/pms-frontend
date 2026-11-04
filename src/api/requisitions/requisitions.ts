@@ -156,7 +156,6 @@ export interface RequisitionRecord {
   can_edit?: boolean;
   can_approve?: boolean;
   can_validate_budget?: boolean;
-  finance_budget_validation?: FinanceBudgetValidationResult | null;
   reviews?: RequisitionTrackingReview[];
   approval_completes_workflow?: boolean;
   estimated_total?: number | string | null;
@@ -186,23 +185,22 @@ export interface RequisitionRecord {
   current_level_name: string | null;
   workflow_route: number | null;
   workflow_route_name: string | null;
+  procurement_rule?: number | null;
+  procurement_rule_name?: string | null;
+  procurement_method?: string;
+  procurement_method_display?: string;
+  sourcing_status?: 'NOT_ASSIGNED' | 'DRAFT' | 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED' | string;
+  proposed_supplier?: string;
+  estimated_procurement_amount?: number | string | null;
+  single_source_reason_category?: string;
+  single_source_justification?: string;
+  single_source_evidence_name?: string;
+  single_source_evidence_url?: string | null;
   items: RequisitionItemRecord[];
   technical_specifications: string;
   submitted_at: string | null;
   created_at: string;
   updated_at: string;
-}
-
-export interface FinanceBudgetValidationResult {
-  id: number;
-  requisition: number;
-  financial_year: number | null;
-  financial_year_name: string | null;
-  requested_amount: string;
-  available_amount: string | null;
-  is_sufficient: boolean;
-  message: string;
-  validated_at: string;
 }
 
 export type RequisitionDraft = RequisitionRecord;
@@ -397,7 +395,11 @@ export const requisitionsApi = {
   },
 
   listForReview: async (signal?: AbortSignal, withoutAuth = false) => {
-    return requisitionsApi.listReview('', 100, signal, withoutAuth);
+    // Finance does not have a dedicated queue endpoint in the current API.
+    // Use the shared requisition list and select requests at the Finance level.
+    return (await requisitionsApi.listAll(signal, withoutAuth)).filter(
+      (record) => record.status === 'SUBMITTED' && /finance/i.test(record.current_level_name ?? ''),
+    ).map((record) => ({ ...record, can_review: true }));
   },
 
   get: async (id: number, signal?: AbortSignal, withoutAuth = false) => {
@@ -411,6 +413,44 @@ export const requisitionsApi = {
   getVisible: async (id: number, signal?: AbortSignal, withoutAuth = false) => {
     const apiRequest = withoutAuth ? requestWithoutAuth : request;
     return normalizeRequisition(await apiRequest<RawRequisition>(`/api/requisitions/${id}/`, { signal }));
+  },
+
+  saveProcurementMethod: async (
+    id: number,
+    values: {
+      procurementRuleId: number;
+      proposedSupplier?: string;
+      estimatedAmount?: string;
+      reasonCategory?: string;
+      justification?: string;
+      evidence?: File | null;
+    },
+    withoutAuth = false,
+  ) => {
+    const formData = new FormData();
+    formData.set('procurement_rule', String(values.procurementRuleId));
+    formData.set('proposed_supplier', values.proposedSupplier ?? '');
+    if (values.estimatedAmount) {
+      formData.set('estimated_procurement_amount', values.estimatedAmount);
+    }
+    formData.set('single_source_reason_category', values.reasonCategory ?? '');
+    formData.set('single_source_justification', values.justification ?? '');
+    if (values.evidence) formData.set('single_source_evidence', values.evidence);
+    const apiRequest = withoutAuth ? requestWithoutAuth : request;
+    const record = await apiRequest<RawRequisition>(
+      `/api/requisitions/${id}/procurement-method/`,
+      { method: 'POST', body: formData },
+    );
+    return normalizeRequisition(record);
+  },
+
+  submitProcurementMethod: async (id: number, withoutAuth = false) => {
+    const apiRequest = withoutAuth ? requestWithoutAuth : request;
+    const record = await apiRequest<RawRequisition>(
+      `/api/requisitions/${id}/procurement-method/submit/`,
+      { method: 'POST' },
+    );
+    return normalizeRequisition(record);
   },
 
   getReview: async (id: number, signal?: AbortSignal, withoutAuth = false) => {
@@ -439,12 +479,6 @@ export const requisitionsApi = {
     const apiRequest = withoutAuth ? requestWithoutAuth : request;
     return normalizeRequisition(await apiRequest<RawRequisition>(`/api/requisitions/${id}/approve/`, { method: 'POST' }));
   },
-
-  validateFinanceBudget: async (id: number, withoutAuth = false) =>
-    (withoutAuth ? requestWithoutAuth : request)<FinanceBudgetValidationResult>(
-      `/api/requisitions/${id}/finance-budget-validation/`,
-      { method: 'POST' },
-    ),
 
   returnForRevision: async (id: number, reason: string, withoutAuth = false) => {
     const apiRequest = withoutAuth ? requestWithoutAuth : request;

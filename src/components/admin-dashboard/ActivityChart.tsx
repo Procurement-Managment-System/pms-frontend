@@ -4,14 +4,23 @@ import { buildActivityTimeline } from '../../utils/activityTimeline.ts';
 
 interface ActivityChartProps {
   activity: DashboardData['activity'];
-  days: number;
-  onPeriodChange: (days: number) => void;
+  days?: number;
+  onPeriodChange?: (days: number) => void;
+  title?: string;
+  valueLabel?: string;
   from: string;
   to: string;
-  title?: string;
   metricLabel?: string;
 }
-export function ActivityChart({ activity, from, to, title = 'System activity', metricLabel = 'Recorded actions' }: ActivityChartProps) {
+export function ActivityChart({
+  activity,
+  from,
+  to,
+  title = 'System activity',
+  metricLabel,
+  valueLabel = 'Recorded actions',
+}: ActivityChartProps) {
+  const label = metricLabel ?? valueLabel;
   const gradientId = useId();
   const [hovered, setHovered] = useState<number | null>(null);
   const points = buildActivityTimeline(activity.points, from, to);
@@ -44,7 +53,7 @@ export function ActivityChart({ activity, from, to, title = 'System activity', m
       <div className="activity-chart-body">
         <div className="activity-summary">
           <strong>{total}</strong>
-          <span>{metricLabel}</span>
+          <span>{label}</span>
           {activity.changePercent !== null && (
             <>
               <b className={activity.changePercent < 0 ? 'text-warning!' : ''}>
@@ -116,11 +125,11 @@ export function ActivityChart({ activity, from, to, title = 'System activity', m
                     <circle
                       cx={point.x}
                       cy={point.y}
-                      r={hovered === index ? 5 : points.length === 1 ? 4 : 10}
-                      fill={hovered === index || points.length === 1 ? '#c4b8ff' : 'transparent'}
+                      r={hovered === index ? 5 : 3}
+                      fill="#c4b8ff"
                       tabIndex={0}
                       role="button"
-                      aria-label={`${points[index].tooltipLabel}: ${points[index].value} ${metricLabel.toLowerCase()}`}
+                      aria-label={`${points[index].tooltipLabel}: ${points[index].value} ${label.toLowerCase()}`}
                       onFocus={() => setHovered(index)}
                       onBlur={() => setHovered(null)}
                     />
@@ -140,7 +149,7 @@ export function ActivityChart({ activity, from, to, title = 'System activity', m
                   }}
                 >
                   <strong>{active.tooltipLabel}</strong>
-                  <span>{active.value} {metricLabel.toLowerCase()}</span>
+                  <span>{active.value} {label.toLowerCase()}</span>
                 </div>
               )}
             </>
