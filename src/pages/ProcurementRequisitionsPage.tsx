@@ -93,7 +93,7 @@ export function ProcurementRequisitionsPage() {
   const activePage = Math.min(page, pageCount);
   const visible = filtered.slice((activePage - 1) * PAGE_SIZE, activePage * PAGE_SIZE);
   const approved = records.filter((record) => record.status === 'APPROVED').length;
-  const awaitingMethod = approved; // Method assignment is not represented by the current requisition API.
+  const awaitingMethod = approved; // Approved demo records are awaiting a method selection.
   const underProcurement = records.filter((record) => ['RECEIVED', 'DELIVERED'].includes(record.status)).length;
   const processed = records.filter((record) => record.status === 'VERIFIED').length;
   const counts: Record<RequisitionTab, number> = {
@@ -115,7 +115,7 @@ export function ProcurementRequisitionsPage() {
   const detailRecord = records.find((record) => record.id === detailRecordId) ?? null;
 
   if (detailRecord) {
-    return <DashboardPageLayout eyebrow="Procurement / Requisitions / Review" title="Requisition details" description="Review the request, its items, and approval progress." className="procurement-requisitions">
+    return <DashboardPageLayout eyebrow="Procurement / Requisitions / Review" title="Requisition details" description="Review the request, its items, and approval progress." className="procurement-requisitions" showHeader={false}>
       <ProcurementRequisitionDetail record={detailRecord} onBack={() => setDetailRecordId(null)} onAssign={() => setMethodRecord(detailRecord)} />
       {methodRecord && <ProcurementMethodAssignment record={methodRecord} rules={rules} onClose={() => setMethodRecord(null)} />}
     </DashboardPageLayout>;
