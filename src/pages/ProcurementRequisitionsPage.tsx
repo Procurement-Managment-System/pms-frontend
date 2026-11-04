@@ -1,5 +1,5 @@
-import { useMemo, useState, type ReactNode } from 'react';
-import { LuChevronLeft, LuChevronRight, LuCircleCheck, LuDownload, LuFileText, LuFilter, LuLayers, LuRotateCcw, LuSearch, LuShoppingCart } from 'react-icons/lu';
+import { useMemo, useState } from 'react';
+import { LuChevronLeft, LuChevronRight, LuDownload, LuFilter, LuRotateCcw, LuSearch } from 'react-icons/lu';
 import type { ProcurementRuleRecord } from '../api/configuration/procurementRules.ts';
 import type { RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
@@ -9,6 +9,7 @@ import { ProcurementMethodAssignment } from './procurement/ProcurementMethodAssi
 import { SupplierQuotationsPage } from './procurement/SupplierQuotationsPage.tsx';
 import { SupplierEvaluationPage } from './procurement/SupplierEvaluationPage.tsx';
 import { procurementDemoRequisitions, procurementDemoRules } from '../data/procurementDemo.ts';
+import type { Navigate } from '../types';
 
 type RequisitionTab = 'All' | 'Needs Method' | 'Method Assigned' | 'In Sourcing' | 'Completed';
 const PAGE_SIZE = 5;
@@ -55,7 +56,7 @@ function statusLabel(status: string, sourcingStatus?: string) {
   return labels[status] ?? status.replaceAll('_', ' ').toLocaleLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-export function ProcurementRequisitionsPage() {
+export function ProcurementRequisitionsPage({ onNavigate }: { onNavigate?: Navigate } = {}) {
   const records = procurementDemoRequisitions;
   const rules: ProcurementRuleRecord[] = procurementDemoRules;
   const [activeTab, setActiveTab] = useState<RequisitionTab>('Needs Method');
@@ -69,6 +70,8 @@ export function ProcurementRequisitionsPage() {
   const [detailRecordId, setDetailRecordId] = useState<number | null>(null);
   const [showQuotations, setShowQuotations] = useState(false);
   const [showEvaluation, setShowEvaluation] = useState(false);
+  const [activeWorkflowStage, setActiveWorkflowStage] = useState('Requisition');
+  const [workflowStagePreview, setWorkflowStagePreview] = useState<string | null>(null);
   const approvalDates = Object.fromEntries(records.filter((record) => record.status === 'APPROVED' && record.submitted_at).map((record) => [record.id, record.submitted_at as string]));
 
   const departments = [...new Map(records.filter((record) => record.department != null).map((record) => [String(record.department), record.department_name || `Department ${record.department}`]))];
@@ -99,10 +102,7 @@ export function ProcurementRequisitionsPage() {
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const activePage = Math.min(page, pageCount);
   const visible = filtered.slice((activePage - 1) * PAGE_SIZE, activePage * PAGE_SIZE);
-  const approved = records.filter((record) => record.status === 'APPROVED').length;
   const awaitingMethod = records.filter((record) => record.status === 'APPROVED' && !record.procurement_rule && !record.procurement_method_display).length;
-  const underProcurement = records.filter((record) => ['RECEIVED', 'DELIVERED'].includes(record.status)).length;
-  const processed = records.filter((record) => record.status === 'VERIFIED').length;
   const counts: Record<RequisitionTab, number> = {
     All: records.length,
     'Needs Method': awaitingMethod,
@@ -136,10 +136,55 @@ export function ProcurementRequisitionsPage() {
     setMethodRecord(record);
   }
 
+  function selectWorkflowStage(stage: string) {
+    setActiveWorkflowStage(stage);
+    setWorkflowStagePreview(null);
+    if (stage === 'Requisition') {
+      setShowQuotations(false);
+      setShowEvaluation(false);
+      setActiveTab('All');
+    } else if (stage === 'Method') {
+      setShowQuotations(false);
+      setShowEvaluation(false);
+      setActiveTab('Needs Method');
+    } else if (stage === 'Quotations') {
+      setShowEvaluation(false);
+      setShowQuotations(true);
+    } else if (stage === 'Evaluation') {
+      setShowQuotations(false);
+      setShowEvaluation(true);
+    } else if (stage === 'Sourcing' && onNavigate) {
+      onNavigate('Sourcing & RFQs');
+    } else if (stage === 'PO' && onNavigate) {
+      onNavigate('Purchase Orders');
+    } else {
+      setShowQuotations(false);
+      setShowEvaluation(false);
+      setWorkflowStagePreview(stage);
+    }
+  }
+
   const detailRecord = records.find((record) => record.id === detailRecordId) ?? null;
 
-  if (showEvaluation) return <SupplierEvaluationPage onBack={() => setShowEvaluation(false)} />;
-  if (showQuotations) return <SupplierQuotationsPage onBack={() => setShowQuotations(false)} onOpenEvaluation={() => setShowEvaluation(true)} />;
+  if (workflowStagePreview) return <DashboardPageLayout eyebrow={`Home / Procurement / ${workflowStagePreview}`} title={`${workflowStagePreview} workspace`} description={`Review procurement records at the ${workflowStagePreview} stage.`} className="procurement-requisitions">
+    <section className="rounded-xl border border-line bg-panel p-5 shadow-sm">
+      <h2 className="m-0 text-base font-bold text-content">{workflowStagePreview}</h2>
+      <p className="mb-4 mt-2 text-sm text-muted">This stage is ready for its procurement records and actions.</p>
+      <button type="button" onClick={() => selectWorkflowStage('Requisition')} className="rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent/85">Back to requisitions</button>
+    </section>
+  </DashboardPageLayout>;
+
+  if (showEvaluation) return <SupplierEvaluationPage onBack={() => {
+    setShowEvaluation(false);
+    setActiveWorkflowStage(showQuotations ? 'Quotations' : 'Requisition');
+  }} />;
+  if (showQuotations) return <SupplierQuotationsPage onBack={() => {
+    setShowQuotations(false);
+    setActiveWorkflowStage('Requisition');
+  }} onOpenEvaluation={() => {
+    setActiveWorkflowStage('Evaluation');
+    setShowEvaluation(true);
+  }} />;
 
   if (detailRecord) {
     return <DashboardPageLayout eyebrow="Procurement / Requisitions / Review" title="Requisition details" description="Review the request, its items, and approval progress." className="procurement-requisitions" showHeader={false}>
@@ -150,20 +195,9 @@ export function ProcurementRequisitionsPage() {
 
   return <DashboardPageLayout eyebrow="Home / Requisitions / Approved Requisitions" title="Approved Requisitions" description="Review approved requisitions and assign the sourcing method defined by configured value bands." className="procurement-requisitions" controls={<button type="button" onClick={exportRecords} className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-content hover:bg-surface"><LuDownload size={14}/>Export</button>}>
     <div role="note" className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-[10px] text-sky-800 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-200">Sample requisition data is displayed for design review. Changes are not connected to the live system.</div>
-    <section className="grid grid-cols-2 gap-3 xl:grid-cols-4" aria-label="Requisition status summary">
-      <SummaryCard title="Approved Requisitions" value={approved} tone="violet" icon={<LuFileText size={20}/>}/>
-      <SummaryCard title="Awaiting Method" value={awaitingMethod} tone="green" icon={<LuShoppingCart size={21}/>}/>
-      <SummaryCard title="Under Procurement" value={underProcurement} tone="amber" icon={<LuLayers size={21}/>}/>
-      <SummaryCard title="Processed" value={processed} tone="blue" icon={<LuCircleCheck size={21}/>}/>
-    </section>
-
     <section className="overflow-hidden rounded-xl border border-line bg-panel shadow-sm">
       <nav className="grid grid-cols-5 gap-1 border-b border-line bg-surface/30 p-2 sm:grid-cols-10" aria-label="Procurement workflow">
-        {workflowStages.map((stage, index) => stage === 'Quotations'
-          ? <button key={stage} type="button" onClick={() => setShowQuotations(true)} className="rounded-full bg-surface px-2 py-1.5 text-center text-[9px] font-semibold text-muted transition-colors hover:bg-accent hover:text-white">{stage}</button>
-          : stage === 'Evaluation'
-            ? <button key={stage} type="button" onClick={() => setShowEvaluation(true)} className="rounded-full bg-surface px-2 py-1.5 text-center text-[9px] font-semibold text-muted transition-colors hover:bg-accent hover:text-white">{stage}</button>
-            : <span key={stage} aria-current={index === 0 ? 'step' : undefined} className={`rounded-full px-2 py-1.5 text-center text-[9px] font-semibold ${index === 0 ? 'bg-sky-500 text-white' : 'bg-surface text-muted'}`}>{stage}</span>)}
+        {workflowStages.map((stage) => <button key={stage} type="button" aria-current={activeWorkflowStage === stage ? 'step' : undefined} onClick={() => selectWorkflowStage(stage)} className={`rounded-full px-2 py-1.5 text-center text-[9px] font-semibold transition-colors ${activeWorkflowStage === stage ? 'bg-accent text-white' : 'bg-surface text-muted hover:bg-accent hover:text-white'}`}>{stage}</button>)}
       </nav>
       <div className="flex gap-1 overflow-x-auto border-b border-line px-3 pt-2" role="tablist" aria-label="Requisition status">
         {tabs.map((tab) => <button key={tab} type="button" role="tab" aria-selected={activeTab === tab} className={`shrink-0 border-b-2 px-3 py-3 text-xs font-semibold transition-colors ${activeTab === tab ? 'border-accent text-accent' : 'border-transparent text-muted hover:text-content'}`} onClick={() => {setActiveTab(tab);setPage(1);}}>{tab} <span className="ml-1 text-[10px]">({counts[tab]})</span></button>)}
@@ -206,9 +240,4 @@ export function ProcurementRequisitionsPage() {
 
     {methodRecord && <ProcurementMethodAssignment record={methodRecord} rules={rules} onClose={() => setMethodRecord(null)} />}
   </DashboardPageLayout>;
-}
-
-function SummaryCard({title,value,tone,icon}:{title:string;value:number|string;tone:'violet'|'green'|'amber'|'blue';icon:ReactNode}) {
-  const tones = { violet: 'bg-violet-100 text-violet-700 dark:bg-violet-950/60 dark:text-violet-300', green: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300', amber: 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300', blue: 'bg-sky-100 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300' };
-  return <article className="flex min-w-0 items-center gap-3 rounded-xl border border-line bg-panel p-3 shadow-sm sm:gap-4 sm:p-4"><span className={`grid size-10 shrink-0 place-items-center rounded-lg ${tones[tone]}`}>{icon}</span><div className="min-w-0"><h2 className="m-0 truncate text-[10px] font-semibold text-muted sm:text-xs">{title}</h2><strong className="mt-1 block text-xl font-bold leading-none text-content sm:text-2xl">{value}</strong></div></article>;
 }
