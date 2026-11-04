@@ -3,12 +3,14 @@ import { useState } from 'react';
 import { LuFilter, LuRotateCcw } from 'react-icons/lu';
 import type { DashboardData, Navigate } from '../types';
 import { Card } from '../components/ui/Card.tsx';
+import { MetricCard } from '../components/ui/MetricCard.tsx';
 import { ActivityChart } from '../components/admin-dashboard/ActivityChart.tsx';
 import { Calendar } from '../components/admin-dashboard/Calendar.tsx';
 import { DashboardUserActivity } from '../components/admin-dashboard/DashboardUserActivity.tsx';
 import { AccountOverview } from '../components/admin-dashboard/AccountOverview.tsx';
 import { AdminActivityCharts } from '../components/admin-dashboard/AdminActivityCharts.tsx';
 import { activityPointDate } from '../utils/activityTimeline.ts';
+import { LuClipboardList, LuLayers, LuUsers, LuTruck } from 'react-icons/lu';
 import {
   ConfigurationOverview,
   ConfigurationStats,
@@ -21,6 +23,8 @@ interface DashboardPageProps {
   onRangeChange: (range: { from: string; to: string }) => void;
   navigate: Navigate;
   onWorkspaceChange: (id: string) => void;
+  showConfigurationOverview?: boolean;
+  procurementView?: boolean;
 }
 export function DashboardPage({
   data,
@@ -29,6 +33,8 @@ export function DashboardPage({
   onRangeChange,
   navigate,
   onWorkspaceChange,
+  showConfigurationOverview = true,
+  procurementView = false,
 }: DashboardPageProps) {
   const [dates] = useState(() => {
     const to = new Date();
@@ -133,7 +139,7 @@ export function DashboardPage({
                   />
                 </label>
                 <label>
-                  <span>Workspace</span>
+                  <span>{procurementView ? 'Procurement Unit' : 'Workspace'}</span>
                   <div className="dashboard-select">
                     <select
                       aria-label="Filter by workspace"
@@ -150,7 +156,7 @@ export function DashboardPage({
                   </div>
                 </label>
                 <label>
-                  <span>Module</span>
+                  <span>{procurementView ? 'Procurement Activity' : 'Module'}</span>
                   <div className="dashboard-select">
                     <select
                       aria-label="Filter by module"
@@ -166,7 +172,7 @@ export function DashboardPage({
                   </div>
                 </label>
                 <label>
-                  <span>Status</span>
+                  <span>{procurementView ? 'Request Status' : 'Status'}</span>
                   <div className="dashboard-select">
                     <select
                       aria-label="Filter by activity status"
@@ -200,7 +206,14 @@ export function DashboardPage({
               </div>
             </section>
           ),
-          statistics: <ConfigurationStats />,
+          statistics: procurementView ? (
+            <section className="dashboard-stats" aria-label="Procurement overview">
+              <MetricCard label="Purchase Orders" value={0} note="No transaction data available" color="purple" icon={LuClipboardList} />
+              <MetricCard label="RFQs" value={0} note="No transaction data available" color="green" icon={LuLayers} />
+              <MetricCard label="Supplier Management" value={0} note="No transaction data available" color="yellow" icon={LuUsers} />
+              <MetricCard label="Deliveries" value={0} note="No transaction data available" color="lavender" icon={LuTruck} />
+            </section>
+          ) : <ConfigurationStats />,
           calendar: <Calendar />,
           activity: (
             <ActivityChart
@@ -209,6 +222,8 @@ export function DashboardPage({
               onPeriodChange={onPeriodChange}
               from={from}
               to={to}
+              title={procurementView ? 'Procurement Activity Trend' : undefined}
+              metricLabel={procurementView ? 'Procurement transactions' : undefined}
             />
           ),
           modules: (
@@ -216,7 +231,7 @@ export function DashboardPage({
               records={records}
               points={points}
               total={activity.total}
-              variant="module"
+              variant={procurementView ? 'procurement-module' : 'module'}
             />
           ),
           overview: (
@@ -224,28 +239,34 @@ export function DashboardPage({
               records={records}
               points={points}
               total={activity.total}
-              variant="overview"
+              variant={procurementView ? 'procurement-overview' : 'overview'}
             />
           ),
           users: (
             <Card
-              title="User activity"
+              title={procurementView ? 'Pending Actions' : 'User activity'}
               className="dashboard-users-card"
               action={
-                <button className="text-button" onClick={() => navigate('Users & Permissions')}>
+                <button className="text-button" onClick={() => navigate(procurementView ? 'Requisitions' : 'Users & Permissions')}>
                   See All
                 </button>
               }
             >
-              <DashboardUserActivity users={data.users.slice(0, 5)} />
+              {procurementView ? (
+                <div className="dashboard-module-summary">
+                  {['Requisitions to Process', 'RFQs to Publish', 'Supplier Responses to Review', 'Deliveries to Confirm'].map((label) => (
+                    <div key={label}><span>{label}</span><strong>0</strong></div>
+                  ))}
+                </div>
+              ) : <DashboardUserActivity users={data.users.slice(0, 5)} />}
             </Card>
           ),
           recent: (
             <Card
-              title="Recent admin activity"
+              title={procurementView ? 'Recent Procurement Activity' : 'Recent admin activity'}
               className="dashboard-recent-card"
               action={
-                <button className="text-button" onClick={() => navigate('Support & activity')}>
+                <button className="text-button" onClick={() => navigate(procurementView ? 'Requisitions' : 'Support & activity')}>
                   See All
                 </button>
               }
@@ -273,14 +294,23 @@ export function DashboardPage({
                     </div>
                   ))
                 ) : (
-                  <p>No activity matches these filters.</p>
+                  <p>{procurementView ? 'No recent procurement activity matches these filters.' : 'No activity matches these filters.'}</p>
                 )}
               </div>
             </Card>
           ),
-          accounts: <AccountOverview stats={data.stats} />,
+          accounts: procurementView ? (
+            <AccountOverview stats={data.stats} procurementView />
+          ) : <AccountOverview stats={data.stats} />,
           configuration: (
-            <Card title="System configuration" className="dashboard-config-card">
+            <Card title={procurementView ? 'Contract & Supplier Status' : 'System configuration'} className="dashboard-config-card">
+              {procurementView ? (
+                <div className="dashboard-module-summary">
+                  {['Active Suppliers', 'Active Contracts'].map((label) => (
+                    <div key={label}><span>{label}</span><strong>0</strong></div>
+                  ))}
+                </div>
+              ) : (
               <div className="dashboard-config-list">
                 {data.configuration.length ? (
                   data.configuration.slice(0, 4).map((item) => (
@@ -306,11 +336,12 @@ export function DashboardPage({
                   <p>No system configuration available.</p>
                 )}
               </div>
+              )}
             </Card>
           ),
         }}
       />
-      <ConfigurationOverview navigate={navigate} />
+      {showConfigurationOverview && <ConfigurationOverview navigate={navigate} />}
     </div>
   );
 }

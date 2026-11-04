@@ -720,6 +720,8 @@ export function AdminApp() {
                 onRangeChange={setRange}
                 navigate={navigate}
                 onWorkspaceChange={setWorkspaceId}
+                showConfigurationOverview={access.id !== 'procurement-officer'}
+                procurementView={access.id === 'procurement-officer'}
               />
             )
           ) : page === 'Coming soon' ? (
