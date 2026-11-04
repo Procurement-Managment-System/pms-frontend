@@ -698,7 +698,7 @@ export function AdminApp() {
           ) : access.id === 'budget-holder' && page === 'Purchase orders' ? (
             <BudgetHolderPurchaseOrdersPage />
           ) : access.pages.includes('Requisitions') && page === 'Requisitions' ? (
-            <ProcurementRequisitionsPage onViewRequest={openRequest} />
+            <ProcurementRequisitionsPage />
           ) : page === 'Reports' && access.id === 'cfo' ? null : page === 'Reports' ? (
             <ReportsPage audience={access.id === 'finance' ? 'finance' : undefined} />
           ) : page === 'Item Categorization' ? (

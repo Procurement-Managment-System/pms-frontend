@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { LuCheck, LuChevronDown, LuChevronLeft, LuChevronRight, LuCircleCheck, LuFileText, LuLayers, LuRefreshCw, LuRotateCcw, LuSearch, LuShoppingCart, LuX } from 'react-icons/lu';
+import { LuChevronLeft, LuChevronRight, LuCircleCheck, LuFileText, LuLayers, LuRefreshCw, LuRotateCcw, LuSearch, LuShoppingCart } from 'react-icons/lu';
 import { procurementRulesApi, type ProcurementRuleRecord } from '../api/configuration/procurementRules.ts';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import { requestCode } from '../utils/recordCodes.ts';
+import { ProcurementRequisitionDetail } from './procurement/ProcurementRequisitionDetail.tsx';
+import { ProcurementMethodAssignment } from './procurement/ProcurementMethodAssignment.tsx';
 
 type RequisitionTab = 'All Requisitions' | 'Approved' | 'Awaiting Method' | 'Under Procurement' | 'Returned';
 const PAGE_SIZE = 5;
@@ -48,7 +50,7 @@ function statusLabel(status: string) {
   return labels[status] ?? status.replaceAll('_', ' ').toLocaleLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-export function ProcurementRequisitionsPage({ onViewRequest }: { onViewRequest: (id: number) => void }) {
+export function ProcurementRequisitionsPage() {
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
   const [rules, setRules] = useState<ProcurementRuleRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -62,7 +64,7 @@ export function ProcurementRequisitionsPage({ onViewRequest }: { onViewRequest: 
   const [statusFilter, setStatusFilter] = useState('all');
   const [page, setPage] = useState(1);
   const [methodRecord, setMethodRecord] = useState<RequisitionRecord | null>(null);
-  const [selectedRule, setSelectedRule] = useState('');
+  const [detailRecordId, setDetailRecordId] = useState<number | null>(null);
   const [approvalDates, setApprovalDates] = useState<Record<number, string>>({});
 
   useEffect(() => {
@@ -142,9 +144,20 @@ export function ProcurementRequisitionsPage({ onViewRequest }: { onViewRequest: 
 
   function openMethodDialog(record: RequisitionRecord) {
     setMethodRecord(record);
-    const total = amountFor(record);
-    const suggested = rules.find((rule) => matchesRule(total, rule));
-    setSelectedRule(suggested ? String(suggested.id) : '');
+  }
+
+  const detailRecord = records.find((record) => record.id === detailRecordId) ?? null;
+
+  if (methodRecord) {
+    return <DashboardPageLayout eyebrow="Procurement / Requisitions / Assignment" title="Assign procurement method" description="Choose a procurement route and purchasing officer." className="procurement-requisitions">
+      <ProcurementMethodAssignment record={methodRecord} rules={rules} onBack={() => setMethodRecord(null)} />
+    </DashboardPageLayout>;
+  }
+
+  if (detailRecord) {
+    return <DashboardPageLayout eyebrow="Procurement / Requisitions / Review" title="Requisition details" description="Review the request, its items, and approval progress." className="procurement-requisitions">
+      <ProcurementRequisitionDetail record={detailRecord} onBack={() => setDetailRecordId(null)} onAssign={() => setMethodRecord(detailRecord)} />
+    </DashboardPageLayout>;
   }
 
   return <DashboardPageLayout eyebrow="Procurement / Requisitions" title="Requisitions" description="Review approved requisitions and assign the procurement method defined by the configured value bands." className="procurement-requisitions" controls={<button type="button" className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-content hover:bg-surface disabled:opacity-50" onClick={() => setRevision((value) => value + 1)} disabled={loading}><LuRefreshCw size={14} className={loading ? 'animate-spin' : ''}/>{loading ? 'Refreshing' : 'Refresh'}</button>}>
@@ -176,14 +189,14 @@ export function ProcurementRequisitionsPage({ onViewRequest }: { onViewRequest: 
               const rule = rules.find((candidate) => matchesRule(amount, candidate));
               const awaitingAssignment = record.status === 'APPROVED';
               return <tr key={record.id} className="transition-colors hover:bg-surface/60">
-                <td className="whitespace-nowrap px-3 py-3"><button type="button" className="font-semibold text-accent underline-offset-2 hover:underline" onClick={() => onViewRequest(record.id)}>{requestCode(record.id)}</button></td>
+                <td className="whitespace-nowrap px-3 py-3"><button type="button" className="font-semibold text-accent underline-offset-2 hover:underline" onClick={() => setDetailRecordId(record.id)}>{requestCode(record.id)}</button></td>
                 <td className="max-w-[220px] px-3 py-3"><span className="block truncate font-medium text-content" title={record.title}>{record.title || 'Purchase requisition'}</span><span className="mt-0.5 block text-[10px] text-muted">{record.items.length} item{record.items.length === 1 ? '' : 's'}</span></td>
                 <td className="px-3 py-3 text-content">{record.department_name || '—'}</td>
                 <td className="whitespace-nowrap px-3 py-3 font-medium text-content">{amount == null ? 'Not priced' : currency.format(amount)}</td>
                 <td className="whitespace-nowrap px-3 py-3 text-muted">{amountDate(approvalDates[record.id])}</td>
                 <td className="px-3 py-3 text-muted">—</td>
                 <td className="px-3 py-3"><span className={`inline-flex whitespace-nowrap rounded-full px-2 py-1 text-[9px] font-semibold ${record.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200' : ['RETURNED_FOR_REVISION','REJECTED'].includes(record.status) ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200'}`}>{statusLabel(record.status)}</span></td>
-                <td className="whitespace-nowrap px-3 py-3">{awaitingAssignment ? <button type="button" className="rounded-md border border-accent px-2.5 py-1.5 text-[10px] font-semibold text-accent hover:bg-accent/10" onClick={() => openMethodDialog(record)}>Assign Method</button> : <button type="button" className="rounded-md border border-line px-2.5 py-1.5 text-[10px] font-semibold text-content hover:bg-surface" onClick={() => onViewRequest(record.id)}>View</button>}{rule && <span className="sr-only">Suggested rule: {rule.name}</span>}</td>
+                <td className="whitespace-nowrap px-3 py-3">{awaitingAssignment ? <button type="button" className="rounded-md border border-accent px-2.5 py-1.5 text-[10px] font-semibold text-accent hover:bg-accent/10" onClick={() => openMethodDialog(record)}>Assign Method</button> : <button type="button" className="rounded-md border border-line px-2.5 py-1.5 text-[10px] font-semibold text-content hover:bg-surface" onClick={() => setDetailRecordId(record.id)}>View</button>}{rule && <span className="sr-only">Suggested rule: {rule.name}</span>}</td>
               </tr>;
             })}
             {!loading && !error && !visible.length && <tr><td colSpan={8} className="px-4 py-12 text-center text-sm text-muted">No requisitions match this view.</td></tr>}
@@ -197,13 +210,6 @@ export function ProcurementRequisitionsPage({ onViewRequest }: { onViewRequest: 
     {rulesError && <p className="m-0 text-xs text-amber-700 dark:text-amber-300">Procurement rules could not be loaded: {rulesError}</p>}
     {!rulesError && !rules.length && <p className="m-0 text-xs text-muted">No active procurement rules were returned by the backend.</p>}
 
-    {methodRecord && <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-3 backdrop-blur-[2px]" role="presentation" onMouseDown={(event) => {if (event.target === event.currentTarget) setMethodRecord(null);}}><section role="dialog" aria-modal="true" aria-labelledby="assign-method-title" className="w-full max-w-lg rounded-2xl border border-line bg-panel p-5 text-content shadow-2xl sm:p-6"><div className="flex items-start justify-between gap-4"><div className="flex items-center gap-3"><span className="grid size-9 place-items-center rounded-lg bg-sky-100 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300"><LuShoppingCart size={18}/></span><div><h2 id="assign-method-title" className="m-0 text-base font-bold">Assign Procurement Method</h2><p className="mb-0 mt-1 text-xs text-muted">{requestCode(methodRecord.id)}</p></div></div><button type="button" aria-label="Close dialog" className="rounded-md p-1 text-muted hover:bg-surface hover:text-content" onClick={() => setMethodRecord(null)}><LuX size={18}/></button></div>
-      <dl className="mt-5 grid grid-cols-2 gap-x-5 gap-y-3 rounded-xl bg-surface/60 p-3 text-xs"><div><dt className="text-[10px] text-muted">Description</dt><dd className="mt-1 font-medium">{methodRecord.title}</dd></div><div><dt className="text-[10px] text-muted">Department</dt><dd className="mt-1 font-medium">{methodRecord.department_name || '—'}</dd></div><div><dt className="text-[10px] text-muted">Estimated value</dt><dd className="mt-1 font-medium">{amountFor(methodRecord) == null ? 'Pricing incomplete' : currency.format(amountFor(methodRecord)!)}</dd></div><div><dt className="text-[10px] text-muted">Configured value band</dt><dd className="mt-1 font-medium">{rules.find((rule) => String(rule.id) === selectedRule)?.name || 'Select a rule'}</dd></div></dl>
-      <label className="mt-4 grid gap-1.5 text-xs font-semibold">Procurement method <span className="text-rose-600">*</span><span className="relative"><select className="h-10 w-full appearance-none rounded-lg border border-line bg-panel px-3 pr-9 text-xs font-normal text-content" value={selectedRule} onChange={(event) => setSelectedRule(event.target.value)}><option value="">Select procurement method</option>{rules.map((rule) => <option key={rule.id} value={String(rule.id)}>{rule.procurement_method_display} · {rangeLabel(rule)}</option>)}</select><LuChevronDown size={14} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted"/></span></label>
-      {selectedRule && rules.find((rule) => String(rule.id) === selectedRule)?.description && <p className="mb-0 mt-2 text-[10px] text-muted">{rules.find((rule) => String(rule.id) === selectedRule)?.description}</p>}
-      <div role="note" className="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-[11px] leading-5 text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">The current Django requisition API has no procurement method field or assignment action. This selection cannot be saved yet.</div>
-      <div className="mt-5 flex justify-end gap-2"><button type="button" className="rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-content hover:bg-surface" onClick={() => setMethodRecord(null)}>Cancel</button><button type="button" className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white opacity-50" disabled title="Backend support for saving a procurement method is not available"><LuCheck size={14}/>Assign Method</button></div>
-    </section></div>}
   </DashboardPageLayout>;
 }
 
