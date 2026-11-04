@@ -3,10 +3,10 @@ import { ApiFeedback } from '../ui/ApiFeedback.tsx';
 import { request, download } from '../../api/client.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  LuArrowRight,
   LuChevronLeft,
   LuChevronRight,
   LuDownload,
+  LuFilter,
   LuSearch,
   LuX,
 } from 'react-icons/lu';
@@ -35,6 +35,8 @@ interface Supplier {
   contactPerson: string;
   phone: string;
   registration: string;
+  rating?: number | string;
+  onTimeDelivery?: number | string;
   taxId: string;
   suspensionReason?: string;
 }
@@ -70,6 +72,8 @@ export function ProcurementSuppliersSection({ createRequest }: { createRequest: 
   const [query, setQuery] = useState('');
   const [qualification, setQualification] = useState('All qualifications');
   const [accountStatus, setAccountStatus] = useState('All account statuses');
+  const [directoryTab, setDirectoryTab] = useState<'All' | 'Active' | 'Under Review' | 'Suspended'>('All');
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(emptySupplier);
@@ -78,20 +82,27 @@ export function ProcurementSuppliersSection({ createRequest }: { createRequest: 
   const [suspending, setSuspending] = useState<Supplier | null>(null);
   const [suspensionReason, setSuspensionReason] = useState('');
   const [previewDocument, setPreviewDocument] = useState<SupplierDocument | null>(null);
-  const pageSize = 5;
+  const pageSize = 6;
 
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase();
     return suppliers.filter(
       (supplier) =>
         (!term ||
-          `${supplier.name} ${supplier.code} ${supplier.contact}`.toLowerCase().includes(term)) &&
+          `${supplier.name} ${supplier.code} ${supplier.contact} ${supplier.registration}`.toLowerCase().includes(term)) &&
+        (directoryTab === 'All' || (directoryTab === 'Active' ? supplier.portalAccess === 'Active' : directoryTab === 'Under Review' ? supplier.qualification === 'Under review' : supplier.portalAccess === 'Suspended')) &&
         (qualification === 'All qualifications' || supplier.qualification === qualification) &&
         (accountStatus === 'All account statuses' || supplier.portalAccess === accountStatus),
     );
-  }, [suppliers, query, qualification, accountStatus]);
+  }, [suppliers, query, qualification, accountStatus, directoryTab]);
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
   const pageItems = filtered.slice((page - 1) * pageSize, page * pageSize);
+  const directoryCounts = {
+    All: suppliers.length,
+    Active: suppliers.filter((supplier) => supplier.portalAccess === 'Active').length,
+    'Under Review': suppliers.filter((supplier) => supplier.qualification === 'Under review').length,
+    Suspended: suppliers.filter((supplier) => supplier.portalAccess === 'Suspended').length,
+  };
 
   useEffect(() => {
     if (createRequest !== lastCreateRequest.current) {
@@ -132,54 +143,10 @@ export function ProcurementSuppliersSection({ createRequest }: { createRequest: 
     }
   }
 
-  const summary = {
-    qualified: suppliers.filter((supplier) => supplier.qualification === 'Qualified').length,
-    reviewing: suppliers.filter((supplier) => supplier.qualification === 'Under review').length,
-    expired: suppliers.filter((supplier) => supplier.qualification === 'Documents expired').length,
-  };
-
   return (
     <section className="supplier-section">
       <ApiFeedback {...api} />
-      <div className="supplier-filters">
-        <label className="search-box">
-          <LuSearch size={17} />
-          <input
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value);
-              setPage(1);
-            }}
-            placeholder="Search supplier, ID or contact"
-          />
-        </label>
-        <select
-          value={qualification}
-          onChange={(event) => {
-            setQualification(event.target.value);
-            setPage(1);
-          }}
-          aria-label="Filter qualifications"
-        >
-          <option>All qualifications</option>
-          <option>Qualified</option>
-          <option>Under review</option>
-          <option>Documents expired</option>
-        </select>
-        <select
-          value={accountStatus}
-          onChange={(event) => {
-            setAccountStatus(event.target.value);
-            setPage(1);
-          }}
-          aria-label="Filter account status"
-        >
-          <option>All account statuses</option>
-          <option>Active</option>
-          <option>Inactive</option>
-          <option>Suspended</option>
-        </select>
-      </div>
+      <p className="mb-3 text-[10px] font-medium text-muted">Home / Suppliers / Supplier Directory</p>
       {inviteSent && (
         <div className="supplier-invite-success" role="status">
           <span>{inviteSent}</span>
@@ -189,48 +156,40 @@ export function ProcurementSuppliersSection({ createRequest }: { createRequest: 
         </div>
       )}
       <section className="card supplier-card">
-        <div className="card-heading">
-          <h2>Supplier registry</h2>
-          <span>{filtered.length} suppliers</span>
+        <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
+          <label className="flex h-9 min-w-[190px] flex-1 items-center gap-2 rounded-lg border border-line bg-panel px-2.5 text-muted">
+            <LuSearch size={15} />
+            <input className="min-w-0 flex-1 bg-transparent text-xs text-content outline-none placeholder:text-muted" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder="Search by reference, description…" aria-label="Search suppliers" />
+          </label>
+          <button type="button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-content transition-colors hover:border-accent hover:bg-accent hover:text-white"><LuFilter size={14}/>Filters</button>
+          {filtersOpen && <>
+            <select className="h-9 rounded-lg border border-line bg-panel px-2 text-xs text-content" value={qualification} onChange={(event) => { setQualification(event.target.value); setPage(1); }} aria-label="Filter qualifications"><option>All qualifications</option><option>Qualified</option><option>Under review</option><option>Documents expired</option></select>
+            <select className="h-9 rounded-lg border border-line bg-panel px-2 text-xs text-content" value={accountStatus} onChange={(event) => { setAccountStatus(event.target.value); setPage(1); }} aria-label="Filter account status"><option>All account statuses</option><option>Active</option><option>Inactive</option><option>Suspended</option></select>
+          </>}
+        </div>
+        <div className="flex gap-1 overflow-x-auto border-b border-line px-3 pt-2" role="tablist" aria-label="Supplier status">
+          {(['All', 'Active', 'Under Review', 'Suspended'] as const).map((tab) => <button key={tab} type="button" role="tab" aria-selected={directoryTab === tab} onClick={() => { setDirectoryTab(tab); setPage(1); }} className={`shrink-0 border-b-2 px-3 py-3 text-xs font-semibold transition-colors ${directoryTab === tab ? 'border-amber-400 text-amber-500' : 'border-transparent text-muted hover:border-accent/50 hover:text-accent'}`}>{tab} <span className="ml-1 text-[10px]">({directoryCounts[tab]})</span></button>)}
         </div>
         <div className="overflow-x-auto">
-          <table className="supplier-table">
-            <thead>
-              <tr>
-                <th>Supplier</th>
-                <th>Category</th>
-                <th>Qualification</th>
-                <th>Portal access</th>
-                <th>Action</th>
-              </tr>
+          <table className="supplier-table min-w-[850px]">
+            <thead className="bg-surface text-[9px] uppercase tracking-wide text-muted">
+              <tr>{['Supplier', 'Category', 'Registration', 'Rating', 'On-time', 'Status', 'Action'].map((heading) => <th key={heading}>{heading}</th>)}</tr>
             </thead>
             <tbody>
               {pageItems.map((supplier) => (
                 <tr key={supplier.id}>
                   <td>
                     <strong>{supplier.name}</strong>
-                    <small>
-                      {supplier.code} · {supplier.location}
-                    </small>
+                    <small>{supplier.code} · {supplier.location}</small>
                   </td>
                   <td>{supplier.category}</td>
-                  <td
-                    className={
-                      supplier.qualification === 'Qualified'
-                        ? 'success'
-                        : supplier.qualification === 'Documents expired'
-                          ? 'rejected-status'
-                          : 'review-status'
-                    }
-                  >
-                    {supplier.qualification}
-                  </td>
-                  <td className={supplier.portalAccess === 'Active' ? 'success' : ''}>
-                    {supplier.portalAccess}
-                  </td>
+                  <td>{supplier.registration || supplier.code || '—'}</td>
+                  <td>{supplier.rating ?? '—'}</td>
+                  <td>{supplier.onTimeDelivery == null ? '—' : `${supplier.onTimeDelivery}%`}</td>
+                  <td><span className={`rounded-full px-2 py-1 text-[9px] font-semibold ${supplier.portalAccess === 'Suspended' ? 'bg-rose-500/15 text-rose-600 dark:text-rose-300' : supplier.qualification === 'Under review' ? 'bg-amber-500/15 text-amber-600 dark:text-amber-300' : supplier.portalAccess === 'Active' ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300' : 'bg-surface text-muted'}`}>{supplier.portalAccess === 'Suspended' ? 'Suspended' : supplier.qualification === 'Under review' ? 'Under Review' : supplier.portalAccess}</span></td>
                   <td>
-                    <button className="text-button" onClick={() => setManaged(supplier)}>
-                      Manage <LuArrowRight size={13} />
+                    <button className="rounded-md bg-amber-400 px-3 py-1.5 text-[10px] font-semibold text-slate-950 transition-colors hover:bg-accent hover:text-white" onClick={() => setManaged(supplier)}>
+                      Profile
                     </button>
                   </td>
                 </tr>
@@ -239,12 +198,9 @@ export function ProcurementSuppliersSection({ createRequest }: { createRequest: 
           </table>
         </div>
         <div className="category-pagination">
-          <span>
-            Showing {filtered.length ? (page - 1) * pageSize + 1 : 0}–
-            {Math.min(page * pageSize, filtered.length)} of {filtered.length} suppliers
-          </span>
+            <span>Showing {filtered.length ? (page - 1) * pageSize + 1 : 0}–{Math.min(page * pageSize, filtered.length)} of {filtered.length} suppliers</span>
           <div>
-            <span>Rows: 5</span>
+            <span>Rows: 6</span>
             <button disabled={page === 1} onClick={() => setPage((value) => value - 1)}>
               <LuChevronLeft />
             </button>
@@ -263,28 +219,6 @@ export function ProcurementSuppliersSection({ createRequest }: { createRequest: 
           </div>
         </div>
       </section>
-      <section className="card supplier-summary">
-        <h2>Keep supplier records ready for procurement</h2>
-        <div>
-          <article>
-            <strong>{summary.qualified} qualified</strong>
-            <span>Current qualification documents</span>
-          </article>
-          <article>
-            <strong>{summary.reviewing} under review</strong>
-            <span>Awaiting document verification</span>
-          </article>
-          <article>
-            <strong>{summary.expired} documents expired</strong>
-            <span>Review before renewing qualification</span>
-          </article>
-        </div>
-        <p>
-          Qualification and portal access are managed separately. Suspending access preserves
-          supplier history.
-        </p>
-      </section>
-
       {editing && (
         <div className="dialog-backdrop" onMouseDown={() => setEditing(false)}>
           <section
@@ -296,7 +230,7 @@ export function ProcurementSuppliersSection({ createRequest }: { createRequest: 
           >
             <div className="card-heading">
               <div>
-                <h2 id="supplier-dialog-title">Invite supplier</h2>
+                <h2 id="supplier-dialog-title">Register supplier</h2>
                 <p>
                   Supplier invitations are not available yet. Existing supplier records can still be
                   viewed.

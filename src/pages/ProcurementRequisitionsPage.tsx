@@ -174,7 +174,7 @@ export function ProcurementRequisitionsPage({ onNavigate }: { onNavigate?: Navig
     </section>
   </DashboardPageLayout>;
 
-  if (showEvaluation) return <SupplierEvaluationPage onBack={() => {
+  if (showEvaluation) return <SupplierEvaluationPage onNavigateStage={selectWorkflowStage} onBack={() => {
     setShowEvaluation(false);
     setActiveWorkflowStage(showQuotations ? 'Quotations' : 'Requisition');
   }} />;
@@ -195,10 +195,10 @@ export function ProcurementRequisitionsPage({ onNavigate }: { onNavigate?: Navig
 
   return <DashboardPageLayout eyebrow="Home / Requisitions / Approved Requisitions" title="Approved Requisitions" description="Review approved requisitions and assign the sourcing method defined by configured value bands." className="procurement-requisitions" controls={<button type="button" onClick={exportRecords} className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-content hover:bg-surface"><LuDownload size={14}/>Export</button>}>
     <div role="note" className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-[10px] text-sky-800 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-200">Sample requisition data is displayed for design review. Changes are not connected to the live system.</div>
+    <nav className="grid grid-cols-5 gap-1 border-b border-line bg-surface/30 p-2 sm:grid-cols-10" aria-label="Procurement workflow">
+      {workflowStages.map((stage) => <button key={stage} type="button" aria-current={activeWorkflowStage === stage ? 'step' : undefined} onClick={() => selectWorkflowStage(stage)} className={`rounded-full px-2 py-1.5 text-center text-[9px] font-semibold transition-colors ${activeWorkflowStage === stage ? 'bg-accent text-white' : 'bg-surface text-muted hover:bg-accent hover:text-white'}`}>{stage}</button>)}
+    </nav>
     <section className="overflow-hidden rounded-xl border border-line bg-panel shadow-sm">
-      <nav className="grid grid-cols-5 gap-1 border-b border-line bg-surface/30 p-2 sm:grid-cols-10" aria-label="Procurement workflow">
-        {workflowStages.map((stage) => <button key={stage} type="button" aria-current={activeWorkflowStage === stage ? 'step' : undefined} onClick={() => selectWorkflowStage(stage)} className={`rounded-full px-2 py-1.5 text-center text-[9px] font-semibold transition-colors ${activeWorkflowStage === stage ? 'bg-accent text-white' : 'bg-surface text-muted hover:bg-accent hover:text-white'}`}>{stage}</button>)}
-      </nav>
       <div className="flex gap-1 overflow-x-auto border-b border-line px-3 pt-2" role="tablist" aria-label="Requisition status">
         {tabs.map((tab) => <button key={tab} type="button" role="tab" aria-selected={activeTab === tab} className={`shrink-0 border-b-2 px-3 py-3 text-xs font-semibold transition-colors ${activeTab === tab ? 'border-accent text-accent' : 'border-transparent text-muted hover:text-content'}`} onClick={() => {setActiveTab(tab);setPage(1);}}>{tab} <span className="ml-1 text-[10px]">({counts[tab]})</span></button>)}
       </div>

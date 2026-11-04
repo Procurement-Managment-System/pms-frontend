@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { LuArrowLeft, LuDownload } from 'react-icons/lu';
+import { LuDownload } from 'react-icons/lu';
 import { DashboardPageLayout } from '../../components/layout/DashboardPageLayout.tsx';
 
 const suppliers = ['TechCore Uganda Ltd', 'Eagle Systems Ltd', 'Nexis Computers Ltd'];
@@ -21,7 +21,7 @@ const relatedRecords = [
 
 const workflow = ['Requisition', 'Method', 'Sourcing', 'Quotations', 'Evaluation', 'Committee', 'Award', 'PO', 'Delivery', 'GRN'];
 
-export function SupplierEvaluationPage({ onBack }: { onBack: () => void }) {
+export function SupplierEvaluationPage({ onBack, onNavigateStage }: { onBack: () => void; onNavigateStage: (stage: string) => void }) {
   const [submitted, setSubmitted] = useState(false);
 
   function exportComparison() {
@@ -42,10 +42,10 @@ export function SupplierEvaluationPage({ onBack }: { onBack: () => void }) {
     className="procurement-requisitions"
     controls={<><button type="button" onClick={exportComparison} className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-content transition-colors hover:border-accent hover:bg-accent hover:text-white"><LuDownload size={13}/>Export</button><button type="button" onClick={() => setSubmitted(true)} disabled={submitted} className="rounded-lg bg-amber-500 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent disabled:cursor-default disabled:opacity-80">{submitted ? 'Submitted to Committee' : 'Submit to Committee'}</button></>}
   >
+    <nav className="grid grid-cols-5 gap-1 border-b border-line bg-surface/30 p-2 sm:grid-cols-10" aria-label="Procurement workflow">
+        {workflow.map((stage) => <button key={stage} type="button" aria-current={stage === 'Evaluation' ? 'step' : undefined} onClick={() => onNavigateStage(stage)} className={`rounded-full px-2 py-1.5 text-center text-[9px] font-semibold transition-colors ${stage === 'Evaluation' ? 'bg-amber-500 text-white' : 'bg-surface text-muted hover:bg-accent hover:text-white'}`}>{stage}</button>)}
+    </nav>
     <section className="overflow-hidden rounded-xl border border-line bg-panel shadow-sm">
-      <nav className="grid grid-cols-5 gap-1 border-b border-line bg-surface/30 p-2 sm:grid-cols-10" aria-label="Procurement workflow">
-        {workflow.map((stage) => <span key={stage} aria-current={stage === 'Evaluation' ? 'step' : undefined} className={`rounded-full px-2 py-1.5 text-center text-[9px] font-semibold ${stage === 'Evaluation' ? 'bg-amber-500 text-white' : 'bg-surface text-muted'}`}>{stage}</span>)}
-      </nav>
       <div className="grid gap-3 p-3 xl:grid-cols-[minmax(0,1.65fr)_minmax(250px,.85fr)]">
         <div className="min-w-0 overflow-x-auto rounded-lg border border-line">
           <table className="w-full min-w-[620px] text-left text-xs">

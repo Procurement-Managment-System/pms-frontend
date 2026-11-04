@@ -44,12 +44,12 @@ export function SupplierQuotationsPage({ onBack, onOpenEvaluation }: { onBack: (
     className="procurement-requisitions"
     controls={<button type="button" onClick={() => setTab('Opened')} className="rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent/85">Open quotations</button>}
   >
-    <section className="overflow-hidden rounded-xl border border-line bg-panel shadow-sm">
-      <nav className="grid grid-cols-5 gap-1 border-b border-line bg-surface/30 p-2 sm:grid-cols-10" aria-label="Procurement workflow">
+    <nav className="grid grid-cols-5 gap-1 border-b border-line bg-surface/30 p-2 sm:grid-cols-10" aria-label="Procurement workflow">
         {['Requisition', 'Method', 'Sourcing', 'Quotations', 'Evaluation', 'Committee', 'Award', 'PO', 'Delivery', 'GRN'].map((stage) => stage === 'Evaluation'
           ? <button key={stage} type="button" onClick={onOpenEvaluation} className="rounded-full bg-surface px-2 py-1.5 text-center text-[9px] font-semibold text-muted transition-colors hover:bg-accent hover:text-white">{stage}</button>
           : <span key={stage} aria-current={stage === 'Quotations' ? 'step' : undefined} className={`rounded-full px-2 py-1.5 text-center text-[9px] font-semibold ${stage === 'Quotations' ? 'bg-accent text-white' : 'bg-surface text-muted'}`}>{stage}</span>)}
-      </nav>
+    </nav>
+    <section className="overflow-hidden rounded-xl border border-line bg-panel shadow-sm">
       <div className="flex flex-wrap items-center gap-2 border-b border-line bg-surface/60 p-3">
         <label className="flex h-9 min-w-[190px] flex-1 items-center gap-2 rounded-lg border border-line bg-panel px-2.5 text-muted"><LuSearch size={14}/><input className="min-w-0 flex-1 bg-transparent text-xs text-content outline-none placeholder:text-muted" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by reference, supplier…" aria-label="Search supplier quotations"/></label>
         <button type="button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-muted transition-colors hover:border-accent hover:bg-accent hover:text-white"><LuFilter size={13}/>Filters</button>
