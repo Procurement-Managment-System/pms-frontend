@@ -32,12 +32,14 @@ const emptyItem: CatalogueItem = {
 export function ProcurementConfigurationPage({
   createRequest,
   onSectionChange,
+  initialSection = 'Catalogue',
 }: {
   createRequest: number;
   onSectionChange: (section: string) => void;
+  initialSection?: string;
 }) {
   const lastCreateRequest = useRef(createRequest);
-  const [tab, setTab] = useState('Catalogue');
+  const [tab, setTab] = useState(initialSection);
   const api = useApiCollection<CatalogueItem>(
     '/api/frontend/catalogue/',
     tab !== 'Supplier management & registry',

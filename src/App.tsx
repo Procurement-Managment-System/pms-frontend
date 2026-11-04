@@ -28,6 +28,7 @@ import { CatalogueSelectionPage } from './pages/CatalogueSelectionPage.tsx';
 import { NonCatalogueRequestForm } from './components/department-head/NonCatalogueRequestForm.tsx';
 import { RequestsPage } from './pages/RequestsPage.tsx';
 import { ProcurementRequisitionsPage } from './pages/ProcurementRequisitionsPage.tsx';
+import { ProcurementConfigurationPage } from './pages/ProcurementConfigurationPage.tsx';
 import { PurchaseOrdersPage } from './pages/PurchaseOrdersPage.tsx';
 import RequestDetailsPage from './pages/RequestDetailsPage.tsx';
 import { DeliveryDetailsPage } from './pages/DeliveryDetailsPage.tsx';
@@ -539,9 +540,11 @@ export function AdminApp() {
             page !== 'Create Requisition' && (
               <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
                 <div>
-                  <h1 className={page === 'My Drafts' ? 'text-[12px]' : undefined}>{page}</h1>
+                  <h1 className={page === 'My Drafts' ? 'text-[12px]' : undefined}>{page === 'Supplier Management' || page === 'Procurement configuration' && procurementSection === 'Supplier management & registry' ? 'Supplier Directory' : page}</h1>
                   <p className={page === 'My Drafts' ? 'text-[9px]' : undefined}>
-                    {page === 'Procurement configuration'
+                    {page === 'Supplier Management' || page === 'Procurement configuration' && procurementSection === 'Supplier management & registry'
+                      ? 'Registered suppliers and compliance status.'
+                      : page === 'Procurement configuration'
                       ? 'Maintain catalogue records, categories and registered suppliers.'
                       : page === 'Workflow configuration'
                         ? 'Define who approves each purchase, in which order and within what scope.'
@@ -558,29 +561,30 @@ export function AdminApp() {
                       className="primary-button inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                       disabled={
                         page !== 'Procurement configuration' &&
+                        page !== 'Supplier Management' &&
                         page !== 'Workflow configuration' &&
                         (!loadedData || !assignUsers.length || !data.roles.length)
                       }
                       onClick={() =>
-                        page === 'Procurement configuration'
+                        page === 'Procurement configuration' || page === 'Supplier Management'
                           ? setProcurementCreateRequest((request) => request + 1)
                           : page === 'Workflow configuration'
                             ? setWorkflowCreateRequest((request) => request + 1)
                             : setModal(true)
                       }
                     >
-                      {page === 'Procurement configuration' || page === 'Workflow configuration' ? (
+                      {page === 'Procurement configuration' || page === 'Supplier Management' || page === 'Workflow configuration' ? (
                         <LuPlus size={18} aria-hidden="true" />
                       ) : (
                         <LuUserRoundPlus size={18} aria-hidden="true" />
                       )}
                       {page === 'Workflow configuration'
                         ? 'Add approval rule'
-                        : page === 'Procurement configuration'
+                        : page === 'Procurement configuration' || page === 'Supplier Management'
                           ? procurementSection === 'Categories'
                             ? 'Add category'
-                            : procurementSection === 'Supplier management & registry'
-                              ? 'Invite supplier'
+                            : page === 'Supplier Management' || procurementSection === 'Supplier management & registry'
+                              ? 'Register Supplier'
                               : 'Add item'
                           : 'Assign a role'}
                     </button>
@@ -675,6 +679,13 @@ export function AdminApp() {
             <RequestsPage onViewRequest={openRequest} requestTitle={access.id === 'budget-holder' ? 'My Requests' : 'Requests'} financeView={access.id === 'finance'} />
           ) : access.id === 'system-admin' && isConfigurationPage(page) ? (
             <ConfigurationWorkspace key={page} page={page} navigate={navigate} />
+          ) : access.id === 'procurement-officer' && page === 'Supplier Management' ? (
+            <ProcurementConfigurationPage
+              key="supplier-management"
+              createRequest={procurementCreateRequest}
+              initialSection="Supplier management & registry"
+              onSectionChange={setProcurementSection}
+            />
           ) : page === 'Sourcing & RFQs' ? (
             <SingleSourceProcurementPage />
           ) : access.id === 'procurement-officer' && page === 'Bid Evaluation' ? (
@@ -715,7 +726,7 @@ export function AdminApp() {
           ) : access.id === 'budget-holder' && page === 'Purchase orders' ? (
             <BudgetHolderPurchaseOrdersPage />
           ) : access.pages.includes('Requisitions') && page === 'Requisitions' ? (
-            <ProcurementRequisitionsPage />
+            <ProcurementRequisitionsPage onNavigate={navigate} />
           ) : access.id === 'procurement-officer' && page === 'Reports' ? (
             <ProcurementReportsPage onOpenRequest={openRequest} />
           ) : page === 'Reports' && access.id === 'cfo' ? null : page === 'Reports' ? (
