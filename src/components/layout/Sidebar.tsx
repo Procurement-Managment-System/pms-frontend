@@ -1,13 +1,11 @@
 import { BrandIdentity } from '../brand/BrandIdentity.tsx';
 import { useEffect, useState } from 'react';
 import {
-  LuChevronRight,
   LuChevronDown,
   LuCircleHelp,
   LuLayoutDashboard,
   LuLogOut,
   LuMoon,
-  LuPackageCheck,
   LuSettings,
   LuWallet,
 } from 'react-icons/lu';
@@ -82,7 +80,7 @@ export function Sidebar({
   const defaultGroup: NavigationGroup = isRequestPage || page === 'Create Requisition'
     ? 'requests'
     : procurementOfficerStyle
-      ? page === 'Purchase Orders' ? 'purchase-orders' : 'procurement-workspace'
+      ? 'procurement-workspace'
       : financeStyle
       ? 'finance-dashboard'
       : 'administration';
@@ -239,36 +237,35 @@ export function Sidebar({
             </>
           ) : procurementOfficerStyle ? (
             <>
-              <p className="procurement-workspace-heading">MY WORKSPACE</p>
-              <div id="procurement-main-navigation">
-                {items.map(({ label, icon: NavIcon }) => label === 'Purchase Orders' ? (
-                  <div key={label}>
-                    <button type="button" className={`procurement-nav-item procurement-nav-group ${page === label ? 'section-active' : ''}`} aria-expanded={openGroup === 'purchase-orders'} aria-controls="purchase-orders-navigation" onClick={() => toggleGroup('purchase-orders')}>
-                      <NavIcon size={15} aria-hidden="true" /><span>{label}</span><LuChevronDown className={openGroup === 'purchase-orders' ? 'is-expanded' : ''} size={14} aria-hidden="true" />
-                    </button>
-                    {openGroup === 'purchase-orders' && (
-                      <div id="purchase-orders-navigation" className="procurement-order-links">
-                        <button type="button" className={`procurement-nav-item procurement-nav-subitem ${page === 'Purchase Orders' ? 'selected' : ''}`} onClick={() => navigate('Purchase Orders')}><NavIcon size={14} aria-hidden="true" /><span>Purchase Order Management</span></button>
-                        <button type="button" className="procurement-nav-item procurement-nav-subitem" onClick={() => navigate('Purchase Orders')}><LuFilePlus size={14} aria-hidden="true" /><span>Create Purchase Order</span></button>
-                        <button type="button" className="procurement-nav-item procurement-nav-subitem" onClick={() => navigate('Purchase Orders')}><LuPackageCheck size={14} aria-hidden="true" /><span>Purchase Order Tracking</span></button>
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <button key={label} type="button" className={`procurement-nav-item ${page === label ? 'selected' : ''}`} onClick={() => navigate(label)}>
-                    <NavIcon size={15} aria-hidden="true" /><span>{label}</span><LuChevronRight className="procurement-nav-caret" size={12} aria-hidden="true" />
-                  </button>
-                ))}
-              </div>
-              {(showCreateRequisition || requestItems.length > 0) && (
-                <div id="procurement-requests-navigation" className="procurement-requests-navigation">
-                  <p className="procurement-workspace-heading">REQUESTS</p>
-                  {showCreateRequisition && <button type="button" className="procurement-nav-item" onClick={() => { onCreateRequisition(); setSidebar(false); }}><LuFilePlus size={15} aria-hidden="true" /><span>Create Requisition</span><LuChevronRight className="procurement-nav-caret" size={12} aria-hidden="true" /></button>}
-                  {requestItems.map(({ label: requestLabel, icon: RequestIcon }) => (
-                    <button key={requestLabel} type="button" className={`procurement-nav-item ${page === (requestLabel === 'Drafts' ? 'My Drafts' : requestLabel) ? 'selected' : ''}`} onClick={() => navigate(requestLabel === 'Drafts' ? 'My Drafts' : requestLabel)}>
-                      <RequestIcon size={15} aria-hidden="true" /><span>{requestLabel === 'Requests' ? 'My Requests' : requestLabel}</span><LuChevronRight className="procurement-nav-caret" size={12} aria-hidden="true" />
+              <button type="button" className="procurement-section-toggle" aria-expanded={openGroup === 'procurement-workspace'} aria-controls="procurement-main-navigation" onClick={() => toggleGroup('procurement-workspace')}>
+                <span>MY WORKSPACE</span>
+                <LuChevronDown className={openGroup === 'procurement-workspace' ? 'is-expanded' : ''} size={15} aria-hidden="true" />
+              </button>
+              {openGroup === 'procurement-workspace' && (
+                <div id="procurement-main-navigation">
+                  {items.map(({ label, icon: NavIcon }) => (
+                    <button key={label} type="button" className={`procurement-nav-item ${page === label ? 'selected' : ''}`} onClick={() => navigate(label)}>
+                      <NavIcon size={15} aria-hidden="true" /><span>{label}</span>
                     </button>
                   ))}
+                </div>
+              )}
+              {(showCreateRequisition || requestItems.length > 0) && (
+                <div id="procurement-requests-navigation" className="procurement-requests-navigation">
+                  <button type="button" className="procurement-section-toggle" aria-expanded={openGroup === 'requests'} aria-controls="procurement-request-links" onClick={() => toggleGroup('requests')}>
+                    <span>REQUESTS</span>
+                    <LuChevronDown className={openGroup === 'requests' ? 'is-expanded' : ''} size={15} aria-hidden="true" />
+                  </button>
+                  {openGroup === 'requests' && (
+                    <div id="procurement-request-links">
+                      {showCreateRequisition && <button type="button" className="procurement-nav-item" onClick={() => { onCreateRequisition(); setSidebar(false); }}><LuFilePlus size={15} aria-hidden="true" /><span>Create Requisition</span></button>}
+                      {requestItems.map(({ label: requestLabel, icon: RequestIcon }) => (
+                        <button key={requestLabel} type="button" className={`procurement-nav-item ${page === (requestLabel === 'Drafts' ? 'My Drafts' : requestLabel) ? 'selected' : ''}`} onClick={() => navigate(requestLabel === 'Drafts' ? 'My Drafts' : requestLabel)}>
+                          <RequestIcon size={15} aria-hidden="true" /><span>{requestLabel === 'Requests' ? 'My Requests' : requestLabel}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
             </>
