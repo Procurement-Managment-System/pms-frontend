@@ -52,10 +52,14 @@ import { BudgetHolderReturnRequestPage } from './pages/BudgetHolderReturnRequest
 import { PaymentConfirmationPage } from './pages/PaymentConfirmationPage.tsx';
 import { ToastViewport } from './components/layout/ToastViewport.tsx';
 import { SingleSourceProcurementPage } from './pages/SingleSourceProcurementPage.tsx';
+import { BidEvaluationPage } from './pages/BidEvaluationPage.tsx';
+import { ExternalApprovalReviewPage, ExternalApprovalsPage } from './pages/ExternalApprovalsPage.tsx';
 
 export default function App() {
   const supplierOnboarding = new URLSearchParams(window.location.search).has('supplierOnboarding');
   if (supplierOnboarding) return <SupplierOnboarding />;
+  const externalApprovalToken = window.location.pathname.match(/^\/external-approval\/([^/]+)\/?$/)?.[1];
+  if (externalApprovalToken) return <ExternalApprovalReviewPage token={decodeURIComponent(externalApprovalToken)} />;
   if (
     window.location.pathname.startsWith('/department-head') ||
     /^\/budgets(?:\/(?:allocation|available|commitments|utilization))?$/.test(
@@ -507,9 +511,11 @@ export function AdminApp() {
         >
           {!selectedRequestId &&
             !(access.id === 'system-admin' && isConfigurationPage(page)) &&
+            page !== 'External Approvals' &&
             !(access.id === 'finance' && page === 'Payments') &&
             !(access.id === 'finance' && page === 'Audit trail') &&
             page !== 'Requests' &&
+            page !== 'Bid Evaluation' &&
             page !== 'Dashboard' &&
             page !== 'Executive Dashboard' &&
             page !== 'Finance Dashboard' &&
@@ -668,6 +674,10 @@ export function AdminApp() {
             <ConfigurationWorkspace key={page} page={page} navigate={navigate} />
           ) : page === 'Sourcing & RFQs' ? (
             <SingleSourceProcurementPage />
+          ) : access.id === 'procurement-officer' && page === 'Bid Evaluation' ? (
+            <BidEvaluationPage />
+          ) : access.id === 'procurement-officer' && page === 'External Approvals' ? (
+            <ExternalApprovalsPage />
           ) : access.id === 'procurement-officer' && page === 'Purchase Orders' ? (
             <PurchaseOrdersPage />
           ) : page === 'Executive Dashboard' ? (
