@@ -665,7 +665,7 @@ export function AdminApp() {
               canReview={can(access, 'reviewRequests')}
               canReturn={false}
               sharedRequestAccess={access.id === 'finance'}
-              withoutAuth={access.id !== 'finance'}
+              withoutAuth={false}
               showTrackingApprovalHistory={access.id === 'finance'}
             />
           ) : page === 'Requests' ? (
