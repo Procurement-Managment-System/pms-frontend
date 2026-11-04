@@ -1,43 +1,42 @@
-﻿import assert from 'node:assert/strict';
+import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildActivityTimeline } from '../src/utils/activityTimeline.ts';
-
-test('timeline includes only selected months and ignores actions outside the exact date range', () => {
+test('six intervals include both boundary dates and exclude actions outside the range', () => {
   const buckets = buildActivityTimeline(
     [
-      { label: '01 Sep', date: '2026-09-01', value: 9 },
-      { label: '20 Sep', date: '2026-09-20', value: 3 },
-      { label: '05 Oct', date: '2026-10-05', value: 4 },
-      { label: '20 Oct', date: '2026-10-20', value: 10 },
+      { label: '', date: '2026-10-01', value: 2 },
+      { label: '', date: '2026-10-30T23:59:59Z', value: 3 },
+      { label: '', date: '2026-09-30', value: 99 },
+      { label: '', date: '2026-10-31', value: 99 },
     ],
-    '2026-09-14',
-    '2026-10-14',
+    '2026-10-01',
+    '2026-10-30',
   );
+  assert.equal(buckets.length, 6);
   assert.deepEqual(
-    buckets.map(({ label, value }) => ({ label, value })),
-    [
-      { label: 'Sept', value: 3 },
-      { label: 'Oct', value: 4 },
-    ],
+    buckets.map((b) => b.value),
+    [2, 0, 0, 0, 0, 3],
   );
 });
-test('cross-year timelines keep December and January in their actual years', () => {
+test('six month ranges preserve monthly grouping across years', () => {
   const buckets = buildActivityTimeline(
     [
-      { label: '20 Dec', value: 2 },
-      { label: '05 Jan', value: 7 },
+      { label: '', date: '2025-12-31', value: 2 },
+      { label: '', date: '2026-01-01', value: 7 },
     ],
-    '2025-12-15',
-    '2026-01-10',
+    '2025-10-01',
+    '2026-03-30',
   );
+  assert.equal(buckets.length, 6);
   assert.deepEqual(
-    buckets.map((bucket) => bucket.value),
-    [2, 7],
+    buckets.map((b) => b.value),
+    [0, 0, 2, 7, 0, 0],
   );
-  assert.equal(buckets[0].tooltipLabel, 'December 2025');
-  assert.equal(buckets[1].tooltipLabel, 'January 2026');
+  assert.match(buckets[2]!.label, /25/);
+  assert.match(buckets[3]!.label, /26/);
 });
-test('empty ranges preserve the selected month while invalid ranges have no buckets', () => {
-  assert.equal(buildActivityTimeline([], '2026-02-01', '2026-02-28').length, 1);
+test('empty and single-day ranges retain six points, invalid ranges have none', () => {
+  assert.equal(buildActivityTimeline([], '2026-02-01', '2026-02-28').length, 6);
+  assert.equal(buildActivityTimeline([], '2026-02-01', '2026-02-01').length, 6);
   assert.deepEqual(buildActivityTimeline([], '2026-03-01', '2026-02-28'), []);
 });

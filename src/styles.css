@@ -544,52 +544,6 @@
     gap: 6px;
     padding: 7px 8px;
   }
-  .app.app-shell .requester-dashboard-page .calendar-card {
-    min-height: 0;
-    padding: 8px 10px;
-    border: 0;
-    border-radius: 9px;
-    background: var(--requester-panel);
-  }
-  .app.app-shell .requester-dashboard-page .calendar-card .card-heading {
-    position: relative;
-    justify-content: center;
-    margin-bottom: 4px;
-  }
-  .app.app-shell .requester-dashboard-page .calendar-card .card-heading h2 {
-    color: #f5f6fb;
-    font-size: 13px;
-  }
-  .app.app-shell .requester-dashboard-page .calendar-controls {
-    position: absolute;
-    right: 0;
-    gap: 2px;
-  }
-  .app.app-shell .requester-dashboard-page .calendar-controls button {
-    padding: 0;
-    color: #aeb5c7;
-  }
-  .app.app-shell .requester-dashboard-page .calendar-controls svg {
-    width: 12px;
-    height: 12px;
-  }
-  .app.app-shell .requester-dashboard-page .calendar-grid {
-    gap: 0;
-    margin-top: 0;
-  }
-  .app.app-shell .requester-dashboard-page .calendar-grid > span,
-  .app.app-shell .requester-dashboard-page .calendar-grid > button {
-    height: 22px;
-    font-size: 10px;
-  }
-  .app.app-shell .requester-dashboard-page .calendar-grid .weekday {
-    height: 16px;
-    font-size: 9px;
-    color: #aeb5c7;
-  }
-  .app.app-shell .requester-dashboard-page .calendar-grid button {
-    width: 26px;
-  }
   .requester-dashboard-bottom-grid .requester-analytics-panel {
     min-height: 0;
     padding: 12px;

@@ -69,7 +69,7 @@ test('failing service requests use the existing backend paths and preserve the m
   await requisitionsApi.list();
   await getDepartmentDashboard();
   await new BudgetService().getDepartmentBudget();
-  await requisitionsApi.listForReview();
+  await requisitionsApi.listReview();
   await assert.rejects(reportsApi.departmentSummary(), (error: unknown) => {
     assert.ok(error instanceof ApiError);
     assert.equal(error.status, 404);

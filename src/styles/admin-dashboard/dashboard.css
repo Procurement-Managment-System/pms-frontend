@@ -191,7 +191,7 @@
 }
 .dashboard-stats {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--dashboard-metric-count, 4), minmax(0, 1fr));
   gap: 16px;
 }
 .dashboard-page .stat {
@@ -1057,3 +1057,11 @@
     height: 134px;
   }
 }
+
+.dashboard-page .stat.red { background: #d94f64; }
+
+.dashboard-filter-controls { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 10px; }
+.dashboard-filter-controls .requester-filter-actions { display: flex; align-items: end; gap: 8px; }
+.dashboard-filter-controls .requester-filter-actions button { font-size: 10px; color: var(--content); padding: 4px; }
+.dashboard-slot--statistics { height: auto; min-height: 62px; }
+@media (max-width: 600px) { .dashboard-slot--statistics { min-height: 134px; } }

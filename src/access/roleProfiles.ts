@@ -157,6 +157,7 @@ export function accessProfileForRoles(roles: readonly string[]): AccessProfile {
     return roleProfiles['department-head'];
   if (['procurement officer', 'procurement'].some((name) => names.has(name)))
     return roleProfiles['procurement-officer'];
+  if (names.has('finance')) return roleProfiles.finance;
   if (['cfo', 'chief financial officer', 'finance officer'].some((name) => names.has(name)))
     return roleProfiles.cfo;
   if (['store manager', 'storekeeper', 'stores officer'].some((name) => names.has(name)))

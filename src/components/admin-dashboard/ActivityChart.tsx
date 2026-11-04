@@ -4,12 +4,20 @@ import { buildActivityTimeline } from '../../utils/activityTimeline.ts';
 
 interface ActivityChartProps {
   activity: DashboardData['activity'];
-  days: number;
-  onPeriodChange: (days: number) => void;
+  days?: number;
+  onPeriodChange?: (days: number) => void;
+  title?: string;
+  valueLabel?: string;
   from: string;
   to: string;
 }
-export function ActivityChart({ activity, from, to }: ActivityChartProps) {
+export function ActivityChart({
+  activity,
+  from,
+  to,
+  title = 'System activity',
+  valueLabel = 'Recorded actions',
+}: ActivityChartProps) {
   const gradientId = useId();
   const [hovered, setHovered] = useState<number | null>(null);
   const points = buildActivityTimeline(activity.points, from, to);
@@ -34,7 +42,7 @@ export function ActivityChart({ activity, from, to }: ActivityChartProps) {
   return (
     <section className="card activity-card">
       <div className="card-heading">
-        <h2>System activity</h2>
+        <h2>{title}</h2>
         <span className="dashboard-chart-period">
           {from} – {to}
         </span>
@@ -42,7 +50,7 @@ export function ActivityChart({ activity, from, to }: ActivityChartProps) {
       <div className="activity-chart-body">
         <div className="activity-summary">
           <strong>{total}</strong>
-          <span>Recorded actions</span>
+          <span>{valueLabel}</span>
           {activity.changePercent !== null && (
             <>
               <b className={activity.changePercent < 0 ? 'text-warning!' : ''}>
@@ -60,7 +68,7 @@ export function ActivityChart({ activity, from, to }: ActivityChartProps) {
                 viewBox="0 0 600 240"
                 preserveAspectRatio="none"
                 role="img"
-                aria-label={`System activity from ${from} to ${to}`}
+                aria-label={`${title} from ${from} to ${to}`}
                 onPointerMove={(event) => {
                   const bounds = event.currentTarget.getBoundingClientRect();
                   const x = ((event.clientX - bounds.left) / bounds.width) * 600;
@@ -114,11 +122,11 @@ export function ActivityChart({ activity, from, to }: ActivityChartProps) {
                     <circle
                       cx={point.x}
                       cy={point.y}
-                      r={hovered === index ? 5 : points.length === 1 ? 4 : 10}
-                      fill={hovered === index || points.length === 1 ? '#c4b8ff' : 'transparent'}
+                      r={hovered === index ? 5 : 3}
+                      fill="#c4b8ff"
                       tabIndex={0}
                       role="button"
-                      aria-label={`${points[index].tooltipLabel}: ${points[index].value} recorded actions`}
+                      aria-label={`${points[index].tooltipLabel}: ${points[index].value} ${valueLabel.toLowerCase()}`}
                       onFocus={() => setHovered(index)}
                       onBlur={() => setHovered(null)}
                     />
@@ -138,7 +146,9 @@ export function ActivityChart({ activity, from, to }: ActivityChartProps) {
                   }}
                 >
                   <strong>{active.tooltipLabel}</strong>
-                  <span>{active.value} recorded actions</span>
+                  <span>
+                    {active.value} {valueLabel.toLowerCase()}
+                  </span>
                 </div>
               )}
             </>

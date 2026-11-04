@@ -107,15 +107,12 @@ export function FinanceDashboardPage({ onOpenBudget }: { onOpenBudget: (tab: 'Al
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
+    setData(null);
     setError('');
     void loadFinanceBudgetDashboard({ financialYear, campus, department }, controller.signal)
       .then((snapshot) => {
         if (controller.signal.aborted) return;
         setData(snapshot);
-        if (!financialYear && snapshot.financial_years.length) {
-          const current = snapshot.financial_years.find((year) => year.is_current);
-          if (current) setFinancialYear(String(current.id));
-        }
       })
       .catch((reason: unknown) => {
         if (!controller.signal.aborted) {
@@ -311,6 +308,8 @@ export function FinanceDashboardPage({ onOpenBudget }: { onOpenBudget: (tab: 'Al
         <MetricCard label="Payments to process" value="—" note="Payment summary unavailable" icon={LuChartNoAxesColumnIncreasing} tone="bg-rose-50 text-rose-700" />
       </section>
 
+      {data?.calculation_basis && <p className="m-0 text-xs text-muted">{data.calculation_basis}</p>}
+
       <section className="finance-dashboard-charts grid grid-cols-1 gap-3 xl:grid-cols-5" aria-label="Budget charts">
         <article className="executive-panel finance-utilization-card rounded-xl border border-line bg-panel p-4 xl:col-span-2">
           <div className="mb-4">
@@ -343,7 +342,7 @@ export function FinanceDashboardPage({ onOpenBudget }: { onOpenBudget: (tab: 'Al
               <h2 className="m-0 text-base font-semibold">Spending trends</h2>
               <p className="mb-0 mt-1 text-xs text-muted">Monthly actual spend · UGX</p>
             </div>
-            <span className="text-xs text-muted">{data?.financial_years.find((year) => String(year.id) === financialYear)?.name ?? 'Selected period'}</span>
+            <span className="text-xs text-muted">{data?.financial_years.find((year) => String(year.id) === financialYear)?.name ?? 'All financial years'}</span>
           </div>
           <div className="finance-monthly-chart" role="img" aria-label="Monthly actual spend chart">
             <div className="finance-chart-axis"><span>{compactAmount(maxMonthly)}</span><span>{compactAmount(maxMonthly * 0.66)}</span><span>{compactAmount(maxMonthly * 0.33)}</span><span>UGX 0</span></div>
@@ -387,6 +386,18 @@ export function FinanceDashboardPage({ onOpenBudget }: { onOpenBudget: (tab: 'Al
           </> : <p className="finance-chart-empty">Department budget comparisons will appear when Finance data is available.</p>}
         </article>
 
+      </section>
+
+      <section aria-label="Department budgets" className="overflow-hidden rounded-xl border border-line bg-panel">
+        <h2 className="m-0 px-4 py-3 text-base font-semibold">Department budgets</h2>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[640px] text-left text-xs">
+            <thead className="border-y border-line text-muted"><tr>{['Department', 'Campus', 'Allocated', 'Committed', 'Spent', 'Remaining'].map((heading) => <th key={heading} scope="col" className="px-4 py-2">{heading}</th>)}</tr></thead>
+            <tbody>{(data?.department_budgets ?? []).map((item) => <tr key={item.id} className="border-b border-line last:border-0"><td className="px-4 py-2">{item.name}</td><td className="px-4 py-2">{item.campus || '?'}</td>{[item.allocated, item.committed, item.spent, item.remaining].map((value, index) => <td key={index} className="px-4 py-2">{amount(value)}</td>)}</tr>)}
+              {!data?.department_budgets.length && <tr><td colSpan={6} className="px-4 py-6 text-center text-muted">{loading ? 'Loading budgets?' : 'No departments match these filters.'}</td></tr>}
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <section className="executive-activity overflow-hidden rounded-xl border border-line bg-panel">
