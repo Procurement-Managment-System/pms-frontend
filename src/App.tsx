@@ -13,6 +13,7 @@ import { DashboardPage } from './pages/DashboardPage.tsx';
 import { BudgetHolderDashboardPage } from './pages/BudgetHolderDashboardPage.tsx';
 import { BudgetHolderPurchaseOrdersPage } from './pages/BudgetHolderPurchaseOrdersPage.tsx';
 import { BudgetHolderBudgetAvailabilityPage } from './pages/BudgetHolderBudgetAvailabilityPage.tsx';
+import { BudgetHolderAllocatedBudgetPage } from './pages/BudgetHolderAllocatedBudgetPage.tsx';
 import { BudgetHolderExceptionalBudgetPage } from './pages/BudgetHolderExceptionalBudgetPage.tsx';
 import { ReportsPage } from './pages/ReportsPage.tsx';
 import { ModulePage } from './pages/ModulePage.tsx';
@@ -690,7 +691,7 @@ export function AdminApp() {
           ) : access.id === 'budget-holder' && page === 'Return request' ? (
             <BudgetHolderReturnRequestPage onViewBudget={() => navigate('Budget availability')} />
           ) : access.id === 'budget-holder' && page === 'Budget availability' ? (
-            budgetTab === 'Exceptional Budget'
+            budgetTab === 'Allocated Budget' ? <BudgetHolderAllocatedBudgetPage /> : budgetTab === 'Exceptional Budget'
               ? <BudgetHolderExceptionalBudgetPage />
               : <BudgetHolderBudgetAvailabilityPage onCreateRequest={openNewRequisition} />
           ) : access.id === 'budget-holder' && page === 'Purchase orders' ? (

@@ -1,68 +1,190 @@
-import { LuArrowRight, LuCheck, LuChevronDown, LuPlus, LuTriangleAlert } from 'react-icons/lu';
+import { useEffect, useMemo, useState } from 'react';
+import { LuArrowRight, LuCheck, LuChevronDown, LuPlus, LuRefreshCw, LuTriangleAlert } from 'react-icons/lu';
+import { budgetsApi, type DepartmentBudgetSnapshot } from '../api/budgets/budgets.ts';
+import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import '../styles/budget-holder/dashboard.css';
 
-const budgetRows = [
-  { code: 'OPS-2026', title: 'Operations budget', centre: 'CC-01-001', pending: 50900, utilization: 75, state: 'Healthy' },
-  { code: 'FAC-ICT-2026', title: 'Facilities and ICT', centre: 'ITC-003', pending: 81500, utilization: 88, state: 'Near limit' },
-  { code: 'ADMN-SUP-2026', title: 'Administration support', centre: 'CC-ADM-006', pending: 46800, utilization: 61, state: 'Healthy' },
-  { code: 'TRN-OPS-2026', title: 'Operations training', centre: 'CC-OPS-008', pending: 63250, utilization: 42, state: 'Healthy' },
-];
-
-const approvalRows = [
-  { ref: 'PO-104', title: 'Office supplies replenishment', amount: 24200, status: 'Approved', date: '11 Oct 2026', requester: 'Angela Tendo' },
-  { ref: 'REQ-2208', title: 'Building maintenance materials', amount: 18710, status: 'Approved', date: '10 Oct 2026', requester: 'David Okello' },
-  { ref: 'REQ-2205', title: 'Network switches and cabling', amount: 81500, status: 'Pending', date: '09 Oct 2026', requester: 'Sarah Namusoke' },
-  { ref: 'PO-103', title: 'Printer toner and stationery', amount: 12600, status: 'Approved', date: '08 Oct 2026', requester: 'Michael Kato' },
-];
-
-const trend = [
-  { month: 'May', amount: 48 }, { month: 'Jun', amount: 66 }, { month: 'Jul', amount: 53 },
-  { month: 'Aug', amount: 78 }, { month: 'Sep', amount: 62 }, { month: 'Oct', amount: 84 },
-];
-
-const money = (value: number) => 'UGX ' + new Intl.NumberFormat('en-UG', { maximumFractionDigits: 0 }).format(value);
-
-export function BudgetHolderDashboardPage({ onCreateRequest, onOpenApprovals, onOpenBudgets }: {
+type DashboardProps = {
   onCreateRequest: () => void;
   onOpenApprovals: () => void;
   onOpenBudgets: () => void;
-}) {
+};
+
+type BudgetCodeRow = {
+  key: string;
+  code: string;
+  name: string;
+  department: string;
+  allocated: number;
+  committed: number;
+  utilization: number;
+};
+
+const money = (value: number) => 'UGX ' + new Intl.NumberFormat('en-UG', { maximumFractionDigits: 0 }).format(value);
+
+function requestAmount(record: RequisitionRecord): number | null {
+  if (!record.items.length || record.items.some((item) => item.unit_price == null || item.unit_price === '')) return null;
+  const total = record.items.reduce((sum, item) => sum + Number(item.unit_price) * item.quantity, 0);
+  return Number.isFinite(total) ? total : null;
+}
+
+function displayDate(value: string) {
+  if (!value) return '—';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? '—'
+    : new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(date);
+}
+
+function budgetCodeRows(snapshots: DepartmentBudgetSnapshot[]): BudgetCodeRow[] {
+  return snapshots.flatMap((snapshot) => snapshot.costCenters.map((center) => {
+    const normalizedCode = center.code.trim().toLowerCase();
+    const normalizedName = center.name.trim().toLowerCase();
+    const committed = snapshot.commitments.reduce((sum, item) => {
+      const costCentre = item.costCentre.trim().toLowerCase();
+      return costCentre === normalizedCode || costCentre === normalizedName
+        ? sum + (item.amount ?? 0)
+        : sum;
+    }, 0);
+    const allocated = center.allocated;
+    return {
+      key: `${snapshot.department.id}-${center.id}`,
+      code: center.code,
+      name: center.name,
+      department: snapshot.department.name,
+      allocated,
+      committed,
+      utilization: allocated > 0 ? Math.min(100, Math.round((committed / allocated) * 100)) : 0,
+    };
+  }));
+}
+
+export function BudgetHolderDashboardPage({ onCreateRequest, onOpenApprovals, onOpenBudgets }: DashboardProps) {
+  const [records, setRecords] = useState<RequisitionRecord[]>([]);
+  const [budgets, setBudgets] = useState<DepartmentBudgetSnapshot[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [budgetError, setBudgetError] = useState('');
+  const [revision, setRevision] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    setError('');
+    setBudgetError('');
+    void (async () => {
+      let reviewRecords: RequisitionRecord[] = [];
+      try {
+        reviewRecords = await requisitionsApi.listForReview(controller.signal);
+        if (controller.signal.aborted) return;
+        setRecords(reviewRecords);
+      } catch (reason) {
+        if (controller.signal.aborted) return;
+        setError(reason instanceof Error ? reason.message : 'Approval overview could not be loaded.');
+        setRecords([]);
+      }
+
+      const departments = new Map<number, string>();
+      reviewRecords.forEach((record) => {
+        if (record.department != null && record.department_name) departments.set(record.department, record.department_name);
+      });
+
+      try {
+        const results = departments.size
+          ? await Promise.allSettled([...departments.keys()].map((departmentId) =>
+              budgetsApi.getDepartmentBudget(controller.signal, undefined, false, departmentId),
+            ))
+          : await Promise.allSettled([budgetsApi.getDepartmentBudget(controller.signal)]);
+        if (controller.signal.aborted) return;
+        const loaded = results.flatMap((result) => result.status === 'fulfilled' ? [result.value] : []);
+        setBudgets(loaded);
+        if (!loaded.length) {
+          const rejected = results.find((result) => result.status === 'rejected');
+          setBudgetError(rejected?.status === 'rejected' && rejected.reason instanceof Error
+            ? rejected.reason.message
+            : 'No assigned department budget is available.');
+        } else if (results.some((result) => result.status === 'rejected')) {
+          setBudgetError('Some assigned department budgets could not be loaded.');
+        }
+      } catch (reason) {
+        if (!controller.signal.aborted) {
+          setBudgets([]);
+          setBudgetError(reason instanceof Error ? reason.message : 'Budget overview could not be loaded.');
+        }
+      }
+    })().finally(() => {
+      if (!controller.signal.aborted) setLoading(false);
+    });
+    return () => controller.abort();
+  }, [revision]);
+
+  const pending = useMemo(
+    () => records.filter((record) => record.status === 'SUBMITTED' && record.can_review),
+    [records],
+  );
+  const pendingValue = useMemo(() => {
+    const amounts = pending.map(requestAmount);
+    return amounts.some((amount) => amount == null)
+      ? null
+      : amounts.reduce<number>((sum, amount) => sum + (amount ?? 0), 0);
+  }, [pending]);
+  const approved = records.filter((record) => record.status === 'APPROVED').length;
+  const rejected = records.filter((record) => record.status === 'REJECTED').length;
+  const allocated = budgets.reduce((sum, budget) => sum + (budget.allocation ?? 0), 0);
+  const committed = budgets.reduce((sum, budget) => sum + budget.committed, 0);
+  const spent = budgets.reduce((sum, budget) => sum + (budget.spent ?? 0), 0);
+  const utilization = allocated > 0 ? Math.min(100, Math.round(((committed + spent) / allocated) * 100)) : null;
+  const codeRows = budgetCodeRows(budgets);
+  const recentRecords = [...records].sort((a, b) => b.updated_at.localeCompare(a.updated_at)).slice(0, 4);
+
   return (
-    <div className="budget-holder-dashboard">
+    <div className="budget-holder-dashboard" aria-busy={loading}>
       <div className="bh-heading-row">
-        <div><p className="bh-breadcrumb">Budget Holder / Overview</p><h1>Overview</h1><p className="bh-description">Your budget, approvals and procurement activity at a glance.</p></div>
-        <button type="button" className="bh-new-request" onClick={onCreateRequest}><LuPlus size={13} /> New Request</button>
-      </div>
-      <section className="bh-stat-grid" aria-label="Budget holder summary">
-        <article className="bh-stat"><span>Pending Approvals</span><strong>8</strong><small className="bh-amber">UGX 250,900 waiting</small></article>
-        <article className="bh-stat"><span>Approved This Month</span><strong>24</strong><small className="bh-green">↑ 4 vs last month</small></article>
-        <article className="bh-stat"><span>Budget Used</span><strong>UGX 245,600</strong><small>82% of annual budget</small></article>
-        <article className="bh-stat"><span>Open Purchase Orders</span><strong>7</strong><small>4 awaiting delivery</small></article>
-      </section>
-      <section className="bh-card">
-        <div className="bh-card-heading"><div><h2>Budget Utilization</h2><p>Current allocations and committed spend across the selected department.</p></div><button type="button" className="bh-text-link" onClick={onOpenBudgets}>See budgets <LuArrowRight size={11} /></button></div>
-        <div className="bh-budget-top">
-          <div className="bh-donut-block"><strong>Budget Approval</strong><div className="bh-donut" aria-label="75 percent budget utilization"><div><b>75%</b><small>Utilized</small></div></div></div>
-          <div className="bh-legend"><span><i className="bh-dot approved" /> Approved</span><span><i className="bh-dot pending" /> Pending</span><span><i className="bh-dot rejected" /> Rejected</span><small>12 cost centres</small></div>
-          <div className="bh-budget-metric"><span>Pending Value</span><b>UGX 250,900</b><small>Awaiting your approval</small><button type="button" onClick={onOpenApprovals}>Review 8 items <LuArrowRight size={10} /></button></div>
-          <div className="bh-budget-metric"><span>Budget Utilization</span><b>UGX 245,600</b><small>Total Budget</small></div>
-          <div className="bh-authority"><span>Authority Status</span><small><LuCheck /> Active: Approvals</small><small><LuCheck /> Self approval: UGX 0</small><small className="warning"><LuTriangleAlert /> Limit: UGX 150,000 per item</small></div>
+        <div><p className="bh-breadcrumb">Budget Holder / Overview</p><h1>Overview</h1><p className="bh-description">Your assigned budgets and review queue at a glance.</p></div>
+        <div className="flex gap-2">
+          <button type="button" className="bh-text-link" onClick={() => setRevision((value) => value + 1)} disabled={loading}><LuRefreshCw size={12} /> Refresh</button>
+          <button type="button" className="bh-new-request" onClick={onCreateRequest}><LuPlus size={13} /> New Request</button>
         </div>
-        <div className="bh-budget-table-heading"><strong>Budget Codes</strong><button type="button">This financial year <LuChevronDown size={10} /></button></div>
-        <div className="bh-table-scroll"><table className="bh-table"><thead><tr><th>Budget Code</th><th>Cost Centre</th><th>Pending Value</th><th>Budget Utilization</th><th>Authority Status</th></tr></thead><tbody>
-          {budgetRows.map((row) => <tr key={row.code}><td><b>{row.code}</b><small>{row.title}</small></td><td>{row.centre}</td><td>{money(row.pending)}</td><td><span className="bh-progress"><i style={{ width: row.utilization + '%' }} /></span><b className="bh-percent">{row.utilization}%</b></td><td><span className={row.state === 'Healthy' ? 'bh-state healthy' : 'bh-state warning'}>{row.state}</span></td></tr>)}
+      </div>
+
+      {error && <div className="bh-card" role="alert">{error}<button type="button" onClick={() => setRevision((value) => value + 1)}>Retry</button></div>}
+      {budgetError && <div className="bh-card" role="status">{budgetError}</div>}
+
+      <section className="bh-stat-grid" aria-label="Budget holder summary">
+        <article className="bh-stat"><span>Pending Approvals</span><strong>{loading ? '—' : pending.length}</strong><small className="bh-amber">{pendingValue == null ? 'Request value unavailable' : `${money(pendingValue)} waiting`}</small></article>
+        <article className="bh-stat"><span>Approved Requests</span><strong>{loading ? '—' : approved}</strong><small className="bh-green">Visible in your assigned review history</small></article>
+        <article className="bh-stat"><span>Budget Used</span><strong>{budgets.length ? money(committed + spent) : '—'}</strong><small>{allocated > 0 ? `${utilization}% of ${money(allocated)} allocated` : 'No allocation returned'}</small></article>
+        <article className="bh-stat"><span>Purchase Orders</span><strong>—</strong><small>Not exposed by the available Budget Holder APIs</small></article>
+      </section>
+
+      <section className="bh-card">
+        <div className="bh-card-heading"><div><h2>Budget Utilization</h2><p>Current allocations and commitments returned for your assigned departments.</p></div><button type="button" className="bh-text-link" onClick={onOpenBudgets}>See budgets <LuArrowRight size={11} /></button></div>
+        <div className="bh-budget-top">
+          <div className="bh-donut-block"><strong>Budget Utilization</strong><div className="bh-donut" aria-label={utilization == null ? 'Budget utilization unavailable' : `${utilization} percent budget utilization`}><div><b>{utilization == null ? '—' : `${utilization}%`}</b><small>Utilized</small></div></div></div>
+          <div className="bh-legend"><span><i className="bh-dot approved" /> Committed</span><span><i className="bh-dot pending" /> Pending approvals</span><span><i className="bh-dot rejected" /> Spent</span><small>{codeRows.length} cost centres</small></div>
+          <div className="bh-budget-metric"><span>Pending Value</span><b>{pendingValue == null ? '—' : money(pendingValue)}</b><small>{pending.length} awaiting your review</small><button type="button" onClick={onOpenApprovals}>Review queue <LuArrowRight size={10} /></button></div>
+          <div className="bh-budget-metric"><span>Committed</span><b>{budgets.length ? money(committed) : '—'}</b><small>Across assigned budgets</small></div>
+          <div className="bh-authority"><span>Budget Assignment</span><small><LuCheck /> {budgets.length ? `${budgets.length} assigned department${budgets.length === 1 ? '' : 's'}` : 'Waiting for budget data'}</small><small><LuCheck /> {codeRows.length} cost centres returned</small><small className="warning"><LuTriangleAlert /> Approval limits are not included in these overview responses</small></div>
+        </div>
+        <div className="bh-budget-table-heading"><strong>Budget Codes</strong><span>Current financial year</span></div>
+        <div className="bh-table-scroll"><table className="bh-table"><thead><tr><th>Budget Code</th><th>Department / Cost Centre</th><th>Committed Value</th><th>Commitment Utilization</th><th>Budget Status</th></tr></thead><tbody>
+          {codeRows.map((row) => <tr key={row.key}><td><b>{row.code}</b></td><td>{row.department} · {row.name}</td><td>{money(row.committed)}</td><td><span className="bh-progress"><i style={{ width: `${row.utilization}%` }} /></span><b className="bh-percent">{row.utilization}%</b></td><td><span className={row.utilization >= 90 ? 'bh-state warning' : 'bh-state healthy'}>{row.utilization >= 90 ? 'Near limit' : 'Available'}</span></td></tr>)}
+          {!loading && codeRows.length === 0 && <tr><td colSpan={5}>{budgetError || 'No budget codes were returned for the assigned departments.'}</td></tr>}
         </tbody></table></div>
       </section>
+
       <section className="bh-card" id="budget-holder-approval-activity">
-        <div className="bh-card-heading"><div><h2>Approval Activity</h2><p>Recent decisions and the current approval pipeline.</p></div><button type="button" className="bh-text-link" onClick={onOpenApprovals}>View all approvals <LuArrowRight size={11} /></button></div>
-        <div className="bh-activity-stats"><div><span>Pending</span><b>8</b><small>awaiting your action</small></div><div><span>Approved</span><b>24</b><small>this month</small></div><div><span>Rejected</span><b>2</b><small>this month</small></div><div><span>Escalated</span><b>3</b><small>to Finance</small></div></div>
-        <div className="bh-table-scroll"><table className="bh-table bh-approval-table"><thead><tr><th>Request</th><th>Amount</th><th>Status</th><th>Date</th><th>Requester</th><th /></tr></thead><tbody>
-          {approvalRows.map((row) => <tr key={row.ref}><td><b>{row.ref}</b><small>{row.title}</small></td><td>{money(row.amount)}</td><td><span className={row.status === 'Approved' ? 'bh-pill approved' : 'bh-pill pending'}>{row.status}</span></td><td>{row.date}</td><td>{row.requester}</td><td>{row.status === 'Pending' ? <button className="bh-review" type="button" onClick={onOpenApprovals}>Review</button> : <LuCheck className="bh-approved-check" size={12} aria-label="Approved" />}</td></tr>)}
+        <div className="bh-card-heading"><div><h2>Approval Activity</h2><p>Requests returned by the Budget Holder review endpoint.</p></div><button type="button" className="bh-text-link" onClick={onOpenApprovals}>View all approvals <LuArrowRight size={11} /></button></div>
+        <div className="bh-activity-stats"><div><span>Pending</span><b>{pending.length}</b><small>awaiting your action</small></div><div><span>Approved</span><b>{approved}</b><small>in visible review history</small></div><div><span>Rejected</span><b>{rejected}</b><small>in visible review history</small></div><div><span>Escalated</span><b>—</b><small>not returned by this endpoint</small></div></div>
+        <div className="bh-table-scroll"><table className="bh-table bh-approval-table"><thead><tr><th>Request</th><th>Amount</th><th>Status</th><th>Updated</th><th>Requester</th><th /></tr></thead><tbody>
+          {recentRecords.map((record) => <tr key={record.id}><td><b>REQ-{String(record.id).padStart(4, '0')}</b><small>{record.title}</small></td><td>{requestAmount(record) == null ? '—' : money(requestAmount(record)!)}</td><td><span className={record.can_review ? 'bh-pill pending' : 'bh-pill approved'}>{record.status_display || record.status}</span></td><td>{displayDate(record.updated_at)}</td><td>{record.requester_name || `User ${record.requester}`}</td><td>{record.can_review ? <button className="bh-review" type="button" onClick={onOpenApprovals}>Review</button> : <LuCheck className="bh-approved-check" size={12} aria-label="Previously reviewed" />}</td></tr>)}
+          {!loading && recentRecords.length === 0 && <tr><td colSpan={6}>No review records are available.</td></tr>}
         </tbody></table></div>
       </section>
+
       <section className="bh-card bh-trends-card">
-        <div className="bh-card-heading"><div><h2>Spending Trends</h2><p>Monthly spend from approved requests and purchase orders.</p></div><button type="button" className="bh-text-link">Last 6 months <LuChevronDown size={10} /></button></div>
-        <div className="bh-trend-chart" role="img" aria-label="Spending trend from May to October"><div className="bh-axis"><span>UGX 300k</span><span>UGX 200k</span><span>UGX 100k</span><span>UGX 0</span></div><div className="bh-bars">{trend.map((item) => <div className="bh-bar-column" key={item.month}><i style={{ height: item.amount + '%' }} /><small>{item.month}</small></div>)}</div></div>
+        <div className="bh-card-heading"><div><h2>Spending Trends</h2><p>Monthly spending history is not returned by the available Budget Holder overview endpoints.</p></div><button type="button" className="bh-text-link" onClick={onOpenBudgets}>View current budget <LuChevronDown size={10} /></button></div>
+        <p className="py-4 text-sm text-muted">The budget API returns current-year totals and cost-centre allocations. It does not provide a monthly trend series.</p>
       </section>
     </div>
   );
