@@ -4,6 +4,7 @@ import { procurementRulesApi, type ProcurementRuleRecord } from '../api/configur
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { suppliersApi, type ProcurementSupplier } from '../api/suppliers.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
+import type { Navigate } from '../types';
 import { requestCode } from '../utils/recordCodes.ts';
 
 const MAX_DOCUMENT_SIZE = 10 * 1024 * 1024;
@@ -77,7 +78,20 @@ function matchingMethodRule(
     .sort((a, b) => Number(b.min_amount) - Number(a.min_amount))[0];
 }
 
-export function SingleSourceProcurementPage() {
+const sourcingWorkflowStages = [
+  { label: 'Requisition', page: 'Requisitions' },
+  { label: 'Method', page: 'Requisitions' },
+  { label: 'Sourcing', page: 'Sourcing & RFQs' },
+  { label: 'Quotations', page: 'Sourcing & RFQs' },
+  { label: 'Evaluation', page: 'Bid Evaluation' },
+  { label: 'Committee', page: 'Bid Evaluation' },
+  { label: 'Award', page: 'Bid Evaluation' },
+  { label: 'PO', page: 'Purchase Orders' },
+  { label: 'Delivery', page: 'Deliveries' },
+  { label: 'GRN', page: 'Deliveries' },
+] as const;
+
+export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }) {
   const [pageView, setPageView] = useState<'overview' | 'route-select' | 'form'>('overview');
   const [routeChoice, setRouteChoice] = useState('');
   const [overviewRecords, setOverviewRecords] = useState<RequisitionRecord[]>([]);
@@ -386,7 +400,7 @@ export function SingleSourceProcurementPage() {
 
   if (pageView === 'overview') {
     return <DashboardPageLayout eyebrow="Home / Sourcing / Sourcing Overview" title="Sourcing Overview" description="Track sourcing from method assignment through supplier quotations and award." controls={<button type="button" onClick={() => { setRouteChoice(''); setPageView('route-select'); }} className="rounded-lg bg-blue-600 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-blue-700">+ Create Sourcing</button>} className="procurement-sourcing-overview">
-      <section className="flex gap-1.5 overflow-x-auto pb-1" aria-label="Procurement workflow stages">{['Requisition', 'Method', 'Sourcing', 'Quotations', 'Evaluation', 'Committee', 'Award', 'PO', 'Delivery', 'GRN'].map((stage) => <span key={stage} aria-current={stage === 'Sourcing' ? 'step' : undefined} className={`shrink-0 rounded-full px-4 py-2 text-[10px] font-semibold ${stage === 'Sourcing' ? 'bg-blue-600 text-white' : 'bg-table text-muted'}`}>{stage}</span>)}</section>
+      <section className="flex gap-1.5 overflow-x-auto pb-1" aria-label="Procurement workflow stages">{sourcingWorkflowStages.map(({ label, page }) => <button key={label} type="button" aria-current={label === 'Sourcing' ? 'step' : undefined} onClick={() => { if (label === 'Sourcing') setPageView('overview'); else if (label === 'Quotations') { setSourcingRoute('rfq_rfp'); setRouteChoice('rfq_rfp'); setPageView('form'); } else navigate(page); }} className={`shrink-0 rounded-full px-4 py-2 text-[10px] font-semibold transition-colors ${label === 'Sourcing' ? 'bg-blue-600 text-white' : 'bg-table text-muted hover:bg-blue-100 hover:text-blue-800 dark:hover:bg-blue-950/60 dark:hover:text-blue-200'}`}>{label}</button>)}</section>
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Sourcing summary"><SourcingMetric icon={<LuClipboardList size={18} />} label="Active sourcing" value={overviewLoading ? '…' : sourcingRecords.length} detail="Approved requisitions with a method" /><SourcingMetric icon={<LuFileText size={18} />} label="RFQ routes" value={overviewLoading ? '…' : rfqRecords.length} detail="Using an RFQ or RFP method" /><SourcingMetric icon={<LuSend size={18} />} label="Tender routes" value={overviewLoading ? '…' : tenderRecords.length} detail="Open or restricted tender" /><SourcingMetric icon={<LuArrowRight size={18} />} label="Direct procurement" value={overviewLoading ? '…' : directRecords.length} detail="Direct or single-source method" /></section>
       <section className="overflow-hidden rounded-xl border border-line bg-panel">
         <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="m-0 text-base font-bold text-content">Sourcing pipeline</h2><p className="mb-0 mt-1 text-xs text-muted">Explore approved requisitions by sourcing route.</p></div><label className="relative block w-full sm:max-w-[320px]" htmlFor="sourcing-overview-search"><span className="sr-only">Search sourcing records</span><LuSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" size={15} /><input id="sourcing-overview-search" value={overviewSearch} onChange={(event) => setOverviewSearch(event.target.value)} placeholder="Search by reference, description…" className="h-10 w-full rounded-lg border border-line bg-surface pl-9 pr-3 text-xs text-content placeholder:text-muted" /></label></div>
@@ -406,11 +420,11 @@ export function SingleSourceProcurementPage() {
   return (
     <section className="card detail-card">
       <div className="mb-4 flex justify-end"><button type="button" onClick={() => setPageView('overview')} className="rounded-lg border border-line bg-panel px-4 py-2 text-xs font-semibold text-content hover:bg-surface">Back to Sourcing Overview</button></div>
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(320px,.9fr)]">
+      <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
         <div className="min-w-0">
         <h2>Sourcing route</h2>
         <p className="mt-1">Choose how this purchase will be sourced.</p>
-        <div className="mt-6 max-w-xl">
+        <div className="mt-6 w-full">
           <label
             htmlFor="sourcing-route"
             className="mb-2 block text-xs font-semibold uppercase tracking-wide text-muted"

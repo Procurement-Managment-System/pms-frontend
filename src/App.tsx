@@ -656,7 +656,7 @@ export function AdminApp() {
           ) : access.id === 'system-admin' && isConfigurationPage(page) ? (
             <ConfigurationWorkspace key={page} page={page} navigate={navigate} />
           ) : page === 'Sourcing & RFQs' ? (
-            <SingleSourceProcurementPage />
+            <SingleSourceProcurementPage navigate={navigate} />
           ) : access.id === 'procurement-officer' && page === 'Create Purchase Order' ? (
             <PurchaseOrdersPage navigate={navigate} createMode />
           ) : access.id === 'procurement-officer' && page === 'Purchase Order Tracking' ? (
