@@ -117,6 +117,7 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
       'Item Categorization',
       'Requests',
       'My Drafts',
+      'Reports',
       ...personalPages,
     ],
     landingPage: 'Dashboard',

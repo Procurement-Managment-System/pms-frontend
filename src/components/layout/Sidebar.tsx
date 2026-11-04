@@ -1,12 +1,16 @@
 import { BrandIdentity } from '../brand/BrandIdentity.tsx';
 import { useEffect, useState } from 'react';
 import {
+  LuChevronRight,
   LuChevronDown,
+  LuChartColumn,
   LuCircleHelp,
   LuLayoutDashboard,
   LuLogOut,
   LuMoon,
+  LuPackageCheck,
   LuSettings,
+  LuUsers,
   LuWallet,
 } from 'react-icons/lu';
 import { LuFilePlus } from 'react-icons/lu';
@@ -80,7 +84,7 @@ export function Sidebar({
   const defaultGroup: NavigationGroup = isRequestPage || page === 'Create Requisition'
     ? 'requests'
     : procurementOfficerStyle
-      ? 'procurement-workspace'
+      ? page === 'Purchase Orders' ? 'purchase-orders' : 'procurement-workspace'
       : financeStyle
       ? 'finance-dashboard'
       : 'administration';
@@ -107,7 +111,7 @@ export function Sidebar({
         />
       )}
       <aside
-        className={`app-sidebar ${executiveStyle ? 'app-sidebar--executive' : ''} ${activeModuleStyle ? 'app-sidebar--module-active' : ''} ${budgetHolderStyle ? 'app-sidebar--budget-holder' : ''} ${financeStyle ? 'app-sidebar--finance' : ''} fixed inset-y-0 left-0 z-30 grid w-[240px] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-shell px-3 py-3 transition-transform sm:sticky sm:top-0 sm:h-screen sm:translate-x-0 ${sidebar ? 'translate-x-0' : '-translate-x-full'}`}
+        className={`app-sidebar ${executiveStyle ? 'app-sidebar--executive' : ''} ${activeModuleStyle ? 'app-sidebar--module-active' : ''} ${budgetHolderStyle ? 'app-sidebar--budget-holder' : ''} ${financeStyle ? 'app-sidebar--finance' : ''} ${procurementOfficerStyle ? 'app-sidebar--procurement' : ''} fixed inset-y-0 left-0 z-30 grid w-[240px] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-shell px-3 py-3 transition-transform sm:sticky sm:top-0 sm:h-screen sm:translate-x-0 ${sidebar ? 'translate-x-0' : '-translate-x-full'}`}
       >
         <div className="sidebar-heading">
           {executiveStyle ? (
@@ -237,50 +241,68 @@ export function Sidebar({
             </>
           ) : procurementOfficerStyle ? (
             <>
+              <div id="procurement-main-navigation">
+                {[
+                  { label: 'DASHBOARD', page: 'Dashboard' },
+                  { label: 'REQUISITIONS', page: 'Requisitions' },
+                  { label: 'SOURCING', page: 'Sourcing & RFQs' },
+                  { label: 'EVALUATION', page: 'Bid Evaluation' },
+                  { label: 'COMMITTEE', page: null },
+                  { label: 'SUPPLIERS', page: 'Supplier Management' },
+                ].map(({ label, page: destination }) => {
+                  const NavIcon = destination
+                    ? items.find((item) => item.label === destination)?.icon
+                    : LuUsers;
+                  return (
+                    <button key={label} type="button" disabled={!destination} className={`procurement-nav-item ${destination && page === destination ? 'selected' : ''} ${destination ? '' : 'is-unavailable'}`} onClick={() => destination && navigate(destination)}>
+                      {NavIcon && <NavIcon size={15} aria-hidden="true" />}
+                      <span>{label}</span>
+                      <LuChevronRight className="procurement-nav-caret" size={12} aria-hidden="true" />
+                    </button>
+                  );
+                })}
+              </div>
               <button
                 type="button"
-                className="nav-group-toggle"
-                aria-expanded={openGroup === 'procurement-workspace'}
-                aria-controls="procurement-workspace-navigation"
-                onClick={() => toggleGroup('procurement-workspace')}
+                className={`procurement-nav-item procurement-nav-group ${page === 'Purchase Orders' ? 'section-active' : ''}`}
+                aria-expanded={openGroup === 'purchase-orders'}
+                aria-controls="purchase-orders-navigation"
+                onClick={() => toggleGroup('purchase-orders')}
               >
-                <span>MY WORKSPACE</span>
-                <LuChevronDown className={openGroup === 'procurement-workspace' ? 'is-expanded' : ''} size={16} aria-hidden="true" />
+                {items.find((item) => item.label === 'Purchase Orders')?.icon({ size: 15, 'aria-hidden': true })}
+                <span>PURCHASE ORDERS</span>
+                <LuChevronDown className={openGroup === 'purchase-orders' ? 'is-expanded' : ''} size={16} aria-hidden="true" />
               </button>
-              {openGroup === 'procurement-workspace' && (
-                <div id="procurement-workspace-navigation">
-                  {items.map(({ label, icon: NavIcon }) => (
-                    <button key={label} type="button" className={`nav-item ${page === label ? 'selected' : ''}`} onClick={() => navigate(label)}>
-                      <NavIcon size={20} aria-hidden="true" />
-                      <span className="whitespace-nowrap leading-5" title={label}>{label}</span>
-                    </button>
-                  ))}
+              {openGroup === 'purchase-orders' && (
+                <div id="purchase-orders-navigation" className="procurement-order-links">
+                  <button type="button" className={`procurement-nav-item procurement-nav-subitem ${page === 'Purchase Orders' ? 'selected' : ''}`} onClick={() => navigate('Purchase Orders')}>
+                    {items.find((item) => item.label === 'Purchase Orders')?.icon({ size: 14, 'aria-hidden': true })}
+                    <span>Purchase Order Management</span>
+                  </button>
+                  <button type="button" className="procurement-nav-item procurement-nav-subitem" onClick={() => navigate('Purchase Orders')}>
+                    <LuFilePlus size={14} aria-hidden="true" />
+                    <span>Create Purchase Order</span>
+                  </button>
+                  <button type="button" className="procurement-nav-item procurement-nav-subitem" onClick={() => navigate('Purchase Orders')}>
+                    <LuPackageCheck size={14} aria-hidden="true" />
+                    <span>Purchase Order Tracking</span>
+                  </button>
                 </div>
               )}
-              {(showCreateRequisition || requestItems.length > 0) && (
-                <>
-                  <button type="button" className="nav-group-toggle" aria-expanded={openGroup === 'requests'} aria-controls="requests-navigation" onClick={() => toggleGroup('requests')}>
-                    <span>REQUESTS</span>
-                    <LuChevronDown className={openGroup === 'requests' ? 'is-expanded' : ''} size={16} aria-hidden="true" />
+              <div id="procurement-secondary-navigation">
+                {[
+                  { label: 'DELIVERIES', page: 'Deliveries', icon: items.find((item) => item.label === 'Deliveries')?.icon },
+                  { label: 'CONTRACTS', page: 'Contracts', icon: items.find((item) => item.label === 'Contracts')?.icon },
+                  { label: 'REPORTS', page: 'Reports', icon: LuChartColumn },
+                  { label: 'SETTINGS', page: 'Personal settings', icon: LuSettings },
+                ].map(({ label, page: destination, icon: NavIcon }) => (
+                  <button key={label} type="button" className={`procurement-nav-item ${page === destination ? 'selected' : ''}`} onClick={() => navigate(destination)}>
+                    {NavIcon && <NavIcon size={15} aria-hidden="true" />}
+                    <span>{label}</span>
+                    <LuChevronRight className="procurement-nav-caret" size={12} aria-hidden="true" />
                   </button>
-                  {openGroup === 'requests' && (
-                    <div id="requests-navigation">
-                      {showCreateRequisition && (
-                        <button type="button" className="nav-item" onClick={() => { onCreateRequisition(); setSidebar(false); }}>
-                          <LuFilePlus size={20} aria-hidden="true" />
-                          <span>Create Requisition</span>
-                        </button>
-                      )}
-                      {requestItems.map(({ label, icon: NavIcon }) => (
-                        <button key={label} type="button" className={`nav-item ${page === (label === 'Drafts' ? 'My Drafts' : label) ? 'selected' : ''}`} onClick={() => navigate(label === 'Drafts' ? 'My Drafts' : label)}>
-                          <NavIcon size={20} aria-hidden="true" />
-                          <span>{label === 'Requests' ? 'My Requests' : label}</span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </>
-              )}
+                ))}
+              </div>
             </>
           ) : financeStyle ? (
             <>
