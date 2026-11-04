@@ -20,7 +20,7 @@ type BudgetCodeRow = {
   utilization: number;
 };
 
-type ApprovalActivityFilter = 'All' | 'Pending' | 'Approved' | 'Rejected' | 'Escalated';
+type ApprovalActivityFilter = 'All' | 'Pending' | 'Approved' | 'Rejected';
 
 const money = (value: number) => 'UGX ' + new Intl.NumberFormat('en-UG', { maximumFractionDigits: 0 }).format(value);
 
@@ -139,12 +139,10 @@ export function BudgetHolderDashboardPage({ onCreateRequest, onOpenApprovals, on
   }, [pending]);
   const approved = records.filter((record) => record.status === 'APPROVED').length;
   const rejected = records.filter((record) => record.status === 'REJECTED').length;
-  const escalatedRecords = records.filter((record) => /ESCALAT/i.test(`${record.status} ${record.status_display ?? ''} ${record.current_level_name ?? ''}`));
   const activityRecords = records.filter((record) => {
     if (activityFilter === 'Pending') return pending.some((item) => item.id === record.id);
     if (activityFilter === 'Approved') return record.status === 'APPROVED';
     if (activityFilter === 'Rejected') return record.status === 'REJECTED';
-    if (activityFilter === 'Escalated') return escalatedRecords.some((item) => item.id === record.id);
     return true;
   });
   const allocated = budgets.reduce((sum, budget) => sum + (budget.allocation ?? 0), 0);
@@ -192,11 +190,11 @@ export function BudgetHolderDashboardPage({ onCreateRequest, onOpenApprovals, on
 
       <section className="bh-card" id="budget-holder-approval-activity">
         <div className="bh-card-heading"><div><h2>Approval Activity</h2><p>Requests returned by the Budget Holder review endpoint.</p></div><button type="button" className="bh-text-link" onClick={onOpenApprovals}>View all approvals <LuArrowRight size={11} /></button></div>
-        <div className="bh-activity-stats" role="group" aria-label="Filter approval activity">
-          <button type="button" aria-pressed={activityFilter === 'Pending'} className={activityFilter === 'Pending' ? 'selected' : ''} onClick={() => setActivityFilter(activityFilter === 'Pending' ? 'All' : 'Pending')}><span>Pending</span><b>{pending.length}</b><small>awaiting your action</small></button>
-          <button type="button" aria-pressed={activityFilter === 'Approved'} className={activityFilter === 'Approved' ? 'selected' : ''} onClick={() => setActivityFilter(activityFilter === 'Approved' ? 'All' : 'Approved')}><span>Approved</span><b>{approved}</b><small>in visible review history</small></button>
-          <button type="button" aria-pressed={activityFilter === 'Rejected'} className={activityFilter === 'Rejected' ? 'selected' : ''} onClick={() => setActivityFilter(activityFilter === 'Rejected' ? 'All' : 'Rejected')}><span>Rejected</span><b>{rejected}</b><small>in visible review history</small></button>
-          <button type="button" aria-pressed={activityFilter === 'Escalated'} className={activityFilter === 'Escalated' ? 'selected' : ''} onClick={() => setActivityFilter(activityFilter === 'Escalated' ? 'All' : 'Escalated')}><span>Escalated</span><b>{escalatedRecords.length}</b><small>in visible review history</small></button>
+        <div className="bh-activity-stats" role="tablist" aria-label="Filter approval activity">
+          <button type="button" role="tab" aria-selected={activityFilter === 'Pending'} className={activityFilter === 'Pending' ? 'selected' : ''} onClick={() => setActivityFilter('Pending')}>Pending ({pending.length})</button>
+          <button type="button" role="tab" aria-selected={activityFilter === 'Approved'} className={activityFilter === 'Approved' ? 'selected' : ''} onClick={() => setActivityFilter('Approved')}>Approved ({approved})</button>
+          <button type="button" role="tab" aria-selected={activityFilter === 'Rejected'} className={activityFilter === 'Rejected' ? 'selected' : ''} onClick={() => setActivityFilter('Rejected')}>Rejected ({rejected})</button>
+          <button type="button" role="tab" aria-selected={activityFilter === 'All'} className={activityFilter === 'All' ? 'selected' : ''} onClick={() => setActivityFilter('All')}>All ({records.length})</button>
         </div>
         <div className="bh-table-scroll"><table className="bh-table bh-approval-table"><thead><tr><th>Request</th><th>Amount</th><th>Status</th><th>Updated</th><th>Requester</th><th /></tr></thead><tbody>
           {recentRecords.map((record) => <tr key={record.id}><td><b>REQ-{String(record.id).padStart(4, '0')}</b><small>{record.title}</small></td><td>{requestAmount(record) == null ? '—' : money(requestAmount(record)!)}</td><td><span className={record.can_review ? 'bh-pill pending' : 'bh-pill approved'}>{record.status_display || record.status}</span></td><td>{displayDate(record.updated_at)}</td><td>{record.requester_name || `User ${record.requester}`}</td><td>{record.can_review ? <button className="bh-review" type="button" onClick={onOpenApprovals}>Review</button> : <LuCheck className="bh-approved-check" size={12} aria-label="Previously reviewed" />}</td></tr>)}
