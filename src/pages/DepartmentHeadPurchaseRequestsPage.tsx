@@ -24,11 +24,14 @@ interface DepartmentHeadPurchaseRequestsPageProps {
   dark: boolean;
   toggleTheme: () => void;
   reloadToken?: number;
+  demoMode?: boolean;
 }
 
-export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenRequests, onViewRequest, onOpenDashboard, onOpenApprovals, onOpenBudgets, onOpenReports, onOpenPurchaseOrders, onOpenHelp, onOpenProfile, dark, toggleTheme, reloadToken = 0 }: DepartmentHeadPurchaseRequestsPageProps) {
+
+
+export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenRequests, onViewRequest, onOpenDashboard, onOpenApprovals, onOpenBudgets, onOpenReports, onOpenPurchaseOrders, onOpenHelp, onOpenProfile, dark, toggleTheme, reloadToken = 0, demoMode = false }: DepartmentHeadPurchaseRequestsPageProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const requests = useDepartmentHeadPurchaseRequests(reloadToken);
+  const requests = useDepartmentHeadPurchaseRequests(reloadToken, demoMode);
 
   function navigate(page: DepartmentHeadNavPage) {
     setMobileNavOpen(false);
@@ -50,10 +53,10 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenRequ
   return <div className={`purchase-screen department-head-screen dh-purchase-requests-page ${dark ? 'theme-dark' : 'theme-light'}`}>
     <DepartmentHeadSidebar activePage="requests" dark={dark} approvalCount={requests.approvalCount} mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} toggleTheme={toggleTheme} onNavigate={navigate} />
     <div className="purchase-content">
-      <PurchaseRequestsHeader onOpenMenu={() => setMobileNavOpen((open) => !open)} onNotice={requests.setNotice} onOpenProfile={() => navigate('profile')} searchValue={requests.search} onSearch={requests.updateSearch} />
+      <PurchaseRequestsHeader demoMode={demoMode} onOpenMenu={() => setMobileNavOpen((open) => !open)} onNotice={requests.setNotice} onOpenProfile={() => navigate('profile')} searchValue={requests.search} onSearch={requests.updateSearch} />
       <main className="purchase-main department-head-requests">
         <div className="purchase-heading">
-          <div><h1>Requests</h1><p>{requests.departments.length ? requests.departments.join(', ') : 'Department-scoped requisitions'} • Track requisitions from draft to receipt</p></div>
+          <div><h1>Requests</h1><p>{requests.departments.length ? requests.departments.map(([, name]) => name).join(', ') : 'Department-scoped requisitions'} • Track requisitions from draft to receipt</p></div>
           <button className="purchase-button purchase-button-primary department-head-create" type="button" onClick={onCreateRequest}><span aria-hidden="true">＋</span> Create request</button>
         </div>
 
@@ -72,7 +75,8 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenRequ
           error={requests.loadError} firstIndex={requests.firstVisibleIndex} pageSize={requests.pageSize}
           total={requests.visibleRequests.length} currentPage={requests.activePage} pageCount={requests.pageCount}
           onPageChange={requests.setCurrentPage} onClearFilters={requests.clearFilters}
-          onViewRequest={onViewRequest}
+          onRetry={requests.retry}
+         onViewRequest={(id) => onViewRequest(id, demoMode)}
         />
         <PurchaseRequestsGuidance onShowReturned={() => requests.selectFilter('Returned')} />
       </main>

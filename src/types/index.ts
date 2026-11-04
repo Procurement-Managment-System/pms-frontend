@@ -32,9 +32,13 @@ export interface CostCenter {
   departmentId: string;
   departmentName: string;
   campus: string;
+  description?: string;
   ownerId: string;
   ownerName: string;
   status: 'Active' | 'Inactive';
+  createdByName?: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 export interface ActivityRecord {
   id: string;

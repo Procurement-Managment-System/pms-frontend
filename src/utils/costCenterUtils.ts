@@ -1,6 +1,6 @@
 import type { CostCenter, Department, User } from '../types';
 
-export type CostCenterForm = Omit<CostCenter, 'id' | 'departmentName' | 'ownerName'>;
+export type CostCenterForm = Omit<CostCenter, 'id' | 'departmentName' | 'ownerName' | 'createdByName' | 'createdAt' | 'updatedAt'>;
 
 export function filterCostCenters(items: CostCenter[], query: string) {
   const term = query.trim().toLowerCase();

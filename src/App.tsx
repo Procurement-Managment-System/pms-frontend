@@ -7,11 +7,13 @@ import { useApiCollection } from './hooks/useApiCollection.ts';
 import { useEffect, useRef, useState } from 'react';
 import { LuCircleCheck, LuPlus, LuTriangleAlert, LuUserRoundPlus } from 'react-icons/lu';
 import { AppShell } from './components/layout/AppShell.tsx';
-import { navigationForAccess, requestNavigation } from './config/navigation.ts';
+import { navigationForAccess, requestNavigationForAccess } from './config/navigation.ts';
 import { AssignRoleDialog } from './components/users/AssignRoleDialog.tsx';
 import { DashboardPage } from './pages/DashboardPage.tsx';
 import { BudgetHolderDashboardPage } from './pages/BudgetHolderDashboardPage.tsx';
+import { BudgetHolderPurchaseOrdersPage } from './pages/BudgetHolderPurchaseOrdersPage.tsx';
 import { BudgetHolderBudgetAvailabilityPage } from './pages/BudgetHolderBudgetAvailabilityPage.tsx';
+import { BudgetHolderExceptionalBudgetPage } from './pages/BudgetHolderExceptionalBudgetPage.tsx';
 import { ReportsPage } from './pages/ReportsPage.tsx';
 import { ModulePage } from './pages/ModulePage.tsx';
 import UsersPermissionsPage from './pages/Users&Permissions.tsx';
@@ -23,6 +25,8 @@ import type { User } from './types';
 import { CatalogueSelectionPage } from './pages/CatalogueSelectionPage.tsx';
 import { NonCatalogueRequestForm } from './components/department-head/NonCatalogueRequestForm.tsx';
 import { RequestsPage } from './pages/RequestsPage.tsx';
+import { ProcurementRequisitionsPage } from './pages/ProcurementRequisitionsPage.tsx';
+import { PurchaseOrdersPage } from './pages/PurchaseOrdersPage.tsx';
 import RequestDetailsPage from './pages/RequestDetailsPage.tsx';
 import { DeliveryDetailsPage } from './pages/DeliveryDetailsPage.tsx';
 import DraftsPage from './pages/DraftsPage.tsx';
@@ -37,10 +41,17 @@ import { ConfigurationWorkspace, ConfigurationProvider } from './components/syst
 import { isConfigurationPage } from './data/system-admin/navigation.ts';
 import { ExecutiveDashboardPage } from './pages/ExecutiveDashboardPage.tsx';
 import { FinanceDashboardPage } from './pages/FinanceDashboardPage.tsx';
+import { FinanceAllocatedBudgetPage } from './pages/FinanceAllocatedBudgetPage.tsx';
+import { FinanceBudgetAvailabilityPage } from './pages/FinanceBudgetAvailabilityPage.tsx';
 import { FinanceApprovalQueuePage } from './pages/FinanceApprovalQueuePage.tsx';
+import { FinanceAuditTrailPage } from './pages/FinanceAuditTrailPage.tsx';
+import { FinanceFinancialCodingPage } from './pages/FinanceFinancialCodingPage.tsx';
 import { BudgetApprovalPage } from './pages/BudgetApprovalPage.tsx';
+import { BudgetHolderApproveRequestPage } from './pages/BudgetHolderApproveRequestPage.tsx';
+import { BudgetHolderReturnRequestPage } from './pages/BudgetHolderReturnRequestPage.tsx';
 import { PaymentConfirmationPage } from './pages/PaymentConfirmationPage.tsx';
 import { ToastViewport } from './components/layout/ToastViewport.tsx';
+import { SingleSourceProcurementPage } from './pages/SingleSourceProcurementPage.tsx';
 
 export default function App() {
   const supplierOnboarding = new URLSearchParams(window.location.search).has('supplierOnboarding');
@@ -57,6 +68,16 @@ export default function App() {
 }
 
 type Language = 'en' | 'lg' | 'sw';
+const THEME_STORAGE_KEY = 'greenhill.pms.theme';
+
+function readInitialTheme() {
+  try {
+    return window.localStorage.getItem(THEME_STORAGE_KEY) === 'dark';
+  } catch {
+    return false;
+  }
+}
+
 export function AdminApp() {
   const rolePreview = useRolePreview();
   const access = rolePreview.profile;
@@ -103,14 +124,16 @@ export function AdminApp() {
     return access.landingPage;
   });
   const mainRef = useRef<HTMLElement>(null);
-  const [dark, setDark] = useState(false);
+  const [dark, setDark] = useState(readInitialTheme);
   const [sidebar, setSidebar] = useState(false);
   const [modal, setModal] = useState(false);
   const [nonCatalogueRequestOpen, setNonCatalogueRequestOpen] = useState(false);
   const [reportIssueOpen, setReportIssueOpen] = useState(false);
   const [procurementCreateRequest, setProcurementCreateRequest] = useState(0);
   const [workflowCreateRequest, setWorkflowCreateRequest] = useState(0);
+  const [approvalRequestId, setApprovalRequestId] = useState<number | null>(null);
   const [procurementSection, setProcurementSection] = useState('Catalogue');
+  const [budgetTab, setBudgetTab] = useState('Available Budget');
   const campusApi = useApiCollection<CampusApiRecord>(
     '/api/campuses/',
     access.id === 'system-admin',
@@ -129,6 +152,10 @@ export function AdminApp() {
   const data = loadedData ?? emptyDashboard;
   const { toast, notify } = useToast();
   const toggleTheme = () => setDark((current) => !current);
+
+  useEffect(() => {
+    window.localStorage.setItem(THEME_STORAGE_KEY, dark ? 'dark' : 'light');
+  }, [dark]);
 
   useEffect(() => {
     const restoreRoute = () => {
@@ -192,9 +219,7 @@ export function AdminApp() {
   }, [access]);
 
   const navigationItems = navigationForAccess(access.pages);
-  const requestItems = requestNavigation.filter((item) =>
-    access.pages.includes(item.label === 'Drafts' ? 'My Drafts' : item.label),
-  );
+  const requestItems = requestNavigationForAccess(access.pages);
   const canManageUsers = can(access, 'manageUsers');
 
   function selectPreviewRole(roleId: (typeof roleProfileOptions)[number]['id']) {
@@ -266,6 +291,17 @@ export function AdminApp() {
     );
     setSelectedDeliveryRequisitionId(null);
     setSelectedRequestId(id);
+  }
+
+  function openBudgetApprovalRequest(id: number) {
+    if (access.id !== 'budget-holder') {
+      openRequest(id);
+      return;
+    }
+    setSelectedRequestId(null);
+    setSelectedDeliveryRequisitionId(null);
+    setApprovalRequestId(id);
+    navigate('Approval queue');
   }
 
   function openNewRequisition() {
@@ -370,16 +406,18 @@ export function AdminApp() {
             access.id === 'finance'
               ? 'FINANCE'
               : access.id === 'budget-holder'
-                ? 'BUDGET HOLDER'
+                ? 'MY WORKSPACE'
                   : access.id === 'general-user'
                     ? 'MY WORKSPACE'
-                    : 'ADMINISTRATION',
+                    : access.id === 'procurement-officer'
+                      ? 'MY WORKSPACE'
+                      : 'ADMINISTRATION',
             budgetHolderStyle: access.id === 'budget-holder',
-            singleWorkspaceGroup:
-              access.id === 'general-user' || access.id === 'budget-holder',
-          executiveStyle: access.id === 'cfo' || access.id === 'finance',
+            procurementOfficerStyle: access.id === 'procurement-officer',
+            singleWorkspaceGroup: access.id === 'general-user',
+          executiveStyle: access.id === 'cfo',
           financeStyle: access.id === 'finance',
-          activeModuleStyle: access.id === 'cfo' || access.id === 'finance',
+          activeModuleStyle: access.id === 'cfo',
           profileName:
             access.id === 'finance'
               ? 'Suzan'
@@ -398,6 +436,7 @@ export function AdminApp() {
           data,
           navigate,
           onOpenRequest: openRequest,
+          onOpenApprovalRequest: openBudgetApprovalRequest,
           onOpenDelivery: openDelivery,
           openSidebar: () => setSidebar(true),
           action: (
@@ -464,18 +503,24 @@ export function AdminApp() {
       >
         <main
           ref={mainRef}
-          className={`w-full px-4 pt-7 pb-6 ${access.id === 'finance' ? 'role-spacing-finance' : access.id === 'budget-holder' ? 'role-spacing-budget-holder' : ''} ${page === 'Dashboard' || page === 'My Drafts' ? '' : 'uniform-page'}`}
+          className={`w-full px-4 pt-7 pb-6 ${access.id === 'finance' ? 'role-spacing-finance' : access.id === 'budget-holder' ? 'role-spacing-budget-holder' : ''} ${page === 'Dashboard' || page === 'My Drafts' || page === 'Return request' ? '' : 'uniform-page'}`}
         >
           {!selectedRequestId &&
             !(access.id === 'system-admin' && isConfigurationPage(page)) &&
             !(access.id === 'finance' && page === 'Payments') &&
+            !(access.id === 'finance' && page === 'Audit trail') &&
             page !== 'Requests' &&
             page !== 'Dashboard' &&
             page !== 'Executive Dashboard' &&
             page !== 'Finance Dashboard' &&
+            page !== 'Financial coding' &&
             page !== 'Approval queue' &&
             !(access.id === 'finance' && page === 'Budget availability') &&
-            !(access.id === 'budget-holder' && ['Approve request', 'Approval queue'].includes(page)) &&
+            !(access.id === 'budget-holder' && page === 'Budget availability') &&
+            !(access.id === 'budget-holder' && ['Approve request', 'Approval queue', 'Incoming requests', 'Review request'].includes(page)) &&
+            !(access.id === 'budget-holder' && page === 'Purchase orders') &&
+            !(access.id === 'procurement-officer' && page === 'Requisitions') &&
+            page !== 'Return request' &&
             page !== 'Support & activity' &&
             page !== 'Users & Permissions' &&
             page !== 'System settings' &&
@@ -551,6 +596,25 @@ export function AdminApp() {
               )}
             </section>
           )}
+          {(access.id === 'finance' || access.id === 'budget-holder') &&
+            (page === 'Budget availability' || (access.id === 'finance' && page === 'Financial coding')) && (
+              <nav className="mb-5 flex flex-wrap border-b border-line" aria-label="Budget sections" role="tablist">
+                {['Allocated Budget', 'Committed Budget', 'Available Budget', ...(access.id === 'budget-holder' ? ['Exceptional Budget'] : []), 'Cost Centre'].map((tab) => {
+                  const active = tab === 'Cost Centre'
+                    ? access.id === 'finance' && page === 'Financial coding'
+                    : page === 'Budget availability' && budgetTab === tab;
+                  return <button key={tab} type="button" role="tab" aria-selected={active}
+                    className={`border-b-2 px-4 py-3 text-sm font-semibold ${active ? 'border-accent text-accent' : 'border-transparent text-muted hover:text-content'}`}
+                    onClick={() => {
+                      if (tab === 'Cost Centre' && access.id === 'finance') navigate('Financial coding');
+                      else {
+                        setBudgetTab(tab);
+                        if (page === 'Financial coding') navigate('Budget availability');
+                      }
+                    }}>{tab}</button>;
+                })}
+              </nav>
+            )}
           {page === 'Create Requisition' ? (
             <CreateRequisitionPage
               key={window.location.pathname}
@@ -594,27 +658,53 @@ export function AdminApp() {
               onEditReturned={openReturnedRequisition}
               canReview={can(access, 'reviewRequests')}
               canReturn={false}
+              sharedRequestAccess={access.id === 'finance'}
+              withoutAuth={access.id !== 'finance'}
+              showTrackingApprovalHistory={access.id === 'finance'}
             />
           ) : page === 'Requests' ? (
-            <RequestsPage onViewRequest={openRequest} />
+            <RequestsPage onViewRequest={openRequest} requestTitle={access.id === 'budget-holder' ? 'My Requests' : 'Requests'} financeView={access.id === 'finance'} />
           ) : access.id === 'system-admin' && isConfigurationPage(page) ? (
             <ConfigurationWorkspace key={page} page={page} navigate={navigate} />
+          ) : page === 'Sourcing & RFQs' ? (
+            <SingleSourceProcurementPage />
+          ) : access.id === 'procurement-officer' && page === 'Purchase Orders' ? (
+            <PurchaseOrdersPage />
           ) : page === 'Executive Dashboard' ? (
             <ExecutiveDashboardPage onViewAll={() => navigate('Reports')} />
           ) : access.id === 'finance' &&
-            (page === 'Finance Dashboard' || page === 'Budget availability') ? (
-            <FinanceDashboardPage />
+            page === 'Finance Dashboard' ? (
+            <FinanceDashboardPage onOpenBudget={(tab) => { setBudgetTab(tab); navigate('Budget availability'); }} />
+          ) : access.id === 'finance' && page === 'Budget availability' ? (
+            budgetTab === 'Allocated Budget' ? <FinanceAllocatedBudgetPage /> : <FinanceBudgetAvailabilityPage />
           ) : access.id === 'finance' && page === 'Payments' ? (
             <PaymentConfirmationPage />
+          ) : access.id === 'finance' && page === 'Financial coding' ? (
+            <FinanceFinancialCodingPage />
+          ) : access.id === 'finance' && page === 'Audit trail' ? (
+            <FinanceAuditTrailPage />
           ) : access.pages.includes('Finance Dashboard') && page === 'Approval queue' ? (
             <FinanceApprovalQueuePage />
-          ) : access.id === 'budget-holder' && page === 'Budget availability' ? (
-            <BudgetHolderBudgetAvailabilityPage />
-          ) : access.id === 'budget-holder' &&
-            (page === 'Approve request' || page === 'Approval queue') ? (
+          ) : access.id === 'budget-holder' && page === 'Approval queue' ? (
+            <BudgetApprovalPage focusRequestId={approvalRequestId} />
+          ) : access.id === 'budget-holder' && page === 'Incoming requests' ? (
             <BudgetApprovalPage />
+          ) : access.id === 'budget-holder' && page === 'Review request' ? (
+            <BudgetApprovalPage focusRequestId={approvalRequestId} openFirstPending />
+          ) : access.id === 'budget-holder' && page === 'Approve request' ? (
+            <BudgetHolderApproveRequestPage onViewBudget={() => navigate('Budget availability')} />
+          ) : access.id === 'budget-holder' && page === 'Return request' ? (
+            <BudgetHolderReturnRequestPage onViewBudget={() => navigate('Budget availability')} />
+          ) : access.id === 'budget-holder' && page === 'Budget availability' ? (
+            budgetTab === 'Exceptional Budget'
+              ? <BudgetHolderExceptionalBudgetPage />
+              : <BudgetHolderBudgetAvailabilityPage onCreateRequest={openNewRequisition} />
+          ) : access.id === 'budget-holder' && page === 'Purchase orders' ? (
+            <BudgetHolderPurchaseOrdersPage />
+          ) : access.pages.includes('Requisitions') && page === 'Requisitions' ? (
+            <ProcurementRequisitionsPage onViewRequest={openRequest} />
           ) : page === 'Reports' && access.id === 'cfo' ? null : page === 'Reports' ? (
-            <ReportsPage />
+            <ReportsPage audience={access.id === 'finance' ? 'finance' : undefined} />
           ) : page === 'Item Categorization' ? (
             <CatalogueSelectionPage onOtherRequest={() => setNonCatalogueRequestOpen(true)} onEditDraft={openDraft} />
           ) : page === 'Dashboard' ? (
@@ -671,6 +761,7 @@ export function AdminApp() {
             <ModulePage
               key={page}
               page={page}
+              financeView={access.id === 'finance'}
               data={data}
               dark={dark}
               navigate={navigate}

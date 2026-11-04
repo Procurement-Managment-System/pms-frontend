@@ -1,7 +1,7 @@
 import { formatDay } from '../utils/dateFormatters.ts';
 import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
-import { LuArrowLeft } from 'react-icons/lu';
+import { LuArrowLeft, LuCalendarDays, LuCheck, LuCircleDollarSign, LuDownload, LuFileText, LuLayers3, LuMessageSquare, LuPackage, LuPaperclip, LuUserRound, LuX } from 'react-icons/lu';
 import { ApprovalConfirmation } from '../components/Requests/ApprovalConfirmation.tsx';
 import {
   requisitionsApi,
@@ -15,6 +15,7 @@ import ProgressTracker from '../components/Requests/ProgressTracker.tsx';
 import { buildTrackerStages } from '../utils/requestProgressTracker.ts';
 import { sampleDepartmentHeadRequests } from '../utils/departmentHeadRequisition.ts';
 import '../styles/requests/requests.css';
+import '../styles/finance-review-request.css';
 
 interface Props {
   requestId: string;
@@ -26,8 +27,14 @@ interface Props {
   showApprovalHistory?: boolean;
   backLabel?: string;
   isDepartmentHead?: boolean;
+  sharedRequestAccess?: boolean;
+  showTrackingApprovalHistory?: boolean;
   withoutAuth?: boolean;
   demoMode?: boolean;
+  beforeApprove?: (requisitionId: number) => Promise<void>;
+  reviewMode?: boolean;
+  onDecisionSaved?: (decision: 'APPROVED' | 'REJECTED' | 'RETURNED', requisitionId: number) => void;
+  approvalReviewDesign?: boolean;
 }
 
 const statusLabels: Record<string, string> = {
@@ -116,8 +123,14 @@ export default function RequestDetailsPage({
   showApprovalHistory = false,
   backLabel,
   isDepartmentHead = false,
-  withoutAuth = false,
+  sharedRequestAccess = false,
+  showTrackingApprovalHistory = false,
+  withoutAuth = true,
   demoMode = false,
+  beforeApprove,
+  reviewMode = false,
+  onDecisionSaved,
+  approvalReviewDesign = false,
 }: Props) {
   const [request, setRequest] = useState<RequisitionRecord | null>(null);
   const [tracking, setTracking] = useState<RequisitionTracking | null>(null);
@@ -180,9 +193,11 @@ export default function RequestDetailsPage({
       return null;
     });
 
-    const requisitionRequest = isDepartmentHead
+    const requisitionRequest = reviewMode
       ? requisitionsApi.getReview(id, controller.signal, withoutAuth)
-      : requisitionsApi.get(id, controller.signal, withoutAuth);
+      : isDepartmentHead || sharedRequestAccess
+        ? requisitionsApi.getVisible(id, controller.signal, withoutAuth)
+        : requisitionsApi.get(id, controller.signal, withoutAuth);
     Promise.all([requisitionRequest, trackingRequest])
       .then(([record, trackingResult]) => {
         if (controller.signal.aborted) return;
@@ -201,7 +216,7 @@ export default function RequestDetailsPage({
       });
 
     return () => controller.abort();
-  }, [requestId, loadKey, isDepartmentHead, withoutAuth, demoMode]);
+  }, [requestId, loadKey, isDepartmentHead, sharedRequestAccess, withoutAuth, demoMode, reviewMode]);
 
   /* Load the exact configured route assigned to this requisition. */
   useEffect(() => {
@@ -281,6 +296,7 @@ export default function RequestDetailsPage({
     setSuccess('');
     try {
       const id = Number(requestId);
+      if (decision === 'APPROVED') await beforeApprove?.(id);
       const result =
         decision === 'APPROVED'
           ? await requisitionsApi.approve(id, withoutAuth)
@@ -309,6 +325,7 @@ export default function RequestDetailsPage({
             ? 'Requisition rejected and returned to the requester.'
             : 'Requisition returned for revision. The requester has been notified.',
       );
+      onDecisionSaved?.(decision, id);
       window.dispatchEvent(
         new CustomEvent('greenhill:records-changed', { detail: { path: '/api/requisitions/' } }),
       );
@@ -402,6 +419,9 @@ export default function RequestDetailsPage({
 
   /* ---------- derived values ---------- */
   const latestReview = tracking?.latest_review ?? tracking?.reviews?.at(-1) ?? null;
+  const budgetHolderReview = [...(tracking?.reviews ?? [])]
+    .reverse()
+    .find((review) => review.level_name?.toLocaleLowerCase().includes('budget holder')) ?? null;
   const isRejected =
     request.status === 'REJECTED' ||
     (request.status === 'DRAFT' && latestReview?.decision === 'rejected');
@@ -435,6 +455,88 @@ export default function RequestDetailsPage({
   ]
     .filter(Boolean)
     .join(' · ');
+
+  if (approvalReviewDesign) {
+    const budget = request.department_budget;
+    const money = (value: string | number | null | undefined) => value == null || value === ''
+      ? '—'
+      : `UGX ${Number(value).toLocaleString('en-UG')}`;
+    const submittedBy = request.requester_name || 'Requester';
+    return (
+      <div className="finance-review-request text-content">
+        <header className="finance-review-header">
+          <div><p className="finance-review-breadcrumb">Requests&nbsp; › &nbsp;Request Review&nbsp; › &nbsp;REQ-{String(request.id).padStart(4, '0')}</p><h1>Review Request</h1><p>Review the purchase request details, check budget availability and take action.</p></div>
+          <button type="button" className="finance-review-back" onClick={onBack}><LuArrowLeft size={14}/>Back to List</button>
+        </header>
+        {(success || error || actionError) && <p role={success ? 'status' : 'alert'} className={`finance-review-alert ${success ? 'is-success' : 'is-error'}`}>{success || error || actionError}</p>}
+
+        <section className="finance-review-summary">
+          <div><strong>REQ-{String(request.id).padStart(4, '0')}</strong><span className={`finance-review-status ${statusColors[statusKey] || ''}`}>{statusText}</span><p>{request.title || 'Purchase request'}</p></div>
+          <div><span>Request Type</span><strong>{request.request_type_display || 'Goods & services'}</strong></div>
+          <div><span>Estimated Total</span><strong><LuCircleDollarSign size={16}/>{money(total)}</strong></div>
+        </section>
+
+        <div className="finance-review-grid">
+          <div className="finance-review-main">
+            <section className="finance-review-card">
+              <h2><LuFileText size={15}/>Request Information</h2>
+              <dl className="finance-review-info">
+                <div><dt><LuUserRound/>Requester</dt><dd>{submittedBy}</dd></div>
+                <div><dt><LuCalendarDays/>Date Requested</dt><dd>{formatDateTime(request.submitted_at || request.created_at)}</dd></div>
+                <div><dt><LuLayers3/>Department</dt><dd>{request.department_name || '—'}</dd></div>
+                <div><dt>Priority</dt><dd><span className="finance-review-priority">{request.is_emergency ? 'Emergency' : 'Normal'}</span></dd></div>
+                <div><dt>Campus</dt><dd>{request.campus || '—'}</dd></div>
+                <div className="finance-review-justification"><dt>Justification</dt><dd>{request.justification || 'No justification supplied.'}</dd></div>
+              </dl>
+            </section>
+
+            <section className="finance-review-card">
+              <h2><LuPackage size={15}/>Requested Items ({items.length})</h2>
+              <div className="finance-review-table-wrap"><table className="finance-review-table"><thead><tr><th>#</th><th>Item Description</th><th>Specifications</th><th>Qty</th><th>Unit Price (UGX)</th><th>Total (UGX)</th></tr></thead><tbody>{items.map((item, index) => <tr key={item.id}><td>{index + 1}</td><td>{item.custom_name || item.catalogue_item_name || 'Unspecified item'}</td><td>{item.custom_details || item.notes || request.technical_specifications || '—'}</td><td>{item.quantity}</td><td>{money(item.unit_price)}</td><td>{money(item.line_total ?? (Number(item.unit_price || 0) * item.quantity))}</td></tr>)}</tbody><tfoot><tr><td colSpan={5}>Estimated Total</td><td>{money(total)}</td></tr></tfoot></table></div>
+            </section>
+
+            <div className="finance-review-lower">
+              <section className="finance-review-card">
+                <h2><LuCircleDollarSign size={15}/>Budget Information</h2>
+                {budget ? <dl className="finance-review-budget"><div><dt>Cost Centre</dt><dd>{request.cost_centre || '—'}</dd></div><div><dt>Allocated Budget</dt><dd>{money(budget.allocated)}</dd></div><div><dt>Committed</dt><dd>{money(budget.committed)}</dd></div><div><dt>Available Balance</dt><dd>{money(budget.available)}</dd></div><div><dt>After This Request</dt><dd>{money(budget.available_after_request)}</dd></div></dl> : <p className="finance-review-empty">Budget figures are not included by the current request detail API.</p>}
+              </section>
+              <section className="finance-review-card">
+                <h2><LuPaperclip size={15}/>Supporting Documents ({request.attachments?.length ?? 0})</h2>
+                {request.attachments === undefined ? <p className="finance-review-empty">Supporting documents are not included by the current request detail API.</p> : request.attachments.length ? <ul className="finance-review-files">{request.attachments.map((file) => <li key={file.id}><a href={file.file} target="_blank" rel="noreferrer"><LuFileText size={14}/><span>{file.original_name}</span><LuDownload size={13}/></a></li>)}</ul> : <p className="finance-review-empty">No supporting documents attached.</p>}
+              </section>
+            </div>
+          </div>
+
+          <aside className="finance-review-side">
+            <section className="finance-review-card finance-review-workflow">
+              <h2><LuLayers3 size={15}/>Approval Workflow</h2>
+              <ol>{trackerStages.map((stage, index) => <li key={`${stage.name}-${index}`} className={`stage-${stage.status}`}><span className="finance-review-stage-dot">{stage.status === 'completed' ? '✓' : ''}</span><div><strong>{stage.name}</strong>{stage.date && <small>{stage.date}</small>}{stage.status === 'in_progress' && <small>Awaiting your action</small>}</div>{stage.status === 'in_progress' && <b>Current</b>}</li>)}</ol>
+            </section>
+            <section className="finance-review-card">
+              <h2><LuLayers3 size={15}/>Budget Holder Decision</h2>
+              {budgetHolderReview ? <><strong>{budgetHolderReview.decision_display}</strong><p className="finance-review-empty">{budgetHolderReview.reviewer_name || 'Budget Holder'} · {formatDateTime(budgetHolderReview.created_at)}</p>{budgetHolderReview.comment && <p>{budgetHolderReview.comment}</p>}</> : <p className="finance-review-empty">No Budget Holder decision is recorded in the current workflow history.</p>}
+              <p className="finance-review-empty">This status is read from the existing approval history; the backend does not expose a parallel decision record.</p>
+            </section>
+            <section className="finance-review-card finance-review-comments">
+              <h2><LuMessageSquare size={15}/>Comments &amp; Clarifications</h2>
+              {request.comments && <article className="finance-review-comment"><strong>{submittedBy} (Requester)</strong><small>{formatDateTime(request.submitted_at)}</small><p>{request.comments}</p></article>}
+              {history.filter((event) => event.comment).map((event) => <article className="finance-review-comment" key={event.id}><strong>{event.actor_name || 'Reviewer'}</strong><small>{formatDateTime(event.created_at)}</small><p>{event.comment}</p></article>)}
+              {!request.comments && !history.some((event) => event.comment) && <p className="finance-review-empty">No comments have been added.</p>}
+              {canReviewRequest && request.can_review === true && request.status === 'SUBMITTED' && <label className="finance-review-comment-input"><span>Comment or clarification (required to reject)</span><textarea value={comment} maxLength={500} onChange={(event) => setComment(event.target.value)} placeholder="Add a comment or clarification…"/><small>{comment.length} / 500</small></label>}
+            </section>
+            {canReviewRequest && request.can_review === true && request.status === 'SUBMITTED' && <section className="finance-review-actions">
+              <button type="button" className="finance-review-approve" disabled={reviewing || (request.can_approve === false && request.can_validate_budget !== true)} onClick={() => setConfirmApproval(true)}><LuCheck size={14}/>Approve</button>
+              <button type="button" className="finance-review-reject" disabled={reviewing || !comment.trim()} onClick={() => void decide('REJECTED')}><LuX size={14}/>Reject</button>
+              {canReturnRequest && (request.can_return || approvalReviewDesign) && <button type="button" className="finance-review-return" disabled={reviewing} onClick={() => { setActionError(''); setReturnDialogOpen(true); }}><LuArrowLeft size={14}/>Return for Clarification</button>}
+            </section>}
+          </aside>
+        </div>
+
+        {confirmApproval && <ApprovalConfirmation busy={reviewing} error={actionError} onCancel={() => setConfirmApproval(false)} onConfirm={() => void decide('APPROVED')}/>}
+        {returnDialogOpen && canReturnRequest && (request.can_return || approvalReviewDesign) && request.status === 'SUBMITTED' && <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" role="presentation"><section role="dialog" aria-modal="true" aria-labelledby="return-revision-title" className="w-full max-w-lg rounded-xl border border-line bg-panel p-5 text-content shadow-xl"><h2 id="return-revision-title" className="text-lg font-semibold">Return for Clarification</h2><p className="mt-2 text-sm text-muted">Explain what the requester needs to correct.</p><label htmlFor="return-revision-reason" className="mt-4 block text-sm font-medium">Reason (at least 10 characters)</label><textarea id="return-revision-reason" value={returnReason} onChange={(event) => setReturnReason(event.target.value)} rows={4} maxLength={1000} disabled={reviewing} className="mt-1 w-full rounded-lg border border-line bg-surface p-3 text-content disabled:opacity-60"/>{actionError && <p role="alert" className="mt-3 text-sm text-rose-600 dark:text-rose-300">{actionError}</p>}<div className="mt-4 flex justify-end gap-2"><button type="button" className="rounded-lg border border-line px-4 py-2 text-sm" disabled={reviewing} onClick={() => setReturnDialogOpen(false)}>Cancel</button><button type="button" className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white" disabled={reviewing || returnReason.trim().length < 10} onClick={() => void decide('RETURNED', returnReason)}>Return request</button></div></section></div>}
+      </div>
+    );
+  }
 
   /* ---------- page ---------- */
   return (
@@ -579,6 +681,47 @@ export default function RequestDetailsPage({
               <strong>Emergency justification:</strong> {request.emergency_justification}
             </p>
           )}
+          {request.sourcing_status === 'PENDING_APPROVAL' && (
+            <section className="mt-4 rounded-lg border border-line bg-surface p-4" aria-labelledby="sourcing-approval-title">
+              <h3 id="sourcing-approval-title" className="mt-0">Procurement method approval</h3>
+              <dl className="request-summary-fields">
+                <div>
+                  <dt>Method</dt>
+                  <dd>{request.procurement_method_display || 'Single-source procurement'}</dd>
+                </div>
+                <div>
+                  <dt>Proposed supplier</dt>
+                  <dd>{request.proposed_supplier || '—'}</dd>
+                </div>
+                <div>
+                  <dt>Estimated amount</dt>
+                  <dd>
+                    {request.estimated_procurement_amount == null
+                      ? '—'
+                      : `UGX ${Number(request.estimated_procurement_amount).toLocaleString('en-UG')}`}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Reason</dt>
+                  <dd>{request.single_source_reason_category || '—'}</dd>
+                </div>
+                <div>
+                  <dt>Justification</dt>
+                  <dd className="whitespace-pre-wrap">{request.single_source_justification || '—'}</dd>
+                </div>
+                {request.single_source_evidence_url && (
+                  <div>
+                    <dt>Supporting evidence</dt>
+                    <dd>
+                      <a href={request.single_source_evidence_url} target="_blank" rel="noreferrer">
+                        {request.single_source_evidence_name || 'Open supporting document'}
+                      </a>
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            </section>
+          )}
           <h3>Items</h3>
           {items.length ? (
             <ul className="request-summary-items">
@@ -686,6 +829,28 @@ export default function RequestDetailsPage({
         </section>
       )}
 
+      {showTrackingApprovalHistory && tracking && (
+        <section className="request-detail-card">
+          <h2>Approval history</h2>
+          {tracking.pending_approvers?.length ? (
+            <p className="request-detail-muted">Pending: {tracking.pending_approvers.map((approver) => approver.name).join(', ')}</p>
+          ) : null}
+          {tracking.reviews?.length ? (
+            <ul className="request-summary-items">
+              {tracking.reviews.map((review) => (
+                <li key={review.id}>
+                  <span>
+                    <strong>{review.decision_display}</strong>
+                    <small>{review.reviewer_name || 'Reviewer'} · {review.level_name || 'Approval stage'} · {formatDateTime(review.created_at)}</small>
+                    {review.comment && <small>{review.comment}</small>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="request-detail-muted">No approval decisions recorded yet.</p>}
+        </section>
+      )}
+
 
       {/* 5. Reviewer decision (reviewers only, while under review) */}
       {canReviewRequest && request.can_review === true && request.status === 'SUBMITTED' && (
@@ -714,9 +879,9 @@ export default function RequestDetailsPage({
           <div className="mt-3 flex flex-wrap gap-2">
             <button
               type="button"
-              disabled={reviewing || request.can_approve === false}
+              disabled={reviewing || (request.can_approve === false && request.can_validate_budget !== true)}
               onClick={() => setConfirmApproval(true)}
-              className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+              className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
             >
               Approve
             </button>
@@ -724,16 +889,16 @@ export default function RequestDetailsPage({
               type="button"
               disabled={reviewing || !comment.trim()}
               onClick={() => void decide('REJECTED')}
-              className="rounded-lg bg-rose-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+              className="rounded-lg border border-line bg-panel px-4 py-2 text-sm font-semibold text-content disabled:opacity-50"
             >
               Reject
             </button>
-            {canReturnRequest && request.can_return && (
+            {canReturnRequest && (request.can_return || approvalReviewDesign) && (
               <button
                 type="button"
                 disabled={reviewing}
                 onClick={() => { setActionError(''); setReturnDialogOpen(true); }}
-                className="rounded-lg bg-amber-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                className="rounded-lg border border-line bg-panel px-4 py-2 text-sm font-semibold text-content disabled:opacity-50"
               >
                 Return for Revision
               </button>
@@ -751,7 +916,7 @@ export default function RequestDetailsPage({
         />
       )}
 
-      {returnDialogOpen && canReturnRequest && request.can_return && request.status === 'SUBMITTED' && (
+      {returnDialogOpen && canReturnRequest && (request.can_return || approvalReviewDesign) && request.status === 'SUBMITTED' && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" role="presentation">
           <section
             role="dialog"
@@ -792,7 +957,7 @@ export default function RequestDetailsPage({
                 type="button"
                 disabled={reviewing || returnReason.trim().length < 10}
                 onClick={() => void decide('RETURNED', returnReason)}
-                className="rounded-lg bg-amber-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
               >{reviewing ? 'Returning…' : 'Submit Return'}</button>
             </div>
           </section>

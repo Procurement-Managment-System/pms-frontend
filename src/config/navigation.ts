@@ -50,22 +50,41 @@ export const financeNavigation: NavigationItem[] = [
   { label: 'Budget availability', icon: LuWallet },
   { label: 'Approval queue', icon: LuCircleCheck },
   { label: 'Request review', icon: LuClipboardList },
-  { label: 'Budget exceptions', icon: LuTriangleAlert },
+  { label: 'Delegation', icon: LuWorkflow },
   { label: 'Financial coding', icon: LuSettings2 },
-  { label: 'Budget periods', icon: LuChartColumn },
-  { label: 'Purchase orders', icon: LuClipboardList },
   { label: 'Payments', icon: LuWallet },
+  { label: 'Reports', icon: LuChartColumn },
   { label: 'Audit trail', icon: LuSettings2 },
 ];
 
 export const budgetHolderNavigation: NavigationItem[] = [
-  { label: 'Budget availability', icon: LuWallet },
   { label: 'Approval queue', icon: LuCircleCheck },
+  { label: 'Incoming requests', icon: LuClipboardList },
   { label: 'Review request', icon: LuSearch },
   { label: 'Approve request', icon: LuClipboardList },
   { label: 'Return request', icon: LuFileText },
   { label: 'Reject request', icon: LuTriangleAlert },
   { label: 'Delegation', icon: LuWorkflow },
+  { label: 'Purchase orders', icon: LuClipboardList },
+  { label: 'Budget availability', icon: LuWallet },
+  { label: 'Reports', icon: LuChartColumn },
+];
+
+export const financeRequestNavigation: NavigationItem[] = [
+  { label: 'Approval queue', icon: LuCircleCheck },
+  { label: 'Request review', icon: LuClipboardList },
+  { label: 'Payments', icon: LuWallet },
+];
+
+export const procurementOfficerNavigation: NavigationItem[] = [
+  { label: 'Dashboard', icon: LuLayoutDashboard },
+  { label: 'Requisitions', icon: LuClipboardList },
+  { label: 'Supplier Management', icon: LuBuilding2 },
+  { label: 'Sourcing & RFQs', icon: LuSearch },
+  { label: 'Bid Evaluation', icon: LuCircleCheck },
+  { label: 'Purchase Orders', icon: LuFileText },
+  { label: 'Deliveries', icon: LuDownload },
+  { label: 'Contracts', icon: LuFileText },
 ];
 
 export const requestNavigation: NavigationItem[] = [
@@ -78,6 +97,7 @@ export type NavigationGroup =
   | 'administration'
   | 'requests'
   | 'finance-dashboard'
+  | 'procurement-workspace'
   | 'finance-budget';
 
 export function toggleNavigationGroup(
@@ -92,6 +112,8 @@ export function navigationForAccess(allowedPages?: readonly string[]): Navigatio
   if (allowedPages === undefined) return navigation;
   const source = allowedPages.includes('Executive Dashboard')
     ? executiveNavigation
+    : allowedPages.includes('Supplier Management')
+      ? procurementOfficerNavigation
     : allowedPages.includes('Finance Dashboard')
       ? financeNavigation
     : allowedPages.includes('Approval queue')
@@ -99,5 +121,17 @@ export function navigationForAccess(allowedPages?: readonly string[]): Navigatio
       : allowedPages.includes('Budget availability')
         ? financeNavigation
         : navigation;
-  return source.filter((item) => allowedPages.includes(item.label));
+  return source.filter(
+    (item) =>
+      allowedPages.includes(item.label) &&
+      !(allowedPages.includes('Approval queue') &&
+        !allowedPages.includes('Finance Dashboard') &&
+        item.label === 'Budget availability'),
+  );
+}
+
+export function requestNavigationForAccess(allowedPages?: readonly string[]): NavigationItem[] {
+  return requestNavigation.filter((item) =>
+    allowedPages?.includes(item.label === 'Drafts' ? 'My Drafts' : item.label),
+  );
 }

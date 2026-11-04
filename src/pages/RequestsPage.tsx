@@ -13,6 +13,8 @@ import '../styles/requests/requests.css';
 
 interface RequestsPageProps {
   onViewRequest: (id: number) => void;
+  requestTitle?: string;
+  financeView?: boolean;
 }
 
 function formatDate(value: string) {
@@ -58,7 +60,19 @@ function RequestStatus({ request }: { request: RequisitionRecord }) {
   );
 }
 
-export function RequestsPage({ onViewRequest }: RequestsPageProps) {
+const currency = new Intl.NumberFormat('en-UG', { style: 'currency', currency: 'UGX', maximumFractionDigits: 0 });
+
+function requestAmount(request: RequisitionRecord): number | null {
+  if (request.estimated_total != null) {
+    const estimated = Number(request.estimated_total);
+    return Number.isFinite(estimated) ? estimated : null;
+  }
+  if (!request.items.length || request.items.some((item) => item.unit_price == null || item.unit_price === '')) return null;
+  const amounts = request.items.map((item) => Number(item.unit_price) * item.quantity);
+  return amounts.every(Number.isFinite) ? amounts.reduce((sum, amount) => sum + amount, 0) : null;
+}
+
+export function RequestsPage({ onViewRequest, requestTitle = 'Requests', financeView = false }: RequestsPageProps) {
   const [requests, setRequests] = useState<RequisitionRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -70,11 +84,10 @@ export function RequestsPage({ onViewRequest }: RequestsPageProps) {
 
   useEffect(() => {
     const controller = new AbortController();
-    requisitionsApi
-      .list(controller.signal)
+    (financeView ? requisitionsApi.listAll(controller.signal) : requisitionsApi.list(controller.signal))
       .then(async (records) => {
         if (!controller.signal.aborted) {
-          setRequests(await resolveRequesterVisibleStatuses(records, controller.signal));
+          setRequests(financeView ? records : await resolveRequesterVisibleStatuses(records, controller.signal));
           if (controller.signal.aborted) return;
           setError('');
         }
@@ -87,7 +100,7 @@ export function RequestsPage({ onViewRequest }: RequestsPageProps) {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [revision]);
+  }, [financeView, revision]);
 
   useEffect(() => {
     const refreshRequests = (event: Event) => {
@@ -180,7 +193,7 @@ export function RequestsPage({ onViewRequest }: RequestsPageProps) {
     <section className="requests-page" aria-labelledby="requests-page-title">
       <header className="requests-heading">
         <div>
-          <h1 id="requests-page-title">Requests</h1>
+          <h1 id="requests-page-title">{requestTitle}</h1>
           <p>Explore submitted requests, review their status and track progress.</p>
         </div>
         <span className="requests-date-range">
@@ -256,7 +269,7 @@ export function RequestsPage({ onViewRequest }: RequestsPageProps) {
         <article className="requests-stat-card">
           <span>Total requests</span>
           <strong>{loading ? '—' : requests.length}</strong>
-          <small>Your requests across all statuses</small>
+          <small>{financeView ? 'Requests accessible to Finance' : 'Your requests across all statuses'}</small>
           <LuClipboardList aria-hidden="true" />
         </article>
         <article className="requests-stat-card requests-stat-card--progress">
@@ -406,6 +419,7 @@ export function RequestsPage({ onViewRequest }: RequestsPageProps) {
                 <th>Department</th>
                 <th>Category</th>
                 <th>Items</th>
+                {financeView && <th>Amount</th>}
                 <th>Updated</th>
                 <th>Status</th>
                 <th>Action</th>
@@ -421,9 +435,11 @@ export function RequestsPage({ onViewRequest }: RequestsPageProps) {
                   <td>{item.department_name}</td>
                   <td>{item.request_type_display}</td>
                   <td>{item.items.reduce((total, line) => total + line.quantity, 0)}</td>
+                  {financeView && <td>{requestAmount(item) == null ? 'Pricing incomplete' : currency.format(requestAmount(item)!)}</td>}
                   <td>{formatDate(item.updated_at)}</td>
                   <td>
                     <RequestStatus request={item} />
+                    {financeView && item.current_level_name && <small className="block text-muted">Stage: {item.current_level_name}</small>}
                   </td>
                   <td>
                     <button
@@ -438,7 +454,7 @@ export function RequestsPage({ onViewRequest }: RequestsPageProps) {
               ))}
               {!loading && visibleRequests.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="requests-empty">
+                  <td colSpan={financeView ? 9 : 8} className="requests-empty">
                     {error ? 'Requests could not be loaded.' : 'No requests match these filters.'}
                   </td>
                 </tr>

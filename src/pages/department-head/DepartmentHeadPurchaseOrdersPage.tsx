@@ -116,7 +116,6 @@ export function DepartmentHeadPurchaseOrdersPage({
         activePage="purchase-orders"
         dark={dark}
         toggleTheme={toggleTheme}
-        approvalCount={0}
         mobileOpen={mobileNavOpen}
         onCloseMobile={() => setMobileNavOpen(false)}
         onNavigate={(page) => {
@@ -142,7 +141,7 @@ export function DepartmentHeadPurchaseOrdersPage({
               <p className="mt-1 text-[9px] text-muted">Information Technology department · Versioned orders, delivery and finance exchange</p>
             </div>
             <button
-              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-line bg-panel px-2.5 text-[9px] font-medium text-content hover:bg-table"
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-[#704cf3] bg-[#704cf3] px-2.5 text-[9px] font-semibold text-white hover:border-[#6240e3] hover:bg-[#6240e3]"
               type="button"
               onClick={exportCsv}
             >

@@ -13,8 +13,9 @@ export function useRequestBudgetImpact(items: { unit_price: string | number | nu
     void budgetsApi.getDepartmentBudget(controller.signal)
       .then((snapshot) => {
         const total = requestTotal(items);
-        const balanceBefore = snapshot.available ??
-          availableBalance(snapshot.allocation, (snapshot.committed ?? 0) + (snapshot.pending ?? 0));
+        const balanceBefore = snapshot.available ?? (snapshot.spent == null
+          ? null
+          : availableBalance(snapshot.allocation, (snapshot.committed ?? 0) + snapshot.spent));
         const balanceAfter = balanceBefore === null ? null : balanceBefore - total;
         setData({ snapshot, impact: { requestCost: total, balanceBefore, balanceAfter, exceedsBalance: balanceAfter !== null && balanceAfter < 0 } });
       })

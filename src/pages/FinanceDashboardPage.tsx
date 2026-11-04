@@ -63,32 +63,33 @@ function MetricCard({
   note,
   icon: Icon,
   tone,
+  onClick,
 }: {
   label: string;
   value: string;
   note: string;
   icon: IconType;
   tone: string;
+  onClick?: () => void;
 }) {
+  const content = <>
+    <div className="flex items-start justify-between gap-3">
+      <div className="min-w-0">
+        <p className="workspace-metric-label m-0 text-xs font-semibold uppercase tracking-wide text-muted">{label}</p>
+        <p className="workspace-metric-value mb-0 mt-2 text-2xl font-bold tracking-tight">{value}</p>
+      </div>
+      <span className={`rounded-lg p-2.5 ${tone}`}><Icon size={20} aria-hidden="true" /></span>
+    </div>
+    <p className="workspace-metric-note mb-0 mt-3 text-xs text-muted">{note}</p>
+  </>;
   return (
     <article className="executive-kpi rounded-xl border border-line bg-panel p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="workspace-metric-label m-0 text-xs font-semibold uppercase tracking-wide text-muted">
-            {label}
-          </p>
-          <p className="workspace-metric-value mb-0 mt-2 text-2xl font-bold tracking-tight">{value}</p>
-        </div>
-        <span className={`rounded-lg p-2.5 ${tone}`}>
-          <Icon size={20} aria-hidden="true" />
-        </span>
-      </div>
-      <p className="workspace-metric-note mb-0 mt-3 text-xs text-muted">{note}</p>
+      {onClick ? <button type="button" className="block w-full rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent" onClick={onClick}>{content}</button> : content}
     </article>
   );
 }
 
-export function FinanceDashboardPage() {
+export function FinanceDashboardPage({ onOpenBudget }: { onOpenBudget: (tab: 'Allocated Budget' | 'Committed Budget') => void }) {
   const [data, setData] = useState<FinanceBudgetDashboard | null>(null);
   const [requisitions, setRequisitions] = useState<RequisitionRecord[]>([]);
   const [financialYear, setFinancialYear] = useState('');
@@ -180,9 +181,28 @@ export function FinanceDashboardPage() {
   const pendingApprovals = requisitions.filter((record) =>
     /PENDING|SUBMITTED|REVIEW|AWAITING/i.test(record.status),
   ).length;
+  const approvedRequests = requisitions.filter((record) => record.status === 'APPROVED').length;
+  const rejectedRequests = requisitions.filter((record) => record.status === 'REJECTED').length;
   const monthlySpend = data?.monthly_spend ?? [];
-  const hasMonthlyData = monthlySpend.some((month) => numeric(month.spent) != null);
-  const maxMonthly = Math.max(1, ...monthlySpend.map((month) => numeric(month.spent) ?? 0));
+  const monthlyTrend = monthlySpend.slice(-6);
+  const hasMonthlyData = monthlyTrend.some((month) => numeric(month.spent) != null);
+  const maxMonthly = Math.max(1, ...monthlyTrend.map((month) => numeric(month.spent) ?? 0));
+  const allocatedBudget = numeric(data?.summary.allocated) ?? 0;
+  const spentBudget = numeric(data?.summary.spent) ?? 0;
+  const committedBudget = numeric(data?.summary.committed) ?? 0;
+  const utilizationPercent = allocatedBudget > 0
+    ? Math.min(100, Math.round(((spentBudget + committedBudget) / allocatedBudget) * 100))
+    : 0;
+  const departmentChart = [...(data?.department_budgets ?? [])]
+    .sort((a, b) => (numeric(b.allocated) ?? 0) - (numeric(a.allocated) ?? 0))
+    .slice(0, 6);
+
+  function compactAmount(value: number) {
+    if (value >= 1_000_000_000) return `UGX ${(value / 1_000_000_000).toFixed(1)}B`;
+    if (value >= 1_000_000) return `UGX ${(value / 1_000_000).toFixed(1)}M`;
+    if (value >= 1_000) return `UGX ${Math.round(value / 1_000)}k`;
+    return `UGX ${Math.round(value)}`;
+  }
 
   function resetFilters() {
     setFinancialYear('');
@@ -280,65 +300,92 @@ export function FinanceDashboardPage() {
         </section>
       )}
 
-      <section aria-label="Finance key performance indicators" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard label="Allocated budget" value={amount(data?.summary.allocated)} note="Approved budget allocations" icon={LuWallet} tone="bg-sky-50 text-sky-700" />
+      <section aria-label="Finance key performance indicators" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        <MetricCard label="Budget allocated" value={amount(data?.summary.allocated)} note="Selected approved allocation · View details" icon={LuWallet} tone="bg-sky-50 text-sky-700" onClick={() => onOpenBudget('Allocated Budget')} />
+        <MetricCard label="Committed budget" value={amount(data?.summary.committed)} note="Reserved and pending commitments · View details" icon={LuWallet} tone="bg-violet-50 text-violet-700" onClick={() => onOpenBudget('Committed Budget')} />
         <MetricCard label="Pending approvals" value={requestsLoading ? '…' : requestsError ? '—' : String(pendingApprovals)} note="Open finance queue" icon={LuCircleDollarSign} tone="bg-amber-50 text-amber-700" />
         <MetricCard label="Approved orders" value="—" note="Purchase order summary unavailable" icon={LuClipboardList} tone="bg-emerald-50 text-emerald-700" />
         <MetricCard label="Payments to process" value="—" note="Payment summary unavailable" icon={LuChartNoAxesColumnIncreasing} tone="bg-rose-50 text-rose-700" />
       </section>
 
-      <section aria-label="Budget balances" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <MetricCard label="Commitments" value={amount(data?.summary.committed)} note="Approved requests awaiting verification" icon={LuClipboardList} tone="bg-amber-50 text-amber-700" />
-        <MetricCard label="Spent" value={amount(data?.summary.spent)} note="Estimated value of verified requests" icon={LuCircleDollarSign} tone="bg-sky-50 text-sky-700" />
-        <MetricCard label="Remaining balance" value={amount(data?.summary.remaining)} note="Allocated less commitments and spent" icon={LuWallet} tone="bg-emerald-50 text-emerald-700" />
-      </section>
       {data?.calculation_basis && <p className="m-0 text-xs text-muted">{data.calculation_basis}</p>}
 
-      <section className="grid grid-cols-1 gap-3 xl:grid-cols-5">
-        <article className="executive-panel rounded-xl border border-line bg-panel p-4 xl:col-span-3">
+      <section className="finance-dashboard-charts grid grid-cols-1 gap-3 xl:grid-cols-5" aria-label="Budget charts">
+        <article className="executive-panel finance-utilization-card rounded-xl border border-line bg-panel p-4 xl:col-span-2">
+          <div className="mb-4">
+            <h2 className="m-0 text-base font-semibold">Budget utilization</h2>
+            <p className="mb-0 mt-1 text-xs text-muted">Current allocations and committed spend across selected departments.</p>
+          </div>
+          {allocatedBudget > 0 ? <div className="finance-utilization-content">
+            <div className="finance-utilization-donut" style={{ background: `conic-gradient(#2c5077 0 ${utilizationPercent}%, #e6ebef ${utilizationPercent}% 100%)` }} role="img" aria-label={`${utilizationPercent}% of allocated budget utilized`}>
+              <div><strong>{utilizationPercent}%</strong><span>used</span></div>
+            </div>
+            <div className="finance-approval-legend">
+              <strong>Budget Approval</strong>
+              <span><i className="approved" />Approved <b>{approvedRequests}</b></span>
+              <span><i className="pending" />Pending <b>{pendingApprovals}</b></span>
+              <span><i className="rejected" />Rejected <b>{rejectedRequests}</b></span>
+              <small>{departmentChart.length} cost centres</small>
+            </div>
+          </div> : <p className="finance-chart-empty">Budget utilization will appear when allocation data is available.</p>}
+          <div className="finance-utilization-totals">
+            <div><span>Allocated</span><strong>{amount(data?.summary.allocated)}</strong></div>
+            <div><span>Committed</span><strong>{amount(data?.summary.committed)}</strong></div>
+            <div><span>Spent</span><strong>{amount(data?.summary.spent)}</strong></div>
+            <div><span>Remaining</span><strong>{amount(data?.summary.remaining)}</strong></div>
+          </div>
+        </article>
+
+        <article className="executive-panel finance-spend-card rounded-xl border border-line bg-panel p-4 xl:col-span-3">
           <div className="mb-3 flex items-start justify-between gap-3">
             <div>
-              <h2 className="m-0 text-base font-semibold">Spend by month</h2>
-              <p className="mb-0 mt-1 text-xs text-muted">Actual spend · UGX</p>
+              <h2 className="m-0 text-base font-semibold">Spending trends</h2>
+              <p className="mb-0 mt-1 text-xs text-muted">Monthly actual spend · UGX</p>
             </div>
             <span className="text-xs text-muted">{data?.financial_years.find((year) => String(year.id) === financialYear)?.name ?? 'All financial years'}</span>
           </div>
-          <div className="overflow-x-auto">
-            <div className="executive-chart flex h-40 min-w-[460px] items-end justify-between gap-1 border-b border-line px-1 pt-6 sm:gap-2" aria-label="Monthly verified requisition value chart" role="img">
-              {monthlySpend.map((month) => {
+          <div className="finance-monthly-chart" role="img" aria-label="Monthly actual spend chart">
+            <div className="finance-chart-axis"><span>{compactAmount(maxMonthly)}</span><span>{compactAmount(maxMonthly * 0.66)}</span><span>{compactAmount(maxMonthly * 0.33)}</span><span>UGX 0</span></div>
+            <div className="finance-monthly-bars">
+              {monthlyTrend.map((month) => {
                 const spend = numeric(month.spent) ?? 0;
-                const height = spend > 0 ? `${Math.max(2, (spend / maxMonthly) * 100)}%` : '0%';
-                return (
-                  <div key={month.month} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2">
-                    <span className="w-full max-w-5 rounded-t-sm bg-sky-600" style={{ height }} title={`${month.month}: ${amount(month.spent)}`} />
-                    <span className="text-[10px] font-medium text-muted">{month.month}</span>
-                  </div>
-                );
+                const height = spend > 0 ? `${Math.max(3, (spend / maxMonthly) * 100)}%` : '0%';
+                return <div key={month.month} className="finance-month-column">
+                  <span className="finance-month-bar" style={{ height }} title={`${month.month}: ${amount(month.spent)}`} />
+                  <small>{month.month}</small>
+                </div>;
               })}
-              {!hasMonthlyData && <p className="m-auto text-xs text-muted">Monthly spend will appear when budget activity is available.</p>}
+              {!hasMonthlyData && <p className="finance-chart-empty">Monthly spend will appear when budget activity is available.</p>}
             </div>
           </div>
           <p className="mb-0 mt-2 text-center text-[10px] text-muted">Figures use the selected budget filters</p>
         </article>
 
-        <article className="executive-panel rounded-xl border border-line bg-panel p-4 xl:col-span-2">
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <h2 className="m-0 text-base font-semibold">Procurement health</h2>
-            <span className="rounded-full bg-surface px-2.5 py-1 text-[9px] font-bold text-muted">DATA STATUS</span>
-          </div>
-          <div className="space-y-3 rounded-lg bg-surface px-3 py-4">
-            {['Requests within budget', 'On-time delivery', 'PO coverage', 'Invoice match rate'].map((label) => (
-              <div key={label}>
-                <div className="mb-1 flex items-center justify-between gap-3 text-[11px]">
-                  <span className="text-muted">{label}</span>
-                  <strong className="font-semibold text-muted">—</strong>
-                </div>
-                <div className="h-1.5 overflow-hidden rounded-full bg-panel" role="img" aria-label={`${label}: unavailable`} />
-              </div>
-            ))}
-            <p className="mb-0 pt-1 text-[10px] text-muted">Indicators will populate when the Finance service provides these figures.</p>
-          </div>
+        <article className="executive-panel finance-department-chart rounded-xl border border-line bg-panel p-4 xl:col-span-5">
+          <div className="finance-department-heading"><div><h3>Budget by department</h3><p>Spent, committed and remaining by allocation.</p></div><span>TOP {departmentChart.length}</span></div>
+          {departmentChart.length ? <>
+            <div className="finance-department-legend"><span><i className="is-spent" />Spent</span><span><i className="is-committed" />Committed</span><span><i className="is-remaining" />Remaining</span></div>
+            <div className="finance-department-rows">
+              {departmentChart.map((item) => {
+                const allocation = numeric(item.allocated) ?? 0;
+                const spent = Math.max(0, numeric(item.spent) ?? 0);
+                const committed = Math.max(0, numeric(item.committed) ?? 0);
+                const remaining = Math.max(0, numeric(item.remaining) ?? 0);
+                const spentWidth = allocation > 0 ? Math.min(100, (spent / allocation) * 100) : 0;
+                const committedWidth = allocation > 0 ? Math.min(100 - spentWidth, (committed / allocation) * 100) : 0;
+                const remainingWidth = allocation > 0 ? Math.min(100 - spentWidth - committedWidth, (remaining / allocation) * 100) : 0;
+                return <div className="finance-department-row" key={item.id}>
+                  <div className="finance-department-label"><strong>{item.name}</strong><span>{item.campus}</span></div>
+                  <div className="finance-department-track" role="img" aria-label={`${item.name}: spent ${amount(item.spent)}, committed ${amount(item.committed)}, remaining ${amount(item.remaining)} of ${amount(item.allocated)}`}>
+                    <i className="is-spent" style={{ width: `${spentWidth}%` }} /><i className="is-committed" style={{ width: `${committedWidth}%` }} /><i className="is-remaining" style={{ width: `${remainingWidth}%` }} />
+                  </div>
+                  <div className="finance-department-total">{amount(item.allocated)}</div>
+                </div>;
+              })}
+            </div>
+          </> : <p className="finance-chart-empty">Department budget comparisons will appear when Finance data is available.</p>}
         </article>
+
       </section>
 
       <section aria-label="Department budgets" className="overflow-hidden rounded-xl border border-line bg-panel">

@@ -1,7 +1,8 @@
 import type { BudgetCommitment } from '../../api/budgets/budgetTypes.ts';
 
-export function commitmentTotal(items: BudgetCommitment[]) {
-  return items.reduce((total, item) => total + item.amount, 0);
+export function commitmentTotal(items: BudgetCommitment[]): number | null {
+  if (items.some((item) => item.amount === null)) return null;
+  return items.reduce((total, item) => total + (item.amount ?? 0), 0);
 }
 
 export function availableBalance(allocation: number | null, commitments: number) {

@@ -48,12 +48,12 @@ export function DepartmentHeadBudgetsPage({
   const [search, setSearch] = useState('');
   const { data: budget, loading, error, reload } = useDepartmentBudget();
   const commitmentTotal = (budget?.committed ?? 0) + (budget?.pending ?? 0);
-  const available = budget?.available ?? (budget?.allocation == null ? null : budget.allocation - commitmentTotal - (budget?.pending ?? 0));
-  const utilization = budget?.utilizationPercent ?? (budget?.allocation ? (commitmentTotal + (budget?.pending ?? 0)) / budget.allocation * 100 : null);
+  const available = budget?.available ?? (budget?.allocation == null || budget.spent == null ? null : budget.allocation - (budget.committed ?? 0) - budget.spent);
+  const utilization = budget?.utilizationPercent ?? (budget?.allocation && budget.spent != null ? ((budget.committed ?? 0) + budget.spent) / budget.allocation * 100 : null);
   const filteredCommitments = (budget?.commitments ?? []).filter((item) => `${item.reference} ${item.title} ${item.requester} ${item.costCentre}`.toLowerCase().includes(search.trim().toLowerCase()));
 
   return <div className={`purchase-screen department-head-screen dh-budget-page ${dark ? 'theme-dark dark' : 'theme-light'}`}>
-    <DepartmentHeadSidebar activePage="budgets" dark={dark} approvalCount={0} mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} toggleTheme={toggleTheme} onNavigate={navigate} />
+    <DepartmentHeadSidebar activePage="budgets" dark={dark} mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} toggleTheme={toggleTheme} onNavigate={navigate} />
     <div className="purchase-content">
       <PurchaseRequestsHeader onOpenMenu={() => 
         setMobileNavOpen((open) => !open)} 

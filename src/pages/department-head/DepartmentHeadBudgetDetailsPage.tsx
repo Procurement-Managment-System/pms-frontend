@@ -56,7 +56,7 @@ export function DepartmentHeadBudgetDetailsPage({
   const { data: budget, loading, error, reload } = useDepartmentBudget();
   const copy = metricCopy[metric];
   const commitments = (budget?.committed ?? 0) + (budget?.pending ?? 0);
-  const available = budget?.available ?? (budget?.allocation == null ? null : budget.allocation - commitments);
+  const available = budget?.available ?? (budget?.allocation == null || budget.spent == null ? null : budget.allocation - (budget.committed ?? 0) - budget.spent);
   const values: Record<BudgetMetric, string> = {
     allocation: formatBudgetAmount(budget?.allocation ?? null),
     available: formatBudgetAmount(available),
@@ -70,7 +70,7 @@ export function DepartmentHeadBudgetDetailsPage({
   );
 
   return <div className={`purchase-screen department-head-screen dh-budget-page dh-budget-detail-page ${dark ? 'theme-dark dark' : 'theme-light'}`}>
-    <DepartmentHeadSidebar activePage="budgets" dark={dark} approvalCount={0} mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} toggleTheme={toggleTheme} onNavigate={navigate} />
+    <DepartmentHeadSidebar activePage="budgets" dark={dark} mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} toggleTheme={toggleTheme} onNavigate={navigate} />
     <div className="purchase-content">
       <PurchaseRequestsHeader
         onOpenMenu={() => setMobileNavOpen((open) => !open)}

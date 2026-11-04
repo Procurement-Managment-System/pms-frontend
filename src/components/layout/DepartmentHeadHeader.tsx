@@ -10,6 +10,7 @@ export interface DepartmentHeadHeaderProps {
   showSearch?: boolean;
   showSearchIcon?: boolean;
   alignControlsRight?: boolean;
+  demoMode?: boolean;
   searchPlaceholder?: string;
   searchValue?: string;
   onSearch?: (value: string) => void;
@@ -25,6 +26,7 @@ export function DepartmentHeadHeader({
   showSearch = true,
   showSearchIcon = false,
   alignControlsRight = false,
+  demoMode = false,
   searchValue,
   onSearch,
   onOpenMenu,
@@ -56,7 +58,7 @@ export function DepartmentHeadHeader({
         <div className={`flex shrink-0 items-center gap-3 ${alignControlsRight ? 'ml-auto' : ''}`}>
           <DepartmentHeadRolePreview />
           <div className="relative flex shrink-0 items-center gap-3">
-            <PurchaseRequestsNotifications onNotice={onNotice} />
+            <PurchaseRequestsNotifications onNotice={onNotice} enabled={!demoMode} />
             <PurchaseRequestsProfileMenu onOpenProfile={onOpenProfile} />
           </div>
         </div>

@@ -13,6 +13,10 @@ import { DepartmentHeadPurchaseOrdersPage } from './department-head/DepartmentHe
 import { DepartmentHeadHelpSupportPage } from './department-head/DepartmentHeadHelpSupportPage.tsx';
 import { DepartmentHeadProfilePage } from './department-head/DepartmentHeadProfilePage.tsx';
 import { DepartmentHeadNotificationsPage } from './department-head/DepartmentHeadNotificationsPage.tsx';
+import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from '../components/layout/DepartmentHeadSidebar.tsx';
+import { DepartmentHeadHeader } from '../components/department-head/DepartmentHeadHeader.tsx';
+import { CatalogueSelectionPage } from './CatalogueSelectionPage.tsx';
+import DraftsPage from './DraftsPage.tsx';
 import '../styles/department-head/typography.css';
 
 type WorkspaceView =
@@ -28,17 +32,19 @@ type WorkspaceView =
   | 'purchase-orders'
   | 'profile'
   | 'notifications'
-  | 'help-support';
+  | 'help-support'
+  | 'item-categorization'
+  | 'drafts';
 const budgetMetrics: BudgetMetric[] = ['allocation', 'available', 'commitments', 'utilization'];
 const THEME_STORAGE_KEY = 'greenhill.pms.theme';
 const LIGHT_DEFAULT_MIGRATION_KEY = 'greenhill.pms.theme-default-light-v1';
 
 function readInitialTheme() {
-  // Reset the old dark default once, then continue respecting future user choices.
+  // Migrate old installations to light mode only when no preference was saved.
   if (window.localStorage.getItem(LIGHT_DEFAULT_MIGRATION_KEY) !== 'done') {
-    window.localStorage.setItem(THEME_STORAGE_KEY, 'light');
+    if (window.localStorage.getItem(THEME_STORAGE_KEY) === null)
+      window.localStorage.setItem(THEME_STORAGE_KEY, 'light');
     window.localStorage.setItem(LIGHT_DEFAULT_MIGRATION_KEY, 'done');
-    return false;
   }
   return window.localStorage.getItem(THEME_STORAGE_KEY) === 'dark';
 }
@@ -61,6 +67,8 @@ function readViewFromUrl(): WorkspaceView {
   if (pathname === '/department-head/help-support') return 'help-support';
   if (pathname === '/department-head/profile') return 'profile';
   if (pathname === '/department-head/notifications') return 'notifications';
+  if (pathname === '/department-head/item-categorization') return 'item-categorization';
+  if (pathname === '/department-head/drafts') return 'drafts';
   if (pathname === '/department-head/create-request') return 'create';
   const view = params.get('view');
   if (
@@ -82,10 +90,28 @@ function readViewFromUrl(): WorkspaceView {
 }
 
 function readRequestId() {
+  if (new URLSearchParams(window.location.search).get('demo') === '1') return null;
   const pathMatch = window.location.pathname.match(/^\/department-head\/requests\/(\d+)$/);
   const value = pathMatch?.[1] ?? new URLSearchParams(window.location.search).get('request');
   const id = Number(value);
   return Number.isInteger(id) && id > 0 ? id : null;
+}
+
+function clearLegacyDemoRequestUrl() {
+  const url = new URL(window.location.href);
+  if (url.searchParams.get('demo') !== '1') return;
+  const legacyPath = /^\/department-head\/requests\/\d+$/.test(url.pathname);
+  if (legacyPath) {
+    url.pathname = '/department-head/purchase-requests';
+    url.searchParams.delete('view');
+  }
+  url.searchParams.delete('demo');
+  url.searchParams.delete('request');
+  window.history.replaceState(
+    window.history.state,
+    '',
+    `${url.pathname}${url.search}${url.hash}`,
+  );
 }
 
 function readBudgetMetric(): BudgetMetric {
@@ -99,6 +125,7 @@ function workspaceUrl(pathname: string, options: { budgetMetric?: BudgetMetric }
   url.pathname = pathname;
   url.searchParams.delete('view');
   url.searchParams.delete('request');
+  url.searchParams.delete('demo');
   url.searchParams.delete('budgetMetric');
   if (options.budgetMetric) url.searchParams.set('budgetMetric', options.budgetMetric);
   return `${url.pathname}${url.search}${url.hash}`;
@@ -116,9 +143,66 @@ const viewPath: Record<WorkspaceView, string> = {
   'help-support': '/department-head/help-support',
   profile: '/department-head/profile',
   notifications: '/department-head/notifications',
+  'item-categorization': '/department-head/item-categorization',
+  drafts: '/department-head/drafts',
   budgets: '/budgets',
   'budget-details': '/budgets',
 };
+
+function DepartmentHeadWorkspaceTool({
+  view,
+  activeRequestItem,
+  dark,
+  toggleTheme,
+  onNavigate,
+  onOtherRequest,
+  onEditDraft,
+}: {
+  view: 'item-categorization' | 'drafts';
+  activeRequestItem: 'categorization' | 'drafts';
+  dark: boolean;
+  toggleTheme: () => void;
+  onNavigate: (page: DepartmentHeadNavPage) => void;
+  onOtherRequest: () => void;
+  onEditDraft: (draftId: number) => void;
+}) {
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const draftsWorkspace = view === 'drafts';
+  return (
+    <div className={draftsWorkspace
+      ? `app app-shell grid grid-cols-1 sm:grid-cols-[max-content_minmax(0,1fr)] ${dark ? '' : 'light'}`
+      : `purchase-screen department-head-screen ${dark ? 'theme-dark' : 'theme-light'}`}>
+      <DepartmentHeadSidebar
+        activePage="requests"
+        activeRequestItem={activeRequestItem}
+        dark={dark}
+        toggleTheme={toggleTheme}
+        mobileOpen={mobileOpen}
+        onCloseMobile={() => setMobileOpen(false)}
+        onNavigate={onNavigate}
+      />
+      <div className="purchase-content">
+        <DepartmentHeadHeader onOpenMenu={() => setMobileOpen((open) => !open)} />
+        <main className={draftsWorkspace ? 'w-full px-4 pt-7 pb-6' : 'purchase-main department-head-requests'}>
+          {view === 'drafts' && (
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h1 className="text-[12px]">My Drafts</h1>
+                <p className="text-[9px]">Manage your school administration workspace.</p>
+              </div>
+            </div>
+          )}
+          {view === 'item-categorization' ? (
+            <CatalogueSelectionPage onOtherRequest={onOtherRequest} onEditDraft={onEditDraft} />
+          ) : (
+            <DraftsPage onEditDraft={onEditDraft} />
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}
+
 export function DepartmentHeadWorkspace() {
   const [view, setView] = useState<WorkspaceView>(readViewFromUrl);
   const [dark, setDark] = useState(readInitialTheme);
@@ -129,7 +213,6 @@ export function DepartmentHeadWorkspace() {
   });
   const [requestsVersion, setRequestsVersion] = useState(0);
   const [detailId, setDetailId] = useState<number | null>(readRequestId);
-  const [demoRequestDetail, setDemoRequestDetail] = useState(() => new URLSearchParams(window.location.search).get('demo') === '1');
   const [budgetMetric, setBudgetMetric] = useState<BudgetMetric>(readBudgetMetric);
   const [, setMobileNavOpen] = useState(false);
 
@@ -137,14 +220,18 @@ export function DepartmentHeadWorkspace() {
     window.localStorage.setItem(THEME_STORAGE_KEY, dark ? 'dark' : 'light');
   }, [dark]);
 
+  useEffect(() => {
+    clearLegacyDemoRequestUrl();
+  }, []);
+
   const toggleTheme = () => setDark((current) => !current);
 
   useEffect(() => {
     const handleHistoryNavigation = () => {
+      clearLegacyDemoRequestUrl();
       const nextView = readViewFromUrl();
       setView(nextView);
       setDetailId(readRequestId());
-      setDemoRequestDetail(new URLSearchParams(window.location.search).get('demo') === '1');
       setBudgetMetric(readBudgetMetric());
       setCreateRequestOpen(nextView === 'create');
       const draftId = Number(new URLSearchParams(window.location.search).get('draft'));
@@ -160,27 +247,31 @@ export function DepartmentHeadWorkspace() {
     setView(nextView);
     setMobileNavOpen(false);
     setDetailId(null);
-    setDemoRequestDetail(false);
     setCreateRequestOpen(nextView === 'create');
     if (nextView !== 'create') setDraftToEditId(undefined);
   }
 
-  function openRequest(id?: string, demo = false) {
-    const path = id ? `/department-head/requests/${encodeURIComponent(id)}${demo ? '?demo=1' : ''}` : viewPath.requests;
+  function openRequest(id?: string) {
+    const url = new URL(window.location.href);
+    url.pathname = viewPath.dashboard;
+    url.searchParams.set('view', 'requests');
+    if (id) url.searchParams.set('request', id);
+    else url.searchParams.delete('request');
+    url.searchParams.delete('demo');
+    url.searchParams.delete('budgetMetric');
     window.history.pushState(
       { departmentHeadView: 'requests', departmentHeadRequest: Boolean(id) },
       '',
-      workspaceUrl(path),
+      `${url.pathname}${url.search}${url.hash}`,
     );
     setView('requests');
     setDetailId(id ? Number(id) : null);
-    setDemoRequestDetail(Boolean(id && demo));
     setCreateRequestOpen(false);
   }
 
   function openApprovalDetail(requestId: number) {
     const url = new URL(window.location.href);
-    url.pathname = viewPath.approvals;
+    url.pathname = viewPath.dashboard;
     url.searchParams.delete('budgetMetric');
     url.searchParams.set('view', 'approval-detail');
     url.searchParams.set('request', String(requestId));
@@ -191,7 +282,6 @@ export function DepartmentHeadWorkspace() {
     );
     setView('approval-detail');
     setDetailId(null);
-    setDemoRequestDetail(false);
     setCreateRequestOpen(false);
   }
 
@@ -227,6 +317,17 @@ export function DepartmentHeadWorkspace() {
     );
     setBudgetMetric(metric);
     setView('budget-details');
+  }
+
+  function navigateFromSidebar(page: DepartmentHeadNavPage) {
+    if (page === 'overview') navigateTo('dashboard');
+    else if (page === 'requests') navigateTo('requests');
+    else if (page === 'approvals') navigateTo('approvals');
+    else if (page === 'budgets') navigateTo('budgets');
+    else if (page === 'reports') navigateTo('reports');
+    else if (page === 'purchase-orders') navigateTo('purchase-orders');
+    else if (page === 'profile') navigateTo('profile');
+    else if (page === 'help') navigateTo('help-support');
   }
 
   return (
@@ -312,6 +413,16 @@ export function DepartmentHeadWorkspace() {
             else if (page === 'Dashboard') navigateTo('dashboard');
             else navigateTo('requests');
           }}
+        />
+      ) : view === 'item-categorization' || view === 'drafts' ? (
+        <DepartmentHeadWorkspaceTool
+          view={view}
+          activeRequestItem={view === 'drafts' ? 'drafts' : 'categorization'}
+          dark={dark}
+          toggleTheme={toggleTheme}
+          onNavigate={navigateFromSidebar}
+          onOtherRequest={() => openCreateRequest()}
+          onEditDraft={openCreateRequest}
         />
       ) : view === 'reports' ? (
         <DepartmentHeadReportsPage dark={dark} toggleTheme={toggleTheme} onNavigate={navigateTo} />
@@ -412,7 +523,6 @@ export function DepartmentHeadWorkspace() {
         <DepartmentHeadRequestDetailsPage
           key={`purchase-request-${detailId}`}
           id={detailId}
-          demoMode={demoRequestDetail}
           dark={dark}
           canReview={false}
           canReturn={false}
@@ -448,7 +558,7 @@ export function DepartmentHeadWorkspace() {
           reloadToken={requestsVersion}
           onOpenRequests={() => navigateTo('requests')}
           onCreateRequest={() => openCreateRequest()}
-          onViewRequest={(id, demo) => openRequest(String(id), demo)}
+          onViewRequest={(id) => openRequest(String(id))}
           onEditDraft={(draftId) => openCreateRequest(draftId)}
           onOpenDashboard={() => navigateTo('dashboard')}
           onOpenApprovals={() => navigateTo('approvals')}

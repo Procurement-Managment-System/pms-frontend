@@ -51,6 +51,7 @@ export function DepartmentHeadRequestDetailsPage({
       />
       <div className="purchase-content">
         <PurchaseRequestsHeader
+          demoMode={demoMode}
           alignControlsRight
           onOpenMenu={() => setMobileNavOpen((open) => !open)}
           onNotice={setNotice}
@@ -67,7 +68,6 @@ export function DepartmentHeadRequestDetailsPage({
             showApprovalHistory
             backLabel={backLabel ?? (activeNavPage === 'approvals' ? 'Approvals' : 'Purchase requests')}
             isDepartmentHead
-            withoutAuth
             demoMode={demoMode}
           />
         </main>

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { roleProfiles, type PreviewRoleId } from './roleProfiles.ts';
+import { setPreviewUserId } from './previewIdentity.ts';
 
 const STORAGE_KEY = 'greenhill-dev-role-preview';
 
@@ -9,25 +10,31 @@ const PREVIEW_ENABLED =
 
 function initialRole(): PreviewRoleId {
   if (!PREVIEW_ENABLED || typeof window === 'undefined') return 'system-admin';
+  const useRole = (roleId: PreviewRoleId) => {
+    if (roleId !== 'department-head') setPreviewUserId('');
+    return roleId;
+  };
   const requestedRole = new URLSearchParams(window.location.search).get('previewRole');
   const matchedRole = Object.values(roleProfiles).find(
     (profile) => profile.id === requestedRole,
   )?.id;
-  if (matchedRole) return matchedRole;
+  if (matchedRole) return useRole(matchedRole);
   try {
     const value = window.sessionStorage.getItem(STORAGE_KEY) as PreviewRoleId | null;
-    return value && value in roleProfiles ? value : 'system-admin';
+    return useRole(value && value in roleProfiles ? value : 'system-admin');
   } catch {
+    setPreviewUserId('');
     return 'system-admin';
   }
 }
 
-/** Persona selection for dev/test builds; it does not authenticate or authorize API calls. */
+/** Selects a dev/test persona; backend identity preview must also be explicitly enabled. */
 export function useRolePreview() {
   const [roleId, setRoleId] = useState<PreviewRoleId>(initialRole);
 
   function selectRole(nextRole: PreviewRoleId) {
     setRoleId(nextRole);
+    if (nextRole !== 'department-head') setPreviewUserId('');
     if (!PREVIEW_ENABLED) return;
     try {
       window.sessionStorage.setItem(STORAGE_KEY, nextRole);

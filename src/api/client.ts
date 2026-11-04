@@ -1,5 +1,22 @@
+import { getPreviewUserId } from '../access/previewIdentity.ts';
+
 const configuredBaseUrl =
   (import.meta.env?.VITE_API_BASE_URL ?? import.meta.env?.VITE_API_URL)?.trim() || '/backend';
+
+const previewIdentityEnabled =
+  Boolean(import.meta.env?.DEV) || import.meta.env?.VITE_ENABLE_ROLE_PREVIEW === 'true';
+
+export function resolveApiIdentity(
+  previewEnabled: boolean,
+  selectedUserId: string,
+  withoutAuth = false,
+) {
+  const previewUserId = previewEnabled ? selectedUserId.trim() : '';
+  return {
+    previewUserId,
+    skipAuth: withoutAuth || Boolean(previewUserId),
+  };
+}
 
 let sessionCsrfToken = '';
 
@@ -33,20 +50,29 @@ export async function request<T>(path: string, options: RequestInit = {}, withou
     throw new ApiError('Set VITE_API_URL or VITE_API_BASE_URL to connect the data service.');
   }
   const method = (options.method ?? 'GET').toUpperCase();
+  const identity = resolveApiIdentity(previewIdentityEnabled, getPreviewUserId(), withoutAuth);
+  const { previewUserId, skipAuth } = identity;
   const headers = new Headers({ Accept: 'application/json' });
   if (typeof options.body === 'string') headers.set('Content-Type', 'application/json');
   new Headers(options.headers).forEach((value, key) => headers.set(key, value));
-  if (!withoutAuth && !['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(method) && !csrfToken()) {
+  if (previewUserId) headers.set('X-PMS-Preview-User', previewUserId);
+  if (!skipAuth && !['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(method) && !csrfToken()) {
     await request<{ csrfToken: string }>('/auth/session/');
   }
-  const csrf = withoutAuth ? '' : csrfToken();
+  const csrf = skipAuth ? '' : csrfToken();
   if (!['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(method) && csrf)
     headers.set('X-CSRFToken', csrf);
-  const response = await fetch(`${configuredBaseUrl.replace(/\/$/, '')}${path}`, {
-    ...options,
-    credentials: withoutAuth ? 'omit' : 'include',
-    headers,
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${configuredBaseUrl.replace(/\/$/, '')}${path}`, {
+      ...options,
+      credentials: skipAuth ? 'omit' : 'include',
+      headers,
+    });
+  } catch (reason) {
+    if (reason instanceof DOMException && reason.name === 'AbortError') throw reason;
+    throw new ApiError('Could not reach the data service. Check the API URL, network connection, and CORS configuration.');
+  }
   if (!response.ok) {
     let detail = '';
     let errorBody: unknown;
@@ -69,20 +95,21 @@ export async function request<T>(path: string, options: RequestInit = {}, withou
     } catch {
       // Use the standard status-specific message when the server response is not JSON.
     }
-        if (
-      response.status === 401 ||
-      (response.status === 403 &&
-        detail.includes('Authentication failed '))
-    ) {
+    const authenticationError = response.status === 401 || (
+      response.status === 403 && /authentication (failed|credentials were not provided)/i.test(detail)
+    );
+    if (authenticationError && typeof window !== 'undefined') {
       window.dispatchEvent(new Event('greenhill:session-expired'));
     }
     const message =
-      detail ||
-      (response.status === 401
+      (authenticationError
         ? 'Please sign in to view your workspace.'
-        : response.status === 403
-          ? 'You do not have permission to access this data.'
-          : 'The data service could not complete this request. Please try again.');
+        : detail ||
+          (response.status === 403
+            ? 'You do not have permission to access this data.'
+            : response.status === 404
+              ? 'Not found please try again.'
+              : 'The data service could not complete this request. Please try again.'));
     throw new ApiError(message, response.status, errorBody);
   }
   if (response.status === 204) return undefined as T;
@@ -101,8 +128,16 @@ export function requestWithoutAuth<T>(path: string, options: RequestInit = {}) {
 }
 
 export async function download(path: string, filename: string, withoutAuth = false) {
+  const { previewUserId, skipAuth } = resolveApiIdentity(
+    previewIdentityEnabled,
+    getPreviewUserId(),
+    withoutAuth,
+  );
   const response = await fetch(`${configuredBaseUrl.replace(/\/$/, '')}${path}`, {
-    credentials: withoutAuth ? 'omit' : 'include',
+    credentials: skipAuth ? 'omit' : 'include',
+    headers: previewUserId
+      ? { 'X-PMS-Preview-User': previewUserId }
+      : undefined,
   });
   if (!response.ok) throw new ApiError('Unable to download this document.', response.status);
   const url = URL.createObjectURL(await response.blob());

@@ -11,7 +11,7 @@ export interface BudgetCommitment {
   requester: string;
   costCentre: string;
   status: string;
-  amount: number;
+  amount: number | null;
   date: string;
 }
 
@@ -24,7 +24,7 @@ export interface DepartmentBudgetSnapshot {
   allocationUnavailableReason: string;
   costCentreCount: number;
   pending?: number;
-  spent?: number;
+  spent?: number | null;
   available?: number | null;
   utilizationPercent?: number | null;
   financialYear?: { id: number; name: string; start_date: string; end_date: string; is_closed: boolean } | null;

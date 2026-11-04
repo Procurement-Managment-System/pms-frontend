@@ -1,5 +1,6 @@
 import type { RequestKind } from '../../types';
 import { request, requestWithoutAuth } from '../client.ts';
+import { getDepartmentDashboard } from '../department/departmentDashboardApi.ts';
 import { listRecords } from '../../hooks/useApiCollection.ts';
 export type RequisitionType = Exclude<RequestKind, ''>;
 
@@ -154,6 +155,8 @@ export interface RequisitionRecord {
   can_return?: boolean;
   can_edit?: boolean;
   can_approve?: boolean;
+  can_validate_budget?: boolean;
+  reviews?: RequisitionTrackingReview[];
   approval_completes_workflow?: boolean;
   estimated_total?: number | string | null;
   department_budget?: {
@@ -182,6 +185,17 @@ export interface RequisitionRecord {
   current_level_name: string | null;
   workflow_route: number | null;
   workflow_route_name: string | null;
+  procurement_rule?: number | null;
+  procurement_rule_name?: string | null;
+  procurement_method?: string;
+  procurement_method_display?: string;
+  sourcing_status?: 'NOT_ASSIGNED' | 'DRAFT' | 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED' | string;
+  proposed_supplier?: string;
+  estimated_procurement_amount?: number | string | null;
+  single_source_reason_category?: string;
+  single_source_justification?: string;
+  single_source_evidence_name?: string;
+  single_source_evidence_url?: string | null;
   items: RequisitionItemRecord[];
   technical_specifications: string;
   submitted_at: string | null;
@@ -344,19 +358,6 @@ async function loadAttachments(id: number, signal?: AbortSignal, withoutAuth = f
   return listRecords<RequisitionAttachment>(`/api/requisitions/my/${id}/attachments/`, signal, withoutAuth);
 }
 
-function historyFromStages(stages: RequisitionApprovalStage[]): RequisitionApprovalHistoryEntry[] {
-  return stages.map((stage) => ({
-    id: stage.id,
-    action: stage.state.toUpperCase(),
-    stage: stage.name,
-    stage_id: stage.id,
-    approver: stage.approver,
-    approver_id: stage.approver_id,
-    details: stage.comment ?? '',
-    timestamp: stage.acted_at ?? '',
-  }));
-}
-
 export const requisitionsApi = {
   async listDrafts(signal?: AbortSignal, withoutAuth = false): Promise<RequisitionDraft[]> {
     const records = await listRecords<RawRequisition>(
@@ -373,6 +374,13 @@ export const requisitionsApi = {
   listAll: async (signal?: AbortSignal, withoutAuth = false) =>
     (await listRecords<RawRequisition>('/api/requisitions/?page_size=100', signal, withoutAuth)).map(normalizeRequisition),
 
+  listDepartmentRequests: async (signal?: AbortSignal): Promise<RequisitionRecord[]> => {
+    const dashboard = await getDepartmentDashboard(1, signal);
+    const query = new URLSearchParams({ department: String(dashboard.department.id), page_size: '100' });
+    const records = await listRecords<RawRequisition>(`/api/requisitions/?${query}`, signal);
+    return records.map(normalizeRequisition);
+  },
+
   listMine: (signal?: AbortSignal, withoutAuth = false) =>
     requisitionsApi.list(signal, withoutAuth),
 
@@ -387,8 +395,11 @@ export const requisitionsApi = {
   },
 
   listForReview: async (signal?: AbortSignal, withoutAuth = false) => {
-    const records = await requisitionsApi.listReview('', 100, signal, withoutAuth);
-    return records.map((record) => ({ ...record, can_review: true }));
+    // Finance does not have a dedicated queue endpoint in the current API.
+    // Use the shared requisition list and select requests at the Finance level.
+    return (await requisitionsApi.listAll(signal, withoutAuth)).filter(
+      (record) => record.status === 'SUBMITTED' && /finance/i.test(record.current_level_name ?? ''),
+    ).map((record) => ({ ...record, can_review: true }));
   },
 
   get: async (id: number, signal?: AbortSignal, withoutAuth = false) => {
@@ -396,6 +407,50 @@ export const requisitionsApi = {
     const record = normalizeRequisition(await apiRequest<RawRequisition>(`/api/requisitions/my/${id}/`, { signal }));
     record.attachments = await loadAttachments(id, signal, withoutAuth);
     return record;
+  },
+
+  // Shared requisition detail endpoint; unlike get(), this is not scoped to the owner-only /my/ route.
+  getVisible: async (id: number, signal?: AbortSignal, withoutAuth = false) => {
+    const apiRequest = withoutAuth ? requestWithoutAuth : request;
+    return normalizeRequisition(await apiRequest<RawRequisition>(`/api/requisitions/${id}/`, { signal }));
+  },
+
+  saveProcurementMethod: async (
+    id: number,
+    values: {
+      procurementRuleId: number;
+      proposedSupplier?: string;
+      estimatedAmount?: string;
+      reasonCategory?: string;
+      justification?: string;
+      evidence?: File | null;
+    },
+    withoutAuth = false,
+  ) => {
+    const formData = new FormData();
+    formData.set('procurement_rule', String(values.procurementRuleId));
+    formData.set('proposed_supplier', values.proposedSupplier ?? '');
+    if (values.estimatedAmount) {
+      formData.set('estimated_procurement_amount', values.estimatedAmount);
+    }
+    formData.set('single_source_reason_category', values.reasonCategory ?? '');
+    formData.set('single_source_justification', values.justification ?? '');
+    if (values.evidence) formData.set('single_source_evidence', values.evidence);
+    const apiRequest = withoutAuth ? requestWithoutAuth : request;
+    const record = await apiRequest<RawRequisition>(
+      `/api/requisitions/${id}/procurement-method/`,
+      { method: 'POST', body: formData },
+    );
+    return normalizeRequisition(record);
+  },
+
+  submitProcurementMethod: async (id: number, withoutAuth = false) => {
+    const apiRequest = withoutAuth ? requestWithoutAuth : request;
+    const record = await apiRequest<RawRequisition>(
+      `/api/requisitions/${id}/procurement-method/submit/`,
+      { method: 'POST' },
+    );
+    return normalizeRequisition(record);
   },
 
   getReview: async (id: number, signal?: AbortSignal, withoutAuth = false) => {
@@ -417,16 +472,7 @@ export const requisitionsApi = {
 
   approvalHistory: async (id: number, signal?: AbortSignal, withoutAuth = false) => {
     const apiRequest = withoutAuth ? requestWithoutAuth : request;
-    const response = await apiRequest<
-      Omit<RequisitionApprovalHistory, 'history'> & {
-        history: RequisitionApprovalHistoryEntry[];
-        stages: RequisitionApprovalStage[];
-      }
-    >(`/api/requisitions/${id}/approval-history/`, { signal });
-    return {
-      ...response,
-      history: response.history.length ? response.history : historyFromStages(response.stages ?? []),
-    };
+    return apiRequest<RequisitionApprovalHistory>(`/api/requisitions/${id}/approval-history/`, { signal });
   },
 
   approve: async (id: number, withoutAuth = false) => {

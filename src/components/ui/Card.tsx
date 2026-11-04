@@ -2,17 +2,18 @@ import type { ReactNode } from 'react';
 
 interface CardProps {
   title: string;
+  titleId?: string;
   action?: ReactNode;
   children: ReactNode;
   className?: string;
 }
 
 // Composition lets each feature supply content without changing the shared container.
-export function Card({ title, action, children, className = '' }: CardProps) {
+export function Card({ title, titleId, action, children, className = '' }: CardProps) {
   return (
-    <section className={`card ${className}`}>
+    <section className={`card ${className}`} aria-labelledby={titleId}>
       <div className="card-heading">
-        <h2>{title}</h2>
+        <h2 id={titleId}>{title}</h2>
         {action}
       </div>
       {children}

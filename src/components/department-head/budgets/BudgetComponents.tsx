@@ -4,6 +4,7 @@ import { labelPeriod } from '../../../utils/budgets/budgetPeriods.ts';
 import { budgetStatus, type BudgetStatus } from '../../../utils/budgets/budgetStatus.ts';
 import { useRequestBudgetImpact } from '../../../hooks/department-head/budgets/useRequestBudgetImpact.ts';
 import { useMemo } from 'react';
+import { LuTriangleAlert } from 'react-icons/lu';
 
 export function BudgetPageHeader({ title, departmentName, onBack, backLabel = 'Requests' }: { title: string; departmentName?: string; onBack: () => void; backLabel?: string }) {
   return <div className="flex min-w-0 flex-col gap-1">
@@ -78,8 +79,30 @@ export function BudgetPeriodSelector({ value, periods, onChange }: { value: stri
 }
 
 export function BudgetErrorState({ status, message, onRetry }: { status?: number; message: string; onRetry: () => void }) {
-  const text = status === 403 ? "You don't have permission to view this department budget." : status === 401 ? 'Your session has expired. Please sign in again.' : message;
-  return <div className="flex flex-col items-start justify-between gap-4 rounded-xl border border-[#f0c5c5] bg-panel p-5 text-[11px] text-[#903737] sm:flex-row sm:items-center" role="alert"><strong>{text}</strong>{status !== 401 && status !== 403 && <button className="rounded-md bg-[#435e89] px-3 py-2 text-[10px] font-semibold text-white hover:brightness-110" type="button" onClick={onRetry}>Retry</button>}</div>;
+  const text = status === 403
+    ? "You don't have permission to view this department budget."
+    : status === 401
+      ? 'Your session has expired. Please sign in again.'
+      : status === 404
+        ? 'The budget service could not find this route or department. Check the API deployment and your department assignment.'
+        : status != null && status >= 500
+          ? `The budget service is temporarily unavailable (HTTP ${status}). Please retry in a moment.`
+          : message;
+  const title = status === 502 || (status != null && status >= 500)
+    ? 'Budget service unavailable'
+    : status === 401
+      ? 'Sign-in required'
+      : status === 403
+        ? 'Access denied'
+        : 'Unable to load budgets';
+  const detail = status === 502
+    ? 'The budget service did not respond. Check that the backend service is running, then retry.'
+    : text;
+  return <section className="budget-service-error" role="alert" aria-live="assertive">
+    <div className="budget-service-error__icon"><LuTriangleAlert size={19} aria-hidden="true" /></div>
+    <div className="budget-service-error__copy"><h2>{title}</h2><p>{detail}</p>{status != null && <small>Error code: HTTP {status}</small>}</div>
+    {status !== 401 && status !== 403 && <button className="budget-service-error__retry" type="button" onClick={onRetry}>Retry</button>}
+  </section>;
 }
 
 export function BudgetLoadingState() {

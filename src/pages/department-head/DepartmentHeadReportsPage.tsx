@@ -133,10 +133,11 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme, onNavigate }: {
     setTypesError('');
     setHistoryError('');
     const [typesResult, historyResult] = await Promise.allSettled([
-      reportsApi.types('department_head', true),
-      reportsApi.history(historyPage, true),
+      reportsApi.types('department_head'),
+      reportsApi.history(historyPage),
     ]);
-    const summaryResult = await reportsApi.departmentSummary(true, departmentBudget.data?.department.id).then((value) => ({ status: 'fulfilled' as const, value }), (reason: unknown) => ({ status: 'rejected' as const, reason }));
+    const summaryResult = await reportsApi.departmentSummary(false, departmentBudget.data?.department.id)
+    .then((value) => ({ status: 'fulfilled' as const, value }), (reason: unknown) => ({ status: 'rejected' as const, reason }));
     if (summaryResult.status === 'fulfilled') { setDepartmentSummary(summaryResult.value); setSummaryError(''); }
     else setSummaryError(summaryResult.reason instanceof Error ? summaryResult.reason.message : 'Department analytics could not be loaded.');
     if (typesResult.status === 'fulfilled') setTypes(typesResult.value);
@@ -231,12 +232,12 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme, onNavigate }: {
     }
     setGenerating(true);
     try {
-      const created = await reportsApi.generate(payload, true);
+      const created = await reportsApi.generate(payload);
       setSelectedReport(created);
       setReportMessage(`Report “${created.title}” was generated from the reporting service (${created.record_count.toLocaleString()} records).`);
       setReportMessageKind('success');
       setHistoryPage(1);
-      const historyResult = await reportsApi.history(1, true);
+      const historyResult = await reportsApi.history(1);
       setHistory(historyResult.results);
       setHistoryCount(historyResult.count);
     } catch (reason) {
@@ -249,19 +250,23 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme, onNavigate }: {
     setOpeningReport(true);
     setReportMessage('');
     setReportMessageKind('info');
-    try { setSelectedReport(await reportsApi.get(item.id, true)); }
+    try { setSelectedReport(await reportsApi.get(item.id,)); }
     catch (reason) { setReportMessage(reason instanceof Error ? reason.message : 'This report could not be opened.'); setReportMessageKind('error'); }
     finally { setOpeningReport(false); }
   }
 
   async function exportReport(format: ExportFormat) {
     const reportId = selectedReport?.id ?? history[0]?.id;
-    if (!reportId) return;
+    if (!reportId) {
+      setReportMessage('Generate or open a report before exporting.');
+      setReportMessageKind('info');
+      return;
+    }
     setExporting(format);
     setReportMessage('');
     setReportMessageKind('info');
     try {
-      await reportsApi.download(reportId, format, true);
+      await reportsApi.download(reportId, format);
       setReportMessage(`${format.toUpperCase()} export downloaded.`);
       setReportMessageKind('success');
     } catch (reason) {
@@ -273,7 +278,7 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme, onNavigate }: {
   const exportAvailable = Boolean(selectedReport || history.length);
 
   return <div className={`purchase-screen department-head-screen dh-reports-screen ${dark ? 'theme-dark dark' : 'theme-light'}`}>
-    <DepartmentHeadSidebar activePage="reports" dark={dark} approvalCount={0} mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} toggleTheme={toggleTheme} onNavigate={navigate} />
+    <DepartmentHeadSidebar activePage="reports" dark={dark} mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} toggleTheme={toggleTheme} onNavigate={navigate} />
     <div className="purchase-content min-w-0">
       <DepartmentHeadHeader onOpenMenu={() => setMobileNavOpen((open) => !open)} onNotice={(message) => { setReportMessage(message); setReportMessageKind('info'); }} onOpenProfile={() => navigate('profile')} searchValue={workspaceSearch} onSearch={setWorkspaceSearch} />
       <main className="purchase-main department-head-requests flex min-w-0 flex-col gap-4 dh-reports-main">
@@ -285,8 +290,8 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme, onNavigate }: {
           </div>
           <div className="dh-reports-export-actions" aria-label="Report actions">
             <button type="button" className="dh-reports-generate-toggle" onClick={() => setShowGenerator((shown) => !shown)} aria-expanded={showGenerator}>Generate Report</button>
-            <button type="button" className="dh-reports-placeholder-button" onClick={() => void exportReport('pdf')} disabled={!exportAvailable || exporting !== null} title={exportAvailable ? 'Export selected or latest report as PDF' : 'Generate or open a report before exporting'}><LuDownload size={13} aria-hidden="true" />{exporting === 'pdf' ? 'Exporting…' : 'Export PDF'}</button>
-            <button type="button" className="dh-reports-placeholder-button" onClick={() => void exportReport('csv')} disabled={!exportAvailable || exporting !== null} title={exportAvailable ? 'Export selected or latest report as CSV' : 'Generate or open a report before exporting'}><LuDownload size={13} aria-hidden="true" />{exporting === 'csv' ? 'Exporting…' : 'Export CSV'}</button>
+            <button type="button" className="dh-reports-placeholder-button" onClick={() => void exportReport('pdf')} disabled={exporting !== null} title={exportAvailable ? 'Export selected or latest report as PDF' : 'Generate or open a report before exporting'}><LuDownload size={13} aria-hidden="true" />{exporting === 'pdf' ? 'Exporting…' : 'Export PDF'}</button>
+            <button type="button" className="dh-reports-placeholder-button" onClick={() => void exportReport('csv')} disabled={exporting !== null} title={exportAvailable ? 'Export selected or latest report as CSV' : 'Generate or open a report before exporting'}><LuDownload size={13} aria-hidden="true" />{exporting === 'csv' ? 'Exporting…' : 'Export CSV'}</button>
           </div>
         </section>
 
