@@ -3,10 +3,23 @@ import { LuArrowRight, LuClipboardList, LuFileText, LuPackageCheck, LuSearch, Lu
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { suppliersApi, type ProcurementSupplier } from '../api/suppliers.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
+import type { Navigate } from '../types';
 import { requestCode } from '../utils/recordCodes.ts';
 
 const money = new Intl.NumberFormat('en-UG', { style: 'currency', currency: 'UGX', maximumFractionDigits: 0 });
 type OrderTab = 'Ready for PO' | 'Issued POs';
+const workflowStages = [
+  { label: 'Requisition', page: 'Requisitions' },
+  { label: 'Method', page: 'Requisitions' },
+  { label: 'Sourcing', page: 'Sourcing & RFQs' },
+  { label: 'Quotations', page: 'Sourcing & RFQs' },
+  { label: 'Evaluation', page: 'Bid Evaluation' },
+  { label: 'Committee', page: 'Bid Evaluation' },
+  { label: 'Award', page: 'Bid Evaluation' },
+  { label: 'PO', page: 'Purchase Orders' },
+  { label: 'Delivery', page: 'Deliveries' },
+  { label: 'GRN', page: 'Deliveries' },
+] as const;
 
 function requisitionAmount(record: RequisitionRecord) {
   if (record.estimated_total != null) {
@@ -27,7 +40,7 @@ function itemName(record: RequisitionRecord, index: number) {
   return item?.item_name || item?.catalogue_item_name || item?.custom_name || `Item ${index + 1}`;
 }
 
-export function PurchaseOrdersPage() {
+export function PurchaseOrdersPage({ navigate }: { navigate: Navigate }) {
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
   const [suppliers, setSuppliers] = useState<ProcurementSupplier[]>([]);
   const [loading, setLoading] = useState(true);
@@ -103,8 +116,16 @@ export function PurchaseOrdersPage() {
       className="procurement-purchase-orders"
     >
       <section className="po-workflow flex gap-1.5 overflow-x-auto pb-1" aria-label="Procurement workflow stages">
-        {['Requisition', 'Method', 'Sourcing', 'Quotations', 'Evaluation', 'Committee', 'Award', 'PO', 'Delivery', 'GRN'].map((stage) => (
-          <span key={stage} aria-current={stage === 'PO' ? 'step' : undefined} className={`shrink-0 rounded-full px-4 py-2 text-[10px] font-semibold ${stage === 'PO' ? 'bg-blue-600 text-white dark:bg-blue-500' : 'bg-table text-muted'}`}>{stage}</span>
+        {workflowStages.map(({ label, page }) => (
+          <button
+            key={label}
+            type="button"
+            aria-current={page === 'Purchase Orders' ? 'step' : undefined}
+            onClick={() => navigate(page)}
+            className={`shrink-0 rounded-full px-4 py-2 text-[10px] font-semibold transition-colors ${page === 'Purchase Orders' ? 'bg-blue-600 text-white dark:bg-blue-500' : 'bg-table text-muted hover:bg-accent/10 hover:text-accent'}`}
+          >
+            {label}
+          </button>
         ))}
       </section>
       {actionNotice && !selected && <p className="m-0 rounded-lg border border-line bg-surface px-3 py-2 text-xs text-content" role="status">{actionNotice}</p>}

@@ -541,41 +541,25 @@ export function AdminApp() {
                           : 'Manage your school administration workspace.'}
                   </p>
                 </div>
-                {page !== 'Organisations' &&
-                  page !== 'Support & activity' &&
-                  page !== 'My Drafts' &&
-                  page !== 'Reports' && (
-                    <button
-                      className="primary-button inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                      disabled={
-                        page !== 'Procurement configuration' &&
-                        page !== 'Workflow configuration' &&
-                        (!loadedData || !assignUsers.length || !data.roles.length)
-                      }
-                      onClick={() =>
-                        page === 'Procurement configuration'
-                          ? setProcurementCreateRequest((request) => request + 1)
-                          : page === 'Workflow configuration'
-                            ? setWorkflowCreateRequest((request) => request + 1)
-                            : setModal(true)
-                      }
-                    >
-                      {page === 'Procurement configuration' || page === 'Workflow configuration' ? (
-                        <LuPlus size={18} aria-hidden="true" />
-                      ) : (
-                        <LuUserRoundPlus size={18} aria-hidden="true" />
-                      )}
-                      {page === 'Workflow configuration'
-                        ? 'Add approval rule'
-                        : page === 'Procurement configuration'
-                          ? procurementSection === 'Categories'
-                            ? 'Add category'
-                            : procurementSection === 'Supplier management & registry'
-                              ? 'Invite supplier'
-                              : 'Add item'
-                          : 'Assign a role'}
-                    </button>
-                  )}
+                {(page === 'Procurement configuration' || page === 'Workflow configuration') && (
+                  <button
+                    className="primary-button inline-flex items-center gap-2"
+                    onClick={() =>
+                      page === 'Procurement configuration'
+                        ? setProcurementCreateRequest((request) => request + 1)
+                        : setWorkflowCreateRequest((request) => request + 1)
+                    }
+                  >
+                    <LuPlus size={18} aria-hidden="true" />
+                    {page === 'Workflow configuration'
+                      ? 'Add approval rule'
+                      : procurementSection === 'Categories'
+                        ? 'Add category'
+                        : procurementSection === 'Supplier management & registry'
+                          ? 'Invite supplier'
+                          : 'Add item'}
+                  </button>
+                )}
               </div>
             )}
           {access.id === 'system-admin' && page === 'Dashboard' && (loading || error) && (
@@ -669,7 +653,7 @@ export function AdminApp() {
           ) : page === 'Sourcing & RFQs' ? (
             <SingleSourceProcurementPage />
           ) : access.id === 'procurement-officer' && page === 'Purchase Orders' ? (
-            <PurchaseOrdersPage />
+            <PurchaseOrdersPage navigate={navigate} />
           ) : page === 'Executive Dashboard' ? (
             <ExecutiveDashboardPage onViewAll={() => navigate('Reports')} />
           ) : access.id === 'finance' &&
