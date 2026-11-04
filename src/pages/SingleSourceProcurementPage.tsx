@@ -118,6 +118,10 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
   const [suppliersLoading, setSuppliersLoading] = useState(false);
   const [suppliersError, setSuppliersError] = useState('');
   const [solicitationType, setSolicitationType] = useState<'RFQ' | 'RFP'>('RFQ');
+  const [rfqTitle, setRfqTitle] = useState('');
+  const [rfqDescription, setRfqDescription] = useState('');
+  const [rfqSpecifications, setRfqSpecifications] = useState('');
+  const [rfqPreviewReady, setRfqPreviewReady] = useState(false);
   const [closingAt, setClosingAt] = useState('');
   const [selectedSuppliers, setSelectedSuppliers] = useState<number[]>([]);
   const publishedSolicitationType = solicitationType;
@@ -308,6 +312,8 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
     const id = requisitionId(requisition);
     const deadline = new Date(closingAt);
     if (!id) nextErrors.rfqRequisition = 'Enter a requisition reference such as REQ-2418.';
+    if (!rfqTitle.trim()) nextErrors.rfqTitle = 'Enter an RFQ/RFP title.';
+    if (!rfqDescription.trim()) nextErrors.rfqDescription = 'Describe the goods or services being requested.';
     if (!closingAt || Number.isNaN(deadline.getTime()) || deadline <= new Date()) {
       nextErrors.closingAt = 'Choose a future closing date and time.';
     }
@@ -323,6 +329,7 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
     try {
       const record = await requisitionsApi.getVisible(id!);
       setLinkedRequisition(record);
+      if (!rfqSpecifications.trim()) setRfqSpecifications(record.technical_specifications || '');
       if (record.status !== 'APPROVED') {
         setErrors({ rfqRequisition: 'Choose a requisition that has completed its initial approval.' });
         return;
@@ -339,9 +346,8 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
         return;
       }
 
-      setStatus(
-        `${publishedSolicitationType} details are valid. Publishing is unavailable until the backend provides POST /api/requisitions/{id}/rfqs/.`,
-      );
+      setRfqPreviewReady(true);
+      setStatus(`${publishedSolicitationType} details are validated. Review the preview below; publishing and supplier invitations are unavailable until the RFQ endpoint is connected.`);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'The RFQ/RFP details could not be validated.');
     } finally {
@@ -351,13 +357,6 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
 
 
   const displayedRequisitionId = requisitionId(requisition);
-  const activeRule = linkedRequisition
-    ? sourcingRoute === 'single_source'
-      ? matchingSingleSourceRule(linkedRequisition, rules)
-      : sourcingRoute === 'rfq_rfp' || sourcingRoute === 'rfp'
-        ? matchingMethodRule(linkedRequisition, rules, ['rfq'])
-        : undefined
-    : undefined;
   const workflowStatus = linkedRequisition?.sourcing_status ?? (displayedRequisitionId ? 'Not checked' : 'Needs requisition');
   const workflowStatusLabel = workflowStatus.replace(/_/g, ' ').toLowerCase();
   const workflowStep = linkedRequisition?.current_level_name
@@ -381,16 +380,6 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
             ? 'Validate the details. Publishing awaits the RFQ/RFP backend endpoint.'
             : 'Review the required documents and response deadlines.';
   const budgetSummary = linkedRequisition?.department_budget;
-  const requiresRuleMatch = ['single_source', 'rfq_rfp', 'rfp'].includes(sourcingRoute);
-  const relatedSupplier = sourcingRoute === 'single_source'
-    ? supplier.trim() || linkedRequisition?.proposed_supplier || ''
-    : selectedSuppliers.map((id) => suppliers.find((entry) => entry.id === id)?.name).filter(Boolean).join(', ');
-  const relatedItems = [
-    { title: 'Requisition', reference: displayedRequisitionId ? `REQ-${displayedRequisitionId}` : 'No reference entered', description: linkedRequisition?.title || 'Requisition details appear after validation.', status: linkedRequisition?.status_display || (displayedRequisitionId ? 'Not checked' : 'Not linked') },
-    { title: 'Budget', reference: budgetSummary?.financial_year?.name || 'Budget record', description: budgetSummary?.has_budget ? `Available after request: ${budgetSummary.available_after_request}` : 'Budget availability is not present on the loaded requisition.', status: budgetSummary ? (!budgetSummary.has_budget ? 'No budget' : budgetSummary.exceeds_available ? 'Insufficient' : 'Available') : 'Not loaded' },
-    { title: 'Supplier', reference: relatedSupplier || 'No supplier selected', description: sourcingRoute === 'single_source' ? 'Proposed supplier' : `${selectedSuppliers.length} active supplier(s) selected`, status: relatedSupplier ? (sourcingRoute === 'single_source' ? 'Entered' : 'Selected') : 'Not linked' },
-    { title: 'Procurement rule', reference: activeRule?.code || activeRule?.name || (requiresRuleMatch ? 'No matching rule loaded' : 'Not applicable'), description: activeRule ? `${activeRule.procurement_method_display} · ${activeRule.currency} ${activeRule.min_amount}${activeRule.max_amount == null ? '+' : `–${activeRule.max_amount}`}` : requiresRuleMatch ? 'Rule match appears after validating the requisition.' : 'This route does not use the single-source or RFQ value band.', status: activeRule ? 'Matched' : requiresRuleMatch ? (rulesLoading ? 'Loading' : 'Not matched') : 'Not applicable' },
-  ];
   const sourcingRecords = overviewRecords.filter((record) => record.status === 'APPROVED' && (record.procurement_method || record.procurement_rule || record.sourcing_status !== 'NOT_ASSIGNED'));
   const rfqRecords = sourcingRecords.filter((record) => /rfq|quotation|proposal/i.test(`${record.procurement_method ?? ''} ${record.procurement_method_display ?? ''}`));
   const tenderRecords = sourcingRecords.filter((record) => /tender/i.test(`${record.procurement_method ?? ''} ${record.procurement_method_display ?? ''}`));
@@ -451,8 +440,7 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
           {(sourcingRoute === 'rfq_rfp' || sourcingRoute === 'rfp') && (
             <>
               <div className="mt-4 rounded-lg border border-line bg-surface p-4 text-sm leading-6 text-content">
-                Publish an electronic request to selected suppliers. They will submit their quotes
-                or proposals through the supplier portal once publishing is connected.
+                Prepare a competitive RFQ/RFP with a clear scope, specifications, selected suppliers, and a closing date. Publishing and electronic responses require the RFQ service.
               </div>
               {suppliersLoading && <p className="mt-3 text-xs text-muted" role="status">Loading active suppliers…</p>}
               {!suppliersLoading && suppliersError && (
@@ -472,11 +460,14 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
                       id="rfq-requisition"
                       className={inputClassName}
                       value={requisition}
-                      onChange={(event) => { setRequisition(event.target.value); setLinkedRequisition(null); }}
+                      onChange={(event) => { setRequisition(event.target.value); setLinkedRequisition(null); setRfqPreviewReady(false); }}
                       placeholder="e.g. REQ-2418"
                       aria-invalid={Boolean(errors.rfqRequisition)}
                       aria-describedby={errors.rfqRequisition ? 'rfq-requisition-error' : undefined}
                     />
+                  </Field>
+                  <Field id="rfq-title" label="RFQ/RFP title" error={errors.rfqTitle}>
+                    <input id="rfq-title" className={inputClassName} value={rfqTitle} onChange={(event) => { setRfqTitle(event.target.value); setRfqPreviewReady(false); }} placeholder="e.g. Supply of ICT laptops" aria-invalid={Boolean(errors.rfqTitle)} aria-describedby={errors.rfqTitle ? 'rfq-title-error' : undefined} />
                   </Field>
                   <Field id="rfq-type" label="Solicitation type">
                     <select
@@ -484,7 +475,7 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
                       className={inputClassName}
                       required
                       value={solicitationType}
-                      onChange={(event) => setSolicitationType(event.target.value as 'RFQ' | 'RFP')}
+                      onChange={(event) => { setSolicitationType(event.target.value as 'RFQ' | 'RFP'); setRfqPreviewReady(false); }}
                     >
                       <option value="RFQ">Request for quotation (RFQ)</option>
                       <option value="RFP">Request for proposal (RFP)</option>
@@ -497,12 +488,19 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
                       type="datetime-local"
                       min={localDateTimeMin()}
                       value={closingAt}
-                      onChange={(event) => setClosingAt(event.target.value)}
+                      onChange={(event) => { setClosingAt(event.target.value); setRfqPreviewReady(false); }}
                       aria-invalid={Boolean(errors.closingAt)}
                       aria-describedby={errors.closingAt ? 'rfq-closing-date-error' : undefined}
                     />
                   </Field>
                 </div>
+
+                <Field id="rfq-description" label="Scope / description" error={errors.rfqDescription}>
+                  <textarea id="rfq-description" className={`${inputClassName} min-h-24 resize-y`} value={rfqDescription} onChange={(event) => { setRfqDescription(event.target.value); setRfqPreviewReady(false); }} placeholder="Describe the goods or services, quantities, delivery location, and required outcomes." aria-invalid={Boolean(errors.rfqDescription)} aria-describedby={errors.rfqDescription ? 'rfq-description-error' : undefined} />
+                </Field>
+                <Field id="rfq-specifications" label="Technical specifications (optional)">
+                  <textarea id="rfq-specifications" className={`${inputClassName} min-h-24 resize-y`} value={rfqSpecifications} onChange={(event) => { setRfqSpecifications(event.target.value); setRfqPreviewReady(false); }} placeholder="Add technical requirements suppliers should use to prepare comparable quotes." />
+                </Field>
 
                 <Field id="rfq-suppliers" label="Invite suppliers" error={errors.suppliers}>
                   <div className="max-h-56 space-y-1 overflow-y-auto rounded-lg border border-line bg-panel p-2">
@@ -515,6 +513,7 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
                           type="checkbox"
                           checked={selectedSuppliers.includes(supplier.id)}
                           onChange={(event) => {
+                            setRfqPreviewReady(false);
                             setSelectedSuppliers((current) => event.target.checked
                               ? [...new Set([...current, supplier.id])]
                               : current.filter((id) => id !== supplier.id));
@@ -535,16 +534,19 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
                   </p>
                 </Field>
 
-                <div className="flex justify-end border-t border-line pt-4">
+                <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-4">
+                  <button type="button" onClick={() => { setPageView('overview'); setStatus(''); }} className="rounded-lg border border-line px-4 py-2 text-sm font-semibold text-content hover:bg-surface">Cancel</button>
                   <button
                     type="submit"
                     className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                     disabled={busy || suppliersLoading || Boolean(suppliersError) || rulesLoading || Boolean(rulesError) || !suppliers.length || !rules.some((rule) => rule.procurement_method === 'rfq')}
                   >
-                    {busy ? 'Checking…' : 'Validate publication details'}
+                    {busy ? 'Checking…' : 'Validate details & preview'}
                   </button>
+                  <button type="button" disabled={!rfqPreviewReady || !linkedRequisition || busy} title={!rfqPreviewReady ? 'Validate the RFQ/RFP details first' : 'Publishing requires the RFQ backend endpoint'} onClick={() => setStatus(`Publishing ${solicitationType} and sending supplier invitations are unavailable until the RFQ publishing endpoint is connected.`)} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-45"><LuSend size={14} />Publish {solicitationType} &amp; invite suppliers</button>
                 </div>
                 {status && <p className="text-sm text-content" role="status" aria-live="polite">{status}</p>}
+                {rfqPreviewReady && linkedRequisition && <section className="rounded-xl border border-blue-500/60 bg-blue-500/5 p-4" aria-label="RFQ preview"><div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="m-0 text-sm font-bold text-content">{publishedSolicitationType} preview</h3><p className="mb-0 mt-1 text-xs text-muted">Draft preview · not published or sent</p></div><span className="rounded-full bg-blue-100 px-2.5 py-1 text-[10px] font-semibold text-blue-800 dark:bg-blue-950/60 dark:text-blue-200">Ready for review</span></div><dl className="mt-4 grid gap-3 text-xs sm:grid-cols-2"><div><dt className="text-muted">Title</dt><dd className="mb-0 mt-1 font-semibold text-content">{rfqTitle}</dd></div><div><dt className="text-muted">Requisition</dt><dd className="mb-0 mt-1 font-semibold text-content">{requestCode(linkedRequisition.id)}</dd></div><div><dt className="text-muted">Closing date</dt><dd className="mb-0 mt-1 font-semibold text-content">{new Date(closingAt).toLocaleString()}</dd></div><div><dt className="text-muted">Selected suppliers</dt><dd className="mb-0 mt-1 font-semibold text-content">{selectedSuppliers.map((id) => suppliers.find((item) => item.id === id)?.name).filter(Boolean).join(', ')}</dd></div></dl><div className="mt-3 border-t border-line pt-3 text-xs"><p className="m-0 font-semibold text-content">Scope</p><p className="mb-0 mt-1 whitespace-pre-wrap text-muted">{rfqDescription}</p>{rfqSpecifications.trim() && <><p className="mb-0 mt-3 font-semibold text-content">Technical specifications</p><p className="mb-0 mt-1 whitespace-pre-wrap text-muted">{rfqSpecifications}</p></>}</div></section>}
               </form>
             </>
           )}
@@ -716,18 +718,11 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
             ) : <p className="mb-0 mt-2 text-xs text-muted">Load a requisition to view its record dates.</p>}
           </div>
         </aside>
-        <section className="rounded-xl border border-line bg-panel p-4 xl:col-span-2" aria-labelledby="related-records-heading">
-          <h3 id="related-records-heading" className="m-0 text-base font-bold">Related records</h3>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {relatedItems.map((item) => (
-              <article key={item.title} className="min-w-0 border-t border-line pt-3">
-                <h4 className="m-0 truncate text-xs font-semibold text-content">{item.title}</h4>
-                <p className="mb-1 mt-1 truncate text-xs font-semibold text-accent">{item.reference}</p>
-                <p className="!mb-2 !mt-0 line-clamp-2 text-xs text-muted">{item.description}</p>
-                <span className="rounded-full bg-surface px-2.5 py-1 text-[10px] font-semibold text-muted">{item.status}</span>
-              </article>
-            ))}
-          </div>
+        <section className="overflow-hidden rounded-xl border border-line bg-panel xl:col-span-2" aria-labelledby="invited-suppliers-heading">
+          <h3 id="invited-suppliers-heading" className="sr-only">Invited suppliers</h3>
+          {selectedSuppliers.length ? <div className="overflow-x-auto"><table className="w-full min-w-[680px] border-collapse text-left text-xs"><thead className="bg-table text-muted"><tr>{['Invited supplier', 'Category', 'Invited', 'Viewed', 'Response'].map((label) => <th key={label} className="px-4 py-3 text-[10px] font-semibold uppercase tracking-wide">{label}</th>)}</tr></thead><tbody>{selectedSuppliers.map((supplierId) => { const selectedSupplier = suppliers.find((entry) => entry.id === supplierId); return <tr key={supplierId} className="border-t border-line text-content"><td className="px-4 py-3 font-semibold">{selectedSupplier?.name ?? 'Supplier'}</td><td className="px-4 py-3 text-muted">Not provided</td><td className="px-4 py-3 text-muted">Not sent</td><td className="px-4 py-3 text-muted">Unavailable</td><td className="px-4 py-3"><span className="rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-semibold text-amber-800 dark:bg-amber-950/60 dark:text-amber-200">Not invited</span></td></tr>; })}</tbody></table></div> : <div className="bg-table px-4 py-3 text-[10px] font-semibold uppercase tracking-wide text-muted">Invited suppliers</div>}
+          {!selectedSuppliers.length && <p className="m-0 p-4 text-xs text-muted">No suppliers selected. Choose an RFQ route and select suppliers to see them listed here.</p>}
+          {selectedSuppliers.length > 0 && <p className="m-0 border-t border-line px-4 py-3 text-[10px] text-muted">Selected suppliers are not sent an invitation until RFQ publishing is connected.</p>}
         </section>
       </div>
     </section>
