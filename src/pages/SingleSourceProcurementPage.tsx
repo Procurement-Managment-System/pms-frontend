@@ -122,6 +122,11 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
   const [rfqDescription, setRfqDescription] = useState('');
   const [rfqSpecifications, setRfqSpecifications] = useState('');
   const [rfqPreviewReady, setRfqPreviewReady] = useState(false);
+  const [tenderTitle, setTenderTitle] = useState('');
+  const [tenderDescription, setTenderDescription] = useState('');
+  const [tenderCriteria, setTenderCriteria] = useState('');
+  const [tenderDocument, setTenderDocument] = useState<File | null>(null);
+  const [tenderPreviewReady, setTenderPreviewReady] = useState(false);
   const [closingAt, setClosingAt] = useState('');
   const [selectedSuppliers, setSelectedSuppliers] = useState<number[]>([]);
   const publishedSolicitationType = solicitationType;
@@ -153,7 +158,7 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
   }, []);
 
   useEffect(() => {
-    if (sourcingRoute !== 'rfq_rfp' && sourcingRoute !== 'rfp') return;
+    if (sourcingRoute !== 'rfq_rfp' && sourcingRoute !== 'rfp' && sourcingRoute !== 'restricted_tender') return;
     const controller = new AbortController();
     setSuppliersLoading(true);
     setSuppliersError('');
@@ -355,6 +360,42 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
     }
   };
 
+  const handleValidateTender = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setStatus('');
+    const nextErrors: Record<string, string> = {};
+    const id = requisitionId(requisition);
+    const deadline = new Date(closingAt);
+    if (!id) nextErrors.tenderRequisition = 'Enter a requisition reference such as REQ-2418.';
+    if (!tenderTitle.trim()) nextErrors.tenderTitle = 'Enter a tender title.';
+    if (!tenderDescription.trim()) nextErrors.tenderDescription = 'Describe the goods or services being tendered.';
+    if (!tenderCriteria.trim()) nextErrors.tenderCriteria = 'Enter the criteria suppliers will be evaluated against.';
+    if (!closingAt || Number.isNaN(deadline.getTime()) || deadline <= new Date()) nextErrors.tenderClosingAt = 'Choose a future closing date and time.';
+    if (sourcingRoute === 'restricted_tender' && !selectedSuppliers.length) nextErrors.tenderSuppliers = 'Select at least one supplier for this restricted tender.';
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length) return;
+    if (sourcingRoute === 'restricted_tender' && (suppliersLoading || suppliersError)) {
+      setStatus('Active supplier data must be available before validating a restricted tender.');
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const record = await requisitionsApi.getVisible(id!);
+      setLinkedRequisition(record);
+      if (record.status !== 'APPROVED') {
+        setErrors({ tenderRequisition: 'Choose a requisition that has completed its initial approval.' });
+        return;
+      }
+      setTenderPreviewReady(true);
+      setStatus('Tender details are validated. Review the preview below; publishing and bid receipt are unavailable until the tender service is connected.');
+    } catch (error) {
+      setErrors({ tenderRequisition: error instanceof Error ? error.message : 'The requisition could not be loaded.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
 
   const displayedRequisitionId = requisitionId(requisition);
   const workflowStatus = linkedRequisition?.sourcing_status ?? (displayedRequisitionId ? 'Not checked' : 'Needs requisition');
@@ -433,9 +474,25 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
             <option value="single_source">Single-source procurement</option>
           </select>
           {(sourcingRoute === 'open_tender' || sourcingRoute === 'restricted_tender') && (
-            <div className="mt-4 rounded-lg border border-line bg-surface p-4 text-sm leading-6 text-muted">
-              Selection sets required documents and response deadlines.
-            </div>
+            <>
+              <div className="mt-4 rounded-lg border border-line bg-surface p-4 text-sm leading-6 text-content">Prepare the tender scope, closing date, documents, and evaluation criteria. Open tenders are available to eligible suppliers; restricted tenders go to selected suppliers.</div>
+              {sourcingRoute === 'restricted_tender' && suppliersLoading && <p className="mt-3 text-xs text-muted" role="status">Loading active suppliers…</p>}
+              {sourcingRoute === 'restricted_tender' && suppliersError && <p className="mt-3 text-xs text-red-600" role="alert">Active suppliers could not be loaded: {suppliersError}</p>}
+              <form className="mt-6 space-y-5" noValidate onSubmit={handleValidateTender}>
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <Field id="tender-requisition" label="Approved requisition" error={errors.tenderRequisition}><input id="tender-requisition" className={inputClassName} value={requisition} onChange={(event) => { setRequisition(event.target.value); setLinkedRequisition(null); setTenderPreviewReady(false); }} placeholder="e.g. REQ-2418" aria-invalid={Boolean(errors.tenderRequisition)} aria-describedby={errors.tenderRequisition ? 'tender-requisition-error' : undefined} /></Field>
+                  <Field id="tender-title" label="Tender title" error={errors.tenderTitle}><input id="tender-title" className={inputClassName} value={tenderTitle} onChange={(event) => { setTenderTitle(event.target.value); setTenderPreviewReady(false); }} placeholder="e.g. Campus Wi-Fi rollout" aria-invalid={Boolean(errors.tenderTitle)} aria-describedby={errors.tenderTitle ? 'tender-title-error' : undefined} /></Field>
+                  <Field id="tender-closing-date" label="Submission closing date and time" error={errors.tenderClosingAt}><input id="tender-closing-date" className={inputClassName} type="datetime-local" min={localDateTimeMin()} value={closingAt} onChange={(event) => { setClosingAt(event.target.value); setTenderPreviewReady(false); }} aria-invalid={Boolean(errors.tenderClosingAt)} aria-describedby={errors.tenderClosingAt ? 'tender-closing-date-error' : undefined} /></Field>
+                </div>
+                <Field id="tender-description" label="Scope / description" error={errors.tenderDescription}><textarea id="tender-description" className={`${inputClassName} min-h-24 resize-y`} value={tenderDescription} onChange={(event) => { setTenderDescription(event.target.value); setTenderPreviewReady(false); }} placeholder="Describe the goods or services, quantities, delivery location, and required outcomes." aria-invalid={Boolean(errors.tenderDescription)} aria-describedby={errors.tenderDescription ? 'tender-description-error' : undefined} /></Field>
+                <Field id="tender-criteria" label="Evaluation criteria" error={errors.tenderCriteria}><textarea id="tender-criteria" className={`${inputClassName} min-h-24 resize-y`} value={tenderCriteria} onChange={(event) => { setTenderCriteria(event.target.value); setTenderPreviewReady(false); }} placeholder="List the criteria that will be used to compare bids, such as technical compliance, delivery, and price." aria-invalid={Boolean(errors.tenderCriteria)} aria-describedby={errors.tenderCriteria ? 'tender-criteria-error' : undefined} /></Field>
+                <Field id="tender-document" label="Tender document / specification pack (optional)"><input id="tender-document" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" className="block w-full rounded-lg border border-dashed border-line bg-surface px-3 py-3 text-sm text-content file:mr-3 file:rounded-md file:border-0 file:bg-panel file:px-3 file:py-2 file:text-sm file:font-semibold file:text-content" onChange={(event) => { setTenderDocument(event.target.files?.[0] ?? null); setTenderPreviewReady(false); }} /><p className="mb-0 mt-1 text-xs text-muted">PDF, JPG, or PNG, up to 10 MB.</p>{tenderDocument && <p className="mb-0 mt-1 text-xs text-muted">Selected: {tenderDocument.name}</p>}</Field>
+                {sourcingRoute === 'restricted_tender' && <Field id="tender-suppliers" label="Invite selected suppliers" error={errors.tenderSuppliers}><div className="max-h-56 space-y-1 overflow-y-auto rounded-lg border border-line bg-panel p-2">{suppliers.map((item) => <label key={item.id} className="flex cursor-pointer items-start gap-3 rounded-md px-2 py-2 text-sm hover:bg-surface"><input type="checkbox" checked={selectedSuppliers.includes(item.id)} onChange={(event) => { setSelectedSuppliers((current) => event.target.checked ? [...new Set([...current, item.id])] : current.filter((id) => id !== item.id)); setTenderPreviewReady(false); }} /><span><span className="block font-semibold text-content">{item.name}</span><span className="block text-xs text-muted">{item.email}</span></span></label>)}</div><p className="mb-0 mt-1 text-xs text-muted">Selected: {selectedSuppliers.length} supplier(s). Invitations are not sent until publishing is connected.</p></Field>}
+                <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-4"><button type="button" onClick={() => setPageView('overview')} className="rounded-lg border border-line px-4 py-2 text-sm font-semibold text-content hover:bg-surface">Cancel</button><button type="submit" disabled={busy || (sourcingRoute === 'restricted_tender' && (suppliersLoading || Boolean(suppliersError)))} className="rounded-lg border border-line px-4 py-2 text-sm font-semibold text-content hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50">{busy ? 'Checking…' : 'Validate details & preview'}</button><button type="button" disabled={!tenderPreviewReady || !linkedRequisition || busy} onClick={() => setStatus('Tender publishing and electronic bid submission are unavailable until the tender service is connected.')} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-45">Publish tender</button></div>
+                {status && <p className="text-sm text-content" role="status" aria-live="polite">{status}</p>}
+                {tenderPreviewReady && linkedRequisition && <section className="rounded-xl border border-blue-500/60 bg-blue-500/5 p-4" aria-label="Tender preview"><div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="m-0 text-sm font-bold text-content">Tender preview</h3><p className="mb-0 mt-1 text-xs text-muted">Draft preview · not published</p></div><span className="rounded-full bg-blue-100 px-2.5 py-1 text-[10px] font-semibold text-blue-800 dark:bg-blue-950/60 dark:text-blue-200">Ready for review</span></div><dl className="mt-4 grid gap-3 text-xs sm:grid-cols-2"><div><dt className="text-muted">Title</dt><dd className="mb-0 mt-1 font-semibold text-content">{tenderTitle}</dd></div><div><dt className="text-muted">Requisition</dt><dd className="mb-0 mt-1 font-semibold text-content">{requestCode(linkedRequisition.id)}</dd></div><div><dt className="text-muted">Type</dt><dd className="mb-0 mt-1 font-semibold text-content">{sourcingRoute === 'open_tender' ? 'Open bidding' : 'Restricted'}</dd></div><div><dt className="text-muted">Closing</dt><dd className="mb-0 mt-1 font-semibold text-content">{new Date(closingAt).toLocaleString()}</dd></div></dl><p className="mb-0 mt-3 whitespace-pre-wrap text-xs text-muted">{tenderDescription}</p><p className="mb-0 mt-2 whitespace-pre-wrap text-xs text-muted"><strong className="text-content">Evaluation criteria:</strong> {tenderCriteria}</p>{tenderDocument && <p className="mb-0 mt-2 text-xs text-muted">Document: {tenderDocument.name}</p>}{sourcingRoute === 'restricted_tender' && <p className="mb-0 mt-2 text-xs text-muted">Selected suppliers: {selectedSuppliers.map((id) => suppliers.find((item) => item.id === id)?.name).filter(Boolean).join(', ')}</p>}</section>}
+              </form>
+            </>
           )}
           {(sourcingRoute === 'rfq_rfp' || sourcingRoute === 'rfp') && (
             <>
