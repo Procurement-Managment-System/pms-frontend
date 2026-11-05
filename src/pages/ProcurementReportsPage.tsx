@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { LuActivity, LuArrowUpRight, LuCheck, LuDownload, LuFileChartColumn, LuRefreshCw, LuSearch, LuShieldCheck } from 'react-icons/lu';
+import { LuActivity, LuArrowUpRight, LuCheck, LuDownload, LuFileChartColumn, LuRefreshCw, LuShieldCheck } from 'react-icons/lu';
 import { activityApi, type AuditActivityRecord } from '../api/activity.ts';
 import { evaluationsApi, type BidEvaluationRecord, type ConflictDeclarationRecord } from '../api/procurement/evaluations.ts';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';

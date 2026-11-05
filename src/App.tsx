@@ -58,6 +58,7 @@ import { SingleSourceProcurementPage } from './pages/SingleSourceProcurementPage
 import { BidEvaluationPage } from './pages/BidEvaluationPage.tsx';
 import { ExternalApprovalReviewPage, ExternalApprovalsPage } from './pages/ExternalApprovalsPage.tsx';
 import { ProcurementReportsPage } from './pages/ProcurementReportsPage.tsx';
+import { ArchiveManagementPage } from './pages/ArchiveManagementPage.tsx';
 
 export default function App() {
   const supplierOnboarding = new URLSearchParams(window.location.search).has('supplierOnboarding');
@@ -686,6 +687,8 @@ export function AdminApp() {
               initialSection="Supplier management & registry"
               onSectionChange={setProcurementSection}
             />
+          ) : access.id === 'system-admin' && page === 'Archive & retention' ? (
+            <ArchiveManagementPage />
           ) : page === 'Sourcing & RFQs' ? (
             <SingleSourceProcurementPage />
           ) : access.id === 'procurement-officer' && page === 'Bid Evaluation' ? (

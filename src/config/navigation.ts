@@ -16,6 +16,7 @@ import {
   LuSearch,
   LuTriangleAlert,
   LuLink2,
+  LuArchive,
 } from 'react-icons/lu';
 import type { IconType } from 'react-icons';
 
@@ -29,6 +30,7 @@ export const navigation: NavigationItem[] = [
   { label: 'Procurement configuration', icon: LuSlidersHorizontal },
   { label: 'Workflow configuration', icon: LuWorkflow },
   { label: 'System settings', icon: LuSettings },
+  { label: 'Archive & retention', icon: LuArchive },
   { label: 'Support & activity', icon: LuLifeBuoy },
   { label: 'Reports', icon: LuChartColumn },
 ];
