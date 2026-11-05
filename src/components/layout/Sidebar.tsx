@@ -185,12 +185,6 @@ export function Sidebar({
                       <span>{label}</span>
                     </button>
                   ))}
-                  {items.filter(({ label }) => label === 'Incoming requests').map(({ label, icon: NavIcon }) => (
-                    <button type="button" key={label} className={`nav-item ${page === label ? 'selected' : ''}`} onClick={() => navigate(label)}>
-                      <NavIcon size={20} aria-hidden="true" />
-                      <span>Requests</span>
-                    </button>
-                  ))}
                   {items.filter(({ label }) => label === 'Purchase orders').map(({ label, icon: NavIcon }) => (
                     <button type="button" key={label} className={`nav-item ${page === label ? 'selected' : ''}`} onClick={() => navigate(label)}>
                       <NavIcon size={20} aria-hidden="true" />
