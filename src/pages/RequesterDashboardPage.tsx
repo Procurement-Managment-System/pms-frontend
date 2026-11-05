@@ -4,7 +4,6 @@ import { ActivityChart } from '../components/admin-dashboard/ActivityChart.tsx';
 import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import {
   LuChartNoAxesCombined,
-  LuArrowRight,
   LuClock3,
   LuCircleCheck,
   LuPackage,
@@ -325,18 +324,6 @@ export function RequesterDashboardPage() {
       tone: 'amber',
     },
     {
-      label: 'Returned requests',
-      value: periodSummary.returned,
-      icon: LuArrowRight,
-      tone: 'rose',
-    },
-    {
-      label: 'Rejected requests',
-      value: periodSummary.rejected,
-      icon: LuTriangleAlert,
-      tone: 'red',
-    },
-    {
       label: 'Emergency requests',
       value: periodSummary.emergencies,
       icon: LuTriangleAlert,
@@ -468,9 +455,14 @@ export function RequesterDashboardPage() {
 
       <DashboardLayout
         title="Requester dashboard"
+        className="dashboard-layout--requester"
         panels={{
           filters: (
-            <DashboardFilters error={filterError} onSubmit={applyFilters}>
+            <DashboardFilters
+              className="requester-dashboard-filters"
+              error={filterError}
+              onSubmit={applyFilters}
+            >
               <label>
                 <span>From date</span>
                 <input

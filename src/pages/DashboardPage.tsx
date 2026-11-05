@@ -27,6 +27,7 @@ interface DashboardPageProps {
   onWorkspaceChange: (id: string) => void;
   showConfigurationOverview?: boolean;
   procurementView?: boolean;
+  systemAdminView?: boolean;
 }
 export function DashboardPage({
   data,
@@ -37,6 +38,7 @@ export function DashboardPage({
   onWorkspaceChange,
   showConfigurationOverview = true,
   procurementView = false,
+  systemAdminView = false,
 }: DashboardPageProps) {
   const [procurementRecords, setProcurementRecords] = useState<RequisitionRecord[]>([]);
   const [procurementError, setProcurementError] = useState('');
@@ -139,9 +141,10 @@ export function DashboardPage({
     <div>
       <DashboardLayout
         title="Administrator dashboard"
+        className={systemAdminView ? 'dashboard-layout--system-admin' : undefined}
         panels={{
           filters: (
-            <section className={`dashboard-filters${procurementView ? ' procurement-dashboard-filters' : ''}`} aria-labelledby="dashboard-filter-title">
+            <section className={`dashboard-filters${procurementView ? ' procurement-dashboard-filters' : systemAdminView ? ' system-admin-dashboard-filters' : ''}`} aria-labelledby="dashboard-filter-title">
               <h2 id="dashboard-filter-title">Filter By</h2>
               {filterError && (
                 <p role="alert" className="api-error">

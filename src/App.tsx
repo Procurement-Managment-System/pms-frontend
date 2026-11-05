@@ -510,7 +510,7 @@ export function AdminApp() {
       >
         <main
           ref={mainRef}
-          className={`w-full px-4 pt-7 pb-6 ${access.id === 'finance' ? 'role-spacing-finance' : access.id === 'budget-holder' ? 'role-spacing-budget-holder' : ''} ${page === 'Dashboard' || page === 'My Drafts' || page === 'Return request' ? '' : 'uniform-page'}`}
+          className={`w-full px-4 pt-7 pb-6 ${access.id === 'finance' ? 'role-spacing-finance' : access.id === 'budget-holder' ? 'role-spacing-budget-holder' : ''} ${page === 'Dashboard' ? (access.id === 'system-admin' || access.id === 'procurement-officer' ? 'uniform-page' : '') : page === 'My Drafts' || page === 'Return request' ? '' : 'uniform-page'}`}
         >
           {!selectedRequestId &&
             !(access.id === 'system-admin' && isConfigurationPage(page)) &&
@@ -757,6 +757,7 @@ export function AdminApp() {
                 onWorkspaceChange={setWorkspaceId}
                 showConfigurationOverview={access.id !== 'procurement-officer'}
                 procurementView={access.id === 'procurement-officer'}
+                systemAdminView={access.id === 'system-admin'}
               />
             )
           ) : page === 'Coming soon' ? (

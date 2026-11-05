@@ -3,11 +3,14 @@ export function DashboardFilters({
   children,
   error,
   onSubmit,
+  className,
 }: {
   children: ReactNode;
   error?: string;
   onSubmit?: FormEventHandler<HTMLFormElement>;
+  className?: string;
 }) {
+  const classes = ['dashboard-filters', className].filter(Boolean).join(' ');
   const content = (
     <>
       <h2>Filter By</h2>
@@ -20,11 +23,11 @@ export function DashboardFilters({
     </>
   );
   return onSubmit ? (
-    <form className="dashboard-filters" aria-label="Dashboard filters" onSubmit={onSubmit}>
+    <form className={classes} aria-label="Dashboard filters" onSubmit={onSubmit}>
       {content}
     </form>
   ) : (
-    <section className="dashboard-filters" aria-label="Dashboard filters">
+    <section className={classes} aria-label="Dashboard filters">
       {content}
     </section>
   );
