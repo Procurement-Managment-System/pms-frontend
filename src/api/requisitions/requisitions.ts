@@ -402,6 +402,15 @@ export const requisitionsApi = {
     ).map((record) => ({ ...record, can_review: true }));
   },
 
+  listForBudgetHolderReview: async (signal?: AbortSignal, withoutAuth = false) => {
+    // The Budget Holder queue shares the requisition list endpoint but only
+    // shows submitted requests at the Budget Holder workflow stage.
+    return (await requisitionsApi.listAll(signal, withoutAuth)).filter(
+      (record) =>
+        record.status === 'SUBMITTED' && /budget[\s-]*holder/i.test(record.current_level_name ?? ''),
+    ).map((record) => ({ ...record, can_review: true }));
+  },
+
   get: async (id: number, signal?: AbortSignal, withoutAuth = false) => {
     const apiRequest = withoutAuth ? requestWithoutAuth : request;
     const record = normalizeRequisition(await apiRequest<RawRequisition>(`/api/requisitions/my/${id}/`, { signal }));

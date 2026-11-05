@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { LuSearch } from 'react-icons/lu';
 import { Card } from '../components/ui/Card.tsx';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
+import type { RequisitionRecord } from '../api/requisitions/requisitions.ts';
 
 const pendingStatus = {
   pending: 3,
@@ -11,6 +12,7 @@ const pendingStatus = {
 };
 const periodBars = [14, 21, 17, 28, 23, 25] as const;
 const workflowProgress = 60;
+const requestMoney = new Intl.NumberFormat('en-UG', { style: 'currency', currency: 'UGX', maximumFractionDigits: 0 });
 const workflowTicks = Array.from({ length: 11 }, (_, index) => {
   const angle = ((-160 + index * 14) * Math.PI) / 180;
   const innerRadius = 30;
@@ -24,9 +26,19 @@ const workflowTicks = Array.from({ length: 11 }, (_, index) => {
   };
 });
 
-function RecordApprovalCard() {
-  const [decision, setDecision] = useState('');
-  const [reason, setReason] = useState('');
+function RecordApprovalCard({
+  decision,
+  onDecisionChange,
+  reason,
+  onReasonChange,
+  record,
+}: {
+  decision: string;
+  onDecisionChange: (value: string) => void;
+  reason: string;
+  onReasonChange: (value: string) => void;
+  record: RequisitionRecord;
+}) {
   const [attachments, setAttachments] = useState<string[]>([]);
 
   return (
@@ -42,19 +54,19 @@ function RecordApprovalCard() {
         <div className="return-correction-form-fields mt-4">
           <label className="return-correction-field" htmlFor="approval-request-reference">
             <span>Request reference</span>
-            <input id="approval-request-reference" value="REQ-2418" readOnly />
+            <input id="approval-request-reference" value={`REQ-${String(record.id).padStart(4, '0')}`} readOnly />
           </label>
           <label className="return-correction-field" htmlFor="approval-requester-department">
             <span>Requester / department</span>
             <input
               id="approval-requester-department"
-              value="Budget holder • Clinical services"
+              value={`${record.requester_name || 'Requester'} • ${record.department_name || 'Department not set'}`}
               readOnly
             />
           </label>
           <label className="return-correction-field" htmlFor="approval-request-amount">
             <span>Request amount</span>
-            <input id="approval-request-amount" value="UGX 12,400,000" readOnly />
+            <input id="approval-request-amount" value={record.estimated_total == null ? 'Price pending' : requestMoney.format(Number(record.estimated_total))} readOnly />
           </label>
           <label className="return-correction-field" htmlFor="approval-budget-status">
             <span>Budget status</span>
@@ -68,7 +80,7 @@ function RecordApprovalCard() {
             <select
               id="approval-decision"
               value={decision}
-              onChange={(event) => setDecision(event.target.value)}
+              onChange={(event) => onDecisionChange(event.target.value)}
             >
               <option value="" disabled>Approve • Return • Reject</option>
               <option value="approve">Approve</option>
@@ -81,7 +93,7 @@ function RecordApprovalCard() {
             <input
               id="approval-reason"
               value={reason}
-              onChange={(event) => setReason(event.target.value)}
+              onChange={(event) => onReasonChange(event.target.value)}
               placeholder="Enter decision note"
               required
             />
@@ -120,7 +132,7 @@ function RecordApprovalCard() {
   );
 }
 
-function WorkflowRelatedItemsCard({ onViewBudget }: { onViewBudget: () => void }) {
+function WorkflowRelatedItemsCard({ onViewBudget, record }: { onViewBudget: () => void; record: RequisitionRecord }) {
   return (
     <Card
       title="Workflow & related items"
@@ -139,7 +151,7 @@ function WorkflowRelatedItemsCard({ onViewBudget }: { onViewBudget: () => void }
         </div>
         <div>
           <dt>Reference</dt>
-          <dd>REQ-2418 • FY26</dd>
+          <dd>{`REQ-${String(record.id).padStart(4, '0')}`} • {record.department_budget?.financial_year?.name || 'Current financial year'}</dd>
         </div>
         <div>
           <dt>Budget status</dt>
@@ -174,7 +186,7 @@ const relatedRecords = [
   { reference: 'POL-04', description: 'Competitive quote policy', status: 'Compliant' },
 ] as const;
 
-function RelatedRecordsSection() {
+function RelatedRecordsSection({ requestId }: { requestId: number }) {
   return (
     <Card
       title="Related records"
@@ -182,9 +194,9 @@ function RelatedRecordsSection() {
       className="return-correction-records-card"
     >
       <ul className="return-correction-records-grid">
-        {relatedRecords.map(({ reference, description, status }) => (
+        {relatedRecords.map(({ reference, description, status }, index) => (
           <li key={reference}>
-            <strong className="return-correction-record-reference">{reference}</strong>
+            <strong className="return-correction-record-reference">{index === 0 ? `REQ-${String(requestId).padStart(4, '0')}` : reference}</strong>
             <span className="return-correction-record-description">{description}</span>
             <span className={`return-correction-record-status is-${status.toLowerCase()}`}>
               {status}
@@ -196,8 +208,42 @@ function RelatedRecordsSection() {
   );
 }
 
-export function BudgetHolderApproveRequestPage({ onViewBudget }: { onViewBudget: () => void }) {
+export function BudgetHolderApproveRequestPage({
+  onViewBudget,
+  onBack,
+  onContinue,
+  record,
+  error,
+}: {
+  onViewBudget: () => void;
+  onBack: () => void;
+  onContinue: (decision: 'approve' | 'return' | 'reject', reason: string) => Promise<boolean>;
+  record: RequisitionRecord;
+  error: string;
+}) {
   const { pending, inProgress, complete, completion } = pendingStatus;
+  const [decision, setDecision] = useState<'approve' | 'return' | 'reject' | ''>('');
+  const [reason, setReason] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState('');
+
+  async function continueDecision() {
+    if (!decision) {
+      setFormError('Choose a decision before continuing.');
+      return;
+    }
+    if (decision !== 'approve' && reason.trim().length < 10) {
+      setFormError('Enter a reason of at least 10 characters for this decision.');
+      return;
+    }
+    setFormError('');
+    setSubmitting(true);
+    try {
+      await onContinue(decision, reason);
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   return (
     <DashboardPageLayout
@@ -294,14 +340,21 @@ export function BudgetHolderApproveRequestPage({ onViewBudget }: { onViewBudget:
         </section>
       </div>
       <div className="return-correction-main-grid">
-        <RecordApprovalCard />
-        <WorkflowRelatedItemsCard onViewBudget={onViewBudget} />
+        <RecordApprovalCard
+          decision={decision}
+          onDecisionChange={(value) => setDecision(value as typeof decision)}
+          reason={reason}
+          onReasonChange={setReason}
+          record={record}
+        />
+        <WorkflowRelatedItemsCard onViewBudget={onViewBudget} record={record} />
       </div>
       <div className="grid gap-2">
-        <RelatedRecordsSection />
+        <RelatedRecordsSection requestId={record.id} />
+        {(formError || error) && <p className="text-sm text-rose-700" role="alert">{formError || error}</p>}
         <footer className="return-correction-actions" aria-label="Approve request actions">
-          <button type="button" className="return-correction-save-button">Save draft</button>
-          <button type="button" className="return-correction-continue-button">Continue</button>
+          <button type="button" className="return-correction-save-button" onClick={onBack}>Back to queue</button>
+          <button type="button" className="return-correction-continue-button" disabled={submitting} onClick={() => void continueDecision()}>{submitting ? 'Saving…' : 'Continue'}</button>
         </footer>
       </div>
     </DashboardPageLayout>

@@ -97,7 +97,7 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
       ...requestPages,
       ...personalPages,
     ],
-    landingPage: 'Approval queue',
+    landingPage: 'Dashboard',
     capabilities: ['createRequisition', 'reviewRequests'],
   },
   finance: {
