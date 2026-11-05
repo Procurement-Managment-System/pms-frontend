@@ -42,7 +42,7 @@ export function BudgetHolderExceptionalBudgetPage() {
     setError('');
     void (async () => {
       try {
-        const rows = await requisitionsApi.listForReview(controller.signal);
+        const rows = await requisitionsApi.listForBudgetHolderReview(controller.signal);
         if (controller.signal.aborted) return;
         setRecords(rows);
         setSelectedId((current) => rows.some((row) => row.id === current) ? current : rows[0]?.id ?? null);
