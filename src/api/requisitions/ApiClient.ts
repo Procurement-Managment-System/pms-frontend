@@ -1,6 +1,7 @@
 import {
   ApiError as SharedApiError,
   request as sharedRequest,
+  requestWithoutAuth as sharedRequestWithoutAuth,
 } from '../client.ts';
 
 export class ApiError extends Error {
@@ -31,9 +32,14 @@ export class ApiClient {
     return this.request<T>('PATCH', path, body);
   }
 
-  private async request<T>(method: Method, path: string, body?: unknown): Promise<T> {
+  getPublic<T>(path: string): Promise<T> {
+    return this.request<T>('GET', path, undefined, true);
+  }
+
+  private async request<T>(method: Method, path: string, body?: unknown, withoutAuth = false): Promise<T> {
     try {
-      return await sharedRequest<T>(path, {
+      const apiRequest = withoutAuth ? sharedRequestWithoutAuth : sharedRequest;
+      return await apiRequest<T>(path, {
         method,
         body: body === undefined ? undefined : JSON.stringify(body),
       });

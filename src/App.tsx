@@ -10,7 +10,6 @@ import { AppShell } from './components/layout/AppShell.tsx';
 import { navigationForAccess, requestNavigationForAccess } from './config/navigation.ts';
 import { AssignRoleDialog } from './components/users/AssignRoleDialog.tsx';
 import { DashboardPage } from './pages/DashboardPage.tsx';
-import { BudgetHolderDashboardPage } from './pages/BudgetHolderDashboardPage.tsx';
 import { BudgetHolderPurchaseOrdersPage } from './pages/BudgetHolderPurchaseOrdersPage.tsx';
 import { BudgetHolderBudgetAvailabilityPage } from './pages/BudgetHolderBudgetAvailabilityPage.tsx';
 import { BudgetHolderAllocatedBudgetPage } from './pages/BudgetHolderAllocatedBudgetPage.tsx';
@@ -722,11 +721,7 @@ export function AdminApp() {
             <CatalogueSelectionPage onOtherRequest={() => setNonCatalogueRequestOpen(true)} onEditDraft={openDraft} />
           ) : page === 'Dashboard' ? (
             access.id === 'budget-holder' ? (
-              <BudgetHolderDashboardPage
-                onCreateRequest={openNewRequisition}
-                onOpenApprovals={() => navigate('Approval queue')}
-                onOpenBudgets={() => navigate('Budget availability')}
-              />
+              <FinanceDashboardPage audience="budget-holder" onOpenBudget={(tab) => { setBudgetTab(tab); navigate('Budget availability'); }} />
             ) : access.id === 'general-user' ? (
               <RequesterDashboardPage />
             ) : (
