@@ -20,6 +20,8 @@ type BudgetCodeRow = {
   utilization: number;
 };
 
+type ApprovalActivityFilter = 'All' | 'Pending' | 'Approved' | 'Rejected';
+
 const money = (value: number) => 'UGX ' + new Intl.NumberFormat('en-UG', { maximumFractionDigits: 0 }).format(value);
 
 function requestAmount(record: RequisitionRecord): number | null {
@@ -66,6 +68,7 @@ export function BudgetHolderDashboardPage({ onCreateRequest, onOpenApprovals, on
   const [error, setError] = useState('');
   const [budgetError, setBudgetError] = useState('');
   const [revision, setRevision] = useState(0);
+  const [activityFilter, setActivityFilter] = useState<ApprovalActivityFilter>('All');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -74,15 +77,21 @@ export function BudgetHolderDashboardPage({ onCreateRequest, onOpenApprovals, on
     setBudgetError('');
     void (async () => {
       let reviewRecords: RequisitionRecord[] = [];
+      let reviewLoaded = false;
       try {
-        reviewRecords = await requisitionsApi.listForReview(controller.signal);
+        reviewRecords = await requisitionsApi.listReview('', 100, controller.signal);
         if (controller.signal.aborted) return;
+        reviewLoaded = true;
         setRecords(reviewRecords);
       } catch (reason) {
         if (controller.signal.aborted) return;
         setError(reason instanceof Error ? reason.message : 'Approval overview could not be loaded.');
         setRecords([]);
       }
+
+      // Department budget requests need the department context from the review
+      // endpoint. Avoid a second failing request and duplicate network banner.
+      if (!reviewLoaded || controller.signal.aborted) return;
 
       const departments = new Map<number, string>();
       reviewRecords.forEach((record) => {
@@ -130,12 +139,18 @@ export function BudgetHolderDashboardPage({ onCreateRequest, onOpenApprovals, on
   }, [pending]);
   const approved = records.filter((record) => record.status === 'APPROVED').length;
   const rejected = records.filter((record) => record.status === 'REJECTED').length;
+  const activityRecords = records.filter((record) => {
+    if (activityFilter === 'Pending') return pending.some((item) => item.id === record.id);
+    if (activityFilter === 'Approved') return record.status === 'APPROVED';
+    if (activityFilter === 'Rejected') return record.status === 'REJECTED';
+    return true;
+  });
   const allocated = budgets.reduce((sum, budget) => sum + (budget.allocation ?? 0), 0);
   const committed = budgets.reduce((sum, budget) => sum + budget.committed, 0);
   const spent = budgets.reduce((sum, budget) => sum + (budget.spent ?? 0), 0);
   const utilization = allocated > 0 ? Math.min(100, Math.round(((committed + spent) / allocated) * 100)) : null;
   const codeRows = budgetCodeRows(budgets);
-  const recentRecords = [...records].sort((a, b) => b.updated_at.localeCompare(a.updated_at)).slice(0, 4);
+  const recentRecords = [...activityRecords].sort((a, b) => b.updated_at.localeCompare(a.updated_at)).slice(0, 4);
 
   return (
     <div className="budget-holder-dashboard" aria-busy={loading}>
@@ -147,8 +162,8 @@ export function BudgetHolderDashboardPage({ onCreateRequest, onOpenApprovals, on
         </div>
       </div>
 
-      {error && <div className="bh-card" role="alert">{error}<button type="button" onClick={() => setRevision((value) => value + 1)}>Retry</button></div>}
-      {budgetError && <div className="bh-card" role="status">{budgetError}</div>}
+      {error && <div className="bh-card bh-api-error" role="alert"><span>{error}</span><button type="button" onClick={() => setRevision((value) => value + 1)}>Retry</button></div>}
+      {budgetError && budgetError !== error && <div className="bh-card bh-api-error" role="status"><span>{budgetError}</span><button type="button" onClick={() => setRevision((value) => value + 1)}>Retry</button></div>}
 
       <section className="bh-stat-grid" aria-label="Budget holder summary">
         <article className="bh-stat"><span>Pending Approvals</span><strong>{loading ? '—' : pending.length}</strong><small className="bh-amber">{pendingValue == null ? 'Request value unavailable' : `${money(pendingValue)} waiting`}</small></article>
@@ -175,10 +190,15 @@ export function BudgetHolderDashboardPage({ onCreateRequest, onOpenApprovals, on
 
       <section className="bh-card" id="budget-holder-approval-activity">
         <div className="bh-card-heading"><div><h2>Approval Activity</h2><p>Requests returned by the Budget Holder review endpoint.</p></div><button type="button" className="bh-text-link" onClick={onOpenApprovals}>View all approvals <LuArrowRight size={11} /></button></div>
-        <div className="bh-activity-stats"><div><span>Pending</span><b>{pending.length}</b><small>awaiting your action</small></div><div><span>Approved</span><b>{approved}</b><small>in visible review history</small></div><div><span>Rejected</span><b>{rejected}</b><small>in visible review history</small></div><div><span>Escalated</span><b>—</b><small>not returned by this endpoint</small></div></div>
+        <div className="bh-activity-stats" role="tablist" aria-label="Filter approval activity">
+          <button type="button" role="tab" aria-selected={activityFilter === 'Pending'} className={activityFilter === 'Pending' ? 'selected' : ''} onClick={() => setActivityFilter('Pending')}>Pending ({pending.length})</button>
+          <button type="button" role="tab" aria-selected={activityFilter === 'Approved'} className={activityFilter === 'Approved' ? 'selected' : ''} onClick={() => setActivityFilter('Approved')}>Approved ({approved})</button>
+          <button type="button" role="tab" aria-selected={activityFilter === 'Rejected'} className={activityFilter === 'Rejected' ? 'selected' : ''} onClick={() => setActivityFilter('Rejected')}>Rejected ({rejected})</button>
+          <button type="button" role="tab" aria-selected={activityFilter === 'All'} className={activityFilter === 'All' ? 'selected' : ''} onClick={() => setActivityFilter('All')}>All ({records.length})</button>
+        </div>
         <div className="bh-table-scroll"><table className="bh-table bh-approval-table"><thead><tr><th>Request</th><th>Amount</th><th>Status</th><th>Updated</th><th>Requester</th><th /></tr></thead><tbody>
           {recentRecords.map((record) => <tr key={record.id}><td><b>REQ-{String(record.id).padStart(4, '0')}</b><small>{record.title}</small></td><td>{requestAmount(record) == null ? '—' : money(requestAmount(record)!)}</td><td><span className={record.can_review ? 'bh-pill pending' : 'bh-pill approved'}>{record.status_display || record.status}</span></td><td>{displayDate(record.updated_at)}</td><td>{record.requester_name || `User ${record.requester}`}</td><td>{record.can_review ? <button className="bh-review" type="button" onClick={onOpenApprovals}>Review</button> : <LuCheck className="bh-approved-check" size={12} aria-label="Previously reviewed" />}</td></tr>)}
-          {!loading && recentRecords.length === 0 && <tr><td colSpan={6}>No review records are available.</td></tr>}
+          {!loading && recentRecords.length === 0 && <tr><td colSpan={6}>{activityFilter === 'All' ? 'No review records are available.' : `No ${activityFilter.toLowerCase()} requests are available.`}</td></tr>}
         </tbody></table></div>
       </section>
 

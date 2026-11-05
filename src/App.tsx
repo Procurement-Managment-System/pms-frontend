@@ -30,6 +30,7 @@ import { RequestsPage } from './pages/RequestsPage.tsx';
 import { ProcurementRequisitionsPage } from './pages/ProcurementRequisitionsPage.tsx';
 import { ProcurementConfigurationPage } from './pages/ProcurementConfigurationPage.tsx';
 import { PurchaseOrdersPage } from './pages/PurchaseOrdersPage.tsx';
+import { PurchaseOrderTrackingPage } from './pages/PurchaseOrderTrackingPage.tsx';
 import RequestDetailsPage from './pages/RequestDetailsPage.tsx';
 import { DeliveryDetailsPage } from './pages/DeliveryDetailsPage.tsx';
 import DraftsPage from './pages/DraftsPage.tsx';
@@ -538,7 +539,11 @@ export function AdminApp() {
             page !== 'Personal settings' &&
             page !== 'Item Categorization' &&
             page !== 'Notifications' &&
-            page !== 'Create Requisition' && (
+            page !== 'Create Requisition' &&
+            page !== 'Create Purchase Order' &&
+            page !== 'Purchase Order Tracking' &&
+            page !== 'Sourcing & RFQs' &&
+            page !== 'Purchase Orders' && (
               <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <h1 className={page === 'My Drafts' ? 'text-[12px]' : undefined}>{page === 'Supplier Management' || page === 'Procurement configuration' && procurementSection === 'Supplier management & registry' ? 'Supplier Directory' : page}</h1>
@@ -690,13 +695,17 @@ export function AdminApp() {
           ) : access.id === 'system-admin' && page === 'Archive & retention' ? (
             <ArchiveManagementPage />
           ) : page === 'Sourcing & RFQs' ? (
-            <SingleSourceProcurementPage />
+            <SingleSourceProcurementPage navigate={navigate} />
           ) : access.id === 'procurement-officer' && page === 'Bid Evaluation' ? (
             <BidEvaluationPage />
           ) : access.id === 'procurement-officer' && page === 'External Approvals' ? (
             <ExternalApprovalsPage />
+          ) : access.id === 'procurement-officer' && page === 'Create Purchase Order' ? (
+            <PurchaseOrdersPage navigate={navigate} createMode />
+          ) : access.id === 'procurement-officer' && page === 'Purchase Order Tracking' ? (
+            <PurchaseOrderTrackingPage navigate={navigate} />
           ) : access.id === 'procurement-officer' && page === 'Purchase Orders' ? (
-            <PurchaseOrdersPage />
+            <PurchaseOrdersPage navigate={navigate} />
           ) : page === 'Executive Dashboard' ? (
             <ExecutiveDashboardPage onViewAll={() => navigate('Reports')} />
           ) : access.id === 'finance' &&
