@@ -121,6 +121,19 @@
   line-height: 17px;
   font-weight: 600;
 }
+.procurement-dashboard-filters {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  column-gap: 24px;
+}
+.procurement-dashboard-filters h2 {
+  margin: 0;
+}
+.procurement-dashboard-filters .dashboard-filter-controls {
+  min-width: 0;
+  margin: 0;
+}
 .dashboard-filter-controls {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr)) 22px;
@@ -846,6 +859,10 @@
   }
 }
 @media (max-width: 600px) {
+  .procurement-dashboard-filters {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 8px;
+  }
   .dashboard-filter-controls {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

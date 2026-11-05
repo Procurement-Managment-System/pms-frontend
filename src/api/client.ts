@@ -98,11 +98,11 @@ export async function request<T>(path: string, options: RequestInit = {}, withou
     const authenticationError = response.status === 401 || (
       response.status === 403 && /authentication (failed|credentials were not provided)/i.test(detail)
     );
-    if (authenticationError && typeof window !== 'undefined') {
+    if (authenticationError && !withoutAuth && typeof window !== 'undefined') {
       window.dispatchEvent(new Event('greenhill:session-expired'));
     }
     const message =
-      (authenticationError
+      (authenticationError && !withoutAuth
         ? 'Please sign in to view your workspace.'
         : detail ||
           (response.status === 403

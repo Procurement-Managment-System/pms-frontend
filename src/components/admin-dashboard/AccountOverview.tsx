@@ -3,7 +3,7 @@ import { Card } from '../ui/Card.tsx';
 import { useState } from 'react';
 import { ChartTooltip } from './ChartTooltip.tsx';
 
-export function AccountOverview({ stats, procurementView = false }: { stats: DashboardData['stats']; procurementView?: boolean }) {
+export function AccountOverview({ stats, procurementView = false, procurementApprovedCount = null }: { stats: DashboardData['stats']; procurementView?: boolean; procurementApprovedCount?: number | null }) {
   const [hovered, setHovered] = useState<number | null>(null);
   const segments = [
     { label: 'Active', value: stats.activeUsers, color: '#4cc777' },
@@ -42,12 +42,12 @@ export function AccountOverview({ stats, procurementView = false }: { stats: Das
               }),
             );
           }}
-          aria-label={segments
+          aria-label={procurementView ? `Approved requisitions ${procurementApprovedCount ?? 'unavailable'}` : segments
             .map((segment) => `${segment.value} ${segment.label.toLowerCase()} accounts`)
             .join(', ')}
         >
           <circle cx="90" cy="90" r={radius} fill="none" stroke="var(--table)" strokeWidth="24" />
-          {segments.map((segment, index) => {
+          {!procurementView && segments.map((segment, index) => {
             const length = total ? (segment.value / total) * circumference : 0;
             const currentOffset = offset;
             offset += length;
@@ -72,13 +72,13 @@ export function AccountOverview({ stats, procurementView = false }: { stats: Das
             );
           })}
           <text x="90" y="88" textAnchor="middle" className="dashboard-donut-total">
-            {procurementView ? 0 : stats.totalUsers}
+            {procurementView ? procurementApprovedCount ?? '—' : stats.totalUsers}
           </text>
           <text x="90" y="107" textAnchor="middle" className="dashboard-donut-label">
-            {procurementView ? 'Total POs' : 'total users'}
+            {procurementView ? 'Approved reqs.' : 'total users'}
           </text>
         </svg>
-        {hovered !== null && segments[hovered] && (
+        {!procurementView && hovered !== null && segments[hovered] && (
           <ChartTooltip
             label={segments[hovered].label}
             detail={`${segments[hovered].value} users · ${total ? ((segments[hovered].value / total) * 100).toFixed(1) : 0}%`}

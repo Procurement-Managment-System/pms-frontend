@@ -9,8 +9,9 @@ interface Props {
   points: DashboardData['activity']['points'];
   total: number;
   variant?: 'module' | 'overview' | 'both' | 'procurement-module' | 'procurement-overview';
+  dataUnavailable?: boolean;
 }
-export function AdminActivityCharts({ records, points, total, variant = 'both' }: Props) {
+export function AdminActivityCharts({ records, points, total, variant = 'both', dataUnavailable = false }: Props) {
   const [hoveredModule, setHoveredModule] = useState<number | null>(null);
   const [hoveredBar, setHoveredBar] = useState<number | null>(null);
   const procurementView = variant.startsWith('procurement-');
@@ -48,7 +49,7 @@ export function AdminActivityCharts({ records, points, total, variant = 'both' }
     const point = position(index, ((groups[index]?.value ?? 0) / max) * 55);
     return `${point.x},${point.y}`;
   }).join(' ');
-  const bars = buildActivityTimeline(
+  const bars = dataUnavailable ? [] : buildActivityTimeline(
     points,
     points[0]?.date ?? '',
     points.at(-1)?.date ?? '',
@@ -58,7 +59,7 @@ export function AdminActivityCharts({ records, points, total, variant = 'both' }
     <>
       {variant !== 'overview' && variant !== 'procurement-overview' && (
         <Card title={procurementView ? 'Procurement Activity by Module' : 'Activity by module'} className="dashboard-radar-card">
-          {groups.length >= 3 ? (
+          {dataUnavailable ? <p className="dashboard-chart-empty">Procurement activity data is not available from the backend.</p> : groups.length >= 3 ? (
             <div
               className="dashboard-chart-interactive"
               onPointerLeave={() => setHoveredModule(null)}
@@ -185,7 +186,7 @@ export function AdminActivityCharts({ records, points, total, variant = 'both' }
       )}
       {variant !== 'module' && variant !== 'procurement-module' && (
         <Card title={procurementView ? 'Procurement Summary' : 'Activity overview'} className="dashboard-bars-card">
-          <p>{procurementView ? 'Total Transactions' : 'Recorded actions'}: {total}</p>
+          <p>{procurementView ? 'Total Transactions' : 'Recorded actions'}: {dataUnavailable ? '—' : total}</p>
           <div className="dashboard-chart-interactive" onPointerLeave={() => setHoveredBar(null)}>
             <svg
               className="dashboard-bars"

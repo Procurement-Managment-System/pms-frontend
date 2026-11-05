@@ -1,5 +1,7 @@
 import { listRecords } from '../../hooks/useApiCollection.ts';
 import { request, requestWithoutAuth } from '../client.ts';
+import { getPreviewUserId } from '../../access/previewIdentity.ts';
+import type { CostCenterApiRecord } from '../organisations/costCenters.ts';
 import { requisitionsApi, type RequisitionRecord } from '../requisitions/requisitions.ts';
 import type {
   BudgetAllocationInput,
@@ -51,11 +53,37 @@ function requestAmount(record: RequisitionRecord): number | null {
 }
 
 export class BudgetService {
+  async getAssignedDepartmentIds(signal?: AbortSignal): Promise<number[]> {
+    const session = await request<{ authenticated: boolean; user: { id: string } | null }>('/auth/session/', { signal });
+    const userId = getPreviewUserId() || session.user?.id;
+    if (!session.authenticated || !userId) throw new Error('Sign in to view your assigned department budgets.');
+    const centers = await listRecords<CostCenterApiRecord>('/api/cost-centers/', signal);
+    return [...new Set(centers
+      .filter((center) => center.is_active && String(center.owner_id ?? '') === String(userId))
+      .map((center) => center.department_id))];
+  }
+
+  async getAssignedDepartmentBudgets(signal?: AbortSignal, financialYear?: number | string) {
+    const departmentIds = await this.getAssignedDepartmentIds(signal);
+    if (!departmentIds.length) return [];
+    const results = await Promise.allSettled(departmentIds.map((departmentId) =>
+      this.getDepartmentBudget(signal, financialYear, false, departmentId, false),
+    ));
+    if (signal?.aborted) throw new DOMException('Budget request was cancelled.', 'AbortError');
+    const loaded = results.flatMap((result) => result.status === 'fulfilled' ? [result.value] : []);
+    if (!loaded.length && results.length) {
+      const rejected = results.find((result) => result.status === 'rejected');
+      throw rejected?.status === 'rejected' ? rejected.reason : new Error('Assigned budgets could not be loaded.');
+    }
+    return loaded;
+  }
+
   async getDepartmentBudget(
     signal?: AbortSignal,
     financialYear?: number | string,
     withoutAuth = false,
     departmentId?: number,
+    includeCommitments = true,
   ): Promise<DepartmentBudgetSnapshot> {
     const apiRequest = withoutAuth ? requestWithoutAuth : request;
     const query = new URLSearchParams();
@@ -63,9 +91,11 @@ export class BudgetService {
     if (departmentId != null) query.set('department', String(departmentId));
     const suffix = query.size ? `?${query}` : '';
     const response = await apiRequest<ApiBudgetSummary>(`/api/requisitions/budget/${suffix}`, { signal });
-    const requisitionResult = await Promise.allSettled([requisitionsApi.listAll(signal, withoutAuth)]);
+    const requisitionResult = includeCommitments
+      ? await Promise.allSettled([requisitionsApi.listAll(signal, withoutAuth)])
+      : null;
     if (signal?.aborted) throw new DOMException('Budget request was cancelled.', 'AbortError');
-    const requisitions = requisitionResult[0]?.status === 'fulfilled' ? requisitionResult[0].value : [];
+    const requisitions = requisitionResult?.[0]?.status === 'fulfilled' ? requisitionResult[0].value : [];
     const costCenterLabel = (value: string) => {
       const normalized = value.trim().toLowerCase();
       return response.cost_centers.find(
@@ -95,7 +125,7 @@ export class BudgetService {
     return {
       department: response.department,
       commitments,
-      commitmentsUnavailable: requisitionResult[0]?.status === 'rejected',
+      commitmentsUnavailable: requisitionResult?.[0]?.status === 'rejected',
       allocation: allocated,
       allocationUnavailableReason: response.has_budget ? '' : `No budget has been allocated to ${response.department.name} for this financial year. Available balance and utilization are unavailable until an allocation is made.`,
       costCentreCount: costCenters.length,
