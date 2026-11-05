@@ -17,6 +17,15 @@
   --gh-dark-border: #3A4058;
 }
 
+/* Keep overlaid search icons clear of their placeholder text across app shells. */
+:is(.app.app-shell, .department-head-screen) :is(label, div):has(> svg.absolute):has(input[placeholder^="Search"]) input[placeholder^="Search"] {
+  padding-inline-start: 2.75rem !important;
+}
+
+:is(.app.app-shell, .department-head-screen) :is(label, div):has(> svg:not(.absolute)):has(input[placeholder^="Search"]) {
+  column-gap: 0.5rem;
+}
+
 /* Semantic colors keep light and dark themes consistent across components. */
 @theme inline {
   --font-sans: Montserrat, Arial, sans-serif;
@@ -3493,4 +3502,256 @@
 .department-head-screen.theme-dark .department-overview .overview-activity-table th {
   background: var(--gh-dark-sidebar) !important;
   color: var(--gh-dark-secondary) !important;
+}
+
+/* Procurement Officer sidebar follows the Purchase Order reference layout. */
+.app.app-shell .app-sidebar--procurement {
+  width: 180px !important;
+  padding: 10px 8px !important;
+  border-right: 1px solid var(--line);
+  background: var(--shell) !important;
+  color: var(--content) !important;
+}
+.app.app-shell:not(.light) .app-sidebar--procurement,
+.app.app-shell.light .app-sidebar--procurement {
+  border-color: var(--line) !important;
+  background: var(--shell) !important;
+  color: var(--content) !important;
+}
+.app.app-shell .app-sidebar--procurement .sidebar-footer {
+  display: grid !important;
+  grid-template-rows: auto auto;
+  align-content: end;
+  gap: 12px;
+  margin-top: 10px;
+  padding-bottom: 6px;
+}
+.app.app-shell .app-sidebar--procurement .sidebar-heading {
+  display: block;
+  min-width: 0;
+}
+.app.app-shell .app-sidebar--procurement .sidebar-heading .brand:has(.brand-identity) {
+  width: 100%;
+  margin: 0 auto;
+}
+.app.app-shell .app-sidebar--procurement .brand-identity {
+  box-sizing: border-box;
+  width: 100%;
+  height: 70px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0;
+  background: transparent;
+  color: var(--content);
+  text-align: center;
+}
+.app.app-shell .app-sidebar--procurement .brand-identity .brand-identity-logo {
+  width: 26px;
+  height: 26px;
+}
+.app.app-shell .app-sidebar--procurement .brand-identity-statement {
+  margin: 0;
+  color: var(--content);
+  font-size: 10px;
+  font-weight: 500;
+}
+.app.app-shell .app-sidebar--procurement .sidebar-bottom {
+  display: grid;
+  gap: 3px;
+  margin: 0 9px;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--line);
+}
+.app.app-shell .app-sidebar--procurement .sidebar-bottom button {
+  min-height: 34px;
+  padding: 6px 10px;
+  color: var(--content);
+  font-size: 12px;
+  font-weight: 400;
+}
+.app.app-shell .app-sidebar--procurement .sidebar-bottom button > span:first-child {
+  gap: 12px;
+}
+.app.app-shell .app-sidebar--procurement .sidebar-bottom button > span:first-child svg {
+  width: 15px;
+  height: 15px;
+}
+.app.app-shell .app-sidebar--procurement .sidebar-bottom .toggle {
+  width: 16px;
+  height: 9px;
+  padding: 1px;
+  background: #78859a;
+}
+.app.app-shell .app-sidebar--procurement .sidebar-bottom .toggle i {
+  width: 7px;
+  height: 7px;
+}
+.app.app-shell .app-sidebar--procurement .sidebar-bottom .toggle.on i {
+  margin-left: 7px;
+}
+.app.app-shell .app-sidebar--procurement .shell-help {
+  min-height: 94px;
+  justify-content: flex-start;
+  gap: 14px;
+  margin: 0 10px;
+  padding: 14px 17px;
+  border-radius: 10px;
+  background: #704cf3;
+}
+.app.app-shell .app-sidebar--procurement .shell-help strong {
+  font-size: 11px;
+}
+.app.app-shell .app-sidebar--procurement .shell-help span {
+  font-size: 11px;
+  line-height: 14px;
+}
+.app.app-shell .app-sidebar--procurement .sidebar-navigation {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  padding-top: 4px;
+  scrollbar-width: none;
+}
+.app.app-shell .app-sidebar--procurement #procurement-main-navigation,
+.app.app-shell .app-sidebar--procurement .procurement-requests-navigation {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+}
+.app.app-shell .app-sidebar--procurement .sidebar-navigation::-webkit-scrollbar {
+  display: none;
+}
+.app.app-shell .app-sidebar--procurement .procurement-workspace-heading {
+  margin: 8px 12px 8px;
+  color: var(--muted);
+  font-size: 10px;
+  font-family: Montserrat, Arial, sans-serif;
+  font-weight: 600;
+  letter-spacing: .08em;
+  line-height: 1.35;
+}
+.app.app-shell .app-sidebar--procurement .procurement-section-toggle {
+  display: flex;
+  width: 100%;
+  min-height: 34px;
+  align-items: center;
+  justify-content: space-between;
+  border: 0;
+  border-radius: 7px;
+  padding: 6px 12px;
+  background: transparent;
+  color: var(--muted);
+  text-align: left;
+  font-family: Montserrat, Arial, sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  cursor: pointer;
+}
+.app.app-shell .app-sidebar--procurement .procurement-section-toggle:hover {
+  background: var(--table);
+  color: var(--content);
+}
+.app.app-shell .app-sidebar--procurement .procurement-section-toggle svg {
+  flex: 0 0 auto;
+  transition: transform .15s ease;
+}
+.app.app-shell .app-sidebar--procurement .procurement-section-toggle svg.is-expanded {
+  transform: rotate(180deg);
+}
+.app.app-shell .app-sidebar--procurement .procurement-requests-navigation {
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+  padding-top: 7px;
+}
+.app.app-shell .app-sidebar--procurement .procurement-nav-item {
+  display: flex;
+  width: 100%;
+  min-height: 35px;
+  align-items: center;
+  gap: 12px;
+  border: 0;
+  border-radius: 8px;
+  padding: 6px 12px;
+  background: transparent;
+  color: var(--content);
+  text-align: left;
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: .025em;
+  line-height: 1.25;
+  cursor: pointer;
+}
+.app.app-shell .app-sidebar--procurement .procurement-nav-item > svg {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+}
+.app.app-shell .app-sidebar--procurement .procurement-nav-item > span {
+  min-width: 0;
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.app.app-shell .app-sidebar--procurement .procurement-nav-item:hover {
+  background: var(--table);
+  color: var(--content);
+}
+.app.app-shell .app-sidebar--procurement .procurement-nav-item.selected {
+  position: relative;
+  min-height: 35px;
+  padding-left: 12px;
+  background: #704cf3;
+  color: #fff;
+  font-weight: 600;
+}
+.app.app-shell .app-sidebar--procurement .procurement-nav-item.selected::before {
+  display: none;
+}
+.app.app-shell .app-sidebar--procurement .procurement-nav-item.selected > svg {
+  color: #fff;
+}
+.app.app-shell .app-sidebar--procurement .procurement-nav-caret {
+  margin-left: auto;
+  color: var(--muted) !important;
+}
+.app.app-shell .app-sidebar--procurement .procurement-nav-item.is-unavailable {
+  cursor: default;
+  opacity: .7;
+}
+.app.app-shell .app-sidebar--procurement .procurement-nav-group {
+  margin-top: 0;
+  text-transform: uppercase;
+}
+.app.app-shell .app-sidebar--procurement .procurement-nav-group.section-active {
+  color: var(--content);
+}
+.app.app-shell .app-sidebar--procurement .procurement-nav-group.section-active > svg {
+  color: var(--muted);
+}
+.app.app-shell .app-sidebar--procurement .procurement-order-links {
+  display: grid;
+  gap: 0;
+  padding: 0 0 4px 8px;
+}
+.app.app-shell .app-sidebar--procurement .procurement-nav-subitem {
+  min-height: 35px;
+  padding-left: 11px;
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.app.app-shell .app-sidebar--procurement .procurement-nav-subitem:not(.selected):hover {
+  background: var(--table);
+}
+@media (max-width: 639px) {
+  .app.app-shell .app-sidebar--procurement {
+    width: min(180px, 88vw) !important;
+  }
 }

@@ -660,7 +660,7 @@
 .dashboard-page .config-row.warning .dashboard-config-segments i {
   background: #e9b548;
 }
-@media (min-width: 1400px) {
+@media (min-width: 1400px) and (min-height: 850px) {
   .dashboard-layout {
     grid-template-rows: 92px 92px 294px 272px;
     column-gap: 22px;
@@ -1082,3 +1082,40 @@
 .dashboard-filter-controls .requester-filter-actions button { font-size: 10px; color: var(--content); padding: 4px; }
 .dashboard-slot--statistics { height: auto; min-height: 62px; }
 @media (max-width: 600px) { .dashboard-slot--statistics { min-height: 134px; } }
+
+@media (min-width: 601px) and (max-height: 800px) {
+  .dashboard-layout {
+    grid-template-rows: 62px 54px 190px 174px;
+    row-gap: 12px;
+  }
+  .dashboard-layout > .dashboard-slot {
+    height: 174px;
+  }
+  .dashboard-layout > .dashboard-slot--filters {
+    height: 62px;
+  }
+  .dashboard-layout > .dashboard-slot--statistics {
+    height: 54px;
+  }
+  .dashboard-layout > .dashboard-slot--calendar {
+    height: 160px;
+  }
+  .dashboard-layout > .dashboard-slot--activity,
+  .dashboard-layout > .dashboard-slot--modules {
+    height: 190px;
+  }
+  .dashboard-layout > .dashboard-slot--overview {
+    height: 160px;
+    margin-bottom: 0;
+  }
+  .dashboard-page .chart svg {
+    height: 105px;
+  }
+  .dashboard-radar {
+    height: 125px;
+  }
+  .dashboard-account-chart svg {
+    width: 120px;
+    height: 120px;
+  }
+}

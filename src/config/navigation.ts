@@ -15,6 +15,8 @@ import {
   LuFileText,
   LuSearch,
   LuTriangleAlert,
+  LuLink2,
+  LuArchive,
 } from 'react-icons/lu';
 import type { IconType } from 'react-icons';
 
@@ -28,6 +30,7 @@ export const navigation: NavigationItem[] = [
   { label: 'Procurement configuration', icon: LuSlidersHorizontal },
   { label: 'Workflow configuration', icon: LuWorkflow },
   { label: 'System settings', icon: LuSettings },
+  { label: 'Archive & retention', icon: LuArchive },
   { label: 'Support & activity', icon: LuLifeBuoy },
   { label: 'Reports', icon: LuChartColumn },
 ];
@@ -82,6 +85,8 @@ export const procurementOfficerNavigation: NavigationItem[] = [
   { label: 'Supplier Management', icon: LuBuilding2 },
   { label: 'Sourcing & RFQs', icon: LuSearch },
   { label: 'Bid Evaluation', icon: LuCircleCheck },
+  { label: 'Reports', icon: LuChartColumn },
+  { label: 'External Approvals', icon: LuLink2 },
   { label: 'Purchase Orders', icon: LuFileText },
   { label: 'Deliveries', icon: LuDownload },
   { label: 'Contracts', icon: LuFileText },
@@ -98,6 +103,7 @@ export type NavigationGroup =
   | 'requests'
   | 'finance-dashboard'
   | 'procurement-workspace'
+  | 'purchase-orders'
   | 'finance-budget';
 
 export function toggleNavigationGroup(

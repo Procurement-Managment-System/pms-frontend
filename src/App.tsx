@@ -29,6 +29,7 @@ import { RequestsPage } from './pages/RequestsPage.tsx';
 import { ProcurementRequisitionsPage } from './pages/ProcurementRequisitionsPage.tsx';
 import { ProcurementConfigurationPage } from './pages/ProcurementConfigurationPage.tsx';
 import { PurchaseOrdersPage } from './pages/PurchaseOrdersPage.tsx';
+import { PurchaseOrderTrackingPage } from './pages/PurchaseOrderTrackingPage.tsx';
 import RequestDetailsPage from './pages/RequestDetailsPage.tsx';
 import { DeliveryDetailsPage } from './pages/DeliveryDetailsPage.tsx';
 import DraftsPage from './pages/DraftsPage.tsx';
@@ -54,10 +55,16 @@ import { BudgetHolderReturnRequestPage } from './pages/BudgetHolderReturnRequest
 import { PaymentConfirmationPage } from './pages/PaymentConfirmationPage.tsx';
 import { ToastViewport } from './components/layout/ToastViewport.tsx';
 import { SingleSourceProcurementPage } from './pages/SingleSourceProcurementPage.tsx';
+import { BidEvaluationPage } from './pages/BidEvaluationPage.tsx';
+import { ExternalApprovalReviewPage, ExternalApprovalsPage } from './pages/ExternalApprovalsPage.tsx';
+import { ProcurementReportsPage } from './pages/ProcurementReportsPage.tsx';
+import { ArchiveManagementPage } from './pages/ArchiveManagementPage.tsx';
 
 export default function App() {
   const supplierOnboarding = new URLSearchParams(window.location.search).has('supplierOnboarding');
   if (supplierOnboarding) return <SupplierOnboarding />;
+  const externalApprovalToken = window.location.pathname.match(/^\/external-approval\/([^/]+)\/?$/)?.[1];
+  if (externalApprovalToken) return <ExternalApprovalReviewPage token={decodeURIComponent(externalApprovalToken)} />;
   if (
     window.location.pathname.startsWith('/department-head') ||
     /^\/budgets(?:\/(?:allocation|available|commitments|utilization))?$/.test(
@@ -509,9 +516,11 @@ export function AdminApp() {
         >
           {!selectedRequestId &&
             !(access.id === 'system-admin' && isConfigurationPage(page)) &&
+            page !== 'External Approvals' &&
             !(access.id === 'finance' && page === 'Payments') &&
             !(access.id === 'finance' && page === 'Audit trail') &&
             page !== 'Requests' &&
+            page !== 'Bid Evaluation' &&
             page !== 'Dashboard' &&
             page !== 'Executive Dashboard' &&
             page !== 'Finance Dashboard' &&
@@ -529,7 +538,11 @@ export function AdminApp() {
             page !== 'Personal settings' &&
             page !== 'Item Categorization' &&
             page !== 'Notifications' &&
-            page !== 'Create Requisition' && (
+            page !== 'Create Requisition' &&
+            page !== 'Create Purchase Order' &&
+            page !== 'Purchase Order Tracking' &&
+            page !== 'Sourcing & RFQs' &&
+            page !== 'Purchase Orders' && (
               <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <h1 className={page === 'My Drafts' ? 'text-[12px]' : undefined}>{page === 'Supplier Management' || page === 'Procurement configuration' && procurementSection === 'Supplier management & registry' ? 'Supplier Directory' : page}</h1>
@@ -664,7 +677,7 @@ export function AdminApp() {
               canReview={can(access, 'reviewRequests')}
               canReturn={false}
               sharedRequestAccess={access.id === 'finance'}
-              withoutAuth={access.id !== 'finance'}
+              withoutAuth={false}
               showTrackingApprovalHistory={access.id === 'finance'}
             />
           ) : page === 'Requests' ? (
@@ -678,10 +691,20 @@ export function AdminApp() {
               initialSection="Supplier management & registry"
               onSectionChange={setProcurementSection}
             />
+          ) : access.id === 'system-admin' && page === 'Archive & retention' ? (
+            <ArchiveManagementPage />
           ) : page === 'Sourcing & RFQs' ? (
-            <SingleSourceProcurementPage />
+            <SingleSourceProcurementPage navigate={navigate} />
+          ) : access.id === 'procurement-officer' && page === 'Bid Evaluation' ? (
+            <BidEvaluationPage />
+          ) : access.id === 'procurement-officer' && page === 'External Approvals' ? (
+            <ExternalApprovalsPage />
+          ) : access.id === 'procurement-officer' && page === 'Create Purchase Order' ? (
+            <PurchaseOrdersPage navigate={navigate} createMode />
+          ) : access.id === 'procurement-officer' && page === 'Purchase Order Tracking' ? (
+            <PurchaseOrderTrackingPage navigate={navigate} />
           ) : access.id === 'procurement-officer' && page === 'Purchase Orders' ? (
-            <PurchaseOrdersPage />
+            <PurchaseOrdersPage navigate={navigate} />
           ) : page === 'Executive Dashboard' ? (
             <ExecutiveDashboardPage onViewAll={() => navigate('Reports')} />
           ) : access.id === 'finance' &&
@@ -715,6 +738,8 @@ export function AdminApp() {
             <BudgetHolderPurchaseOrdersPage />
           ) : access.pages.includes('Requisitions') && page === 'Requisitions' ? (
             <ProcurementRequisitionsPage onNavigate={navigate} />
+          ) : access.id === 'procurement-officer' && page === 'Reports' ? (
+            <ProcurementReportsPage onOpenRequest={openRequest} />
           ) : page === 'Reports' && access.id === 'cfo' ? null : page === 'Reports' ? (
             <ReportsPage audience={access.id === 'finance' ? 'finance' : undefined} />
           ) : page === 'Item Categorization' ? (

@@ -1,0 +1,189 @@
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { LuBookOpen, LuCheck, LuCircleAlert, LuClipboardCheck, LuFileText, LuPlus, LuRefreshCw, LuShieldCheck, LuTrash2 } from 'react-icons/lu';
+import { evaluationsApi, type BidEvaluationRecord, type ConflictDeclarationRecord } from '../api/procurement/evaluations.ts';
+import { request } from '../api/client.ts';
+import { requisitionsApi, type RequisitionAttachment, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
+import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
+import { requestCode } from '../utils/recordCodes.ts';
+
+type WorkspaceTab = 'matrix' | 'technical' | 'financial' | 'documents' | 'history' | 'declaration';
+type SessionResponse = { user: { id: string } | null };
+type Criterion = { id: string; name: string; weight: string; score: string };
+type CriterionField = 'name' | 'weight' | 'score';
+type Section = 'technical' | 'financial';
+
+const dateFormat = new Intl.DateTimeFormat('en-UG', { day: '2-digit', month: 'short', year: 'numeric' });
+const formatDate = (value: string) => {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '—' : dateFormat.format(date);
+};
+const statusTone = (status: string) => status === 'none' || status === 'award' ? 'text-emerald-600 dark:text-emerald-400' : status === 'recused' || status === 'rebid' ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400';
+const newCriterion = (): Criterion => ({ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, name: '', weight: '', score: '' });
+
+function scoreSection(rows: Criterion[]) {
+  const weight = rows.reduce((total, row) => total + (Number(row.weight) || 0), 0);
+  const complete = rows.length > 0 && rows.every((row) => row.name.trim() && row.weight !== '' && row.score !== '');
+  const validWeights = rows.every((row) => Number.isFinite(Number(row.weight)) && Number(row.weight) >= 0 && Number(row.weight) <= 100);
+  const validScores = rows.every((row) => Number.isFinite(Number(row.score)) && Number(row.score) >= 0 && Number(row.score) <= 100);
+  const score = complete && validWeights && validScores && Math.abs(weight - 100) < 0.001
+    ? rows.reduce((total, row) => total + Number(row.weight) * Number(row.score), 0) / 100
+    : null;
+  return { weight, score, complete: Boolean(complete && validWeights && validScores && score !== null) };
+}
+
+export function BidEvaluationPage() {
+  const [requisitions, setRequisitions] = useState<RequisitionRecord[]>([]);
+  const [evaluations, setEvaluations] = useState<BidEvaluationRecord[]>([]);
+  const [declarations, setDeclarations] = useState<ConflictDeclarationRecord[]>([]);
+  const [attachments, setAttachments] = useState<RequisitionAttachment[]>([]);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>('matrix');
+  const [loading, setLoading] = useState(true);
+  const [documentsLoading, setDocumentsLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [technicalRows, setTechnicalRows] = useState<Criterion[]>([newCriterion()]);
+  const [financialRows, setFinancialRows] = useState<Criterion[]>([newCriterion()]);
+  const [technicalWeight, setTechnicalWeight] = useState('');
+  const [financialWeight, setFinancialWeight] = useState('');
+  const [recommendation, setRecommendation] = useState<'award' | 'reject' | 'rebid'>('award');
+  const [evaluationNotes, setEvaluationNotes] = useState('');
+  const [declarationStatus, setDeclarationStatus] = useState<'none' | 'declared' | 'recused'>('none');
+  const [declarationDetails, setDeclarationDetails] = useState('');
+
+  async function load(signal?: AbortSignal) {
+    setLoading(true); setError('');
+    const [requisitionResult, evaluationResult, declarationResult, sessionResult] = await Promise.allSettled([
+      requisitionsApi.listAll(signal), evaluationsApi.listEvaluations(signal), evaluationsApi.listDeclarations(signal), request<SessionResponse>('/auth/session/', { signal }),
+    ]);
+    if (signal?.aborted) return;
+    const problems: string[] = [];
+    if (requisitionResult.status === 'fulfilled') {
+      const eligible = requisitionResult.value.filter((item) => item.status === 'APPROVED');
+      setRequisitions(eligible);
+      setSelectedId((current) => current && eligible.some((item) => item.id === current) ? current : eligible[0]?.id ?? null);
+    } else problems.push('Approved requisitions could not be loaded.');
+    if (evaluationResult.status === 'fulfilled') setEvaluations(evaluationResult.value);
+    else problems.push('Evaluation history could not be loaded.');
+    if (declarationResult.status === 'fulfilled') {
+      const all = declarationResult.value;
+      if (sessionResult.status === 'fulfilled' && sessionResult.value.user?.id) setDeclarations(all.filter((item) => String(item.declared_by) === sessionResult.value.user?.id));
+      else setDeclarations(all);
+    } else problems.push('Conflict declarations could not be loaded.');
+    setError(problems.join(' ')); setLoading(false);
+  }
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
+  }, []);
+
+  const selected = requisitions.find((item) => item.id === selectedId) ?? null;
+  const selectedDeclaration = declarations.find((item) => item.requisition === selectedId);
+  const selectedEvaluations = useMemo(
+    () => evaluations.filter((item) => item.requisition === selectedId).sort((a, b) => new Date(b.evaluation_date).getTime() - new Date(a.evaluation_date).getTime()),
+    [evaluations, selectedId],
+  );
+  const technical = scoreSection(technicalRows);
+  const financial = scoreSection(financialRows);
+  const sectionWeightTotal = Number(technicalWeight || 0) + Number(financialWeight || 0);
+  const combinedScore = technical.complete && financial.complete && technicalWeight !== '' && financialWeight !== '' && Number(technicalWeight) >= 0 && Number(technicalWeight) <= 100 && Number(financialWeight) >= 0 && Number(financialWeight) <= 100 && Math.abs(sectionWeightTotal - 100) < 0.001
+    ? (technical.score! * Number(technicalWeight) + financial.score! * Number(financialWeight)) / 100
+    : null;
+
+  useEffect(() => {
+    setTechnicalRows([newCriterion()]); setFinancialRows([newCriterion()]);
+    setTechnicalWeight(''); setFinancialWeight(''); setEvaluationNotes(''); setNotice('');
+    setDeclarationStatus('none'); setDeclarationDetails(''); setActiveTab('matrix');
+    if (!selectedId) { setAttachments([]); return; }
+    const controller = new AbortController();
+    setDocumentsLoading(true);
+    void requisitionsApi.listAttachments(selectedId, controller.signal)
+      .then((items) => { if (!controller.signal.aborted) setAttachments(items); })
+      .catch(() => { if (!controller.signal.aborted) setAttachments([]); })
+      .finally(() => { if (!controller.signal.aborted) setDocumentsLoading(false); });
+    return () => controller.abort();
+  }, [selectedId]);
+
+  function updateCriterion(section: Section, id: string, field: CriterionField, value: string) {
+    const update = (rows: Criterion[]) => rows.map((row) => row.id === id ? { ...row, [field]: value } : row);
+    if (section === 'technical') setTechnicalRows(update); else setFinancialRows(update);
+  }
+
+  function submitDeclaration(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selected) return;
+    setSaving(true); setError(''); setNotice('');
+    void evaluationsApi.createDeclaration({ requisition: selected.id, status: declarationStatus, details: declarationDetails.trim() })
+      .then((saved) => {
+        setDeclarations((current) => [saved, ...current.filter((item) => item.requisition !== saved.requisition)]);
+        setNotice('Your conflict of interest declaration has been recorded.'); setDeclarationDetails('');
+      })
+      .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'The declaration could not be saved.'))
+      .finally(() => setSaving(false));
+  }
+
+  function submitEvaluation(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selected || combinedScore === null || !selectedDeclaration || selectedDeclaration.status !== 'none') return;
+    setSaving(true); setError(''); setNotice('');
+    const describe = (rows: Criterion[]) => rows.map((row) => `- ${row.name.trim()}: weight ${Number(row.weight)}%, score ${Number(row.score).toFixed(2)}/100, weighted points ${(Number(row.weight) * Number(row.score) / 100).toFixed(2)}`).join('\n');
+    const details = [
+      `Section weighting: Technical ${Number(technicalWeight)}%; Financial ${Number(financialWeight)}%`,
+      `Technical section score: ${technical.score!.toFixed(2)}/100`, 'Technical criteria:', describe(technicalRows),
+      `Financial section score: ${financial.score!.toFixed(2)}/100`, 'Financial criteria:', describe(financialRows),
+      `Recommendation: ${recommendation}`, evaluationNotes.trim() ? `Officer notes: ${evaluationNotes.trim()}` : '',
+    ].filter(Boolean).join('\n');
+    void evaluationsApi.createEvaluation({
+      requisition: selected.id,
+      criteria: 'Technical and financial evaluation matrix (weights and criterion breakdown recorded in notes)',
+      score: combinedScore.toFixed(2), recommendation, notes: details,
+    }).then((saved) => {
+      setEvaluations((current) => [saved, ...current]);
+      setNotice('The weighted bid evaluation has been saved.'); setActiveTab('history');
+    }).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'The bid evaluation could not be saved.'))
+      .finally(() => setSaving(false));
+  }
+
+  function renderCriteriaEditor(section: Section, rows: Criterion[], sectionScore: ReturnType<typeof scoreSection>, setRows: (rows: Criterion[]) => void) {
+    return <div className="space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="m-0 text-base font-bold">{section === 'technical' ? 'Technical scoring matrix' : 'Financial scoring matrix'}</h3><p className="mb-0 mt-1 text-sm text-muted">Enter the criteria and weights from the approved solicitation. The weights in this section must total 100%.</p></div><div className="rounded-lg bg-surface px-3 py-2 text-right"><span className="block text-xs text-muted">Section score</span><strong className="text-lg tabular-nums">{sectionScore.score === null ? '—' : `${sectionScore.score.toFixed(2)} / 100`}</strong></div></div>
+      <div className="overflow-x-auto rounded-lg border border-line"><table className="w-full min-w-[680px] text-left text-sm"><thead className="bg-surface text-xs uppercase text-muted"><tr><th className="px-3 py-3">Criterion</th><th className="w-36 px-3 py-3">Weight (%)</th><th className="w-36 px-3 py-3">Score (0–100)</th><th className="w-36 px-3 py-3">Weighted points</th><th className="w-12 px-3 py-3"><span className="sr-only">Remove</span></th></tr></thead><tbody className="divide-y divide-line">{rows.map((row) => <tr key={row.id}><td className="p-2"><input aria-label={`${section} criterion`} className="w-full rounded-md border border-line bg-panel px-3 py-2 text-sm text-content" placeholder="Criterion from solicitation" value={row.name} onChange={(event) => updateCriterion(section, row.id, 'name', event.target.value)} /></td><td className="p-2"><input aria-label="Criterion weight percentage" className="w-full rounded-md border border-line bg-panel px-3 py-2 text-sm text-content" type="number" min="0" max="100" step="0.01" placeholder="e.g. 25" value={row.weight} onChange={(event) => updateCriterion(section, row.id, 'weight', event.target.value)} /></td><td className="p-2"><input aria-label="Criterion score" className="w-full rounded-md border border-line bg-panel px-3 py-2 text-sm text-content" type="number" min="0" max="100" step="0.01" placeholder="0–100" value={row.score} onChange={(event) => updateCriterion(section, row.id, 'score', event.target.value)} /></td><td className="px-3 py-2 tabular-nums text-muted">{row.weight && row.score ? (Number(row.weight) * Number(row.score) / 100).toFixed(2) : '—'}</td><td className="p-2"><button type="button" className="rounded-md p-2 text-muted hover:bg-surface hover:text-rose-500 disabled:opacity-40" aria-label="Remove criterion" disabled={rows.length === 1} onClick={() => setRows(rows.filter((item) => item.id !== row.id))}><LuTrash2 size={15}/></button></td></tr>)}</tbody><tfoot className="bg-surface/60"><tr><th className="px-3 py-3 text-right text-xs text-muted">Weight total</th><th className={`px-3 py-3 text-sm ${Math.abs(sectionScore.weight - 100) < 0.001 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>{sectionScore.weight.toFixed(2)}%</th><td colSpan={3} className="px-3 py-3 text-xs text-muted">{sectionScore.complete ? 'Weights and scores complete' : 'Complete all fields and total weights to 100%'}</td></tr></tfoot></table></div>
+      <button type="button" className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-3 py-2 text-sm font-semibold text-content hover:bg-surface" onClick={() => setRows([...rows, newCriterion()])}><LuPlus size={15}/>Add criterion</button>
+    </div>;
+  }
+
+  const tabs: [WorkspaceTab, string][] = [['matrix', 'Evaluation Matrix'], ['technical', 'Technical Evaluation'], ['financial', 'Financial Evaluation'], ['documents', 'Documents'], ['history', 'Evaluation History'], ['declaration', 'Conflict Declaration']];
+
+  return <DashboardPageLayout eyebrow="Procurement · Evaluation" title="Bid evaluation" description="Score bids against the technical and financial criteria published in the solicitation, record your conflict declaration, and review the evaluation history." controls={<button type="button" className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-3 py-2 text-sm font-semibold text-content hover:bg-surface disabled:opacity-60" onClick={() => void load()} disabled={loading}><LuRefreshCw size={16} aria-hidden="true"/>Refresh</button>}>
+    {error && <div role="alert" className="flex items-start gap-2 rounded-xl border border-rose-300 bg-rose-50 p-3 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200"><LuCircleAlert className="mt-0.5 shrink-0" size={17}/>{error}</div>}
+    {notice && <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200"><LuCheck size={17}/>{notice}</div>}
+
+    <div className="grid gap-5 xl:grid-cols-[minmax(250px,0.72fr)_minmax(0,2fr)]">
+      <aside className="rounded-xl border border-line bg-panel p-4" aria-label="Approved requisitions"><div className="mb-4 flex items-center justify-between gap-3"><div><h2 className="m-0 text-base font-bold">Ready for evaluation</h2><p className="mb-0 mt-1 text-xs text-muted">Approved requisitions</p></div><span className="rounded-full bg-surface px-2.5 py-1 text-xs font-semibold text-muted">{requisitions.length}</span></div>
+        {loading ? <p className="py-8 text-center text-sm text-muted">Loading requisitions…</p> : requisitions.length === 0 ? <div className="rounded-lg bg-surface px-4 py-8 text-center"><LuClipboardCheck className="mx-auto text-muted" size={24}/><p className="mb-0 mt-2 text-sm font-semibold">No approved requisitions</p><p className="mb-0 mt-1 text-xs text-muted">Approved requests will appear here when ready for evaluation.</p></div> : <ul className="m-0 space-y-2 p-0">{requisitions.map((item) => { const active = item.id === selectedId; const declared = declarations.some((record) => record.requisition === item.id); const evaluated = evaluations.some((record) => record.requisition === item.id); return <li key={item.id}><button type="button" onClick={() => { setSelectedId(item.id); setNotice(''); setError(''); }} aria-pressed={active} className={`w-full rounded-lg border p-3 text-left transition ${active ? 'border-accent bg-accent/10' : 'border-line bg-surface hover:border-accent/50'}`}><span className="flex items-center justify-between gap-2"><span className="text-xs font-bold text-accent">{requestCode(item.id)}</span><span className="rounded-full bg-panel px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">Approved</span></span><span className="mt-2 block text-sm font-semibold text-content">{item.title}</span><span className="mt-1 block text-xs text-muted">{item.department_name || 'Department not listed'}</span><span className="mt-3 flex flex-wrap gap-2 text-[10px] font-semibold"><span className={declared ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}>{declared ? '✓ COI declared' : 'Declaration needed'}</span><span className={evaluated ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted'}>{evaluated ? '✓ Evaluated' : 'Not evaluated'}</span></span></button></li>; })}</ul>}
+      </aside>
+
+      <div className="min-w-0 space-y-4">{selected ? <>
+        <section className="rounded-xl border border-line bg-panel p-4 sm:p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="mb-1 text-xs font-semibold text-accent">{requestCode(selected.id)} · {selected.department_name || 'Department'}</p><h2 className="m-0 text-lg font-bold">{selected.title}</h2><p className="mb-0 mt-1 text-sm text-muted">Technical and financial scoring · {selectedEvaluations.length} saved evaluation{selectedEvaluations.length === 1 ? '' : 's'}</p></div><span className={`rounded-full px-3 py-1 text-xs font-bold ${selectedDeclaration?.status === 'none' ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-amber-500/10 text-amber-700 dark:text-amber-300'}`}>{selectedDeclaration ? selectedDeclaration.status === 'none' ? 'COI complete' : selectedDeclaration.status : 'COI required'}</span></div></section>
+        <nav className="flex flex-wrap border-b border-line" aria-label="Bid evaluation sections" role="tablist">{tabs.map(([tab, label]) => <button key={tab} type="button" role="tab" aria-selected={activeTab === tab} onClick={() => setActiveTab(tab)} className={`border-b-2 px-3 py-3 text-xs font-semibold sm:px-4 sm:text-sm ${activeTab === tab ? 'border-accent text-accent' : 'border-transparent text-muted hover:text-content'}`}>{label}</button>)}</nav>
+
+        {activeTab === 'matrix' && <section className="space-y-4"><div className="grid gap-3 md:grid-cols-3"><article className="rounded-xl border border-line bg-panel p-4"><p className="m-0 text-xs text-muted">Technical score</p><strong className="mt-1 block text-2xl">{technical.score === null ? '—' : `${technical.score.toFixed(2)} / 100`}</strong><small className="text-muted">Section weight {technicalWeight || '—'}%</small></article><article className="rounded-xl border border-line bg-panel p-4"><p className="m-0 text-xs text-muted">Financial score</p><strong className="mt-1 block text-2xl">{financial.score === null ? '—' : `${financial.score.toFixed(2)} / 100`}</strong><small className="text-muted">Section weight {financialWeight || '—'}%</small></article><article className="rounded-xl border border-line bg-panel p-4"><p className="m-0 text-xs text-muted">Combined weighted score</p><strong className="mt-1 block text-2xl text-accent">{combinedScore === null ? '—' : `${combinedScore.toFixed(2)} / 100`}</strong><small className="text-muted">Enter weights from the approved criteria</small></article></div>
+          <div className="rounded-xl border border-line bg-panel p-4 sm:p-5"><div className="mb-4 flex items-start gap-3"><span className="rounded-lg bg-accent/10 p-2 text-accent"><LuBookOpen size={19}/></span><div><h3 className="m-0 text-base font-bold">Evaluation matrix</h3><p className="mb-0 mt-1 text-sm text-muted">Set section weights, then score the criteria in the Technical and Financial tabs. Each set of criterion weights must total 100%.</p></div></div><div className="grid gap-4 sm:grid-cols-2"><label className="text-sm font-semibold">Technical section weight (%)<input className="mt-1.5 block w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm font-normal text-content" type="number" min="0" max="100" step="0.01" value={technicalWeight} onChange={(event) => setTechnicalWeight(event.target.value)} placeholder="From solicitation"/></label><label className="text-sm font-semibold">Financial section weight (%)<input className="mt-1.5 block w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm font-normal text-content" type="number" min="0" max="100" step="0.01" value={financialWeight} onChange={(event) => setFinancialWeight(event.target.value)} placeholder="From solicitation"/></label></div><p className={`mb-0 mt-3 text-xs ${Math.abs(sectionWeightTotal - 100) < 0.001 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>Section weights total {sectionWeightTotal.toFixed(2)}% · must equal 100%.</p><div className="mt-4 grid gap-3 md:grid-cols-2">{(['technical', 'financial'] as const).map((section) => { const rows = section === 'technical' ? technicalRows : financialRows; const result = section === 'technical' ? technical : financial; return <button key={section} type="button" onClick={() => setActiveTab(section)} className="rounded-lg border border-line bg-surface p-4 text-left hover:border-accent"><span className="flex items-center justify-between text-sm font-semibold capitalize">{section} criteria<span className="text-accent">Edit →</span></span><span className="mt-2 block text-xs text-muted">{rows.filter((row) => row.name.trim()).length} criteria · {result.weight.toFixed(2)}% weighted</span></button>; })}</div><p className="mb-0 mt-4 rounded-lg bg-surface p-3 text-xs text-muted">Use the criteria and weights approved for this solicitation. This page records the matrix breakdown in the evaluation notes using the existing evaluation endpoint.</p></div></section>}
+
+        {activeTab === 'technical' && <section className="rounded-xl border border-line bg-panel p-4 sm:p-5">{renderCriteriaEditor('technical', technicalRows, technical, setTechnicalRows)}</section>}
+        {activeTab === 'financial' && <section className="rounded-xl border border-line bg-panel p-4 sm:p-5">{renderCriteriaEditor('financial', financialRows, financial, setFinancialRows)}</section>}
+
+        {activeTab === 'documents' && <section className="rounded-xl border border-line bg-panel p-4 sm:p-5"><div className="mb-4 flex items-start gap-3"><span className="rounded-lg bg-accent/10 p-2 text-accent"><LuFileText size={19}/></span><div><h3 className="m-0 text-base font-bold">Requisition documents</h3><p className="mb-0 mt-1 text-sm text-muted">Supporting documents attached to {requestCode(selected.id)}.</p></div></div>{documentsLoading ? <p className="text-sm text-muted">Loading documents…</p> : attachments.length ? <ul className="m-0 divide-y divide-line rounded-lg border border-line p-0">{attachments.map((item) => <li key={item.id} className="flex items-center justify-between gap-3 p-3"><div className="flex min-w-0 items-center gap-3"><LuFileText className="shrink-0 text-accent" size={18}/><div className="min-w-0"><strong className="block truncate text-sm">{item.original_name}</strong><small className="text-xs text-muted">Uploaded {formatDate(item.uploaded_at)}</small></div></div><a className="shrink-0 text-sm font-semibold text-accent hover:underline" href={item.file} target="_blank" rel="noreferrer">Open document</a></li>)}</ul> : <p className="rounded-lg bg-surface p-6 text-center text-sm text-muted">{selected.attachments?.length === 0 ? 'No supporting documents are attached to this requisition.' : 'No documents are available from the requisition attachment endpoint.'}</p>}</section>}
+
+        {activeTab === 'history' && <section className="rounded-xl border border-line bg-panel p-4 sm:p-5"><div className="mb-4 flex items-center justify-between gap-3"><div><h3 className="m-0 text-base font-bold">Evaluation history</h3><p className="mb-0 mt-1 text-sm text-muted">Saved evaluations for this requisition, newest first.</p></div><span className="rounded-full bg-surface px-2.5 py-1 text-xs font-semibold text-muted">{selectedEvaluations.length}</span></div>{selectedEvaluations.length ? <div className="overflow-x-auto"><table className="w-full min-w-[640px] text-left text-sm"><thead className="bg-surface text-xs uppercase text-muted"><tr><th className="px-3 py-3">Date / evaluator</th><th className="px-3 py-3">Score</th><th className="px-3 py-3">Recommendation</th><th className="px-3 py-3">Evaluation details</th></tr></thead><tbody className="divide-y divide-line">{selectedEvaluations.map((record) => <tr key={record.id} className="align-top"><td className="px-3 py-3"><strong className="block">{record.evaluator_name || 'Procurement Officer'}</strong><small className="text-muted">{formatDate(record.evaluation_date)}</small></td><td className="px-3 py-3 font-bold tabular-nums">{Number(record.score).toFixed(2)} / 100</td><td className={`px-3 py-3 font-semibold capitalize ${statusTone(record.recommendation)}`}>{record.recommendation}</td><td className="max-w-md whitespace-pre-wrap px-3 py-3 text-xs text-muted"><strong className="mb-1 block text-content">{record.criteria}</strong>{record.notes || 'No notes recorded.'}</td></tr>)}</tbody></table></div> : <p className="rounded-lg bg-surface px-4 py-8 text-center text-sm text-muted">No evaluation records yet. Complete the matrix and save an evaluation to start the history.</p>}</section>}
+
+        {activeTab === 'declaration' && <section className="rounded-xl border border-line bg-panel p-4 sm:p-5"><div className="mb-4 flex items-start gap-3"><span className="rounded-lg bg-accent/10 p-2 text-accent"><LuShieldCheck size={20}/></span><div><h3 className="m-0 text-base font-bold">Conflict of interest declaration</h3><p className="mb-0 mt-1 text-sm text-muted">Declare your position for this requisition before participating in bid evaluation.</p></div></div>{selectedDeclaration ? <div className="rounded-lg border border-line bg-surface p-4"><p className="m-0 text-sm font-semibold">Declaration recorded · {formatDate(selectedDeclaration.declaration_date)}</p><p className={`mb-0 mt-1 text-sm font-bold capitalize ${statusTone(selectedDeclaration.status)}`}>{selectedDeclaration.status === 'none' ? 'No conflict declared' : selectedDeclaration.status === 'recused' ? 'Recused from evaluation' : 'Conflict declared'}</p>{selectedDeclaration.details && <p className="mb-0 mt-2 whitespace-pre-wrap text-sm text-muted">{selectedDeclaration.details}</p>}</div> : <form onSubmit={(event) => void submitDeclaration(event)} className="space-y-4"><fieldset className="m-0 grid gap-2 border-0 p-0 sm:grid-cols-3"><legend className="mb-2 text-sm font-semibold">Select your declaration</legend>{([['none', 'No conflict'], ['declared', 'Conflict declared'], ['recused', 'I am recusing myself']] as const).map(([value, label]) => <label key={value} className={`flex cursor-pointer items-start gap-2 rounded-lg border p-3 text-sm ${declarationStatus === value ? 'border-accent bg-accent/5' : 'border-line bg-surface'}`}><input type="radio" name="coi-status" value={value} checked={declarationStatus === value} onChange={() => setDeclarationStatus(value)} className="mt-0.5 accent-[var(--accent)]"/><span className="font-medium">{label}</span></label>)}</fieldset><label className="block text-sm font-semibold" htmlFor="coi-details">Details {declarationStatus === 'none' ? '(optional)' : '(required)'}<textarea id="coi-details" value={declarationDetails} onChange={(event) => setDeclarationDetails(event.target.value)} rows={4} required={declarationStatus !== 'none'} placeholder={declarationStatus === 'none' ? 'Add any context for your declaration.' : 'Describe the interest or reason for recusal.'} className="mt-1.5 block w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm font-normal text-content outline-none focus:border-accent focus:ring-2 focus:ring-accent/20"/></label><div className="flex flex-wrap items-center justify-between gap-3"><p className="m-0 max-w-xl text-xs text-muted">Your declaration is attached to the requisition and recorded in the audit trail.</p><button type="submit" disabled={saving} className="rounded-lg bg-accent px-4 py-2.5 text-sm font-bold text-white hover:opacity-90 disabled:opacity-60">{saving ? 'Saving…' : 'Submit declaration'}</button></div></form>}</section>}
+
+        {activeTab === 'matrix' && <form onSubmit={(event) => void submitEvaluation(event)} className="rounded-xl border border-line bg-panel p-4 sm:p-5"><div className="mb-4"><h3 className="m-0 text-base font-bold">Recommendation and submission</h3><p className="mb-0 mt-1 text-sm text-muted">Available after the conflict declaration and all matrix weights and scores are complete.</p></div>{!selectedDeclaration ? <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200"><span className="flex items-center gap-2"><LuCircleAlert size={17}/>Complete your conflict declaration before evaluating.</span><button type="button" className="font-bold underline" onClick={() => setActiveTab('declaration')}>Declare now</button></div> : selectedDeclaration.status !== 'none' ? <div className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">Evaluation is disabled while your declaration is “{selectedDeclaration.status}”.</div> : null}<div className="grid gap-4 sm:grid-cols-2"><label className="block text-sm font-semibold">Recommendation<select value={recommendation} onChange={(event) => setRecommendation(event.target.value as typeof recommendation)} className="mt-1.5 block w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm font-normal text-content"><option value="award">Recommend award</option><option value="reject">Recommend rejection</option><option value="rebid">Recommend rebid</option></select></label><label className="block text-sm font-semibold">Officer notes<textarea value={evaluationNotes} onChange={(event) => setEvaluationNotes(event.target.value)} rows={2} placeholder="Optional supporting observations" className="mt-1.5 block w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm font-normal text-content"/></label></div><div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4"><p className={`m-0 text-sm ${combinedScore === null ? 'text-muted' : 'font-semibold text-content'}`}>{combinedScore === null ? 'Complete both matrices and make section weights total 100%.' : `Combined weighted score: ${combinedScore.toFixed(2)} / 100`}</p><button type="submit" disabled={saving || !selectedDeclaration || selectedDeclaration.status !== 'none' || combinedScore === null} className="rounded-lg bg-accent px-4 py-2.5 text-sm font-bold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">{saving ? 'Saving evaluation…' : 'Save evaluation'}</button></div></form>}
+      </> : <section className="rounded-xl border border-line bg-panel px-4 py-12 text-center"><LuClipboardCheck className="mx-auto text-muted" size={28}/><h2 className="mb-0 mt-3 text-base font-bold">Select a requisition to begin</h2><p className="mb-0 mt-1 text-sm text-muted">Choose an approved requisition from the list to view its compliance and evaluation record.</p></section>}</div>
+    </div>
+  </DashboardPageLayout>;
+}

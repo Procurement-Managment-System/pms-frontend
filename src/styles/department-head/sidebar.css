@@ -16,8 +16,8 @@
 }
 
 .department-head-sidebar .brand-identity .brand-identity-logo {
-  width: 65px;
-  height: 65px;
+  width: 60px;
+  height: 60px;
 }
 
 .department-head-sidebar .brand-identity-statement {
@@ -138,8 +138,8 @@
 }
 
 .app.app-shell .app-sidebar--budget-holder .brand-identity-logo {
-  width: 65px !important;
-  height: 65px !important;
+  width: 60px !important;
+  height: 60px !important;
 }
 
 .app.app-shell .app-sidebar--budget-holder .brand-identity-statement {
@@ -282,7 +282,7 @@
 }
 
 .app.app-shell .app-sidebar--finance .brand-identity { gap: 10px; padding: 4px 0; }
-.app.app-shell .app-sidebar--finance .brand-identity-logo { width: 65px !important; height: 65px !important; }
+.app.app-shell .app-sidebar--finance .brand-identity-logo { width: 60px !important; height: 60px !important; }
 .app.app-shell .app-sidebar--finance .brand-identity-statement { color: var(--content) !important; font-size: 9px !important; font-weight: 500; }
 .app.app-shell .app-sidebar--finance :is(.nav-group-toggle, .requester-workspace-heading) { font-family: Montserrat, Arial, sans-serif !important; }
 .app.app-shell .app-sidebar--finance .nav-group-toggle { min-height: 30px; padding: 5px 8px; font-size: 10px !important; letter-spacing: -0.2px; }
