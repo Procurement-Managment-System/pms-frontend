@@ -8,6 +8,7 @@ import {
 import { budgetsApi, type DepartmentBudgetSnapshot } from '../api/budgets/budgets.ts';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
+import { ExceptionAuthorizationNotice } from '../components/Requests/ExceptionAuthorizationNotice.tsx';
 import RequestDetailsPage from './RequestDetailsPage.tsx';
 import '../styles/budget-holder/approval-queue.css';
 
@@ -562,6 +563,8 @@ export function BudgetApprovalPage({ focusRequestId = null, openFirstPending = f
                     <p className="mb-0 text-[9px] text-muted">{approvedRecord ? 'Approved' : rejectedRecord ? 'Rejected' : 'Waiting for your decision'}</p>
                   </div>
                 </header>
+
+                {record.workflow_route_is_exception && <div className="mt-3"><ExceptionAuthorizationNotice {...record} /></div>}
 
                 <div className="budget-approval-workflow mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-surface px-3 py-2 text-[9px]" aria-label={`Workflow for ${requestReference(record.id)}`}>
                   {workflowStages.map((stage, index) => <span key={stage} className="contents">
