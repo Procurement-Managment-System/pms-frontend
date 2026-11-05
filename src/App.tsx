@@ -57,6 +57,7 @@ import { SingleSourceProcurementPage } from './pages/SingleSourceProcurementPage
 import { BidEvaluationPage } from './pages/BidEvaluationPage.tsx';
 import { ExternalApprovalReviewPage, ExternalApprovalsPage } from './pages/ExternalApprovalsPage.tsx';
 import { ProcurementReportsPage } from './pages/ProcurementReportsPage.tsx';
+import { ArchiveManagementPage } from './pages/ArchiveManagementPage.tsx';
 
 export default function App() {
   const supplierOnboarding = new URLSearchParams(window.location.search).has('supplierOnboarding');
@@ -675,6 +676,8 @@ export function AdminApp() {
             <RequestsPage onViewRequest={openRequest} requestTitle={access.id === 'budget-holder' ? 'My Requests' : 'Requests'} financeView={access.id === 'finance'} />
           ) : access.id === 'system-admin' && isConfigurationPage(page) ? (
             <ConfigurationWorkspace key={page} page={page} navigate={navigate} />
+          ) : access.id === 'system-admin' && page === 'Archive & retention' ? (
+            <ArchiveManagementPage />
           ) : page === 'Sourcing & RFQs' ? (
             <SingleSourceProcurementPage />
           ) : access.id === 'procurement-officer' && page === 'Bid Evaluation' ? (
