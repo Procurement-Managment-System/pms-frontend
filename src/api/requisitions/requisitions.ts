@@ -185,6 +185,12 @@ export interface RequisitionRecord {
   current_level_name: string | null;
   workflow_route: number | null;
   workflow_route_name: string | null;
+  workflow_route_is_exception?: boolean;
+  exception_authorized_by?: number | null;
+  exception_authorized_at?: string | null;
+  exception_reason?: string;
+  exception_authorized_amount?: number | string | null;
+  exception_authorization_valid?: boolean;
   procurement_rule?: number | null;
   procurement_rule_name?: string | null;
   procurement_method?: string;
