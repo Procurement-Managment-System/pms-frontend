@@ -16,8 +16,8 @@ type BudgetCodeRow = {
   name: string;
   department: string;
   allocated: number;
-  committed: number;
-  utilization: number;
+  committed: number | null;
+  utilization: number | null;
 };
 
 type ApprovalActivityFilter = 'All' | 'Pending' | 'Approved' | 'Rejected';
@@ -39,26 +39,15 @@ function displayDate(value: string) {
 }
 
 function budgetCodeRows(snapshots: DepartmentBudgetSnapshot[]): BudgetCodeRow[] {
-  return snapshots.flatMap((snapshot) => (snapshot.costCenters ?? []).map((center) => {
-    const normalizedCode = center.code.trim().toLowerCase();
-    const normalizedName = center.name.trim().toLowerCase();
-    const committed = snapshot.commitments.reduce((sum, item) => {
-      const costCentre = item.costCentre.trim().toLowerCase();
-      return costCentre === normalizedCode || costCentre === normalizedName
-        ? sum + (item.amount ?? 0)
-        : sum;
-    }, 0);
-    const allocated = center.allocated;
-    return {
+  return snapshots.flatMap((snapshot) => (snapshot.costCenters ?? []).map((center) => ({
       key: `${snapshot.department.id}-${center.id}`,
       code: center.code,
       name: center.name,
       department: snapshot.department.name,
-      allocated,
-      committed,
-      utilization: allocated > 0 ? Math.min(100, Math.round((committed / allocated) * 100)) : 0,
-    };
-  }));
+      allocated: center.allocated,
+      committed: null,
+      utilization: null,
+    })));
 }
 
 export function BudgetHolderDashboardPage({ onCreateRequest, onOpenApprovals, onOpenBudgets }: DashboardProps) {
@@ -76,56 +65,42 @@ export function BudgetHolderDashboardPage({ onCreateRequest, onOpenApprovals, on
     setError('');
     setBudgetError('');
     void (async () => {
-      let reviewRecords: RequisitionRecord[] = [];
-      let reviewLoaded = false;
-      try {
-        reviewRecords = await requisitionsApi.listReview('', 100, controller.signal);
-        if (controller.signal.aborted) return;
-        reviewLoaded = true;
-        setRecords(reviewRecords);
-      } catch (reason) {
-        if (controller.signal.aborted) return;
-        setError(reason instanceof Error ? reason.message : 'Approval overview could not be loaded.');
-        setRecords([]);
-      }
-
-      // Department budget requests need the department context from the review
-      // endpoint. Avoid a second failing request and duplicate network banner.
-      if (!reviewLoaded || controller.signal.aborted) return;
-
-      const departments = new Map<number, string>();
-      reviewRecords.forEach((record) => {
-        if (record.department != null && record.department_name) departments.set(record.department, record.department_name);
-      });
-
-      try {
-        const results = departments.size
-          ? await Promise.allSettled([...departments.keys()].map((departmentId) =>
-              budgetsApi.getDepartmentBudget(controller.signal, undefined, false, departmentId),
-            ))
-          : await Promise.allSettled([budgetsApi.getDepartmentBudget(controller.signal)]);
-        if (controller.signal.aborted) return;
-        const loaded = results.flatMap((result) => result.status === 'fulfilled' ? [result.value] : []);
-        setBudgets(loaded);
-        if (!loaded.length) {
-          const rejected = results.find((result) => result.status === 'rejected');
-          setBudgetError(rejected?.status === 'rejected' && rejected.reason instanceof Error
-            ? rejected.reason.message
-            : 'No assigned department budget is available.');
-        } else if (results.some((result) => result.status === 'rejected')) {
-          setBudgetError('Some assigned department budgets could not be loaded.');
+      const reviewTask = requisitionsApi.listReview('', 100, controller.signal).then((value) => {
+        if (!controller.signal.aborted) setRecords(value);
+      }).catch((reason: unknown) => {
+        if (!controller.signal.aborted) {
+          setRecords([]);
+          setError(reason instanceof Error ? reason.message : 'Approval overview could not be loaded.');
         }
-      } catch (reason) {
+      });
+      const budgetTask = budgetsApi.getAssignedDepartmentBudgets(controller.signal).then((value) => {
+        if (!controller.signal.aborted) {
+          setBudgets(value);
+          if (!value.length) setBudgetError('No active cost centres are assigned to your account.');
+        }
+      }).catch((reason: unknown) => {
         if (!controller.signal.aborted) {
           setBudgets([]);
           setBudgetError(reason instanceof Error ? reason.message : 'Budget overview could not be loaded.');
         }
-      }
+      });
+      await Promise.all([reviewTask, budgetTask]);
     })().finally(() => {
       if (!controller.signal.aborted) setLoading(false);
     });
     return () => controller.abort();
   }, [revision]);
+
+  useEffect(() => {
+    const changed = (event: Event) => {
+      const path = (event as CustomEvent<{ path?: string }>).detail?.path ?? '';
+      if (['/api/requisitions/', '/api/requisitions/review/', '/api/cost-centers/', '/api/requisitions/budget/'].some((prefix) => path.startsWith(prefix))) {
+        setRevision((value) => value + 1);
+      }
+    };
+    window.addEventListener('greenhill:records-changed', changed);
+    return () => window.removeEventListener('greenhill:records-changed', changed);
+  }, []);
 
   const pending = useMemo(
     () => records.filter((record) => record.status === 'SUBMITTED' && record.can_review),
@@ -148,7 +123,10 @@ export function BudgetHolderDashboardPage({ onCreateRequest, onOpenApprovals, on
   const allocated = budgets.reduce((sum, budget) => sum + (budget.allocation ?? 0), 0);
   const committed = budgets.reduce((sum, budget) => sum + budget.committed, 0);
   const spent = budgets.reduce((sum, budget) => sum + (budget.spent ?? 0), 0);
-  const utilization = allocated > 0 ? Math.min(100, Math.round(((committed + spent) / allocated) * 100)) : null;
+  const utilizationValues = budgets.map((budget) => budget.utilizationPercent).filter((value): value is number => value != null);
+  const utilization = allocated > 0 && utilizationValues.length === budgets.length && budgets.length > 0
+    ? Math.round((budgets.reduce((sum, budget) => sum + (budget.utilizationPercent ?? 0) * (budget.allocation ?? 0), 0) / allocated))
+    : null;
   const codeRows = budgetCodeRows(budgets);
   const recentRecords = [...activityRecords].sort((a, b) => b.updated_at.localeCompare(a.updated_at)).slice(0, 4);
 
@@ -168,7 +146,7 @@ export function BudgetHolderDashboardPage({ onCreateRequest, onOpenApprovals, on
       <section className="bh-stat-grid" aria-label="Budget holder summary">
         <article className="bh-stat"><span>Pending Approvals</span><strong>{loading ? '—' : pending.length}</strong><small className="bh-amber">{pendingValue == null ? 'Request value unavailable' : `${money(pendingValue)} waiting`}</small></article>
         <article className="bh-stat"><span>Approved Requests</span><strong>{loading ? '—' : approved}</strong><small className="bh-green">Visible in your assigned review history</small></article>
-        <article className="bh-stat"><span>Budget Used</span><strong>{budgets.length ? money(committed + spent) : '—'}</strong><small>{allocated > 0 ? `${utilization}% of ${money(allocated)} allocated` : 'No allocation returned'}</small></article>
+        <article className="bh-stat"><span>Available Budget</span><strong>{budgets.length && budgets.every((budget) => budget.available != null) ? money(budgets.reduce((sum, budget) => sum + (budget.available ?? 0), 0)) : '—'}</strong><small>{budgets.length ? `Allocated ${money(allocated)}` : 'No budget data returned'}</small></article>
         <article className="bh-stat"><span>Purchase Orders</span><strong>—</strong><small>Not exposed by the available Budget Holder APIs</small></article>
       </section>
 
@@ -179,11 +157,13 @@ export function BudgetHolderDashboardPage({ onCreateRequest, onOpenApprovals, on
           <div className="bh-legend"><span><i className="bh-dot approved" /> Committed</span><span><i className="bh-dot pending" /> Pending approvals</span><span><i className="bh-dot rejected" /> Spent</span><small>{codeRows.length} cost centres</small></div>
           <div className="bh-budget-metric"><span>Pending Value</span><b>{pendingValue == null ? '—' : money(pendingValue)}</b><small>{pending.length} awaiting your review</small><button type="button" onClick={onOpenApprovals}>Review queue <LuArrowRight size={10} /></button></div>
           <div className="bh-budget-metric"><span>Committed</span><b>{budgets.length ? money(committed) : '—'}</b><small>Across assigned budgets</small></div>
+          <div className="bh-budget-metric"><span>Spent</span><b>{budgets.length && budgets.every((budget) => budget.spent != null) ? money(spent) : '—'}</b><small>Recorded expenditure</small></div>
+          <div className="bh-budget-metric"><span>Allocated</span><b>{allocated ? money(allocated) : '—'}</b><small>Approved department allocation</small></div>
           <div className="bh-authority"><span>Budget Assignment</span><small><LuCheck /> {budgets.length ? `${budgets.length} assigned department${budgets.length === 1 ? '' : 's'}` : 'Waiting for budget data'}</small><small><LuCheck /> {codeRows.length} cost centres returned</small><small className="warning"><LuTriangleAlert /> Approval limits are not included in these overview responses</small></div>
         </div>
         <div className="bh-budget-table-heading"><strong>Budget Codes</strong><span>Current financial year</span></div>
         <div className="bh-table-scroll"><table className="bh-table"><thead><tr><th>Budget Code</th><th>Department / Cost Centre</th><th>Committed Value</th><th>Commitment Utilization</th><th>Budget Status</th></tr></thead><tbody>
-          {codeRows.map((row) => <tr key={row.key}><td><b>{row.code}</b></td><td>{row.department} · {row.name}</td><td>{money(row.committed)}</td><td><span className="bh-progress"><i style={{ width: `${row.utilization}%` }} /></span><b className="bh-percent">{row.utilization}%</b></td><td><span className={row.utilization >= 90 ? 'bh-state warning' : 'bh-state healthy'}>{row.utilization >= 90 ? 'Near limit' : 'Available'}</span></td></tr>)}
+          {codeRows.map((row) => <tr key={row.key}><td><b>{row.code}</b></td><td>{row.department} · {row.name}</td><td>{row.committed == null ? '—' : money(row.committed)}</td><td>{row.utilization == null ? '—' : <><span className="bh-progress"><i style={{ width: `${row.utilization}%` }} /></span><b className="bh-percent">{row.utilization}%</b></>}</td><td><span className="bh-state">Allocation only</span></td></tr>)}
           {!loading && codeRows.length === 0 && <tr><td colSpan={5}>{budgetError || 'No budget codes were returned for the assigned departments.'}</td></tr>}
         </tbody></table></div>
       </section>
@@ -196,9 +176,9 @@ export function BudgetHolderDashboardPage({ onCreateRequest, onOpenApprovals, on
           <button type="button" role="tab" aria-selected={activityFilter === 'Rejected'} className={activityFilter === 'Rejected' ? 'selected' : ''} onClick={() => setActivityFilter('Rejected')}>Rejected ({rejected})</button>
           <button type="button" role="tab" aria-selected={activityFilter === 'All'} className={activityFilter === 'All' ? 'selected' : ''} onClick={() => setActivityFilter('All')}>All ({records.length})</button>
         </div>
-        <div className="bh-table-scroll"><table className="bh-table bh-approval-table"><thead><tr><th>Request</th><th>Amount</th><th>Status</th><th>Updated</th><th>Requester</th><th /></tr></thead><tbody>
-          {recentRecords.map((record) => <tr key={record.id}><td><b>REQ-{String(record.id).padStart(4, '0')}</b><small>{record.title}</small></td><td>{requestAmount(record) == null ? '—' : money(requestAmount(record)!)}</td><td><span className={record.can_review ? 'bh-pill pending' : 'bh-pill approved'}>{record.status_display || record.status}</span></td><td>{displayDate(record.updated_at)}</td><td>{record.requester_name || `User ${record.requester}`}</td><td>{record.can_review ? <button className="bh-review" type="button" onClick={onOpenApprovals}>Review</button> : <LuCheck className="bh-approved-check" size={12} aria-label="Previously reviewed" />}</td></tr>)}
-          {!loading && recentRecords.length === 0 && <tr><td colSpan={6}>{activityFilter === 'All' ? 'No review records are available.' : `No ${activityFilter.toLowerCase()} requests are available.`}</td></tr>}
+        <div className="bh-table-scroll"><table className="bh-table bh-approval-table"><thead><tr><th>Request</th><th>Department</th><th>Amount</th><th>Status</th><th>Submitted</th><th>Requester</th><th /></tr></thead><tbody>
+          {recentRecords.map((record) => <tr key={record.id}><td><b>REQ-{String(record.id).padStart(4, '0')}</b><small>{record.title}</small></td><td>{record.department_name || (record.department ? `Department ${record.department}` : '—')}</td><td>{requestAmount(record) == null ? '—' : money(requestAmount(record)!)}</td><td><span className={record.can_review ? 'bh-pill pending' : 'bh-pill approved'}>{record.status_display || record.status}</span></td><td>{displayDate(record.submitted_at || record.updated_at)}</td><td>{record.requester_name || `User ${record.requester}`}</td><td>{record.can_review ? <button className="bh-review" type="button" onClick={onOpenApprovals}>Review</button> : <LuCheck className="bh-approved-check" size={12} aria-label="Previously reviewed" />}</td></tr>)}
+          {!loading && recentRecords.length === 0 && <tr><td colSpan={7}>{activityFilter === 'All' ? 'No review records are available.' : `No ${activityFilter.toLowerCase()} requests are available.`}</td></tr>}
         </tbody></table></div>
       </section>
 

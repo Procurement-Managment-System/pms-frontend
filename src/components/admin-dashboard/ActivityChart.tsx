@@ -11,6 +11,7 @@ interface ActivityChartProps {
   from: string;
   to: string;
   metricLabel?: string;
+  summaryUnavailable?: boolean;
 }
 export function ActivityChart({
   activity,
@@ -19,11 +20,12 @@ export function ActivityChart({
   title = 'System activity',
   metricLabel,
   valueLabel = 'Recorded actions',
+  summaryUnavailable = false,
 }: ActivityChartProps) {
   const label = metricLabel ?? valueLabel;
   const gradientId = useId();
   const [hovered, setHovered] = useState<number | null>(null);
-  const points = buildActivityTimeline(activity.points, from, to);
+  const points = summaryUnavailable ? [] : buildActivityTimeline(activity.points, from, to);
   const maximum = Math.max(1, ...points.map((point) => point.value));
   const total = points.reduce((sum, point) => sum + point.value, 0);
   const coordinates = points.map((point, index) => ({
@@ -52,7 +54,7 @@ export function ActivityChart({
       </div>
       <div className="activity-chart-body">
         <div className="activity-summary">
-          <strong>{total}</strong>
+          <strong>{summaryUnavailable ? '—' : total}</strong>
           <span>{label}</span>
           {activity.changePercent !== null && (
             <>

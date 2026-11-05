@@ -41,26 +41,25 @@ export function BudgetHolderExceptionalBudgetPage() {
     setLoading(true);
     setError('');
     void (async () => {
-      try {
-        const rows = await requisitionsApi.listForReview(controller.signal);
-        if (controller.signal.aborted) return;
+      const [reviewResult, budgetResult] = await Promise.allSettled([
+        requisitionsApi.listForReview(controller.signal),
+        budgetsApi.getAssignedDepartmentBudgets(controller.signal),
+      ]);
+      if (controller.signal.aborted) return;
+      if (reviewResult.status === 'fulfilled') {
+        const rows = reviewResult.value;
         setRecords(rows);
         setSelectedId((current) => rows.some((row) => row.id === current) ? current : rows[0]?.id ?? null);
-        const departments = [...new Set(rows.map((row) => row.department).filter((id): id is number => id != null))];
-        const snapshots = departments.length
-          ? await Promise.allSettled(departments.map((id) => budgetsApi.getDepartmentBudget(controller.signal, undefined, false, id)))
-          : [];
-        if (controller.signal.aborted) return;
-        const loaded = snapshots.flatMap((item) => item.status === 'fulfilled' ? [item.value] : []);
-        setBudgets(loaded);
-        if (rows.length && !loaded.length) setError('Requests loaded, but assigned department budgets could not be loaded.');
-      } catch (cause) {
-        if (!controller.signal.aborted) {
-          setRecords([]);
-          setBudgets([]);
-          setSelectedId(null);
-          setError(cause instanceof Error ? cause.message : 'Exceptional budget data could not be loaded.');
-        }
+      } else {
+        setRecords([]);
+        setSelectedId(null);
+        setError(reviewResult.reason instanceof Error ? reviewResult.reason.message : 'Exceptional budget requests could not be loaded.');
+      }
+      if (budgetResult.status === 'fulfilled') {
+        setBudgets(budgetResult.value);
+      } else {
+        setBudgets([]);
+        setError((current) => current || (budgetResult.reason instanceof Error ? budgetResult.reason.message : 'Assigned department budgets could not be loaded.'));
       }
     })().finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();

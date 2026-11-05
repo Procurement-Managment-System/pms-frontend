@@ -1,14 +1,15 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { LuChevronLeft, LuChevronRight, LuDownload, LuFilter, LuRotateCcw, LuSearch } from 'react-icons/lu';
 import type { ProcurementRuleRecord } from '../api/configuration/procurementRules.ts';
-import type { RequisitionRecord } from '../api/requisitions/requisitions.ts';
+import type { RequisitionApprovalHistory, RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import { requestCode } from '../utils/recordCodes.ts';
 import { ProcurementRequisitionDetail } from './procurement/ProcurementRequisitionDetail.tsx';
 import { ProcurementMethodAssignment } from './procurement/ProcurementMethodAssignment.tsx';
 import { SupplierQuotationsPage } from './procurement/SupplierQuotationsPage.tsx';
 import { SupplierEvaluationPage } from './procurement/SupplierEvaluationPage.tsx';
-import { procurementDemoRequisitions, procurementDemoRules } from '../data/procurementDemo.ts';
+import { requisitionsApi } from '../api/requisitions/requisitions.ts';
+import { procurementRulesApi } from '../api/configuration/procurementRules.ts';
 import type { Navigate } from '../types';
 
 type RequisitionTab = 'All' | 'Needs Method' | 'Method Assigned' | 'In Sourcing' | 'Completed';
@@ -57,8 +58,12 @@ function statusLabel(status: string, sourcingStatus?: string) {
 }
 
 export function ProcurementRequisitionsPage({ onNavigate }: { onNavigate?: Navigate } = {}) {
-  const records = procurementDemoRequisitions;
-  const rules: ProcurementRuleRecord[] = procurementDemoRules;
+  const [records, setRecords] = useState<RequisitionRecord[]>([]);
+  const [rules, setRules] = useState<ProcurementRuleRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [rulesError, setRulesError] = useState('');
+  const [revision, setRevision] = useState(0);
   const [activeTab, setActiveTab] = useState<RequisitionTab>('Needs Method');
   const [search, setSearch] = useState('');
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -72,7 +77,73 @@ export function ProcurementRequisitionsPage({ onNavigate }: { onNavigate?: Navig
   const [showEvaluation, setShowEvaluation] = useState(false);
   const [activeWorkflowStage, setActiveWorkflowStage] = useState('Requisition');
   const [workflowStagePreview, setWorkflowStagePreview] = useState<string | null>(null);
-  const approvalDates = Object.fromEntries(records.filter((record) => record.status === 'APPROVED' && record.submitted_at).map((record) => [record.id, record.submitted_at as string]));
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState('');
+  const [detailRecordData, setDetailRecordData] = useState<RequisitionRecord | null>(null);
+  const [approvalHistory, setApprovalHistory] = useState<RequisitionApprovalHistory | null>(null);
+  const [methodMessage, setMethodMessage] = useState('');
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    setError('');
+    setRulesError('');
+    const requisitionsTask = requisitionsApi.listAll(controller.signal).then((items) => {
+      if (!controller.signal.aborted) setRecords(items.filter((item) => item.status === 'APPROVED'));
+    }).catch((reason: unknown) => {
+      if (!controller.signal.aborted) {
+        setRecords([]);
+        setError(reason instanceof Error ? reason.message : 'Approved requisitions could not be loaded.');
+      }
+    });
+    const rulesTask = procurementRulesApi.listActive(controller.signal).then((items) => {
+      if (!controller.signal.aborted) setRules(items.filter((item) => item.is_active));
+    }).catch((reason: unknown) => {
+      if (!controller.signal.aborted) {
+        setRules([]);
+        setRulesError(reason instanceof Error ? reason.message : 'Procurement rules could not be loaded.');
+      }
+    });
+    void Promise.all([requisitionsTask, rulesTask]).finally(() => {
+      if (!controller.signal.aborted) setLoading(false);
+    });
+    return () => controller.abort();
+  }, [revision]);
+
+  useEffect(() => {
+    const changed = (event: Event) => {
+      const path = (event as CustomEvent<{ path?: string }>).detail?.path ?? '';
+      if (path.startsWith('/api/requisitions/') || path.startsWith('/api/procurement-rules/')) setRevision((value) => value + 1);
+    };
+    window.addEventListener('greenhill:records-changed', changed);
+    return () => window.removeEventListener('greenhill:records-changed', changed);
+  }, []);
+
+  useEffect(() => {
+    if (detailRecordId == null) {
+      setDetailRecordData(null);
+      setApprovalHistory(null);
+      setDetailError('');
+      return;
+    }
+    const controller = new AbortController();
+    setDetailLoading(true);
+    setDetailError('');
+    setDetailRecordData(null);
+    setApprovalHistory(null);
+    const [detailTask, historyTask] = [
+      requisitionsApi.getVisible(detailRecordId, controller.signal),
+      requisitionsApi.approvalHistory(detailRecordId, controller.signal),
+    ];
+    void Promise.allSettled([detailTask, historyTask] as const).then(([detail, history]) => {
+      if (controller.signal.aborted) return;
+      if (detail.status === 'fulfilled') setDetailRecordData(detail.value);
+      else setDetailError(detail.reason instanceof Error ? detail.reason.message : 'Requisition details could not be loaded.');
+      if (history.status === 'fulfilled') setApprovalHistory(history.value);
+    }).finally(() => { if (!controller.signal.aborted) setDetailLoading(false); });
+    return () => controller.abort();
+  }, [detailRecordId, revision]);
+  const approvalDates: Record<number, string> = {};
 
   const departments = [...new Map(records.filter((record) => record.department != null).map((record) => [String(record.department), record.department_name || `Department ${record.department}`]))];
   const tabRecords = useMemo(() => {
@@ -103,12 +174,12 @@ export function ProcurementRequisitionsPage({ onNavigate }: { onNavigate?: Navig
   const activePage = Math.min(page, pageCount);
   const visible = filtered.slice((activePage - 1) * PAGE_SIZE, activePage * PAGE_SIZE);
   const awaitingMethod = records.filter((record) => record.status === 'APPROVED' && !record.procurement_rule && !record.procurement_method_display).length;
-  const counts: Record<RequisitionTab, number> = {
+  const counts: Record<RequisitionTab, number | string> = {
     All: records.length,
     'Needs Method': awaitingMethod,
-    'Method Assigned': records.filter((record) => record.status === 'APPROVED' && Boolean(record.procurement_rule || record.procurement_method_display)).length,
-    'In Sourcing': records.filter((record) => Boolean(record.sourcing_status) || record.status === 'SUBMITTED' && Boolean(record.procurement_rule || record.procurement_method_display)).length,
-    Completed: records.filter((record) => ['DELIVERED', 'VERIFIED'].includes(record.status)).length,
+    'Method Assigned': '—',
+    'In Sourcing': '—',
+    Completed: '—',
   };
 
   function exportRecords() {
@@ -133,6 +204,7 @@ export function ProcurementRequisitionsPage({ onNavigate }: { onNavigate?: Navig
   }
 
   function openMethodDialog(record: RequisitionRecord) {
+    setMethodMessage('');
     setMethodRecord(record);
   }
 
@@ -164,12 +236,12 @@ export function ProcurementRequisitionsPage({ onNavigate }: { onNavigate?: Navig
     }
   }
 
-  const detailRecord = records.find((record) => record.id === detailRecordId) ?? null;
+  const detailRecord = detailRecordData ?? records.find((record) => record.id === detailRecordId) ?? null;
 
   if (workflowStagePreview) return <DashboardPageLayout eyebrow={`Home / Procurement / ${workflowStagePreview}`} title={`${workflowStagePreview} workspace`} description={`Review procurement records at the ${workflowStagePreview} stage.`} className="procurement-requisitions">
     <section className="rounded-xl border border-line bg-panel p-5 shadow-sm">
       <h2 className="m-0 text-base font-bold text-content">{workflowStagePreview}</h2>
-      <p className="mb-4 mt-2 text-sm text-muted">This stage is ready for its procurement records and actions.</p>
+      <p className="mb-4 mt-2 text-sm text-muted">Records and actions for this stage are not available from the current backend APIs.</p>
       <button type="button" onClick={() => selectWorkflowStage('Requisition')} className="rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent/85">Back to requisitions</button>
     </section>
   </DashboardPageLayout>;
@@ -188,13 +260,17 @@ export function ProcurementRequisitionsPage({ onNavigate }: { onNavigate?: Navig
 
   if (detailRecord) {
     return <DashboardPageLayout eyebrow="Procurement / Requisitions / Review" title="Requisition details" description="Review the request, its items, and approval progress." className="procurement-requisitions" showHeader={false}>
-      <ProcurementRequisitionDetail record={detailRecord} onBack={() => setDetailRecordId(null)} onAssign={() => setMethodRecord(detailRecord)} />
-      {methodRecord && <ProcurementMethodAssignment record={methodRecord} rules={rules} onClose={() => setMethodRecord(null)} />}
+      {detailLoading && !detailRecordData ? <div role="status" className="rounded-lg border border-line bg-panel p-4 text-sm text-muted">Loading requisition details…</div> : null}
+      {detailError && <div role="alert" className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[10px] text-rose-800">{detailError}</div>}
+      <ProcurementRequisitionDetail record={detailRecord} history={approvalHistory} historyLoading={detailLoading} historyError={detailError} onBack={() => setDetailRecordId(null)} onAssign={() => setMethodRecord(detailRecord)} />
+      {methodRecord && <ProcurementMethodAssignment record={methodRecord} rules={rules} onClose={() => setMethodRecord(null)} onUnavailable={() => setMethodMessage('The backend has no procurement-method assignment or submission endpoint. No change was saved.')} />}
     </DashboardPageLayout>;
   }
 
   return <DashboardPageLayout eyebrow="Home / Requisitions / Approved Requisitions" title="Approved Requisitions" description="Review approved requisitions and assign the sourcing method defined by configured value bands." className="procurement-requisitions" controls={<button type="button" onClick={exportRecords} className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-content hover:bg-surface"><LuDownload size={14}/>Export</button>}>
-    <div role="note" className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-[10px] text-sky-800 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-200">Sample requisition data is displayed for design review. Changes are not connected to the live system.</div>
+    {error ? <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[10px] text-rose-800 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200">{error}<button type="button" className="ml-3 underline" onClick={() => setRevision((value) => value + 1)}>Retry</button></div> : <div role="note" className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-[10px] text-sky-800 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-200">{loading ? 'Loading approved requisitions…' : `${records.length} approved requisition${records.length === 1 ? '' : 's'} loaded from the backend. Procurement method assignment and sourcing status are not exposed by the current API.`}</div>}
+    {rulesError && <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[10px] text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">Procurement rules unavailable: {rulesError}<button type="button" className="ml-3 underline" onClick={() => setRevision((value) => value + 1)}>Retry</button></div>}
+    {methodMessage && <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[10px] text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">{methodMessage}</div>}
     <nav className="grid grid-cols-5 gap-1 border-b border-line bg-surface/30 p-2 sm:grid-cols-10" aria-label="Procurement workflow">
       {workflowStages.map((stage) => <button key={stage} type="button" aria-current={activeWorkflowStage === stage ? 'step' : undefined} onClick={() => selectWorkflowStage(stage)} className={`rounded-full px-2 py-1.5 text-center text-[9px] font-semibold transition-colors ${activeWorkflowStage === stage ? 'bg-accent text-white' : 'bg-surface text-muted hover:bg-accent hover:text-white'}`}>{stage}</button>)}
     </nav>
@@ -226,18 +302,18 @@ export function ProcurementRequisitionsPage({ onNavigate }: { onNavigate?: Navig
                 <td className="px-3 py-3 text-content">{record.department_name || '—'}</td>
                 <td className="whitespace-nowrap px-3 py-3 font-medium text-content">{amount == null ? 'Not priced' : currency.format(amount)}</td>
                 <td className="whitespace-nowrap px-3 py-3 text-muted">{amountDate(approvalDates[record.id])}</td>
-                <td className="px-3 py-3 text-muted">{rule?.procurement_method_display || 'Not assigned'}</td>
+                <td className="px-3 py-3 text-muted">{rule ? `Suggested · ${rule.procurement_method_display}` : 'Not assigned'}</td>
                 <td className="px-3 py-3"><span className={`inline-flex whitespace-nowrap rounded-full px-2 py-1 text-[9px] font-semibold ${record.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200' : ['RETURNED_FOR_REVISION','REJECTED'].includes(record.status) ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200'}`}>{statusLabel(record.status)}</span></td>
                 <td className="whitespace-nowrap px-3 py-3">{awaitingAssignment ? <button type="button" className="rounded-md border border-accent px-2.5 py-1.5 text-[10px] font-semibold text-accent hover:bg-accent/10" onClick={() => openMethodDialog(record)}>Assign Method</button> : <button type="button" className="rounded-md border border-line px-2.5 py-1.5 text-[10px] font-semibold text-content hover:bg-surface" onClick={() => setDetailRecordId(record.id)}>View</button>}{rule && <span className="sr-only">Suggested rule: {rule.name}</span>}</td>
               </tr>;
             })}
-            {!visible.length && <tr><td colSpan={8} className="px-4 py-12 text-center text-sm text-muted">No requisitions match this view.</td></tr>}
+            {!visible.length && <tr><td colSpan={8} className="px-4 py-12 text-center text-sm text-muted">{loading ? 'Loading approved requisitions…' : 'No approved requisitions match this view.'}</td></tr>}
           </tbody>
         </table>
       </div>
       <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-surface/40 px-4 py-3 text-[10px] text-muted"><span>Showing {filtered.length ? (activePage - 1) * PAGE_SIZE + 1 : 0}–{Math.min(activePage * PAGE_SIZE, filtered.length)} of {filtered.length} requisitions</span><div className="flex items-center gap-1"><button type="button" aria-label="Previous page" disabled={activePage <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))} className="grid size-8 place-items-center rounded-lg border border-line bg-panel text-content disabled:opacity-40"><LuChevronLeft size={15}/></button>{Array.from({ length: Math.min(5, pageCount) }, (_, index) => {const number = Math.min(Math.max(1, activePage - 2) + index, pageCount);return <button key={number} type="button" aria-current={number === activePage ? 'page' : undefined} onClick={() => setPage(number)} className={`grid size-8 place-items-center rounded-lg border text-[10px] font-semibold ${number === activePage ? 'border-accent bg-accent text-white' : 'border-line bg-panel text-content hover:bg-surface'}`}>{number}</button>;})}<button type="button" aria-label="Next page" disabled={activePage >= pageCount} onClick={() => setPage((current) => Math.min(pageCount, current + 1))} className="grid size-8 place-items-center rounded-lg border border-line bg-panel text-content disabled:opacity-40"><LuChevronRight size={15}/></button></div></footer>
     </section>
 
-    {methodRecord && <ProcurementMethodAssignment record={methodRecord} rules={rules} onClose={() => setMethodRecord(null)} />}
+    {methodRecord && <ProcurementMethodAssignment record={methodRecord} rules={rules} onClose={() => setMethodRecord(null)} onUnavailable={() => setMethodMessage('The backend has no procurement-method assignment or submission endpoint. No change was saved.')} />}
   </DashboardPageLayout>;
 }

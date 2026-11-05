@@ -1,9 +1,8 @@
 import { DashboardLayout } from '../components/admin-dashboard/DashboardLayout.tsx';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { LuFilter, LuRotateCcw } from 'react-icons/lu';
 import type { DashboardData, Navigate } from '../types';
 import { Card } from '../components/ui/Card.tsx';
-import { MetricCard } from '../components/ui/MetricCard.tsx';
 import { ActivityChart } from '../components/admin-dashboard/ActivityChart.tsx';
 import { Calendar } from '../components/admin-dashboard/Calendar.tsx';
 import { DashboardUserActivity } from '../components/admin-dashboard/DashboardUserActivity.tsx';
@@ -15,20 +14,9 @@ import {
   ConfigurationOverview,
   ConfigurationStats,
 } from '../components/system-admin/ConfigurationWorkspace.tsx';
-
-const procurementRecentRequisitions = [
-  { id: 'REQ-2408', title: 'Projector replacement', status: 'Method needed', tone: 'amber' },
-  { id: 'REQ-2407', title: 'Cleaning supplies', status: 'Requisition review', tone: 'violet' },
-  { id: 'REQ-2406', title: 'Library reference books', status: 'Pending', tone: 'slate' },
-  { id: 'REQ-2405', title: 'Network switches', status: 'Sourcing / RFQ', tone: 'green' },
-];
-
-const procurementSourcingDeadlines = [
-  { id: 'RFQ-2026-021', title: 'ICT laptops', deadline: '06 Nov 2026' },
-  { id: 'RFQ-2026-018', title: 'Network switches', deadline: '07 Nov 2026' },
-  { id: 'RFP-2026-006', title: 'Laboratory equipment', deadline: '12 Nov 2026' },
-  { id: 'RFQ-2026-019', title: 'Office furniture', deadline: '16 Nov 2026' },
-];
+import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
+import { requestCode } from '../utils/recordCodes.ts';
+import type { IconType } from 'react-icons';
 
 interface DashboardPageProps {
   data: DashboardData;
@@ -50,6 +38,35 @@ export function DashboardPage({
   showConfigurationOverview = true,
   procurementView = false,
 }: DashboardPageProps) {
+  const [procurementRecords, setProcurementRecords] = useState<RequisitionRecord[]>([]);
+  const [procurementError, setProcurementError] = useState('');
+  const [procurementLoading, setProcurementLoading] = useState(true);
+  const [procurementRevision, setProcurementRevision] = useState(0);
+  useEffect(() => {
+    if (!procurementView) return;
+    const controller = new AbortController();
+    setProcurementLoading(true);
+    setProcurementError('');
+    requisitionsApi.listAll(controller.signal).then((rows) => {
+      if (!controller.signal.aborted) setProcurementRecords(rows.filter((record) => record.status === 'APPROVED').sort((a, b) => b.updated_at.localeCompare(a.updated_at)));
+    }).catch((reason: unknown) => {
+      if (!controller.signal.aborted) {
+        setProcurementRecords([]);
+        setProcurementError(reason instanceof Error ? reason.message : 'Approved requisitions could not be loaded.');
+      }
+    }).finally(() => { if (!controller.signal.aborted) setProcurementLoading(false); });
+    return () => controller.abort();
+  }, [procurementRevision, procurementView]);
+  useEffect(() => {
+    if (!procurementView) return;
+    const changed = (event: Event) => {
+      const path = (event as CustomEvent<{ path?: string }>).detail?.path ?? '';
+      if (path.startsWith('/api/requisitions/')) setProcurementRevision((value) => value + 1);
+    };
+    window.addEventListener('greenhill:records-changed', changed);
+    return () => window.removeEventListener('greenhill:records-changed', changed);
+  }, [procurementView]);
+  const procurementRecentRequisitions = procurementRecords.slice(0, 4);
   const [dates] = useState(() => {
     const to = new Date();
     const from = new Date(to);
@@ -124,7 +141,7 @@ export function DashboardPage({
         title="Administrator dashboard"
         panels={{
           filters: (
-            <section className="dashboard-filters" aria-labelledby="dashboard-filter-title">
+            <section className={`dashboard-filters${procurementView ? ' procurement-dashboard-filters' : ''}`} aria-labelledby="dashboard-filter-title">
               <h2 id="dashboard-filter-title">Filter By</h2>
               {filterError && (
                 <p role="alert" className="api-error">
@@ -222,10 +239,10 @@ export function DashboardPage({
           ),
           statistics: procurementView ? (
             <section className="dashboard-stats" aria-label="Procurement overview">
-              <MetricCard label="Purchase Orders" value={0} note="No transaction data available" color="purple" icon={LuClipboardList} />
-              <MetricCard label="RFQs" value={0} note="No transaction data available" color="green" icon={LuLayers} />
-              <MetricCard label="Supplier Management" value={0} note="No transaction data available" color="yellow" icon={LuUsers} />
-              <MetricCard label="Deliveries" value={0} note="No transaction data available" color="lavender" icon={LuTruck} />
+              <ProcurementMetric label="Purchase Orders" value="—" note="Purchase-order data is not available from the backend." color="purple" icon={LuClipboardList} />
+              <ProcurementMetric label="Active RFQs" value="—" note="RFQ records are not available from the backend." color="green" icon={LuLayers} />
+              <ProcurementMetric label="Supplier Quotations" value="—" note="Supplier quotation records are not available from the backend." color="yellow" icon={LuUsers} />
+              <ProcurementMetric label="Deliveries" value="—" note="The delivery endpoint is scoped to the requisition requester, not procurement officers." color="lavender" icon={LuTruck} />
             </section>
           ) : <ConfigurationStats />,
           calendar: <Calendar />,
@@ -238,6 +255,7 @@ export function DashboardPage({
               to={to}
               title={procurementView ? 'Procurement Activity Trend' : undefined}
               metricLabel={procurementView ? 'Procurement transactions' : undefined}
+              summaryUnavailable={procurementView}
             />
           ),
           modules: (
@@ -246,6 +264,7 @@ export function DashboardPage({
               points={points}
               total={activity.total}
               variant={procurementView ? 'procurement-module' : 'module'}
+              dataUnavailable={procurementView}
             />
           ),
           overview: (
@@ -254,11 +273,12 @@ export function DashboardPage({
               points={points}
               total={activity.total}
               variant={procurementView ? 'procurement-overview' : 'overview'}
+              dataUnavailable={procurementView}
             />
           ),
           users: (
             <Card
-              title={procurementView ? 'Recent Requisitions' : 'User activity'}
+              title={procurementView ? `Approved Requisitions${procurementLoading || procurementError ? '' : ` (${procurementRecords.length})`}` : 'User activity'}
               className="dashboard-users-card"
               action={
                 <button className="text-button" onClick={() => navigate(procurementView ? 'Requisitions' : 'Users & Permissions')}>
@@ -268,12 +288,13 @@ export function DashboardPage({
             >
               {procurementView ? (
                 <div className="space-y-2">
-                  {procurementRecentRequisitions.map((item) => (
+                  <p className="text-[9px] text-muted">Pending procurement action count is unavailable because method-assignment status is not returned by the backend.</p>
+                  {procurementLoading ? <p role="status" className="text-[10px] text-muted">Loading approved requisitions…</p> : procurementError ? <p role="alert" className="text-[10px] text-rose-600">{procurementError}<button type="button" className="ml-2 underline" onClick={() => setProcurementRevision((value) => value + 1)}>Retry</button></p> : procurementRecentRequisitions.length ? procurementRecentRequisitions.map((item) => (
                     <div key={item.id} className="flex items-center justify-between gap-2 border-b border-line pb-2 last:border-0 last:pb-0">
-                      <div className="min-w-0"><strong className="block text-[10px] font-semibold">{item.title}</strong><span className="text-[9px] text-muted">{item.id}</span></div>
-                      <span className={`shrink-0 rounded-full border px-2 py-1 text-[8px] font-semibold ${item.tone === 'amber' ? 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300' : item.tone === 'green' ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : item.tone === 'violet' ? 'border-accent/30 bg-accent/10 text-accent' : 'border-line bg-surface text-muted'}`}>{item.status}</span>
+                      <div className="min-w-0"><strong className="block text-[10px] font-semibold">{item.title}</strong><span className="text-[9px] text-muted">{requestCode(item.id)}</span></div>
+                      <span className="shrink-0 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-[8px] font-semibold text-emerald-700 dark:text-emerald-300">{item.status_display || 'Approved'}</span>
                     </div>
-                  ))}
+                  )) : <p className="text-[10px] text-muted">No approved requisitions are available.</p>}
                 </div>
               ) : <DashboardUserActivity users={data.users.slice(0, 5)} />}
             </Card>
@@ -290,12 +311,7 @@ export function DashboardPage({
             >
               {procurementView ? (
                 <div className="space-y-2">
-                  {procurementSourcingDeadlines.map((item) => (
-                    <div key={item.id} className="flex items-center justify-between gap-2 border-b border-line pb-2 last:border-0 last:pb-0">
-                      <div className="min-w-0"><strong className="block text-[10px] font-semibold">{item.title}</strong><span className="text-[9px] text-muted">{item.id}</span></div>
-                      <span className="shrink-0 text-right"><small className="block text-[8px] uppercase tracking-wide text-muted">Closing date</small><strong className="text-[9px] font-semibold">{item.deadline}</strong></span>
-                    </div>
-                  ))}
+                  <p className="text-[10px] text-muted">RFQ closing dates and sourcing activity are not available from the backend.</p>
                 </div>
               ) : <div className="dashboard-admin-feed">
                 {records.length ? (
@@ -326,14 +342,14 @@ export function DashboardPage({
             </Card>
           ),
           accounts: procurementView ? (
-            <AccountOverview stats={data.stats} procurementView />
+            <AccountOverview stats={data.stats} procurementView procurementApprovedCount={procurementLoading || procurementError ? null : procurementRecords.length} />
           ) : <AccountOverview stats={data.stats} />,
           configuration: (
             <Card title={procurementView ? 'Contract & Supplier Status' : 'System configuration'} className="dashboard-config-card">
               {procurementView ? (
                 <div className="dashboard-module-summary">
                   {['Active Suppliers', 'Active Contracts'].map((label) => (
-                    <div key={label}><span>{label}</span><strong>0</strong></div>
+                    <div key={label}><span>{label}</span><strong>—</strong></div>
                   ))}
                 </div>
               ) : (
@@ -370,4 +386,12 @@ export function DashboardPage({
       {showConfigurationOverview && <ConfigurationOverview navigate={navigate} />}
     </div>
   );
+}
+
+function ProcurementMetric({ label, value, note, color, icon: Icon }: { label: string; value: string; note: string; color: 'purple' | 'green' | 'yellow' | 'lavender'; icon: IconType }) {
+  return <article className={`stat metric-card ${color}`} title={note}>
+    <span>{label}</span>
+    <div className="dashboard-stat-value"><strong>{value}</strong><span className="dashboard-stat-icon"><Icon size={18} aria-hidden="true"/></span></div>
+    <small>{note}</small>
+  </article>;
 }
