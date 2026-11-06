@@ -249,6 +249,10 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
   const [rfqTitle, setRfqTitle] = useState('');
   const [rfqDescription, setRfqDescription] = useState('');
   const [rfqSpecifications, setRfqSpecifications] = useState('');
+  const [rfqDeliveryLocation, setRfqDeliveryLocation] = useState('');
+  const [rfqDeliveryDays, setRfqDeliveryDays] = useState('14');
+  const [rfqQuotationValidityDays, setRfqQuotationValidityDays] = useState('30');
+  const [rfqPaymentTerms, setRfqPaymentTerms] = useState('30 days after delivery and invoice');
   const [rfqPreviewReady, setRfqPreviewReady] = useState(false);
   const [tenderTitle, setTenderTitle] = useState('');
   const [tenderDescription, setTenderDescription] = useState('');
@@ -574,6 +578,7 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
     setRfqTitle(record.title);
     setRfqDescription(record.justification || record.comments || '');
     setRfqSpecifications(record.technical_specifications || '');
+    setRfqDeliveryLocation(record.campus || '');
     setSelectedSuppliers([]);
     setClosingAt('');
     setRfqPreviewReady(false);
@@ -607,6 +612,7 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
       setRfqTitle(record.title);
       setRfqDescription(record.justification || record.comments || '');
       setRfqSpecifications(record.technical_specifications || '');
+      setRfqDeliveryLocation(record.campus || '');
       setErrors((current) => { const { rfqRequisition: _ignored, ...remaining } = current; return remaining; });
     } catch (error) {
       setLinkedRequisition(null);
@@ -882,7 +888,7 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
       ['Approved requisition linked', linkedRequisition?.status === 'APPROVED'],
       ['Title (10+ characters)', rfqTitle.trim().length >= 10],
       ['Closing date in the future', Boolean(closingAt && !Number.isNaN(new Date(closingAt).getTime()) && new Date(closingAt) > new Date())],
-      ['Delivery location', Boolean(linkedRequisition?.campus?.trim())],
+      ['Delivery location', Boolean(rfqDeliveryLocation.trim())],
       ['Items complete', Boolean(linkedRequisition?.items.length && linkedRequisition.items.every((item) => (item.item_name || item.custom_name || item.catalogue_item_name)?.trim() && Number(item.quantity) > 0))],
       ['Scope described', rfqDescription.trim().length > 0],
       ['At least 3 suppliers invited', selectedSuppliers.length >= 3],
@@ -905,6 +911,7 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
         </section>
 
         <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(270px,0.75fr)]">
+          <div className="space-y-4">
           <section className="rounded-xl border border-line bg-panel p-5" aria-labelledby="rfq-requisition-heading">
             <h2 id="rfq-requisition-heading" className="m-0 flex items-center gap-3 text-base font-bold text-content"><span className="grid size-7 place-items-center rounded-full bg-[#efeaff] text-xs font-bold text-[#4b2ac7]">1</span>Requisition</h2>
             <label htmlFor="rfq-requisition-stage1" className="mb-2 mt-4 block text-sm font-semibold text-content">Approved requisition <span className="text-red-600">*</span></label>
@@ -916,6 +923,42 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
             {linkedRequisition && <div className="mt-3 flex flex-wrap items-start justify-between gap-3 rounded-lg bg-[#efeaff] p-3 text-sm"><div><p className="m-0 font-bold text-content">{requestCode(linkedRequisition.id)} · {linkedRequisition.department_name || linkedRequisition.campus || linkedRequisition.category || 'Approved requisition'}</p><p className="mb-0 mt-1 text-xs text-muted">Owner: {linkedRequisition.requester_name || 'Not recorded'} · Budget available: {linkedRequisition.department_budget?.available ? `USh ${Number(linkedRequisition.department_budget.available).toLocaleString()}` : 'Not recorded'}</p></div><button type="button" className="text-xs font-semibold text-[#4b2ac7] underline" onClick={() => { setLinkedRequisition(null); setRequisition(''); }}>Change</button></div>}
             <p className="mb-0 mt-2 text-xs text-muted">Title, scope and items fill in automatically from the requisition.</p>
           </section>
+
+          <section className="rounded-xl border border-line bg-panel p-5" aria-labelledby="rfq-details-heading">
+            <h2 id="rfq-details-heading" className="m-0 flex items-center gap-3 text-base font-bold text-content"><span className="grid size-7 place-items-center rounded-full bg-[#efeaff] text-xs font-bold text-[#4b2ac7]">2</span>RFQ details</h2>
+            <div className="mt-4 space-y-4">
+              <div>
+                <label htmlFor="rfq-title-details" className="mb-2 block text-sm font-semibold text-content">RFQ title <span className="text-red-600">*</span></label>
+                <input id="rfq-title-details" className={inputClassName} maxLength={150} value={rfqTitle} onChange={(event) => { setRfqTitle(event.target.value); setRfqPreviewReady(false); }} placeholder="e.g. Supply of 20 ICT laptops" aria-invalid={Boolean(errors.rfqTitle)} />
+                <p className="mb-0 mt-1 text-xs text-muted">Short and specific. Suppliers will see this. {rfqTitle.length}/150</p>
+                {errors.rfqTitle && <p className="mb-0 mt-1 text-xs text-red-600" role="alert">{errors.rfqTitle}</p>}
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="rfq-closing-details" className="mb-2 block text-sm font-semibold text-content">Closing date and time (EAT) <span className="text-red-600">*</span></label>
+                  <input id="rfq-closing-details" className={inputClassName} type="datetime-local" min={localDateTimeMin()} value={closingAt} onChange={(event) => { setClosingAt(event.target.value); setRfqPreviewReady(false); }} aria-invalid={Boolean(errors.closingAt)} />
+                  {errors.closingAt && <p className="mb-0 mt-1 text-xs text-red-600" role="alert">{errors.closingAt}</p>}
+                </div>
+                <div>
+                  <label htmlFor="rfq-delivery-location" className="mb-2 block text-sm font-semibold text-content">Delivery location <span className="text-red-600">*</span></label>
+                  <input id="rfq-delivery-location" className={inputClassName} value={rfqDeliveryLocation} onChange={(event) => setRfqDeliveryLocation(event.target.value)} placeholder="e.g. Head office, Kampala" />
+                </div>
+                <div>
+                  <label htmlFor="rfq-delivery-days" className="mb-2 block text-sm font-semibold text-content">Delivery within (days) <span className="text-red-600">*</span></label>
+                  <input id="rfq-delivery-days" className={inputClassName} type="number" min="1" step="1" value={rfqDeliveryDays} onChange={(event) => setRfqDeliveryDays(event.target.value)} />
+                </div>
+                <div>
+                  <label htmlFor="rfq-validity-days" className="mb-2 block text-sm font-semibold text-content">Quotation valid for (days) <span className="text-red-600">*</span></label>
+                  <input id="rfq-validity-days" className={inputClassName} type="number" min="1" step="1" value={rfqQuotationValidityDays} onChange={(event) => setRfqQuotationValidityDays(event.target.value)} />
+                </div>
+              </div>
+              <div>
+                <label htmlFor="rfq-payment-terms" className="mb-2 block text-sm font-semibold text-content">Payment terms</label>
+                <input id="rfq-payment-terms" className={inputClassName} value={rfqPaymentTerms} onChange={(event) => setRfqPaymentTerms(event.target.value)} placeholder="e.g. 30 days after delivery and invoice" />
+              </div>
+            </div>
+          </section>
+          </div>
 
           <aside className="rounded-xl border border-line bg-panel p-5" aria-labelledby="rfq-readiness-heading">
             <div className="flex items-center justify-between gap-2"><h2 id="rfq-readiness-heading" className="m-0 text-base font-bold text-content">Readiness</h2><span className="text-xs font-semibold text-muted">{readyCount}/7</span></div>
