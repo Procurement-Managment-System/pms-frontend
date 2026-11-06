@@ -138,8 +138,13 @@ export function ActivityChart({
                       onFocus={() => setHovered(index)}
                       onBlur={() => setHovered(null)}
                     />
-                    <text className="dashboard-month-label" x={point.x} y="224" textAnchor="middle">
-                      {points[index].label}
+                    <text
+                      className="dashboard-month-label"
+                      x={point.x}
+                      y="224"
+                      textAnchor={index === 0 ? 'start' : index === points.length - 1 ? 'end' : 'middle'}
+                    >
+                      {points[index].axisLabel ?? points[index].label}
                     </text>
                   </g>
                 ))}

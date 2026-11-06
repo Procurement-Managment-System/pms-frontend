@@ -3,6 +3,7 @@
 type ActivityPoint = DashboardData['activity']['points'][number];
 export interface ActivityBucket {
   label: string;
+  axisLabel?: string;
   tooltipLabel: string;
   value: number;
 }
@@ -45,6 +46,15 @@ export function buildActivityTimeline(
   const format = (timestamp: number, options: Intl.DateTimeFormatOptions) =>
     new Date(timestamp).toLocaleString('en-GB', { timeZone: 'UTC', ...options });
   const buckets = boundaries.slice(0, 6).map((boundary, index) => ({
+    // The line chart spans the selected range; interval captions remain separate
+    // so the final bucket's starting date is not mistaken for the range end.
+    axisLabel: index === 0 || index === 5
+      ? format(index === 0 ? start : end, {
+          day: 'numeric',
+          month: 'short',
+          ...(first.getUTCFullYear() !== last.getUTCFullYear() ? { year: 'numeric' } : {}),
+        })
+      : undefined,
     label: format(
       boundary,
       monthly
