@@ -3,7 +3,7 @@ import { ApiFeedback } from '../components/ui/ApiFeedback.tsx';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { LuArrowRight, LuSearch, LuTrash2, LuX } from 'react-icons/lu';
 import { ProcurementCategoriesSection } from '../components/procurement/ProcurementCategoriesSection.tsx';
-import { ProcurementSuppliersSection } from '../components/procurement/ProcurementSuppliersSection.tsx';
+import { SupplierManagementWorkspace } from '../components/procurement/SupplierManagementWorkspace.tsx';
 
 type ItemType = 'Goods' | 'Service';
 type ItemStatus = 'Approved' | 'Submitted to Finance' | 'Under review' | 'Rejected';
@@ -40,6 +40,8 @@ export function ProcurementConfigurationPage({
 }) {
   const lastCreateRequest = useRef(createRequest);
   const [tab, setTab] = useState(initialSection);
+  const [supplierCreateRequest, setSupplierCreateRequest] = useState(createRequest);
+  useEffect(() => setSupplierCreateRequest(createRequest), [createRequest]);
   const api = useApiCollection<CatalogueItem>(
     '/api/frontend/catalogue/',
     tab !== 'Supplier management & registry',
@@ -136,7 +138,7 @@ export function ProcurementConfigurationPage({
           <ApiFeedback {...categoryApi} />
         </>
       )}
-      <div
+      {tab !== 'Supplier management & registry' && <div
         className="procurement-tabs"
         role="tablist"
         aria-label="Procurement configuration sections"
@@ -158,7 +160,7 @@ export function ProcurementConfigurationPage({
             {name}
           </button>
         ))}
-      </div>
+      </div>}
 
       {tab === 'Catalogue' ? (
         <>
@@ -306,7 +308,12 @@ export function ProcurementConfigurationPage({
           onAddItem={addItemForCategory}
         />
       ) : (
-        <ProcurementSuppliersSection createRequest={createRequest} />
+        <SupplierManagementWorkspace
+          createRequest={supplierCreateRequest}
+          onRegisterSupplier={() => {
+            setSupplierCreateRequest((current) => current + 1);
+          }}
+        />
       )}
 
       {editing && (

@@ -139,6 +139,7 @@ export function DashboardPage({
     <div>
       <DashboardLayout
         title="Administrator dashboard"
+        className={procurementView ? 'dashboard-layout--procurement' : undefined}
         panels={{
           filters: (
             <section className={`dashboard-filters${procurementView ? ' procurement-dashboard-filters' : ''}`} aria-labelledby="dashboard-filter-title">

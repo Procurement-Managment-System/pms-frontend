@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react';
 import { LuArrowLeft, LuExternalLink, LuFilter, LuSearch } from 'react-icons/lu';
 import { DashboardPageLayout } from '../../components/layout/DashboardPageLayout.tsx';
+import { ProcurementWorkflowStages } from '../../components/procurement/ProcurementWorkflowStages.tsx';
+import { SupplierQuotationDetailsPage } from './SupplierQuotationDetailsPage.tsx';
 
 type QuoteStatus = 'Completed' | 'Not assigned';
 type QuoteTab = 'All' | 'Opened' | 'Unopened';
 
-const quotations: {
+export type SupplierQuotation = {
   id: string;
   supplier: string;
   amount: number;
@@ -14,7 +16,9 @@ const quotations: {
   status: QuoteStatus;
   received: string;
   opened: boolean;
-}[] = [
+};
+
+const quotations: SupplierQuotation[] = [
   { id: 'REQ-2026-0148', supplier: 'Kampala Office Supplies', amount: 1640000, delivery: '14 days', validity: '30 days', status: 'Completed', received: '04 Nov', opened: true },
   { id: 'REQ-2026-0148', supplier: 'Meditech Solutions Ltd', amount: 12500000, delivery: '10 days', validity: '12 mo', status: 'Completed', received: '03 Nov', opened: true },
   { id: 'REQ-2026-0148', supplier: 'Skyline Suppliers', amount: 7500000, delivery: '2 days', validity: '12 mo', status: 'Completed', received: '02 Nov', opened: true },
@@ -46,11 +50,12 @@ function comparePrices(quote: (typeof quotations)[number]): PriceComparison | nu
   };
 }
 
-export function SupplierQuotationsPage({ onBack, onOpenEvaluation }: { onBack: () => void; onOpenEvaluation: () => void }) {
+export function SupplierQuotationsPage({ onBack, onNavigateStage }: { onBack: () => void; onNavigateStage: (stage: string) => void }) {
   const [tab, setTab] = useState<QuoteTab>('All');
   const [search, setSearch] = useState('');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [statusFilter, setStatusFilter] = useState<'all' | QuoteStatus>('all');
+  const [selectedQuote, setSelectedQuote] = useState<SupplierQuotation | null>(null);
   const rows = useMemo(() => quotations.filter((quote) => {
     const matchesTab = tab === 'All' || (tab === 'Opened' ? quote.opened : !quote.opened);
     const matchesSearch = !search.trim() || `${quote.id} ${quote.supplier}`.toLowerCase().includes(search.trim().toLowerCase());
@@ -59,6 +64,13 @@ export function SupplierQuotationsPage({ onBack, onOpenEvaluation }: { onBack: (
   }), [search, statusFilter, tab]);
   const count = (value: QuoteTab) => value === 'All' ? quotations.length : quotations.filter((quote) => value === 'Opened' ? quote.opened : !quote.opened).length;
 
+  if (selectedQuote) return <SupplierQuotationDetailsPage
+    quote={selectedQuote}
+    comparableQuotes={quotations.filter((quote) => quote.id === selectedQuote.id && quote.status === 'Completed')}
+    onBack={() => setSelectedQuote(null)}
+    onNavigateStage={onNavigateStage}
+  />;
+
   return <DashboardPageLayout
     eyebrow="Home / Sourcing / Supplier Quotations"
     title="Supplier Quotations"
@@ -66,11 +78,7 @@ export function SupplierQuotationsPage({ onBack, onOpenEvaluation }: { onBack: (
     className="procurement-requisitions"
     controls={<button type="button" onClick={() => setTab('Opened')} className="rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent/85">Open quotations</button>}
   >
-    <nav className="grid grid-cols-5 gap-1 border-b border-line bg-surface/30 p-2 sm:grid-cols-10" aria-label="Procurement workflow">
-        {['Requisition', 'Method', 'Sourcing', 'Quotations', 'Evaluation', 'Committee', 'Award', 'PO', 'Delivery', 'GRN'].map((stage) => stage === 'Evaluation'
-          ? <button key={stage} type="button" onClick={onOpenEvaluation} className="rounded-full bg-surface px-2 py-1.5 text-center text-[9px] font-semibold text-muted transition-colors hover:bg-accent hover:text-white">{stage}</button>
-          : <span key={stage} aria-current={stage === 'Quotations' ? 'step' : undefined} className={`rounded-full px-2 py-1.5 text-center text-[9px] font-semibold ${stage === 'Quotations' ? 'bg-accent text-white' : 'bg-surface text-muted'}`}>{stage}</span>)}
-    </nav>
+    <ProcurementWorkflowStages activeLabel="Quotations" navigate={() => onBack()} onStageClick={(label) => onNavigateStage(label)} />
     <section className="overflow-hidden rounded-xl border border-line bg-panel shadow-sm">
       <div className="flex flex-wrap items-center gap-2 border-b border-line bg-surface/60 p-3">
         <label className="flex h-9 min-w-[190px] flex-1 items-center gap-2 rounded-lg border border-line bg-panel px-2.5 text-muted"><LuSearch size={14}/><input className="min-w-0 flex-1 bg-transparent text-xs text-content outline-none placeholder:text-muted" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by reference, supplier…" aria-label="Search supplier quotations"/></label>
@@ -106,7 +114,7 @@ export function SupplierQuotationsPage({ onBack, onOpenEvaluation }: { onBack: (
               <td className="px-3 py-3 text-muted">{quote.validity}</td>
               <td className="px-3 py-3"><span className={`rounded-full px-2 py-1 text-[9px] font-semibold ${quote.status === 'Completed' ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300' : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'}`}>{quote.status}</span></td>
               <td className="whitespace-nowrap px-3 py-3 text-muted">{quote.received}</td>
-              <td className="px-3 py-3"><button type="button" className="inline-flex items-center gap-1 rounded-md bg-accent px-2.5 py-1.5 text-[10px] font-semibold text-white transition-colors hover:bg-accent/85" onClick={() => setTab(quote.opened ? 'Opened' : 'Unopened')}>View <LuExternalLink size={11}/></button></td>
+              <td className="px-3 py-3"><button type="button" className="inline-flex items-center gap-1 rounded-md bg-accent px-2.5 py-1.5 text-[10px] font-semibold text-white transition-colors hover:bg-accent/85" onClick={() => setSelectedQuote(quote)}>View <LuExternalLink size={11}/></button></td>
             </tr>;
             })}
             {!rows.length && <tr><td colSpan={9} className="px-4 py-12 text-center text-sm text-muted">No quotations match this view.</td></tr>}

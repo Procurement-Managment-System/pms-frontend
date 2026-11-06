@@ -59,6 +59,8 @@ import { BidEvaluationPage } from './pages/BidEvaluationPage.tsx';
 import { ExternalApprovalReviewPage, ExternalApprovalsPage } from './pages/ExternalApprovalsPage.tsx';
 import { ProcurementReportsPage } from './pages/ProcurementReportsPage.tsx';
 import { ArchiveManagementPage } from './pages/ArchiveManagementPage.tsx';
+import { SupplierQuotationsPage } from './pages/procurement/SupplierQuotationsPage.tsx';
+import { SupplierEvaluationPage } from './pages/procurement/SupplierEvaluationPage.tsx';
 
 export default function App() {
   const supplierOnboarding = new URLSearchParams(window.location.search).has('supplierOnboarding');
@@ -286,6 +288,23 @@ export function AdminApp() {
     }
     setPage(name);
     setSidebar(false);
+  }
+
+  function navigateProcurementStage(stage: string) {
+    const destinations: Record<string, string> = {
+      Requisition: 'Requisitions',
+      Method: 'Requisitions',
+      Sourcing: 'Sourcing & RFQs',
+      Quotations: 'Supplier Quotations',
+      Evaluation: 'Supplier Evaluation',
+      Committee: 'Bid Evaluation',
+      Award: 'Bid Evaluation',
+      PO: 'Purchase Orders',
+      Delivery: 'Purchase Order Tracking',
+      GRN: 'Purchase Order Tracking',
+    };
+    const destination = destinations[stage];
+    if (destination) navigate(destination);
   }
 
   function openRequest(id: number) {
@@ -542,7 +561,12 @@ export function AdminApp() {
             page !== 'Create Purchase Order' &&
             page !== 'Purchase Order Tracking' &&
             page !== 'Sourcing & RFQs' &&
+            page !== 'Supplier Evaluation' &&
+            page !== 'Supplier Quotations' &&
             page !== 'Purchase Orders' && (
+              access.id !== 'procurement-officer' || page !== 'Reports'
+            ) && (
+              page !== 'Supplier Management' &&
               <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <h1 className={page === 'My Drafts' ? 'text-[12px]' : undefined}>{page === 'Supplier Management' || page === 'Procurement configuration' && procurementSection === 'Supplier management & registry' ? 'Supplier Directory' : page}</h1>
@@ -693,6 +717,10 @@ export function AdminApp() {
             />
           ) : access.id === 'system-admin' && page === 'Archive & retention' ? (
             <ArchiveManagementPage />
+          ) : access.id === 'procurement-officer' && page === 'Supplier Quotations' ? (
+            <SupplierQuotationsPage onBack={() => navigate('Requisitions')} onNavigateStage={(stage) => navigateProcurementStage(stage)} />
+          ) : access.id === 'procurement-officer' && page === 'Supplier Evaluation' ? (
+            <SupplierEvaluationPage onBack={() => navigate('Supplier Quotations')} onNavigateStage={(stage) => navigateProcurementStage(stage)} />
           ) : page === 'Sourcing & RFQs' ? (
             <SingleSourceProcurementPage navigate={navigate} />
           ) : access.id === 'procurement-officer' && page === 'Bid Evaluation' ? (

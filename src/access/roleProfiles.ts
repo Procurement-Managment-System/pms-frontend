@@ -117,6 +117,8 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
       'Create Purchase Order',
       'Purchase Order Tracking',
       'Item Categorization',
+      'Supplier Quotations',
+      'Supplier Evaluation',
       'Requests',
       'My Drafts',
       ...personalPages,
