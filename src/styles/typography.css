@@ -1,268 +1,109 @@
-/* Shared, semantic typography overrides. This file intentionally changes type only. */
-:root,
-body,
-button,
-input,
-select,
-textarea {
+/* Authoritative system type scale. Root scoping beats legacy role-specific
+   important declarations, including styles loaded with individual routes. */
+:root {
+  --workspace-sidebar-width: 280px;
+  --type-metric: 21px;
+  --type-navigation: 13px;
+  --type-caption: 12px;
+  --type-label: 13px;
+  --type-body: 14px;
+  --type-subheading: 15px;
+  --type-card-title: 17px;
+  --type-page-title: 25px;
+  --font-page-title: var(--type-page-title);
+  --font-card-title: var(--type-card-title);
+  --font-subheading: var(--type-subheading);
+  --font-body: var(--type-body);
+  --font-label: var(--type-label);
+  --font-caption: var(--type-caption);
+  --font-navigation: var(--type-navigation);
+  --font-metric: var(--type-metric);
+}
+body, button, input, select, textarea {
   font-family: Montserrat, Arial, sans-serif;
 }
-
-/* Admin, Finance, Budget Holder, and other role workspaces. */
-.app.app-shell {
-  --font-page-title: 25px;
-  --font-card-title: 15px;
-  --font-body: 11px;
-  --font-label: 10px;
-  --font-caption: 10px;
-  --font-metric: 21px;
+#root :is(.app.app-shell, .department-head-screen, .auth-page) {
+  --font-page-title: var(--type-page-title);
+  --font-card-title: var(--type-card-title);
+  --font-subheading: var(--type-subheading);
+  --font-body: var(--type-body);
+  --font-label: var(--type-label);
+  --font-caption: var(--type-caption);
+  --font-navigation: var(--type-navigation);
+  --font-metric: var(--type-metric);
+  --dh-font-page-title: var(--font-page-title);
+  --dh-font-card-title: var(--font-card-title);
+  --dh-font-body: var(--font-body);
+  --dh-font-label: var(--font-label);
+  --dh-font-caption: var(--font-caption);
   font-family: Montserrat, Arial, sans-serif;
+  font-size: var(--font-body);
+  line-height: 1.5;
 }
-.app.app-shell,
-.app.app-shell *,
-.department-head-screen,
-.department-head-screen *,
-.auth-page,
-.auth-page * {
-  font-family: Montserrat, Arial, sans-serif;
+#root :is(.app.app-shell, .department-head-screen, .auth-page) * { font-family: inherit; }
+#root :is(.app.app-shell, .department-head-screen, .auth-page)
+:is(div, p, span, strong, em, li, a, dt, dd, td, button, input, select, textarea) {
+  font-size: var(--font-body) !important;
 }
-.app.app-shell :is(h1, h1[class]) { font-size: 25px; font-weight: 700; }
-.app.app-shell :is(h2, h2[class]) { font-size: 15px; font-weight: 600; }
-.app.app-shell :is(h3, h3[class]) { font-size: 13px; font-weight: 600; }
-.app.app-shell p { font-size: 11px; }
-.app.app-shell :is(input:not([type='checkbox']):not([type='radio']), select, textarea) { font-size: 11px; }
-.app.app-shell :is(input, textarea)::placeholder { font-size: 10px; }
-.app.app-shell :is(th, td) { font-size: 11px; }
-.app.app-shell th { font-size: 10px; font-weight: 600; }
-.app.app-shell :is(.executive-kpi, .executive-panel) h3 { font-size: 14px; }
-.app.app-shell .workspace-dashboard > header p:first-child { font-size: 10px; }
-.app.app-shell .app-sidebar .nav-item {
-  font-size: 9px;
-  font-weight: 500;
-  line-height: 1.35;
+#root :is(.app.app-shell, .department-head-screen, .auth-page)
+:is(label, label[class], th, th[class], .workspace-metric-label, .metric-card > span) { font-size: var(--font-label) !important; }
+#root :is(.app.app-shell, .department-head-screen, .auth-page)
+:is(small, .department-head-caption, .help-support-muted, .workspace-metric-note, .metric-card small,
+    .status-badge, .status-pill, [aria-label='Breadcrumb'], .department-head-breadcrumb,
+    .recharts-text, .recharts-legend-item-text) { font-size: var(--font-caption) !important; }
+/* Normalize utility text while preserving a distinct heading and metric scale. */
+#root :is(.app.app-shell, .department-head-screen, .auth-page)
+:is(.text-xs, [class~='text-[6px]'], [class~='text-[7px]'], [class~='text-[8px]'],
+    [class~='text-[9px]'], [class~='text-[10px]']) { font-size: var(--font-caption) !important; }
+#root :is(.app.app-shell, .department-head-screen, .auth-page)
+:is(.text-sm, .text-base, [class~='text-[11px]'], [class~='text-[12px]'], [class~='text-[13px]'], [class~='text-[14px]']) {
+  font-size: var(--font-body) !important;
 }
-.app.app-shell .app-sidebar .nav-item.selected {
-  font-weight: 600;
+#root :is(.app.app-shell, .department-head-screen, .auth-page)
+:is(.text-lg, [class~='text-[15px]'], [class~='text-[16px]'], [class~='text-[17px]'], [class~='text-[18px]']) {
+  font-size: var(--font-card-title) !important;
 }
-.app.app-shell .app-sidebar :is(.nav-group-toggle, .requester-workspace-heading, .nav-label) {
-  font-size: 10px;
-  font-weight: 600;
+#root :is(.app.app-shell, .department-head-screen, .auth-page)
+:is(.text-xl, .text-2xl, .text-3xl, .text-4xl, [class~='text-[19px]'], [class~='text-[20px]'], [class~='text-[21px]'], [class~='text-[22px]'], [class~='text-[24px]'], [class~='text-[25px]'], [class~='text-[26px]'], [class~='text-[27px]'], [class~='text-[28px]'], [class~='text-[30px]'], [class~='text-[32px]'], .metric-value, .stat-value, .kpi-value, .workspace-metric-value, .metric-card strong,
+    .overview-metric-copy > strong, .approval-month-stat > strong, .department-dashboard-summary article > strong) {
+  font-size: var(--font-metric) !important;
 }
-.app.app-shell .app-sidebar .sidebar-bottom button {
-  font-size: 9px;
+/* Semantic headings take precedence over text utility classes. */
+#root :is(.app.app-shell, .department-head-screen, .auth-page) :is(h1, .page-title) {
+  font-size: var(--font-page-title) !important; font-weight: 700; line-height: 1.35;
 }
-.app.app-shell .app-sidebar .executive-sidebar-user strong,
-.app.app-shell .app-sidebar .budget-holder-sidebar-profile strong {
-  font-size: 10px;
-  font-weight: 600;
+#root :is(.app.app-shell, .department-head-screen, .auth-page) :is(h2, .card-title, .section-title) {
+  font-size: var(--font-card-title) !important; font-weight: 600; line-height: 1.4;
 }
-.app.app-shell .app-sidebar :is(.executive-sidebar-user small, .budget-holder-sidebar-profile small) {
-  font-size: 10px;
-  font-weight: 400;
+#root :is(.app.app-shell, .department-head-screen, .auth-page) :is(h3, h3[class], h4, h4[class], h5, h5[class], h6, h6[class]) {
+  font-size: var(--font-subheading) !important; font-weight: 600; line-height: 1.4;
 }
-.app.app-shell .workspace-dashboard :is(h1, h1[class]),
-.app.app-shell .uniform-page :is(h1, h1[class]) {
-  font-size: 25px;
-  font-weight: 700;
+#root :is(.app.app-shell, .department-head-screen, .auth-page)
+:is(h1, h2, h3, h4, h5, h6, label, th, small, button, [aria-label='Breadcrumb']) :is(span, strong, em, a, small) {
+  font-size: inherit !important;
 }
-.app.app-shell .workspace-dashboard :is(h2, h2[class]),
-.app.app-shell .uniform-page :is(h2, h2[class]) {
-  font-size: 15px;
-  font-weight: 600;
+#root :is(.app.app-shell, .department-head-screen, .auth-page) :is(input, textarea)::placeholder {
+  font-size: var(--font-body) !important;
 }
-.app.app-shell .workspace-dashboard :is(h3, h3[class]),
-.app.app-shell .uniform-page :is(h3, h3[class]) {
-  font-size: 13px;
-  font-weight: 600;
+#root :is(.app.app-shell, .department-head-screen) :is(.app-sidebar, .department-head-sidebar, .purchase-sidebar)
+:is(.nav-item, .purchase-nav-item, .sidebar-bottom button) {
+  font-size: var(--font-navigation) !important; font-weight: 500;
+  white-space: nowrap !important; line-height: 1.4 !important;
 }
-.app.app-shell :is(.workspace-metric-label, .metric-card > span) {
-  font-size: 10px;
-  font-weight: 500;
+#root :is(.app.app-shell, .department-head-screen) :is(.app-sidebar, .department-head-sidebar, .purchase-sidebar)
+:is(.nav-item, .purchase-nav-item, .sidebar-bottom button) :is(span, strong) {
+  font-size: inherit !important; white-space: nowrap !important; overflow-wrap: normal;
 }
-.app.app-shell :is(.workspace-metric-value, .metric-card strong) {
-  font-size: 21px;
-  font-weight: 700;
+#root :is(.app.app-shell, .department-head-screen) :is(.app-sidebar, .department-head-sidebar, .purchase-sidebar)
+:is(.nav-group-toggle, .requester-workspace-heading, .purchase-nav-label, .nav-label) {
+  font-size: var(--font-label) !important;
 }
-.app.app-shell :is(.workspace-metric-note, .metric-card small) {
-  font-size: 9px;
+#root :is(.app.app-shell, .department-head-screen) :is(.app-sidebar, .department-head-sidebar, .purchase-sidebar)
+:is(.nav-group-toggle, .requester-workspace-heading, .purchase-nav-label, .nav-label) span {
+  font-size: inherit !important;
 }
-.app.app-shell :is(.workspace-dashboard, .uniform-page) :is(th, td) {
-  font-size: 11px;
-}
-.app.app-shell :is(.workspace-dashboard, .uniform-page) th {
-  font-size: 10px;
-  font-weight: 600;
-}
-.app.app-shell :is(.workspace-dashboard, .uniform-page) small { font-size: 10px; }
-.app.app-shell :is(.workspace-dashboard, .uniform-page) label {
-  font-size: 11px;
-  font-weight: 500;
-}
-.app.app-shell :is(.workspace-dashboard, .uniform-page) :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
-  font-size: 11px;
-  font-weight: 400;
-}
-.app.app-shell :is(.workspace-dashboard, .uniform-page) :is(input, textarea)::placeholder {
-  font-size: 10px;
-  font-weight: 400;
-}
-.app.app-shell :is(.workspace-dashboard, .uniform-page) :is(button, .primary-button, .secondary-button) {
-  font-size: 11px;
-  font-weight: 600;
-}
-.app.app-shell :is(.workspace-dashboard, .uniform-page) [class~='text-[9px]'],
-.app.app-shell :is(.workspace-dashboard, .uniform-page) [class~='text-[10px]'],
-.app.app-shell :is(.workspace-dashboard, .uniform-page) [class~='text-[11px]'] {
-  font-size: 10px;
-}
-.app.app-shell :is(.status-badge, .status-pill, [class*='status-badge'], [class*='status-pill']) {
-  font-size: 10px;
-  font-weight: 600;
-}
-.app.app-shell :is(.item-dialog, .modal, [role='dialog'], [role='alertdialog']) :is(h2, h2[class]) {
-  font-size: 15px;
-  font-weight: 600;
-}
-.app.app-shell :is(.item-dialog, .modal, [role='dialog'], [role='alertdialog']) :is(h3, h3[class]) {
-  font-size: 13px;
-  font-weight: 600;
-}
-.app.app-shell :is(.item-dialog, .modal, [role='dialog'], [role='alertdialog']) :is(p, label, input, select, textarea, button) {
-  font-size: 11px;
-}
-.app.app-shell :is(.recharts-text, .recharts-legend-item-text, .recharts-tooltip-wrapper) {
-  font-family: Montserrat, Arial, sans-serif;
-  font-size: 10px;
-}
-.app.app-shell [aria-label='Breadcrumb'],
-.app.app-shell [aria-label='Breadcrumb'] * { font-size: 10px; }
-
-/* Supplier onboarding is a standalone route outside the authenticated app shell. */
-.auth-page h1 { font-size: 25px; font-weight: 700; }
-.auth-page :is(p, label) { font-size: 11px; }
-.auth-page :is(input, select, textarea) { font-size: 11px; }
-.auth-page :is(input, textarea)::placeholder { font-size: 10px; }
-.auth-page button { font-size: 11px; font-weight: 600; }
-.auth-page small { font-size: 10px; }
-
-/* Department Head has a separate shell and stylesheet from the main app. */
-.department-head-screen {
-  --dh-font-page-title: 25px;
-  --dh-font-card-title: 15px;
-  --dh-font-body: 11px;
-  --dh-font-label: 10px;
-  --dh-font-caption: 10px;
-  font-family: Montserrat, Arial, sans-serif;
-}
-.department-head-screen :is(p, span, label, button, input, select, textarea, td, th, li, a, dt, dd) {
-  font-family: Montserrat, Arial, sans-serif;
-  font-size: 11px !important;
-}
-.department-head-screen :is(small, .department-head-caption, .help-support-muted) {
-  font-size: 10px !important;
-}
-.department-head-screen h1 { font-size: 25px !important; font-weight: 700; }
-.department-head-screen h2 { font-size: 15px !important; font-weight: 600; }
-.department-head-screen h3 { font-size: 13px !important; font-weight: 600; }
-.department-head-screen .department-head-sidebar :is(.purchase-brand strong, .purchase-profile strong) {
-  font-size: 11px !important;
-  font-weight: 600;
-}
-.department-head-screen .department-head-sidebar :is(.purchase-brand small, .purchase-profile small) {
-  font-size: 10px !important;
-  font-weight: 400;
-}
-.department-head-screen .department-head-sidebar :is(.purchase-nav-item, .purchase-nav-item span) {
-  font-size: 9px !important;
-  font-weight: 500;
-}
-.department-head-screen .department-head-sidebar .purchase-nav-item.is-current {
-  font-weight: 600;
-}
-.department-head-screen .department-head-sidebar :is(.purchase-nav-label, nav > div > p) {
-  font-size: 10px !important;
-  font-weight: 600;
-}
-.department-head-screen .department-head-sidebar .department-head-nav-badge {
-  font-size: 9px !important;
-  font-weight: 600;
-}
-.department-head-screen .department-overview :is(.overview-metric-copy > strong, .approval-month-stat > strong),
-.department-head-screen .department-dashboard-summary article > strong {
-  font-size: 21px !important;
-  font-weight: 700;
-}
-.department-head-screen .department-overview :is(.overview-metric-copy > span, .approval-month-stat p),
-.department-head-screen .department-dashboard-summary article > span {
-  font-size: 10px !important;
-  font-weight: 500;
-}
-.department-head-screen :is(.overview-activity-table th, .department-head-activity-table th) {
-  font-size: 10px !important;
-  font-weight: 600;
-}
-.department-head-screen :is(.overview-activity-table td, .department-head-activity-table td) {
-  font-size: 11px !important;
-}
-.department-head-screen :is(.overview-status, .department-head-nav-badge) {
-  font-size: 10px !important;
-  font-weight: 600;
-}
-
-/* System Administrator sidebar: retain its compact layout with clearer labels. */
-.app.app-shell .sidebar-navigation:has(#administration-navigation) .nav-item {
-  font-size: 9px;
-  font-weight: 500;
-}
-.app.app-shell .sidebar-navigation:has(#administration-navigation) .nav-item.selected {
-  font-weight: 600;
-}
-.app.app-shell .sidebar-navigation:has(#administration-navigation) .nav-group-toggle {
-  font-size: 10px;
-  font-weight: 700;
-}
-.app.app-shell .sidebar-navigation:has(#administration-navigation) ~ .sidebar-footer .sidebar-bottom button {
-  font-size: 9px;
-  font-weight: 500;
-}
-.app.app-shell .app-sidebar:has(#administration-navigation) {
-  width: 180px;
-}
-
-@media (min-width: 601px) and (max-height: 800px) {
-  .app.app-shell {
-    --font-page-title: 23px;
-    --font-card-title: 14px;
-    --font-body: 10px;
-    --font-label: 9px;
-    --font-caption: 8px;
-    --font-metric: 19px;
-  }
-  .app.app-shell :is(h1, h1[class]) { font-size: 23px; }
-  .app.app-shell :is(h2, h2[class]) { font-size: 14px; }
-  .app.app-shell :is(h3, h3[class]) { font-size: 12px; }
-  .app.app-shell p { font-size: 10px; }
-  .app.app-shell :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
-    font-size: 10px;
-  }
-  .app.app-shell :is(th, td) { font-size: 10px; }
-  .app.app-shell th { font-size: 9px; }
-  .app.app-shell .workspace-dashboard :is(h1, h1[class]),
-  .app.app-shell .uniform-page :is(h1, h1[class]) { font-size: 23px; }
-  .app.app-shell .workspace-dashboard :is(h2, h2[class]),
-  .app.app-shell .uniform-page :is(h2, h2[class]) { font-size: 14px; }
-  .app.app-shell .workspace-dashboard :is(h3, h3[class]),
-  .app.app-shell .uniform-page :is(h3, h3[class]) { font-size: 12px; }
-  .app.app-shell .workspace-dashboard p,
-  .app.app-shell .uniform-page p { font-size: 10px; }
-  .app.app-shell .uniform-page .workspace-dashboard :is(h2, h3)[class] { font-size: 14px; }
-  .app.app-shell .uniform-page :is(input:not([type='checkbox']):not([type='radio']), select, textarea),
-  .app.app-shell .workspace-dashboard :is(input:not([type='checkbox']):not([type='radio']), select, textarea, button) {
-    font-size: 10px;
-  }
-  .app.app-shell .uniform-page :is(th, td),
-  .app.app-shell .workspace-dashboard :is(th, td) { font-size: 10px; }
-}
+#root :is(.app.app-shell, .department-head-screen) :is(.app-sidebar, .department-head-sidebar, .purchase-sidebar)
+:is(.nav-item.selected, .purchase-nav-item.is-current) { font-weight: 600; }
 .app.app-shell .sidebar-navigation:has(#administration-navigation) {
   display: flex;
   flex-direction: column;
@@ -313,4 +154,92 @@ textarea {
 .department-head-screen .purchase-nav-item.is-current svg {
   background-color: #704cf3 !important;
   color: #fff !important;
+}
+
+/* Wider navigation leaves room for single-line labels on every role. */
+.app.app-shell .app-sidebar,
+.department-head-screen .department-head-sidebar,
+.department-head-screen .purchase-sidebar {
+  width: var(--workspace-sidebar-width) !important;
+  box-sizing: border-box;
+}
+:is(.app.app-shell .app-sidebar, .department-head-screen .department-head-sidebar, .department-head-screen .purchase-sidebar)
+:is(.nav-item, .purchase-nav-item, .sidebar-bottom button) {
+  min-height: 34px;
+  height: auto;
+  font-size: 13px !important;
+  line-height: 1.4;
+}
+:is(.app.app-shell .app-sidebar, .department-head-screen .department-head-sidebar, .department-head-screen .purchase-sidebar)
+:is(.nav-item span, .purchase-nav-item span) {
+  font-size: 13px !important;
+  line-height: 1.4;
+  white-space: nowrap !important;
+  overflow-wrap: normal;
+}
+.app.app-shell .app-sidebar .nav-item svg {
+  flex-shrink: 0;
+  width: 15px;
+  height: 15px;
+}
+.app.app-shell .dashboard-filter-controls :is(input, .dashboard-select),
+.app.app-shell .dashboard-reset {
+  min-height: 32px;
+  height: auto;
+}
+@media (min-width: 761px) {
+  .department-head-screen {
+    grid-template-columns: var(--workspace-sidebar-width) minmax(0, 1fr);
+  }
+  .dh-purchase-requests .purchase-content {
+    margin-left: var(--workspace-sidebar-width) !important;
+    width: calc(100% - var(--workspace-sidebar-width)) !important;
+  }
+}
+@media (max-width: 760px) {
+  .department-head-screen {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .department-head-screen .department-head-sidebar,
+  .department-head-screen .purchase-sidebar {
+    width: min(var(--workspace-sidebar-width), calc(100vw - 24px)) !important;
+  }
+}
+@media (max-width: 600px) {
+  .app.app-shell .app-sidebar {
+    width: min(var(--workspace-sidebar-width), calc(100vw - 24px)) !important;
+  }
+}
+/* Filter labels and inputs need room above the dashboard's fixed chart rows. */
+.app.app-shell .dashboard-layout > .dashboard-slot--filters {
+  height: auto;
+  min-height: 104px;
+}
+.app.app-shell .dashboard-filters {
+  min-height: 104px;
+}
+.app.app-shell .dashboard-filters h2 {
+  line-height: 1.4;
+}
+.app.app-shell .dashboard-filter-controls {
+  gap: 12px;
+  margin-left: 0;
+}
+.app.app-shell :is(.chart, .dashboard-radar, .dashboard-account-chart) svg text {
+  font-size: 12px;
+}
+@media (min-width: 901px) {
+  .app.app-shell .dashboard-layout {
+    grid-template-rows: minmax(104px, auto) minmax(76px, auto) minmax(244px, auto) minmax(222px, auto);
+    row-gap: 18px;
+  }
+  .app.app-shell .dashboard-layout > .dashboard-slot--statistics {
+    height: auto;
+    min-height: 76px;
+  }
+}
+@media (min-width: 901px) and (max-width: 1200px) {
+  .app.app-shell .dashboard-filter-controls {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
