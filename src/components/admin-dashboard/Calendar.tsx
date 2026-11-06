@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Card } from '../ui/Card.tsx';
 import { LuChevronLeft, LuChevronRight } from 'react-icons/lu';
 
@@ -7,9 +7,15 @@ export function Calendar() {
   const [today] = useState(
     () => new Date(new Date().toLocaleString('en-US', { timeZone: 'Africa/Kampala' })),
   );
-  const [selectedDate, setSelectedDate] = useState(
-    () => `${today.getFullYear()}-${today.getMonth()}-${today.getDate()}`,
-  );
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const selectionTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(selectionTimer.current), []);
+
+  function selectDate(date: string) {
+    clearTimeout(selectionTimer.current);
+    setSelectedDate(date);
+    selectionTimer.current = setTimeout(() => setSelectedDate(null), 2 * 60 * 1000);
+  }
   const calendarDate = new Date(today.getFullYear(), today.getMonth() + monthOffset, 1);
   const days = new Date(calendarDate.getFullYear(), calendarDate.getMonth() + 1, 0).getDate();
   const blankDays = calendarDate.getDay();
@@ -71,7 +77,7 @@ export function Calendar() {
                 ? 'chosen-day' : '',
             ].filter(Boolean).join(' ')}
             onClick={() =>
-              setSelectedDate(`${calendarDate.getFullYear()}-${calendarDate.getMonth()}-${i + 1}`)
+              selectDate(`${calendarDate.getFullYear()}-${calendarDate.getMonth()}-${i + 1}`)
             }
             key={i}
           >
