@@ -156,6 +156,9 @@
   flex: 1;
   min-height: 0;
 }
+.non-approver-dashboard .dashboard-slot--activity > .activity-card {
+  overflow: clip;
+}
 .non-approver-dashboard .activity-summary {
   height: auto;
 }
@@ -164,7 +167,12 @@
   min-height: 0;
 }
 .non-approver-dashboard .activity-card .chart svg {
+  display: block;
   height: 100%;
+}
+.non-approver-dashboard .activity-card .dashboard-chart-tooltip {
+  max-width: 85%;
+  transform: translate(-50%, -50%);
 }
 .non-approver-dashboard
   .dashboard-slot--modules
