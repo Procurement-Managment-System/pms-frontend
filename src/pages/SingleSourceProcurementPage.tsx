@@ -1085,12 +1085,33 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
           </section>
           </div>
 
-          <aside className="rounded-xl border border-line bg-panel p-5" aria-labelledby="rfq-readiness-heading">
-            <div className="flex items-center justify-between gap-2"><h2 id="rfq-readiness-heading" className="m-0 text-base font-bold text-content">Readiness</h2><span className="text-xs font-semibold text-muted">{readyCount}/7</span></div>
-            <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface"><div className="h-full rounded-full bg-[#704cf3] transition-[width]" style={{ width: `${(readyCount / 7) * 100}%` }} /></div>
-            <ul className="mb-0 mt-4 space-y-2.5 p-0 text-sm">
-              {readiness.map(([label, ready]) => <li key={label} className={`flex items-start gap-2 ${ready ? 'text-emerald-700' : 'text-muted'}`}><span aria-hidden="true" className="font-bold">{ready ? '✓' : '○'}</span><span>{label}</span></li>)}
-            </ul>
+          <aside className="space-y-4" aria-label="RFQ readiness and workflow">
+            <section className="rounded-xl border border-line bg-panel p-5" aria-labelledby="rfq-readiness-heading">
+              <div className="flex items-center justify-between gap-2"><h2 id="rfq-readiness-heading" className="m-0 text-base font-bold text-content">Readiness</h2><span className="text-xs font-semibold text-muted">{readyCount}/7</span></div>
+              <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface"><div className="h-full rounded-full bg-[#704cf3] transition-[width]" style={{ width: `${(readyCount / 7) * 100}%` }} /></div>
+              <ul className="mb-0 mt-4 space-y-2.5 p-0 text-sm">
+                {readiness.map(([label, ready]) => <li key={label} className={`flex items-start gap-2 ${ready ? 'text-emerald-700' : 'text-muted'}`}><span aria-hidden="true" className="font-bold">{ready ? '✓' : '○'}</span><span>{label}</span></li>)}
+              </ul>
+            </section>
+
+            <section className="rounded-xl border border-line bg-panel p-5" aria-labelledby="rfq-workflow-heading">
+              <h2 id="rfq-workflow-heading" className="m-0 text-base font-bold text-content">Workflow</h2>
+              <dl className="mb-0 mt-4 space-y-3 text-sm">
+                <div><dt className="text-[10px] font-bold uppercase tracking-wide text-muted">Requisition</dt><dd className="mb-0 mt-1 text-content">{linkedRequisition ? `${requestCode(linkedRequisition.id)} · ${linkedRequisition.department_name || linkedRequisition.campus || 'Department not recorded'}` : 'Link an approved requisition'}</dd></div>
+                <div><dt className="text-[10px] font-bold uppercase tracking-wide text-muted">Owner</dt><dd className="mb-0 mt-1 text-content">{linkedRequisition?.requester_name || 'Not recorded'}</dd></div>
+                <div><dt className="text-[10px] font-bold uppercase tracking-wide text-muted">Budget available</dt><dd className="mb-0 mt-1 text-content">{linkedRequisition?.department_budget?.available != null ? `USh ${Number(linkedRequisition.department_budget.available).toLocaleString()}` : 'Not recorded'}</dd></div>
+                <div><dt className="text-[10px] font-bold uppercase tracking-wide text-muted">Method</dt><dd className="mb-0 mt-1 text-content">{linkedRequisition?.procurement_method_display || 'Request for quotation'}</dd></div>
+              </dl>
+              <ol className="mb-0 mt-5 space-y-2.5 p-0 text-sm">
+                {[
+                  { label: 'Requisition approved', state: linkedRequisition?.status === 'APPROVED' ? 'done' : 'pending' },
+                  { label: 'Prepare and publish RFQ', state: linkedRequisition?.status === 'APPROVED' ? 'current' : 'pending' },
+                  { label: 'Receive and open quotations', state: 'pending' },
+                  { label: 'Evaluate and submit to committee', state: 'pending' },
+                  { label: 'Award and issue purchase order', state: 'pending' },
+                ].map((step) => <li key={step.label} aria-current={step.state === 'current' ? 'step' : undefined} className={`flex items-start gap-2 ${step.state === 'done' ? 'text-emerald-700' : step.state === 'current' ? 'font-semibold text-content' : 'text-muted'}`}><span aria-hidden="true" className={`mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-full text-[10px] ${step.state === 'done' ? 'text-emerald-700' : step.state === 'current' ? 'text-[#704cf3]' : 'text-muted'}`}>{step.state === 'done' ? '✓' : step.state === 'current' ? '•' : '○'}</span><span>{step.label}</span></li>)}
+              </ol>
+            </section>
           </aside>
         </div>
       </DashboardPageLayout>
