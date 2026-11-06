@@ -1,5 +1,52 @@
 /* One presentation contract for all non-approvers. Role content must not set
    dashboard geometry, card surfaces, statistic colors, or shell variants. */
+#root .app.app-shell .header-create-request {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 7px;
+  background: #8284ff !important;
+  color: white;
+  font-size: 16px !important;
+  white-space: nowrap;
+}
+#root .app.app-shell .topbar .profile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 50%;
+}
+.app.app-shell .topbar .profile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.app.app-shell .topbar .notification-button > svg {
+  fill: currentColor;
+  width: 25px;
+  height: 25px;
+}
+.app.app-shell .header-notification-count {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 50%;
+  background: #f34e72;
+  color: #fff;
+  font-size: 9px !important;
+}
 .app.app-shell.non-approver-shell > .app-shell-content {
   grid-template-columns: minmax(0, 1fr);
 }

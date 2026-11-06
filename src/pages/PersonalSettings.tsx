@@ -16,7 +16,8 @@ import {
   LuX,
 } from 'react-icons/lu';
 import { request } from '../api/client.ts';
-import { saveUserProfile } from '../services/profileStore.ts';
+import { saveUserProfile, getProfileInitials } from '../services/profileStore.ts';
+import { prepareProfilePhoto } from '../services/profilePhoto.ts';
 
 type Language = 'en' | 'lg' | 'sw';
 
@@ -266,6 +267,8 @@ export function PersonalSettingsPage({
     readStoredProfile(currentUser),
   );
   const [editingProfile, setEditingProfile] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
   const [editValues, setEditValues] = useState<Profile>(profile);
 
   const [notifications, setNotifications] = useState<Record<NotificationKey, boolean>>(() => {
@@ -287,7 +290,7 @@ export function PersonalSettingsPage({
 
   useEffect(() => {
     let active = true;
-    request<{ username: string; email: string; first_name: string; last_name: string; full_name: string; phone: string }>('/api/users/me/')
+    request<{ username: string; email: string; first_name: string; last_name: string; full_name: string; phone: string; photo_url: string }>('/api/users/me/')
       .then((user) => {
         if (!active) return;
         const serverProfile = {
@@ -296,6 +299,7 @@ export function PersonalSettingsPage({
           fullName: user.full_name || `${user.first_name} ${user.last_name}`.trim(),
           email: user.email,
           phone: user.phone || '',
+          photoUrl: user.photo_url || '',
         };
         saveUserProfile(serverProfile);
         setProfile(serverProfile);
@@ -379,9 +383,10 @@ export function PersonalSettingsPage({
     event.preventDefault();
 
     const updatedProfile = { ...editValues };
+    setSavingProfile(true);
     try {
       const nameParts = updatedProfile.fullName.trim().split(/\s+/).filter(Boolean);
-      const user = await request<{ username: string; email: string; first_name: string; last_name: string; full_name: string; phone: string }>('/api/users/me/', {
+      const user = await request<{ username: string; email: string; first_name: string; last_name: string; full_name: string; phone: string; photo_url: string }>('/api/users/me/', {
         method: 'PATCH',
         body: JSON.stringify({
           username: updatedProfile.username.trim(),
@@ -389,6 +394,7 @@ export function PersonalSettingsPage({
           first_name: nameParts[0] ?? '',
           last_name: nameParts.slice(1).join(' '),
           phone: updatedProfile.phone.trim(),
+          photo_url: updatedProfile.photoUrl || '',
         }),
       });
       const saved = {
@@ -397,6 +403,7 @@ export function PersonalSettingsPage({
         fullName: user.full_name || `${user.first_name} ${user.last_name}`.trim(),
         email: user.email,
         phone: user.phone || '',
+        photoUrl: user.photo_url || '',
       };
       saveUserProfile(saved);
       setProfile(saved);
@@ -405,6 +412,8 @@ export function PersonalSettingsPage({
       setSavedMessage(t.saved);
     } catch (reason) {
       setSavedMessage(reason instanceof Error ? `Could not save profile: ${reason.message}` : 'Could not save profile to the server.');
+    } finally {
+      setSavingProfile(false);
     }
   };
 
@@ -482,6 +491,24 @@ export function PersonalSettingsPage({
 
               {editingProfile ? (
                 <form onSubmit={saveProfile} className="space-y-4">
+                  <div className="flex flex-wrap items-center gap-4">
+                    {editValues.photoUrl && <img src={editValues.photoUrl} alt="New profile photo preview" className="h-20 w-20 rounded-full object-cover" />}
+                    <label className="flex flex-col gap-2">
+                      {t.photo}
+                      <input type="file" accept="image/jpeg,image/png,image/webp" disabled={photoBusy || savingProfile} onChange={async (event) => {
+                        const file = event.target.files?.[0];
+                        event.target.value = '';
+                        if (!file) return;
+                        setPhotoBusy(true);
+                        try { updateProfileField('photoUrl', await prepareProfilePhoto(file)); }
+                        catch (reason) { setSavedMessage(reason instanceof Error ? reason.message : 'Could not read this photo.'); }
+                        finally { setPhotoBusy(false); }
+                      }} />
+                      <small>JPG, PNG or WebP, up to 10 MB. Preview the photo, then save changes.</small>
+                    </label>
+                    {editValues.photoUrl && <button type="button" disabled={photoBusy || savingProfile} onClick={() => updateProfileField('photoUrl', '')}>Remove photo</button>}
+                    {photoBusy && <span role="status">Preparing photo…</span>}
+                  </div>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     {profileFields.map((field) => (
                       <div key={field.key}>
@@ -520,6 +547,7 @@ export function PersonalSettingsPage({
                     </button>
                     <button
                       type="submit"
+                      disabled={photoBusy || savingProfile}
                       className="inline-flex items-center gap-2 rounded-md bg-[#203468] px-4 py-2 text-xs font-semibold text-white hover:bg-[#182852]"
                     >
                       <LuSave size={14} />
@@ -546,7 +574,7 @@ export function PersonalSettingsPage({
                             : 'border-slate-200 bg-white text-slate-500'
                         }`}
                       >
-                        <LuUserRound size={34} />
+                        {getProfileInitials({ ...profile, fullName: profile.fullName || profile.username || 'User' })}
                       </div>
                     )}
                     <span className={`text-center text-[10px] ${muted}`}>

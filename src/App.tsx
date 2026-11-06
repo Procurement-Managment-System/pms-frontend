@@ -6,7 +6,7 @@ import { request } from './api/client.ts';
 import type { CampusApiRecord } from './api/organisations/campuses.ts';
 import { useApiCollection } from './hooks/useApiCollection.ts';
 import { useEffect, useRef, useState } from 'react';
-import { LuCircleCheck, LuPlus, LuTriangleAlert, LuUserRoundPlus } from 'react-icons/lu';
+import { LuCircleCheck, LuPlus, LuTriangleAlert, LuUserRoundPlus, LuSquarePen } from 'react-icons/lu';
 import { AppShell } from './components/layout/AppShell.tsx';
 import { navigationForAccess, requestNavigationForAccess } from './config/navigation.ts';
 import { AssignRoleDialog } from './components/users/AssignRoleDialog.tsx';
@@ -232,7 +232,6 @@ export function AdminApp() {
     ...item,
     displayLabel: access.id === 'procurement-officer' && item.label === 'Requests' ? 'My Requests' : item.label,
   }));
-  const canManageUsers = can(access, 'manageUsers');
 
   function selectPreviewRole(roleId: (typeof roleProfileOptions)[number]['id']) {
     const nextProfile = roleProfileOptions.find((profile) => profile.id === roleId);
@@ -454,22 +453,13 @@ export function AdminApp() {
               {rolePreview.enabled && (
                 <RolePreviewControl value={access.id} onChange={selectPreviewRole} />
               )}
-              {canManageUsers && (
-                <button
-                  className="primary-button shell-header-action"
-                  disabled={!loadedData || !assignUsers.length || !data.roles.length}
-                  onClick={() => setModal(true)}
-                >
-                  <LuUserRoundPlus size={12} />
-                  Assign a role
-                </button>
-              )}
               {can(access, 'createRequisition') && (
                 <button
                   type="button"
-                  className="primary-button whitespace-nowrap !px-4 !py-2 !text-[9px]"
+                  className="primary-button header-create-request"
                   onClick={openNewRequisition}
                 >
+                  <LuSquarePen size={24} aria-hidden="true" />
                   Create request
                 </button>
               )}
@@ -762,7 +752,7 @@ export function AdminApp() {
               onToggleTheme={toggleTheme}
               language={language}
               onLanguageChange={setLanguage}
-              currentUser={data.users[0] ?? { fullName: data.profile.name }}
+              currentUser={{ fullName: data.profile.name }}
               onManageAccess={() =>
                 window.location.assign(
                   import.meta.env.VITE_AUTH_PORTAL_URL?.trim() ||
