@@ -57,7 +57,7 @@
   object-fit: cover;
 }
 .app.app-shell .topbar .notification-button > svg {
-  fill: currentColor;
+  fill: none;
   width: 25px;
   height: 25px;
 }
