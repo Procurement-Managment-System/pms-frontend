@@ -2,14 +2,14 @@
    important declarations, including styles loaded with individual routes. */
 :root {
   --workspace-sidebar-width: 280px;
-  --type-metric: 22px;
-  --type-navigation: 14px;
-  --type-caption: 13px;
-  --type-label: 14px;
-  --type-body: 15px;
-  --type-subheading: 16px;
-  --type-card-title: 18px;
-  --type-page-title: 26px;
+  --type-metric: 23px;
+  --type-navigation: 15px;
+  --type-caption: 14px;
+  --type-label: 15px;
+  --type-body: 16px;
+  --type-subheading: 17px;
+  --type-card-title: 19px;
+  --type-page-title: 27px;
   --font-page-title: var(--type-page-title);
   --font-card-title: var(--type-card-title);
   --font-subheading: var(--type-subheading);
