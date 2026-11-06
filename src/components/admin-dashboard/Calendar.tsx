@@ -13,6 +13,12 @@ export function Calendar() {
   const calendarDate = new Date(today.getFullYear(), today.getMonth() + monthOffset, 1);
   const days = new Date(calendarDate.getFullYear(), calendarDate.getMonth() + 1, 0).getDate();
   const blankDays = calendarDate.getDay();
+  const previousMonthDays = new Date(
+    calendarDate.getFullYear(),
+    calendarDate.getMonth(),
+    0,
+  ).getDate();
+  const trailingDays = (7 - ((blankDays + days) % 7)) % 7;
 
   return (
     <Card
@@ -38,7 +44,9 @@ export function Calendar() {
           </span>
         ))}
         {Array.from({ length: blankDays }, (_, i) => (
-          <span key={`b${i}`} />
+          <span className="calendar-outside" key={`b${i}`}>
+            {previousMonthDays - blankDays + i + 1}
+          </span>
         ))}
         {Array.from({ length: days }, (_, i) => (
           <button
@@ -62,6 +70,11 @@ export function Calendar() {
           >
             {i + 1}
           </button>
+        ))}
+        {Array.from({ length: trailingDays }, (_, i) => (
+          <span className="calendar-outside" key={`next${i}`}>
+            {i + 1}
+          </span>
         ))}
       </div>
     </Card>

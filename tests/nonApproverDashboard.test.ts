@@ -119,6 +119,21 @@ test('dashboard data source always uses live APIs', async () => {
   assert.equal(dashboardDataSource, dashboardApi);
 });
 
+test('the shared calendar shows complete weeks with neighbouring dates in the correct order', async () => {
+  const { Calendar } = await load('/src/components/admin-dashboard/Calendar.tsx');
+  const html = renderToStaticMarkup(createElement(Calendar));
+  const grid = html.slice(html.indexOf('class="calendar-grid"'));
+  const cells = [...grid.matchAll(/<(span|button)\b[^>]*>([\s\S]*?)<\/\1>/g)].slice(7);
+  const today = new Date(new Date().toLocaleString('en-US', { timeZone: 'Africa/Kampala' }));
+  const firstWeekday = new Date(today.getFullYear(), today.getMonth(), 1).getDay();
+  const days = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+  assert.equal(cells.length % 7, 0);
+  assert.equal(cells.findIndex((cell) => cell[1] === 'button'), firstWeekday);
+  assert.equal(cells[firstWeekday][2].trim(), '1');
+  assert.equal(cells[firstWeekday + days - 1][2].trim(), String(days));
+  assert.equal(cells.filter((cell) => cell[1] === 'button').length, days);
+});
+
 test('the shared shell ignores role-specific presentation flags for non-approvers and preserves their links', async () => {
   const { AppShell } = await load('/src/components/layout/AppShell.tsx');
   const { AccessProvider } = await load('/src/access/AccessContext.tsx');

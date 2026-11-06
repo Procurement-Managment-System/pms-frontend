@@ -188,9 +188,37 @@
   overflow: auto;
 }
 .non-approver-dashboard .calendar-card .calendar-grid {
-  flex: 1;
-  grid-auto-rows: minmax(22px, 1fr);
+  flex: 0 0 auto;
+  grid-auto-rows: 26px;
   gap: 0;
+}
+.non-approver-dashboard .dashboard-slot--calendar > .calendar-card {
+  background: transparent !important;
+  box-shadow: none !important;
+  border-left: 2px solid var(--panel);
+  padding: 8px 12px 12px;
+}
+.non-approver-dashboard .calendar-card .card-heading {
+  margin-bottom: 8px;
+}
+#root .app.app-shell .non-approver-dashboard .calendar-card h2 {
+  font-size: var(--font-body) !important;
+  line-height: 24px;
+}
+#root .app.app-shell .non-approver-dashboard .calendar-grid > :is(button, span) {
+  font-size: var(--font-caption) !important;
+  height: 26px;
+}
+.non-approver-dashboard .calendar-grid button {
+  width: 26px;
+}
+.non-approver-dashboard .calendar-grid .chosen-day {
+  background: #4d5367;
+  color: #fff;
+}
+.non-approver-dashboard .calendar-grid .calendar-outside {
+  color: var(--subtle);
+  opacity: 0.55;
 }
 .non-approver-dashboard .calendar-grid > :is(button, span) {
   align-self: center;
