@@ -318,6 +318,10 @@
   opacity: 1;
 }
 .non-approver-dashboard .calendar-grid .chosen-day {
+  background: #704cf3;
+  color: #fff;
+}
+.non-approver-dashboard .calendar-grid .current-day {
   background: #4d5367;
   color: #fff;
 }

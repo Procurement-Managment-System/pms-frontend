@@ -58,11 +58,18 @@ export function Calendar() {
             aria-pressed={
               selectedDate === `${calendarDate.getFullYear()}-${calendarDate.getMonth()}-${i + 1}`
             }
-            className={
-              selectedDate === `${calendarDate.getFullYear()}-${calendarDate.getMonth()}-${i + 1}`
-                ? 'chosen-day'
-                : ''
+            aria-current={
+              calendarDate.getFullYear() === today.getFullYear() &&
+              calendarDate.getMonth() === today.getMonth() && i + 1 === today.getDate()
+                ? 'date' : undefined
             }
+            className={[
+              calendarDate.getFullYear() === today.getFullYear() &&
+              calendarDate.getMonth() === today.getMonth() && i + 1 === today.getDate()
+                ? 'current-day' : '',
+              selectedDate === `${calendarDate.getFullYear()}-${calendarDate.getMonth()}-${i + 1}`
+                ? 'chosen-day' : '',
+            ].filter(Boolean).join(' ')}
             onClick={() =>
               setSelectedDate(`${calendarDate.getFullYear()}-${calendarDate.getMonth()}-${i + 1}`)
             }
