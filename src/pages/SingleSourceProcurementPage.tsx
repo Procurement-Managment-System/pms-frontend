@@ -272,6 +272,7 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
   const [tenderPreviewReady, setTenderPreviewReady] = useState(false);
   const [closingAt, setClosingAt] = useState('');
   const [selectedSuppliers, setSelectedSuppliers] = useState<number[]>([]);
+  const [rfqSupplierSearch, setRfqSupplierSearch] = useState('');
   const publishedSolicitationType = solicitationType;
 
   useEffect(() => {
@@ -586,6 +587,9 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
     .filter((record) => !overviewSearch.trim() || [requestCode(record.id), record.title, record.procurement_method_display ?? '', record.proposed_supplier ?? ''].some((value) => value.toLowerCase().includes(overviewSearch.trim().toLowerCase())));
   const selectedRfqRecords = rfqRecords.filter((record) => selectedRfqIds.includes(record.id));
   const visibleSelectedRfqIds = selectedRfqRecords.map((record) => record.id);
+  const visibleRfqSuppliers = suppliers.filter((supplier) =>
+    !rfqSupplierSearch.trim() || `${supplier.name} ${supplier.email}`.toLowerCase().includes(rfqSupplierSearch.trim().toLowerCase()),
+  );
 
   const toggleRfq = (id: number, checked: boolean) => {
     setSelectedRfqIds((current) => checked
@@ -1053,6 +1057,31 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
                 {rfqAttachments.length > 0 && <ul className="mb-0 mt-2 space-y-1 p-0 text-xs text-content">{rfqAttachments.map((file, index) => <li key={`${file.name}-${file.lastModified}-${index}`} className="flex items-center justify-between gap-3 rounded-md bg-surface px-3 py-2"><span className="truncate">{file.name}</span><button type="button" className="shrink-0 font-semibold text-[#4b2ac7] underline" onClick={() => setRfqAttachments((current) => current.filter((_, fileIndex) => fileIndex !== index))} aria-label={`Remove ${file.name}`}>Remove</button></li>)}</ul>}
               </div>
             </div>
+          </section>
+
+          <section className="rounded-xl border border-line bg-panel p-5" aria-labelledby="rfq-suppliers-heading">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 id="rfq-suppliers-heading" className="m-0 flex items-center gap-3 text-base font-bold text-content"><span className="grid size-7 place-items-center rounded-full bg-[#efeaff] text-xs font-bold text-[#4b2ac7]">5</span>Invite suppliers</h2>
+              <span className="text-xs text-muted">{selectedSuppliers.length} selected</span>
+            </div>
+            <label htmlFor="rfq-supplier-search" className="mb-2 mt-4 block text-sm font-semibold text-content">Search suppliers</label>
+            <div className="relative">
+              <LuSearch size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+              <input id="rfq-supplier-search" className={`${inputClassName} pl-9`} type="search" value={rfqSupplierSearch} onChange={(event) => setRfqSupplierSearch(event.target.value)} placeholder="Search suppliers by name" />
+            </div>
+            <div className="mt-3 overflow-hidden rounded-lg border border-line" aria-label="Active suppliers">
+              {suppliersLoading && <p className="m-0 px-4 py-3 text-sm text-muted" role="status">Loading active suppliers…</p>}
+              {!suppliersLoading && suppliersError && <p className="m-0 px-4 py-3 text-sm text-red-600" role="alert">Active suppliers could not be loaded: {suppliersError}</p>}
+              {!suppliersLoading && !suppliersError && visibleRfqSuppliers.map((supplier) => (
+                <label key={supplier.id} className="flex cursor-pointer items-center gap-3 border-b border-line px-4 py-3 last:border-b-0 hover:bg-surface">
+                  <input type="checkbox" className="size-4 accent-[#704cf3]" checked={selectedSuppliers.includes(supplier.id)} onChange={(event) => { setSelectedSuppliers((current) => event.target.checked ? [...new Set([...current, supplier.id])] : current.filter((id) => id !== supplier.id)); setRfqPreviewReady(false); }} />
+                  <span className="min-w-0"><span className="block text-sm font-semibold text-content">{supplier.name}</span><span className="block truncate text-xs text-muted">{supplier.email}</span></span>
+                </label>
+              ))}
+              {!suppliersLoading && !suppliersError && visibleRfqSuppliers.length === 0 && <p className="m-0 px-4 py-3 text-sm text-muted">{suppliers.length ? 'No suppliers match your search.' : 'No active suppliers are available.'}</p>}
+            </div>
+            {errors.suppliers && <p className="mb-0 mt-2 text-xs text-red-600" role="alert">{errors.suppliers}</p>}
+            <p className="mb-0 mt-2 text-xs text-muted">Select at least 3 suppliers to meet the RFQ readiness requirement. Invitations are sent only when the RFQ is published.</p>
           </section>
           </div>
 
