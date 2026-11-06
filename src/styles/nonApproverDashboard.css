@@ -430,6 +430,7 @@
 /* A permanent scroll gutter prevents the admin-only footer from changing card
    widths compared with roles whose content fits within the viewport. */
 .app.app-shell.non-approver-shell main {
+  container: dashboard / inline-size;
   scrollbar-gutter: stable;
   padding: 18px 9px 20px 16px;
 }
@@ -458,14 +459,15 @@
   padding: 4px 8px;
   background: var(--table);
 }
-@media (min-width: 1400px) {
+@container dashboard (min-width: 1400px) {
   .non-approver-dashboard {
     --dashboard-gap: 22px;
     --dashboard-panel-height: 300px;
     --dashboard-chart-height: 310px;
   }
 }
-@media (max-width: 900px) {
+/* Respond to the space left by navigation, rather than the device width. */
+@container dashboard (max-width: 1200px) {
   .non-approver-dashboard {
     --dashboard-filter-height: 180px;
   }
@@ -506,7 +508,7 @@
     height: var(--dashboard-panel-height);
   }
 }
-@media (max-width: 600px) {
+@container dashboard (max-width: 700px) {
   .non-approver-dashboard {
     --dashboard-filter-height: 248px;
   }
@@ -528,9 +530,22 @@
     gap: 10px;
   }
   .non-approver-dashboard .dashboard-slot--statistics {
-    height: 162px;
+    height: 218px;
   }
+  .non-approver-dashboard .dashboard-stats .stat { height: 104px; }
 }
+
+@container dashboard (max-width: 380px) {
+  .non-approver-dashboard { --dashboard-filter-height: auto; }
+  .non-approver-dashboard .dashboard-filter-controls { grid-template-columns: minmax(0, 1fr); }
+  .non-approver-dashboard .dashboard-filter-controls .requester-filter-actions { grid-column: 1; grid-row: auto; }
+  .non-approver-dashboard .dashboard-filter-heading { flex-wrap: wrap; }
+}
+
+.non-approver-dashboard .dashboard-detail-heading { flex-wrap: wrap; }
+.non-approver-dashboard .dashboard-detail-segments i { flex: 0 1 18px; min-width: 0; }
+.non-approver-dashboard .calendar-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.non-approver-dashboard .calendar-card .card-heading h2 { white-space: nowrap; }
 
 .non-approver-dashboard .dashboard-empty-state {
   flex: 1;

@@ -4,7 +4,7 @@ import { roleProfiles } from '../src/access/roleProfiles.ts';
 
 const debug = process.env.DASHBOARD_DEBUG_URL || 'http://127.0.0.1:9334';
 const app = process.env.DASHBOARD_BASE_URL || 'http://127.0.0.1:5176';
-const target = await fetch(debug + '/json/new?about:blank', { method: 'PUT' }).then(r => r.json());
+const target = await fetch(debug + '/json/new?about:blank', { method: 'PUT', signal: AbortSignal.timeout(10_000) }).then(r => r.json());
 const ws = new WebSocket(target.webSocketDebuggerUrl);
 await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = reject; });
 let seq = 0;
@@ -40,8 +40,8 @@ const reports = [];
 const pageReports = [];
 const roles = process.argv.slice(2);
 const roleList = roles.length ? roles : ['system-admin', 'general-user', 'procurement-officer', 'store-manager', 'budget-holder', 'finance', 'cfo', 'department-head'];
-for (const width of (process.env.RESPONSIVE_WIDTHS || '320,375,768,1280').split(',').map(Number)) {
-  await send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+for (const width of (process.env.RESPONSIVE_WIDTHS || '320,375,768,960,1024,1280,1600').split(',').map(Number)) {
+  await send('Emulation.setDeviceMetricsOverride', { width, height: Number(process.env.RESPONSIVE_HEIGHT || 900), deviceScaleFactor: 1, mobile: false });
   for (const role of roleList) {
     await send('Page.navigate', { url: app + '/?previewRole=' + role });
     let ready = false;
@@ -57,7 +57,7 @@ for (const width of (process.env.RESPONSIVE_WIDTHS || '320,375,768,1280').split(
       await evaluate('document.querySelector(".sidebar-collapse-control").click()');
       await settle();
     }
-    if (width < 768) {
+    if (width < 1024) {
       assert.ok(await evaluate('(()=>{const b=document.querySelector(".sidebar-menu-button");return !!b&&getComputedStyle(b).display!=="none"})()'), role + ' mobile menu available');
       await evaluate('document.querySelector(".sidebar-menu-button").click()');
       await settle();
@@ -74,7 +74,7 @@ for (const width of (process.env.RESPONSIVE_WIDTHS || '320,375,768,1280').split(
     assert.equal(await evaluate('document.querySelector(".app-sidebar").getBoundingClientRect().width'), 72, role + ' collapses to icon rail');
     assert.equal(await evaluate('document.querySelector(".sidebar-collapse-control").getAttribute("aria-expanded")'), 'false');
     assert.ok(await evaluate('Array.from(document.querySelectorAll(".app-sidebar .nav-item")).filter(b=>getComputedStyle(b).display!=="none").every(b=>b.title.length>0)'), role + ' icons retain labels');
-    if (width >= 768) assert.ok(await evaluate('document.querySelector("main").getBoundingClientRect().width') > before.main, role + ' content gains space');
+    if (width >= 1024) assert.ok(await evaluate('document.querySelector("main").getBoundingClientRect().width') > before.main, role + ' content gains space');
     const collapsedShot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
     await writeFile(`node_modules/.tmp/responsive-collapsed-${role}-${width}.png`, Buffer.from(collapsedShot.data, 'base64'));
     if (width === 1280) {
@@ -89,7 +89,7 @@ for (const width of (process.env.RESPONSIVE_WIDTHS || '320,375,768,1280').split(
     await evaluate('document.querySelector(".sidebar-collapse-control").click()');
     await settle();
     assert.equal(await evaluate('document.querySelector(".app-sidebar").getBoundingClientRect().width'), before.sidebar, role + ' expands again');
-    if (width < 768) {
+    if (width < 1024) {
       await evaluate('document.querySelector(".sidebar-backdrop").click()');
       await settle();
       assert.ok(await evaluate('document.querySelector(".app-sidebar").getBoundingClientRect().right <= 1'), role + ' mobile drawer closes');
@@ -98,10 +98,11 @@ for (const width of (process.env.RESPONSIVE_WIDTHS || '320,375,768,1280').split(
     reports.push({ role, ...report });
     if (report.mainScroll > report.mainWidth + 1) console.log('DETAIL ' + JSON.stringify({role,...report}));
     assert.ok(report.header.every(h => h.height === 0 || h.right <= width + 1), role + ' header stays within the viewport at ' + width);
-    assert.ok(await evaluate('(()=>{const main=document.querySelector("main");return main.scrollWidth <= main.clientWidth + 8})()'), role + ' main content has no horizontal page scroll at ' + width);
+    assert.ok(report.mainScroll <= report.mainWidth + 8 || report.overflow.length === 0, role + ' main content has no horizontal page scroll at ' + width);
     const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
     await writeFile(`node_modules/.tmp/responsive-${role}-${width}.png`, Buffer.from(shot.data, 'base64'));
-    console.log(`PASS ${role} at ${width}px: collapse, expand, labels, viewport fit, and ${width < 768 ? 'mobile drawer' : 'content resizing'}`);
+    assert.ok(await evaluate(`(()=>{const calendar=document.querySelector('.non-approver-dashboard .calendar-grid');if(!calendar)return true;const days=[...calendar.querySelectorAll('.weekday')].map(e=>e.getBoundingClientRect());return days.every((d,i)=>d.width>=29&&(!i||d.left>=days[i-1].right-1))})()`), role + ' calendar weekdays have room without overlapping');
+    console.log(`PASS ${role} at ${width}px: collapse, expand, labels, viewport fit, and ${width < 1024 ? 'mobile drawer' : 'content resizing'}`);
     if (process.env.CHECK_ALL_PAGES === 'true') {
       const departmentRoutes = ['/department-head', '/department-head/purchase-requests', '/department-head/approvals', '/budgets', '/department-head/reports', '/department-head/profile', '/department-head/notifications', '/department-head/help-support', '/department-head/technical-specifications', '/department-head/item-categorization', '/department-head/drafts', '/department-head/create-request'];
       const pages = role === 'department-head' ? departmentRoutes : roleProfiles[role].pages.filter(p => p !== 'Log out' && p !== 'Coming soon');

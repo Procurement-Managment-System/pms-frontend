@@ -33,8 +33,10 @@ Use `DASHBOARD_WIDTH` and `DASHBOARD_HEIGHT` to verify other viewports. The defa
 
 ## Responsive navigation across roles
 
-Both sidebar implementations use `SidebarCollapseControl` and `useSidebarCollapse`. The shared preference is stored under `greenhill.pms.sidebar-collapsed`; the icon rail is 72px wide. Hidden labels remain accessible, and icons retain tooltips. Below 768px, the sidebar opens as a drawer and closes with its backdrop or Escape.
+Both sidebar implementations use `SidebarCollapseControl` and `useSidebarCollapse`. The shared preference is stored under `greenhill.pms.sidebar-collapsed`; the icon rail is 72px wide. Hidden labels remain accessible, and icons retain tooltips. Below 1024px, the sidebar opens as a drawer and closes with its backdrop or Escape. Short windows allow the complete sidebar to scroll so footer controls remain reachable.
 
 `responsiveShell.css` centralizes navigation sizing and responsive rules for headers, filters, charts, and page controls. Wide tables scroll inside their own panels.
 
-Run `node scripts/check-responsive-shell.mjs` against the local site and browser described above to check all eight roles at 320, 375, 768, and 1280px. Set `CHECK_ALL_PAGES=true` to include routed pages; optional `RESPONSIVE_WIDTHS` and pipe-separated `RESPONSIVE_PAGES` limit a run. Reports and screenshots are saved under `node_modules/.tmp`.
+The shared non-approver dashboard uses the main content area as a named CSS container. At 1200px of available content width it switches to two columns; at 700px it stacks panels and uses two columns for the four statistic cards. Filters stack individually below 380px. Expanding navigation therefore triggers the same layout safeguards as narrowing the browser.
+
+Run `node scripts/check-responsive-shell.mjs` against the local site and browser described above to check all eight roles at 320, 375, 768, 960, 1024, 1280, and 1600px. Set `CHECK_ALL_PAGES=true` to include routed pages; optional `RESPONSIVE_WIDTHS` and pipe-separated `RESPONSIVE_PAGES` limit a run. Reports and screenshots are saved under `node_modules/.tmp`.

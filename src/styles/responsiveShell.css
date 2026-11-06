@@ -123,7 +123,7 @@
   #root .department-head-header > label { flex-basis: 100%; max-width: none; order: 2; }
   #root .department-head-header-actions { margin-left: auto; flex: 1 1 100%; flex-wrap: wrap; min-width: 0; max-width: 100%; justify-content: flex-end; }
 }
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   #root :is(.app.app-shell, .department-head-screen) { grid-template-columns: minmax(0, 1fr) !important; }
   #root .dh-purchase-requests .purchase-content { margin-left: 0 !important; width: 100% !important; }
   #root .app-sidebar {
@@ -163,9 +163,24 @@
   #root .overview-metrics { grid-template-columns: minmax(0, 1fr); }
   #root .overview-legend { flex-basis: 100%; }
 }
+@media (min-width: 601px) and (max-width: 1023px) {
+  #root .topbar { grid-template-columns: 28px minmax(0, 1fr) auto 30px 38px; }
+  #root .topbar .header-role-preview { grid-column: 2; min-width: 0; }
+  #root .topbar .header-create-request { grid-column: 3; }
+  #root .topbar .notification-button { grid-column: 4; }
+  #root .topbar .profile { grid-column: 5; }
+  #root .topbar:has(.header-role-preview) :is(.sidebar-menu-button, .header-create-request, .notification-button, .profile) { grid-row: 1; }
+}
 @media (prefers-reduced-motion: reduce) {
   #root .app-sidebar { transition: none; }
 }
 
 #root .procurement-tabs { min-width: 0; max-width: 100%; overflow-x: auto; }
 #root .procurement-tabs > button { flex-shrink: 0; }
+
+/* In landscape and short windows, every navigation and footer control must
+   remain reachable even when there is no room for a pinned footer. */
+@media (max-height: 600px) {
+  #root .app-sidebar { overflow-y: auto; grid-template-rows: auto auto auto; align-content: start; }
+  #root .app-sidebar .sidebar-navigation { overflow: visible; }
+}
