@@ -175,6 +175,9 @@
   height: 76px;
   margin: 0;
 }
+#root .app.app-shell .non-approver-dashboard .dashboard-stats .stat.yellow {
+  background: rgb(217, 173, 13) !important;
+}
 .non-approver-dashboard .dashboard-stats .stat > span {
   line-height: 1.35;
 }
