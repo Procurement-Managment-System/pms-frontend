@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { CreateRequestContext } from '../components/layout/CreateRequestButton.tsx';
 import { CreateRequisitionPage } from './requisitions/CreateRequisitionPage.tsx';
 import { DelegateSpecificationsPage } from './DelegateSpecificationsPage.tsx';
 import { DepartmentHeadPurchaseRequestsPage } from './DepartmentHeadPurchaseRequestsPage.tsx';
@@ -331,7 +332,7 @@ export function DepartmentHeadWorkspace() {
   }
 
   return (
-    <>
+    <CreateRequestContext.Provider value={() => openCreateRequest()}>
       {createRequestOpen ? (
         <CreateRequisitionPage
           key={draftToEditId ?? 'department-head-new-requisition'}
@@ -569,6 +570,6 @@ export function DepartmentHeadWorkspace() {
           onOpenProfile={() => navigateTo('profile')}
         />
       )}
-    </>
+    </CreateRequestContext.Provider>
   );
 }

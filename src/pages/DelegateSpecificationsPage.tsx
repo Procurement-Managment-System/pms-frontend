@@ -1,4 +1,5 @@
 import { DepartmentHeadSidebar } from '../components/layout/DepartmentHeadSidebar.tsx';
+import { CreateRequestButton } from '../components/layout/CreateRequestButton.tsx';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { DepartmentHeadRolePreview } from '../components/department-head/DepartmentHeadRolePreview.tsx';
 import {
@@ -149,6 +150,7 @@ export function DelegateSpecificationsPage({
               placeholder="Search assigned requests..."
             />
           </label>
+          <CreateRequestButton />
           <DepartmentHeadRolePreview />
           <span className="delegate-identity-select">Assigned to me</span>
         </header>

@@ -129,17 +129,17 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
     id: 'cfo',
     label: 'Chief Financial Officer',
     screenStatus: 'ready',
-    pages: [...executiveNavigation.map((item) => item.label), 'Reports', ...personalPages, 'My Drafts'],
+    pages: [...executiveNavigation.map((item) => item.label), 'Reports', 'Create Requisition', ...personalPages, 'My Drafts'],
     landingPage: 'Executive Dashboard',
-    capabilities: ['approveRequests'],
+    capabilities: ['createRequisition', 'approveRequests'],
   },
   'store-manager': {
     id: 'store-manager',
     label: 'Store Manager',
     screenStatus: 'coming-soon',
-    pages: ['Dashboard', ...personalPages, 'My Drafts'],
+    pages: ['Dashboard', 'Create Requisition', ...personalPages, 'My Drafts'],
     landingPage: 'Dashboard',
-    capabilities: [],
+    capabilities: ['createRequisition'],
   },
 };
 

@@ -6,6 +6,12 @@ import {
   usesNonApproverLayout,
 } from '../src/access/roleProfiles.ts';
 
+test('every user role can open the shared create-request flow', () => {
+  for (const profile of Object.values(roleProfiles)) {
+    assert.ok(profile.capabilities.includes('createRequisition'), profile.label);
+  }
+});
+
 test('department head is available as a ready preview role', () => {
   const profile = roleProfiles['department-head'];
 

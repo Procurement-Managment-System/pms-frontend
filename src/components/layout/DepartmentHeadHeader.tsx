@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { CreateRequestButton } from './CreateRequestButton.tsx';
 import { LuMenu, LuSearch } from 'react-icons/lu';
 import { DepartmentHeadRolePreview } from '../department-head/DepartmentHeadRolePreview.tsx';
 import { PurchaseRequestsNotifications } from '../department-head/PurchaseRequestsNotifications.tsx';
@@ -54,6 +55,7 @@ export function DepartmentHeadHeader({
           />
         </label>
       )}
+      <CreateRequestButton />
       {children ?? (
         <div className={`flex shrink-0 items-center gap-3 ${alignControlsRight ? 'ml-auto' : ''}`}>
           <DepartmentHeadRolePreview />

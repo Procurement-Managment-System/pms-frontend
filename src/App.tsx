@@ -6,7 +6,8 @@ import { request } from './api/client.ts';
 import type { CampusApiRecord } from './api/organisations/campuses.ts';
 import { useApiCollection } from './hooks/useApiCollection.ts';
 import { useEffect, useRef, useState } from 'react';
-import { LuCircleCheck, LuPlus, LuTriangleAlert, LuUserRoundPlus, LuSquarePen } from 'react-icons/lu';
+import { LuCircleCheck, LuPlus, LuTriangleAlert, LuUserRoundPlus } from 'react-icons/lu';
+import { CreateRequestButton } from './components/layout/CreateRequestButton.tsx';
 import { AppShell } from './components/layout/AppShell.tsx';
 import { navigationForAccess, requestNavigationForAccess } from './config/navigation.ts';
 import { AssignRoleDialog } from './components/users/AssignRoleDialog.tsx';
@@ -453,16 +454,7 @@ export function AdminApp() {
               {rolePreview.enabled && (
                 <RolePreviewControl value={access.id} onChange={selectPreviewRole} />
               )}
-              {can(access, 'createRequisition') && (
-                <button
-                  type="button"
-                  className="primary-button header-create-request"
-                  onClick={openNewRequisition}
-                >
-                  <LuSquarePen size={24} aria-hidden="true" />
-                  Create request
-                </button>
-              )}
+              <CreateRequestButton onClick={openNewRequisition} />
             </>
           ),
         }}
