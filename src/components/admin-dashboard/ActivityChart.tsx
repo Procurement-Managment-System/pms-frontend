@@ -1,4 +1,5 @@
 import { createElement, useId, useState } from 'react';
+import { Card } from '../ui/Card.tsx';
 import type { DashboardData } from '../../types';
 import { buildActivityTimeline } from '../../utils/activityTimeline.ts';
 
@@ -45,13 +46,15 @@ export function ActivityChart({
   const active = hovered !== null ? points[hovered] : undefined;
   const activeCoordinate = hovered !== null ? coordinates[hovered] : undefined;
   return (
-    <section className="card activity-card">
-      <div className="card-heading">
-        <h2>{title}</h2>
+    <Card
+      title={title}
+      className="activity-card"
+      action={
         <span className="dashboard-chart-period">
           {from} – {to}
         </span>
-      </div>
+      }
+    >
       <div className="activity-chart-body">
         <div className="activity-summary">
           <strong>{summaryUnavailable ? '—' : total}</strong>
@@ -151,7 +154,9 @@ export function ActivityChart({
                   }}
                 >
                   <strong>{active.tooltipLabel}</strong>
-                  <span>{active.value} {label.toLowerCase()}</span>
+                  <span>
+                    {active.value} {label.toLowerCase()}
+                  </span>
                 </div>
               )}
             </>
@@ -160,6 +165,6 @@ export function ActivityChart({
           )}
         </div>
       </div>
-    </section>
+    </Card>
   );
 }

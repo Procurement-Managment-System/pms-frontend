@@ -4,28 +4,26 @@ import { LuFilter, LuRotateCcw } from 'react-icons/lu';
 import type { DashboardData, Navigate } from '../types';
 import { Card } from '../components/ui/Card.tsx';
 import { ActivityChart } from '../components/admin-dashboard/ActivityChart.tsx';
-import { Calendar } from '../components/admin-dashboard/Calendar.tsx';
 import { DashboardUserActivity } from '../components/admin-dashboard/DashboardUserActivity.tsx';
 import { AccountOverview } from '../components/admin-dashboard/AccountOverview.tsx';
 import { AdminActivityCharts } from '../components/admin-dashboard/AdminActivityCharts.tsx';
 import { activityPointDate } from '../utils/activityTimeline.ts';
 import { LuClipboardList, LuLayers, LuUsers, LuTruck } from 'react-icons/lu';
 import {
-  ConfigurationOverview,
   ConfigurationStats,
 } from '../components/system-admin/ConfigurationWorkspace.tsx';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { requestCode } from '../utils/recordCodes.ts';
-import type { IconType } from 'react-icons';
+import { DashboardStats } from '../components/admin-dashboard/DashboardStats.tsx';
+import { DashboardFilters } from '../components/admin-dashboard/DashboardFilters.tsx';
 
-interface DashboardPageProps {
+export interface DashboardPageProps {
   data: DashboardData;
   days: number;
   onPeriodChange: (days: number) => void;
   onRangeChange: (range: { from: string; to: string }) => void;
   navigate: Navigate;
   onWorkspaceChange: (id: string) => void;
-  showConfigurationOverview?: boolean;
   procurementView?: boolean;
 }
 export function DashboardPage({
@@ -35,7 +33,6 @@ export function DashboardPage({
   onRangeChange,
   navigate,
   onWorkspaceChange,
-  showConfigurationOverview = true,
   procurementView = false,
 }: DashboardPageProps) {
   const [procurementRecords, setProcurementRecords] = useState<RequisitionRecord[]>([]);
@@ -138,17 +135,10 @@ export function DashboardPage({
   return (
     <div>
       <DashboardLayout
-        title="Administrator dashboard"
+        title={procurementView ? "Procurement dashboard" : "Administrator dashboard"}
         panels={{
           filters: (
-            <section className={`dashboard-filters${procurementView ? ' procurement-dashboard-filters' : ''}`} aria-labelledby="dashboard-filter-title">
-              <h2 id="dashboard-filter-title">Filter By</h2>
-              {filterError && (
-                <p role="alert" className="api-error">
-                  {filterError}
-                </p>
-              )}
-              <div className="dashboard-filter-controls">
+            <DashboardFilters error={filterError}>
                 <label>
                   <span>From</span>
                   <input
@@ -234,18 +224,16 @@ export function DashboardPage({
                 >
                   <LuRotateCcw size={12} />
                 </button>
-              </div>
-            </section>
+            </DashboardFilters>
           ),
           statistics: procurementView ? (
-            <section className="dashboard-stats" aria-label="Procurement overview">
-              <ProcurementMetric label="Purchase Orders" value="—" note="Purchase-order data is not available from the backend." color="purple" icon={LuClipboardList} />
-              <ProcurementMetric label="Active RFQs" value="—" note="RFQ records are not available from the backend." color="green" icon={LuLayers} />
-              <ProcurementMetric label="Supplier Quotations" value="—" note="Supplier quotation records are not available from the backend." color="yellow" icon={LuUsers} />
-              <ProcurementMetric label="Deliveries" value="—" note="The delivery endpoint is scoped to the requisition requester, not procurement officers." color="lavender" icon={LuTruck} />
-            </section>
+            <DashboardStats cards={[
+              { label: 'Purchase Orders', value: '\u2014', note: 'Purchase-order data is not available from the backend.', icon: LuClipboardList },
+              { label: 'Active RFQs', value: '\u2014', note: 'RFQ records are not available from the backend.', icon: LuLayers },
+              { label: 'Supplier Quotations', value: '\u2014', note: 'Supplier quotation records are not available from the backend.', icon: LuUsers },
+              { label: 'Deliveries', value: '\u2014', note: 'The delivery endpoint is scoped to the requisition requester, not procurement officers.', icon: LuTruck },
+            ]} />
           ) : <ConfigurationStats />,
-          calendar: <Calendar />,
           activity: (
             <ActivityChart
               activity={activity}
@@ -383,15 +371,6 @@ export function DashboardPage({
           ),
         }}
       />
-      {showConfigurationOverview && <ConfigurationOverview navigate={navigate} />}
     </div>
   );
-}
-
-function ProcurementMetric({ label, value, note, color, icon: Icon }: { label: string; value: string; note: string; color: 'purple' | 'green' | 'yellow' | 'lavender'; icon: IconType }) {
-  return <article className={`stat metric-card ${color}`} title={note}>
-    <span>{label}</span>
-    <div className="dashboard-stat-value"><strong>{value}</strong><span className="dashboard-stat-icon"><Icon size={18} aria-hidden="true"/></span></div>
-    <small>{note}</small>
-  </article>;
 }

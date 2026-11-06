@@ -4,6 +4,7 @@ import App from './App.tsx';
 import './styles.css';
 import './styles/integration.css';
 import './styles/typography.css';
+import './styles/nonApproverDashboard.css';
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <App />

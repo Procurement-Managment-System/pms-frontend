@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Card } from '../ui/Card.tsx';
 import { LuChevronLeft, LuChevronRight } from 'react-icons/lu';
 
 export function Calendar() {
@@ -14,9 +15,10 @@ export function Calendar() {
   const blankDays = calendarDate.getDay();
 
   return (
-    <section className="card calendar-card">
-      <div className="card-heading">
-        <h2>{calendarDate.toLocaleDateString('en', { month: 'long', year: 'numeric' })}</h2>
+    <Card
+      className="calendar-card"
+      title={calendarDate.toLocaleDateString('en', { month: 'long', year: 'numeric' })}
+      action={
         <div className="calendar-controls">
           <button aria-label="Previous month" onClick={() => setMonthOffset(monthOffset - 1)}>
             <LuChevronLeft size={16} />
@@ -27,7 +29,8 @@ export function Calendar() {
             </button>
           }
         </div>
-      </div>
+      }
+    >
       <div className="calendar-grid">
         {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d, i) => (
           <span className="weekday" key={`w${i}`}>
@@ -61,6 +64,6 @@ export function Calendar() {
           </button>
         ))}
       </div>
-    </section>
+    </Card>
   );
 }

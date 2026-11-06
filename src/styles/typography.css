@@ -210,36 +210,3 @@ body, button, input, select, textarea {
     width: min(var(--workspace-sidebar-width), calc(100vw - 24px)) !important;
   }
 }
-/* Filter labels and inputs need room above the dashboard's fixed chart rows. */
-.app.app-shell .dashboard-layout > .dashboard-slot--filters {
-  height: auto;
-  min-height: 104px;
-}
-.app.app-shell .dashboard-filters {
-  min-height: 104px;
-}
-.app.app-shell .dashboard-filters h2 {
-  line-height: 1.4;
-}
-.app.app-shell .dashboard-filter-controls {
-  gap: 12px;
-  margin-left: 0;
-}
-.app.app-shell :is(.chart, .dashboard-radar, .dashboard-account-chart) svg text {
-  font-size: 12px;
-}
-@media (min-width: 901px) {
-  .app.app-shell .dashboard-layout {
-    grid-template-rows: minmax(104px, auto) minmax(76px, auto) minmax(244px, auto) minmax(222px, auto);
-    row-gap: 18px;
-  }
-  .app.app-shell .dashboard-layout > .dashboard-slot--statistics {
-    height: auto;
-    min-height: 76px;
-  }
-}
-@media (min-width: 901px) and (max-width: 1200px) {
-  .app.app-shell .dashboard-filter-controls {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}

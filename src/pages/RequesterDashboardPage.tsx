@@ -1,3 +1,4 @@
+import { Card } from '../components/ui/Card.tsx';
 import { DashboardFilters } from '../components/admin-dashboard/DashboardFilters.tsx';
 import { DashboardStats } from '../components/admin-dashboard/DashboardStats.tsx';
 import { ActivityChart } from '../components/admin-dashboard/ActivityChart.tsx';
@@ -17,7 +18,6 @@ import {
   type RequisitionRecord,
 } from '../api/requisitions/requisitions.ts';
 import { deliveriesApi } from '../api/requests/deliveries.ts';
-import { Calendar } from '../components/admin-dashboard/Calendar.tsx';
 import { DashboardLayout } from '../components/admin-dashboard/DashboardLayout.tsx';
 import { listRecords } from '../hooks/useApiCollection.ts';
 import {
@@ -454,7 +454,7 @@ export function RequesterDashboardPage() {
 
   return (
     <section
-      className="requester-dashboard-page uniform-page flex flex-col gap-5"
+      className="dashboard-content"
       aria-label="Requester dashboard"
     >
       {error && (
@@ -510,7 +510,7 @@ export function RequesterDashboardPage() {
           ),
           statistics: (
             <DashboardStats
-              cards={metrics.map(({ tone, value, ...metric }) => ({
+              cards={metrics.slice(0, 4).map(({ tone, value, ...metric }) => ({
                 ...metric,
                 color: (
                   {
@@ -544,10 +544,7 @@ export function RequesterDashboardPage() {
             />
           ),
           modules: (
-            <section className="card requester-department-panel rounded-xl border border-line bg-surface p-5 shadow-sm">
-              <div className="card-heading">
-                <h2 >Requests by category</h2>
-              </div>
+            <Card title="Requests by category" className="dashboard-radar-card">
               {loading ? (
                 <LoadingRows />
               ) : periodSummary.categories.length ? (
@@ -617,14 +614,10 @@ export function RequesterDashboardPage() {
                   ))}
                 </ul>
               )}
-            </section>
+            </Card>
           ),
-          calendar: <Calendar />,
           overview: (
-            <section className="card requester-monthly-overview rounded-xl border border-line bg-surface p-5 shadow-sm">
-              <div className="card-heading">
-                <h2 >Activity overview</h2>
-              </div>
+            <Card title="Activity overview" className="dashboard-bars-card">
               {loading ? (
                 <LoadingRows />
               ) : periodSummary.activity.length ? (
@@ -632,18 +625,12 @@ export function RequesterDashboardPage() {
               ) : (
                 <EmptyInsight text="No request activity in this period." />
               )}
-            </section>
+            </Card>
           ),
           users: (
-            <section className="card rounded-xl border border-line bg-surface p-5 shadow-sm">
-              <div className="card-heading">
-                <div>
-                  <h2 >Your most requested items</h2>
-                </div>
-                <span className="requester-panel-icon">
+            <Card title="Your most requested items" action={<span className="requester-panel-icon">
                   <LuPackage size={19} />
-                </span>
-              </div>
+                </span>}>
               {loading ? (
                 <LoadingRows />
               ) : periodSummary.items.length ? (
@@ -668,18 +655,16 @@ export function RequesterDashboardPage() {
               ) : (
                 <EmptyInsight text="No requested items to show yet." />
               )}
-            </section>
+            </Card>
           ),
           recent: (
-            <section className="card rounded-xl border border-line bg-surface p-5 shadow-sm">
-              <div className="card-heading">
-                <div>
-                  <h2 >Recent requests</h2>
-                </div>
-                <span className="requester-panel-icon">
+            <Card title="Recent requests" action={<span className="requester-panel-icon">
                   <LuPackage size={19} />
-                </span>
-              </div>
+                </span>}>
+              <p className="dashboard-panel-note">
+                Rejected requests: {loading || error ? '\u2014' : periodSummary.rejected}
+                {' · '}Emergency requests: {loading || error ? '\u2014' : periodSummary.emergencies}
+              </p>
               {loading ? (
                 <LoadingRows />
               ) : periodSummary.recentRequests.length ? (
@@ -710,18 +695,12 @@ export function RequesterDashboardPage() {
               ) : (
                 <EmptyInsight text="No recent requests in this period." />
               )}
-            </section>
+            </Card>
           ),
           accounts: (
-            <section className="card rounded-xl border border-line bg-surface p-5 shadow-sm">
-              <div className="card-heading">
-                <div>
-                  <h2 >Most requested by category</h2>
-                </div>
-                <span className="requester-panel-icon">
+            <Card title="Most requested by category" action={<span className="requester-panel-icon">
                   <LuPackage size={19} />
-                </span>
-              </div>
+                </span>}>
               {loading ? (
                 <LoadingRows />
               ) : periodSummary.categories.length ? (
@@ -781,18 +760,12 @@ export function RequesterDashboardPage() {
               ) : (
                 <EmptyInsight text="No category totals to show yet." />
               )}
-            </section>
+            </Card>
           ),
           configuration: (
-            <section className="card rounded-xl border border-line bg-surface p-5 shadow-sm">
-              <div className="card-heading">
-                <div>
-                  <h2 >Average Time</h2>
-                </div>
-                <span className="requester-panel-icon">
+            <Card title="Average Time" action={<span className="requester-panel-icon">
                   <LuTruck size={19} />
-                </span>
-              </div>
+                </span>}>
               {loading ? (
                 <LoadingRows />
               ) : (
@@ -831,7 +804,7 @@ export function RequesterDashboardPage() {
                   })}
                 </div>
               )}
-            </section>
+            </Card>
           ),
         }}
       />

@@ -9,7 +9,7 @@ import { LuCircleCheck, LuPlus, LuTriangleAlert, LuUserRoundPlus } from 'react-i
 import { AppShell } from './components/layout/AppShell.tsx';
 import { navigationForAccess, requestNavigationForAccess } from './config/navigation.ts';
 import { AssignRoleDialog } from './components/users/AssignRoleDialog.tsx';
-import { DashboardPage } from './pages/DashboardPage.tsx';
+import { NonApproverDashboardPage } from './pages/NonApproverDashboardPage.tsx';
 import { BudgetHolderPurchaseOrdersPage } from './pages/BudgetHolderPurchaseOrdersPage.tsx';
 import { BudgetHolderBudgetAvailabilityPage } from './pages/BudgetHolderBudgetAvailabilityPage.tsx';
 import { BudgetHolderAllocatedBudgetPage } from './pages/BudgetHolderAllocatedBudgetPage.tsx';
@@ -34,12 +34,11 @@ import RequestDetailsPage from './pages/RequestDetailsPage.tsx';
 import { DeliveryDetailsPage } from './pages/DeliveryDetailsPage.tsx';
 import DraftsPage from './pages/DraftsPage.tsx';
 import { ReportIssueModal } from './components/activity/ReportIssueModal.tsx';
-import { can, roleProfileOptions } from './access/roleProfiles.ts';
+import { can, roleProfileOptions, usesNonApproverLayout } from './access/roleProfiles.ts';
 import { RolePreviewControl } from './access/RolePreviewControl.tsx';
 import { DepartmentHeadPreviewContext } from './access/DepartmentHeadPreviewContext.ts';
 import { useRolePreview } from './access/useRolePreview.ts';
 import { AccessProvider } from './access/AccessContext.tsx';
-import { RequesterDashboardPage } from './pages/RequesterDashboardPage.tsx';
 import { ConfigurationWorkspace, ConfigurationProvider } from './components/system-admin/ConfigurationWorkspace.tsx';
 import { isConfigurationPage } from './data/system-admin/navigation.ts';
 import { ExecutiveDashboardPage } from './pages/ExecutiveDashboardPage.tsx';
@@ -228,7 +227,10 @@ export function AdminApp() {
   }, [access]);
 
   const navigationItems = navigationForAccess(access.pages);
-  const requestItems = requestNavigationForAccess(access.pages);
+  const requestItems = requestNavigationForAccess(access.pages).map((item) => ({
+    ...item,
+    displayLabel: access.id === 'procurement-officer' && item.label === 'Requests' ? 'My Requests' : item.label,
+  }));
   const canManageUsers = can(access, 'manageUsers');
 
   function selectPreviewRole(roleId: (typeof roleProfileOptions)[number]['id']) {
@@ -422,8 +424,6 @@ export function AdminApp() {
                       ? 'MY WORKSPACE'
                       : 'ADMINISTRATION',
             budgetHolderStyle: access.id === 'budget-holder',
-            procurementOfficerStyle: access.id === 'procurement-officer',
-            singleWorkspaceGroup: access.id === 'general-user',
           executiveStyle: access.id === 'cfo',
           financeStyle: access.id === 'finance',
           activeModuleStyle: access.id === 'cfo',
@@ -747,20 +747,16 @@ export function AdminApp() {
           ) : page === 'Dashboard' ? (
             access.id === 'budget-holder' ? (
               <FinanceDashboardPage audience="budget-holder" onOpenBudget={(tab) => { setBudgetTab(tab); navigate('Budget availability'); }} />
-            ) : access.id === 'general-user' ? (
-              <RequesterDashboardPage />
-            ) : (
-              <DashboardPage
+            ) : usesNonApproverLayout(access) ? (
+              <NonApproverDashboardPage
                 data={data}
                 days={days}
                 onPeriodChange={setDays}
                 onRangeChange={setRange}
                 navigate={navigate}
                 onWorkspaceChange={setWorkspaceId}
-                showConfigurationOverview={access.id !== 'procurement-officer'}
-                procurementView={access.id === 'procurement-officer'}
               />
-            )
+            ) : null
           ) : page === 'Coming soon' ? (
             <section className="mx-auto mt-16 max-w-2xl rounded-2xl border border-line bg-surface p-8 text-center shadow-sm">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-indigo-500">

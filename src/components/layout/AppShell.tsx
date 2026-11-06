@@ -1,6 +1,8 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { Sidebar } from './Sidebar.tsx';
 import { Header } from './Header.tsx';
+import { useAccess } from '../../access/useAccess.ts';
+import { usesNonApproverLayout } from '../../access/roleProfiles.ts';
 
 interface AppShellProps {
   dark: boolean;
@@ -12,11 +14,24 @@ interface AppShellProps {
 
 /** Shared navigation and header shell for the standard user experience. */
 export function AppShell({ dark, sidebar, header, children, overlays }: AppShellProps) {
+  const { profile } = useAccess();
+  const sharedLayout = usesNonApproverLayout(profile);
   return (
     <div
-      className={`app app-shell grid grid-cols-1 sm:grid-cols-[max-content_minmax(0,1fr)] ${dark ? 'dark' : 'light'}`}
+      className={`app app-shell ${sharedLayout ? 'non-approver-shell' : ''} grid grid-cols-1 sm:grid-cols-[max-content_minmax(0,1fr)] ${dark ? 'dark' : 'light'}`}
     >
-      <Sidebar {...sidebar} />
+      <Sidebar
+        {...sidebar}
+        {...(sharedLayout
+          ? {
+              executiveStyle: false,
+              budgetHolderStyle: false,
+              financeStyle: false,
+              activeModuleStyle: false,
+              items: sidebar.items?.filter((item) => item.label !== 'Dashboard'),
+            }
+          : {})}
+      />
       <div className="min-w-0">
         <Header {...header} />
         {children}
