@@ -215,16 +215,6 @@
 .non-approver-dashboard .dashboard-slot--configuration {
   grid-area: 2 / 4 / 3 / 5;
 }
-.non-approver-dashboard .dashboard-filter-controls .requester-filter-actions {
-  grid-column: 6;
-  display: flex;
-  align-items: end;
-  gap: 8px;
-}
-.non-approver-dashboard .dashboard-filter-controls .requester-filter-actions button {
-  padding: 4px;
-  color: var(--content);
-}
 .non-approver-dashboard :is(.chart, .dashboard-radar, .dashboard-account-chart) svg text {
   font-size: var(--font-caption);
 }
@@ -453,12 +443,6 @@
 .app.app-shell.non-approver-shell .nav-group-toggle:hover {
   background: var(--table);
 }
-.non-approver-dashboard .requester-filter-actions button {
-  min-height: 32px;
-  border-radius: 4px;
-  padding: 4px 8px;
-  background: var(--table);
-}
 @container dashboard (min-width: 1400px) {
   .non-approver-dashboard {
     --dashboard-gap: 22px;
@@ -473,10 +457,6 @@
   }
   .non-approver-dashboard .dashboard-filter-controls {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .non-approver-dashboard .dashboard-filter-controls .requester-filter-actions {
-    grid-column: 3;
-    grid-row: 2;
   }
   .non-approver-dashboard .dashboard-layout {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -518,10 +498,6 @@
   .non-approver-dashboard .dashboard-filter-heading {
     flex-wrap: nowrap;
   }
-  .non-approver-dashboard .dashboard-filter-controls .requester-filter-actions {
-    grid-column: 2;
-    grid-row: 3;
-  }
   .non-approver-dashboard .dashboard-layout {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -538,7 +514,6 @@
 @container dashboard (max-width: 380px) {
   .non-approver-dashboard { --dashboard-filter-height: auto; }
   .non-approver-dashboard .dashboard-filter-controls { grid-template-columns: minmax(0, 1fr); }
-  .non-approver-dashboard .dashboard-filter-controls .requester-filter-actions { grid-column: 1; grid-row: auto; }
   .non-approver-dashboard .dashboard-filter-heading { flex-wrap: wrap; }
 }
 

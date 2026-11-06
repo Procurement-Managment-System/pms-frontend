@@ -6,7 +6,7 @@ import { Card } from '../components/ui/Card.tsx';
 import { DashboardFilters } from '../components/admin-dashboard/DashboardFilters.tsx';
 import { DashboardStats } from '../components/admin-dashboard/DashboardStats.tsx';
 import { ActivityChart } from '../components/admin-dashboard/ActivityChart.tsx';
-import { type FormEvent, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   LuChartNoAxesCombined,
   LuArrowRight,
@@ -431,10 +431,10 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
     0,
   );
 
-  function applyFilters(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const start = Date.parse(`${filterValues.startDate}T00:00:00Z`);
-    const end = Date.parse(`${filterValues.endDate}T00:00:00Z`);
+  function updateFilters(next: RequesterDashboardFilters) {
+    setFilterValues(next);
+    const start = Date.parse(`${next.startDate}T00:00:00Z`);
+    const end = Date.parse(`${next.endDate}T00:00:00Z`);
     if (!Number.isFinite(start) || !Number.isFinite(end) || start > end) {
       setFilterError('Choose a valid date range.');
       return;
@@ -444,7 +444,7 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
       return;
     }
     setFilterError('');
-    setAppliedFilters(filterValues);
+    setAppliedFilters(next);
   }
 
   function resetFilters() {
@@ -464,7 +464,7 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
         title="Requester dashboard"
         panels={{
           filters: (
-            <DashboardFilters error={filterError} onSubmit={applyFilters}
+            <DashboardFilters error={filterError} onReset={resetFilters}
               notice={error ? <DashboardFeedback message={error} onRetry={retry} /> : undefined}>
               <label>
                 <span>From date</span>
@@ -475,7 +475,7 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
                   max={filterValues.endDate}
                   value={filterValues.startDate}
                   onChange={(event) =>
-                    setFilterValues((current) => ({ ...current, startDate: event.target.value }))
+                    updateFilters({ ...filterValues, startDate: event.target.value })
                   }
                 />
               </label>
@@ -489,18 +489,10 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
                   max={dashboardMonthRange.formatDate(dashboardMonthRange.today)}
                   value={filterValues.endDate}
                   onChange={(event) =>
-                    setFilterValues((current) => ({ ...current, endDate: event.target.value }))
+                    updateFilters({ ...filterValues, endDate: event.target.value })
                   }
                 />
               </label>
-              <div className="requester-filter-actions">
-                <button type="submit" aria-label="Apply requester filters">
-                  Apply
-                </button>
-                <button type="button" onClick={resetFilters}>
-                  Reset
-                </button>
-              </div>
             </DashboardFilters>
           ),
           statistics: (

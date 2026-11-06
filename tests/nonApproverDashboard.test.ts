@@ -72,6 +72,10 @@ test('non-approvers have identical panel positions and exactly four identically 
     const colors = [...html.matchAll(/class="stat metric-card ([^"]+)"/g)].map((match) => match[1]);
     assert.deepEqual(colors, ['purple', 'green', 'yellow', 'lavender'], role);
     assert.match(html, /non-approver-dashboard/);
+    assert.doesNotMatch(html, /Apply requester filters|requester-filter-actions/);
+    if (role === 'system-admin' || role === 'general-user' || role === 'procurement-officer') {
+      assert.equal([...html.matchAll(/aria-label="Reset dashboard filters"/g)].length, 1, role);
+    }
     if (role === 'system-admin') {
       assert.match(html, /Organisation structure/);
       assert.match(html, /Configuration review status/);

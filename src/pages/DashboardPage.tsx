@@ -2,7 +2,7 @@ import { DashboardDetailRow } from '../components/admin-dashboard/DashboardDetai
 import { DashboardEmptyState } from '../components/admin-dashboard/DashboardEmptyState.tsx';
 import { DashboardLayout } from '../components/admin-dashboard/DashboardLayout.tsx';
 import { useEffect, useState, type ReactNode } from 'react';
-import { LuFilter, LuRotateCcw } from 'react-icons/lu';
+import { LuFilter } from 'react-icons/lu';
 import type { DashboardData, Navigate } from '../types';
 import { Card } from '../components/ui/Card.tsx';
 import { ActivityChart } from '../components/admin-dashboard/ActivityChart.tsx';
@@ -140,7 +140,17 @@ export function DashboardPage({
         title={procurementView ? "Procurement dashboard" : "Administrator dashboard"}
         panels={{
           filters: (
-            <DashboardFilters error={filterError} notice={notice}>
+            <DashboardFilters error={filterError} notice={notice} onReset={() => {
+              setFrom(dates.from);
+              setTo(dates.to);
+              setDateFilter(false);
+              setModule('All');
+              setStatus('All');
+              onActivityFiltersChange?.({});
+              setFilterError('');
+              onPeriodChange(30);
+              onRangeChange(dates);
+            }}>
                 <label>
                   <span>From</span>
                   <input
@@ -216,23 +226,6 @@ export function DashboardPage({
                     <LuFilter size={12} aria-hidden="true" />
                   </div>
                 </label>
-                <button
-                  className="dashboard-reset"
-                  aria-label="Reset dashboard filters"
-                  onClick={() => {
-                    setFrom(dates.from);
-                    setTo(dates.to);
-                    setDateFilter(false);
-                    setModule('All');
-                    setStatus('All');
-                    onActivityFiltersChange?.({});
-                    setFilterError('');
-                    onPeriodChange(30);
-                    onRangeChange(dates);
-                  }}
-                >
-                  <LuRotateCcw size={12} />
-                </button>
             </DashboardFilters>
           ),
           statistics: procurementView ? (
