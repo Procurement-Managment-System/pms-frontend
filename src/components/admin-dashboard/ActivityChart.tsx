@@ -31,7 +31,7 @@ export function ActivityChart({
   const total = points.reduce((sum, point) => sum + point.value, 0);
   // Fixed reference markers match the axis labels. Intermediate records remain
   // in the line and reveal their marker only while hovered or keyboard focused.
-  const tickCount = Math.min(7, points.length);
+  const tickCount = Math.min(6, points.length);
   const tickIndices = new Set(Array.from({ length: tickCount }, (_, index) =>
     Math.round((index * (points.length - 1)) / Math.max(1, tickCount - 1)),
   ));
