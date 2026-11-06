@@ -786,26 +786,6 @@
     @apply mb-5;
   }
 
-  .dashboard-page .config-row {
-    @apply flex min-h-7 items-center justify-between gap-3 border-0 py-1 text-xs text-muted;
-  }
-
-  .dashboard-page .config-row > span:last-child {
-    @apply flex min-w-[100px] shrink-0 items-center gap-2 text-[10px];
-  }
-
-  .dashboard-page .config-row .green {
-    @apply text-success;
-  }
-
-  .dashboard-page .config-row .yellow {
-    @apply text-warning;
-  }
-
-  .dashboard-page .config-row i {
-    @apply size-[5px] rounded-full bg-current;
-  }
-
   .dashboard-page table {
     @apply w-full border-collapse text-left text-[10px] whitespace-nowrap;
   }
