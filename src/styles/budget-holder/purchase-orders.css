@@ -47,4 +47,7 @@
 .budget-holder-orders .bho-tabs button { border-color:var(--bho-border); background:var(--bho-panel); color:var(--bho-ink); }
 .budget-holder-orders .bho-tabs button.active { border-color:#704cf3; background:#704cf3; color:#fff; }
 .budget-holder-orders button:not(:disabled):active { border-color:#704cf3; background:#704cf3; color:#fff; }
+.budget-holder-orders .bho-actions button { border:1px solid #704cf3; background:#fff; color:#704cf3; }
+.budget-holder-orders .bho-actions button:hover { border-color:#704cf3; background:#fff; color:#704cf3; }
+.budget-holder-orders .bho-actions button:active { border-color:#704cf3; background:#704cf3; color:#fff; }
 .budget-holder-orders button:focus-visible { outline:2px solid #704cf3; outline-offset:2px; }

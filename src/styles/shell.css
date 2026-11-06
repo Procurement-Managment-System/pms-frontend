@@ -456,6 +456,23 @@
 .payment-related-grid span { max-width: 100%; overflow: hidden; color: var(--subtle); font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
 .payment-related-grid small { border-radius: 10px; background: var(--table); padding: 3px 8px; color: var(--muted); font-size: 8px; font-weight: 700; }
 .payment-related-grid small.is-linked { background: #e9f4ed; color: #357250; }
+.payment-history-card { overflow: hidden; }
+.payment-history-empty { margin: 0; color: var(--subtle); font-size: 10px; }
+.payment-history-error { margin: 0 0 10px; border: 1px solid #f3b9b9; border-radius: 7px; background: #fff1f1; padding: 9px 11px; color: #922f2f; font-size: 10px; }
+.payment-history-table-wrap { overflow-x: auto; }
+.payment-history-table { width: 100%; min-width: 780px; border-collapse: collapse; text-align: left; color: var(--content); font-size: 10px; }
+.payment-history-table th { background: var(--table); padding: 9px 10px; color: var(--subtle); font-size: 8px; font-weight: 700; text-transform: uppercase; }
+.payment-history-table td { border-top: 1px solid var(--line); padding: 9px 10px; vertical-align: middle; }
+.payment-history-actions { display: flex; gap: 6px; }
+.payment-history-actions button,.payment-history-detail-heading button { border: 1px solid var(--line); border-radius: 6px; background: var(--panel); padding: 5px 8px; color: var(--content); font-size: 9px; font-weight: 700; }
+.payment-history-actions button:hover,.payment-history-detail-heading button:hover { border-color: #6d96b2; background: var(--table); }
+.payment-history-actions button:disabled { cursor: wait; opacity: .6; }
+.payment-history-detail { margin-top: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); padding: 12px; }
+.payment-history-detail-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.payment-history-detail-heading h3 { margin: 0; color: var(--content); font-size: 12px; }
+.payment-history-detail dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 14px; margin: 12px 0 0; }
+.payment-history-detail dt { color: var(--subtle); font-size: 8px; font-weight: 700; text-transform: uppercase; }
+.payment-history-detail dd { margin: 3px 0 0; overflow-wrap: anywhere; color: var(--content); font-size: 10px; }
 .app:not(.light) .payment-readiness-donut span { background: var(--panel); }
 .app:not(.light) .payment-gauge-ticks i { background: #444c5d; }
 .app:not(.light) .payment-gauge-ticks i.is-active { background: #8cae91; }
@@ -478,6 +495,7 @@
   .payment-summary-grid { grid-template-columns: minmax(0, 1fr); }
   .payment-summary-card:last-child { grid-column: auto; }
   .payment-fields-grid { grid-template-columns: minmax(0, 1fr); row-gap: 12px; }
+  .payment-history-detail dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .payment-related-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .payment-workflow-card { display: block; }
 }

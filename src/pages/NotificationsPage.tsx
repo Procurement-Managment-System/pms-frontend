@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import { useApiCollection } from '../hooks/useApiCollection.ts';
 import { request } from '../api/client.ts';
 import { ApiFeedback } from '../components/ui/ApiFeedback.tsx';
+import { EventAlertsPanel } from '../components/activity/EventAlertsPanel.tsx';
+import type { PreviewRoleId } from '../access/roleProfiles.ts';
 import {
   notificationIsDelivery,
   notificationRelatedRequisitionId,
@@ -28,9 +30,11 @@ import {
 export function ApiNotificationsList({
   onOpenRequest,
   onOpenDelivery,
+  eventRole,
 }: {
   onOpenRequest: (id: number) => void;
   onOpenDelivery: (id: number) => void;
+  eventRole?: Extract<PreviewRoleId, 'department-head' | 'finance' | 'procurement-officer' | 'budget-holder'>;
 }) {
   const api = useApiCollection<NotificationRecord>('/api/notifications/');
   async function mark(path: string) {
@@ -55,6 +59,14 @@ export function ApiNotificationsList({
         </button>
       </div>
       <ApiFeedback {...api} />
+      {eventRole && <EventAlertsPanel
+        role={eventRole}
+        notifications={api.records}
+        loading={api.loading}
+        onOpenRequest={onOpenRequest}
+        onOpenDelivery={onOpenDelivery}
+        onMarkRead={(item) => void mark(`/api/notifications/${item.id}/read/`)}
+      />}
       {!api.loading && !api.records.length && <p>No notifications.</p>}
       <div className="api-record-list">
         {api.records.map((item) => (

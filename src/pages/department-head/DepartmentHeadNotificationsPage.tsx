@@ -46,6 +46,7 @@ export function DepartmentHeadNotificationsPage({
             <ApiNotificationsList
               onOpenRequest={onOpenRequest}
               onOpenDelivery={onOpenRequest}
+              eventRole="department-head"
             />
           </section>
         </main>

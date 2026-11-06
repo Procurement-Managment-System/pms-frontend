@@ -1,10 +1,26 @@
-import { request } from '../client.ts';
+import { download, request } from '../client.ts';
+import { listRecords } from '../../hooks/useApiCollection.ts';
 
-export interface ConfirmPaymentResponse {
+export interface PaymentRecord {
   id: number | string;
+  requisition: number;
   procurement_reference: string;
+  supplier_name: string;
+  amount: string | number;
+  currency: string;
+  payment_date: string;
+  payment_method: string;
+  transaction_reference: string;
+  notes: string;
   status: string;
+  payment_status: string;
+  confirmed_by: number;
+  confirmed_at: string;
+  evidence_original_name: string;
+  evidence_url: string;
 }
+
+export type ConfirmPaymentResponse = PaymentRecord;
 
 /** The finance service stores payment details and attaches evidence to the referenced record. */
 export function confirmCompletedPayment(payload: FormData) {
@@ -12,4 +28,16 @@ export function confirmCompletedPayment(payload: FormData) {
     method: 'POST',
     body: payload,
   });
+}
+
+export function listConfirmedPayments(signal?: AbortSignal) {
+  return listRecords<PaymentRecord>('/api/finance/payments/?page_size=100', signal);
+}
+
+export function getConfirmedPayment(id: number | string, signal?: AbortSignal) {
+  return request<PaymentRecord>(`/api/finance/payments/${encodeURIComponent(String(id))}/`, { signal });
+}
+
+export function downloadPaymentEvidence(id: number | string, filename: string) {
+  return download(`/api/finance/payments/${encodeURIComponent(String(id))}/evidence/`, filename);
 }

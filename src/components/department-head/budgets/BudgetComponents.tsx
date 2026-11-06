@@ -126,7 +126,7 @@ export function RequestBudgetImpact({
   const { data, loading, error } = useRequestBudgetImpact(normalizedItems);
   const panel = 'my-3 rounded-xl border border-line bg-panel p-4 text-content';
   if (loading) return <section className={`${panel} text-[11px] text-muted`} role="status"><strong>Loading budget impact…</strong></section>;
-  if (error) return <section className={panel} role="status"><h2 className="m-0 text-[13px] font-semibold">Budget impact</h2><p className="mt-2 text-[10px] text-muted">{error.status === 403 ? "You don't have permission to view budget details." : error.status === 401 ? 'Your session has expired.' : error.message}</p></section>;
+  if (error) return <section className={panel + ' border-rose-300 bg-rose-50 dark:border-rose-900 dark:bg-rose-950/30'} role="alert"><h2 className="m-0 text-[13px] font-semibold">Budget impact couldn't be loaded</h2><p className="mt-2 text-[10px]">{error.message}</p></section>;
   if (!data) return null;
   return <section className={panel}>
     <div className="flex items-start justify-between gap-3"><div><h2 className="m-0 text-[13px] font-semibold">Budget impact</h2><p className="mt-1 text-[10px] text-muted">{data.snapshot.department.name}</p></div><strong className="text-[15px]">{formatBudgetAmount(data.impact.requestCost)}</strong></div>

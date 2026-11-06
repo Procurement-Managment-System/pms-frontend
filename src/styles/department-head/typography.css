@@ -15,6 +15,11 @@
   color: #b42332 !important;
 }
 
+.department-head-screen.theme-dark [role="alert"],
+.department-head-screen.theme-dark [role="alert"] :is(strong, span, p, small) {
+  color: #ffaaaa !important;
+}
+
 .department-head-screen .is-success,
 .department-head-screen [data-tone="success"] {
   color: #187553 !important;

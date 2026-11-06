@@ -797,6 +797,7 @@ export function AdminApp() {
               key={page}
               page={page}
               financeView={access.id === 'finance'}
+              eventRole={access.id === 'department-head' || access.id === 'finance' || access.id === 'procurement-officer' || access.id === 'budget-holder' ? access.id : undefined}
               data={data}
               dark={dark}
               navigate={navigate}

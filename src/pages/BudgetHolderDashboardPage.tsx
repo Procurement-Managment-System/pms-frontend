@@ -141,7 +141,7 @@ export function BudgetHolderDashboardPage({ onCreateRequest, onOpenApprovals, on
       </div>
 
       {error && <div className="bh-card bh-api-error" role="alert"><span>{error}</span><button type="button" onClick={() => setRevision((value) => value + 1)}>Retry</button></div>}
-      {budgetError && budgetError !== error && <div className="bh-card bh-api-error" role="status"><span>{budgetError}</span><button type="button" onClick={() => setRevision((value) => value + 1)}>Retry</button></div>}
+      {budgetError && budgetError !== error && <div className="bh-card bh-api-error" role="alert"><span>{budgetError}</span><button type="button" onClick={() => setRevision((value) => value + 1)}>Retry</button></div>}
 
       <section className="bh-stat-grid" aria-label="Budget holder summary">
         <article className="bh-stat"><span>Pending Approvals</span><strong>{loading ? '—' : pending.length}</strong><small className="bh-amber">{pendingValue == null ? 'Request value unavailable' : `${money(pendingValue)} waiting`}</small></article>
