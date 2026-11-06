@@ -1,5 +1,11 @@
 /* One presentation contract for all non-approvers. Role content must not set
    dashboard geometry, card surfaces, statistic colors, or shell variants. */
+.app.app-shell.non-approver-shell.light {
+  --surface: rgb(234, 243, 249);
+}
+.app.app-shell.non-approver-shell.light main {
+  background: rgb(234, 243, 249);
+}
 #root .sidebar-bottom .toggle {
   display: inline-block;
   box-sizing: border-box;
