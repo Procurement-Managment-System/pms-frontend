@@ -29,6 +29,8 @@ export function ActivityChart({
   const points = summaryUnavailable ? [] : buildActivityTimeline(activity.points, from, to);
   const maximum = Math.max(2, Math.ceil(Math.max(0, ...points.map((point) => point.value)) / 2) * 2);
   const total = points.reduce((sum, point) => sum + point.value, 0);
+  // Keep long daily axes readable; every actual day remains plotted and hoverable.
+  const tickStep = points.length > 13 ? Math.ceil((points.length - 1) / 6) : 1;
   const coordinates = points.map((point, index) => ({
     x: points.length === 1 ? 310 : 30 + (index / (points.length - 1)) * 560,
     y: 190 - (point.value / maximum) * 160,
@@ -138,14 +140,14 @@ export function ActivityChart({
                       onFocus={() => setHovered(index)}
                       onBlur={() => setHovered(null)}
                     />
-                    <text
+                    {(index % tickStep === 0 || index === points.length - 1 || hovered === index) && <text
                       className="dashboard-month-label"
                       x={point.x}
                       y="224"
                       textAnchor={index === 0 ? 'start' : index === points.length - 1 ? 'end' : 'middle'}
                     >
-                      {points[index].axisLabel ?? points[index].label}
-                    </text>
+                      {points[index].label}
+                    </text>}
                   </g>
                 ))}
               </svg>
@@ -161,7 +163,7 @@ export function ActivityChart({
                   <strong>{active.tooltipLabel}</strong>
                   <span>
                     {active.value === 0
-                      ? `No ${label.toLowerCase()} in this period.`
+                      ? 'No records'
                       : `${active.value} ${label.toLowerCase()}`}
                   </span>
                 </div>
