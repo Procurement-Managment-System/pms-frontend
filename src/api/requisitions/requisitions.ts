@@ -185,6 +185,12 @@ export interface RequisitionRecord {
   current_level_name: string | null;
   workflow_route: number | null;
   workflow_route_name: string | null;
+  workflow_route_is_exception?: boolean;
+  exception_authorized_by?: number | null;
+  exception_authorized_at?: string | null;
+  exception_reason?: string;
+  exception_authorized_amount?: number | string | null;
+  exception_authorization_valid?: boolean;
   procurement_rule?: number | null;
   procurement_rule_name?: string | null;
   procurement_method?: string;
@@ -399,6 +405,15 @@ export const requisitionsApi = {
     // Use the shared requisition list and select requests at the Finance level.
     return (await requisitionsApi.listAll(signal, withoutAuth)).filter(
       (record) => record.status === 'SUBMITTED' && /finance/i.test(record.current_level_name ?? ''),
+    ).map((record) => ({ ...record, can_review: true }));
+  },
+
+  listForBudgetHolderReview: async (signal?: AbortSignal, withoutAuth = false) => {
+    // The Budget Holder queue shares the requisition list endpoint but only
+    // shows submitted requests at the Budget Holder workflow stage.
+    return (await requisitionsApi.listAll(signal, withoutAuth)).filter(
+      (record) =>
+        record.status === 'SUBMITTED' && /budget[\s-]*holder/i.test(record.current_level_name ?? ''),
     ).map((record) => ({ ...record, can_review: true }));
   },
 

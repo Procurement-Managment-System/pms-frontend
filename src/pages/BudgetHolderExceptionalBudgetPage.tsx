@@ -42,7 +42,7 @@ export function BudgetHolderExceptionalBudgetPage() {
     setError('');
     void (async () => {
       const [reviewResult, budgetResult] = await Promise.allSettled([
-        requisitionsApi.listForReview(controller.signal),
+        requisitionsApi.listForBudgetHolderReview(controller.signal),
         budgetsApi.getAssignedDepartmentBudgets(controller.signal),
       ]);
       if (controller.signal.aborted) return;

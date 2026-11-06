@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Card } from '../components/ui/Card.tsx';
+import type { RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import '../styles/budget-holder/return-correction.css';
 
 const pendingStatuses = [
@@ -20,6 +21,7 @@ const workflowTicks = Array.from({ length: 11 }, (_, index) => {
     complete: index < 7,
   };
 });
+const requestMoney = new Intl.NumberFormat('en-UG', { style: 'currency', currency: 'UGX', maximumFractionDigits: 0 });
 
 function PendingStatusCard() {
   return (
@@ -109,7 +111,7 @@ function WorkflowProgressCard() {
   );
 }
 
-function WorkflowRelatedItemsCard({ onViewBudget }: { onViewBudget: () => void }) {
+function WorkflowRelatedItemsCard({ onViewBudget, record }: { onViewBudget: () => void; record: RequisitionRecord }) {
   return (
     <Card
       title="Workflow & related items"
@@ -128,7 +130,7 @@ function WorkflowRelatedItemsCard({ onViewBudget }: { onViewBudget: () => void }
         </div>
         <div>
           <dt>Reference</dt>
-          <dd>REQ-2418 • FY26</dd>
+          <dd>{`REQ-${String(record.id).padStart(4, '0')}`} • {record.department_budget?.financial_year?.name || 'Current financial year'}</dd>
         </div>
         <div>
           <dt>Budget status</dt>
@@ -158,12 +160,22 @@ function WorkflowRelatedItemsCard({ onViewBudget }: { onViewBudget: () => void }
   );
 }
 
-function ReturnWithCommentsSection() {
-  const [decision, setDecision] = useState('return');
-  const [reason, setReason] = useState('');
+function ReturnWithCommentsSection({
+  decision,
+  onDecisionChange,
+  reason,
+  onReasonChange,
+  record,
+}: {
+  decision: 'approve' | 'return' | 'reject';
+  onDecisionChange: (value: 'approve' | 'return' | 'reject') => void;
+  reason: string;
+  onReasonChange: (value: string) => void;
+  record: RequisitionRecord;
+}) {
   const [reasonTouched, setReasonTouched] = useState(false);
   const [attachments, setAttachments] = useState<string[]>([]);
-  const requiresReason = decision === 'return';
+  const requiresReason = decision !== 'approve';
   const reasonIsInvalid = requiresReason && reason.trim().length < 10;
 
   return (
@@ -175,19 +187,19 @@ function ReturnWithCommentsSection() {
       <div className="return-correction-form-fields">
         <label className="return-correction-field" htmlFor="return-request-reference">
           <span>Request reference</span>
-          <input id="return-request-reference" value="REQ-2418" readOnly />
+          <input id="return-request-reference" value={`REQ-${String(record.id).padStart(4, '0')}`} readOnly />
         </label>
         <label className="return-correction-field" htmlFor="return-requester-department">
           <span>Requester / department</span>
           <input
             id="return-requester-department"
-            value="Budget holder • Clinical services"
+            value={`${record.requester_name || 'Requester'} • ${record.department_name || 'Department not set'}`}
             readOnly
           />
         </label>
         <label className="return-correction-field" htmlFor="return-request-amount">
           <span>Request amount</span>
-          <input id="return-request-amount" value="UGX 12,400,000" readOnly />
+          <input id="return-request-amount" value={record.estimated_total == null ? 'Price pending' : requestMoney.format(Number(record.estimated_total))} readOnly />
         </label>
         <label className="return-correction-field" htmlFor="return-budget-status">
           <span>Budget status</span>
@@ -201,7 +213,7 @@ function ReturnWithCommentsSection() {
           <select
             id="return-decision"
             value={decision}
-            onChange={(event) => setDecision(event.target.value)}
+            onChange={(event) => onDecisionChange(event.target.value as 'approve' | 'return' | 'reject')}
           >
             <option value="approve">Approve</option>
             <option value="return">Return for correction</option>
@@ -220,7 +232,7 @@ function ReturnWithCommentsSection() {
             aria-invalid={reasonTouched && reasonIsInvalid}
             aria-describedby={reasonTouched && reasonIsInvalid ? 'return-reason-error' : undefined}
             placeholder="Enter decision note"
-            onChange={(event) => setReason(event.target.value)}
+            onChange={(event) => onReasonChange(event.target.value)}
             onBlur={() => setReasonTouched(true)}
           />
           {reasonTouched && reasonIsInvalid && (
@@ -269,7 +281,7 @@ const relatedRecords = [
   { reference: 'POL-04', description: 'Competitive quote policy', status: 'Compliant' },
 ] as const;
 
-function RelatedRecordsSection() {
+function RelatedRecordsSection({ requestId }: { requestId: number }) {
   return (
     <Card
       title="Related records"
@@ -277,9 +289,9 @@ function RelatedRecordsSection() {
       className="return-correction-records-card"
     >
       <ul className="return-correction-records-grid">
-        {relatedRecords.map(({ reference, description, status }) => (
+        {relatedRecords.map(({ reference, description, status }, index) => (
           <li key={reference}>
-            <strong className="return-correction-record-reference">{reference}</strong>
+            <strong className="return-correction-record-reference">{index === 0 ? `REQ-${String(requestId).padStart(4, '0')}` : reference}</strong>
             <span className="return-correction-record-description">{description}</span>
             <span className={`return-correction-record-status is-${status.toLowerCase()}`}>
               {status}
@@ -293,9 +305,36 @@ function RelatedRecordsSection() {
 
 export function BudgetHolderReturnRequestPage({
   onViewBudget,
+  onBack,
+  onContinue,
+  record,
+  error,
 }: {
   onViewBudget: () => void;
+  onBack: () => void;
+  onContinue: (decision: 'approve' | 'return' | 'reject', reason: string) => Promise<boolean>;
+  record: RequisitionRecord;
+  error: string;
 }) {
+  const [decision, setDecision] = useState<'approve' | 'return' | 'reject'>('return');
+  const [reason, setReason] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState('');
+
+  async function continueDecision() {
+    if (decision !== 'approve' && reason.trim().length < 10) {
+      setFormError('Enter a reason of at least 10 characters for this decision.');
+      return;
+    }
+    setFormError('');
+    setSubmitting(true);
+    try {
+      await onContinue(decision, reason);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   return (
     <section className="budget-holder-dashboard return-correction-page" aria-labelledby="return-correction-title">
       <header className="bh-heading-row">
@@ -311,13 +350,20 @@ export function BudgetHolderReturnRequestPage({
         <WorkflowProgressCard />
       </div>
       <div className="return-correction-main-grid">
-        <ReturnWithCommentsSection />
-        <WorkflowRelatedItemsCard onViewBudget={onViewBudget} />
+        <ReturnWithCommentsSection
+          decision={decision}
+          onDecisionChange={setDecision}
+          reason={reason}
+          onReasonChange={setReason}
+          record={record}
+        />
+        <WorkflowRelatedItemsCard onViewBudget={onViewBudget} record={record} />
       </div>
-      <RelatedRecordsSection />
+      <RelatedRecordsSection requestId={record.id} />
+      {(formError || error) && <p className="text-sm text-rose-700" role="alert">{formError || error}</p>}
       <footer className="return-correction-actions" aria-label="Return request actions">
-        <button type="button" className="return-correction-save-button">Save draft</button>
-        <button type="button" className="return-correction-continue-button">Continue</button>
+        <button type="button" className="return-correction-save-button" onClick={onBack}>Back to queue</button>
+        <button type="button" className="return-correction-continue-button" disabled={submitting} onClick={() => void continueDecision()}>{submitting ? 'Saving…' : 'Continue'}</button>
       </footer>
     </section>
   );

@@ -1,14 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { adminDashboardSummary } from '../src/utils/adminDashboardSummary.ts';
-import type { AdminWorkspace } from '../src/api/settings/systemSettings.ts';
 
 test('admin summaries count organisation records and review states independently of activity', () => {
   const data = {
     schools: [{ departments: [{}, {}] }, { departments: [{}] }],
     records: { 'Cost centres': [{}, {}, {}], 'Budget lines': [{}] },
     changes: [{ status: 'Draft' }, { status: 'Approved' }, { status: 'Approved' }, { status: 'Pending review' }],
-  } as Pick<AdminWorkspace, 'schools' | 'records' | 'changes'>;
+  } satisfies Parameters<typeof adminDashboardSummary>[0];
   const result = adminDashboardSummary(data);
   assert.deepEqual(result.organisation.map(({ value }) => value), [2, 3, 3, 0, 1, 0]);
   assert.deepEqual(result.reviews.map(({ value }) => value), [1, 1, 2, 0]);

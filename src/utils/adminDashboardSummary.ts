@@ -1,6 +1,12 @@
-import type { AdminWorkspace } from '../api/settings/systemSettings.ts';
+import type { AdminConfigurationChange } from '../api/settings/systemSettings.ts';
 
-export function adminDashboardSummary(data: Pick<AdminWorkspace, 'schools' | 'records' | 'changes'>) {
+type SummaryInput = {
+  schools: readonly { departments: readonly unknown[] }[];
+  records: Readonly<Record<string, readonly unknown[]>>;
+  changes: readonly Pick<AdminConfigurationChange, 'status'>[];
+};
+
+export function adminDashboardSummary(data: SummaryInput) {
   return {
     organisation: [
       { label: 'Schools', value: data.schools.length },
