@@ -80,6 +80,141 @@ function matchingMethodRule(
     .sort((a, b) => Number(b.min_amount) - Number(a.min_amount))[0];
 }
 
+function RfqOverviewPanel({
+  records,
+  selectedRecords,
+  selectedIds,
+  reviewOpen,
+  onToggle,
+  onToggleAll,
+  onClear,
+  onReview,
+  onCloseReview,
+  onOpen,
+}: {
+  records: RequisitionRecord[];
+  selectedRecords: RequisitionRecord[];
+  selectedIds: number[];
+  reviewOpen: boolean;
+  onToggle: (id: number, checked: boolean) => void;
+  onToggleAll: (checked: boolean) => void;
+  onClear: () => void;
+  onReview: () => void;
+  onCloseReview: () => void;
+  onOpen: (record: RequisitionRecord) => void;
+}) {
+  const allSelected = records.length > 0 && records.every((record) => selectedIds.includes(record.id));
+
+  return (
+    <div className="p-3 sm:p-4">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 dark:border-blue-900 dark:bg-blue-950/30">
+        <p className="m-0 text-xs text-content">
+          <strong>{selectedIds.length} RFQs selected</strong>
+          <span className="text-muted"> · Review sourcing details</span>
+        </p>
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={onClear} className="rounded-md border border-line bg-panel px-3 py-2 text-xs font-semibold text-content hover:bg-surface">
+            Clear
+          </button>
+          <button type="button" onClick={onReview} className="rounded-md bg-[#2aa4dd] px-3 py-2 text-xs font-semibold text-white hover:bg-[#168abb]">
+            Review and send ({selectedIds.length})
+          </button>
+        </div>
+      </div>
+
+      {records.length ? (
+        <div className="overflow-x-auto rounded-lg border border-line">
+          <table className="w-full min-w-[840px] border-collapse text-left text-xs">
+            <thead className="bg-table text-muted">
+              <tr>
+                <th className="w-12 px-3 py-3">
+                  <input
+                    type="checkbox"
+                    aria-label="Select all RFQs"
+                    checked={allSelected}
+                    onChange={(event) => onToggleAll(event.target.checked)}
+                    className="h-4 w-4 accent-[#2aa4dd]"
+                  />
+                </th>
+                {['RFQ', 'Requisition', 'Status', 'Suppliers', 'Closing (EAT)', 'Action'].map((heading) => (
+                  <th key={heading} className="px-3 py-3 text-[10px] font-semibold uppercase tracking-wide">{heading}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {records.map((record) => {
+                const status = record.sourcing_status === 'DRAFT'
+                  ? 'Method draft'
+                  : record.sourcing_status === 'PENDING_APPROVAL'
+                    ? 'Method pending approval'
+                    : record.sourcing_status === 'APPROVED'
+                      ? 'Approved method'
+                      : 'Route assigned';
+                return (
+                  <tr key={record.id} className="border-t border-line text-content hover:bg-surface/70">
+                    <td className="px-3 py-3">
+                      <input
+                        type="checkbox"
+                        aria-label={`Select ${record.title}`}
+                        checked={selectedIds.includes(record.id)}
+                        onChange={(event) => onToggle(record.id, event.target.checked)}
+                        className="h-4 w-4 accent-[#2aa4dd]"
+                      />
+                    </td>
+                    <td className="min-w-56 px-3 py-3">
+                      <strong className="block">{record.title}</strong>
+                      <span className="mt-1 block text-[10px] text-muted">Reference assigned on publish</span>
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3 font-medium">{requestCode(record.id)}</td>
+                    <td className="px-3 py-3"><span className="rounded-full bg-blue-100 px-2.5 py-1 text-[10px] font-semibold text-blue-800 dark:bg-blue-950/60 dark:text-blue-200">{status}</span></td>
+                    <td className="px-3 py-3 text-muted">Not connected</td>
+                    <td className="whitespace-nowrap px-3 py-3 text-muted">Not scheduled</td>
+                    <td className="px-3 py-3">
+                      <button type="button" onClick={() => onOpen(record)} className="text-xs font-semibold text-[#168abb] underline underline-offset-2 hover:text-[#0d6e9d]">
+                        {record.sourcing_status === 'DRAFT' ? 'Edit' : 'Open'}
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div className="rounded-lg border border-dashed border-line px-4 py-8 text-center">
+          <p className="m-0 text-sm font-semibold text-content">No RFQ routes are available yet.</p>
+          <p className="mb-0 mt-2 text-xs text-muted">Assign an RFQ or RFP method to an approved requisition to see it here.</p>
+        </div>
+      )}
+
+      {reviewOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4" onClick={(event) => { if (event.target === event.currentTarget) onCloseReview(); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="rfq-review-title" className="w-full max-w-lg rounded-xl border border-line bg-panel p-5 shadow-xl">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 id="rfq-review-title" className="m-0 text-base font-bold text-content">Review selected RFQs</h2>
+                <p className="mb-0 mt-1 text-xs text-muted">{selectedRecords.length ? `${selectedRecords.length} requisition route(s) selected.` : 'Select one or more RFQ routes from the table to review them.'}</p>
+              </div>
+              <button type="button" onClick={onCloseReview} aria-label="Close RFQ review" className="rounded-md px-2 py-1 text-lg leading-none text-muted hover:bg-surface hover:text-content">×</button>
+            </div>
+            {selectedRecords.length > 0 && (
+              <ul className="my-4 max-h-48 space-y-2 overflow-y-auto rounded-lg border border-line bg-surface p-3 text-xs text-content">
+                {selectedRecords.map((record) => <li key={record.id} className="flex justify-between gap-3"><span>{record.title}</span><span className="shrink-0 text-muted">{requestCode(record.id)}</span></li>)}
+              </ul>
+            )}
+            <p className="mb-0 mt-4 rounded-lg bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+              RFQ publishing and supplier invitations are not connected yet, so this review will not send invitations.
+            </p>
+            <div className="mt-4 flex justify-end">
+              <button type="button" onClick={onCloseReview} className="rounded-lg bg-[#2aa4dd] px-4 py-2 text-xs font-semibold text-white hover:bg-[#168abb]">Back to RFQs</button>
+            </div>
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }) {
   const [pageView, setPageView] = useState<'overview' | 'route-select' | 'form'>('overview');
   const [routeChoice, setRouteChoice] = useState('');
@@ -88,6 +223,8 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
   const [overviewError, setOverviewError] = useState('');
   const [overviewSearch, setOverviewSearch] = useState('');
   const [overviewTab, setOverviewTab] = useState('Sourcing Pipeline');
+  const [selectedRfqIds, setSelectedRfqIds] = useState<number[]>([]);
+  const [rfqReviewOpen, setRfqReviewOpen] = useState(false);
   const [sourcingRoute, setSourcingRoute] = useState('open_tender');
   const [rules, setRules] = useState<ProcurementRuleRecord[]>([]);
   const [rulesLoading, setRulesLoading] = useState(true);
@@ -414,20 +551,155 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
   const rfqRecords = sourcingRecords.filter((record) => /rfq|quotation|proposal/i.test(`${record.procurement_method ?? ''} ${record.procurement_method_display ?? ''}`));
   const tenderRecords = sourcingRecords.filter((record) => /tender/i.test(`${record.procurement_method ?? ''} ${record.procurement_method_display ?? ''}`));
   const directRecords = sourcingRecords.filter((record) => /direct|single/i.test(`${record.procurement_method ?? ''} ${record.procurement_method_display ?? ''}`));
+  const visibleRfqRecords = rfqRecords
+    .filter((record) => !overviewSearch.trim() || [requestCode(record.id), record.title, record.procurement_method_display ?? '', record.proposed_supplier ?? ''].some((value) => value.toLowerCase().includes(overviewSearch.trim().toLowerCase())));
   const visibleSourcingRecords = (overviewTab === 'RFQs' ? rfqRecords : overviewTab === 'Tenders' ? tenderRecords : overviewTab === 'Direct Procurement' ? directRecords : sourcingRecords)
     .filter((record) => !overviewSearch.trim() || [requestCode(record.id), record.title, record.procurement_method_display ?? '', record.proposed_supplier ?? ''].some((value) => value.toLowerCase().includes(overviewSearch.trim().toLowerCase())));
+  const selectedRfqRecords = rfqRecords.filter((record) => selectedRfqIds.includes(record.id));
+  const visibleSelectedRfqIds = selectedRfqRecords.map((record) => record.id);
+
+  const toggleRfq = (id: number, checked: boolean) => {
+    setSelectedRfqIds((current) => checked
+      ? [...new Set([...current, id])]
+      : current.filter((selectedId) => selectedId !== id));
+  };
+
+  const openRfqRoute = (record: RequisitionRecord) => {
+    setRequisition(requestCode(record.id));
+    setLinkedRequisition(record);
+    setSourcingRoute('rfq_rfp');
+    setRouteChoice('rfq_rfp');
+    setRfqTitle(record.title);
+    setRfqDescription(record.justification || record.comments || '');
+    setRfqSpecifications(record.technical_specifications || '');
+    setSelectedSuppliers([]);
+    setClosingAt('');
+    setRfqPreviewReady(false);
+    setErrors({});
+    setStatus('');
+    setPageView('form');
+  };
 
   if (pageView === 'overview') {
-    return <DashboardPageLayout eyebrow="Home / Sourcing / Sourcing Overview" title="Sourcing Overview" description="Track sourcing from method assignment through supplier quotations and award." controls={<button type="button" onClick={() => { setRouteChoice(''); setPageView('route-select'); }} className="rounded-lg bg-blue-600 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-blue-700">+ Create Sourcing</button>} className="procurement-sourcing-overview">
-      <ProcurementWorkflowStages activeLabel="Sourcing" navigate={navigate} onStageClick={(label, page) => { if (label === 'Sourcing') setPageView('overview'); else if (label === 'Quotations') { setSourcingRoute('rfq_rfp'); setRouteChoice('rfq_rfp'); setPageView('form'); } else navigate(page); }} />
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Sourcing summary"><ProcurementMetricCard icon={<LuClipboardList size={18} />} label="Active sourcing" value={overviewLoading ? '…' : sourcingRecords.length} detail="Approved requisitions with a method" /><ProcurementMetricCard icon={<LuFileText size={18} />} label="RFQ routes" value={overviewLoading ? '…' : rfqRecords.length} detail="Using an RFQ or RFP method" /><ProcurementMetricCard icon={<LuSend size={18} />} label="Tender routes" value={overviewLoading ? '…' : tenderRecords.length} detail="Open or restricted tender" /><ProcurementMetricCard icon={<LuArrowRight size={18} />} label="Direct procurement" value={overviewLoading ? '…' : directRecords.length} detail="Direct or single-source method" /></section>
-      <section className="overflow-hidden rounded-xl border border-line bg-panel">
-        <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="m-0 text-base font-bold text-content">Sourcing pipeline</h2><p className="mb-0 mt-1 text-xs text-muted">Explore approved requisitions by sourcing route.</p></div><label className="relative block w-full sm:max-w-[320px]" htmlFor="sourcing-overview-search"><span className="sr-only">Search sourcing records</span><LuSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" size={15} /><input id="sourcing-overview-search" value={overviewSearch} onChange={(event) => setOverviewSearch(event.target.value)} placeholder="Search by reference, description…" className="h-10 w-full rounded-lg border border-line bg-surface pl-9 pr-3 text-xs text-content placeholder:text-muted" /></label></div>
-        <div className="flex gap-5 overflow-x-auto border-b border-line px-4" role="tablist" aria-label="Sourcing record views">{['Sourcing Pipeline', 'RFQs', 'Tenders', 'Direct Procurement'].map((tab) => <button key={tab} type="button" role="tab" aria-selected={overviewTab === tab} onClick={() => setOverviewTab(tab)} className={`shrink-0 border-b-2 px-1 py-3 text-xs font-semibold transition-colors ${overviewTab === tab ? 'border-[#22a8dc] text-[#168abb]' : 'border-transparent text-muted hover:text-blue-600'}`}>{tab}{tab === 'Sourcing Pipeline' ? ` (${sourcingRecords.length})` : tab === 'RFQs' ? ` (${rfqRecords.length})` : tab === 'Tenders' ? ` (${tenderRecords.length})` : ` (${directRecords.length})`}</button>)}</div>
-        {overviewLoading ? <p className="m-0 p-6 text-sm text-muted" role="status">Loading sourcing records…</p> : overviewError ? <div className="p-6" role="alert"><p className="m-0 text-sm text-red-700 dark:text-red-300">{overviewError}</p></div> : visibleSourcingRecords.length === 0 ? <p className="m-0 p-8 text-sm text-muted">No sourcing records match this view yet. Start one with <strong>+ Create Sourcing</strong>.</p> : <div className="overflow-x-auto"><table className="w-full min-w-[760px] border-collapse text-left text-xs"><thead className="bg-table text-muted"><tr>{['Requisition', 'Description', 'Method', 'Proposed supplier', 'Stage', 'Action'].map((label) => <th key={label} className="px-4 py-3 text-[10px] font-semibold uppercase tracking-wide">{label}</th>)}</tr></thead><tbody>{visibleSourcingRecords.map((record) => <tr key={record.id} className="border-t border-line text-content hover:bg-surface/70"><td className="whitespace-nowrap px-4 py-3 font-semibold">{requestCode(record.id)}</td><td className="max-w-56 truncate px-4 py-3" title={record.title}>{record.title}</td><td className="px-4 py-3">{record.procurement_method_display || 'Method not specified'}</td><td className="px-4 py-3">{record.proposed_supplier || 'Supplier not selected'}</td><td className="px-4 py-3"><span className="rounded-full bg-blue-100 px-2.5 py-1 text-[10px] font-semibold text-blue-800 dark:bg-blue-950/60 dark:text-blue-200">{(record.sourcing_status || record.status_display).replace(/_/g, ' ')}</span></td><td className="px-4 py-3"><button type="button" onClick={() => { setRouteChoice(''); setPageView('route-select'); }} className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-2 text-[11px] font-semibold text-white hover:bg-blue-700">Open route <LuArrowRight size={13} /></button></td></tr>)}</tbody></table></div>}
-        <p className="m-0 border-t border-line px-4 py-3 text-[10px] text-muted">RFQ invitations, bids, and progress percentages will appear when those records are connected.</p>
-      </section>
-    </DashboardPageLayout>;
+    return (
+      <DashboardPageLayout
+        eyebrow="Home / Sourcing / Sourcing Overview"
+        title="Sourcing Overview"
+        description="Track sourcing from method assignment through supplier quotations and award."
+        controls={(
+          <button
+            type="button"
+            onClick={() => { setRouteChoice(''); setPageView('route-select'); }}
+            className="rounded-lg bg-blue-600 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-blue-700"
+          >
+            + Create Sourcing
+          </button>
+        )}
+        className="procurement-sourcing-overview"
+      >
+        <ProcurementWorkflowStages
+          activeLabel="Sourcing"
+          navigate={navigate}
+          onStageClick={(label, page) => {
+            if (label === 'Sourcing') setPageView('overview');
+            else if (label === 'Quotations') {
+              setSourcingRoute('rfq_rfp');
+              setRouteChoice('rfq_rfp');
+              setPageView('form');
+            } else navigate(page);
+          }}
+        />
+        <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Sourcing summary">
+          <ProcurementMetricCard icon={<LuClipboardList size={18} />} label="Active sourcing" value={overviewLoading ? '…' : sourcingRecords.length} detail="Approved requisitions with a method" />
+          <ProcurementMetricCard icon={<LuFileText size={18} />} label="RFQ routes" value={overviewLoading ? '…' : rfqRecords.length} detail="Using an RFQ or RFP method" />
+          <ProcurementMetricCard icon={<LuSend size={18} />} label="Tender routes" value={overviewLoading ? '…' : tenderRecords.length} detail="Open or restricted tender" />
+          <ProcurementMetricCard icon={<LuArrowRight size={18} />} label="Direct procurement" value={overviewLoading ? '…' : directRecords.length} detail="Direct or single-source method" />
+        </section>
+        <section className="overflow-hidden rounded-xl border border-line bg-panel">
+          <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="m-0 text-base font-bold text-content">Sourcing pipeline</h2>
+              <p className="mb-0 mt-1 text-xs text-muted">Explore approved requisitions by sourcing route.</p>
+            </div>
+            <label className="relative block w-full sm:max-w-[320px]" htmlFor="sourcing-overview-search">
+              <span className="sr-only">Search sourcing records</span>
+              <LuSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" size={15} />
+              <input
+                id="sourcing-overview-search"
+                value={overviewSearch}
+                onChange={(event) => setOverviewSearch(event.target.value)}
+                placeholder="Search by reference, description…"
+                className="h-10 w-full rounded-lg border border-line bg-surface pl-9 pr-3 text-xs text-content placeholder:text-muted"
+              />
+            </label>
+          </div>
+          <div className="flex gap-5 overflow-x-auto border-b border-line px-4" role="tablist" aria-label="Sourcing record views">
+            {['Sourcing Pipeline', 'RFQs', 'Tenders', 'Direct Procurement'].map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                role="tab"
+                aria-selected={overviewTab === tab}
+                onClick={() => setOverviewTab(tab)}
+                className={`shrink-0 border-b-2 px-1 py-3 text-xs font-semibold transition-colors ${overviewTab === tab ? 'border-[#2aa4dd] text-[#168abb]' : 'border-transparent text-muted hover:text-blue-600'}`}
+              >
+                {tab}
+                {tab === 'Sourcing Pipeline' ? ` (${sourcingRecords.length})` : tab === 'RFQs' ? ` (${rfqRecords.length})` : tab === 'Tenders' ? ` (${tenderRecords.length})` : ` (${directRecords.length})`}
+              </button>
+            ))}
+          </div>
+          {overviewTab === 'RFQs' ? (
+            overviewLoading ? (
+              <p className="m-0 p-6 text-sm text-muted" role="status">Loading sourcing records…</p>
+            ) : overviewError ? (
+              <div className="p-6" role="alert"><p className="m-0 text-sm text-red-700 dark:text-red-300">{overviewError}</p></div>
+            ) : (
+              <RfqOverviewPanel
+                records={visibleRfqRecords}
+                selectedRecords={selectedRfqRecords}
+                selectedIds={visibleSelectedRfqIds}
+                reviewOpen={rfqReviewOpen}
+                onToggle={toggleRfq}
+                onToggleAll={(checked) => setSelectedRfqIds((current) => checked
+                  ? [...new Set([...current, ...visibleRfqRecords.map((record) => record.id)])]
+                  : current.filter((id) => !visibleRfqRecords.some((record) => record.id === id)))}
+                onClear={() => setSelectedRfqIds([])}
+                onReview={() => setRfqReviewOpen(true)}
+                onCloseReview={() => setRfqReviewOpen(false)}
+                onOpen={openRfqRoute}
+              />
+            )
+          ) : overviewLoading ? (
+            <p className="m-0 p-6 text-sm text-muted" role="status">Loading sourcing records…</p>
+          ) : overviewError ? (
+            <div className="p-6" role="alert"><p className="m-0 text-sm text-red-700 dark:text-red-300">{overviewError}</p></div>
+          ) : visibleSourcingRecords.length === 0 ? (
+            <p className="m-0 p-8 text-sm text-muted">No sourcing records match this view yet. Start one with <strong>+ Create Sourcing</strong>.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[760px] border-collapse text-left text-xs">
+                <thead className="bg-table text-muted">
+                  <tr>{['Requisition', 'Description', 'Method', 'Proposed supplier', 'Stage', 'Action'].map((label) => <th key={label} className="px-4 py-3 text-[10px] font-semibold uppercase tracking-wide">{label}</th>)}</tr>
+                </thead>
+                <tbody>
+                  {visibleSourcingRecords.map((record) => (
+                    <tr key={record.id} className="border-t border-line text-content hover:bg-surface/70">
+                      <td className="whitespace-nowrap px-4 py-3 font-semibold">{requestCode(record.id)}</td>
+                      <td className="max-w-56 truncate px-4 py-3" title={record.title}>{record.title}</td>
+                      <td className="px-4 py-3">{record.procurement_method_display || 'Method not specified'}</td>
+                      <td className="px-4 py-3">{record.proposed_supplier || 'Supplier not selected'}</td>
+                      <td className="px-4 py-3"><span className="rounded-full bg-blue-100 px-2.5 py-1 text-[10px] font-semibold text-blue-800 dark:bg-blue-950/60 dark:text-blue-200">{(record.sourcing_status || record.status_display).replace(/_/g, ' ')}</span></td>
+                      <td className="px-4 py-3"><button type="button" onClick={() => { setRouteChoice(''); setPageView('route-select'); }} className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-2 text-[11px] font-semibold text-white hover:bg-blue-700">Open route <LuArrowRight size={13} /></button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <p className="m-0 border-t border-line px-4 py-3 text-[10px] text-muted">RFQ invitations, bids, and progress percentages will appear when those records are connected.</p>
+        </section>
+      </DashboardPageLayout>
+    );
   }
 
   if (pageView === 'route-select') {
