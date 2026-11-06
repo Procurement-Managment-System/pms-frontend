@@ -36,9 +36,9 @@ export function DepartmentHeadHeader({
   children,
 }: DepartmentHeadHeaderProps) {
   return (
-    <header className="sticky top-0 z-20 flex h-14 min-w-0 items-center gap-3 border-b border-line bg-panel px-5 text-content max-[760px]:justify-between max-[760px]:px-3">
+    <header className="department-head-header sticky top-0 z-20 flex h-14 min-w-0 items-center gap-3 border-b border-line bg-panel px-5 text-content max-[760px]:justify-between max-[760px]:px-3">
       {onOpenMenu && (
-        <button className="hidden size-8 items-center justify-center rounded-md text-content hover:bg-table max-[760px]:inline-flex" type="button" aria-label="Open navigation" onClick={onOpenMenu}>
+        <button className="sidebar-menu-button size-8 items-center justify-center rounded-md text-content hover:bg-table" type="button" aria-label="Open navigation" onClick={onOpenMenu}>
           <LuMenu size={19} aria-hidden="true" />
         </button>
       )}
@@ -57,7 +57,7 @@ export function DepartmentHeadHeader({
       )}
       <CreateRequestButton />
       {children ?? (
-        <div className={`flex shrink-0 items-center gap-3 ${alignControlsRight ? 'ml-auto' : ''}`}>
+        <div className={`department-head-header-actions flex shrink-0 items-center gap-3 ${alignControlsRight ? 'ml-auto' : ''}`}>
           <DepartmentHeadRolePreview />
           <div className="relative flex shrink-0 items-center gap-3">
             <PurchaseRequestsNotifications onNotice={onNotice} enabled={!demoMode} />

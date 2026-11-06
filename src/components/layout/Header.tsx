@@ -83,7 +83,7 @@ export function Header({
 
   return (
     <header className="topbar sticky top-0 z-20">
-      <button className="icon-button sm:hidden" aria-label="Open navigation" onClick={openSidebar}>
+      <button className="icon-button sidebar-menu-button" aria-label="Open navigation" onClick={openSidebar}>
         <LuMenu size={22} />
       </button>
 

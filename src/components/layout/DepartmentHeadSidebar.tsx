@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { SidebarCollapseControl, useSidebarCollapse } from './SidebarCollapseControl.tsx';
 import {
   LuCalendarDays,
   LuChartColumn,
@@ -81,6 +82,7 @@ export function DepartmentHeadSidebar({
   mobileOpen = false,
   onCloseMobile,
 }: DepartmentHeadSidebarProps) {
+  const { collapsed, toggleCollapsed, sidebarRef } = useSidebarCollapse(mobileOpen, onCloseMobile);
   const [savedApprovalCount, setSavedApprovalCount] = useState(readSavedApprovalCount);
   const [profile, setProfile] = useState(readUserProfile);
   const [workspaceOpen, setWorkspaceOpen] = useState(activePage !== 'requests');
@@ -134,9 +136,14 @@ export function DepartmentHeadSidebar({
   return (
     <>
       <aside
+        id="workspace-sidebar"
+        ref={sidebarRef}
+        data-collapsed={collapsed}
+        data-mobile-open={mobileOpen}
         className={`app-sidebar department-head-sidebar sticky top-0 z-30 grid h-dvh w-[162px] shrink-0 grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden border-r border-line bg-shell px-3 py-3 text-content transition-transform max-[760px]:fixed max-[760px]:inset-y-0 max-[760px]:left-0 max-[760px]:w-[230px] ${mobileOpen ? 'mobile-open max-[760px]:translate-x-0' : 'max-[760px]:-translate-x-full'}`}
       >
         <div className="sidebar-heading">
+          <SidebarCollapseControl collapsed={collapsed} onToggle={toggleCollapsed} />
           <a
             className="brand"
             href="/department-head"
@@ -162,7 +169,7 @@ export function DepartmentHeadSidebar({
             <span>MY WORKSPACE</span>
             <LuChevronDown className={workspaceOpen ? 'is-expanded' : ''} size={15} aria-hidden="true" />
           </button>
-          {workspaceOpen && (
+          {(workspaceOpen || collapsed) && (
             <div id="department-head-workspace-navigation">
               <p className="requester-workspace-heading">MAIN</p>
               {primaryItems.map(({ page, label, icon: Icon }) => (
@@ -208,7 +215,7 @@ export function DepartmentHeadSidebar({
             <span>REQUESTS</span>
             <LuChevronDown className={requestsOpen ? 'is-expanded' : ''} size={16} aria-hidden="true" />
           </button>
-          {requestsOpen && (
+          {(requestsOpen || collapsed) && (
             <div id="department-head-requests-navigation">
               {requestItems.map(({ key, page, label, icon: Icon }) => (
                 <button
@@ -268,7 +275,7 @@ export function DepartmentHeadSidebar({
       {mobileOpen && onCloseMobile && (
         <button
           type="button"
-          className="fixed inset-0 z-20 bg-black/40 min-[761px]:hidden"
+          className="sidebar-backdrop fixed inset-0 z-20 bg-black/40"
           aria-label="Close navigation"
           onClick={onCloseMobile}
         />

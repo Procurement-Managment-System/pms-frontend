@@ -463,7 +463,7 @@ export function PersonalSettingsPage({
           <div className="flex min-w-0 flex-col gap-5">
             {/* Profile card */}
             <section className={card}>
-              <div className="mb-5 flex items-center justify-between gap-3">
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <div className={iconBox}>
                     <LuUserRound size={20} />

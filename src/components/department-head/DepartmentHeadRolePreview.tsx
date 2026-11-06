@@ -46,7 +46,7 @@ export function DepartmentHeadRolePreview() {
   if (!rolePreview.enabled) return null;
 
   return (
-    <div className="flex items-center gap-2 max-[760px]:hidden">
+    <div className="department-head-preview-controls flex items-center gap-2 max-[760px]:hidden">
       {previewControl ?? <RolePreviewControl
           value={rolePreview.profile.id}
           onChange={(roleId) => {
