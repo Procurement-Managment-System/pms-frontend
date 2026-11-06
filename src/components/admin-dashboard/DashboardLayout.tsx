@@ -34,11 +34,23 @@ export function DashboardLayout({ title, panels }: { title: string; panels: Dash
     <div className="dashboard-page non-approver-dashboard" aria-label={title}>
       <h1 className="sr-only">{title}</h1>
       <div className="dashboard-layout">
-        {dashboardPanelOrder.map((slot) => (
-          <div className={`dashboard-slot dashboard-slot--${slot}`} key={slot}>
-            {slot === 'calendar' ? <Calendar /> : panels[slot]}
-          </div>
-        ))}
+        {dashboardPanelOrder.map((slot) => {
+          if (slot === 'overview') return null;
+          if (slot === 'calendar')
+            return (
+              <div className="dashboard-rail" key={slot}>
+                <div className="dashboard-slot dashboard-slot--calendar">
+                  <Calendar />
+                </div>
+                <div className="dashboard-slot dashboard-slot--overview">{panels.overview}</div>
+              </div>
+            );
+          return (
+            <div className={`dashboard-slot dashboard-slot--${slot}`} key={slot}>
+              {panels[slot]}
+            </div>
+          );
+        })}
       </div>
     </div>
   );
