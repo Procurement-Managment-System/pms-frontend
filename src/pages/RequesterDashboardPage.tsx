@@ -1,3 +1,7 @@
+import { DashboardDetailRow } from '../components/admin-dashboard/DashboardDetailRow.tsx';
+import { DashboardFeedback } from '../components/admin-dashboard/DashboardFeedback.tsx';
+import { DashboardEmptyState } from '../components/admin-dashboard/DashboardEmptyState.tsx';
+import type { Navigate } from '../types';
 import { Card } from '../components/ui/Card.tsx';
 import { DashboardFilters } from '../components/admin-dashboard/DashboardFilters.tsx';
 import { DashboardStats } from '../components/admin-dashboard/DashboardStats.tsx';
@@ -8,8 +12,6 @@ import {
   LuArrowRight,
   LuClock3,
   LuCircleCheck,
-  LuPackage,
-  LuTruck,
   LuTriangleAlert,
 } from 'react-icons/lu';
 import {
@@ -279,7 +281,7 @@ function useRequesterDashboardData() {
   };
 }
 
-export function RequesterDashboardPage() {
+export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
   const [filterValues, setFilterValues] = useState(defaultDashboardFilters);
   const [appliedFilters, setAppliedFilters] = useState(filterValues);
   const [filterError, setFilterError] = useState('');
@@ -457,20 +459,13 @@ export function RequesterDashboardPage() {
       className="dashboard-content"
       aria-label="Requester dashboard"
     >
-      {error && (
-        <div className="requests-message requests-message--error" role="alert">
-          <span>{error}</span>
-          <button type="button" className="secondary-button" onClick={retry}>
-            Retry
-          </button>
-        </div>
-      )}
 
       <DashboardLayout
         title="Requester dashboard"
         panels={{
           filters: (
-            <DashboardFilters error={filterError} onSubmit={applyFilters}>
+            <DashboardFilters error={filterError} onSubmit={applyFilters}
+              notice={error ? <DashboardFeedback message={error} onRetry={retry} /> : undefined}>
               <label>
                 <span>From date</span>
                 <input
@@ -628,9 +623,7 @@ export function RequesterDashboardPage() {
             </Card>
           ),
           users: (
-            <Card title="Your most requested items" action={<span className="requester-panel-icon">
-                  <LuPackage size={19} />
-                </span>}>
+            <Card title="Your most requested items" action={<button className="text-button" type="button" onClick={() => navigate('Requests')}>See All</button>}>
               {loading ? (
                 <LoadingRows />
               ) : periodSummary.items.length ? (
@@ -658,9 +651,7 @@ export function RequesterDashboardPage() {
             </Card>
           ),
           recent: (
-            <Card title="Recent requests" action={<span className="requester-panel-icon">
-                  <LuPackage size={19} />
-                </span>}>
+            <Card title="Recent requests" action={<button className="text-button" type="button" onClick={() => navigate('Requests')}>See All</button>}>
               <p className="dashboard-panel-note">
                 Rejected requests: {loading || error ? '\u2014' : periodSummary.rejected}
                 {' · '}Emergency requests: {loading || error ? '\u2014' : periodSummary.emergencies}
@@ -698,9 +689,7 @@ export function RequesterDashboardPage() {
             </Card>
           ),
           accounts: (
-            <Card title="Most requested by category" action={<span className="requester-panel-icon">
-                  <LuPackage size={19} />
-                </span>}>
+            <Card title="Most requested by category">
               {loading ? (
                 <LoadingRows />
               ) : periodSummary.categories.length ? (
@@ -763,43 +752,25 @@ export function RequesterDashboardPage() {
             </Card>
           ),
           configuration: (
-            <Card title="Average Time" action={<span className="requester-panel-icon">
-                  <LuTruck size={19} />
-                </span>}>
+            <Card title="Average Time">
               {loading ? (
                 <LoadingRows />
               ) : (
-                <div className="requester-process-times">
+                <div className="dashboard-detail-list">
                   {(['Approval', 'Procurement', 'Accounting', 'Delivery'] as const).map((stage) => {
                     const metric = processTimes[stage];
                     const days = metric?.days ?? null;
                     const segments = days === null ? 0 : Math.max(1, Math.min(7, Math.ceil(days)));
                     return (
-                      <div
-                        className={`requester-process-time requester-process-time--${stage.toLowerCase()}`}
+                      <DashboardDetailRow
                         key={stage}
-                      >
-                        <div>
-                          <strong>{stage}</strong>
-                          <span>
-                            {days === null
-                              ? 'Not available'
-                              : `${days.toFixed(1)} days${metric.count > 1 ? ` · ${metric.count} requests` : ''}`}
-                          </span>
-                        </div>
-                        <div
-                          className="requester-process-segments"
-                          aria-label={
-                            days === null
-                              ? `${stage} duration unavailable`
-                              : `Average ${stage.toLowerCase()} time ${days.toFixed(1)} days`
-                          }
-                        >
-                          {Array.from({ length: 7 }, (_, index) => (
-                            <i key={index} className={index < segments ? 'is-filled' : ''} />
-                          ))}
-                        </div>
-                      </div>
+                        label={stage}
+                        value={days === null ? 'Not available' : days.toFixed(1) + ' days' + (metric.count > 1 ? ' · ' + metric.count + ' requests' : '')}
+                        tone={stage === 'Approval' ? 'success' : stage === 'Procurement' ? 'warning' : stage === 'Accounting' ? 'gold' : 'danger'}
+                        segments={7}
+                        filledSegments={segments}
+                        description={days === null ? stage + ' duration unavailable' : 'Average ' + stage.toLowerCase() + ' time ' + days.toFixed(1) + ' days'}
+                      />
                     );
                   })}
                 </div>
@@ -821,7 +792,7 @@ function LoadingRows() {
 }
 
 function EmptyInsight({ text }: { text: string }) {
-  return <p className="py-8 text-center text-sm text-muted">{text}</p>;
+  return <DashboardEmptyState text={text} />;
 }
 
 function RequesterActivityOverview({ data }: { data: { month: string; requests: number }[] }) {

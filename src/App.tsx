@@ -1,3 +1,4 @@
+import { DashboardFeedback } from './components/admin-dashboard/DashboardFeedback.tsx';
 import { DepartmentHeadWorkspace } from './pages/DepartmentHeadWorkspace.tsx';
 import { SupplierOnboarding } from './pages/SupplierOnboardingPage.tsx';
 import { emptyDashboard } from './data/admin-dashboard/emptyDashboard.ts';
@@ -596,24 +597,6 @@ export function AdminApp() {
                   )}
               </div>
             )}
-          {access.id === 'system-admin' && page === 'Dashboard' && (loading || error) && (
-            <section
-              className="card mb-4"
-              role={error ? 'alert' : 'status'}
-              aria-live={error ? 'assertive' : 'polite'}
-            >
-              <p>
-                {loading
-                  ? 'Loading live workspace data...'
-                  : `Live data unavailable: ${error} The workspace is showing its empty state until the connection is restored.`}
-              </p>
-              {error && (
-                <button type="button" className="primary-button" onClick={reload}>
-                  Retry connection
-                </button>
-              )}
-            </section>
-          )}
           {(access.id === 'finance' || access.id === 'budget-holder') &&
             (page === 'Budget availability' || (access.id === 'finance' && page === 'Financial coding')) && (
               <nav className="mb-5 flex flex-wrap border-b border-line" aria-label="Budget sections" role="tablist">
@@ -749,6 +732,7 @@ export function AdminApp() {
               <FinanceDashboardPage audience="budget-holder" onOpenBudget={(tab) => { setBudgetTab(tab); navigate('Budget availability'); }} />
             ) : usesNonApproverLayout(access) ? (
               <NonApproverDashboardPage
+                notice={access.id === 'system-admin' && (loading || error) ? <DashboardFeedback retryLabel="Retry connection" loading={loading} message={loading ? 'Loading live workspace data...' : 'Live data unavailable: ' + error + ' The workspace is showing its empty state until the connection is restored.'} onRetry={error ? reload : undefined} /> : undefined}
                 data={data}
                 days={days}
                 onPeriodChange={setDays}

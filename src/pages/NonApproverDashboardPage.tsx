@@ -22,7 +22,7 @@ export function NonApproverDashboardPage(props: Props) {
         </>
       );
     case 'general-user':
-      return <RequesterDashboardPage />;
+      return <RequesterDashboardPage navigate={props.navigate} />;
     case 'procurement-officer':
       return <DashboardPage {...props} procurementView />;
     default:

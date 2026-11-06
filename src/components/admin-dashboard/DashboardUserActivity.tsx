@@ -1,7 +1,8 @@
 import type { User } from '../../types';
+import { DashboardEmptyState } from './DashboardEmptyState.tsx';
 
 export function DashboardUserActivity({ users }: { users: User[] }) {
-  if (!users.length) return <p role="status">No users found.</p>;
+  if (!users.length) return <DashboardEmptyState text="No users found." />;
 
   return (
     <div className="user-list flex flex-col gap-2">

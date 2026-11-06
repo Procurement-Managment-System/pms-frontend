@@ -1,5 +1,7 @@
+import { DashboardDetailRow } from '../components/admin-dashboard/DashboardDetailRow.tsx';
+import { DashboardEmptyState } from '../components/admin-dashboard/DashboardEmptyState.tsx';
 import { DashboardLayout } from '../components/admin-dashboard/DashboardLayout.tsx';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { LuFilter, LuRotateCcw } from 'react-icons/lu';
 import type { DashboardData, Navigate } from '../types';
 import { Card } from '../components/ui/Card.tsx';
@@ -25,6 +27,7 @@ export interface DashboardPageProps {
   navigate: Navigate;
   onWorkspaceChange: (id: string) => void;
   procurementView?: boolean;
+  notice?: ReactNode;
 }
 export function DashboardPage({
   data,
@@ -34,6 +37,7 @@ export function DashboardPage({
   navigate,
   onWorkspaceChange,
   procurementView = false,
+  notice,
 }: DashboardPageProps) {
   const [procurementRecords, setProcurementRecords] = useState<RequisitionRecord[]>([]);
   const [procurementError, setProcurementError] = useState('');
@@ -138,7 +142,7 @@ export function DashboardPage({
         title={procurementView ? "Procurement dashboard" : "Administrator dashboard"}
         panels={{
           filters: (
-            <DashboardFilters error={filterError}>
+            <DashboardFilters error={filterError} notice={notice}>
                 <label>
                   <span>From</span>
                   <input
@@ -324,7 +328,7 @@ export function DashboardPage({
                     </div>
                   ))
                 ) : (
-                  <p>{procurementView ? 'No recent procurement activity matches these filters.' : 'No activity matches these filters.'}</p>
+                  <DashboardEmptyState text={procurementView ? 'No recent procurement activity matches these filters.' : 'No activity matches these filters.'} />
                 )}
               </div>}
             </Card>
@@ -341,29 +345,20 @@ export function DashboardPage({
                   ))}
                 </div>
               ) : (
-              <div className="dashboard-config-list">
+              <div className="dashboard-detail-list">
                 {data.configuration.length ? (
                   data.configuration.slice(0, 4).map((item) => (
-                    <div className={`config-row ${item.status}`} key={item.id}>
-                      <div>
-                        <span>{item.label}</span>
-                        <strong>{item.value}</strong>
-                      </div>
-                      <div className="dashboard-config-segments" aria-label={item.status}>
-                        {Array.from(
-                          {
-                            length:
-                              item.status === 'success' ? 8 : item.status === 'warning' ? 5 : 2,
-                          },
-                          (_, index) => (
-                            <i key={index} />
-                          ),
-                        )}
-                      </div>
-                    </div>
+                    <DashboardDetailRow
+                      key={item.id}
+                      label={item.label}
+                      value={item.value}
+                      tone={item.status === 'success' ? 'success' : item.status === 'warning' ? 'warning' : 'danger'}
+                      segments={item.status === 'success' ? 8 : item.status === 'warning' ? 5 : 2}
+                      description={item.status}
+                    />
                   ))
                 ) : (
-                  <p>No system configuration available.</p>
+                  <DashboardEmptyState text="No system configuration available." />
                 )}
               </div>
               )}
