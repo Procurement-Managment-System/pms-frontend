@@ -89,6 +89,9 @@ for (const width of (process.env.RESPONSIVE_WIDTHS || '320,375,768,960,1024,1280
     await evaluate('document.querySelector(".sidebar-collapse-control").click()');
     await settle();
     assert.equal(await evaluate('document.querySelector(".app-sidebar").getBoundingClientRect().width'), before.sidebar, role + ' expands again');
+    if (Number(process.env.RESPONSIVE_HEIGHT || 900) <= 600) {
+      assert.ok(await evaluate(`(()=>{const sidebar=document.querySelector('.app-sidebar');sidebar.scrollTop=sidebar.scrollHeight;const controls=[...sidebar.querySelectorAll('button')].filter(e=>e.getBoundingClientRect().width>0);const last=controls.at(-1);const reachable=!last||last.getBoundingClientRect().bottom<=innerHeight+1;sidebar.scrollTop=0;return reachable})()`), role + ' sidebar footer remains reachable in a short window');
+    }
     if (width < 1024) {
       await evaluate('document.querySelector(".sidebar-backdrop").click()');
       await settle();
