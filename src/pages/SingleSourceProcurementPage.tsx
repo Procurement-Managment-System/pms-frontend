@@ -13,6 +13,14 @@ const MAX_DOCUMENT_SIZE = 10 * 1024 * 1024;
 const allowedDocumentTypes = ['application/pdf', 'image/jpeg', 'image/png'];
 const allowedDocumentExtensions = /\.(pdf|jpe?g|png)$/i;
 
+type RfqQuoteItem = {
+  id: string;
+  description: string;
+  quantity: string;
+  unit: string;
+  specification: string;
+};
+
 function requisitionId(value: string): number | null {
   const match = value.trim().match(/^(?:REQ-)?(\d+)$/i);
   if (!match) return null;
@@ -249,6 +257,7 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
   const [rfqTitle, setRfqTitle] = useState('');
   const [rfqDescription, setRfqDescription] = useState('');
   const [rfqSpecifications, setRfqSpecifications] = useState('');
+  const [rfqItems, setRfqItems] = useState<RfqQuoteItem[]>([]);
   const [rfqDeliveryLocation, setRfqDeliveryLocation] = useState('');
   const [rfqDeliveryDays, setRfqDeliveryDays] = useState('14');
   const [rfqQuotationValidityDays, setRfqQuotationValidityDays] = useState('30');
@@ -579,6 +588,13 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
     setRfqDescription(record.justification || record.comments || '');
     setRfqSpecifications(record.technical_specifications || '');
     setRfqDeliveryLocation(record.campus || '');
+    setRfqItems(record.items.map((item, index) => ({
+      id: `requisition-${record.id}-${item.id || index}`,
+      description: item.item_name || item.custom_name || item.catalogue_item_name || '',
+      quantity: String(item.quantity ?? ''),
+      unit: item.unit || 'Each',
+      specification: item.custom_details || item.notes || '',
+    })));
     setSelectedSuppliers([]);
     setClosingAt('');
     setRfqPreviewReady(false);
@@ -613,6 +629,13 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
       setRfqDescription(record.justification || record.comments || '');
       setRfqSpecifications(record.technical_specifications || '');
       setRfqDeliveryLocation(record.campus || '');
+      setRfqItems(record.items.map((item, index) => ({
+        id: `requisition-${record.id}-${item.id || index}`,
+        description: item.item_name || item.custom_name || item.catalogue_item_name || '',
+        quantity: String(item.quantity ?? ''),
+        unit: item.unit || 'Each',
+        specification: item.custom_details || item.notes || '',
+      })));
       setErrors((current) => { const { rfqRequisition: _ignored, ...remaining } = current; return remaining; });
     } catch (error) {
       setLinkedRequisition(null);
@@ -889,7 +912,7 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
       ['Title (10+ characters)', rfqTitle.trim().length >= 10],
       ['Closing date in the future', Boolean(closingAt && !Number.isNaN(new Date(closingAt).getTime()) && new Date(closingAt) > new Date())],
       ['Delivery location', Boolean(rfqDeliveryLocation.trim())],
-      ['Items complete', Boolean(linkedRequisition?.items.length && linkedRequisition.items.every((item) => (item.item_name || item.custom_name || item.catalogue_item_name)?.trim() && Number(item.quantity) > 0))],
+      ['Items complete', Boolean(rfqItems.length && rfqItems.every((item) => item.description.trim() && Number(item.quantity) > 0 && Number.isFinite(Number(item.quantity))))],
       ['Scope described', rfqDescription.trim().length > 0],
       ['At least 3 suppliers invited', selectedSuppliers.length >= 3],
     ] as const;
@@ -916,11 +939,11 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
             <h2 id="rfq-requisition-heading" className="m-0 flex items-center gap-3 text-base font-bold text-content"><span className="grid size-7 place-items-center rounded-full bg-[#efeaff] text-xs font-bold text-[#4b2ac7]">1</span>Requisition</h2>
             <label htmlFor="rfq-requisition-stage1" className="mb-2 mt-4 block text-sm font-semibold text-content">Approved requisition <span className="text-red-600">*</span></label>
             <div className="flex flex-col gap-2 sm:flex-row">
-              <input id="rfq-requisition-stage1" className={inputClassName} value={requisition} onChange={(event) => { setRequisition(event.target.value); setLinkedRequisition(null); setRfqPreviewReady(false); }} placeholder="e.g. REQ-2418" aria-invalid={Boolean(errors.rfqRequisition)} aria-describedby={errors.rfqRequisition ? 'rfq-requisition-stage1-error' : undefined} />
+              <input id="rfq-requisition-stage1" className={inputClassName} value={requisition} onChange={(event) => { setRequisition(event.target.value); setLinkedRequisition(null); setRfqItems([]); setRfqPreviewReady(false); }} placeholder="e.g. REQ-2418" aria-invalid={Boolean(errors.rfqRequisition)} aria-describedby={errors.rfqRequisition ? 'rfq-requisition-stage1-error' : undefined} />
               <button type="button" disabled={busy || rulesLoading || Boolean(rulesError)} onClick={() => void lookupRfqRequisition()} className="shrink-0 rounded-lg bg-[#efeaff] px-4 py-2.5 text-sm font-semibold text-[#4b2ac7] hover:bg-[#e3dbff] disabled:cursor-not-allowed disabled:opacity-50">{busy ? 'Looking up…' : 'Look up'}</button>
             </div>
             {errors.rfqRequisition && <p id="rfq-requisition-stage1-error" className="mb-0 mt-1 text-xs text-red-600" role="alert">{errors.rfqRequisition}</p>}
-            {linkedRequisition && <div className="mt-3 flex flex-wrap items-start justify-between gap-3 rounded-lg bg-[#efeaff] p-3 text-sm"><div><p className="m-0 font-bold text-content">{requestCode(linkedRequisition.id)} · {linkedRequisition.department_name || linkedRequisition.campus || linkedRequisition.category || 'Approved requisition'}</p><p className="mb-0 mt-1 text-xs text-muted">Owner: {linkedRequisition.requester_name || 'Not recorded'} · Budget available: {linkedRequisition.department_budget?.available ? `USh ${Number(linkedRequisition.department_budget.available).toLocaleString()}` : 'Not recorded'}</p></div><button type="button" className="text-xs font-semibold text-[#4b2ac7] underline" onClick={() => { setLinkedRequisition(null); setRequisition(''); }}>Change</button></div>}
+            {linkedRequisition && <div className="mt-3 flex flex-wrap items-start justify-between gap-3 rounded-lg bg-[#efeaff] p-3 text-sm"><div><p className="m-0 font-bold text-content">{requestCode(linkedRequisition.id)} · {linkedRequisition.department_name || linkedRequisition.campus || linkedRequisition.category || 'Approved requisition'}</p><p className="mb-0 mt-1 text-xs text-muted">Owner: {linkedRequisition.requester_name || 'Not recorded'} · Budget available: {linkedRequisition.department_budget?.available ? `USh ${Number(linkedRequisition.department_budget.available).toLocaleString()}` : 'Not recorded'}</p></div><button type="button" className="text-xs font-semibold text-[#4b2ac7] underline" onClick={() => { setLinkedRequisition(null); setRequisition(''); setRfqItems([]); }}>Change</button></div>}
             <p className="mb-0 mt-2 text-xs text-muted">Title, scope and items fill in automatically from the requisition.</p>
           </section>
 
@@ -956,6 +979,40 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
                 <label htmlFor="rfq-payment-terms" className="mb-2 block text-sm font-semibold text-content">Payment terms</label>
                 <input id="rfq-payment-terms" className={inputClassName} value={rfqPaymentTerms} onChange={(event) => setRfqPaymentTerms(event.target.value)} placeholder="e.g. 30 days after delivery and invoice" />
               </div>
+            </div>
+          </section>
+
+          <section className="rounded-xl border border-line bg-panel p-5" aria-labelledby="rfq-items-heading">
+            <h2 id="rfq-items-heading" className="m-0 flex items-center gap-3 text-base font-bold text-content"><span className="grid size-7 place-items-center rounded-full bg-[#efeaff] text-xs font-bold text-[#4b2ac7]">3</span>Items to quote</h2>
+            <p className="mb-0 mt-2 text-xs text-muted">Every supplier prices these same lines, so quotations can be compared. Suppliers never see your budget.</p>
+            <div className="mt-4 space-y-2">
+              {rfqItems.map((item, index) => {
+                const updateItem = (field: keyof Omit<RfqQuoteItem, 'id'>, value: string) => {
+                  setRfqItems((current) => current.map((entry) => entry.id === item.id ? { ...entry, [field]: value } : entry));
+                };
+                return (
+                  <div key={item.id} className="grid grid-cols-1 items-center gap-2 sm:grid-cols-[minmax(0,1.8fr)_minmax(72px,0.45fr)_minmax(82px,0.6fr)_minmax(0,1.45fr)_32px]">
+                    <div>
+                      {index === 0 && <label htmlFor={`rfq-item-description-${item.id}`} className="mb-1 block text-xs font-semibold text-content">Description <span className="text-red-600">*</span></label>}
+                      <input id={`rfq-item-description-${item.id}`} className={inputClassName} value={item.description} onChange={(event) => updateItem('description', event.target.value)} placeholder="Item description" aria-label={`Item ${index + 1} description`} />
+                    </div>
+                    <div>
+                      {index === 0 && <label htmlFor={`rfq-item-quantity-${item.id}`} className="mb-1 block text-xs font-semibold text-content">Qty <span className="text-red-600">*</span></label>}
+                      <input id={`rfq-item-quantity-${item.id}`} className={inputClassName} type="number" min="1" step="1" value={item.quantity} onChange={(event) => updateItem('quantity', event.target.value)} placeholder="Qty" aria-label={`Item ${index + 1} quantity`} />
+                    </div>
+                    <div>
+                      {index === 0 && <label htmlFor={`rfq-item-unit-${item.id}`} className="mb-1 block text-xs font-semibold text-content">Unit</label>}
+                      <input id={`rfq-item-unit-${item.id}`} className={inputClassName} value={item.unit} onChange={(event) => updateItem('unit', event.target.value)} placeholder="Each" aria-label={`Item ${index + 1} unit`} />
+                    </div>
+                    <div>
+                      {index === 0 && <label htmlFor={`rfq-item-specification-${item.id}`} className="mb-1 block text-xs font-semibold text-content">Specification</label>}
+                      <input id={`rfq-item-specification-${item.id}`} className={inputClassName} value={item.specification} onChange={(event) => updateItem('specification', event.target.value)} placeholder="Add specifications" aria-label={`Item ${index + 1} specification`} />
+                    </div>
+                    <button type="button" className="grid size-8 place-items-center rounded-md text-muted hover:bg-surface hover:text-content" onClick={() => setRfqItems((current) => current.filter((entry) => entry.id !== item.id))} aria-label={`Remove item ${index + 1}`}>×</button>
+                  </div>
+                );
+              })}
+              <button type="button" className="rounded-lg bg-[#efeaff] px-4 py-2.5 text-sm font-semibold text-[#4b2ac7] hover:bg-[#e3dbff]" onClick={() => setRfqItems((current) => [...current, { id: `new-${Date.now()}-${Math.random().toString(36).slice(2)}`, description: '', quantity: '', unit: 'Each', specification: '' }])}>+ Add item</button>
             </div>
           </section>
           </div>
