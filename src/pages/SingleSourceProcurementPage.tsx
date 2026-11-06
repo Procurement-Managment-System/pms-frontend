@@ -262,6 +262,8 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
   const [rfqDeliveryDays, setRfqDeliveryDays] = useState('14');
   const [rfqQuotationValidityDays, setRfqQuotationValidityDays] = useState('30');
   const [rfqPaymentTerms, setRfqPaymentTerms] = useState('30 days after delivery and invoice');
+  const [rfqAttachments, setRfqAttachments] = useState<File[]>([]);
+  const [rfqAttachmentError, setRfqAttachmentError] = useState('');
   const [rfqPreviewReady, setRfqPreviewReady] = useState(false);
   const [tenderTitle, setTenderTitle] = useState('');
   const [tenderDescription, setTenderDescription] = useState('');
@@ -332,6 +334,18 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
       setDocument(null);
       setDocumentError('The file must be 10 MB or smaller.');
     }
+  };
+
+  const addRfqAttachments = (files: FileList | File[]) => {
+    setRfqAttachmentError('');
+    const incoming = Array.from(files);
+    const invalid = incoming.find((file) => !allowedDocumentExtensions.test(file.name) || (file.type !== '' && !allowedDocumentTypes.includes(file.type)) || file.size > MAX_DOCUMENT_SIZE);
+    if (invalid) {
+      setRfqAttachmentError(invalid.size > MAX_DOCUMENT_SIZE ? `${invalid.name} exceeds the 10 MB limit.` : `Choose PDF, JPG, JPEG, or PNG files. ${invalid.name} is not supported.`);
+      return;
+    }
+    setRfqAttachments((current) => [...current, ...incoming]);
+    setRfqPreviewReady(false);
   };
 
   const prepareAssignment = async (requireComplete: boolean) => {
@@ -1013,6 +1027,31 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
                 );
               })}
               <button type="button" className="rounded-lg bg-[#efeaff] px-4 py-2.5 text-sm font-semibold text-[#4b2ac7] hover:bg-[#e3dbff]" onClick={() => setRfqItems((current) => [...current, { id: `new-${Date.now()}-${Math.random().toString(36).slice(2)}`, description: '', quantity: '', unit: 'Each', specification: '' }])}>+ Add item</button>
+            </div>
+          </section>
+
+          <section className="rounded-xl border border-line bg-panel p-5" aria-labelledby="rfq-scope-heading">
+            <h2 id="rfq-scope-heading" className="m-0 flex items-center gap-3 text-base font-bold text-content"><span className="grid size-7 place-items-center rounded-full bg-[#efeaff] text-xs font-bold text-[#4b2ac7]">4</span>Scope and requirements</h2>
+            <div className="mt-4 space-y-4">
+              <div>
+                <label htmlFor="rfq-scope-description" className="mb-2 block text-sm font-semibold text-content">Scope / description <span className="text-red-600">*</span></label>
+                <textarea id="rfq-scope-description" className={`${inputClassName} min-h-24 resize-y`} value={rfqDescription} onChange={(event) => { setRfqDescription(event.target.value); setRfqPreviewReady(false); }} placeholder="Describe the goods or services, quantities, delivery location, and required outcomes." aria-invalid={Boolean(errors.rfqDescription)} />
+                {errors.rfqDescription && <p className="mb-0 mt-1 text-xs text-red-600" role="alert">{errors.rfqDescription}</p>}
+              </div>
+              <div>
+                <label htmlFor="rfq-technical-specifications" className="mb-2 block text-sm font-semibold text-content">Technical specifications <span className="font-normal text-muted">(optional)</span></label>
+                <textarea id="rfq-technical-specifications" className={`${inputClassName} min-h-24 resize-y`} value={rfqSpecifications} onChange={(event) => { setRfqSpecifications(event.target.value); setRfqPreviewReady(false); }} placeholder="Standards, warranty, compliance or sample requirements." />
+              </div>
+              <div>
+                <p className="mb-2 text-sm font-semibold text-content">Attachments <span className="font-normal text-muted">(optional)</span></p>
+                <label htmlFor="rfq-attachments" onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); addRfqAttachments(event.dataTransfer.files); }} className="flex min-h-14 cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-line px-4 py-4 text-center text-sm text-muted transition-colors hover:border-[#704cf3] hover:bg-surface sm:flex-row sm:gap-1">
+                  <span>Drag files here or <span className="text-[#4b2ac7] underline">browse</span>. Specifications, drawings, sample forms.</span>
+                  <input id="rfq-attachments" className="sr-only" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={(event) => { if (event.target.files?.length) addRfqAttachments(event.target.files); event.currentTarget.value = ''; }} />
+                </label>
+                <p className="mb-0 mt-1 text-xs text-muted">PDF, JPG, or PNG · maximum 10 MB per file.</p>
+                {rfqAttachmentError && <p className="mb-0 mt-1 text-xs text-red-600" role="alert">{rfqAttachmentError}</p>}
+                {rfqAttachments.length > 0 && <ul className="mb-0 mt-2 space-y-1 p-0 text-xs text-content">{rfqAttachments.map((file, index) => <li key={`${file.name}-${file.lastModified}-${index}`} className="flex items-center justify-between gap-3 rounded-md bg-surface px-3 py-2"><span className="truncate">{file.name}</span><button type="button" className="shrink-0 font-semibold text-[#4b2ac7] underline" onClick={() => setRfqAttachments((current) => current.filter((_, fileIndex) => fileIndex !== index))} aria-label={`Remove ${file.name}`}>Remove</button></li>)}</ul>}
+              </div>
             </div>
           </section>
           </div>
