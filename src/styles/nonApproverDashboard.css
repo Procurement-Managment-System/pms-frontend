@@ -1,5 +1,26 @@
 /* One presentation contract for all non-approvers. Role content must not set
    dashboard geometry, card surfaces, statistic colors, or shell variants. */
+#root .sidebar-bottom .toggle {
+  display: inline-block;
+  box-sizing: border-box;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 20px;
+  padding: 2px;
+  border-radius: 999px;
+}
+#root .sidebar-bottom .toggle i {
+  display: block;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border-radius: 50%;
+  transition: transform 160ms ease;
+}
+#root .sidebar-bottom .toggle.on i {
+  margin: 0;
+  transform: translateX(16px);
+}
 #root .app.app-shell .header-create-request,
 #root .purchase-screen .header-create-request {
   display: inline-flex;
