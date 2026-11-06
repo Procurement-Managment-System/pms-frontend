@@ -147,7 +147,7 @@
   gap: 4px;
 }
 .dashboard-filter-controls label > span {
-  font-size: 8px;
+  font-size: 12px;
   color: var(--muted);
 }
 .dashboard-filter-controls input,
@@ -159,7 +159,7 @@
   border: 0;
   border-radius: 3px;
   background: var(--table);
-  font-size: 8px;
+  font-size: 12px;
   padding: 4px 7px;
   color: var(--content);
 }
@@ -182,7 +182,7 @@
   min-width: 0;
   width: 100%;
   appearance: none;
-  font-size: 8px;
+  font-size: 12px;
   color: var(--content);
   padding: 0 24px 0 7px;
 }
@@ -232,7 +232,7 @@
   background: #e9607c;
 }
 .dashboard-page .stat > span {
-  font-size: 9px;
+  font-size: 12px;
   line-height: 12px;
   color: #fff;
 }
@@ -284,7 +284,7 @@
   letter-spacing: -0.2px;
 }
 .dashboard-page .text-button {
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 400;
   color: #a494ff;
   white-space: nowrap;
@@ -315,13 +315,13 @@
 }
 .dashboard-page .activity-summary > span,
 .dashboard-page .activity-summary > small {
-  font-size: 8px;
+  font-size: 12px;
   color: var(--subtle);
   margin: 0;
 }
 .dashboard-page .activity-summary > b {
   margin: 0 0 0 auto;
-  font-size: 8px;
+  font-size: 12px;
   color: #4bc576;
 }
 .dashboard-page .chart svg {
@@ -335,7 +335,7 @@
 }
 .dashboard-page .axis-text {
   fill: var(--muted);
-  font-size: 10px;
+  font-size: 13px;
 }
 .dashboard-page .chart-area {
   opacity: 1;
@@ -349,7 +349,7 @@
 .dashboard-page .chart-labels {
   display: flex;
   justify-content: space-between;
-  font-size: 8px;
+  font-size: 12px;
   color: var(--muted);
   margin-top: 0;
   padding-left: 28px;
@@ -359,7 +359,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 9px;
+  font-size: 12px;
   color: var(--subtle);
   background: repeating-linear-gradient(
     to bottom,
@@ -380,7 +380,7 @@
   margin-bottom: 9px;
 }
 .dashboard-page .calendar-card h2 {
-  font-size: 10px;
+  font-size: 13px;
   line-height: 16px;
 }
 .dashboard-page .calendar-controls {
@@ -410,11 +410,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 8px;
+  font-size: 12px;
 }
 .dashboard-page .calendar-grid .weekday {
   height: 16px;
-  font-size: 7px;
+  font-size: 12px;
   font-weight: 400;
   color: var(--muted);
 }
@@ -443,7 +443,7 @@
   margin-bottom: 6px;
 }
 .dashboard-bars-card > p {
-  font-size: 10px;
+  font-size: 13px;
   color: var(--content);
 }
 .dashboard-bars {
@@ -452,7 +452,7 @@
 }
 .dashboard-chart-empty {
   text-align: center;
-  font-size: 8px !important;
+  font-size: 12px !important;
   color: var(--subtle) !important;
   margin-top: -12px;
 }
@@ -484,7 +484,7 @@
   place-items: center;
   width: 21px;
   height: 21px;
-  font-size: 8px;
+  font-size: 12px;
 }
 .dashboard-page .user-info {
   min-width: 0;
@@ -492,7 +492,7 @@
 }
 .dashboard-page .user-info strong {
   display: block;
-  font-size: 9px;
+  font-size: 12px;
   line-height: 12px;
   font-weight: 600;
 }
@@ -501,7 +501,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 7px;
+  font-size: 12px;
   line-height: 11px;
   color: var(--subtle);
 }
@@ -509,7 +509,7 @@
   min-width: 0;
   background: transparent;
   padding: 0;
-  font-size: 8px;
+  font-size: 12px;
 }
 .dashboard-page .time {
   display: none;
@@ -526,7 +526,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   display: block;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 500;
 }
 .dashboard-admin-feed > div > div {
@@ -535,7 +535,7 @@
   justify-content: space-between;
   gap: 3px;
   margin-top: 3px;
-  font-size: 7px;
+  font-size: 12px;
 }
 .dashboard-admin-feed span {
   color: var(--subtle);
@@ -552,7 +552,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 7px;
+  font-size: 12px;
   line-height: 1.4;
   margin-top: 2px;
   color: var(--muted);
@@ -592,14 +592,14 @@
 }
 .dashboard-donut-label {
   fill: var(--subtle);
-  font-size: 8px;
+  font-size: 12px;
 }
 .dashboard-account-legend {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 4px 9px;
-  font-size: 7px;
+  font-size: 12px;
 }
 .dashboard-account-legend > div,
 .dashboard-account-legend span {
@@ -637,11 +637,11 @@
   gap: 5px;
 }
 .dashboard-page .config-row span {
-  font-size: 8px;
+  font-size: 12px;
   color: var(--content);
 }
 .dashboard-page .config-row strong {
-  font-size: 7px;
+  font-size: 12px;
   font-weight: 400;
   color: var(--muted);
 }
@@ -890,7 +890,7 @@
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 8px;
-  font-size: 10px;
+  font-size: 13px;
 }
 .dashboard-module-summary > div > div {
   grid-column: 1 / -1;
@@ -913,7 +913,7 @@
   position: relative;
 }
 .dashboard-chart-period {
-  font-size: 8px;
+  font-size: 12px;
   color: var(--subtle);
   margin-left: auto;
 }
@@ -932,7 +932,7 @@
 .dashboard-chart-tooltip strong,
 .dashboard-chart-tooltip span {
   display: block;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 400;
   color: var(--content);
   line-height: 1.5;
@@ -944,7 +944,7 @@
 }
 .dashboard-month-label {
   fill: var(--muted);
-  font-size: 11px;
+  font-size: 14px;
 }
 .dashboard-chart-interactive {
   position: relative;
@@ -1079,7 +1079,7 @@
 
 .dashboard-filter-controls { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 10px; }
 .dashboard-filter-controls .requester-filter-actions { display: flex; align-items: end; gap: 8px; }
-.dashboard-filter-controls .requester-filter-actions button { font-size: 10px; color: var(--content); padding: 4px; }
+.dashboard-filter-controls .requester-filter-actions button { font-size: 13px; color: var(--content); padding: 4px; }
 .dashboard-slot--statistics { height: auto; min-height: 62px; }
 @media (max-width: 600px) { .dashboard-slot--statistics { min-height: 134px; } }
 
