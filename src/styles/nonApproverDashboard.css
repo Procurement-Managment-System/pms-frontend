@@ -317,11 +317,11 @@
 .non-approver-dashboard .calendar-card:is(:hover, :focus-within) .calendar-controls {
   opacity: 1;
 }
-.non-approver-dashboard .calendar-grid .chosen-day {
+#root .non-approver-dashboard .calendar-grid button.chosen-day {
   background: #704cf3;
   color: #fff;
 }
-.non-approver-dashboard .calendar-grid .current-day {
+#root .non-approver-dashboard .calendar-grid button.current-day {
   background: #4d5367;
   color: #fff;
 }
