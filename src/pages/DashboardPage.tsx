@@ -313,24 +313,22 @@ export function DashboardPage({
               ) : <div className="dashboard-admin-feed">
                 {records.length ? (
                   records.slice(0, 3).map((record) => (
-                    <div key={record.id} title={record.details}>
-                      <strong>{record.action}</strong>
-                      <div>
-                        <span>
+                    <article className="dashboard-admin-event" key={record.id} title={record.details}>
+                      <div className="dashboard-admin-event-heading">
+                        <strong>{record.action}</strong>
+                        <time dateTime={record.date}>{new Date(record.date).toLocaleDateString('en-GB')}</time>
+                      </div>
+                      <div className="dashboard-admin-event-meta">
+                        <span className="dashboard-admin-event-module">
                           <i />
                           {record.module}
                         </span>
-                        <small>{new Date(record.date).toLocaleDateString('en-GB')}</small>
+                        <span className="dashboard-admin-event-status">{record.status}</span>
                       </div>
                       <p>
                         {record.performedBy} · {record.details}
                       </p>
-                      <div className="dashboard-event-status">
-                        <span className={record.status === 'Completed' ? 'success' : ''}>
-                          {record.status}
-                        </span>
-                      </div>
-                    </div>
+                    </article>
                   ))
                 ) : (
                   <DashboardEmptyState text={procurementView ? 'No recent procurement activity matches these filters.' : 'No activity matches these filters.'} />

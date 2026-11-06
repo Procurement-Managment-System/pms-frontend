@@ -564,3 +564,31 @@
   display: flex;
   flex-direction: column;
 }
+
+.non-approver-dashboard .dashboard-admin-feed {
+  display: grid;
+  gap: 12px;
+  overflow: visible;
+  align-content: start;
+}
+.non-approver-dashboard .dashboard-admin-event {
+  min-width: 0;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.non-approver-dashboard .dashboard-admin-event:last-child { border-bottom: 0; padding-bottom: 0; }
+.non-approver-dashboard :is(.dashboard-admin-event-heading, .dashboard-admin-event-meta) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  min-width: 0;
+  line-height: 1.4;
+}
+.non-approver-dashboard .dashboard-admin-event-heading strong { flex: 1; min-width: 0; text-transform: capitalize; }
+.non-approver-dashboard .dashboard-admin-event-heading time { flex-shrink: 0; font-size: var(--font-caption); color: var(--muted); }
+.non-approver-dashboard .dashboard-admin-event-meta { margin-top: 4px; }
+.non-approver-dashboard .dashboard-admin-event-module { min-width: 0; overflow-wrap: anywhere; }
+.non-approver-dashboard .dashboard-admin-event-status { flex-shrink: 0; font-size: var(--font-caption); text-transform: capitalize; }
+.non-approver-dashboard .dashboard-admin-event p { margin: 4px 0 0; }

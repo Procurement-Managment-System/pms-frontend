@@ -498,13 +498,6 @@
 .dashboard-page .time {
   display: none;
 }
-.dashboard-admin-feed {
-  overflow: hidden;
-}
-.dashboard-admin-feed > div {
-  height: 56px;
-  padding-bottom: 10px;
-}
 .dashboard-admin-feed strong {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -512,14 +505,6 @@
   display: block;
   font-size: 12px;
   font-weight: 500;
-}
-.dashboard-admin-feed > div > div {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 3px;
-  margin-top: 3px;
-  font-size: 12px;
 }
 .dashboard-admin-feed span {
   color: var(--subtle);
@@ -540,22 +525,6 @@
   line-height: 1.4;
   margin-top: 2px;
   color: var(--muted);
-}
-.dashboard-event-status {
-  height: 4px;
-  background: #797d8c;
-  border-radius: 3px;
-  position: relative;
-  margin-top: 4px !important;
-}
-.dashboard-event-status span {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 4px;
-  background: #7453f3;
-  border-radius: 3px;
-  font-size: 0;
 }
 .dashboard-account-card .dashboard-panel-note {
   display: none;
