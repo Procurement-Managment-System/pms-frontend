@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { loadFinanceBudgetDashboard } from '../src/api/budgets/financeDashboard.ts';
 import { parseDashboard } from '../src/api/admin-dashboard/schema.ts';
+import { dashboardApi } from '../src/api/admin-dashboard/dashboard.ts';
 
 const emptyDashboard = {
   stats: {
@@ -23,6 +24,27 @@ const emptyDashboard = {
 
 test('accepts a legitimate empty database response without inventing records', () => {
   assert.deepEqual(parseDashboard(emptyDashboard), emptyDashboard);
+});
+
+test('activity filters reach one authenticated scoped endpoint without a system-wide overwrite', async (context) => {
+  const calls: URL[] = [];
+  const payload = {
+    ...emptyDashboard,
+    activity: { total: 2, changePercent: null, records: [], points: [{ date: '2025-12-31', label: 'Dec 31', value: 2 }] },
+  };
+  context.mock.method(globalThis, 'fetch', async (input: string, options: RequestInit) => {
+    calls.push(new URL(input, 'http://localhost'));
+    assert.equal(options.credentials, 'include');
+    return Response.json(payload);
+  });
+  const result = await dashboardApi.load(30, 'Main Campus', new AbortController().signal,
+    { from: '2025-12-31', to: '2026-01-02' }, { module: 'configuration', status: 'success' });
+  assert.deepEqual(result, payload);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0]!.pathname, '/backend/api/frontend/dashboard/');
+  for (const [key, value] of Object.entries({ from: '2025-12-31', to: '2026-01-02', workspaceId: 'Main Campus', module: 'configuration', status: 'success' })) {
+    assert.equal(calls[0]!.searchParams.get(key), value);
+  }
 });
 test('rejects missing fields and non-JSON API shapes before rendering', () => {
   for (const payload of [null, '<html>Login</html>', {}, { users: [] }]) {

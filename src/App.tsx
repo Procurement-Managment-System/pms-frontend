@@ -154,6 +154,7 @@ export function AdminApp() {
     setDays,
     setWorkspaceId,
     setRange,
+    setActivityFilters,
     assignRole,
     reload,
   } = useDashboard(access.id === 'system-admin');
@@ -717,6 +718,7 @@ export function AdminApp() {
                 days={days}
                 onPeriodChange={setDays}
                 onRangeChange={setRange}
+                onActivityFiltersChange={setActivityFilters}
                 navigate={navigate}
                 onWorkspaceChange={setWorkspaceId}
               />

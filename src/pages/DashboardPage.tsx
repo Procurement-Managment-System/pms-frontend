@@ -19,6 +19,7 @@ import { requestCode } from '../utils/recordCodes.ts';
 import { DashboardStats } from '../components/admin-dashboard/DashboardStats.tsx';
 import { DashboardFilters } from '../components/admin-dashboard/DashboardFilters.tsx';
 import { AdminDashboardSummary } from '../components/system-admin/AdminDashboardSummary.tsx';
+import type { DashboardActivityFilters } from '../api/admin-dashboard/dashboard.ts';
 
 export interface DashboardPageProps {
   data: DashboardData;
@@ -27,6 +28,7 @@ export interface DashboardPageProps {
   onRangeChange: (range: { from: string; to: string }) => void;
   navigate: Navigate;
   onWorkspaceChange: (id: string) => void;
+  onActivityFiltersChange?: (filters: DashboardActivityFilters) => void;
   procurementView?: boolean;
   notice?: ReactNode;
 }
@@ -37,6 +39,7 @@ export function DashboardPage({
   onRangeChange,
   navigate,
   onWorkspaceChange,
+  onActivityFiltersChange,
   procurementView = false,
   notice,
 }: DashboardPageProps) {
@@ -99,15 +102,9 @@ export function DashboardPage({
           recordDate <= Date.parse(to) + 86400000 - 1))
     );
   });
-  const modules = [...new Set(data.activity.records.map((record) => record.module))];
-  const statuses = [...new Set(data.activity.records.map((record) => record.status))];
-  const sourcePoints =
-    module !== 'All' || status !== 'All'
-      ? data.activity.points.map((point) => ({
-          ...point,
-          value: records.filter((record) => record.date.slice(0, 10) === point.date).length,
-        }))
-      : data.activity.points;
+  const modules = [...new Set([...data.activity.records.map((record) => record.module), ...(module === 'All' ? [] : [module])])];
+  const statuses = [...new Set([...data.activity.records.map((record) => record.status), ...(status === 'All' ? [] : [status])])];
+  const sourcePoints = data.activity.points;
   const points = sourcePoints.filter((point) => {
     if (!dateFilter) return true;
     const timestamp = activityPointDate(point, to);
@@ -187,7 +184,10 @@ export function DashboardPage({
                     <select
                       aria-label="Filter by module"
                       value={module}
-                      onChange={(event) => setModule(event.target.value)}
+                      onChange={(event) => {
+                        setModule(event.target.value);
+                        onActivityFiltersChange?.({ module: event.target.value === 'All' ? undefined : event.target.value, status: status === 'All' ? undefined : status });
+                      }}
                     >
                       <option>All</option>
                       {modules.map((item) => (
@@ -203,7 +203,10 @@ export function DashboardPage({
                     <select
                       aria-label="Filter by activity status"
                       value={status}
-                      onChange={(event) => setStatus(event.target.value)}
+                      onChange={(event) => {
+                        setStatus(event.target.value);
+                        onActivityFiltersChange?.({ module: module === 'All' ? undefined : module, status: event.target.value === 'All' ? undefined : event.target.value });
+                      }}
                     >
                       <option>All</option>
                       {statuses.map((item) => (
@@ -222,6 +225,7 @@ export function DashboardPage({
                     setDateFilter(false);
                     setModule('All');
                     setStatus('All');
+                    onActivityFiltersChange?.({});
                     setFilterError('');
                     onPeriodChange(30);
                     onRangeChange(dates);
