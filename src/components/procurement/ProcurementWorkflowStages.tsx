@@ -38,9 +38,9 @@ export function ProcurementWorkflowStages({
             onClick={() => (onStageClick ? onStageClick(label, page) : navigate(page))}
             className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-[10px] font-semibold transition-colors ${
               active
-                ? 'bg-[#2aa4dd] text-[#171b2b]'
+                ? 'bg-[#704cf3] text-white'
                 : complete
-                  ? 'bg-[#2aa4dd]/10 text-[#168abb] hover:bg-[#2aa4dd]/20 dark:text-[#2aa4dd]'
+                  ? 'bg-[#704cf3]/10 text-[#704cf3] hover:bg-[#704cf3]/20 dark:text-[#a99aff]'
                   : 'bg-table text-muted hover:bg-surface hover:text-content'
             }`}
           >

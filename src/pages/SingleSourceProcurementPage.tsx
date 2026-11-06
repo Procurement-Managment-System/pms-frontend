@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { LuArrowRight, LuClipboardList, LuFileText, LuSearch, LuSend } from 'react-icons/lu';
+import { LuArrowRight, LuChevronDown, LuClipboardList, LuFileText, LuSearch, LuSend } from 'react-icons/lu';
 import { procurementRulesApi, type ProcurementRuleRecord } from '../api/configuration/procurementRules.ts';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { suppliersApi, type ProcurementSupplier } from '../api/suppliers.ts';
@@ -107,7 +107,7 @@ function RfqOverviewPanel({
 
   return (
     <div className="p-3 sm:p-4">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 dark:border-blue-900 dark:bg-blue-950/30">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-violet-200 bg-violet-50 px-3 py-2 dark:border-violet-900 dark:bg-violet-950/30">
         <p className="m-0 text-xs text-content">
           <strong>{selectedIds.length} RFQs selected</strong>
           <span className="text-muted"> · Review sourcing details</span>
@@ -116,7 +116,7 @@ function RfqOverviewPanel({
           <button type="button" onClick={onClear} className="rounded-md border border-line bg-panel px-3 py-2 text-xs font-semibold text-content hover:bg-surface">
             Clear
           </button>
-          <button type="button" onClick={onReview} className="rounded-md bg-[#2aa4dd] px-3 py-2 text-xs font-semibold text-white hover:bg-[#168abb]">
+          <button type="button" onClick={onReview} className="rounded-md bg-[#704cf3] px-3 py-2 text-xs font-semibold text-white hover:bg-[#5d3de0]">
             Review and send ({selectedIds.length})
           </button>
         </div>
@@ -133,7 +133,7 @@ function RfqOverviewPanel({
                     aria-label="Select all RFQs"
                     checked={allSelected}
                     onChange={(event) => onToggleAll(event.target.checked)}
-                    className="h-4 w-4 accent-[#2aa4dd]"
+                    className="h-4 w-4 accent-[#704cf3]"
                   />
                 </th>
                 {['RFQ', 'Requisition', 'Status', 'Suppliers', 'Closing (EAT)', 'Action'].map((heading) => (
@@ -158,7 +158,7 @@ function RfqOverviewPanel({
                         aria-label={`Select ${record.title}`}
                         checked={selectedIds.includes(record.id)}
                         onChange={(event) => onToggle(record.id, event.target.checked)}
-                        className="h-4 w-4 accent-[#2aa4dd]"
+                        className="h-4 w-4 accent-[#704cf3]"
                       />
                     </td>
                     <td className="min-w-56 px-3 py-3">
@@ -206,7 +206,7 @@ function RfqOverviewPanel({
               RFQ publishing and supplier invitations are not connected yet, so this review will not send invitations.
             </p>
             <div className="mt-4 flex justify-end">
-              <button type="button" onClick={onCloseReview} className="rounded-lg bg-[#2aa4dd] px-4 py-2 text-xs font-semibold text-white hover:bg-[#168abb]">Back to RFQs</button>
+              <button type="button" onClick={onCloseReview} className="rounded-lg bg-[#704cf3] px-4 py-2 text-xs font-semibold text-white hover:bg-[#5d3de0]">Back to RFQs</button>
             </div>
           </section>
         </div>
@@ -223,6 +223,8 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
   const [overviewError, setOverviewError] = useState('');
   const [overviewSearch, setOverviewSearch] = useState('');
   const [overviewTab, setOverviewTab] = useState('Sourcing Pipeline');
+  const [createMenuOpen, setCreateMenuOpen] = useState(false);
+  const [rfqBatchMode, setRfqBatchMode] = useState<'single' | 'multiple' | null>(null);
   const [selectedRfqIds, setSelectedRfqIds] = useState<number[]>([]);
   const [rfqReviewOpen, setRfqReviewOpen] = useState(false);
   const [sourcingRoute, setSourcingRoute] = useState('open_tender');
@@ -580,6 +582,22 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
     setPageView('form');
   };
 
+  const startSourcingRoute = (mode: 'single' | 'multiple' | 'other') => {
+    setCreateMenuOpen(false);
+    setErrors({});
+    setStatus('');
+    if (mode === 'other') {
+      setRouteChoice('');
+      setSourcingRoute('open_tender');
+      setRfqBatchMode(null);
+    } else {
+      setRouteChoice('rfq_rfp');
+      setSourcingRoute('rfq_rfp');
+      setRfqBatchMode(mode);
+    }
+    setPageView('route-select');
+  };
+
   if (pageView === 'overview') {
     return (
       <DashboardPageLayout
@@ -587,13 +605,38 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
         title="Sourcing Overview"
         description="Track sourcing from method assignment through supplier quotations and award."
         controls={(
-          <button
-            type="button"
-            onClick={() => { setRouteChoice(''); setPageView('route-select'); }}
-            className="rounded-lg bg-blue-600 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-blue-700"
+          <div
+            className="relative"
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setCreateMenuOpen(false);
+            }}
           >
-            + Create Sourcing
-          </button>
+            <button
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded={createMenuOpen}
+              onClick={() => setCreateMenuOpen((open) => !open)}
+              className="inline-flex items-center gap-2 rounded-lg bg-[#704cf3] px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#5d3de0]"
+            >
+              + Create Sourcing <LuChevronDown size={14} aria-hidden="true" />
+            </button>
+            {createMenuOpen && (
+              <div role="menu" aria-label="Create sourcing options" className="absolute right-0 top-full z-30 mt-2 w-64 overflow-hidden rounded-xl border border-line bg-panel shadow-xl">
+                <button type="button" role="menuitem" onClick={() => startSourcingRoute('single')} className="block w-full border-b border-line px-4 py-3 text-left hover:bg-surface">
+                  <strong className="block text-sm text-content">Single RFQ</strong>
+                  <span className="mt-1 block text-xs text-muted">One requisition, one RFQ</span>
+                </button>
+                <button type="button" role="menuitem" onClick={() => startSourcingRoute('multiple')} className="block w-full border-b border-line px-4 py-3 text-left hover:bg-surface">
+                  <strong className="block text-sm text-content">Multiple RFQs</strong>
+                  <span className="mt-1 block text-xs text-muted">Send 2 or more at once</span>
+                </button>
+                <button type="button" role="menuitem" onClick={() => startSourcingRoute('other')} className="block w-full px-4 py-3 text-left hover:bg-surface">
+                  <strong className="block text-sm text-content">Another route…</strong>
+                  <span className="mt-1 block text-xs text-muted">RFP, tender or single-source</span>
+                </button>
+              </div>
+            )}
+          </div>
         )}
         className="procurement-sourcing-overview"
       >
@@ -641,7 +684,7 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
                 role="tab"
                 aria-selected={overviewTab === tab}
                 onClick={() => setOverviewTab(tab)}
-                className={`shrink-0 border-b-2 px-1 py-3 text-xs font-semibold transition-colors ${overviewTab === tab ? 'border-[#2aa4dd] text-[#168abb]' : 'border-transparent text-muted hover:text-blue-600'}`}
+                className={`shrink-0 border-b-2 px-1 py-3 text-xs font-semibold transition-colors ${overviewTab === tab ? 'border-[#704cf3] text-[#704cf3]' : 'border-transparent text-muted hover:text-[#704cf3]'}`}
               >
                 {tab}
                 {tab === 'Sourcing Pipeline' ? ` (${sourcingRecords.length})` : tab === 'RFQs' ? ` (${rfqRecords.length})` : tab === 'Tenders' ? ` (${tenderRecords.length})` : ` (${directRecords.length})`}
@@ -703,9 +746,101 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
   }
 
   if (pageView === 'route-select') {
-    return <DashboardPageLayout eyebrow="Home / Sourcing / Create Sourcing" title="Choose a sourcing route" description="Select a route to open its corresponding sourcing form." controls={<button type="button" onClick={() => setPageView('overview')} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Back to overview</button>} className="procurement-sourcing-overview">
-      <section className="max-w-2xl rounded-xl border border-line bg-panel p-5"><label htmlFor="sourcing-route-launcher" className="mb-2 block text-sm font-semibold text-content">Sourcing route</label><select id="sourcing-route-launcher" className="w-full rounded-lg border border-line bg-panel px-3 py-3 text-sm text-content" value={routeChoice} onChange={(event) => { const route = event.target.value; setRouteChoice(route); if (route) { setSourcingRoute(route); setPageView('form'); } }}><option value="">Choose a route…</option><option value="open_tender">Open tender</option><option value="restricted_tender">Restricted tender</option><option value="rfq_rfp">Request for quotation (RFQ)</option><option value="rfp">Request for proposal (RFP)</option><option value="single_source">Single-source procurement</option></select><p className="mb-0 mt-3 text-xs text-muted">Selecting a route opens its form. You can switch routes from the form.</p></section>
-    </DashboardPageLayout>;
+    const routeOptions = [
+      { value: 'rfq_rfp', label: 'Request for quotation (RFQ)', description: 'Clearly specified purchases. Suppliers send priced quotations and price decides.' },
+      { value: 'rfp', label: 'Request for proposal (RFP)', description: 'Complex services. Suppliers propose a solution, scored on quality and price.' },
+      { value: 'open_tender', label: 'Open tender', description: 'Public invitation to bid. Sealed bids, strict compliance, formal opening.' },
+      { value: 'restricted_tender', label: 'Restricted tender', description: 'Formal bidding limited to shortlisted or pre-qualified suppliers.' },
+      { value: 'single_source', label: 'Single-source procurement', description: 'Direct award to one supplier, with a written justification.' },
+    ] as const;
+    const selectedRoute = routeOptions.find((option) => option.value === routeChoice);
+
+    const continueWithRoute = () => {
+      if (!routeChoice) return;
+      setSourcingRoute(routeChoice);
+      setPageView('form');
+    };
+
+    const continueWithRfqCount = (mode: 'single' | 'multiple') => {
+      setRfqBatchMode(mode);
+      setSourcingRoute('rfq_rfp');
+      setPageView('form');
+    };
+
+    return (
+      <DashboardPageLayout
+        eyebrow="Home / Sourcing / Create Sourcing"
+        title="Choose a sourcing route"
+        description="Select a route to open its sourcing form."
+        controls={(
+          <button type="button" onClick={() => setPageView('overview')} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">
+            Back to overview
+          </button>
+        )}
+        className="procurement-sourcing-overview"
+      >
+        <section className="rounded-xl border border-line bg-panel p-5" aria-labelledby="sourcing-route-heading">
+          <h2 id="sourcing-route-heading" className="mb-4 mt-0 text-sm font-bold text-content">Sourcing route</h2>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {routeOptions.map((option) => {
+              const selected = routeChoice === option.value;
+              return (
+                <label key={option.value} className={`flex min-h-32 cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${selected ? 'border-[#704cf3] bg-violet-50/70 dark:bg-violet-950/20' : 'border-line bg-panel hover:bg-surface'}`}>
+                  <input
+                    type="radio"
+                    name="sourcing-route"
+                    value={option.value}
+                    checked={selected}
+                    onChange={() => {
+                      setRouteChoice(option.value);
+                      setSourcingRoute(option.value);
+                      if (option.value !== 'rfq_rfp') setRfqBatchMode(null);
+                      else if (!rfqBatchMode) setRfqBatchMode('single');
+                    }}
+                    className="mt-0.5 h-4 w-4 shrink-0 accent-[#704cf3]"
+                  />
+                  <span>
+                    <strong className="block text-sm font-semibold text-content">{option.label}</strong>
+                    <span className="mt-1 block text-xs leading-5 text-muted">{option.description}</span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </section>
+
+        {routeChoice === 'rfq_rfp' && (
+          <section className="rounded-xl border border-line bg-panel p-5" aria-labelledby="rfq-count-heading">
+            <div className="mb-1 flex flex-wrap items-center gap-3">
+              <h2 id="rfq-count-heading" className="m-0 text-base font-bold text-content">How many RFQs are you sending?</h2>
+              {routeChoice === 'rfq_rfp' && <span className="rounded-full bg-violet-100 px-3 py-1 text-[10px] font-semibold text-violet-800 dark:bg-violet-950/50 dark:text-violet-200">RFQ selected</span>}
+            </div>
+            <p className="mb-4 mt-2 text-xs text-muted">You can send one RFQ, or prepare several together. Each requisition still becomes its own RFQ.</p>
+            <div className="grid gap-3 lg:grid-cols-2">
+              <button type="button" aria-pressed={rfqBatchMode === 'single'} onClick={() => continueWithRfqCount('single')} className={`rounded-xl border p-4 text-left transition-colors ${rfqBatchMode === 'single' ? 'border-[#704cf3] bg-[#704cf3]' : 'border-line hover:border-[#704cf3] hover:bg-surface'}`}>
+                <strong className={`block text-sm font-bold ${rfqBatchMode === 'single' ? 'text-white' : 'text-content'}`}>One RFQ</strong>
+                <span className={`mt-1 block text-xs leading-5 ${rfqBatchMode === 'single' ? 'text-white/90' : 'text-muted'}`}>Pick one approved requisition, set the details and invite suppliers.</span>
+                <span className={`mt-3 block text-xs font-semibold ${rfqBatchMode === 'single' ? 'text-white' : 'text-[#704cf3]'}`}>Continue with a single RFQ →</span>
+              </button>
+              <button type="button" aria-pressed={rfqBatchMode === 'multiple'} onClick={() => continueWithRfqCount('multiple')} className={`rounded-xl border p-4 text-left transition-colors ${rfqBatchMode === 'multiple' ? 'border-[#704cf3] bg-[#704cf3]' : 'border-line hover:border-[#704cf3] hover:bg-surface'}`}>
+                <strong className={`block text-sm font-bold ${rfqBatchMode === 'multiple' ? 'text-white' : 'text-content'}`}>Several RFQs at once</strong>
+                <span className={`mt-1 block text-xs leading-5 ${rfqBatchMode === 'multiple' ? 'text-white/90' : 'text-muted'}`}>Pick two or more approved requisitions, share a closing date and suppliers, then review them together.</span>
+                <span className={`mt-3 block text-xs font-semibold ${rfqBatchMode === 'multiple' ? 'text-white' : 'text-[#704cf3]'}`}>Continue with multiple RFQs →</span>
+              </button>
+            </div>
+            <p className="mb-0 mt-4 text-xs text-muted">The other routes open their own forms. This step asks how many only when you choose RFQ.</p>
+          </section>
+        )}
+
+        {selectedRoute && routeChoice !== 'rfq_rfp' && (
+          <div className="flex justify-end">
+            <button type="button" onClick={continueWithRoute} className="rounded-lg bg-[#704cf3] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#5d3de0]">
+              Continue with {selectedRoute.label} <LuArrowRight className="ml-1 inline" size={14} />
+            </button>
+          </div>
+        )}
+      </DashboardPageLayout>
+    );
   }
 
   return (
