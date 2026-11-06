@@ -132,15 +132,15 @@ export function ActivityChart({
                     <circle
                       cx={point.x}
                       cy={point.y}
-                      r={hovered === index ? 5 : 3}
-                      fill="#c4b8ff"
+                      r={hovered === index && points[index].value > 0 ? 5 : 8}
+                      fill={hovered === index && points[index].value > 0 ? '#c4b8ff' : 'transparent'}
                       tabIndex={0}
                       role="button"
                       aria-label={`${points[index].tooltipLabel}: ${points[index].value} ${label.toLowerCase()}`}
                       onFocus={() => setHovered(index)}
                       onBlur={() => setHovered(null)}
                     />
-                    {(index % tickStep === 0 || index === points.length - 1 || hovered === index) && <text
+                    {(index % tickStep === 0 || index === points.length - 1) && <text
                       className="dashboard-month-label"
                       x={point.x}
                       y="224"
