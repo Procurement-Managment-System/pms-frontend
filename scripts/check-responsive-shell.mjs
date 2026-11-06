@@ -17,7 +17,14 @@ ws.onmessage = ({ data }) => {
 function send(method, params = {}) {
   return new Promise((resolve, reject) => {
     const id = ++seq;
-    pending.set(id, { resolve, reject });
+    const timeout = setTimeout(() => {
+      pending.delete(id);
+      reject(new Error(`Browser did not respond to ${method} within 30 seconds`));
+    }, 30_000);
+    pending.set(id, {
+      resolve: result => { clearTimeout(timeout); resolve(result); },
+      reject: error => { clearTimeout(timeout); reject(error); },
+    });
     ws.send(JSON.stringify({ id, method, params }));
   });
 }
@@ -44,7 +51,7 @@ for (const width of (process.env.RESPONSIVE_WIDTHS || '320,375,768,1280').split(
       await new Promise(r => setTimeout(r, 200));
     }
     assert.ok(ready, role + ' mounted');
-    await evaluate('document.fonts.ready.then(()=>true)');
+    await evaluate('Promise.race([document.fonts.ready.then(()=>true),new Promise(resolve=>setTimeout(resolve,5000))])');
     await settle();
     if (await evaluate('document.querySelector(".app-sidebar").dataset.collapsed === "true"')) {
       await evaluate('document.querySelector(".sidebar-collapse-control").click()');
