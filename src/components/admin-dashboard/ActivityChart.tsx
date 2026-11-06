@@ -29,8 +29,12 @@ export function ActivityChart({
   const points = summaryUnavailable ? [] : buildActivityTimeline(activity.points, from, to);
   const maximum = Math.max(2, Math.ceil(Math.max(0, ...points.map((point) => point.value)) / 2) * 2);
   const total = points.reduce((sum, point) => sum + point.value, 0);
-  // Keep long daily axes readable; every actual day remains plotted and hoverable.
-  const tickStep = points.length > 13 ? Math.ceil((points.length - 1) / 6) : 1;
+  // Fixed reference markers match the axis labels. Intermediate records remain
+  // in the line and reveal their marker only while hovered or keyboard focused.
+  const tickCount = Math.min(7, points.length);
+  const tickIndices = new Set(Array.from({ length: tickCount }, (_, index) =>
+    Math.round((index * (points.length - 1)) / Math.max(1, tickCount - 1)),
+  ));
   const coordinates = points.map((point, index) => ({
     x: points.length === 1 ? 310 : 30 + (index / (points.length - 1)) * 560,
     y: 190 - (point.value / maximum) * 160,
@@ -132,15 +136,15 @@ export function ActivityChart({
                     <circle
                       cx={point.x}
                       cy={point.y}
-                      r={hovered === index && points[index].value > 0 ? 5 : 8}
-                      fill={hovered === index && points[index].value > 0 ? '#c4b8ff' : 'transparent'}
+                      r={hovered === index && points[index].value > 0 ? 5 : tickIndices.has(index) ? 3 : 8}
+                      fill={tickIndices.has(index) || (hovered === index && points[index].value > 0) ? '#c4b8ff' : 'transparent'}
                       tabIndex={0}
                       role="button"
                       aria-label={`${points[index].tooltipLabel}: ${points[index].value} ${label.toLowerCase()}`}
                       onFocus={() => setHovered(index)}
                       onBlur={() => setHovered(null)}
                     />
-                    {(index % tickStep === 0 || index === points.length - 1) && <text
+                    {tickIndices.has(index) && <text
                       className="dashboard-month-label"
                       x={point.x}
                       y="224"

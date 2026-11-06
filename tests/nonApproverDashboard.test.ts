@@ -138,6 +138,23 @@ test('the shared calendar shows complete weeks with neighbouring dates in the co
   assert.equal(cells.filter((cell) => cell[1] === 'button').length, days);
 });
 
+test('activity charts keep seven reference dots and labels without showing every intermediate dot', async () => {
+  const { ActivityChart } = await load('/src/components/admin-dashboard/ActivityChart.tsx');
+  for (const activityPoints of [[], [{ date: '2026-10-10', label: '10 Oct', value: 4 }]]) {
+    const html = renderToStaticMarkup(createElement(ActivityChart, {
+      from: '2026-10-08', to: '2026-11-06',
+      activity: { total: 4, changePercent: null, records: [], points: activityPoints },
+    }));
+    const circles = [...html.matchAll(/<circle\b[^>]*>/g)].map((match) => match[0]);
+    assert.equal(circles.length, 30);
+    assert.equal(circles.filter((circle) => circle.includes('fill="#c4b8ff"')).length, 7);
+    assert.equal(circles.filter((circle) => circle.includes('fill="transparent"')).length, 23);
+    assert.equal([...html.matchAll(/class="dashboard-month-label"/g)].length, 7);
+    assert.match(circles[2]!, /10 Oct: 4 recorded actions|10 Oct: 0 recorded actions/);
+    assert.match(circles[2]!, /fill="transparent"/);
+  }
+});
+
 test('the shared shell ignores role-specific presentation flags for non-approvers and preserves their links', async () => {
   const { AppShell } = await load('/src/components/layout/AppShell.tsx');
   const { AccessProvider } = await load('/src/access/AccessContext.tsx');
