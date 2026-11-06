@@ -32,7 +32,7 @@ export function AppShell({ dark, sidebar, header, children, overlays }: AppShell
             }
           : {})}
       />
-      <div className="min-w-0">
+      <div className="app-shell-content min-w-0">
         <Header {...header} />
         {children}
       </div>
