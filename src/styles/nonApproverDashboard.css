@@ -1,19 +1,12 @@
 /* One presentation contract for all non-approvers. Role content must not set
    dashboard geometry, card surfaces, statistic colors, or shell variants. */
-#root .header-role-preview {
-  box-sizing: border-box;
-  height: 36px;
-  min-height: 36px;
-}
 #root .app.app-shell .header-create-request,
 #root .purchase-screen .header-create-request {
   display: inline-flex;
   align-items: center;
   gap: 10px;
   min-height: 36px;
-  height: 36px;
-  box-sizing: border-box;
-  padding: 0 16px;
+  padding: 6px 16px;
   border-radius: 7px;
   background: #8284ff !important;
   color: white;
