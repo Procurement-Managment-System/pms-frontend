@@ -40,7 +40,8 @@ const reports = [];
 const pageReports = [];
 const roles = process.argv.slice(2);
 const roleList = roles.length ? roles : ['system-admin', 'general-user', 'procurement-officer', 'store-manager', 'budget-holder', 'finance', 'cfo', 'department-head'];
-for (const width of (process.env.RESPONSIVE_WIDTHS || '320,375,768,960,1024,1280,1600').split(',').map(Number)) {
+const widths = (process.env.RESPONSIVE_WIDTHS || '320,375,768,960,1024,1280,1600').split(',').map(Number);
+for (const width of widths) {
   await send('Emulation.setDeviceMetricsOverride', { width, height: Number(process.env.RESPONSIVE_HEIGHT || 900), deviceScaleFactor: 1, mobile: false });
   for (const role of roleList) {
     await send('Page.navigate', { url: app + '/?previewRole=' + role });
@@ -51,8 +52,27 @@ for (const width of (process.env.RESPONSIVE_WIDTHS || '320,375,768,960,1024,1280
       await new Promise(r => setTimeout(r, 200));
     }
     assert.ok(ready, role + ' mounted');
+    assert.equal(await evaluate('document.querySelector(".header-role-preview select")?.value'), role, 'Requested role preview is active; build with VITE_ENABLE_ROLE_PREVIEW=true');
     await evaluate('Promise.race([document.fonts.ready.then(()=>true),new Promise(resolve=>setTimeout(resolve,5000))])');
     await settle();
+    if (width === widths[0]) {
+      const metrics = { height: Number(process.env.RESPONSIVE_HEIGHT || 900), deviceScaleFactor: 1, mobile: false };
+      await send('Emulation.setDeviceMetricsOverride', { ...metrics, width: 1600 });
+      await settle();
+      if (await evaluate('document.querySelector(".app-sidebar").dataset.collapsed === "true"')) {
+        await evaluate('document.querySelector(".sidebar-collapse-control").click()');
+        await settle();
+      }
+      await send('Emulation.setDeviceMetricsOverride', { ...metrics, width: 1599 });
+      await settle();
+      assert.equal(await evaluate('document.querySelector(".app-sidebar").dataset.collapsed'), 'true', role + ' navigation collapses first when the screen narrows');
+      assert.ok(await evaluate(`(()=>{const layout=document.querySelector('.non-approver-dashboard .dashboard-layout');return !layout||getComputedStyle(layout).gridTemplateColumns.split(' ').length===4})()`), role + ' desktop dashboard layout remains intact after automatic sidebar collapse');
+      await send('Emulation.setDeviceMetricsOverride', { ...metrics, width: 1600 });
+      await settle();
+      assert.equal(await evaluate('document.querySelector(".app-sidebar").dataset.collapsed'), 'false', role + ' wider screens restore the saved expanded preference');
+      await send('Emulation.setDeviceMetricsOverride', { ...metrics, width });
+      await settle();
+    }
     if (await evaluate('document.querySelector(".app-sidebar").dataset.collapsed === "true"')) {
       await evaluate('document.querySelector(".sidebar-collapse-control").click()');
       await settle();

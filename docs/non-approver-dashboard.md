@@ -39,4 +39,6 @@ Both sidebar implementations use `SidebarCollapseControl` and `useSidebarCollaps
 
 The shared non-approver dashboard uses the main content area as a named CSS container. At 1200px of available content width it switches to two columns; at 700px it stacks panels and uses two columns for the four statistic cards. Filters stack individually below 380px. Expanding navigation therefore triggers the same layout safeguards as narrowing the browser.
 
+Navigation automatically collapses below 1600px before the dashboard needs to reflow. Manual expansion remains available. Automatic resizing never saves over the user's preference, which is restored when returning to a wider viewport.
+
 Run `node scripts/check-responsive-shell.mjs` against the local site and browser described above to check all eight roles at 320, 375, 768, 960, 1024, 1280, and 1600px. Set `CHECK_ALL_PAGES=true` to include routed pages; optional `RESPONSIVE_WIDTHS` and pipe-separated `RESPONSIVE_PAGES` limit a run. Reports and screenshots are saved under `node_modules/.tmp`.
