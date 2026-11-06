@@ -27,7 +27,7 @@ export function ActivityChart({
   const gradientId = useId();
   const [hovered, setHovered] = useState<number | null>(null);
   const points = summaryUnavailable ? [] : buildActivityTimeline(activity.points, from, to);
-  const maximum = Math.max(1, ...points.map((point) => point.value));
+  const maximum = Math.max(2, Math.ceil(Math.max(0, ...points.map((point) => point.value)) / 2) * 2);
   const total = points.reduce((sum, point) => sum + point.value, 0);
   const coordinates = points.map((point, index) => ({
     x: points.length === 1 ? 310 : 30 + (index / (points.length - 1)) * 560,
@@ -155,7 +155,9 @@ export function ActivityChart({
                 >
                   <strong>{active.tooltipLabel}</strong>
                   <span>
-                    {active.value} {label.toLowerCase()}
+                    {active.value === 0
+                      ? `No ${label.toLowerCase()} in this period.`
+                      : `${active.value} ${label.toLowerCase()}`}
                   </span>
                 </div>
               )}

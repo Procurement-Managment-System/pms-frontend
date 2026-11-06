@@ -40,3 +40,18 @@ test('empty and single-day ranges retain six points, invalid ranges have none', 
   assert.equal(buildActivityTimeline([], '2026-02-01', '2026-02-01').length, 6);
   assert.deepEqual(buildActivityTimeline([], '2026-03-01', '2026-02-28'), []);
 });
+
+test('multi-day tooltips use readable date ranges and keep whole days together', () => {
+  const buckets = buildActivityTimeline([
+    { label: '', date: '2026-10-06T00:00:00Z', value: 2 },
+    { label: '', date: '2026-10-06T23:59:59Z', value: 3 },
+  ], '2026-10-01', '2026-10-31');
+  assert.equal(buckets[1]!.tooltipLabel, '6 Oct 2026 – 10 Oct 2026');
+  assert.equal(buckets[1]!.value, 5);
+  assert.ok(buckets.every((bucket) => !bucket.tooltipLabel.includes('?') && !bucket.tooltipLabel.includes('00:00')));
+});
+
+test('short-range tooltips retain the times needed to distinguish intervals', () => {
+  const buckets = buildActivityTimeline([], '2026-10-01', '2026-10-01');
+  assert.match(buckets[0]!.tooltipLabel, /00:00 – .*03:59/);
+});

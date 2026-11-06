@@ -33,12 +33,14 @@ export function buildActivityTimeline(
     first.getUTCMonth() +
     1;
   const monthly = monthCount === 6;
+  const wholeDays = duration / 86400000;
+  const daily = duration >= 6 * 86400000;
   const boundaries = Array.from({ length: 7 }, (_, index) => {
     if (index === 0) return start;
     if (index === 6) return end + 86400000;
     return monthly
       ? Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + index, 1)
-      : start + (duration * index) / 6;
+      : start + (daily ? Math.floor((wholeDays * index) / 6) * 86400000 : (duration * index) / 6);
   });
   const format = (timestamp: number, options: Intl.DateTimeFormatOptions) =>
     new Date(timestamp).toLocaleString('en-GB', { timeZone: 'UTC', ...options });
@@ -53,7 +55,7 @@ export function buildActivityTimeline(
             ...(duration < 6 * 86400000 ? { hour: '2-digit', minute: '2-digit' } : {}),
           },
     ),
-    tooltipLabel: `${format(boundary, { dateStyle: 'medium', timeStyle: 'short' })} ? ${format(boundaries[index + 1]! - 1, { dateStyle: 'medium', timeStyle: 'short' })}`,
+    tooltipLabel: `${format(boundary, { dateStyle: 'medium', ...(daily ? {} : { timeStyle: 'short' }) })} – ${format(boundaries[index + 1]! - 1, { dateStyle: 'medium', ...(daily ? {} : { timeStyle: 'short' }) })}`,
     value: 0,
   }));
   for (const point of points) {
