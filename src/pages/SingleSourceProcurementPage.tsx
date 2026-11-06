@@ -582,6 +582,40 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
     setPageView('form');
   };
 
+  const lookupRfqRequisition = async () => {
+    setStatus('');
+    const id = requisitionId(requisition);
+    if (!id) {
+      setErrors((current) => ({ ...current, rfqRequisition: 'Enter a requisition reference such as REQ-2418.' }));
+      setLinkedRequisition(null);
+      return;
+    }
+    setBusy(true);
+    try {
+      const record = await requisitionsApi.getVisible(id);
+      if (record.status !== 'APPROVED') {
+        setLinkedRequisition(null);
+        setErrors((current) => ({ ...current, rfqRequisition: 'Choose a requisition that has completed its initial approval.' }));
+        return;
+      }
+      if (!matchingMethodRule(record, rules, ['rfq'])) {
+        setLinkedRequisition(null);
+        setErrors((current) => ({ ...current, rfqRequisition: 'No active RFQ rule matches this requisition amount.' }));
+        return;
+      }
+      setLinkedRequisition(record);
+      setRfqTitle(record.title);
+      setRfqDescription(record.justification || record.comments || '');
+      setRfqSpecifications(record.technical_specifications || '');
+      setErrors((current) => { const { rfqRequisition: _ignored, ...remaining } = current; return remaining; });
+    } catch (error) {
+      setLinkedRequisition(null);
+      setErrors((current) => ({ ...current, rfqRequisition: error instanceof Error ? error.message : 'The requisition could not be loaded.' }));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const startSourcingRoute = (mode: 'single' | 'multiple' | 'other') => {
     setCreateMenuOpen(false);
     setErrors({});
@@ -839,6 +873,58 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
             </button>
           </div>
         )}
+      </DashboardPageLayout>
+    );
+  }
+
+  if (pageView === 'form' && (sourcingRoute === 'rfq_rfp' || sourcingRoute === 'rfp')) {
+    const readiness = [
+      ['Approved requisition linked', linkedRequisition?.status === 'APPROVED'],
+      ['Title (10+ characters)', rfqTitle.trim().length >= 10],
+      ['Closing date in the future', Boolean(closingAt && !Number.isNaN(new Date(closingAt).getTime()) && new Date(closingAt) > new Date())],
+      ['Delivery location', Boolean(linkedRequisition?.campus?.trim())],
+      ['Items complete', Boolean(linkedRequisition?.items.length && linkedRequisition.items.every((item) => (item.item_name || item.custom_name || item.catalogue_item_name)?.trim() && Number(item.quantity) > 0))],
+      ['Scope described', rfqDescription.trim().length > 0],
+      ['At least 3 suppliers invited', selectedSuppliers.length >= 3],
+    ] as const;
+    const readyCount = readiness.filter(([, ready]) => ready).length;
+    return (
+      <DashboardPageLayout
+        eyebrow="Sourcing / RFQs / New"
+        title="Create RFQ"
+        description="Ask suppliers to price the same items, on the same terms, by one deadline."
+        controls={<><span className="rounded-full border border-line bg-panel px-3 py-2 text-xs font-semibold text-muted">RFQ number assigned on save</span><span className="rounded-full bg-[#efeaff] px-3 py-2 text-xs font-semibold text-[#4b2ac7]">Draft</span><button type="button" onClick={() => setPageView('overview')} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Back to Sourcing Overview</button></>}
+      >
+        <section className="rounded-xl border border-line bg-panel p-5" aria-labelledby="rfq-count-heading">
+          <h2 id="rfq-count-heading" className="m-0 text-base font-bold text-content">How many RFQs are you sending?</h2>
+          <div className="mt-3 inline-flex flex-wrap gap-1 rounded-xl bg-surface p-1">
+            <button type="button" aria-pressed={rfqBatchMode !== 'multiple'} onClick={() => setRfqBatchMode('single')} className={`rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors ${rfqBatchMode !== 'multiple' ? 'bg-panel text-[#4b2ac7] shadow-sm' : 'text-content hover:bg-panel/70'}`}>Single RFQ</button>
+            <button type="button" aria-pressed={rfqBatchMode === 'multiple'} onClick={() => setRfqBatchMode('multiple')} className={`rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors ${rfqBatchMode === 'multiple' ? 'bg-panel text-[#4b2ac7] shadow-sm' : 'text-content hover:bg-panel/70'}`}>Multiple RFQs · send 2 or more at once</button>
+          </div>
+          <p className="mb-0 mt-2 text-xs text-muted">Multiple RFQs lets you pick several approved requisitions and publish them together. Each one still becomes its own RFQ with its own number.</p>
+        </section>
+
+        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(270px,0.75fr)]">
+          <section className="rounded-xl border border-line bg-panel p-5" aria-labelledby="rfq-requisition-heading">
+            <h2 id="rfq-requisition-heading" className="m-0 flex items-center gap-3 text-base font-bold text-content"><span className="grid size-7 place-items-center rounded-full bg-[#efeaff] text-xs font-bold text-[#4b2ac7]">1</span>Requisition</h2>
+            <label htmlFor="rfq-requisition-stage1" className="mb-2 mt-4 block text-sm font-semibold text-content">Approved requisition <span className="text-red-600">*</span></label>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input id="rfq-requisition-stage1" className={inputClassName} value={requisition} onChange={(event) => { setRequisition(event.target.value); setLinkedRequisition(null); setRfqPreviewReady(false); }} placeholder="e.g. REQ-2418" aria-invalid={Boolean(errors.rfqRequisition)} aria-describedby={errors.rfqRequisition ? 'rfq-requisition-stage1-error' : undefined} />
+              <button type="button" disabled={busy || rulesLoading || Boolean(rulesError)} onClick={() => void lookupRfqRequisition()} className="shrink-0 rounded-lg bg-[#efeaff] px-4 py-2.5 text-sm font-semibold text-[#4b2ac7] hover:bg-[#e3dbff] disabled:cursor-not-allowed disabled:opacity-50">{busy ? 'Looking up…' : 'Look up'}</button>
+            </div>
+            {errors.rfqRequisition && <p id="rfq-requisition-stage1-error" className="mb-0 mt-1 text-xs text-red-600" role="alert">{errors.rfqRequisition}</p>}
+            {linkedRequisition && <div className="mt-3 flex flex-wrap items-start justify-between gap-3 rounded-lg bg-[#efeaff] p-3 text-sm"><div><p className="m-0 font-bold text-content">{requestCode(linkedRequisition.id)} · {linkedRequisition.department_name || linkedRequisition.campus || linkedRequisition.category || 'Approved requisition'}</p><p className="mb-0 mt-1 text-xs text-muted">Owner: {linkedRequisition.requester_name || 'Not recorded'} · Budget available: {linkedRequisition.department_budget?.available ? `USh ${Number(linkedRequisition.department_budget.available).toLocaleString()}` : 'Not recorded'}</p></div><button type="button" className="text-xs font-semibold text-[#4b2ac7] underline" onClick={() => { setLinkedRequisition(null); setRequisition(''); }}>Change</button></div>}
+            <p className="mb-0 mt-2 text-xs text-muted">Title, scope and items fill in automatically from the requisition.</p>
+          </section>
+
+          <aside className="rounded-xl border border-line bg-panel p-5" aria-labelledby="rfq-readiness-heading">
+            <div className="flex items-center justify-between gap-2"><h2 id="rfq-readiness-heading" className="m-0 text-base font-bold text-content">Readiness</h2><span className="text-xs font-semibold text-muted">{readyCount}/7</span></div>
+            <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface"><div className="h-full rounded-full bg-[#704cf3] transition-[width]" style={{ width: `${(readyCount / 7) * 100}%` }} /></div>
+            <ul className="mb-0 mt-4 space-y-2.5 p-0 text-sm">
+              {readiness.map(([label, ready]) => <li key={label} className={`flex items-start gap-2 ${ready ? 'text-emerald-700' : 'text-muted'}`}><span aria-hidden="true" className="font-bold">{ready ? '✓' : '○'}</span><span>{label}</span></li>)}
+            </ul>
+          </aside>
+        </div>
       </DashboardPageLayout>
     );
   }
