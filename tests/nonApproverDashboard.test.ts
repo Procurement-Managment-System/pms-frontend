@@ -73,6 +73,10 @@ test('non-approvers have identical panel positions and exactly four identically 
     assert.deepEqual(colors, ['purple', 'green', 'yellow', 'lavender'], role);
     assert.match(html, /non-approver-dashboard/);
     if (role === 'system-admin') {
+      assert.match(html, /Organisation structure/);
+      assert.match(html, /Configuration review status/);
+      assert.match(html, /User directory/);
+      assert.doesNotMatch(html, /Activity by module|Activity overview|User activity/);
       assert.match(html, /Configuration workspace/);
       assert.match(html, /Decisions to resolve/);
     } else {

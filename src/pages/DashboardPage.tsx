@@ -18,6 +18,7 @@ import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/req
 import { requestCode } from '../utils/recordCodes.ts';
 import { DashboardStats } from '../components/admin-dashboard/DashboardStats.tsx';
 import { DashboardFilters } from '../components/admin-dashboard/DashboardFilters.tsx';
+import { AdminDashboardSummary } from '../components/system-admin/AdminDashboardSummary.tsx';
 
 export interface DashboardPageProps {
   data: DashboardData;
@@ -250,7 +251,7 @@ export function DashboardPage({
               summaryUnavailable={procurementView}
             />
           ),
-          modules: (
+          modules: !procurementView ? <AdminDashboardSummary variant="module" /> : (
             <AdminActivityCharts
               records={records}
               points={points}
@@ -259,7 +260,7 @@ export function DashboardPage({
               dataUnavailable={procurementView}
             />
           ),
-          overview: (
+          overview: !procurementView ? <AdminDashboardSummary variant="overview" /> : (
             <AdminActivityCharts
               records={records}
               points={points}
@@ -270,7 +271,7 @@ export function DashboardPage({
           ),
           users: (
             <Card
-              title={procurementView ? `Approved Requisitions${procurementLoading || procurementError ? '' : ` (${procurementRecords.length})`}` : 'User activity'}
+              title={procurementView ? `Approved Requisitions${procurementLoading || procurementError ? '' : ` (${procurementRecords.length})`}` : 'User directory'}
               className="dashboard-users-card"
               action={
                 <button className="text-button" onClick={() => navigate(procurementView ? 'Requisitions' : 'Users & Permissions')}>
@@ -288,7 +289,7 @@ export function DashboardPage({
                     </div>
                   )) : <p className="text-[10px] text-muted">No approved requisitions are available.</p>}
                 </div>
-              ) : <DashboardUserActivity users={data.users.slice(0, 5)} />}
+              ) : <DashboardUserActivity users={data.users.slice(0, 5)} showLastActive={false} />}
             </Card>
           ),
           recent: (
