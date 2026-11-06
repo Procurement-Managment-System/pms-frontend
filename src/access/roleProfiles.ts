@@ -25,6 +25,7 @@ export type AccessCapability =
   | 'viewReports'
   | 'createRequisition'
   | 'reviewRequests'
+  | 'approveRequests'
   | 'manageDeliveries';
 
 export interface AccessProfile {
@@ -84,7 +85,7 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
       'My Drafts',
     ],
     landingPage: 'Department Head Workspace',
-    capabilities: ['createRequisition', 'reviewRequests'],
+    capabilities: ['createRequisition', 'reviewRequests', 'approveRequests'],
   },
   'budget-holder': {
     id: 'budget-holder',
@@ -98,7 +99,7 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
       ...personalPages,
     ],
     landingPage: 'Approval queue',
-    capabilities: ['createRequisition', 'reviewRequests'],
+    capabilities: ['createRequisition', 'reviewRequests', 'approveRequests'],
   },
   finance: {
     id: 'finance',
@@ -106,7 +107,7 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
     screenStatus: 'ready',
     pages: [...financeNavigation.map((item) => item.label), 'Create Requisition', ...requestPages, ...personalPages],
     landingPage: 'Finance Dashboard',
-    capabilities: ['createRequisition'],
+    capabilities: ['createRequisition', 'approveRequests'],
   },
   'procurement-officer': {
     id: 'procurement-officer',
@@ -130,14 +131,14 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
     screenStatus: 'ready',
     pages: [...executiveNavigation.map((item) => item.label), 'Reports', ...personalPages, 'My Drafts'],
     landingPage: 'Executive Dashboard',
-    capabilities: [],
+    capabilities: ['approveRequests'],
   },
   'store-manager': {
     id: 'store-manager',
     label: 'Store Manager',
     screenStatus: 'coming-soon',
-    pages: [...personalPages, 'My Drafts'],
-    landingPage: 'Coming soon',
+    pages: ['Dashboard', ...personalPages, 'My Drafts'],
+    landingPage: 'Dashboard',
     capabilities: [],
   },
 };
@@ -178,4 +179,9 @@ export function accessProfileForRoles(roles: readonly string[]): AccessProfile {
 
 export function can(profile: AccessProfile, capability: AccessCapability): boolean {
   return profile.capabilities.includes(capability);
+}
+
+/** Reviewing or configuring workflows does not make a user an approver. */
+export function usesNonApproverLayout(profile: Pick<AccessProfile, 'capabilities'>): boolean {
+  return !profile.capabilities.includes('approveRequests');
 }
