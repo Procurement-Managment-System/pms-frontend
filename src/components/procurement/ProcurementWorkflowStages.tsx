@@ -5,7 +5,7 @@ const procurementWorkflowStages = [
   { label: 'Requisition', page: 'Requisitions' },
   { label: 'Method', page: 'Requisitions' },
   { label: 'Sourcing', page: 'Sourcing & RFQs' },
-  { label: 'Quotations', page: 'Sourcing & RFQs' },
+  { label: 'Quotations', page: 'Requisitions:Quotations' },
   { label: 'Evaluation', page: 'Bid Evaluation' },
   { label: 'Committee', page: 'Bid Evaluation' },
   { label: 'Award', page: 'Bid Evaluation' },
@@ -38,9 +38,9 @@ export function ProcurementWorkflowStages({
             onClick={() => (onStageClick ? onStageClick(label, page) : navigate(page))}
             className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-[10px] font-semibold transition-colors ${
               active
-                ? 'bg-[#704cf3] text-white'
+                ? 'bg-[#2fa8d8] text-[#102a43] hover:bg-[#2497c5]'
                 : complete
-                  ? 'bg-[#704cf3]/10 text-[#704cf3] hover:bg-[#704cf3]/20 dark:text-[#a99aff]'
+                  ? 'bg-[#704cf3] text-white hover:bg-[#5d3de0]'
                   : 'bg-table text-muted hover:bg-surface hover:text-content'
             }`}
           >

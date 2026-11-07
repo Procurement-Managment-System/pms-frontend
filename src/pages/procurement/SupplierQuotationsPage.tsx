@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { LuArrowLeft, LuExternalLink, LuFilter, LuSearch } from 'react-icons/lu';
+import { LuArrowLeft, LuCheck, LuExternalLink, LuFilter, LuSearch } from 'react-icons/lu';
 import { DashboardPageLayout } from '../../components/layout/DashboardPageLayout.tsx';
+import type { Navigate } from '../../types';
 
 type QuoteStatus = 'Completed' | 'Not assigned';
 type QuoteTab = 'All' | 'Opened' | 'Unopened';
@@ -24,7 +25,7 @@ const quotations: {
 
 const money = new Intl.NumberFormat('en-UG', { maximumFractionDigits: 0 });
 
-export function SupplierQuotationsPage({ onBack, onOpenEvaluation }: { onBack: () => void; onOpenEvaluation: () => void }) {
+export function SupplierQuotationsPage({ onBack, onOpenEvaluation, navigate, requisitionView = false }: { onBack: () => void; onOpenEvaluation: () => void; navigate?: Navigate; requisitionView?: boolean }) {
   const [tab, setTab] = useState<QuoteTab>('All');
   const [search, setSearch] = useState('');
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -38,16 +39,26 @@ export function SupplierQuotationsPage({ onBack, onOpenEvaluation }: { onBack: (
   const count = (value: QuoteTab) => value === 'All' ? quotations.length : quotations.filter((quote) => value === 'Opened' ? quote.opened : !quote.opened).length;
 
   return <DashboardPageLayout
-    eyebrow="Home / Sourcing / Supplier Quotations"
+    eyebrow={requisitionView ? 'Home / Requisitions / Quotations' : 'Home / Sourcing / Supplier Quotations'}
     title="Supplier Quotations"
     description="Quotations received and opened per requisition."
     className="procurement-requisitions"
     controls={<button type="button" onClick={() => setTab('Opened')} className="rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent/85">Open quotations</button>}
   >
     <nav className="grid grid-cols-5 gap-1 border-b border-line bg-surface/30 p-2 sm:grid-cols-10" aria-label="Procurement workflow">
-        {['Requisition', 'Method', 'Sourcing', 'Quotations', 'Evaluation', 'Committee', 'Award', 'PO', 'Delivery', 'GRN'].map((stage) => stage === 'Evaluation'
-          ? <button key={stage} type="button" onClick={onOpenEvaluation} className="rounded-full bg-surface px-2 py-1.5 text-center text-[9px] font-semibold text-muted transition-colors hover:bg-accent hover:text-white">{stage}</button>
-          : <span key={stage} aria-current={stage === 'Quotations' ? 'step' : undefined} className={`rounded-full px-2 py-1.5 text-center text-[9px] font-semibold ${stage === 'Quotations' ? 'bg-accent text-white' : 'bg-surface text-muted'}`}>{stage}</span>)}
+        {['Requisition', 'Method', 'Sourcing', 'Quotations', 'Evaluation', 'Committee', 'Award', 'PO', 'Delivery', 'GRN'].map((stage, index) => {
+          const complete = index < 3;
+          const active = stage === 'Quotations';
+          const destination = stage === 'Requisition' || stage === 'Method' ? 'Requisitions' : stage === 'Sourcing' ? 'Sourcing & RFQs' : stage === 'PO' ? 'Purchase Orders' : stage === 'Delivery' || stage === 'GRN' ? 'Deliveries' : 'Bid Evaluation';
+          return <button key={stage} type="button" aria-current={active ? 'step' : undefined} onClick={() => {
+            if (stage === 'Quotations') return;
+            if (stage === 'Evaluation') onOpenEvaluation();
+            else if (navigate) navigate(destination);
+            else onBack();
+          }} className={`inline-flex items-center justify-center gap-1 rounded-full px-2 py-1.5 text-center text-[9px] font-semibold transition-colors ${active ? 'bg-[#2fa8d8] text-[#102a43]' : complete ? 'bg-[#704cf3] text-white hover:bg-[#5d3de0]' : 'bg-surface text-muted hover:bg-accent hover:text-white'}`}>
+            {complete && <LuCheck size={10} aria-hidden="true" />}{stage}
+          </button>;
+        })}
     </nav>
     <section className="overflow-hidden rounded-xl border border-line bg-panel shadow-sm">
       <div className="flex flex-wrap items-center gap-2 border-b border-line bg-surface/60 p-3">

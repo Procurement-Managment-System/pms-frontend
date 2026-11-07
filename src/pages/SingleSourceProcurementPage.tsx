@@ -726,11 +726,7 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
           navigate={navigate}
           onStageClick={(label, page) => {
             if (label === 'Sourcing') setPageView('overview');
-            else if (label === 'Quotations') {
-              setSourcingRoute('rfq_rfp');
-              setRouteChoice('rfq_rfp');
-              setPageView('form');
-            } else navigate(page);
+            else navigate(page);
           }}
         />
         <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Sourcing summary">
@@ -1109,7 +1105,7 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
                   { label: 'Receive and open quotations', state: 'pending' },
                   { label: 'Evaluate and submit to committee', state: 'pending' },
                   { label: 'Award and issue purchase order', state: 'pending' },
-                ].map((step) => <li key={step.label} aria-current={step.state === 'current' ? 'step' : undefined} className={`flex items-start gap-2 ${step.state === 'done' ? 'text-emerald-700' : step.state === 'current' ? 'font-semibold text-content' : 'text-muted'}`}><span aria-hidden="true" className={`mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-full text-[10px] ${step.state === 'done' ? 'text-emerald-700' : step.state === 'current' ? 'text-[#704cf3]' : 'text-muted'}`}>{step.state === 'done' ? '✓' : step.state === 'current' ? '•' : '○'}</span><span>{step.label}</span></li>)}
+                ].map((step) => <li key={step.label} aria-current={step.state === 'current' ? 'step' : undefined} className={`flex items-start gap-2 ${step.state === 'done' ? 'font-semibold text-[#704cf3]' : step.state === 'current' ? 'font-semibold text-[#1888bd]' : 'text-muted'}`}><span aria-hidden="true" className={`mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-full text-[10px] ${step.state === 'done' ? 'text-[#704cf3]' : step.state === 'current' ? 'text-[#1888bd]' : 'text-muted'}`}>{step.state === 'done' ? '✓' : step.state === 'current' ? '•' : '○'}</span><span>{step.label}</span></li>)}
               </ol>
             </section>
           </aside>

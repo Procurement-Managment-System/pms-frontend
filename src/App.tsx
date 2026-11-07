@@ -140,6 +140,7 @@ export function AdminApp() {
   const [workflowCreateRequest, setWorkflowCreateRequest] = useState(0);
   const [approvalRequestId, setApprovalRequestId] = useState<number | null>(null);
   const [procurementSection, setProcurementSection] = useState('Catalogue');
+  const [procurementWorkflowStage, setProcurementWorkflowStage] = useState<string | null>(null);
   const [budgetTab, setBudgetTab] = useState('Available Budget');
   const campusApi = useApiCollection<CampusApiRecord>(
     '/api/campuses/',
@@ -244,7 +245,9 @@ export function AdminApp() {
   }
 
   function navigate(name: string) {
-    if (name === 'Log out') {
+    const quotationShortcut = name === 'Requisitions:Quotations';
+    const destination = quotationShortcut ? 'Requisitions' : name;
+    if (destination === 'Log out') {
       void request('/auth/logout/', { method: 'POST' })
         .then(() => {
           window.location.assign(
@@ -258,13 +261,14 @@ export function AdminApp() {
       return;
     }
     if (
-      !access.pages.includes(name) &&
-      !(name === 'Other request' && can(access, 'createRequisition'))
+      !access.pages.includes(destination) &&
+      !(destination === 'Other request' && can(access, 'createRequisition'))
     )
       return;
-    if (name === 'Procurement configuration') setProcurementSection('Catalogue');
-    if (name === 'Dashboard') reload();
-    if (name === 'My Drafts') window.history.pushState(null, '', '/drafts');
+    setProcurementWorkflowStage(quotationShortcut ? 'Quotations' : null);
+    if (destination === 'Procurement configuration') setProcurementSection('Catalogue');
+    if (destination === 'Dashboard') reload();
+    if (destination === 'My Drafts') window.history.pushState(null, '', '/drafts');
     else if (
       window.location.pathname === '/drafts' ||
       /^\/requisitions\/(?:new|\d+\/edit)$/.test(window.location.pathname)
@@ -282,7 +286,7 @@ export function AdminApp() {
       window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
       setSelectedDeliveryRequisitionId(null);
     }
-    setPage(name);
+    setPage(destination);
     setSidebar(false);
   }
 
@@ -735,7 +739,7 @@ export function AdminApp() {
           ) : access.id === 'budget-holder' && page === 'Purchase orders' ? (
             <BudgetHolderPurchaseOrdersPage />
           ) : access.pages.includes('Requisitions') && page === 'Requisitions' ? (
-            <ProcurementRequisitionsPage onNavigate={navigate} />
+            <ProcurementRequisitionsPage onNavigate={navigate} initialWorkflowStage={procurementWorkflowStage ?? undefined} />
           ) : access.id === 'procurement-officer' && page === 'Reports' ? (
             <ProcurementReportsPage onOpenRequest={openRequest} />
           ) : page === 'Reports' && access.id === 'cfo' ? null : page === 'Reports' ? (
