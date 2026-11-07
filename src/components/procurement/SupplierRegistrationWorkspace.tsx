@@ -54,7 +54,7 @@ export function SupplierRegistrationWorkspace({ onSaved }: { onSaved: () => void
   return (
     <div className="grid gap-3">
       <header>
-        <p className="m-0 text-[10px] text-muted">Procurement　›　Supplier Management　›　Registration</p>
+        {/* <p className="m-0 text-[10px] text-muted">Procurement　›　Supplier Management　›　Registration</p> */}
         <h2 className="mb-0 mt-1 text-lg font-bold text-content">Supplier Registration</h2>
         <p className="mb-0 mt-0.5 text-xs text-muted">Add a new supplier to the system.</p>
       </header>

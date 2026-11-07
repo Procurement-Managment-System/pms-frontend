@@ -5,6 +5,7 @@ import { ProcurementSuppliersSection } from './ProcurementSuppliersSection.tsx';
 import { SupplierRegistrationWorkspace } from './SupplierRegistrationWorkspace.tsx';
 import { SupplierVerificationWorkspace } from './SupplierVerificationWorkspace.tsx';
 import { SupplierPerformanceWorkspace } from './SupplierPerformanceWorkspace.tsx';
+import { SupplierCategoriesSettings } from './SupplierCategoriesSettings.tsx';
 
 type SupplierSection = 'Overview' | 'Supplier Directory' | 'Registration' | 'Verification & Approval' | 'Contracts' | 'Compliance' | 'Performance' | 'Categories & Settings';
 type Supplier = {
@@ -113,10 +114,10 @@ export function SupplierManagementWorkspace({ createRequest, onRegisterSupplier 
       {section === 'Supplier Directory' && <ProcurementSuppliersSection createRequest={createRequest}/>}
       {section === 'Registration' && <SupplierRegistrationWorkspace onSaved={() => window.dispatchEvent(new CustomEvent('greenhill:records-changed', { detail: { path: '/api/frontend/suppliers/' } }))}/>}
       {section === 'Verification & Approval' && <SupplierVerificationWorkspace suppliers={suppliers}/>}
-      {section === 'Contracts' && <EmptyWorkspace title="Contracts" message="Contract records, renewal dates, and expiry alerts are not available from the connected backend." action={() => setSection('Supplier Directory')}/>}
-      {section === 'Compliance' && <EmptyWorkspace title="Supplier compliance" message="Compliance certificates and expiry statuses are not returned by the connected supplier API." action={() => setSection('Supplier Directory')}/>}
+      {section === 'Contracts' && <EmptyWorkspace title="Contracts" message="Contract records, renewal dates, and expiry alerts are not available ." action={() => setSection('Supplier Directory')}/>}
+      {section === 'Compliance' && <EmptyWorkspace title="Supplier compliance" message="Compliance certificates and expiry statuses are unavailable." action={() => setSection('Supplier Directory')}/>}
       {section === 'Performance' && <SupplierPerformanceWorkspace suppliers={suppliers}/>}
-      {section === 'Categories & Settings' && <EmptyWorkspace title="Categories & settings" message="Supplier categories and registry settings are not provided by the supplier API. Catalogue categories can be managed from the procurement configuration workspace." action={() => setSection('Supplier Directory')}/>}
+      {section === 'Categories & Settings' && <SupplierCategoriesSettings />}
     </section>
   );
 }

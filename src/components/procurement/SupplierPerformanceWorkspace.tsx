@@ -36,7 +36,7 @@ export function SupplierPerformanceWorkspace({ suppliers }: { suppliers: Perform
   }
 
   return <section className="grid min-w-0 gap-3">
-    <header className="flex flex-wrap items-center justify-between gap-3"><div><p className="m-0 text-[10px] text-muted">Home / Suppliers / Supplier Performance</p><h2 className="mb-0 mt-1 text-lg font-bold text-content">Supplier Performance</h2><p className="mb-0 mt-0.5 text-xs text-muted">Delivery, quality and compliance scores per supplier.</p></div><button type="button" onClick={exportPerformance} className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-accent px-3 text-[10px] font-semibold text-white"><LuDownload size={13}/>Export</button></header>
+    <header className="flex flex-wrap items-center justify-between gap-3"><div><p className="m-0 text-[10px] text-muted"></p><h2 className="mb-0 mt-1 text-lg font-bold text-content">Supplier Performance</h2><p className="mb-0 mt-0.5 text-xs text-muted">Delivery, quality and compliance scores per supplier.</p></div><button type="button" onClick={exportPerformance} className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-accent px-3 text-[10px] font-semibold text-white"><LuDownload size={13}/>Export</button></header>
 
     <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
       <Metric label="Avg. on-time delivery" value={averageDelivery} detail={deliveries.length ? `${deliveries.length} suppliers scored` : 'No delivery scores available'} icon={<LuTruck size={17}/>} tone="amber"/>
