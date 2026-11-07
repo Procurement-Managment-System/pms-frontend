@@ -1,9 +1,10 @@
-﻿import { useEffect, useMemo, useRef, useState } from 'react';
+import { adminConfigurationApi } from '../../../api/settings/systemSettings.ts';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { LuCirclePlus, LuSearch } from 'react-icons/lu';
 import type { Department, User } from '../../../types';
 import { buildDepartment, filterDepartments } from '../../../utils/departmentUtils.ts';
-import { nextRecordCode, sequentialRecordCode } from '../../../utils/recordCodes.ts';
+import { sequentialRecordCode } from '../../../utils/recordCodes.ts';
 
 interface DepartmentManagementProps {
   departments: Department[];
@@ -95,7 +96,14 @@ export function DepartmentManagement({
       : undefined,
   };
 
-  function openForm(department?: Department) {
+  async function openForm(department?: Department) {
+    let generatedCode = '';
+    try {
+      if (!department) generatedCode = (await adminConfigurationApi.reserveCode('department')).code;
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : 'Could not generate a code.');
+      return;
+    }
     setEditing(department ?? null);
     const departmentIndex = department
       ? departments.findIndex((item) => item.id === department.id)
@@ -112,11 +120,7 @@ export function DepartmentManagement({
           }
         : {
             ...emptyDepartment,
-            code: nextRecordCode(
-              'DEP',
-              departments.map((item) => item.code),
-              departments.length,
-            ),
+            code: generatedCode,
             campus: campuses[0] ?? '',
           },
     );

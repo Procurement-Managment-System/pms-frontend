@@ -115,3 +115,46 @@ alignment. Backend tests exercise CSRF, authorization, invitations, activation,
 OTP attempts, CRUD persistence, protected deletion, documents, replies and date
 ranges. Browser checks use an isolated existing Django test session to verify
 shared navigation, form saves and persistence after reload.
+
+### Organisation and funding hierarchy
+
+The organisation workspace reads persisted schools, departments, cost centres,
+allocations and budget lines from `/api/configuration/workspace/`. School and
+department cards stay visible, followed by Cost centres and Budget lines tables. Cost centres
+are scoped to the selected department and school; budget lines are scoped to
+the selected cost centre's allocation and financial year.
+
+Departments accept `campus_ids` for assignments to multiple existing schools.
+Run the backend's standard `python manage.py migrate` during deployment to apply
+`departments.0005_department_campuses`. It links existing school assignments
+without creating school records, and retains the legacy primary campus name
+for older API clients. A cost centre remains a separate departmental accounting
+record even when another department uses the same name.
+
+School, department, cost-centre and budget-line edits continue through the
+existing direct approval workflow. Financial-year and budget-control configuration
+remains separate.
+
+`node scripts/check-organisation-hierarchy.mjs` checks selection, prefilled forms,
+multi-school proposal payloads, three ordered tables, parent selection and responsive widths against a
+local preview with role preview enabled. Set `DASHBOARD_DEBUG_URL` for a temporary
+Chromium debug session (default port 9448) and `DASHBOARD_BASE_URL` for the site
+(default port 5176). All API calls in this check are intercepted; its fixtures
+are never written to an application database.
+
+
+### Organisation forms and approvals
+
+School forms separate read-only information (creator, approval status and code) from the details users fill in. Opening the form reads the next code through `GET /api/configuration/codes/?kind=school` (or the appropriate kind), without reserving it. Reopening shows the same number until a submission consumes it. The button sends directly for approval; the backend validates, assigns the code and submits in one PostgreSQL transaction. Failed submissions roll back the code and proposal together. Codes use the first available number among saved records/proposals, filling released gaps without renumbering existing records. If another user submits the previewed code first, submission fails safely and the form refreshes its code while retaining the entered details. Rejected new proposals clear their code without deleting the audit history or an existing record's code.
+
+Creation does not ask for a reason; editing an existing record requires one. Saved school information includes head of school, delivery address, optional phone, creator and effective date. Legacy missing metadata displays ?Not recorded?. Configuration dropdowns explicitly override the shared fixed control height to leave space for the selected text.
+
+Deploy migrations before the frontend: `departments.0006_school_metadata`, `configuration.0006_recordcodesequence`, and `configuration.0007_configuration_reviewers`. The school rename preserves identifiers and assignments. Legacy `Campus` imports, API paths and proposal IDs remain aliases for the single School model. Existing saved drafts remain historical records; new proposals go directly to Pending review.
+
+School approvals go to active users in the existing `Chief Financial Officer` or `CFO` group. Departments go to the head assigned to each selected school. Shared departments require all distinct assigned heads to approve. Submission fails clearly if no approver is configured; no sample users or role assignments are created. Proposers cannot approve their own submissions. Reviewers receive in-app notifications and can inspect/approve/reject their assigned records from Notifications; CFO can also use Approval queue. Other administrators cannot approve these school/department submissions on their behalf.
+
+Approved schools and departments become active on approval, with the supplied effective date retained for review and the saved profile. Pending and rejected new proposals never create a business record. Cost-centre scheduled activation retains its prior effective-date behavior. The existing `activate_organisations` command remains available for those scheduled records.
+
+`GET /api/configuration/changes/?assigned=true&status=Pending%20review` lists only the current user's outstanding assigned reviews. `can_review` controls frontend actions; the backend independently enforces the assignment and one decision per reviewer. Existing pending proposals receive reviewer assignments in migration 0007. Configuration review history and prior business data are preserved.
+
+Validation includes PostgreSQL approval routing, atomic rollback, code allocation, rejection and shared-school decisions; frontend tests/build; and browser checks at 1440, 960 and 375 pixels. Browser fixtures are intercepted and never enter the application database.

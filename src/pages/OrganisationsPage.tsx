@@ -3,7 +3,7 @@ import type { CostCenter, Department, DashboardData } from '../types';
 import { DepartmentManagement } from '../components/organisations/departments/DepartmentManagement.tsx';
 import { CostCenterManagement } from '../components/organisations/cost-centers/CostCenterManagement.tsx';
 import { addUniqueCampus } from '../utils/organisationUtils.ts';
-import { sequentialRecordCode } from '../utils/recordCodes.ts';
+import { adminConfigurationApi } from '../api/settings/systemSettings.ts';
 import type { CampusDetails } from '../api/organisations/campuses.ts';
 
 export type { CampusDetails } from '../api/organisations/campuses.ts';
@@ -25,25 +25,6 @@ interface Props {
 
 type Campus = { name: string; code: string; region: string; owner: string; active: boolean };
 const regions = ['Central', 'Eastern', 'Northern', 'Western'];
-const regionCodes: Record<string, string> = {
-  Central: 'CEN',
-  Eastern: 'EAS',
-  Northern: 'NOR',
-  Western: 'WES',
-};
-
-function nextCampusCode(region: string, rows: Campus[], ignoreName = '') {
-  const prefix = `GH-${regionCodes[region] ?? 'CEN'}`;
-  const pattern = new RegExp(`^${prefix}-(\\d+)$`, 'i');
-  const highest = rows
-    .filter((item) => item.name !== ignoreName)
-    .reduce((max, item) => {
-      const match = item.code.match(pattern);
-      return match ? Math.max(max, Number(match[1])) : max;
-    }, 0);
-  return sequentialRecordCode(prefix, highest + 1);
-}
-
 export function OrganisationsPage({
   departments,
   departmentUsers,
@@ -114,10 +95,10 @@ export function OrganisationsPage({
       return;
     }
     const added = result.campuses[result.campuses.length - 1];
-    const saved = await persistCampus(added, {
-      ...newCampusDetails,
-      code: nextCampusCode(newCampusDetails.region, campusRows),
-    });
+    let code: string;
+    try { code = (await adminConfigurationApi.reserveCode('school')).code; }
+    catch (error) { setCampusError(error instanceof Error ? error.message : 'Could not generate a code.'); return; }
+    const saved = await persistCampus(added, { ...newCampusDetails, code });
     if (!saved) return;
     addCampus(added);
     setSelectedName(added);
@@ -607,10 +588,7 @@ export function OrganisationsPage({
                     className="campus-edit-form"
                     onSubmit={async (event) => {
                       event.preventDefault();
-                      const code =
-                        editForm.region === current.region
-                          ? current.code
-                          : nextCampusCode(editForm.region, campusRows, detailName);
+                      const code = current.code;
                       if (!(await persistCampus(detailName, { ...editForm, code }))) return;
                       setEditingCampus(false);
                     }}

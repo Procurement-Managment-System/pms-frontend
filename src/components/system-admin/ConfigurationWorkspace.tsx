@@ -1,6 +1,7 @@
 import { DashboardStats } from '../admin-dashboard/DashboardStats.tsx';
 import {
   createContext,
+  Fragment,
   useCallback,
   useContext,
   useEffect,
@@ -335,8 +336,8 @@ export function ConfigurationStats() {
       color: 'green',
     },
     {
-      label: 'Configuration drafts',
-      value: loading || error ? '—' : summary.drafts,
+      label: 'Pending configurations',
+      value: loading || error ? '—' : summary.pending_review,
       note: 'Proposals awaiting submission',
       icon: LuFileText,
       color: 'yellow',
@@ -382,6 +383,8 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
   const [effective, setEffective] = useState('');
   const [notice, setNotice] = useState('');
   const [selectedSchool, setSelected] = useState('');
+  const [selectedDepartment, setSelectedDepartment] = useState('');
+  const [selectedCentre, setSelectedCentre] = useState('');
   const [selectedCatalogueCategory, setSelectedCatalogueCategory] = useState<{
     name: string;
     code: string;
@@ -400,6 +403,24 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
   const selected = schools.some((school) => school.id === selectedSchool)
     ? selectedSchool
     : schools[0]?.id || '';
+  const school = schools.find((item) => item.id === selected);
+  const organisationRows = records['Schools & departments'];
+  const department = organisationRows.find(
+    (row) =>
+      row.id === selectedDepartment && school?.departments.some((item) => item.id === row.id),
+  );
+  const departmentCentres = records['Cost centres'].filter(
+    (row) =>
+      department &&
+      Number(row.details?.department_id) === Number(department.id.split(':')[1]) &&
+      (row.scope === selected || row.scope === 'All schools'),
+  );
+  const centre = departmentCentres.find((row) => row.id === selectedCentre);
+  const allocationLines = centre?.details?.allocation_id
+    ? records['Budget lines'].filter(
+        (row) => Number(row.details?.allocation_id) === Number(centre.details?.allocation_id),
+      )
+    : [];
   const [editingChangeId, setEditingChangeId] = useState<string>();
   const dialogRef = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -434,16 +455,23 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
         .toLowerCase()
         .includes(search.toLowerCase()),
   );
-  function edit(record?: RecordItem, preferDraft = true) {
+  const editorReturnTab = useRef<string | null>(null);
+  function closeEditor() {
+    setEditing(null);
+    if (editorReturnTab.current) setTab(editorReturnTab.current);
+    editorReturnTab.current = null;
+  }
+  async function edit(record?: RecordItem, preferDraft = true, targetTab = tab) {
+    if (!editing) editorReturnTab.current = tab;
     const existing = changes.find(
       (change) =>
-        change.tab === (tab === 'Purchasing policies' ? 'Sourcing thresholds' : tab) &&
+        change.tab === (targetTab === 'Purchasing policies' ? 'Sourcing thresholds' : targetTab) &&
         change.record.id === record?.id &&
         change.status === 'Draft' &&
         change.proposed_by === data.current_user_id,
     );
     setEditingChangeId(existing?.id);
-    setEditing(
+    const next: RecordItem =
       existing && preferDraft
         ? structuredClone(existing.record)
         : record
@@ -467,10 +495,71 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               ].includes(tab)
                 ? ''
                 : undefined,
-            },
-    );
+            };
+    const codeKind =
+      targetTab === 'Schools & departments'
+        ? next.kind === 'School'
+          ? 'school'
+          : 'department'
+        : (
+            {
+              'Cost centres': 'costcenter',
+              'Budget lines': 'budgetline',
+              'Sourcing thresholds': 'procurement',
+              'Purchasing policies': 'procurement',
+              'Catalogue & categories': 'category',
+              'Approval matrix': 'route',
+            } as Record<string, string>
+          )[targetTab];
+    if (next.code !== undefined && !next.code && codeKind) {
+      try {
+        next.code = (await adminConfigurationApi.previewCode(codeKind)).code;
+      } catch (error) {
+        setNotice(
+          error instanceof Error ? error.message : 'Could not load the code. Please try again.',
+        );
+        return;
+      }
+    }
+    setTab(targetTab);
+    setEditing(next);
     setReason(existing?.reason || '');
-    setEffective(existing?.effective || '');
+    setEffective(
+      existing?.effective ||
+        String(
+          next.details?.effective_from ||
+            data.today ||
+            new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Kampala' }),
+        ),
+    );
+  }
+  function addOrganisationRecord(targetTab: string, kind?: 'School' | 'Department') {
+    const record: RecordItem = {
+      id: crypto.randomUUID(),
+      name: '',
+      code: '',
+      owner: 'Unassigned',
+      value: '',
+      status: 'Draft',
+      scope: kind === 'School' ? 'All schools' : selected,
+      kind,
+      details: {},
+    };
+    if (kind === 'Department')
+      record.details = { campus_ids: school ? [Number(school.record_id.split(':')[1])] : [] };
+    if (targetTab === 'Cost centres') {
+      record.budget = null;
+      record.details = {
+        department_id: Number(department?.id.split(':')[1]),
+        financial_year_id: data.financial_year?.id,
+      };
+    }
+    if (targetTab === 'Budget lines') {
+      record.budget = 0;
+      record.owner = centre?.owner || 'Unassigned';
+      record.details = { allocation_id: centre?.details?.allocation_id };
+    }
+    edit(record, false, targetTab);
   }
   function exportData() {
     const url = URL.createObjectURL(
@@ -499,6 +588,88 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
   const scopedLineTotal = records['Budget lines']
     .filter((record) => scope === 'All schools' || record.scope === scope)
     .reduce((sum, record) => sum + (record.budget || 0), 0);
+  const fundingTables = (
+    <>
+      <Surface
+        title="Cost centres"
+        note={
+          department
+            ? `${selected} / ${department.name}`
+            : 'Select a department above to see its cost centres.'
+        }
+        action={
+          <button
+            className="sa-button"
+            disabled={!department}
+            onClick={() => addOrganisationRecord('Cost centres')}
+          >
+            <LuPlus /> Add cost centre
+          </button>
+        }
+      >
+        <RecordTable
+          rows={departmentCentres}
+          onEdit={(row) => edit(row, true, 'Cost centres')}
+          onOpen={(row) => setSelectedCentre(row.id)}
+          expandedId={centre?.id}
+          nameHeading="Cost centre"
+          scopeHeading="School / owner"
+          valueHeading="Budget allocation"
+          renderValue={(row) => (
+            <>
+              {department?.name}
+              <small>Allocated {balance(row.budget)}</small>
+            </>
+          )}
+          editLabel="Edit cost centre"
+          readOnly={false}
+          emptyMessage={
+            department
+              ? 'No cost centres have been added to this department.'
+              : 'Select a department above.'
+          }
+        />
+      </Surface>
+      <Surface
+        title="Budget lines"
+        note={
+          centre
+            ? `${department?.name} / ${centre.name} / ${data.financial_year?.name || 'Select a financial year'}`
+            : 'Select a cost centre above to see the budget lines in its budget.'
+        }
+        action={
+          <button
+            className="sa-button"
+            disabled={!centre?.details?.allocation_id}
+            onClick={() => addOrganisationRecord('Budget lines')}
+          >
+            <LuPlus /> Add budget line
+          </button>
+        }
+      >
+        {centre && !centre.details?.allocation_id && (
+          <p>
+            Set a budget allocation for this cost centre in the selected financial year before
+            adding budget lines.
+          </p>
+        )}
+        <RecordTable
+          rows={allocationLines}
+          onEdit={(row) => edit(row, true, 'Budget lines')}
+          nameHeading="Budget line"
+          valueHeading="Amount"
+          renderValue={(row) => balance(row.budget)}
+          editLabel="Edit budget line"
+          readOnly={false}
+          emptyMessage={
+            centre
+              ? 'No budget lines have been added to this budget.'
+              : 'Select a cost centre above.'
+          }
+        />
+      </Surface>
+    </>
+  );
   if (loading) return <ConfigurationStatus />;
   return (
     <div className="sa-workspace">
@@ -537,6 +708,8 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
             value={scope}
             onChange={(e) => {
               setScope(e.target.value);
+              setSelectedDepartment('');
+              setSelectedCentre('');
               if (e.target.value !== 'All schools') setSelected(e.target.value);
             }}
           >
@@ -589,11 +762,21 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
         </div>
       )}
       <div role="tablist" aria-label={section.label} className="sa-tabs">
-        {section.tabs.map((t) => (
-          <button role="tab" aria-selected={tab === t} key={t} onClick={() => chooseTab(t)}>
-            {t}
-          </button>
-        ))}
+        {section.tabs
+          .filter((t) => area !== 'organisation' || !['Cost centres', 'Budget lines'].includes(t))
+          .map((t) => (
+            <button
+              role="tab"
+              aria-selected={
+                tab === t ||
+                (t === 'Schools & departments' && ['Cost centres', 'Budget lines'].includes(tab))
+              }
+              key={t}
+              onClick={() => chooseTab(t)}
+            >
+              {t}
+            </button>
+          ))}
       </div>
       {notice && (
         <div role="status" className="sa-callout">
@@ -621,9 +804,20 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
             setEffective(change.effective);
           }}
         />
-      ) : tab === 'Schools & departments' ? (
+      ) : ['Schools & departments', 'Cost centres', 'Budget lines'].includes(tab) ? (
         <div className="sa-org-grid">
-          <Surface title="Schools & departments" note="Organisation structure">
+          <Surface
+            title="Schools & departments"
+            note="Organisation structure"
+            action={
+              <button
+                className="sa-button"
+                onClick={() => addOrganisationRecord('Schools & departments', 'School')}
+              >
+                <LuPlus /> Add school
+              </button>
+            }
+          >
             <div className="sa-tree-root">
               <LuBuilding2 />
               GreenHill Schools
@@ -633,7 +827,15 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               .filter((s) => scope === 'All schools' || scope === s)
               .map((school) => (
                 <div className="sa-tree" key={school}>
-                  <button aria-pressed={selected === school} onClick={() => setSelected(school)}>
+                  <button
+                    aria-pressed={selected === school}
+                    onClick={() => {
+                      setSelected(school);
+                      setSelectedDepartment('');
+                      setSelectedCentre('');
+                      setTab('Schools & departments');
+                    }}
+                  >
                     <LuChevronDown />
                     <LuBuilding2 />
                     {school}
@@ -641,9 +843,12 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                   {(schools.find((s) => s.id === school)?.departments || []).map((department) => (
                     <button
                       key={department.id}
+                      aria-pressed={selectedDepartment === department.id && selected === school}
                       onClick={() => {
                         setSelected(school);
-                        setNotice(`${department.name} department · ${school} selected`);
+                        setSelectedDepartment(department.id);
+                        setSelectedCentre('');
+                        setTab('Schools & departments');
                       }}
                     >
                       <span />
@@ -654,111 +859,112 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               ))}
           </Surface>
           <div className="sa-rail">
-            <Surface
-              title={selected || 'Schools & departments'}
-              note="School profile and financial structure"
-              action={
-                <button
-                  className="sa-button"
-                  onClick={() =>
-                    edit(
-                      rows.find((r) => r.scope === selected && r.kind === 'School') || {
-                        id: crypto.randomUUID(),
-                        name: '',
-                        kind: 'School',
-                        code: '',
-                        scope: 'All schools',
-                        owner: 'System Administrator',
-                        value: '',
-                        status: 'Draft',
-                        details: {},
-                      },
-                    )
-                  }
-                >
-                  {selected ? 'Edit school' : 'Add school'}
-                </button>
-              }
-            >
-              <div className="sa-metrics">
-                <div>
-                  <small>Departments</small>
-                  <strong>{schools.find((s) => s.id === selected)?.departments.length || 0}</strong>
+            <>
+              <Surface
+                title={selected || 'Schools & departments'}
+                note="School profile and financial structure"
+                action={
+                  <button
+                    className="sa-button"
+                    onClick={() => {
+                      const row = organisationRows.find((item) => item.id === school?.record_id);
+                      if (row) edit(row, true, 'Schools & departments');
+                      else addOrganisationRecord('Schools & departments', 'School');
+                    }}
+                  >
+                    {selected ? 'Edit school' : 'Add school'}
+                  </button>
+                }
+              >
+                <div className="sa-metrics">
+                  <div>
+                    <small>Departments</small>
+                    <strong>
+                      {schools.find((s) => s.id === selected)?.departments.length || 0}
+                    </strong>
+                  </div>
+                  <div>
+                    <small>Cost centres</small>
+                    <strong>
+                      {records['Cost centres'].filter((r) => r.scope === selected).length}
+                    </strong>
+                  </div>
+                  <div>
+                    <small>Status</small>
+                    <Badge>
+                      {organisationRows.find(
+                        (row) => row.kind === 'School' && row.scope === selected,
+                      )?.status || 'Not configured'}
+                    </Badge>
+                  </div>
                 </div>
-                <div>
-                  <small>Cost centres</small>
-                  <strong>
-                    {records['Cost centres'].filter((r) => r.scope === selected).length}
-                  </strong>
-                </div>
-                <div>
-                  <small>Status</small>
-                  <Badge>
-                    {rows.find((row) => row.kind === 'School' && row.scope === selected)?.status ||
-                      'Not configured'}
-                  </Badge>
-                </div>
-              </div>
-              <div className="sa-profile">
-                <span>
-                  School code
-                  <b>{schools.find((school) => school.id === selected)?.code || '—'}</b>
-                </span>
-                <span>
-                  Accountable owner
-                  <b>
-                    {rows.find((row) => row.kind === 'School' && row.scope === selected)?.owner ||
-                      'Unassigned'}
-                  </b>
-                </span>
-                <span>
-                  Receiving location<b>{schools.find((s) => s.id === selected)?.address}</b>
-                </span>
-              </div>
-            </Surface>
-            <Surface
-              title="Departments"
-              note="Each department connects an accountable owner to its funding."
-              action={
-                <button
-                  className="sa-button"
-                  onClick={() =>
-                    edit({
-                      id: crypto.randomUUID(),
-                      name: '',
-                      kind: 'Department',
-                      scope: selected || 'All schools',
-                      owner: 'Unassigned',
-                      value: '',
-                      code: '',
-                      status: 'Draft',
-                      details: {},
-                    })
-                  }
-                >
-                  <LuPlus />
-                  Add department
-                </button>
-              }
-            >
-              <RecordTable
-                rows={rows.filter((row) => row.kind === 'Department' && row.scope === selected)}
-                onEdit={edit}
-                readOnly={false}
-              />
-            </Surface>
-            <Surface title="Connected funding">
-              <div className="sa-linked">
-                <LuLayers />
-                <div>
-                  <h3>Cost centres & budget allocations</h3>
-                  <p>View the funding available to this school and its departments.</p>
-                </div>
-                <button className="text-button" onClick={() => chooseTab('Cost centres')}>
-                  Open cost centres <LuArrowRight />
-                </button>
-              </div>
-            </Surface>
+                <details>
+                  <summary>School profile</summary>
+                  <div className="sa-profile">
+                    <span>
+                      School code
+                      <b>{schools.find((school) => school.id === selected)?.code || '—'}</b>
+                    </span>
+                    <span>
+                      Head of school
+                      <b>
+                        {organisationRows.find(
+                          (row) => row.kind === 'School' && row.scope === selected,
+                        )?.owner || 'Unassigned'}
+                      </b>
+                    </span>
+                    <span>
+                      Delivery address<b>{schools.find((s) => s.id === selected)?.address}</b>
+                    </span>
+                    {['Added by', 'Effective date', 'Phone number'].map((label, index) => {
+                      const details = organisationRows.find(
+                        (row) => row.kind === 'School' && row.scope === selected,
+                      )?.details;
+                      return (
+                        <span key={label}>
+                          {label}
+                          <b>
+                            {String(
+                              details?.[['added_by', 'effective_from', 'phone'][index]] ||
+                                'Not recorded',
+                            )}
+                          </b>
+                        </span>
+                      );
+                    })}
+                  </div>
+                </details>
+              </Surface>
+              <Surface
+                title="Departments"
+                note="Each department connects an accountable owner to its funding."
+                action={
+                  <button
+                    className="sa-button"
+                    disabled={!school}
+                    onClick={() => addOrganisationRecord('Schools & departments', 'Department')}
+                  >
+                    <LuPlus />
+                    Add department
+                  </button>
+                }
+              >
+                <RecordTable
+                  rows={organisationRows
+                    .filter((row) => school?.departments.some((item) => item.id === row.id))
+                    .map((row) => ({ ...row, scope: selected }))}
+                  onEdit={(row) => edit(row, true, 'Schools & departments')}
+                  onOpen={(row) => {
+                    setSelectedDepartment((current) => (current === row.id ? '' : row.id));
+                    setSelectedCentre('');
+                  }}
+                  expandedId={department?.id}
+                  editLabel="Edit department"
+                  readOnly={false}
+                />
+              </Surface>
+              {fundingTables}
+            </>
           </div>
         </div>
       ) : tab === 'Approval matrix' ? (
@@ -791,24 +997,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
           tab={tab}
           scope={scope}
           onSave={(record) => edit(record, false)}
-        />
-      ) : tab === 'Cost centres' ? (
-        <BudgetAllocations
-          rows={filtered}
-          onEdit={edit}
-          onCreate={() =>
-            edit({
-              id: crypto.randomUUID(),
-              name: '',
-              code: '',
-              scope: scope === 'All schools' ? schools[0]?.id || 'All schools' : scope,
-              owner: 'Budget Holder',
-              value: '',
-              status: 'Draft',
-              budget: 0,
-              details: { financial_year_id: data.financial_year?.id },
-            })
-          }
         />
       ) : (
         <div className="sa-content-grid">
@@ -896,7 +1084,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               <p>
                 {readOnly
                   ? 'Identity provisioning and permission assignment remain with the shared authentication system.'
-                  : 'Keep every control linked to its school, accountable owner and approval authority. Save changes as a draft with a reason and effective date.'}
+                  : 'Keep every control linked to its school, accountable owner and approval authority. Send changes for approval with a reason and effective date.'}
               </p>
               <div className="sa-divider" />
               <h3>Release checklist</h3>
@@ -927,9 +1115,9 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
       <dialog
         ref={dialogRef}
         className="sa-dialog"
-        onCancel={() => setEditing(null)}
+        onCancel={() => closeEditor()}
         onClick={(event) => {
-          if (event.target === event.currentTarget) setEditing(null);
+          if (event.target === event.currentTarget) closeEditor();
         }}
       >
         {editing && (
@@ -941,7 +1129,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 name: editing.name.trim(),
                 owner: editing.owner.trim(),
               };
-              if (!draft.name || !draft.owner || !reason.trim()) return;
+              if (!draft.name || !draft.owner || (draft.id.includes(':') && !reason.trim())) return;
               const saved = await mutate(() =>
                 adminConfigurationApi.saveChange(
                   {
@@ -953,27 +1141,118 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                   editingChangeId,
                 ),
               );
-              if (!saved) return;
-              setEditing(null);
-              setNotice(
-                'Configuration draft saved. Open Review changes to submit it for independent approval.',
-              );
+              if (!saved) {
+                if (!editing.id.includes(':') && editing.code) {
+                  const selectedEffective = effective;
+                  await edit({ ...editing, code: '' }, false, tab);
+                  setEffective(selectedEffective);
+                }
+                return;
+              }
+              closeEditor();
+              setNotice('Sent for approval. The record will be active after approval.');
             }}
           >
             <div className="sa-section-heading">
               <div>
                 <small className="sa-eyebrow">Configuration proposal</small>
-                <h2>{editing.name ? 'Edit configuration' : 'New configuration'}</h2>
+                <h2>
+                  {['Schools & departments', 'Cost centres', 'Budget lines'].includes(tab)
+                    ? `${editing.id.includes(':') ? 'Edit' : 'Add'} ${editing.kind?.toLowerCase() || (tab === 'Cost centres' ? 'cost centre' : 'budget line')}`
+                    : editing.name
+                      ? 'Edit configuration'
+                      : 'New configuration'}
+                </h2>
               </div>
-              <button type="button" aria-label="Close editor" onClick={() => setEditing(null)}>
+              <button type="button" aria-label="Close editor" onClick={() => closeEditor()}>
                 <LuX />
               </button>
             </div>
-            <p>{tab} · Changes remain proposals until independently approved.</p>
+            <p>{tab} · Records become active after approval.</p>
             <ConfigurationStatus />
+            {(editing.code !== undefined ||
+              ['Schools & departments', 'Cost centres'].includes(tab)) && (
+              <fieldset className="sa-form-grid sa-automatic-fields">
+                {['Schools & departments', 'Cost centres'].includes(tab) && (
+                  <>
+                    <label>
+                      Added by
+                      <input
+                        readOnly
+                        value={
+                          editing.id.includes(':')
+                            ? String(editing.details?.added_by || 'Not recorded')
+                            : data.current_user_name ||
+                              data.users.find((user) => user.id === data.current_user_id)?.name ||
+                              'Not signed in'
+                        }
+                      />
+                    </label>
+                    <label>
+                      Approval status
+                      <input readOnly value="Awaiting approval" />
+                    </label>
+                  </>
+                )}
+                {editing.code !== undefined && (
+                  <label>
+                    Code
+                    <input readOnly value={editing.code || ''} />
+                  </label>
+                )}
+                {tab === 'Schools & departments' && editing.kind === 'Department' && (
+                  <label>
+                    School
+                    <input readOnly value={editing.scope} />
+                  </label>
+                )}
+                {tab === 'Cost centres' && (
+                  <>
+                    <label>
+                      School
+                      <input readOnly value={editing.scope} />
+                    </label>
+                    <label>
+                      Department
+                      <input
+                        readOnly
+                        value={
+                          data.records['Schools & departments'].find(
+                            (row) => row.id === `department:${editing.details?.department_id}`,
+                          )?.name || 'Department unavailable'
+                        }
+                      />
+                    </label>
+                  </>
+                )}
+                {tab === 'Budget lines' && (
+                  <>
+                    <label>
+                      Budget allocation
+                      <input
+                        readOnly
+                        value={
+                          data.records['Cost centres'].find(
+                            (row) => row.details?.allocation_id === editing.details?.allocation_id,
+                          )?.name || `Allocation ${editing.details?.allocation_id ?? ''}`
+                        }
+                      />
+                    </label>
+                    <label>
+                      Financial year
+                      <input
+                        readOnly
+                        value={data.financial_year?.name || 'No financial year selected'}
+                      />
+                    </label>
+                  </>
+                )}
+              </fieldset>
+            )}
             <div className="sa-form-grid">
+              <h3 className="sa-wide">Details to fill in</h3>
               <label>
-                Name
+                {tab === 'Schools & departments' ? `${editing.kind || 'Department'} name` : 'Name'}
                 <input
                   autoFocus
                   required
@@ -981,37 +1260,41 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                   onChange={(e) => setEditing({ ...editing, name: e.target.value })}
                 />
               </label>
-              <label>
-                Scope
-                <select
-                  value={editing.scope}
-                  onChange={(e) => setEditing({ ...editing, scope: e.target.value })}
-                >
-                  {['All schools', ...schools.map((school) => school.id)].map((s) => (
-                    <option key={s}>{s}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Accountable owner
-                <input
-                  required
-                  disabled={[
-                    'Schools & departments',
-                    'Cost centres',
-                    'Financial years',
-                    'Budget lines',
-                    'Sourcing thresholds',
-                    'Purchasing policies',
-                    'Catalogue & categories',
-                    'Approval matrix',
-                    'Notifications',
-                    'Delegation',
-                  ].includes(tab)}
-                  value={editing.owner}
-                  onChange={(e) => setEditing({ ...editing, owner: e.target.value })}
-                />
-              </label>
+              {!['Schools & departments', 'Cost centres', 'Budget lines'].includes(tab) && (
+                <label>
+                  Scope
+                  <select
+                    value={editing.scope}
+                    onChange={(e) => setEditing({ ...editing, scope: e.target.value })}
+                  >
+                    {['All schools', ...schools.map((school) => school.id)].map((s) => (
+                      <option key={s}>{s}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {!['Schools & departments', 'Cost centres'].includes(tab) && (
+                <label>
+                  Accountable owner
+                  <input
+                    required
+                    disabled={[
+                      'Schools & departments',
+                      'Cost centres',
+                      'Financial years',
+                      'Budget lines',
+                      'Sourcing thresholds',
+                      'Purchasing policies',
+                      'Catalogue & categories',
+                      'Approval matrix',
+                      'Notifications',
+                      'Delegation',
+                    ].includes(tab)}
+                    value={editing.owner}
+                    onChange={(e) => setEditing({ ...editing, owner: e.target.value })}
+                  />
+                </label>
+              )}
               <label>
                 Effective date
                 <input
@@ -1023,7 +1306,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               </label>
               {editing.budget !== undefined && (
                 <label>
-                  Budget allocation (UGX)
+                  {tab === 'Budget lines' ? 'Budget line amount (UGX)' : 'Budget allocation (UGX)'}
                   <input
                     type="number"
                     min={0}
@@ -1034,18 +1317,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                         budget: e.target.value ? Number(e.target.value) : null,
                         value: money(Number(e.target.value)),
                       })
-                    }
-                  />
-                </label>
-              )}
-              {editing.code !== undefined && (
-                <label>
-                  Code
-                  <input
-                    required
-                    value={editing.code}
-                    onChange={(event) =>
-                      setEditing({ ...editing, code: event.target.value.toUpperCase() })
                     }
                   />
                 </label>
@@ -1080,7 +1351,12 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 </>
               )}
               <WorkspaceFields tab={tab} record={editing} onChange={setEditing} />
-              {!['Financial years', 'Budget lines'].includes(tab) && (
+              {![
+                'Schools & departments',
+                'Cost centres',
+                'Financial years',
+                'Budget lines',
+              ].includes(tab) && (
                 <label>
                   Record state
                   <select
@@ -1092,29 +1368,37 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                   </select>
                 </label>
               )}
-              <label className="sa-wide">
-                Control / configuration value
-                <textarea
-                  value={editing.value}
-                  onChange={(e) => setEditing({ ...editing, value: e.target.value })}
-                />
-              </label>
-              <label className="sa-wide">
-                Reason for change
-                <textarea
-                  required
-                  value={reason}
-                  onChange={(e) => setReason(e.target.value)}
-                  placeholder="Explain why this change is needed and its expected impact."
-                />
-              </label>
+              {!['Cost centres', 'Budget lines'].includes(tab) && (
+                <label className="sa-wide">
+                  {tab === 'Schools & departments'
+                    ? editing.kind === 'School'
+                      ? 'Delivery address'
+                      : 'Description'
+                    : 'Control / configuration value'}
+                  <textarea
+                    value={editing.value}
+                    onChange={(e) => setEditing({ ...editing, value: e.target.value })}
+                  />
+                </label>
+              )}
+              {editing.id.includes(':') && (
+                <label className="sa-wide">
+                  Reason for change
+                  <textarea
+                    required
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value)}
+                    placeholder="Explain why this change is needed and its expected impact."
+                  />
+                </label>
+              )}
             </div>
             <div className="sa-actions justify-end">
-              <button type="button" className="sa-button" onClick={() => setEditing(null)}>
+              <button type="button" className="sa-button" onClick={() => closeEditor()}>
                 Cancel
               </button>
               <button type="submit" className="primary-button" disabled={busy}>
-                Save draft <LuArrowRight />
+                Send for approval <LuArrowRight />
               </button>
             </div>
           </form>
@@ -1177,36 +1461,59 @@ function WorkspaceFields({
     <>
       {tab === 'Schools & departments' && (
         <>
-          <label>
-            Organisation type
-            <select
-              value={record.kind || 'Department'}
-              disabled={record.id.includes(':')}
-              onChange={(event) =>
-                onChange({ ...record, kind: event.target.value as 'School' | 'Department' })
-              }
-            >
-              <option>Department</option>
-              <option>School</option>
-            </select>
-          </label>
+          {record.kind === 'Department' && (
+            <fieldset className="sa-wide">
+              <legend>Also assign this department to other schools</legend>
+              <p>The selected school is included automatically.</p>
+              {data.schools
+                .filter((school) => school.id !== record.scope)
+                .map((school) => {
+                  const campusId = Number(school.record_id.split(':')[1]);
+                  const currentId = Number(
+                    data.schools.find((item) => item.id === record.scope)?.record_id.split(':')[1],
+                  );
+                  const assigned = Array.isArray(details.campus_ids)
+                    ? details.campus_ids.map(Number)
+                    : [];
+                  return (
+                    <label key={school.id} className="sa-checkbox">
+                      <input
+                        type="checkbox"
+                        checked={assigned.includes(campusId)}
+                        onChange={(event) => {
+                          const next = new Set(assigned);
+                          if (currentId) next.add(currentId);
+                          if (event.target.checked) next.add(campusId);
+                          else next.delete(campusId);
+                          setDetail('campus_ids', [...next]);
+                        }}
+                      />
+                      {school.name}
+                    </label>
+                  );
+                })}
+            </fieldset>
+          )}
           {select(
-            record.kind === 'School' ? 'Campus owner' : 'Department head',
+            record.kind === 'School' ? 'Head of school' : 'Department head',
             record.kind === 'School' ? 'owner_id' : 'head_id',
             data.users,
             false,
+          )}
+          {record.kind === 'School' && (
+            <label>
+              School phone number (optional)
+              <input
+                type="tel"
+                value={String(details.phone || '')}
+                onChange={(event) => setDetail('phone', event.target.value)}
+              />
+            </label>
           )}
         </>
       )}
       {tab === 'Cost centres' && (
         <>
-          {select(
-            'Department',
-            'department_id',
-            data.records['Schools & departments']
-              .filter((row) => row.kind === 'Department')
-              .map((row) => ({ id: row.id.split(':')[1], name: `${row.name} · ${row.scope}` })),
-          )}
           {select('Accountable user', 'owner_id', data.users, false)}
           {select(
             'Financial year',
@@ -1251,16 +1558,6 @@ function WorkspaceFields({
       )}
       {tab === 'Budget lines' && (
         <>
-          {select(
-            'Parent allocation',
-            'allocation_id',
-            data.records['Cost centres']
-              .filter((row) => row.details?.allocation_id)
-              .map((row) => ({
-                id: Number(row.details!.allocation_id),
-                name: `${row.code} · ${row.name}`,
-              })),
-          )}
           <label>
             General ledger code
             <input
@@ -1596,7 +1893,7 @@ function WorkspaceFields({
   );
 }
 
-function ChangeReview({ audit, onEdit }: { audit: boolean; onEdit: (change: Change) => void }) {
+function ChangeReview({ audit }: { audit: boolean; onEdit: (change: Change) => void }) {
   const { data, busy, mutate } = useConfiguration();
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [status, setStatus] = useState('All changes');
@@ -1608,7 +1905,7 @@ function ChangeReview({ audit, onEdit }: { audit: boolean; onEdit: (change: Chan
           ? 'Recorded actions from the configuration audit log.'
           : data.open_access
             ? 'Temporary access mode: proposals and approvals use the current PMS user.'
-            : 'Drafts are stored on the server. An independent administrator must approve activation.'
+            : 'Proposals are sent directly to the assigned approver. Records become active after approval.'
       }
     >
       {audit ? (
@@ -1631,7 +1928,7 @@ function ChangeReview({ audit, onEdit }: { audit: boolean; onEdit: (change: Chan
         <>
           <div className="sa-toolbar">
             <select value={status} onChange={(event) => setStatus(event.target.value)}>
-              {['All changes', 'Draft', 'Pending review', 'Approved', 'Rejected'].map((value) => (
+              {['All changes', 'Pending review', 'Approved', 'Rejected'].map((value) => (
                 <option key={value}>{value}</option>
               ))}
             </select>
@@ -1660,78 +1957,51 @@ function ChangeReview({ audit, onEdit }: { audit: boolean; onEdit: (change: Chan
                   </details>
                 </div>
                 <Badge>{change.status}</Badge>
-                {change.status === 'Draft' && change.proposed_by === data.current_user_id && (
-                  <div className="sa-actions">
-                    <button className="sa-button" disabled={busy} onClick={() => onEdit(change)}>
-                      Edit draft
-                    </button>
-                    <button
-                      className="primary-button"
-                      disabled={busy}
-                      onClick={() =>
-                        void mutate(() => adminConfigurationApi.reviewChange(change.id, 'submit'))
-                      }
-                    >
-                      Submit for review
-                    </button>
-                    <button
-                      className="text-button"
-                      disabled={busy}
-                      onClick={() =>
-                        void mutate(() => adminConfigurationApi.discardChange(change.id))
-                      }
-                    >
-                      Discard draft
-                    </button>
+                {change.status === 'Pending review' && change.can_review && (
+                  <div className="sa-rail">
+                    <label className="sa-field">
+                      Review note
+                      <input
+                        value={notes[change.id] || ''}
+                        onChange={(event) =>
+                          setNotes({ ...notes, [change.id]: event.target.value })
+                        }
+                      />
+                    </label>
+                    <div className="sa-actions">
+                      <button
+                        className="primary-button"
+                        disabled={busy}
+                        onClick={() =>
+                          void mutate(() =>
+                            adminConfigurationApi.reviewChange(
+                              change.id,
+                              'approve',
+                              notes[change.id],
+                            ),
+                          )
+                        }
+                      >
+                        Approve & apply
+                      </button>
+                      <button
+                        className="sa-button"
+                        disabled={busy || !notes[change.id]?.trim()}
+                        onClick={() =>
+                          void mutate(() =>
+                            adminConfigurationApi.reviewChange(
+                              change.id,
+                              'reject',
+                              notes[change.id],
+                            ),
+                          )
+                        }
+                      >
+                        Reject
+                      </button>
+                    </div>
                   </div>
                 )}
-                {change.status === 'Pending review' &&
-                  (data.open_access || change.proposed_by !== data.current_user_id) &&
-                  data.current_user_id !== null && (
-                    <div className="sa-rail">
-                      <label className="sa-field">
-                        Review note
-                        <input
-                          value={notes[change.id] || ''}
-                          onChange={(event) =>
-                            setNotes({ ...notes, [change.id]: event.target.value })
-                          }
-                        />
-                      </label>
-                      <div className="sa-actions">
-                        <button
-                          className="primary-button"
-                          disabled={busy}
-                          onClick={() =>
-                            void mutate(() =>
-                              adminConfigurationApi.reviewChange(
-                                change.id,
-                                'approve',
-                                notes[change.id],
-                              ),
-                            )
-                          }
-                        >
-                          Approve & apply
-                        </button>
-                        <button
-                          className="sa-button"
-                          disabled={busy || !notes[change.id]?.trim()}
-                          onClick={() =>
-                            void mutate(() =>
-                              adminConfigurationApi.reviewChange(
-                                change.id,
-                                'reject',
-                                notes[change.id],
-                              ),
-                            )
-                          }
-                        >
-                          Reject
-                        </button>
-                      </div>
-                    </div>
-                  )}
               </div>
             ))}
         </>
@@ -1753,21 +2023,39 @@ function RecordTable({
   readOnly,
   onManageItems,
   itemCounts,
+  onOpen,
+  expandedId,
+  expandedContent,
+  editLabel = 'Edit',
+  nameHeading,
+  scopeHeading,
+  valueHeading,
+  emptyMessage,
+  renderValue,
 }: {
   rows: RecordItem[];
   onEdit: (row: RecordItem) => void;
   readOnly: boolean;
   onManageItems?: (row: RecordItem) => void;
   itemCounts?: Record<string, number>;
+  onOpen?: (row: RecordItem) => void;
+  expandedId?: string;
+  expandedContent?: ReactNode;
+  editLabel?: string;
+  nameHeading?: string;
+  scopeHeading?: string;
+  valueHeading?: string;
+  emptyMessage?: string;
+  renderValue?: (row: RecordItem) => ReactNode;
 }) {
   return (
-    <div className="sa-table-wrap">
-      <table>
+    <div className={`sa-table-wrap ${onOpen ? 'sa-expandable-records' : ''}`}>
+      <table className={onOpen ? 'sa-expandable-table' : undefined}>
         <thead>
           <tr>
-            <th>Configuration</th>
-            <th>Scope / owner</th>
-            <th>Control / value</th>
+            <th>{nameHeading || (onOpen ? 'Department' : 'Configuration')}</th>
+            <th>{scopeHeading || (onOpen ? 'School / head' : 'Scope / owner')}</th>
+            <th>{valueHeading || (onOpen ? 'Description' : 'Control / value')}</th>
             <th>Status</th>
             {!readOnly && (
               <th>
@@ -1778,41 +2066,74 @@ function RecordTable({
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={row.id}>
-              <td>
-                <b>{row.name}</b>
-                {row.code && <small>{row.code}</small>}
-              </td>
-              <td>
-                {row.scope}
-                <small>{row.owner}</small>
-              </td>
-              <td>{row.value}</td>
-              <td>
-                <Badge>{row.status}</Badge>
-              </td>
-              {!readOnly && (
-                <td>
-                  {onManageItems && row.id.startsWith('category:') && (
-                    <>
-                      <button
-                        className="text-button"
-                        onClick={() => onManageItems(row)}
-                        type="button"
-                      >
-                        Manage items
-                      </button>
-                      {itemCounts && row.name in itemCounts && (
-                        <small>{itemCounts[row.name]} active items</small>
-                      )}
-                    </>
+            <Fragment key={row.id}>
+              <tr className={expandedId === row.id ? 'sa-selected-row' : undefined}>
+                <td data-label={nameHeading || 'Department'}>
+                  {onOpen ? (
+                    <button
+                      className="text-button"
+                      aria-expanded={expandedContent ? expandedId === row.id : undefined}
+                      aria-pressed={expandedContent ? undefined : expandedId === row.id}
+                      aria-controls={expandedContent ? `details-${row.id}` : undefined}
+                      onClick={() => onOpen(row)}
+                    >
+                      {expandedId === row.id ? <LuChevronDown /> : <LuChevronRight />} {row.name}
+                    </button>
+                  ) : (
+                    <b>{row.name}</b>
                   )}
-                  <button className="text-button" onClick={() => onEdit(row)}>
-                    Edit <LuArrowUpRight />
-                  </button>
+                  {row.code && <small>{row.code}</small>}
                 </td>
+                <td data-label={scopeHeading || 'School / owner'}>
+                  {row.scope}
+                  <small>{row.owner}</small>
+                </td>
+                <td data-label={valueHeading || 'Description'}>
+                  {renderValue ? renderValue(row) : row.value}
+                  {row.details?.effective_from ? (
+                    <small className="block">
+                      Effective date: {String(row.details.effective_from)}
+                    </small>
+                  ) : null}
+                  {row.details?.added_by ? (
+                    <small className="block">Added by: {String(row.details.added_by)}</small>
+                  ) : null}
+                </td>
+                <td data-label="Status">
+                  <Badge>{row.status}</Badge>
+                </td>
+                {!readOnly && (
+                  <td>
+                    {onManageItems && row.id.startsWith('category:') && (
+                      <>
+                        <button
+                          className="text-button"
+                          onClick={() => onManageItems(row)}
+                          type="button"
+                        >
+                          Manage items
+                        </button>
+                        {itemCounts && row.name in itemCounts && (
+                          <small>{itemCounts[row.name]} active items</small>
+                        )}
+                      </>
+                    )}
+                    <button className="text-button" onClick={() => onEdit(row)}>
+                      {editLabel} <LuArrowUpRight />
+                    </button>
+                  </td>
+                )}
+              </tr>
+              {expandedId === row.id && expandedContent && (
+                <tr className="sa-expanded-row">
+                  <td colSpan={readOnly ? 4 : 5}>
+                    <div id={`details-${row.id}`} className="sa-department-details">
+                      {expandedContent}
+                    </div>
+                  </td>
+                </tr>
               )}
-            </tr>
+            </Fragment>
           ))}
         </tbody>
       </table>
@@ -1820,7 +2141,9 @@ function RecordTable({
         <div className="sa-empty">
           <LuSearch size={26} />
           <h3>No matching configuration</h3>
-          <p>Adjust the search or filters, or add a configuration draft.</p>
+          <p>
+            {emptyMessage || 'Adjust the search or filters, or send a configuration for approval.'}
+          </p>
         </div>
       )}
     </div>
@@ -2211,189 +2534,6 @@ function ContinuityControls({
         </Surface>
       </aside>
     </div>
-  );
-}
-
-function BudgetAllocations({
-  rows,
-  onEdit,
-  onCreate,
-}: {
-  rows: RecordItem[];
-  onEdit: (row: RecordItem) => void;
-  onCreate: () => void;
-}) {
-  const {
-    data: { financial_year },
-  } = useConfiguration();
-  const [query, setQuery] = useState('');
-  const [selectedId, setSelectedId] = useState(rows[0]?.id || '');
-  const visible = rows.filter((row) =>
-    `${row.name} ${row.code} ${row.owner}`.toLowerCase().includes(query.toLowerCase()),
-  );
-  const current = rows.find((row) => row.id === selectedId) || rows[0];
-  const allocation = rows.reduce((sum, row) => sum + (row.budget || 0), 0);
-  const committed = rows.some((row) => row.reserved == null)
-    ? null
-    : rows.reduce((sum, row) => sum + (row.reserved || 0), 0);
-  const spent = rows.some((row) => row.spent == null)
-    ? null
-    : rows.reduce((sum, row) => sum + (row.spent || 0), 0);
-  return (
-    <>
-      <div className="sa-metrics sa-four-metrics">
-        {[
-          ['Allocated', allocation],
-          ['Reserved', committed],
-          ['Spent', spent],
-          ['Available', committed == null || spent == null ? null : allocation - committed - spent],
-        ].map(([label, value]) => (
-          <div key={label}>
-            <small>{label}</small>
-            <strong>{value == null ? '—' : money(Number(value))}</strong>
-            <small>{financial_year?.name || 'No current financial year'} · Current scope</small>
-          </div>
-        ))}
-      </div>
-      <div className="sa-content-grid">
-        <Surface
-          title="Cost centres & allocations"
-          note="Connect every allocation to its school, department and accountable owner."
-          action={
-            <button className="primary-button" onClick={onCreate}>
-              <LuPlus />
-              Add cost centre
-            </button>
-          }
-        >
-          <div className="sa-toolbar">
-            <label className="sa-search">
-              <LuSearch />
-              <input
-                aria-label="Search cost centres"
-                placeholder="Search cost centres…"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-            </label>
-            <small>{visible.length} cost centres</small>
-          </div>
-          <div className="sa-table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Cost centre</th>
-                  <th>School / owner</th>
-                  <th>Allocation</th>
-                  <th>Utilisation</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {visible.map((row) => (
-                  <tr key={row.id} className={current?.id === row.id ? 'sa-selected-row' : ''}>
-                    <td>
-                      <button className="text-left" onClick={() => setSelectedId(row.id)}>
-                        <b>{row.name}</b>
-                        <small>{row.code}</small>
-                      </button>
-                    </td>
-                    <td>
-                      {row.scope}
-                      <small>{row.owner}</small>
-                    </td>
-                    <td>
-                      {balance(row.budget)}
-                      <small>
-                        Available{' '}
-                        {row.budget == null || row.reserved == null || row.spent == null
-                          ? '—'
-                          : money(row.budget - row.reserved - row.spent)}
-                      </small>
-                    </td>
-                    <td>
-                      {row.reserved == null || row.spent == null ? (
-                        <small>No expenditure feed</small>
-                      ) : (
-                        <div className="sa-budget">
-                          <progress
-                            max={row.budget || 1}
-                            value={(row.spent || 0) + (row.reserved || 0)}
-                          />
-                          <small>
-                            {row.budget
-                              ? Math.round(
-                                  (((row.reserved || 0) + (row.spent || 0)) / row.budget) * 100,
-                                )
-                              : 0}
-                            % committed
-                          </small>
-                        </div>
-                      )}
-                    </td>
-                    <td>
-                      <Badge>{row.status}</Badge>
-                      <button className="text-button mt-2" onClick={() => onEdit(row)}>
-                        Edit allocation <LuArrowUpRight />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {!visible.length && (
-              <div className="sa-empty">
-                <p>No cost centres match this search.</p>
-              </div>
-            )}
-          </div>
-        </Surface>
-        <aside className="sa-rail">
-          <Surface
-            title={current?.name || 'Allocation details'}
-            note={current?.code || 'Select a cost centre'}
-          >
-            {current ? (
-              <>
-                <Badge>{current.status}</Badge>
-                <div className="sa-profile mt-5">
-                  <span>
-                    Accountable owner<b>{current.owner}</b>
-                  </span>
-                  <span>
-                    School / scope<b>{current.scope}</b>
-                  </span>
-                  <span>
-                    Allocation<b>{balance(current.budget)}</b>
-                  </span>
-                  <span>
-                    Funds available
-                    <b>
-                      {current.budget == null || current.reserved == null || current.spent == null
-                        ? '—'
-                        : money(current.budget - current.reserved - current.spent)}
-                    </b>
-                  </span>
-                </div>
-                <button className="primary-button w-full" onClick={() => onEdit(current)}>
-                  Propose allocation change
-                </button>
-              </>
-            ) : (
-              <p>No allocation in the selected scope.</p>
-            )}
-          </Surface>
-          <Surface title="Financial controls">
-            <ul className="sa-checklist">
-              <li>Reserve funds at requisition submission</li>
-              <li>Release reservations on rejection or cancellation</li>
-              <li>Block purchases exceeding available funds</li>
-              <li>Require independent approval for transfers</li>
-            </ul>
-          </Surface>
-        </aside>
-      </div>
-    </>
   );
 }
 

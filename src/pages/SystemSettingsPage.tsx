@@ -1,3 +1,4 @@
+import { adminConfigurationApi } from '../api/settings/systemSettings.ts';
 import { useEffect, useMemo, useState } from 'react';
 import { LuArrowRight, LuPlus, LuSearch, LuX } from 'react-icons/lu';
 import { ApiError } from '../api/client.ts';
@@ -237,6 +238,7 @@ export function SystemSettingsPage({ onSaved }: { onSaved: (message: string) => 
   const [periodDeleting, setPeriodDeleting] = useState(false);
   const [periodModalError, setPeriodModalError] = useState('');
   const [periodFieldErrors, setPeriodFieldErrors] = useState<Record<string, string>>({});
+  const [periodCode, setPeriodCode] = useState('');
   const [periodKind, setPeriodKind] = useState<FinancialPeriodKind>('financial_year');
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [templates, setTemplates] = useState<AlertTemplateRecord[]>(initialTemplates);
@@ -339,8 +341,10 @@ export function SystemSettingsPage({ onSaved }: { onSaved: (message: string) => 
   const displayedPeriods = isApiConfigured ? serverPeriods.map(toDisplayPeriod) : filteredPeriods;
   const displayedCount = isApiConfigured ? periodCount : filteredPeriods.length;
 
-  function openAdd() {
+  async function openAdd() {
     if (tab === 'Financial periods') {
+      try { setPeriodCode((await adminConfigurationApi.reserveCode('period')).code); }
+      catch (error) { setApiError(error instanceof Error ? error.message : 'Could not generate a code.'); return; }
       setPeriodKind('financial_year');
       setPeriodModalError('');
       setPeriodFieldErrors({});
@@ -351,7 +355,9 @@ export function SystemSettingsPage({ onSaved }: { onSaved: (message: string) => 
     else setEditor({ type: 'parameter' });
   }
 
-  function openPeriod(item?: FinancialPeriod | FinancialPeriodRecord) {
+  async function openPeriod(item?: FinancialPeriod | FinancialPeriodRecord) {
+    try { setPeriodCode(item?.code || (await adminConfigurationApi.reserveCode('period')).code); }
+    catch (error) { setApiError(error instanceof Error ? error.message : 'Could not generate a code.'); return; }
     setPeriodKind(item?.kind === 'budget_period' || item?.kind === 'Budget period' ? 'budget_period' : 'financial_year');
     setPeriodModalError('');
     setPeriodFieldErrors({});
@@ -815,8 +821,8 @@ export function SystemSettingsPage({ onSaved }: { onSaved: (message: string) => 
                     {periodFieldErrors.name && <small className="settings-field-error" role="alert">{periodFieldErrors.name}</small>}
                   </label>
                   <label>Code
-                    <input name="code" required defaultValue={editor.item?.code ?? ''} placeholder="e.g. FY-2028 or FY28-T1" />
-                    <small>Codes must be unique.</small>
+                    <input name="code" required readOnly value={periodCode} />
+                    <small>Filled in automatically.</small>
                     {periodFieldErrors.code && <small className="settings-field-error" role="alert">{periodFieldErrors.code}</small>}
                   </label>
                   {periodKind === 'budget_period' && <label>Parent financial year
