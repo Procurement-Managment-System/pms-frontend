@@ -1,9 +1,13 @@
+import { adminConfigurationApi } from '../../../api/settings/systemSettings.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { LuCirclePlus, LuSearch } from 'react-icons/lu';
 import type { CostCenter, Department, User } from '../../../types';
-import { buildCostCenter, filterCostCenters, type CostCenterForm } from '../../../utils/costCenterUtils.ts';
-import { nextRecordCode } from '../../../utils/recordCodes.ts';
+import {
+  buildCostCenter,
+  filterCostCenters,
+  type CostCenterForm,
+} from '../../../utils/costCenterUtils.ts';
 
 interface Props {
   costCenters: CostCenter[];
@@ -76,7 +80,14 @@ export function CostCenterManagement({
     else dialogRef.current?.close();
   }, [dialogOpen]);
 
-  function openForm(item?: CostCenter) {
+  async function openForm(item?: CostCenter) {
+    let generatedCode = '';
+    try {
+      if (!item) generatedCode = (await adminConfigurationApi.reserveCode('costcenter')).code;
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Could not generate a code.');
+      return;
+    }
     setEditing(item ?? null);
     setForm(
       item
@@ -91,11 +102,7 @@ export function CostCenterManagement({
           }
         : {
             ...emptyForm,
-            code: nextRecordCode(
-              'CC',
-              costCenters.map((costCenter) => costCenter.code),
-              costCenters.length,
-            ),
+            code: generatedCode,
             campus: initialCampusFilter,
             departmentId:
               departments.find(

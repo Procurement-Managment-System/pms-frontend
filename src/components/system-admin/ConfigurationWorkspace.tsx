@@ -379,6 +379,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('All statuses');
   const [editing, setEditing] = useState<RecordItem | null>(null);
+  const [codeLoading, setCodeLoading] = useState(false);
   const [reason, setReason] = useState('');
   const [effective, setEffective] = useState('');
   const [notice, setNotice] = useState('');
@@ -455,7 +456,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
         .toLowerCase()
         .includes(search.toLowerCase()),
   );
-  function edit(record?: RecordItem, preferDraft = true, targetTab = tab) {
+  async function edit(record?: RecordItem, preferDraft = true, targetTab = tab) {
     setTab(targetTab);
     const existing = changes.find(
       (change) =>
@@ -465,7 +466,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
         change.proposed_by === data.current_user_id,
     );
     setEditingChangeId(existing?.id);
-    setEditing(
+    const next: RecordItem =
       existing && preferDraft
         ? structuredClone(existing.record)
         : record
@@ -489,10 +490,45 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               ].includes(tab)
                 ? ''
                 : undefined,
-            },
-    );
+            };
+    const codeKind =
+      targetTab === 'Schools & departments'
+        ? next.kind === 'School'
+          ? 'school'
+          : 'department'
+        : (
+            {
+              'Cost centres': 'costcenter',
+              'Budget lines': 'budgetline',
+              'Sourcing thresholds': 'procurement',
+              'Purchasing policies': 'procurement',
+              'Catalogue & categories': 'category',
+              'Approval matrix': 'route',
+            } as Record<string, string>
+          )[targetTab];
+    if (next.code !== undefined && !next.code && codeKind) {
+      setCodeLoading(true);
+      try {
+        next.code = (await adminConfigurationApi.reserveCode(codeKind)).code;
+      } catch (error) {
+        setNotice(
+          error instanceof Error ? error.message : 'Could not generate a code. Please try again.',
+        );
+        return;
+      } finally {
+        setCodeLoading(false);
+      }
+    }
+    setEditing(next);
     setReason(existing?.reason || '');
-    setEffective(existing?.effective || '');
+    setEffective(
+      existing?.effective ||
+        String(
+          next.details?.effective_from ||
+            data.today ||
+            new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Kampala' }),
+        ),
+    );
   }
   function addOrganisationRecord(targetTab: string, kind?: 'School' | 'Department') {
     const record: RecordItem = {
@@ -729,6 +765,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
           </button>
         </div>
       )}
+      {codeLoading && <p role="status">Preparing a new code…</p>}
       {tab === 'Purchasing policies' ? (
         <PolicyWorkbench
           onNavigate={chooseTab}
@@ -849,7 +886,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                       <b>{schools.find((school) => school.id === selected)?.code || '—'}</b>
                     </span>
                     <span>
-                      Accountable owner
+                      Head of school
                       <b>
                         {organisationRows.find(
                           (row) => row.kind === 'School' && row.scope === selected,
@@ -857,8 +894,24 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                       </b>
                     </span>
                     <span>
-                      Receiving location<b>{schools.find((s) => s.id === selected)?.address}</b>
+                      Delivery address<b>{schools.find((s) => s.id === selected)?.address}</b>
                     </span>
+                    {['Added by', 'Effective date', 'Phone number'].map((label, index) => {
+                      const details = organisationRows.find(
+                        (row) => row.kind === 'School' && row.scope === selected,
+                      )?.details;
+                      return (
+                        <span key={label}>
+                          {label}
+                          <b>
+                            {String(
+                              details?.[['added_by', 'effective_from', 'phone'][index]] ||
+                                'Not recorded',
+                            )}
+                          </b>
+                        </span>
+                      );
+                    })}
                   </div>
                 </details>
               </Surface>
@@ -1056,7 +1109,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 name: editing.name.trim(),
                 owner: editing.owner.trim(),
               };
-              if (!draft.name || !draft.owner || !reason.trim()) return;
+              if (!draft.name || !draft.owner || (draft.id.includes(':') && !reason.trim())) return;
               const saved = await mutate(() =>
                 adminConfigurationApi.saveChange(
                   {
@@ -1092,7 +1145,101 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
             </div>
             <p>{tab} · Changes remain proposals until independently approved.</p>
             <ConfigurationStatus />
+            {(editing.code !== undefined ||
+              ['Schools & departments', 'Cost centres'].includes(tab)) && (
+              <fieldset className="sa-form-grid sa-automatic-fields">
+                <legend>Filled in automatically</legend>
+                {['Schools & departments', 'Cost centres'].includes(tab) && (
+                  <>
+                    <label>
+                      Added by
+                      <input
+                        readOnly
+                        value={
+                          editing.id.includes(':')
+                            ? String(editing.details?.added_by || 'Not recorded')
+                            : data.current_user_name ||
+                              data.users.find((user) => user.id === data.current_user_id)?.name ||
+                              'Not signed in'
+                        }
+                      />
+                    </label>
+                    <label>
+                      Status after approval
+                      <input
+                        readOnly
+                        value={
+                          !effective
+                            ? 'Choose an effective date'
+                            : effective <=
+                                (data.today ||
+                                  new Date().toLocaleDateString('en-CA', {
+                                    timeZone: 'Africa/Kampala',
+                                  }))
+                              ? 'Active'
+                              : 'Inactive'
+                        }
+                      />
+                    </label>
+                  </>
+                )}
+                {editing.code !== undefined && (
+                  <label>
+                    Code
+                    <input readOnly value={editing.code} />
+                  </label>
+                )}
+                {tab === 'Schools & departments' && editing.kind === 'Department' && (
+                  <label>
+                    School
+                    <input readOnly value={editing.scope} />
+                  </label>
+                )}
+                {tab === 'Cost centres' && (
+                  <>
+                    <label>
+                      School
+                      <input readOnly value={editing.scope} />
+                    </label>
+                    <label>
+                      Department
+                      <input
+                        readOnly
+                        value={
+                          data.records['Schools & departments'].find(
+                            (row) => row.id === `department:${editing.details?.department_id}`,
+                          )?.name || 'Department unavailable'
+                        }
+                      />
+                    </label>
+                  </>
+                )}
+                {tab === 'Budget lines' && (
+                  <>
+                    <label>
+                      Budget allocation
+                      <input
+                        readOnly
+                        value={
+                          data.records['Cost centres'].find(
+                            (row) => row.details?.allocation_id === editing.details?.allocation_id,
+                          )?.name || `Allocation ${editing.details?.allocation_id ?? ''}`
+                        }
+                      />
+                    </label>
+                    <label>
+                      Financial year
+                      <input
+                        readOnly
+                        value={data.financial_year?.name || 'No financial year selected'}
+                      />
+                    </label>
+                  </>
+                )}
+              </fieldset>
+            )}
             <div className="sa-form-grid">
+              <h3 className="sa-wide">Details to fill in</h3>
               <label>
                 {tab === 'Schools & departments' ? `${editing.kind || 'Department'} name` : 'Name'}
                 <input
@@ -1115,26 +1262,28 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                   </select>
                 </label>
               )}
-              <label>
-                Accountable owner
-                <input
-                  required
-                  disabled={[
-                    'Schools & departments',
-                    'Cost centres',
-                    'Financial years',
-                    'Budget lines',
-                    'Sourcing thresholds',
-                    'Purchasing policies',
-                    'Catalogue & categories',
-                    'Approval matrix',
-                    'Notifications',
-                    'Delegation',
-                  ].includes(tab)}
-                  value={editing.owner}
-                  onChange={(e) => setEditing({ ...editing, owner: e.target.value })}
-                />
-              </label>
+              {!['Schools & departments', 'Cost centres'].includes(tab) && (
+                <label>
+                  Accountable owner
+                  <input
+                    required
+                    disabled={[
+                      'Schools & departments',
+                      'Cost centres',
+                      'Financial years',
+                      'Budget lines',
+                      'Sourcing thresholds',
+                      'Purchasing policies',
+                      'Catalogue & categories',
+                      'Approval matrix',
+                      'Notifications',
+                      'Delegation',
+                    ].includes(tab)}
+                    value={editing.owner}
+                    onChange={(e) => setEditing({ ...editing, owner: e.target.value })}
+                  />
+                </label>
+              )}
               <label>
                 Effective date
                 <input
@@ -1157,18 +1306,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                         budget: e.target.value ? Number(e.target.value) : null,
                         value: money(Number(e.target.value)),
                       })
-                    }
-                  />
-                </label>
-              )}
-              {editing.code !== undefined && (
-                <label>
-                  Code
-                  <input
-                    required
-                    value={editing.code}
-                    onChange={(event) =>
-                      setEditing({ ...editing, code: event.target.value.toUpperCase() })
                     }
                   />
                 </label>
@@ -1203,7 +1340,12 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 </>
               )}
               <WorkspaceFields tab={tab} record={editing} onChange={setEditing} />
-              {!['Financial years', 'Budget lines'].includes(tab) && (
+              {![
+                'Schools & departments',
+                'Cost centres',
+                'Financial years',
+                'Budget lines',
+              ].includes(tab) && (
                 <label>
                   Record state
                   <select
@@ -1219,7 +1361,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 <label className="sa-wide">
                   {tab === 'Schools & departments'
                     ? editing.kind === 'School'
-                      ? 'Receiving location'
+                      ? 'Delivery address'
                       : 'Description'
                     : 'Control / configuration value'}
                   <textarea
@@ -1228,15 +1370,17 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                   />
                 </label>
               )}
-              <label className="sa-wide">
-                Reason for change
-                <textarea
-                  required
-                  value={reason}
-                  onChange={(e) => setReason(e.target.value)}
-                  placeholder="Explain why this change is needed and its expected impact."
-                />
-              </label>
+              {editing.id.includes(':') && (
+                <label className="sa-wide">
+                  Reason for change
+                  <textarea
+                    required
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value)}
+                    placeholder="Explain why this change is needed and its expected impact."
+                  />
+                </label>
+              )}
             </div>
             <div className="sa-actions justify-end">
               <button type="button" className="sa-button" onClick={() => setEditing(null)}>
@@ -1306,7 +1450,6 @@ function WorkspaceFields({
     <>
       {tab === 'Schools & departments' && (
         <>
-          <p>{record.kind === 'School' ? 'School details' : `Department in ${record.scope}`}</p>
           {record.kind === 'Department' && (
             <fieldset className="sa-wide">
               <legend>Also assign this department to other schools</legend>
@@ -1341,30 +1484,25 @@ function WorkspaceFields({
             </fieldset>
           )}
           {select(
-            record.kind === 'School' ? 'Campus owner' : 'Department head',
+            record.kind === 'School' ? 'Head of school' : 'Department head',
             record.kind === 'School' ? 'owner_id' : 'head_id',
             data.users,
             false,
+          )}
+          {record.kind === 'School' && (
+            <label>
+              School phone number (optional)
+              <input
+                type="tel"
+                value={String(details.phone || '')}
+                onChange={(event) => setDetail('phone', event.target.value)}
+              />
+            </label>
           )}
         </>
       )}
       {tab === 'Cost centres' && (
         <>
-          <label>
-            School
-            <input readOnly value={record.scope} />
-          </label>
-          <label>
-            Department
-            <input
-              readOnly
-              value={
-                data.records['Schools & departments'].find(
-                  (row) => row.id === `department:${details.department_id}`,
-                )?.name || 'Department unavailable'
-              }
-            />
-          </label>
           {select('Accountable user', 'owner_id', data.users, false)}
           {select(
             'Financial year',
@@ -1409,21 +1547,6 @@ function WorkspaceFields({
       )}
       {tab === 'Budget lines' && (
         <>
-          <label>
-            Budget allocation
-            <input
-              readOnly
-              value={
-                data.records['Cost centres'].find(
-                  (row) => row.details?.allocation_id === details.allocation_id,
-                )?.name || `Allocation ${details.allocation_id ?? ''}`
-              }
-            />
-          </label>
-          <label>
-            Financial year
-            <input readOnly value={data.financial_year?.name || 'No financial year selected'} />
-          </label>
           <label>
             General ledger code
             <input
@@ -1970,7 +2093,17 @@ function RecordTable({
                   {row.scope}
                   <small>{row.owner}</small>
                 </td>
-                <td data-label="Description">{row.value}</td>
+                <td data-label="Description">
+                  {row.value}
+                  {row.details?.effective_from ? (
+                    <small className="block">
+                      Effective date: {String(row.details.effective_from)}
+                    </small>
+                  ) : null}
+                  {row.details?.added_by ? (
+                    <small className="block">Added by: {String(row.details.added_by)}</small>
+                  ) : null}
+                </td>
                 <td data-label="Status">
                   <Badge>{row.status}</Badge>
                 </td>

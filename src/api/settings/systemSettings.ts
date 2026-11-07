@@ -353,6 +353,8 @@ export interface AdminConfigurationChange {
 }
 
 export interface AdminWorkspace {
+  current_user_name?: string;
+  today?: string;
   records: Record<string, AdminWorkspaceRecord[]>;
   schools: {
     id: string;
@@ -414,6 +416,12 @@ export const adminConfigurationApi = {
   loadWorkspace(financialYear?: number, signal?: AbortSignal) {
     const query = financialYear ? `?financial_year=${financialYear}` : '';
     return request<AdminWorkspace>(`/api/configuration/workspace/${query}`, { signal });
+  },
+  reserveCode(kind: string) {
+    return request<{ code: string }>('/api/configuration/codes/', {
+      method: 'POST',
+      body: JSON.stringify({ kind }),
+    });
   },
   saveChange(
     change: { tab: string; record: AdminWorkspaceRecord; reason: string; effective: string },

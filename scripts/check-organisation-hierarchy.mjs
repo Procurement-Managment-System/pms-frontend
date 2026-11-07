@@ -100,6 +100,8 @@ const fixture = {
   notification_events: [],
   audit: [],
   current_user_id: 1,
+  current_user_name: 'School Admin',
+  today: '2026-11-07',
   open_access: true,
 };
 const proposals = [];
@@ -116,6 +118,7 @@ ws.onmessage = async ({ data }) => {
     if (request.url.includes('/auth/session/'))
       result = { csrfToken: 'browser-test-csrf', user: null };
     if (request.url.includes('/api/configuration/workspace/')) result = fixture;
+    if (request.url.includes('/api/configuration/codes/')) result = { code: 'AUTO-0001' };
     if (request.url.includes('/api/configuration/changes/') && request.method === 'POST') {
       const proposal = JSON.parse(request.postData);
       proposals.push(proposal);
@@ -189,27 +192,81 @@ try {
     ),
   );
   await click('Edit school');
-  assert.equal(await evaluate(`document.querySelector('dialog[open] input').value`), 'School A');
+  assert.equal(
+    await evaluate(
+      `document.querySelector('dialog[open] input:not([readonly]):not([type=date])').value`,
+    ),
+    'School A',
+  );
   assert.ok(
     await evaluate(
-      `document.querySelector('dialog[open]').textContent.includes('Receiving location')`,
+      `document.querySelector('dialog[open]').textContent.includes('Delivery address')`,
     ),
   );
   await closeDialog();
   await click('Add school');
-  assert.equal(await evaluate(`document.querySelector('dialog[open] input').value`), '');
+  assert.equal(
+    await evaluate(
+      `document.querySelector('dialog[open] input:not([readonly]):not([type=date])').value`,
+    ),
+    '',
+  );
+  assert.ok(
+    await evaluate(
+      `!document.querySelector('dialog[open]').textContent.includes('Reason for change')&&[...document.querySelectorAll('dialog[open] input[readonly]')].some(e=>e.value==='AUTO-0001')`,
+    ),
+  );
+  assert.ok(
+    await evaluate(
+      `document.querySelector('dialog[open]').textContent.includes('Head of school')&&!document.querySelector('dialog[open]').textContent.includes('Record state')`,
+    ),
+  );
+  await field('Effective date', '2026-12-01');
+  assert.ok(
+    await evaluate(
+      `[...document.querySelectorAll('dialog[open] input[readonly]')].some(e=>e.value==='Inactive')`,
+    ),
+  );
+  await mkdir('node_modules/.tmp', { recursive: true });
+  for (const width of [1440, 960, 375]) {
+    await send('Emulation.setDeviceMetricsOverride', {
+      width,
+      height: 1000,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    await settle();
+    assert.ok(
+      await evaluate(
+        `(()=>{const d=document.querySelector('dialog[open]');return d.scrollWidth<=d.clientWidth+1&&d.getBoundingClientRect().width<=innerWidth})()`,
+      ),
+      'Modal fits at ' + width,
+    );
+    const screenshot = await send('Page.captureScreenshot', {
+      format: 'png',
+      captureBeyondViewport: false,
+    });
+    await writeFile(
+      `node_modules/.tmp/school-form-${width}.png`,
+      Buffer.from(screenshot.data, 'base64'),
+    );
+  }
+  await send('Emulation.setDeviceMetricsOverride', {
+    width: 1440,
+    height: 1000,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
   await closeDialog();
   await click('Add department');
   assert.ok(
     await evaluate(
-      `document.querySelector('dialog[open]').textContent.includes('Department in School A')`,
+      `[...document.querySelectorAll('dialog[open] input[readonly]')].some(e=>e.value==='School A')`,
     ),
   );
   await evaluate(`document.querySelector('dialog[open] input[type=checkbox]').click()`);
   await field('Department name', 'New department');
-  await field('Code', 'NEW');
   await field('Effective date', '2026-11-07');
-  await field('Reason for change', 'Browser regression check');
   await click('Save draft', 'dialog[open] button');
   for (let i = 0; i < 20 && !proposals.length; i++) await settle();
   if (!proposals.length)
@@ -222,7 +279,9 @@ try {
   assert.equal(proposals.at(-1).record.scope, 'School A');
   await click('Edit department');
   assert.equal(
-    await evaluate(`document.querySelector('dialog[open] input').value`),
+    await evaluate(
+      `document.querySelector('dialog[open] input:not([readonly]):not([type=date])').value`,
+    ),
     'Department A',
   );
   await closeDialog();

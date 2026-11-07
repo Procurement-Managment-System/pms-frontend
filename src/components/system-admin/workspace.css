@@ -523,3 +523,23 @@
 .sa-message-preview h3 {
   @apply mt-4 border-b border-line pb-3;
 }
+
+.sa-automatic-fields {
+  @apply rounded-lg border border-line bg-surface p-4;
+}
+.sa-automatic-fields legend {
+  @apply px-2 text-xs font-semibold text-content;
+}
+.sa-automatic-fields input[readonly] {
+  @apply bg-panel text-muted;
+}
+
+.sa-dialog .sa-section-heading {
+  @apply flex-nowrap items-start;
+}
+.sa-dialog .sa-section-heading > div {
+  @apply min-w-0;
+}
+.sa-dialog .sa-section-heading > button {
+  @apply shrink-0;
+}

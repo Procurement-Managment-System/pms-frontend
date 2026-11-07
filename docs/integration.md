@@ -141,3 +141,16 @@ local preview with role preview enabled. Set `DASHBOARD_DEBUG_URL` for a tempora
 Chromium debug session (default port 9448) and `DASHBOARD_BASE_URL` for the site
 (default port 5176). All API calls in this check are intercepted; its fixtures
 are never written to an application database.
+
+
+### Organisation forms and effective dates
+
+School forms separate server-generated information (code, creator and derived status) from name, effective date, head of school, delivery address and optional phone number. Creation does not ask for a reason; edits require one. Legacy records without creator/effective-date metadata display ?Not recorded? rather than invented values. The school profile and department rows expose the saved metadata.
+
+Internal configuration identifiers are reserved through `POST /api/configuration/codes/` with a `kind`: `school`, `department`, `costcenter`, `budgetline`, `procurement`, `category`, `item`, `route` or `period`. The shared PostgreSQL counter locks each prefix and respects existing identifiers and saved proposals. Codes are stable, read-only in forms and may have gaps when forms are cancelled. Existing custom codes and external general-ledger codes are preserved.
+
+Deploy the backend migrations before the frontend: `departments.0006_school_metadata` and `configuration.0006_recordcodesequence`. The first renames the school table and school-related database columns while preserving records and assignments. Legacy `Campus` imports, API paths and proposal IDs remain compatible aliases for the single School model.
+
+Approval remains required. Approved schools, departments and cost centres with a future effective date remain inactive until that business date in Africa/Kampala. API middleware checks due activations daily, and workspace reads also check them. To update the database even during idle periods, schedule `python manage.py activate_organisations` daily (or more frequently); no external scheduler is installed by this change. Activation is audited and runs once per pending record.
+
+Validation: PostgreSQL organisation/configuration/catalogue tests, dashboard regression tests, frontend tests and production build. `node scripts/check-organisation-hierarchy.mjs` verifies form defaults, generated codes, editing, nested funding and responsive widths with all API calls intercepted; its fixtures never enter the application database.

@@ -1,3 +1,4 @@
+import { adminConfigurationApi } from '../../api/settings/systemSettings.ts';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { LuArrowRight, LuPlus, LuX } from 'react-icons/lu';
 import {
@@ -81,10 +82,17 @@ export function CatalogueItemsPanel({
     };
   }, [fetchItems, onItemCountChange]);
 
-  function startAdd() {
+  async function startAdd() {
+    let code: string;
+    try {
+      code = (await adminConfigurationApi.reserveCode('item')).code;
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Could not generate a code.');
+      return;
+    }
     setEditing(null);
     setShowForm(true);
-    setForm(emptyForm);
+    setForm({ ...emptyForm, code });
     setError('');
     setSuccess('');
   }
@@ -136,7 +144,7 @@ export function CatalogueItemsPanel({
       setSuccess(editing ? 'Catalogue item updated.' : 'Catalogue item added.');
       setEditing(null);
       setShowForm(false);
-      setForm(emptyForm);
+      setForm({ ...emptyForm, code });
       await refreshItems();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Unable to save catalogue item.');
@@ -236,11 +244,7 @@ export function CatalogueItemsPanel({
           </label>
           <label>
             Code
-            <input
-              required
-              value={form.code}
-              onChange={(event) => setForm({ ...form, code: event.target.value })}
-            />
+            <input required value={form.code} readOnly />
           </label>
           <label>
             Type
