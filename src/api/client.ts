@@ -48,13 +48,13 @@ function humanizeApiError(status: number, detail: string, authenticatedError: bo
   if (authenticatedError) {
     return withoutAuth
       ? 'Please sign in to view this information.'
-      : 'Your session may have expired. Please sign in again and try once more.';
+      : 'Please sign in to view your workspace. Your session may have expired.';
   }
   if (status === 403 && (!detail || /permission denied|not permitted|not authorized|do not have permission/i.test(detail))) {
     return "You don't have access to this information. Contact your administrator if you think you should.";
   }
   if (status === 404 && (!detail || /not found|does not exist/i.test(detail))) {
-    return "We couldn't find that record. Refresh the page and try again.";
+    return detail || "We couldn't find that record. Refresh the page and try again.";
   }
   if (status >= 500) {
     return "Something went wrong on our end. Please try again in a moment.";
@@ -89,7 +89,7 @@ export async function request<T>(path: string, options: RequestInit = {}, withou
     });
   } catch (reason) {
     if (reason instanceof DOMException && reason.name === 'AbortError') throw reason;
-    throw new ApiError("We couldn't connect right now. Check your internet connection and try again.");
+    throw new ApiError("We couldn't connect because of a network connection issue or CORS restriction. Check your internet connection and try again.");
   }
   if (!response.ok) {
     let detail = '';
