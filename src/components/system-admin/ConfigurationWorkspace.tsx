@@ -490,6 +490,31 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 ? ''
                 : undefined,
             };
+    const codeKind =
+      targetTab === 'Schools & departments'
+        ? next.kind === 'School'
+          ? 'school'
+          : 'department'
+        : (
+            {
+              'Cost centres': 'costcenter',
+              'Budget lines': 'budgetline',
+              'Sourcing thresholds': 'procurement',
+              'Purchasing policies': 'procurement',
+              'Catalogue & categories': 'category',
+              'Approval matrix': 'route',
+            } as Record<string, string>
+          )[targetTab];
+    if (next.code !== undefined && !next.code && codeKind) {
+      try {
+        next.code = (await adminConfigurationApi.previewCode(codeKind)).code;
+      } catch (error) {
+        setNotice(
+          error instanceof Error ? error.message : 'Could not load the code. Please try again.',
+        );
+        return;
+      }
+    }
     setEditing(next);
     setReason(existing?.reason || '');
     setEffective(
@@ -1091,7 +1116,14 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                   editingChangeId,
                 ),
               );
-              if (!saved) return;
+              if (!saved) {
+                if (!editing.id.includes(':') && editing.code) {
+                  const selectedEffective = effective;
+                  await edit({ ...editing, code: '' }, false, tab);
+                  setEffective(selectedEffective);
+                }
+                return;
+              }
               setEditing(null);
               setNotice('Sent for approval. The record will be active after approval.');
             }}
@@ -1140,7 +1172,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 {editing.code !== undefined && (
                   <label>
                     Code
-                    <input readOnly value={editing.code || 'Assigned when sent for approval'} />
+                    <input readOnly value={editing.code || ''} />
                   </label>
                 )}
                 {tab === 'Schools & departments' && editing.kind === 'Department' && (

@@ -138,7 +138,7 @@ ws.onmessage = async ({ data }) => {
       result = { csrfToken: 'browser-test-csrf', user: null };
     if (request.url.includes('/api/configuration/workspace/')) result = fixture;
     if (request.url.includes('/api/configuration/codes/')) {
-      codeRequests++;
+      if (request.method === 'POST') codeRequests++;
       result = { code: 'AUTO-0001' };
     }
     if (request.url.includes('/api/configuration/changes/') && request.method === 'GET') {
@@ -253,7 +253,7 @@ try {
   );
   assert.ok(
     await evaluate(
-      `!document.querySelector('dialog[open]').textContent.includes('Reason for change')&&[...document.querySelectorAll('dialog[open] input[readonly]')].some(e=>e.value==='Assigned when sent for approval')`,
+      `!document.querySelector('dialog[open]').textContent.includes('Reason for change')&&[...document.querySelectorAll('dialog[open] input[readonly]')].some(e=>e.value==='AUTO-0001')`,
     ),
   );
   assert.ok(
@@ -298,6 +298,14 @@ try {
     mobile: false,
   });
   assert.equal(codeRequests, 0, 'Opening and cancelling forms must not reserve codes');
+  await closeDialog();
+  await click('Add school');
+  assert.ok(
+    await evaluate(
+      `[...document.querySelectorAll('dialog[open] input[readonly]')].some(e=>e.value==='AUTO-0001')`,
+    ),
+    'Reopening keeps the same preview code',
+  );
   await closeDialog();
   await click('Add department');
   assert.ok(

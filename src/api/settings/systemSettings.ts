@@ -419,6 +419,9 @@ export const adminConfigurationApi = {
     const query = financialYear ? `?financial_year=${financialYear}` : '';
     return request<AdminWorkspace>(`/api/configuration/workspace/${query}`, { signal });
   },
+  previewCode(kind: string) {
+    return request<{ code: string }>(`/api/configuration/codes/?kind=${encodeURIComponent(kind)}`);
+  },
   reserveCode(kind: string) {
     return request<{ code: string }>('/api/configuration/codes/', {
       method: 'POST',
