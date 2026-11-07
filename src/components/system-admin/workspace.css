@@ -377,12 +377,12 @@
   @apply min-h-20 resize-y;
 }
 .sa-form-grid select,
-.app.app-shell .uniform-page .sa-form-grid select {
+.app.app-shell .sa-workspace .sa-dialog .sa-form-grid select:not([multiple]) {
   box-sizing: border-box;
-  height: auto;
+  height: 2.75rem;
   min-height: 2.75rem;
-  padding-block: 0.5rem;
-  line-height: 1.5;
+  padding-block: 0;
+  line-height: normal;
 }
 .sa-wide {
   @apply sm:col-span-2;

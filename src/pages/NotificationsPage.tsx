@@ -1,3 +1,7 @@
+import {
+  adminConfigurationApi,
+  type AdminConfigurationChange,
+} from '../api/settings/systemSettings.ts';
 import { useMemo, useState } from 'react';
 import { useApiCollection } from '../hooks/useApiCollection.ts';
 import { request } from '../api/client.ts';
@@ -25,6 +29,89 @@ import {
   LuX,
 } from 'react-icons/lu';
 
+export function OrganisationApprovalRequests() {
+  const api = useApiCollection<AdminConfigurationChange>(
+    '/api/configuration/changes/?assigned=true&status=Pending%20review',
+  );
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  async function review(id: string, action: 'approve' | 'reject') {
+    const saved = await api.run(() =>
+      adminConfigurationApi.reviewChange(id, action, notes[id] || ''),
+    );
+    if (saved) {
+      api.reload();
+      notifyNotificationsChanged();
+    }
+  }
+  if (!api.loading && !api.error && !api.records.length) return null;
+  return (
+    <section
+      className="mb-6 rounded-xl border border-line bg-panel p-4"
+      aria-label="Configuration approvals"
+    >
+      <h2>School and configuration approvals</h2>
+      <ApiFeedback {...api} />
+      {api.records.map((change) => (
+        <article key={change.id} className="mt-4 rounded-lg border border-line p-4">
+          <h3>{change.record.name}</h3>
+          <p>
+            {change.record.kind || change.tab} ? Sent by {change.proposed_by_name} ?{' '}
+            {change.approval_route}
+          </p>
+          <dl className="grid gap-3 sm:grid-cols-2">
+            {Object.entries({
+              Code: change.record.code,
+              School: change.record.scope,
+              'Effective date': change.effective,
+              [change.record.kind === 'School' ? 'Head of school' : 'Department head']:
+                change.record.owner,
+              [change.record.kind === 'School' ? 'Delivery address' : 'Description']:
+                change.record.value,
+              'Phone number': change.record.details?.phone,
+              'Reason for change': change.reason,
+            })
+              .filter(([, value]) => value)
+              .map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-muted">{label}</dt>
+                  <dd className="m-0 break-words">{String(value)}</dd>
+                </div>
+              ))}
+          </dl>
+          {change.can_review && (
+            <div className="mt-4 grid gap-3">
+              <label className="grid gap-2">
+                Review note
+                <input
+                  className="rounded border border-line bg-surface p-2"
+                  value={notes[change.id] || ''}
+                  onChange={(event) => setNotes({ ...notes, [change.id]: event.target.value })}
+                />
+              </label>
+              <div className="flex flex-wrap gap-3">
+                <button
+                  className="primary-button"
+                  disabled={api.busy}
+                  onClick={() => void review(change.id, 'approve')}
+                >
+                  Approve
+                </button>
+                <button
+                  className="secondary-button"
+                  disabled={api.busy || !notes[change.id]?.trim()}
+                  onClick={() => void review(change.id, 'reject')}
+                >
+                  Reject
+                </button>
+              </div>
+            </div>
+          )}
+        </article>
+      ))}
+    </section>
+  );
+}
+
 export function ApiNotificationsList({
   onOpenRequest,
   onOpenDelivery,
@@ -44,6 +131,7 @@ export function ApiNotificationsList({
   }
   return (
     <>
+      <OrganisationApprovalRequests />
       <div className="card-heading">
         <h2>Notifications</h2>
         <button

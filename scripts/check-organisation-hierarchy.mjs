@@ -105,6 +105,25 @@ const fixture = {
   open_access: true,
 };
 const proposals = [];
+let codeRequests = 0;
+let pendingSchoolApproval = true;
+const approval = {
+  id: '99',
+  tab: 'Schools & departments',
+  status: 'Pending review',
+  can_review: true,
+  approval_route: 'Chief Financial Officer',
+  proposed_by_name: 'School Admin',
+  effective: '2026-11-07',
+  record: row(
+    'new-school',
+    'School requiring approval',
+    'All schools',
+    { phone: '0700000000' },
+    { kind: 'School', code: 'SCH-0001', value: 'Delivery point' },
+  ),
+  reason: 'Created school.',
+};
 ws.onmessage = async ({ data }) => {
   const message = JSON.parse(data);
   const callback = pending.get(message.id);
@@ -118,11 +137,25 @@ ws.onmessage = async ({ data }) => {
     if (request.url.includes('/auth/session/'))
       result = { csrfToken: 'browser-test-csrf', user: null };
     if (request.url.includes('/api/configuration/workspace/')) result = fixture;
-    if (request.url.includes('/api/configuration/codes/')) result = { code: 'AUTO-0001' };
-    if (request.url.includes('/api/configuration/changes/') && request.method === 'POST') {
+    if (request.url.includes('/api/configuration/codes/')) {
+      codeRequests++;
+      result = { code: 'AUTO-0001' };
+    }
+    if (request.url.includes('/api/configuration/changes/') && request.method === 'GET') {
+      result = {
+        results: pendingSchoolApproval ? [approval] : [],
+        count: pendingSchoolApproval ? 1 : 0,
+        next: null,
+        previous: null,
+      };
+    }
+    if (request.url.includes('/api/configuration/changes/99/review/')) {
+      pendingSchoolApproval = false;
+      result = { ...approval, status: 'Approved', can_review: false };
+    } else if (request.url.includes('/api/configuration/changes/') && request.method === 'POST') {
       const proposal = JSON.parse(request.postData);
       proposals.push(proposal);
-      result = { ...proposal, id: String(proposals.length), status: 'Draft' };
+      result = { ...proposal, id: String(proposals.length), status: 'Pending review' };
     }
     await send('Fetch.fulfillRequest', {
       requestId,
@@ -203,6 +236,13 @@ try {
       `document.querySelector('dialog[open]').textContent.includes('Delivery address')`,
     ),
   );
+  const dimensions = await evaluate(
+    `(()=>{const e=[...document.querySelectorAll('dialog[open] label')].find(e=>e.textContent.trim().startsWith('Head of school'))?.querySelector('select');const c=getComputedStyle(e);return {height:e.clientHeight,font:parseFloat(c.fontSize),padding:parseFloat(c.paddingTop)+parseFloat(c.paddingBottom)}})()`,
+  );
+  assert.ok(
+    dimensions.height - dimensions.padding >= dimensions.font * 1.5,
+    'Dropdown text fits without clipping: ' + JSON.stringify(dimensions),
+  );
   await closeDialog();
   await click('Add school');
   assert.equal(
@@ -213,7 +253,7 @@ try {
   );
   assert.ok(
     await evaluate(
-      `!document.querySelector('dialog[open]').textContent.includes('Reason for change')&&[...document.querySelectorAll('dialog[open] input[readonly]')].some(e=>e.value==='AUTO-0001')`,
+      `!document.querySelector('dialog[open]').textContent.includes('Reason for change')&&[...document.querySelectorAll('dialog[open] input[readonly]')].some(e=>e.value==='Assigned when sent for approval')`,
     ),
   );
   assert.ok(
@@ -224,7 +264,7 @@ try {
   await field('Effective date', '2026-12-01');
   assert.ok(
     await evaluate(
-      `[...document.querySelectorAll('dialog[open] input[readonly]')].some(e=>e.value==='Inactive')`,
+      `[...document.querySelectorAll('dialog[open] input[readonly]')].some(e=>e.value==='Awaiting approval')`,
     ),
   );
   await mkdir('node_modules/.tmp', { recursive: true });
@@ -257,6 +297,7 @@ try {
     deviceScaleFactor: 1,
     mobile: false,
   });
+  assert.equal(codeRequests, 0, 'Opening and cancelling forms must not reserve codes');
   await closeDialog();
   await click('Add department');
   assert.ok(
@@ -267,7 +308,7 @@ try {
   await evaluate(`document.querySelector('dialog[open] input[type=checkbox]').click()`);
   await field('Department name', 'New department');
   await field('Effective date', '2026-11-07');
-  await click('Save draft', 'dialog[open] button');
+  await click('Send for approval', 'dialog[open] button');
   for (let i = 0; i < 20 && !proposals.length; i++) await settle();
   if (!proposals.length)
     console.log(
@@ -360,6 +401,33 @@ try {
       `document.querySelector('.sa-rail').textContent.includes('Department B')&&!document.querySelector('.sa-rail').textContent.includes('Department A')`,
     ),
   );
+  await send('Page.navigate', { url: app + '/?previewRole=cfo' });
+  for (let i = 0; i < 30; i++) {
+    if (await evaluate(`document.querySelector('.header-role-preview select')?.value==='cfo'`))
+      break;
+    await settle();
+  }
+  await settle();
+  await evaluate(
+    `history.pushState({appPage:'Approval queue'},'');window.dispatchEvent(new PopStateEvent('popstate'))`,
+  );
+  for (let i = 0; i < 30; i++) {
+    if (
+      await evaluate(
+        `Boolean(document.querySelector('section[aria-label="Configuration approvals"]')?.textContent.includes('School requiring approval'))`,
+      )
+    )
+      break;
+    await settle();
+  }
+  assert.ok(
+    await evaluate(
+      `document.querySelector('section[aria-label="Configuration approvals"]')?.textContent.includes('School requiring approval')`,
+    ),
+    await evaluate(`document.body.innerText.slice(0,1800)`),
+  );
+  await click('Approve', 'section[aria-label="Configuration approvals"] button');
+  assert.equal(pendingSchoolApproval, false, 'CFO decision reaches the shared review endpoint');
   console.log(
     'PASS school selection and prefilled editing; multi-school department proposal; inline cost-centre/budget hierarchy; responsive viewports. All API calls intercepted.',
   );

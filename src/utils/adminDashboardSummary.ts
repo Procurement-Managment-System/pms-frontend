@@ -16,7 +16,7 @@ export function adminDashboardSummary(data: SummaryInput) {
         value: data.records[label]?.length ?? 0,
       })),
     ],
-    reviews: (['Draft', 'Pending review', 'Approved', 'Rejected'] as const).map((status) => ({
+    reviews: (['Pending review', 'Approved', 'Rejected'] as const).map((status) => ({
       label: status,
       tooltipLabel: status,
       value: data.changes.filter((change) => change.status === status).length,

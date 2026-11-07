@@ -336,8 +336,8 @@ export function ConfigurationStats() {
       color: 'green',
     },
     {
-      label: 'Configuration drafts',
-      value: loading || error ? '—' : summary.drafts,
+      label: 'Pending configurations',
+      value: loading || error ? '—' : summary.pending_review,
       note: 'Proposals awaiting submission',
       icon: LuFileText,
       color: 'yellow',
@@ -379,7 +379,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('All statuses');
   const [editing, setEditing] = useState<RecordItem | null>(null);
-  const [codeLoading, setCodeLoading] = useState(false);
   const [reason, setReason] = useState('');
   const [effective, setEffective] = useState('');
   const [notice, setNotice] = useState('');
@@ -491,34 +490,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 ? ''
                 : undefined,
             };
-    const codeKind =
-      targetTab === 'Schools & departments'
-        ? next.kind === 'School'
-          ? 'school'
-          : 'department'
-        : (
-            {
-              'Cost centres': 'costcenter',
-              'Budget lines': 'budgetline',
-              'Sourcing thresholds': 'procurement',
-              'Purchasing policies': 'procurement',
-              'Catalogue & categories': 'category',
-              'Approval matrix': 'route',
-            } as Record<string, string>
-          )[targetTab];
-    if (next.code !== undefined && !next.code && codeKind) {
-      setCodeLoading(true);
-      try {
-        next.code = (await adminConfigurationApi.reserveCode(codeKind)).code;
-      } catch (error) {
-        setNotice(
-          error instanceof Error ? error.message : 'Could not generate a code. Please try again.',
-        );
-        return;
-      } finally {
-        setCodeLoading(false);
-      }
-    }
     setEditing(next);
     setReason(existing?.reason || '');
     setEffective(
@@ -765,7 +736,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
           </button>
         </div>
       )}
-      {codeLoading && <p role="status">Preparing a new code…</p>}
       {tab === 'Purchasing policies' ? (
         <PolicyWorkbench
           onNavigate={chooseTab}
@@ -1064,7 +1034,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               <p>
                 {readOnly
                   ? 'Identity provisioning and permission assignment remain with the shared authentication system.'
-                  : 'Keep every control linked to its school, accountable owner and approval authority. Save changes as a draft with a reason and effective date.'}
+                  : 'Keep every control linked to its school, accountable owner and approval authority. Send changes for approval with a reason and effective date.'}
               </p>
               <div className="sa-divider" />
               <h3>Release checklist</h3>
@@ -1123,9 +1093,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               );
               if (!saved) return;
               setEditing(null);
-              setNotice(
-                'Configuration draft saved. Open Review changes to submit it for independent approval.',
-              );
+              setNotice('Sent for approval. The record will be active after approval.');
             }}
           >
             <div className="sa-section-heading">
@@ -1143,12 +1111,11 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 <LuX />
               </button>
             </div>
-            <p>{tab} · Changes remain proposals until independently approved.</p>
+            <p>{tab} · Records become active after approval.</p>
             <ConfigurationStatus />
             {(editing.code !== undefined ||
               ['Schools & departments', 'Cost centres'].includes(tab)) && (
               <fieldset className="sa-form-grid sa-automatic-fields">
-                <legend>Filled in automatically</legend>
                 {['Schools & departments', 'Cost centres'].includes(tab) && (
                   <>
                     <label>
@@ -1165,28 +1132,15 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                       />
                     </label>
                     <label>
-                      Status after approval
-                      <input
-                        readOnly
-                        value={
-                          !effective
-                            ? 'Choose an effective date'
-                            : effective <=
-                                (data.today ||
-                                  new Date().toLocaleDateString('en-CA', {
-                                    timeZone: 'Africa/Kampala',
-                                  }))
-                              ? 'Active'
-                              : 'Inactive'
-                        }
-                      />
+                      Approval status
+                      <input readOnly value="Awaiting approval" />
                     </label>
                   </>
                 )}
                 {editing.code !== undefined && (
                   <label>
                     Code
-                    <input readOnly value={editing.code} />
+                    <input readOnly value={editing.code || 'Assigned when sent for approval'} />
                   </label>
                 )}
                 {tab === 'Schools & departments' && editing.kind === 'Department' && (
@@ -1387,7 +1341,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 Cancel
               </button>
               <button type="submit" className="primary-button" disabled={busy}>
-                Save draft <LuArrowRight />
+                Send for approval <LuArrowRight />
               </button>
             </div>
           </form>
@@ -1882,7 +1836,7 @@ function WorkspaceFields({
   );
 }
 
-function ChangeReview({ audit, onEdit }: { audit: boolean; onEdit: (change: Change) => void }) {
+function ChangeReview({ audit }: { audit: boolean; onEdit: (change: Change) => void }) {
   const { data, busy, mutate } = useConfiguration();
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [status, setStatus] = useState('All changes');
@@ -1894,7 +1848,7 @@ function ChangeReview({ audit, onEdit }: { audit: boolean; onEdit: (change: Chan
           ? 'Recorded actions from the configuration audit log.'
           : data.open_access
             ? 'Temporary access mode: proposals and approvals use the current PMS user.'
-            : 'Drafts are stored on the server. An independent administrator must approve activation.'
+            : 'Proposals are sent directly to the assigned approver. Records become active after approval.'
       }
     >
       {audit ? (
@@ -1917,7 +1871,7 @@ function ChangeReview({ audit, onEdit }: { audit: boolean; onEdit: (change: Chan
         <>
           <div className="sa-toolbar">
             <select value={status} onChange={(event) => setStatus(event.target.value)}>
-              {['All changes', 'Draft', 'Pending review', 'Approved', 'Rejected'].map((value) => (
+              {['All changes', 'Pending review', 'Approved', 'Rejected'].map((value) => (
                 <option key={value}>{value}</option>
               ))}
             </select>
@@ -1946,78 +1900,51 @@ function ChangeReview({ audit, onEdit }: { audit: boolean; onEdit: (change: Chan
                   </details>
                 </div>
                 <Badge>{change.status}</Badge>
-                {change.status === 'Draft' && change.proposed_by === data.current_user_id && (
-                  <div className="sa-actions">
-                    <button className="sa-button" disabled={busy} onClick={() => onEdit(change)}>
-                      Edit draft
-                    </button>
-                    <button
-                      className="primary-button"
-                      disabled={busy}
-                      onClick={() =>
-                        void mutate(() => adminConfigurationApi.reviewChange(change.id, 'submit'))
-                      }
-                    >
-                      Submit for review
-                    </button>
-                    <button
-                      className="text-button"
-                      disabled={busy}
-                      onClick={() =>
-                        void mutate(() => adminConfigurationApi.discardChange(change.id))
-                      }
-                    >
-                      Discard draft
-                    </button>
+                {change.status === 'Pending review' && change.can_review && (
+                  <div className="sa-rail">
+                    <label className="sa-field">
+                      Review note
+                      <input
+                        value={notes[change.id] || ''}
+                        onChange={(event) =>
+                          setNotes({ ...notes, [change.id]: event.target.value })
+                        }
+                      />
+                    </label>
+                    <div className="sa-actions">
+                      <button
+                        className="primary-button"
+                        disabled={busy}
+                        onClick={() =>
+                          void mutate(() =>
+                            adminConfigurationApi.reviewChange(
+                              change.id,
+                              'approve',
+                              notes[change.id],
+                            ),
+                          )
+                        }
+                      >
+                        Approve & apply
+                      </button>
+                      <button
+                        className="sa-button"
+                        disabled={busy || !notes[change.id]?.trim()}
+                        onClick={() =>
+                          void mutate(() =>
+                            adminConfigurationApi.reviewChange(
+                              change.id,
+                              'reject',
+                              notes[change.id],
+                            ),
+                          )
+                        }
+                      >
+                        Reject
+                      </button>
+                    </div>
                   </div>
                 )}
-                {change.status === 'Pending review' &&
-                  (data.open_access || change.proposed_by !== data.current_user_id) &&
-                  data.current_user_id !== null && (
-                    <div className="sa-rail">
-                      <label className="sa-field">
-                        Review note
-                        <input
-                          value={notes[change.id] || ''}
-                          onChange={(event) =>
-                            setNotes({ ...notes, [change.id]: event.target.value })
-                          }
-                        />
-                      </label>
-                      <div className="sa-actions">
-                        <button
-                          className="primary-button"
-                          disabled={busy}
-                          onClick={() =>
-                            void mutate(() =>
-                              adminConfigurationApi.reviewChange(
-                                change.id,
-                                'approve',
-                                notes[change.id],
-                              ),
-                            )
-                          }
-                        >
-                          Approve & apply
-                        </button>
-                        <button
-                          className="sa-button"
-                          disabled={busy || !notes[change.id]?.trim()}
-                          onClick={() =>
-                            void mutate(() =>
-                              adminConfigurationApi.reviewChange(
-                                change.id,
-                                'reject',
-                                notes[change.id],
-                              ),
-                            )
-                          }
-                        >
-                          Reject
-                        </button>
-                      </div>
-                    </div>
-                  )}
               </div>
             ))}
         </>
@@ -2146,7 +2073,7 @@ function RecordTable({
         <div className="sa-empty">
           <LuSearch size={26} />
           <h3>No matching configuration</h3>
-          <p>Adjust the search or filters, or add a configuration draft.</p>
+          <p>Adjust the search or filters, or send a configuration for approval.</p>
         </div>
       )}
     </div>

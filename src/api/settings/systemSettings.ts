@@ -339,6 +339,8 @@ export interface AdminWorkspaceRecord {
 }
 
 export interface AdminConfigurationChange {
+  can_review?: boolean;
+  approval_route?: string;
   id: string;
   tab: string;
   record: AdminWorkspaceRecord;
