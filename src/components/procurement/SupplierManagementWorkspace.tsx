@@ -7,7 +7,7 @@ import { SupplierVerificationWorkspace } from './SupplierVerificationWorkspace.t
 import { SupplierPerformanceWorkspace } from './SupplierPerformanceWorkspace.tsx';
 import { SupplierCategoriesSettings } from './SupplierCategoriesSettings.tsx';
 
-type SupplierSection = 'Overview' | 'Supplier Directory' | 'Registration' | 'Verification & Approval' | 'Contracts' | 'Compliance' | 'Performance' | 'Categories & Settings';
+type SupplierSection = 'Overview' | 'Supplier Directory' | 'Registration' | 'Verification & Approval' | 'Contracts' | 'Performance' | 'Categories & Settings';
 type Supplier = {
   id: string;
   name: string;
@@ -25,7 +25,7 @@ type Supplier = {
   documents?: unknown[];
 };
 
-const sections: SupplierSection[] = ['Overview', 'Supplier Directory', 'Registration', 'Verification & Approval', 'Contracts', 'Compliance', 'Performance', 'Categories & Settings'];
+const sections: SupplierSection[] = ['Overview', 'Supplier Directory', 'Registration', 'Verification & Approval', 'Contracts', 'Performance', 'Categories & Settings'];
 
 function exportSuppliers(records: Supplier[]) {
   const rows = [['Supplier code', 'Supplier name', 'Category', 'Registration', 'Contact', 'Status'], ...records.map((supplier) => [supplier.code || '', supplier.name, supplier.category || '', supplier.registration || '', supplier.contact || '', supplier.portalAccess || ''])];
@@ -115,7 +115,6 @@ export function SupplierManagementWorkspace({ createRequest, onRegisterSupplier 
       {section === 'Registration' && <SupplierRegistrationWorkspace onSaved={() => window.dispatchEvent(new CustomEvent('greenhill:records-changed', { detail: { path: '/api/frontend/suppliers/' } }))}/>}
       {section === 'Verification & Approval' && <SupplierVerificationWorkspace suppliers={suppliers}/>}
       {section === 'Contracts' && <EmptyWorkspace title="Contracts" message="Contract records, renewal dates, and expiry alerts are not available ." action={() => setSection('Supplier Directory')}/>}
-      {section === 'Compliance' && <EmptyWorkspace title="Supplier compliance" message="Compliance certificates and expiry statuses are unavailable." action={() => setSection('Supplier Directory')}/>}
       {section === 'Performance' && <SupplierPerformanceWorkspace suppliers={suppliers}/>}
       {section === 'Categories & Settings' && <SupplierCategoriesSettings />}
     </section>
