@@ -455,8 +455,14 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
         .toLowerCase()
         .includes(search.toLowerCase()),
   );
+  const editorReturnTab = useRef<string | null>(null);
+  function closeEditor() {
+    setEditing(null);
+    if (editorReturnTab.current) setTab(editorReturnTab.current);
+    editorReturnTab.current = null;
+  }
   async function edit(record?: RecordItem, preferDraft = true, targetTab = tab) {
-    setTab(targetTab);
+    if (!editing) editorReturnTab.current = tab;
     const existing = changes.find(
       (change) =>
         change.tab === (targetTab === 'Purchasing policies' ? 'Sourcing thresholds' : targetTab) &&
@@ -515,6 +521,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
         return;
       }
     }
+    setTab(targetTab);
     setEditing(next);
     setReason(existing?.reason || '');
     setEffective(
@@ -581,68 +588,86 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
   const scopedLineTotal = records['Budget lines']
     .filter((record) => scope === 'All schools' || record.scope === scope)
     .reduce((sum, record) => sum + (record.budget || 0), 0);
-  const departmentFunding = department && (
+  const fundingTables = (
     <>
       <Surface
-        title={`${selected} / ${department.name}`}
-        note="Department cost centres and budgets"
+        title="Cost centres"
+        note={
+          department
+            ? `${selected} / ${department.name}`
+            : 'Select a department above to see its cost centres.'
+        }
         action={
           <button
             className="sa-button"
-            onClick={() => edit({ ...department, scope: selected }, true, 'Schools & departments')}
+            disabled={!department}
+            onClick={() => addOrganisationRecord('Cost centres')}
           >
-            Edit department
+            <LuPlus /> Add cost centre
           </button>
         }
       >
-        <button
-          className="text-button"
-          onClick={() => {
-            setSelectedDepartment('');
-            setSelectedCentre('');
-          }}
-        >
-          Back to school departments
-        </button>
-        <p>{department.value || 'Select a cost centre to view its budget lines.'}</p>
-      </Surface>
-      <div className="sa-department-funding">
-        <BudgetAllocations
-          key={`${selected}:${department.id}`}
+        <RecordTable
           rows={departmentCentres}
           onEdit={(row) => edit(row, true, 'Cost centres')}
-          onCreate={() => addOrganisationRecord('Cost centres')}
-          onSelect={(row) => setSelectedCentre(row.id)}
-        />
-      </div>
-      {centre && (
-        <Surface
-          title={`${centre.name} / Budget lines`}
-          note={data.financial_year?.name || 'Select a financial year'}
-          action={
-            <button
-              className="sa-button"
-              disabled={!centre.details?.allocation_id}
-              onClick={() => addOrganisationRecord('Budget lines')}
-            >
-              <LuPlus /> Add budget line
-            </button>
-          }
-        >
-          {centre.details?.allocation_id ? (
-            <RecordTable
-              rows={allocationLines}
-              onEdit={(row) => edit(row, true, 'Budget lines')}
-              readOnly={false}
-            />
-          ) : (
-            <p>
-              Set a budget allocation for this cost centre in the selected financial year before
-              adding budget lines.
-            </p>
+          onOpen={(row) => setSelectedCentre(row.id)}
+          expandedId={centre?.id}
+          nameHeading="Cost centre"
+          scopeHeading="School / owner"
+          valueHeading="Budget allocation"
+          renderValue={(row) => (
+            <>
+              {department?.name}
+              <small>Allocated {balance(row.budget)}</small>
+            </>
           )}
-        </Surface>
-      )}
+          editLabel="Edit cost centre"
+          readOnly={false}
+          emptyMessage={
+            department
+              ? 'No cost centres have been added to this department.'
+              : 'Select a department above.'
+          }
+        />
+      </Surface>
+      <Surface
+        title="Budget lines"
+        note={
+          centre
+            ? `${department?.name} / ${centre.name} / ${data.financial_year?.name || 'Select a financial year'}`
+            : 'Select a cost centre above to see the budget lines in its budget.'
+        }
+        action={
+          <button
+            className="sa-button"
+            disabled={!centre?.details?.allocation_id}
+            onClick={() => addOrganisationRecord('Budget lines')}
+          >
+            <LuPlus /> Add budget line
+          </button>
+        }
+      >
+        {centre && !centre.details?.allocation_id && (
+          <p>
+            Set a budget allocation for this cost centre in the selected financial year before
+            adding budget lines.
+          </p>
+        )}
+        <RecordTable
+          rows={allocationLines}
+          onEdit={(row) => edit(row, true, 'Budget lines')}
+          nameHeading="Budget line"
+          valueHeading="Amount"
+          renderValue={(row) => balance(row.budget)}
+          editLabel="Edit budget line"
+          readOnly={false}
+          emptyMessage={
+            centre
+              ? 'No budget lines have been added to this budget.'
+              : 'Select a cost centre above.'
+          }
+        />
+      </Surface>
     </>
   );
   if (loading) return <ConfigurationStatus />;
@@ -934,11 +959,11 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                     setSelectedCentre('');
                   }}
                   expandedId={department?.id}
-                  expandedContent={departmentFunding}
                   editLabel="Edit department"
                   readOnly={false}
                 />
               </Surface>
+              {fundingTables}
             </>
           </div>
         </div>
@@ -1090,9 +1115,9 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
       <dialog
         ref={dialogRef}
         className="sa-dialog"
-        onCancel={() => setEditing(null)}
+        onCancel={() => closeEditor()}
         onClick={(event) => {
-          if (event.target === event.currentTarget) setEditing(null);
+          if (event.target === event.currentTarget) closeEditor();
         }}
       >
         {editing && (
@@ -1124,7 +1149,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 }
                 return;
               }
-              setEditing(null);
+              closeEditor();
               setNotice('Sent for approval. The record will be active after approval.');
             }}
           >
@@ -1139,7 +1164,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                       : 'New configuration'}
                 </h2>
               </div>
-              <button type="button" aria-label="Close editor" onClick={() => setEditing(null)}>
+              <button type="button" aria-label="Close editor" onClick={() => closeEditor()}>
                 <LuX />
               </button>
             </div>
@@ -1369,7 +1394,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               )}
             </div>
             <div className="sa-actions justify-end">
-              <button type="button" className="sa-button" onClick={() => setEditing(null)}>
+              <button type="button" className="sa-button" onClick={() => closeEditor()}>
                 Cancel
               </button>
               <button type="submit" className="primary-button" disabled={busy}>
@@ -2002,6 +2027,11 @@ function RecordTable({
   expandedId,
   expandedContent,
   editLabel = 'Edit',
+  nameHeading,
+  scopeHeading,
+  valueHeading,
+  emptyMessage,
+  renderValue,
 }: {
   rows: RecordItem[];
   onEdit: (row: RecordItem) => void;
@@ -2012,15 +2042,20 @@ function RecordTable({
   expandedId?: string;
   expandedContent?: ReactNode;
   editLabel?: string;
+  nameHeading?: string;
+  scopeHeading?: string;
+  valueHeading?: string;
+  emptyMessage?: string;
+  renderValue?: (row: RecordItem) => ReactNode;
 }) {
   return (
     <div className={`sa-table-wrap ${onOpen ? 'sa-expandable-records' : ''}`}>
       <table className={onOpen ? 'sa-expandable-table' : undefined}>
         <thead>
           <tr>
-            <th>{onOpen ? 'Department' : 'Configuration'}</th>
-            <th>{onOpen ? 'School / head' : 'Scope / owner'}</th>
-            <th>{onOpen ? 'Description' : 'Control / value'}</th>
+            <th>{nameHeading || (onOpen ? 'Department' : 'Configuration')}</th>
+            <th>{scopeHeading || (onOpen ? 'School / head' : 'Scope / owner')}</th>
+            <th>{valueHeading || (onOpen ? 'Description' : 'Control / value')}</th>
             <th>Status</th>
             {!readOnly && (
               <th>
@@ -2032,13 +2067,14 @@ function RecordTable({
         <tbody>
           {rows.map((row) => (
             <Fragment key={row.id}>
-              <tr>
-                <td data-label="Department">
+              <tr className={expandedId === row.id ? 'sa-selected-row' : undefined}>
+                <td data-label={nameHeading || 'Department'}>
                   {onOpen ? (
                     <button
                       className="text-button"
-                      aria-expanded={expandedId === row.id}
-                      aria-controls={`details-${row.id}`}
+                      aria-expanded={expandedContent ? expandedId === row.id : undefined}
+                      aria-pressed={expandedContent ? undefined : expandedId === row.id}
+                      aria-controls={expandedContent ? `details-${row.id}` : undefined}
                       onClick={() => onOpen(row)}
                     >
                       {expandedId === row.id ? <LuChevronDown /> : <LuChevronRight />} {row.name}
@@ -2048,12 +2084,12 @@ function RecordTable({
                   )}
                   {row.code && <small>{row.code}</small>}
                 </td>
-                <td data-label="School / owner">
+                <td data-label={scopeHeading || 'School / owner'}>
                   {row.scope}
                   <small>{row.owner}</small>
                 </td>
-                <td data-label="Description">
-                  {row.value}
+                <td data-label={valueHeading || 'Description'}>
+                  {renderValue ? renderValue(row) : row.value}
                   {row.details?.effective_from ? (
                     <small className="block">
                       Effective date: {String(row.details.effective_from)}
@@ -2105,7 +2141,9 @@ function RecordTable({
         <div className="sa-empty">
           <LuSearch size={26} />
           <h3>No matching configuration</h3>
-          <p>Adjust the search or filters, or send a configuration for approval.</p>
+          <p>
+            {emptyMessage || 'Adjust the search or filters, or send a configuration for approval.'}
+          </p>
         </div>
       )}
     </div>
@@ -2496,197 +2534,6 @@ function ContinuityControls({
         </Surface>
       </aside>
     </div>
-  );
-}
-
-function BudgetAllocations({
-  rows,
-  onEdit,
-  onCreate,
-  onSelect,
-}: {
-  rows: RecordItem[];
-  onEdit: (row: RecordItem) => void;
-  onCreate: () => void;
-  onSelect?: (row: RecordItem) => void;
-}) {
-  const {
-    data: { financial_year },
-  } = useConfiguration();
-  const [query, setQuery] = useState('');
-  const [selectedId, setSelectedId] = useState(rows[0]?.id || '');
-  const visible = rows.filter((row) =>
-    `${row.name} ${row.code} ${row.owner}`.toLowerCase().includes(query.toLowerCase()),
-  );
-  const current = rows.find((row) => row.id === selectedId) || rows[0];
-  const allocation = rows.reduce((sum, row) => sum + (row.budget || 0), 0);
-  const committed = rows.some((row) => row.reserved == null)
-    ? null
-    : rows.reduce((sum, row) => sum + (row.reserved || 0), 0);
-  const spent = rows.some((row) => row.spent == null)
-    ? null
-    : rows.reduce((sum, row) => sum + (row.spent || 0), 0);
-  return (
-    <>
-      <div className="sa-metrics sa-four-metrics">
-        {[
-          ['Allocated', allocation],
-          ['Reserved', committed],
-          ['Spent', spent],
-          ['Available', committed == null || spent == null ? null : allocation - committed - spent],
-        ].map(([label, value]) => (
-          <div key={label}>
-            <small>{label}</small>
-            <strong>{value == null ? '—' : money(Number(value))}</strong>
-            <small>{financial_year?.name || 'No current financial year'} · Current scope</small>
-          </div>
-        ))}
-      </div>
-      <div className="sa-content-grid">
-        <Surface
-          title="Cost centres & allocations"
-          note="Connect every allocation to its school, department and accountable owner."
-          action={
-            <button className="primary-button" onClick={onCreate}>
-              <LuPlus />
-              Add cost centre
-            </button>
-          }
-        >
-          <div className="sa-toolbar">
-            <label className="sa-search">
-              <LuSearch />
-              <input
-                aria-label="Search cost centres"
-                placeholder="Search cost centres…"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-            </label>
-            <small>{visible.length} cost centres</small>
-          </div>
-          <div className="sa-table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Cost centre</th>
-                  <th>School / owner</th>
-                  <th>Allocation</th>
-                  <th>Utilisation</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {visible.map((row) => (
-                  <tr key={row.id} className={current?.id === row.id ? 'sa-selected-row' : ''}>
-                    <td>
-                      <button
-                        className="text-left"
-                        onClick={() => {
-                          setSelectedId(row.id);
-                          onSelect?.(row);
-                        }}
-                      >
-                        <b>{row.name}</b>
-                        <small>{row.code}</small>
-                      </button>
-                    </td>
-                    <td>
-                      {row.scope}
-                      <small>{row.owner}</small>
-                    </td>
-                    <td>
-                      {balance(row.budget)}
-                      <small>
-                        Available{' '}
-                        {row.budget == null || row.reserved == null || row.spent == null
-                          ? '—'
-                          : money(row.budget - row.reserved - row.spent)}
-                      </small>
-                    </td>
-                    <td>
-                      {row.reserved == null || row.spent == null ? (
-                        <small>No expenditure feed</small>
-                      ) : (
-                        <div className="sa-budget">
-                          <progress
-                            max={row.budget || 1}
-                            value={(row.spent || 0) + (row.reserved || 0)}
-                          />
-                          <small>
-                            {row.budget
-                              ? Math.round(
-                                  (((row.reserved || 0) + (row.spent || 0)) / row.budget) * 100,
-                                )
-                              : 0}
-                            % committed
-                          </small>
-                        </div>
-                      )}
-                    </td>
-                    <td>
-                      <Badge>{row.status}</Badge>
-                      <button className="text-button mt-2" onClick={() => onEdit(row)}>
-                        Edit allocation <LuArrowUpRight />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {!visible.length && (
-              <div className="sa-empty">
-                <p>No cost centres match this search.</p>
-              </div>
-            )}
-          </div>
-        </Surface>
-        <aside className="sa-rail">
-          <Surface
-            title={current?.name || 'Allocation details'}
-            note={current?.code || 'Select a cost centre'}
-          >
-            {current ? (
-              <>
-                <Badge>{current.status}</Badge>
-                <div className="sa-profile mt-5">
-                  <span>
-                    Accountable owner<b>{current.owner}</b>
-                  </span>
-                  <span>
-                    School / scope<b>{current.scope}</b>
-                  </span>
-                  <span>
-                    Allocation<b>{balance(current.budget)}</b>
-                  </span>
-                  <span>
-                    Funds available
-                    <b>
-                      {current.budget == null || current.reserved == null || current.spent == null
-                        ? '—'
-                        : money(current.budget - current.reserved - current.spent)}
-                    </b>
-                  </span>
-                </div>
-                <button className="primary-button w-full" onClick={() => onEdit(current)}>
-                  Propose allocation change
-                </button>
-              </>
-            ) : (
-              <p>No allocation in the selected scope.</p>
-            )}
-          </Surface>
-          <Surface title="Financial controls">
-            <ul className="sa-checklist">
-              <li>Reserve funds at requisition submission</li>
-              <li>Release reservations on rejection or cancellation</li>
-              <li>Block purchases exceeding available funds</li>
-              <li>Require independent approval for transfers</li>
-            </ul>
-          </Surface>
-        </aside>
-      </div>
-    </>
   );
 }
 

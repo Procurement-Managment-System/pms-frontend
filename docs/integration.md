@@ -120,7 +120,7 @@ shared navigation, form saves and persistence after reload.
 
 The organisation workspace reads persisted schools, departments, cost centres,
 allocations and budget lines from `/api/configuration/workspace/`. School and
-department cards stay visible while departments expand inline. Cost centres
+department cards stay visible, followed by Cost centres and Budget lines tables. Cost centres
 are scoped to the selected department and school; budget lines are scoped to
 the selected cost centre's allocation and financial year.
 
@@ -132,11 +132,11 @@ for older API clients. A cost centre remains a separate departmental accounting
 record even when another department uses the same name.
 
 School, department, cost-centre and budget-line edits continue through the
-existing draft/review workflow. Financial-year and budget-control configuration
+existing direct approval workflow. Financial-year and budget-control configuration
 remains separate.
 
 `node scripts/check-organisation-hierarchy.mjs` checks selection, prefilled forms,
-multi-school proposal payloads, inline expansion and responsive widths against a
+multi-school proposal payloads, three ordered tables, parent selection and responsive widths against a
 local preview with role preview enabled. Set `DASHBOARD_DEBUG_URL` for a temporary
 Chromium debug session (default port 9448) and `DASHBOARD_BASE_URL` for the site
 (default port 5176). All API calls in this check are intercepted; its fixtures

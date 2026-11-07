@@ -224,6 +224,13 @@ try {
       `document.querySelector('.sa-rail').textContent.includes('Department A')&&!document.querySelector('.sa-rail').textContent.includes('Department B')`,
     ),
   );
+  assert.deepEqual(
+    await evaluate(
+      `[...document.querySelectorAll('.sa-rail > section > .sa-section-heading h2')].map(e=>e.textContent)`,
+    ),
+    ['School A', 'Departments', 'Cost centres', 'Budget lines'],
+  );
+  assert.equal(await evaluate(`document.querySelectorAll('.sa-rail table').length`), 3);
   await click('Edit school');
   assert.equal(
     await evaluate(
@@ -334,7 +341,7 @@ try {
     'Department A',
   );
   await closeDialog();
-  await click('Department A', '.sa-rail button[aria-expanded]');
+  await click('Department A', '.sa-rail button[aria-pressed]');
   assert.ok(
     await evaluate(
       `document.querySelector('.sa-rail').textContent.includes('School profile')&&document.querySelector('.sa-rail').textContent.includes('Add department')`,
@@ -342,16 +349,16 @@ try {
   );
   assert.ok(
     await evaluate(
-      `document.querySelector('.sa-department-details').textContent.includes('Centre A')&&!document.querySelector('.sa-department-details').textContent.includes('Centre B')`,
+      `(()=>{const s=[...document.querySelectorAll('.sa-rail > section')].find(s=>s.querySelector('h2')?.textContent==='Cost centres');return s.textContent.includes('Centre A')&&!s.textContent.includes('Centre B')})()`,
     ),
   );
   await evaluate(
-    `[...document.querySelectorAll('.sa-department-details button')].find(e=>e.textContent.includes('Centre A')).click()`,
+    `[...document.querySelectorAll('.sa-rail button')].find(e=>e.textContent.trim()==='Centre A').click()`,
   );
   await settle();
   assert.ok(
     await evaluate(
-      `document.querySelector('.sa-department-details').textContent.includes('Line A')&&!document.querySelector('.sa-department-details').textContent.includes('Line B')`,
+      `(()=>{const s=[...document.querySelectorAll('.sa-rail > section')].find(s=>s.querySelector('h2')?.textContent==='Budget lines');return s.textContent.includes('Line A')&&!s.textContent.includes('Line B')})()`,
     ),
   );
   await click('Add cost centre');
@@ -385,7 +392,7 @@ try {
         ),
       );
     await evaluate(
-      `document.querySelector('.sa-department-details').scrollIntoView({block:'start'})`,
+      `[...document.querySelectorAll('.sa-rail > section')].find(s=>s.querySelector('h2')?.textContent==='Cost centres').scrollIntoView({block:'start'})`,
     );
     const shot = await send('Page.captureScreenshot', {
       format: 'png',
@@ -397,10 +404,10 @@ try {
     );
     assert.ok(fits, 'Page fits at ' + width);
   }
-  await click('Department A', '.sa-rail button[aria-expanded]');
+  await click('Department A', '.sa-rail button[aria-pressed]');
   assert.ok(
     await evaluate(
-      `!document.querySelector('.sa-department-details')&&document.querySelector('.sa-rail').textContent.includes('School profile')`,
+      `!document.querySelector('.sa-rail').textContent.includes('Centre A')&&!document.querySelector('.sa-rail').textContent.includes('Line A')&&document.querySelector('.sa-rail').textContent.includes('School profile')`,
     ),
   );
   await click('School B', '.sa-tree > button');
@@ -437,7 +444,7 @@ try {
   await click('Approve', 'section[aria-label="Configuration approvals"] button');
   assert.equal(pendingSchoolApproval, false, 'CFO decision reaches the shared review endpoint');
   console.log(
-    'PASS school selection and prefilled editing; multi-school department proposal; inline cost-centre/budget hierarchy; responsive viewports. All API calls intercepted.',
+    'PASS school selection and prefilled editing; multi-school department proposal; ordered department, cost-centre and budget-line tables; responsive viewports. All API calls intercepted.',
   );
 } finally {
   ws.send(JSON.stringify({ id: ++seq, method: 'Page.close' }));
