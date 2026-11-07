@@ -224,12 +224,14 @@ function RfqOverviewPanel({
 }
 
 export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }) {
-  const [pageView, setPageView] = useState<'overview' | 'route-select' | 'form'>('overview');
+  const [pageView, setPageView] = useState<'overview' | 'route-select' | 'form' | 'multiple-rfq'>('overview');
   const [routeChoice, setRouteChoice] = useState('');
   const [overviewRecords, setOverviewRecords] = useState<RequisitionRecord[]>([]);
   const [overviewLoading, setOverviewLoading] = useState(true);
   const [overviewError, setOverviewError] = useState('');
   const [overviewSearch, setOverviewSearch] = useState('');
+  const [batchSearch, setBatchSearch] = useState('');
+  const [batchDepartment, setBatchDepartment] = useState('All departments');
   const [overviewTab, setOverviewTab] = useState('Sourcing Pipeline');
   const [createMenuOpen, setCreateMenuOpen] = useState(false);
   const [rfqBatchMode, setRfqBatchMode] = useState<'single' | 'multiple' | null>(null);
@@ -590,6 +592,17 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
   const visibleRfqSuppliers = suppliers.filter((supplier) =>
     !rfqSupplierSearch.trim() || `${supplier.name} ${supplier.email}`.toLowerCase().includes(rfqSupplierSearch.trim().toLowerCase()),
   );
+  const batchRequisitionRecords = overviewRecords.filter((record) =>
+    record.status === 'APPROVED' && Boolean(matchingMethodRule(record, rules, ['rfq'])),
+  );
+  const batchDepartments = [...new Set(batchRequisitionRecords.map((record) => record.department_name || 'Department not recorded'))].sort();
+  const visibleBatchRequisitions = batchRequisitionRecords.filter((record) => {
+    const term = batchSearch.trim().toLowerCase();
+    const departmentName = record.department_name || 'Department not recorded';
+    const matchesSearch = !term || `${requestCode(record.id)} ${record.title} ${departmentName}`.toLowerCase().includes(term);
+    return matchesSearch && (batchDepartment === 'All departments' || departmentName === batchDepartment);
+  });
+  const selectedBatchRequisitions = batchRequisitionRecords.filter((record) => selectedRfqIds.includes(record.id));
 
   const toggleRfq = (id: number, checked: boolean) => {
     setSelectedRfqIds((current) => checked
@@ -841,7 +854,14 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
     const continueWithRfqCount = (mode: 'single' | 'multiple') => {
       setRfqBatchMode(mode);
       setSourcingRoute('rfq_rfp');
-      setPageView('form');
+      if (mode === 'multiple') {
+        setSelectedRfqIds([]);
+        setBatchSearch('');
+        setBatchDepartment('All departments');
+        setPageView('multiple-rfq');
+      } else {
+        setPageView('form');
+      }
     };
 
     return (
@@ -916,6 +936,91 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
             </button>
           </div>
         )}
+      </DashboardPageLayout>
+    );
+  }
+
+  if (pageView === 'multiple-rfq') {
+    const selectedBatchReady = selectedBatchRequisitions.filter((record) =>
+      record.title.trim().length >= 10 && record.items.length > 0 && record.items.every((item) =>
+        Boolean((item.item_name || item.custom_name || item.catalogue_item_name)?.trim()) && Number(item.quantity) > 0,
+      ),
+    );
+    const batchNeedsAttention = selectedBatchRequisitions.length - selectedBatchReady.length;
+    const batchTotalValue = selectedBatchRequisitions.reduce((total, record) => total + (requisitionValue(record) ?? 0), 0);
+    const batchValueFormatter = new Intl.NumberFormat('en-UG', { maximumFractionDigits: 0 });
+    const allVisibleSelected = visibleBatchRequisitions.length > 0 && visibleBatchRequisitions.every((record) => selectedRfqIds.includes(record.id));
+    return (
+      <DashboardPageLayout
+        eyebrow="Sourcing / RFQs / New / Multiple"
+        title="Create multiple RFQs"
+        description="Send two or more RFQs in one go. Each requisition becomes its own RFQ with its own number, and suppliers receive a separate invitation for each."
+        controls={<><span className="rounded-full bg-[#efeaff] px-3 py-2 text-xs font-semibold text-[#4b2ac7]">Batch draft · {selectedRfqIds.length} RFQs</span><button type="button" onClick={() => setPageView('overview')} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Back to Sourcing Overview</button></>}
+      >
+        <section className="rounded-xl border border-line bg-panel p-4" aria-label="RFQ batch mode">
+          <div className="inline-flex flex-wrap gap-1 rounded-lg bg-surface p-1">
+            <button type="button" aria-pressed="false" onClick={() => { setRfqBatchMode('single'); setPageView('form'); }} className="rounded-md px-4 py-2 text-xs font-semibold text-content transition-colors hover:bg-panel">Single RFQ</button>
+            <button type="button" aria-pressed="true" className="rounded-md border border-line bg-panel px-4 py-2 text-xs font-semibold text-[#4b2ac7] shadow-sm">Multiple RFQs · send 2 or more at once</button>
+          </div>
+        </section>
+        <section className="rounded-xl border border-line bg-panel p-4" aria-label="Multiple RFQ steps">
+          <nav className="flex flex-wrap gap-2" aria-label="Batch creation steps">
+            {['Choose requisitions', 'Shared settings', 'Review and send'].map((step, index) => <span key={step} aria-current={index === 0 ? 'step' : undefined} className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold ${index === 0 ? 'border-[#704cf3] text-content' : 'border-line text-muted'}`}><span className={`grid size-5 place-items-center rounded-full text-[10px] ${index === 0 ? 'bg-[#704cf3] text-white' : 'bg-surface text-muted'}`}>{index + 1}</span>{step}</span>)}
+          </nav>
+        </section>
+
+        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(250px,0.78fr)]">
+          <section className="min-w-0 rounded-xl border border-line bg-panel p-4 sm:p-5" aria-labelledby="batch-requisitions-heading">
+            <h2 id="batch-requisitions-heading" className="m-0 flex items-center gap-3 text-base font-bold text-content"><span className="grid size-7 place-items-center rounded-full bg-[#efeaff] text-xs font-bold text-[#4b2ac7]">1</span>Choose approved requisitions</h2>
+            <p className="mb-0 mt-2 text-xs text-muted">Only approved requisitions that match an active RFQ rule are listed. Pick at least two.</p>
+            <div className="mt-4 grid gap-2 sm:grid-cols-[minmax(0,1fr)_180px]">
+              <label className="sr-only" htmlFor="batch-requisition-search">Search requisitions</label>
+              <div className="relative"><LuSearch size={15} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" /><input id="batch-requisition-search" className={`${inputClassName} pl-9`} value={batchSearch} onChange={(event) => setBatchSearch(event.target.value)} placeholder="Search by REQ number, title or department" /></div>
+              <label className="sr-only" htmlFor="batch-department-filter">Filter by department</label>
+              <select id="batch-department-filter" className={inputClassName} value={batchDepartment} onChange={(event) => setBatchDepartment(event.target.value)}><option>All departments</option>{batchDepartments.map((department) => <option key={department}>{department}</option>)}</select>
+            </div>
+            <div className="mt-3 overflow-x-auto rounded-lg border border-line">
+              <table className="w-full min-w-[620px] border-collapse text-left text-xs">
+                <thead className="bg-table text-[10px] uppercase tracking-wide text-muted"><tr>
+                  <th className="w-10 px-3 py-2.5"><input type="checkbox" aria-label="Select all visible requisitions" className="size-4 accent-[#704cf3]" checked={allVisibleSelected} onChange={(event) => { const visibleIds = visibleBatchRequisitions.map((record) => record.id); setSelectedRfqIds((current) => event.target.checked ? [...new Set([...current, ...visibleIds])] : current.filter((id) => !visibleIds.includes(id))); }} /></th>
+                  {['Requisition', 'Description', 'Department', 'Value', 'Items'].map((heading) => <th key={heading} className="px-3 py-2.5 font-semibold">{heading}</th>)}
+                </tr></thead>
+                <tbody className="divide-y divide-line">
+                  {visibleBatchRequisitions.map((record) => <tr key={record.id} className="hover:bg-surface/60">
+                    <td className="px-3 py-2.5"><input type="checkbox" aria-label={`Select ${requestCode(record.id)}`} className="size-4 accent-[#704cf3]" checked={selectedRfqIds.includes(record.id)} onChange={(event) => toggleRfq(record.id, event.target.checked)} /></td>
+                    <td className="whitespace-nowrap px-3 py-2.5 font-bold text-content">{requestCode(record.id)}</td>
+                    <td className="max-w-[220px] truncate px-3 py-2.5 text-content" title={record.title}>{record.title}</td>
+                    <td className="px-3 py-2.5 text-content">{record.department_name || '—'}</td>
+                    <td className="whitespace-nowrap px-3 py-2.5 text-content">{requisitionValue(record) == null ? 'Not priced' : `USh ${batchValueFormatter.format(requisitionValue(record)!)}`}</td>
+                    <td className="px-3 py-2.5 text-content">{record.items.length}</td>
+                  </tr>)}
+                  {!overviewLoading && !rulesLoading && visibleBatchRequisitions.length === 0 && <tr><td colSpan={7} className="px-4 py-10 text-center text-sm text-muted">{batchRequisitionRecords.length ? 'No requisitions match these filters.' : 'No approved requisitions are currently eligible for an RFQ batch.'}</td></tr>}
+                  {(overviewLoading || rulesLoading) && <tr><td colSpan={7} className="px-4 py-10 text-center text-sm text-muted">Loading approved requisitions and RFQ rules…</td></tr>}
+                </tbody>
+              </table>
+            </div>
+            {overviewError && <p className="mb-0 mt-2 text-xs text-red-600" role="alert">Requisitions could not be loaded: {overviewError}</p>}
+            {rulesError && <p className="mb-0 mt-2 text-xs text-red-600" role="alert">RFQ eligibility could not be checked: {rulesError}</p>}
+            <p className="mb-0 mt-3 text-xs text-muted"><strong className="text-content">{selectedRfqIds.length} selected.</strong> Selecting a requisition will fill its title, scope and items for that RFQ.</p>
+          </section>
+
+          <aside className="space-y-3" aria-label="Batch summary and information">
+            <section className="rounded-xl border border-line bg-panel p-4" aria-labelledby="batch-summary-heading">
+              <h2 id="batch-summary-heading" className="m-0 text-sm font-bold text-content">Batch summary</h2>
+              <dl className="mb-0 mt-4 space-y-3 text-xs">
+                <div><dt className="text-[10px] font-bold uppercase tracking-wide text-muted">RFQs in this batch</dt><dd className="mb-0 mt-1 font-semibold text-content">{selectedBatchRequisitions.length}</dd></div>
+                <div><dt className="text-[10px] font-bold uppercase tracking-wide text-muted">Ready to send</dt><dd className="mb-0 mt-1 font-semibold text-content">{selectedBatchReady.length}</dd></div>
+                <div><dt className="text-[10px] font-bold uppercase tracking-wide text-muted">Need attention</dt><dd className="mb-0 mt-1 font-semibold text-content">{batchNeedsAttention}</dd></div>
+                <div><dt className="text-[10px] font-bold uppercase tracking-wide text-muted">Supplier invitations</dt><dd className="mb-0 mt-1 text-content">Set in shared settings</dd></div>
+                <div><dt className="text-[10px] font-bold uppercase tracking-wide text-muted">Total requisition value</dt><dd className="mb-0 mt-1 font-semibold text-content">USh {batchValueFormatter.format(batchTotalValue)}</dd></div>
+              </dl>
+            </section>
+            <section className="rounded-xl border border-line bg-panel p-4" aria-labelledby="batch-help-heading">
+              <h2 id="batch-help-heading" className="m-0 text-sm font-bold text-content">How a batch is sent</h2>
+              <ul className="mb-0 mt-3 space-y-2 pl-4 text-xs leading-5 text-muted"><li>Each RFQ gets its own number and closing date.</li><li>Every RFQ is published on its own, so one issue does not stop the others.</li><li>Suppliers receive one invitation per RFQ, never a combined one.</li><li>After sending, you get a result page with each RFQ’s status.</li></ul>
+            </section>
+          </aside>
+        </div>
       </DashboardPageLayout>
     );
   }
