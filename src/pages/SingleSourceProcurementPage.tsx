@@ -232,6 +232,15 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
   const [overviewSearch, setOverviewSearch] = useState('');
   const [batchSearch, setBatchSearch] = useState('');
   const [batchDepartment, setBatchDepartment] = useState('All departments');
+  const [multipleRfqStep, setMultipleRfqStep] = useState<1 | 2 | 3>(1);
+  const [batchClosingAt, setBatchClosingAt] = useState('');
+  const [batchDeliveryLocation, setBatchDeliveryLocation] = useState('');
+  const [batchDeliveryDays, setBatchDeliveryDays] = useState('14');
+  const [batchQuotationValidityDays, setBatchQuotationValidityDays] = useState('30');
+  const [batchPaymentTerms, setBatchPaymentTerms] = useState('30 days after delivery and invoice');
+  const [batchSupplierMode, setBatchSupplierMode] = useState<'same' | 'per-rfq'>('same');
+  const [batchSupplierIds, setBatchSupplierIds] = useState<number[]>([]);
+  const [batchSupplierSearch, setBatchSupplierSearch] = useState('');
   const [overviewTab, setOverviewTab] = useState('Sourcing Pipeline');
   const [createMenuOpen, setCreateMenuOpen] = useState(false);
   const [rfqBatchMode, setRfqBatchMode] = useState<'single' | 'multiple' | null>(null);
@@ -858,6 +867,9 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
         setSelectedRfqIds([]);
         setBatchSearch('');
         setBatchDepartment('All departments');
+        setMultipleRfqStep(1);
+        setBatchSupplierIds([]);
+        setBatchSupplierSearch('');
         setPageView('multiple-rfq');
       } else {
         setPageView('form');
@@ -965,11 +977,17 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
         </section>
         <section className="rounded-xl border border-line bg-panel p-4" aria-label="Multiple RFQ steps">
           <nav className="flex flex-wrap gap-2" aria-label="Batch creation steps">
-            {['Choose requisitions', 'Shared settings', 'Review and send'].map((step, index) => <span key={step} aria-current={index === 0 ? 'step' : undefined} className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold ${index === 0 ? 'border-[#704cf3] text-content' : 'border-line text-muted'}`}><span className={`grid size-5 place-items-center rounded-full text-[10px] ${index === 0 ? 'bg-[#704cf3] text-white' : 'bg-surface text-muted'}`}>{index + 1}</span>{step}</span>)}
+            {['Choose requisitions', 'Shared settings', 'Review and send'].map((step, index) => {
+              const stepNumber = (index + 1) as 1 | 2 | 3;
+              const available = stepNumber !== 3;
+              const completed = stepNumber < multipleRfqStep;
+              const active = stepNumber === multipleRfqStep;
+              return <button key={step} type="button" disabled={!available} aria-current={active ? 'step' : undefined} onClick={() => setMultipleRfqStep(stepNumber)} className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold disabled:cursor-not-allowed ${active ? 'border-[#704cf3] text-content' : completed ? 'border-[#704cf3] text-[#4b2ac7]' : 'border-line text-muted'}`}><span className={`grid size-5 place-items-center rounded-full text-[10px] ${active || completed ? 'bg-[#704cf3] text-white' : 'bg-surface text-muted'}`}>{completed ? '✓' : index + 1}</span>{step}</button>;
+            })}
           </nav>
         </section>
 
-        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(250px,0.78fr)]">
+        {multipleRfqStep === 1 && <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(250px,0.78fr)]">
           <section className="min-w-0 rounded-xl border border-line bg-panel p-4 sm:p-5" aria-labelledby="batch-requisitions-heading">
             <h2 id="batch-requisitions-heading" className="m-0 flex items-center gap-3 text-base font-bold text-content"><span className="grid size-7 place-items-center rounded-full bg-[#efeaff] text-xs font-bold text-[#4b2ac7]">1</span>Choose approved requisitions</h2>
             <p className="mb-0 mt-2 text-xs text-muted">Only approved requisitions that match an active RFQ rule are listed. Pick at least two.</p>
@@ -1020,7 +1038,75 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
               <ul className="mb-0 mt-3 space-y-2 pl-4 text-xs leading-5 text-muted"><li>Each RFQ gets its own number and closing date.</li><li>Every RFQ is published on its own, so one issue does not stop the others.</li><li>Suppliers receive one invitation per RFQ, never a combined one.</li><li>After sending, you get a result page with each RFQ’s status.</li></ul>
             </section>
           </aside>
-        </div>
+        </div>}
+
+        {multipleRfqStep === 1 && <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="m-0 text-xs text-muted">Select at least two approved requisitions to continue.</p>
+          <button type="button" disabled={selectedRfqIds.length < 2} onClick={() => setMultipleRfqStep(2)} className="rounded-lg bg-[#704cf3] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#5d3de0] disabled:cursor-not-allowed disabled:opacity-45">Continue to shared settings</button>
+        </div>}
+
+        {multipleRfqStep === 2 && (() => {
+          const supplierOptions = suppliers.filter((supplier) =>
+            !batchSupplierSearch.trim() || `${supplier.name} ${supplier.email}`.toLowerCase().includes(batchSupplierSearch.trim().toLowerCase()),
+          );
+          const requiredQuotes = selectedBatchRequisitions.map((record) => matchingMethodRule(record, rules, ['rfq'])?.minimum_quotes ?? 0);
+          const minimumQuotesText = !selectedBatchRequisitions.length
+            ? 'Select requisitions to calculate'
+            : requiredQuotes.every((count) => count === requiredQuotes[0])
+              ? `${requiredQuotes[0]} (from your procurement rule)`
+              : 'Varies by procurement rule';
+          const batchSupplierCountMeetsMinimum = selectedBatchRequisitions.every((record) => batchSupplierIds.length >= (matchingMethodRule(record, rules, ['rfq'])?.minimum_quotes ?? 0));
+          return <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(250px,0.78fr)]">
+            <section className="rounded-xl border border-line bg-panel p-4 sm:p-5" aria-labelledby="batch-shared-settings-heading">
+              <h2 id="batch-shared-settings-heading" className="m-0 flex items-center gap-3 text-base font-bold text-content"><span className="grid size-7 place-items-center rounded-full bg-[#efeaff] text-xs font-bold text-[#4b2ac7]">2</span>Shared settings</h2>
+              <p className="mb-0 mt-2 text-xs text-muted">Applied to every RFQ in this batch. You can override a setting for a single RFQ in the next section.</p>
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                <div><label htmlFor="batch-closing-date" className="mb-2 block text-xs font-semibold text-content">Closing date and time (EAT) <span className="text-red-600">*</span></label><input id="batch-closing-date" className={inputClassName} type="datetime-local" min={localDateTimeMin()} value={batchClosingAt} onChange={(event) => setBatchClosingAt(event.target.value)} /></div>
+                <div><label htmlFor="batch-delivery-location" className="mb-2 block text-xs font-semibold text-content">Delivery location <span className="text-red-600">*</span></label><input id="batch-delivery-location" className={inputClassName} value={batchDeliveryLocation} onChange={(event) => setBatchDeliveryLocation(event.target.value)} placeholder="e.g. Head office, Kampala" /></div>
+                <div><label htmlFor="batch-delivery-days" className="mb-2 block text-xs font-semibold text-content">Delivery within (days) <span className="text-red-600">*</span></label><input id="batch-delivery-days" className={inputClassName} type="number" min="1" step="1" value={batchDeliveryDays} onChange={(event) => setBatchDeliveryDays(event.target.value)} /></div>
+                <div><label htmlFor="batch-quotation-validity" className="mb-2 block text-xs font-semibold text-content">Quotation valid for (days) <span className="text-red-600">*</span></label><input id="batch-quotation-validity" className={inputClassName} type="number" min="1" step="1" value={batchQuotationValidityDays} onChange={(event) => setBatchQuotationValidityDays(event.target.value)} /></div>
+                <div className="sm:col-span-2"><label htmlFor="batch-payment-terms" className="mb-2 block text-xs font-semibold text-content">Payment terms</label><input id="batch-payment-terms" className={inputClassName} value={batchPaymentTerms} onChange={(event) => setBatchPaymentTerms(event.target.value)} placeholder="e.g. 30 days after delivery and invoice" /></div>
+              </div>
+
+              <fieldset className="mt-5 border-0 p-0">
+                <legend className="mb-2 text-xs font-semibold text-content">Suppliers to invite <span className="text-red-600">*</span></legend>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <label className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 ${batchSupplierMode === 'same' ? 'border-[#704cf3] bg-violet-50/70 dark:bg-violet-950/20' : 'border-line hover:bg-surface'}`}><input type="radio" name="batch-supplier-mode" value="same" className="mt-0.5 accent-[#704cf3]" checked={batchSupplierMode === 'same'} onChange={() => setBatchSupplierMode('same')} /><span><span className="block text-xs font-semibold text-content">Same suppliers for every RFQ</span><span className="mt-1 block text-[10px] leading-4 text-muted">Pick once. Each supplier gets a separate invitation per RFQ.</span></span></label>
+                  <label className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 ${batchSupplierMode === 'per-rfq' ? 'border-[#704cf3] bg-violet-50/70 dark:bg-violet-950/20' : 'border-line hover:bg-surface'}`}><input type="radio" name="batch-supplier-mode" value="per-rfq" className="mt-0.5 accent-[#704cf3]" checked={batchSupplierMode === 'per-rfq'} onChange={() => setBatchSupplierMode('per-rfq')} /><span><span className="block text-xs font-semibold text-content">Choose suppliers per RFQ</span><span className="mt-1 block text-[10px] leading-4 text-muted">Best when the RFQs are for different categories.</span></span></label>
+                </div>
+              </fieldset>
+
+              <div className="mt-4">
+                <div className="flex flex-wrap gap-2">
+                  {batchSupplierIds.map((supplierId) => {
+                    const selectedSupplier = suppliers.find((supplier) => supplier.id === supplierId);
+                    if (!selectedSupplier) return null;
+                    return <span key={supplierId} className="inline-flex items-center gap-2 rounded-full bg-[#efeaff] px-3 py-1.5 text-[10px] font-semibold text-[#4b2ac7]">{selectedSupplier.name}<button type="button" onClick={() => setBatchSupplierIds((current) => current.filter((id) => id !== supplierId))} aria-label={`Remove ${selectedSupplier.name}`} className="text-[#4b2ac7] hover:text-red-600">×</button></span>;
+                  })}
+                </div>
+                <label htmlFor="batch-supplier-search" className="mb-2 mt-4 block text-xs font-semibold text-content">Add supplier</label>
+                <div className="relative">
+                  <input id="batch-supplier-search" className={inputClassName} value={batchSupplierSearch} onChange={(event) => setBatchSupplierSearch(event.target.value)} placeholder="Search suppliers by name" aria-expanded={Boolean(batchSupplierSearch.trim())} aria-controls="batch-supplier-options" />
+                  {batchSupplierSearch.trim() && <div id="batch-supplier-options" className="absolute inset-x-0 top-full z-20 mt-1 max-h-48 overflow-y-auto rounded-lg border border-line bg-panel shadow-lg" role="listbox" aria-label="Supplier search results">
+                    {suppliersLoading && <p className="m-0 px-3 py-2 text-xs text-muted" role="status">Loading suppliers…</p>}
+                    {!suppliersLoading && suppliersError && <p className="m-0 px-3 py-2 text-xs text-red-600" role="alert">Suppliers could not be loaded: {suppliersError}</p>}
+                    {!suppliersLoading && !suppliersError && supplierOptions.filter((supplier) => !batchSupplierIds.includes(supplier.id)).map((supplier) => <button key={supplier.id} type="button" role="option" aria-selected="false" onClick={() => { setBatchSupplierIds((current) => [...new Set([...current, supplier.id])]); setBatchSupplierSearch(''); }} className="block w-full border-b border-line px-3 py-2 text-left last:border-0 hover:bg-surface"><span className="block text-xs font-semibold text-content">{supplier.name}</span><span className="block text-[10px] text-muted">{supplier.email}</span></button>)}
+                    {!suppliersLoading && !suppliersError && supplierOptions.filter((supplier) => !batchSupplierIds.includes(supplier.id)).length === 0 && <p className="m-0 px-3 py-2 text-xs text-muted">No matching suppliers available.</p>}
+                  </div>}
+                </div>
+                {suppliersError && <p className="mb-0 mt-2 text-xs text-red-600" role="alert">Active suppliers could not be loaded: {suppliersError}</p>}
+                <p className={`mb-0 mt-2 text-[10px] ${batchSupplierCountMeetsMinimum ? 'text-muted' : 'text-amber-700'}`}>{batchSupplierIds.length} suppliers selected · Minimum per RFQ: {minimumQuotesText}</p>
+              </div>
+            </section>
+            <aside className="rounded-xl border border-line bg-panel p-4" aria-label="Shared settings guidance">
+              <h2 className="m-0 text-sm font-bold text-content">Batch settings</h2>
+              <p className="mb-0 mt-2 text-xs leading-5 text-muted">These details are shared across all {selectedBatchRequisitions.length} selected RFQs. You can adjust an individual RFQ in the review step.</p>
+              {!selectedBatchRequisitions.length && <p className="mb-0 mt-3 rounded-lg bg-surface p-3 text-xs text-muted" role="status">No requisitions are selected yet. You can review these settings now; return to Choose requisitions when eligible requests are available.</p>}
+              <div className="mt-4 rounded-lg bg-surface p-3 text-xs text-muted">{batchSupplierMode === 'same' ? 'The selected suppliers will receive a separate invitation for each RFQ.' : 'The selected suppliers will be available for assignment to each RFQ.'}</div>
+            </aside>
+            <div className="flex flex-wrap justify-start gap-3 xl:col-span-2"><button type="button" onClick={() => setMultipleRfqStep(1)} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-sm font-semibold text-content hover:bg-surface">Back to requisitions</button></div>
+          </div>;
+        })()}
       </DashboardPageLayout>
     );
   }
