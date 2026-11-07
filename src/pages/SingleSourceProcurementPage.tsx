@@ -1089,7 +1089,14 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
       setRfqBatchMode(mode);
       setSourcingRoute('rfq_rfp');
       setRfqBuilderInitialIds([]);
-      setPageView('rfq-create');
+      if (mode === 'multiple') {
+        setSelectedRfqIds([]);
+        setMultipleRfqStep(1);
+        setStatus('');
+        setPageView('multiple-rfq');
+      } else {
+        setPageView('rfq-create');
+      }
     };
 
     return (
@@ -1135,9 +1142,15 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
         </section>
 
         {routeChoice === 'rfq_rfp' && (
-          <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-line bg-panel p-5" aria-labelledby="rfq-method-selected-heading">
-            <div><div className="flex flex-wrap items-center gap-3"><h2 id="rfq-method-selected-heading" className="m-0 text-base font-bold text-content">RFQ selected</h2><span className="rounded-full bg-violet-100 px-3 py-1 text-[10px] font-semibold text-violet-800 dark:bg-violet-950/50 dark:text-violet-200">Method: Request for quotation</span></div><p className="mb-0 mt-2 max-w-2xl text-xs leading-5 text-muted">Create one RFQ document from one or more approved requisitions. Each requisition becomes a lot, with its items and specifications compiled into the same RFQ.</p></div>
-            <button type="button" onClick={() => continueWithRfqCount('multiple')} className="rounded-lg bg-[#704cf3] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#5d3de0]">Continue to Create RFQ</button>
+          <section className="space-y-4 rounded-xl border border-line bg-panel p-5" aria-labelledby="rfq-method-selected-heading">
+            <div><div className="flex flex-wrap items-center gap-3"><h2 id="rfq-method-selected-heading" className="m-0 text-base font-bold text-content">RFQ selected</h2><span className="rounded-full bg-violet-100 px-3 py-1 text-[10px] font-semibold text-violet-800 dark:bg-violet-950/50 dark:text-violet-200">Method: Request for quotation</span></div><p className="mb-0 mt-2 max-w-2xl text-xs leading-5 text-muted">{rfqBatchMode === 'multiple' ? 'Send two or more RFQs in one go. Each requisition becomes its own RFQ with its own number, and suppliers receive a separate invitation for each.' : 'Create one RFQ document from one or more approved requisitions. Each requisition becomes a lot, with its items and specifications compiled into the same RFQ.'}</p></div>
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="inline-flex flex-wrap gap-1 rounded-xl bg-surface p-1" role="group" aria-label="Choose RFQ creation mode">
+                <button type="button" aria-pressed={rfqBatchMode !== 'multiple'} onClick={() => setRfqBatchMode('single')} className={`rounded-lg px-4 py-2.5 text-xs font-semibold transition-colors ${rfqBatchMode !== 'multiple' ? 'bg-panel text-[#4b2ac7] shadow-sm' : 'text-content hover:bg-panel/70'}`}>One RFQ document · combine requisitions</button>
+                <button type="button" aria-pressed={rfqBatchMode === 'multiple'} onClick={() => setRfqBatchMode('multiple')} className={`rounded-lg px-4 py-2.5 text-xs font-semibold transition-colors ${rfqBatchMode === 'multiple' ? 'bg-panel text-[#4b2ac7] shadow-sm' : 'text-content hover:bg-panel/70'}`}>Separate RFQs · one per requisition</button>
+              </div>
+              <button type="button" onClick={() => continueWithRfqCount(rfqBatchMode === 'multiple' ? 'multiple' : 'single')} className="rounded-lg bg-[#704cf3] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#5d3de0]">{rfqBatchMode === 'multiple' ? 'Continue to Choose Requisitions' : 'Continue to Create RFQ'}</button>
+            </div>
           </section>
         )}
 
@@ -1183,8 +1196,8 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
       >
         <section className="rounded-xl border border-line bg-panel p-4" aria-label="RFQ batch mode">
           <div className="inline-flex flex-wrap gap-1 rounded-lg bg-surface p-1">
-            <button type="button" aria-pressed="false" onClick={() => { setRfqBatchMode('single'); setPageView('form'); }} className="rounded-md px-4 py-2 text-xs font-semibold text-content transition-colors hover:bg-panel">Single RFQ</button>
-            <button type="button" aria-pressed="true" className="rounded-md border border-line bg-panel px-4 py-2 text-xs font-semibold text-[#4b2ac7] shadow-sm">Multiple RFQs · send 2 or more at once</button>
+            <button type="button" aria-pressed="false" onClick={() => { setRfqBatchMode('single'); setPageView('rfq-create'); }} className="rounded-md px-4 py-2 text-xs font-semibold text-content transition-colors hover:bg-panel">One RFQ document · combine requisitions</button>
+            <button type="button" aria-pressed="true" className="rounded-md border border-line bg-panel px-4 py-2 text-xs font-semibold text-[#4b2ac7] shadow-sm">Separate RFQs · one per requisition</button>
           </div>
         </section>
         <section className="rounded-xl border border-line bg-panel p-4" aria-label="Multiple RFQ steps">
