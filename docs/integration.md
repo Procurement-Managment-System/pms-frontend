@@ -115,3 +115,29 @@ alignment. Backend tests exercise CSRF, authorization, invitations, activation,
 OTP attempts, CRUD persistence, protected deletion, documents, replies and date
 ranges. Browser checks use an isolated existing Django test session to verify
 shared navigation, form saves and persistence after reload.
+
+### Organisation and funding hierarchy
+
+The organisation workspace reads persisted schools, departments, cost centres,
+allocations and budget lines from `/api/configuration/workspace/`. School and
+department cards stay visible while departments expand inline. Cost centres
+are scoped to the selected department and school; budget lines are scoped to
+the selected cost centre's allocation and financial year.
+
+Departments accept `campus_ids` for assignments to multiple existing schools.
+Run the backend's standard `python manage.py migrate` during deployment to apply
+`departments.0005_department_campuses`. It links existing school assignments
+without creating school records, and retains the legacy primary campus name
+for older API clients. A cost centre remains a separate departmental accounting
+record even when another department uses the same name.
+
+School, department, cost-centre and budget-line edits continue through the
+existing draft/review workflow. Financial-year and budget-control configuration
+remains separate.
+
+`node scripts/check-organisation-hierarchy.mjs` checks selection, prefilled forms,
+multi-school proposal payloads, inline expansion and responsive widths against a
+local preview with role preview enabled. Set `DASHBOARD_DEBUG_URL` for a temporary
+Chromium debug session (default port 9448) and `DASHBOARD_BASE_URL` for the site
+(default port 5176). All API calls in this check are intercepted; its fixtures
+are never written to an application database.
