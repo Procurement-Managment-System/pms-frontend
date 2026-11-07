@@ -1,4 +1,5 @@
 import { BrandIdentity } from '../brand/BrandIdentity.tsx';
+import { SidebarCollapseControl, useSidebarCollapse } from './SidebarCollapseControl.tsx';
 import { useEffect, useState } from 'react';
 import {
   LuChevronDown,
@@ -30,9 +31,7 @@ interface SidebarProps {
   requestItems?: NavigationItem[];
   showDashboard?: boolean;
   primaryGroupLabel?: string;
-  singleWorkspaceGroup?: boolean;
   executiveStyle?: boolean;
-  procurementOfficerStyle?: boolean;
   financeStyle?: boolean;
   activeModuleStyle?: boolean;
   budgetHolderStyle?: boolean;
@@ -55,9 +54,7 @@ export function Sidebar({
   requestItems = requestNavigation,
   showDashboard = true,
   primaryGroupLabel = 'ADMINISTRATION',
-  singleWorkspaceGroup = false,
   executiveStyle = false,
-  procurementOfficerStyle = false,
   financeStyle = false,
   activeModuleStyle = false,
   budgetHolderStyle = false,
@@ -66,6 +63,7 @@ export function Sidebar({
   onCreateRequisition,
   onNeedHelp,
 }: SidebarProps) {
+  const { collapsed, toggleCollapsed, sidebarRef } = useSidebarCollapse(sidebar, () => setSidebar(false));
   const isRequestPage =
     page === 'My Drafts' || requestItems.some((item) => item.label === page) ||
     requestNavigation.some((item) => item.label === page);
@@ -79,8 +77,6 @@ export function Sidebar({
   const financeOperationalItems = financeBudgetItems.filter(({ label }) => !['Budget availability', 'Request review', 'Delegation'].includes(label));
   const defaultGroup: NavigationGroup = isRequestPage || page === 'Create Requisition'
     ? 'requests'
-    : procurementOfficerStyle
-      ? 'procurement-workspace'
       : financeStyle
       ? 'finance-dashboard'
       : 'administration';
@@ -101,15 +97,20 @@ export function Sidebar({
     <>
       {sidebar && (
         <button
-          className="fixed inset-0 z-25 bg-black/50 sm:hidden"
+          className="sidebar-backdrop fixed inset-0 z-25 bg-black/50"
           aria-label="Close navigation"
           onClick={() => setSidebar(false)}
         />
       )}
       <aside
-        className={`app-sidebar ${executiveStyle ? 'app-sidebar--executive' : ''} ${activeModuleStyle ? 'app-sidebar--module-active' : ''} ${budgetHolderStyle ? 'app-sidebar--budget-holder' : ''} ${financeStyle ? 'app-sidebar--finance' : ''} ${procurementOfficerStyle ? 'app-sidebar--procurement' : ''} fixed inset-y-0 left-0 z-30 grid w-[240px] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-shell px-3 py-3 transition-transform sm:sticky sm:top-0 sm:h-screen sm:translate-x-0 ${sidebar ? 'translate-x-0' : '-translate-x-full'}`}
+        id="workspace-sidebar"
+        ref={sidebarRef}
+        data-collapsed={collapsed}
+        data-mobile-open={sidebar}
+        className={`app-sidebar ${executiveStyle ? 'app-sidebar--executive' : ''} ${activeModuleStyle ? 'app-sidebar--module-active' : ''} ${budgetHolderStyle ? 'app-sidebar--budget-holder' : ''} ${financeStyle ? 'app-sidebar--finance' : ''} fixed inset-y-0 left-0 z-30 grid w-[240px] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-shell px-3 py-3 transition-transform sm:sticky sm:top-0 sm:h-screen sm:translate-x-0 ${sidebar ? 'translate-x-0' : '-translate-x-full'}`}
       >
         <div className="sidebar-heading">
+          <SidebarCollapseControl collapsed={collapsed} onToggle={toggleCollapsed} />
           {executiveStyle ? (
             <>
               <a
@@ -170,7 +171,7 @@ export function Sidebar({
                 <span>MY WORKSPACE</span>
                 <LuChevronDown className={openGroup === 'administration' ? 'is-expanded' : ''} size={16} aria-hidden="true" />
               </button>
-              {openGroup === 'administration' && (
+              {(openGroup === 'administration' || collapsed) && (
                 <div id="budget-holder-workspace-navigation">
                   <p className="requester-workspace-heading">MAIN</p>
                   {showDashboard && (
@@ -183,12 +184,6 @@ export function Sidebar({
                     <button type="button" key={label} className={`nav-item ${page === label ? 'selected' : ''}`} onClick={() => navigate(label)}>
                       <NavIcon size={20} aria-hidden="true" />
                       <span>{label}</span>
-                    </button>
-                  ))}
-                  {items.filter(({ label }) => label === 'Incoming requests').map(({ label, icon: NavIcon }) => (
-                    <button type="button" key={label} className={`nav-item ${page === label ? 'selected' : ''}`} onClick={() => navigate(label)}>
-                      <NavIcon size={20} aria-hidden="true" />
-                      <span>Requests</span>
                     </button>
                   ))}
                   {items.filter(({ label }) => label === 'Purchase orders').map(({ label, icon: NavIcon }) => (
@@ -216,7 +211,7 @@ export function Sidebar({
                     <span>REQUESTS</span>
                     <LuChevronDown className={openGroup === 'requests' ? 'is-expanded' : ''} size={16} aria-hidden="true" />
                   </button>
-                  {openGroup === 'requests' && (
+                  {(openGroup === 'requests' || collapsed) && (
                     <div id="requests-navigation">
                       {showCreateRequisition && (
                         <button type="button" className="nav-item" onClick={() => { onCreateRequisition(); setSidebar(false); }}>
@@ -235,40 +230,6 @@ export function Sidebar({
                 </>
               )}
             </>
-          ) : procurementOfficerStyle ? (
-            <>
-              <button type="button" className="procurement-section-toggle" aria-expanded={openGroup === 'procurement-workspace'} aria-controls="procurement-main-navigation" onClick={() => toggleGroup('procurement-workspace')}>
-                <span>MY WORKSPACE</span>
-                <LuChevronDown className={openGroup === 'procurement-workspace' ? 'is-expanded' : ''} size={15} aria-hidden="true" />
-              </button>
-              {openGroup === 'procurement-workspace' && (
-                <div id="procurement-main-navigation">
-                  {items.map(({ label, icon: NavIcon }) => (
-                    <button key={label} type="button" className={`procurement-nav-item ${page === label ? 'selected' : ''}`} onClick={() => navigate(label)}>
-                      <NavIcon size={15} aria-hidden="true" /><span>{label}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-              {(showCreateRequisition || requestItems.length > 0) && (
-                <div id="procurement-requests-navigation" className="procurement-requests-navigation">
-                  <button type="button" className="procurement-section-toggle" aria-expanded={openGroup === 'requests'} aria-controls="procurement-request-links" onClick={() => toggleGroup('requests')}>
-                    <span>REQUESTS</span>
-                    <LuChevronDown className={openGroup === 'requests' ? 'is-expanded' : ''} size={15} aria-hidden="true" />
-                  </button>
-                  {openGroup === 'requests' && (
-                    <div id="procurement-request-links">
-                      {showCreateRequisition && <button type="button" className="procurement-nav-item" onClick={() => { onCreateRequisition(); setSidebar(false); }}><LuFilePlus size={15} aria-hidden="true" /><span>Create Requisition</span></button>}
-                      {requestItems.map(({ label: requestLabel, icon: RequestIcon }) => (
-                        <button key={requestLabel} type="button" className={`procurement-nav-item ${page === (requestLabel === 'Drafts' ? 'My Drafts' : requestLabel) ? 'selected' : ''}`} onClick={() => navigate(requestLabel === 'Drafts' ? 'My Drafts' : requestLabel)}>
-                          <RequestIcon size={15} aria-hidden="true" /><span>{requestLabel === 'Requests' ? 'My Requests' : requestLabel}</span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-            </>
           ) : financeStyle ? (
             <>
               <button
@@ -285,7 +246,7 @@ export function Sidebar({
                   aria-hidden="true"
                 />
               </button>
-              {openGroup === 'finance-dashboard' && (
+              {(openGroup === 'finance-dashboard' || collapsed) && (
                 <div id="finance-dashboard-navigation">
                   <p className="requester-workspace-heading">MAIN</p>
                   {financeDashboardItems.map(({ label, icon: NavIcon }) => (
@@ -334,7 +295,7 @@ export function Sidebar({
                     <span>REQUESTS</span>
                     <LuChevronDown className={openGroup === 'requests' ? 'is-expanded' : ''} size={16} aria-hidden="true" />
                   </button>
-                  {openGroup === 'requests' && (
+                  {(openGroup === 'requests' || collapsed) && (
                     <div id="requests-navigation">
                       {showCreateRequisition && (
                         <button type="button" className="nav-item" onClick={() => { onCreateRequisition(); setSidebar(false); }}>
@@ -379,7 +340,7 @@ export function Sidebar({
                     <span>REQUESTS</span>
                     <LuChevronDown className={openGroup === 'requests' ? 'is-expanded' : ''} size={16} aria-hidden="true" />
                   </button>
-                  {openGroup === 'requests' && (
+                  {(openGroup === 'requests' || collapsed) && (
                     <div id="requests-navigation">
                       {requestItems.map(({ label: name, icon: NavIcon }) => (
                         <button key={name} type="button" className={`nav-item ${page === (name === 'Drafts' ? 'My Drafts' : name) ? 'selected' : ''}`} onClick={() => navigate(name === 'Drafts' ? 'My Drafts' : name)}>
@@ -392,44 +353,6 @@ export function Sidebar({
                 </>
               )}
             </>
-          ) : singleWorkspaceGroup ? (
-            <div className="requester-workspace-navigation">
-              <p className="requester-workspace-heading">{primaryGroupLabel}</p>
-              {showDashboard && (
-                <button
-                  type="button"
-                  className={`nav-item ${page === 'Dashboard' ? 'selected' : ''}`}
-                  onClick={() => navigate('Dashboard')}
-                >
-                  <LuLayoutDashboard size={20} aria-hidden="true" />
-                  <span>Dashboard</span>
-                </button>
-              )}
-              {items.map(({ label: name, icon: NavIcon }) => (
-                <button
-                  key={name}
-                  type="button"
-                  className={`nav-item ${page === name ? 'selected' : ''}`}
-                  onClick={() => navigate(name)}
-                >
-                  <NavIcon size={20} aria-hidden="true" />
-                  <span className="whitespace-nowrap leading-5" title={name}>{name}</span>
-                </button>
-              ))}
-              {requestItems.map(({ label: name, icon: NavIcon }) => (
-                <button
-                  key={name}
-                  type="button"
-                  className={`nav-item ${page === (name === 'Drafts' ? 'My Drafts' : name) ? 'selected' : ''}`}
-                  onClick={() => navigate(name === 'Drafts' ? 'My Drafts' : name)}
-                >
-                  <NavIcon size={20} aria-hidden="true" />
-                  <span className="whitespace-nowrap leading-5" title={name}>
-                    {name}
-                  </span>
-                </button>
-              ))}
-            </div>
           ) : (
             <>
               {(showDashboard || items.length > 0) && (
@@ -448,7 +371,7 @@ export function Sidebar({
                       aria-hidden="true"
                     />
                   </button>
-                  {openGroup === 'administration' && (
+                  {(openGroup === 'administration' || collapsed) && (
                     <div id="administration-navigation">
                       {showDashboard && (
                         <button
@@ -493,7 +416,7 @@ export function Sidebar({
                       aria-hidden="true"
                     />
                   </button>
-                  {openGroup === 'requests' && (
+                  {(openGroup === 'requests' || collapsed) && (
                     <div id="requests-navigation">
                       {showCreateRequisition && (
                         <button
@@ -508,7 +431,7 @@ export function Sidebar({
                           <span className="whitespace-nowrap leading-5">Create Requisition</span>
                         </button>
                       )}
-                      {requestItems.map(({ label: name, icon: NavIcon }) => (
+                      {requestItems.map(({ label: name, displayLabel, icon: NavIcon }) => (
                         <button
                           key={name}
                           className={`nav-item ${page === (name === 'Drafts' ? 'My Drafts' : name) ? 'selected' : ''}`}
@@ -516,7 +439,7 @@ export function Sidebar({
                         >
                           <NavIcon size={20} aria-hidden="true" />
                           <span className="whitespace-nowrap leading-5" title={name}>
-                            {name}
+                            {displayLabel ?? name}
                           </span>
                         </button>
                       ))}
@@ -573,6 +496,7 @@ export function Sidebar({
                 setSidebar(false);
               }}
             >
+              <LuCircleHelp className="collapsed-help-icon" size={20} aria-hidden="true" />
               <strong>Need Help?</strong>
               <span>
                 Contact our team to

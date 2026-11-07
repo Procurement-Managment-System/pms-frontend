@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { LuArrowLeft, LuCalendarDays, LuCheck, LuCircleDollarSign, LuDownload, LuFileText, LuLayers3, LuMessageSquare, LuPackage, LuPaperclip, LuUserRound, LuX } from 'react-icons/lu';
 import { ApprovalConfirmation } from '../components/Requests/ApprovalConfirmation.tsx';
+import { ExceptionAuthorizationNotice } from '../components/Requests/ExceptionAuthorizationNotice.tsx';
 import {
   requisitionsApi,
   type RequisitionRecord,
@@ -469,6 +470,8 @@ export default function RequestDetailsPage({
           <button type="button" className="finance-review-back" onClick={onBack}><LuArrowLeft size={14}/>Back to List</button>
         </header>
         {(success || error || actionError) && <p role={success ? 'status' : 'alert'} className={`finance-review-alert ${success ? 'is-success' : 'is-error'}`}>{success || error || actionError}</p>}
+
+        <ExceptionAuthorizationNotice {...request} />
 
         <section className="finance-review-summary">
           <div><strong>REQ-{String(request.id).padStart(4, '0')}</strong><span className={`finance-review-status ${statusColors[statusKey] || ''}`}>{statusText}</span><p>{request.title || 'Purchase request'}</p></div>

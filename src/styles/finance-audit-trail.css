@@ -1,5 +1,5 @@
 .finance-audit-page{--audit-success:#178a54;--audit-warning:#b77908;--audit-rejected:#c53a48}
-.finance-audit-status{display:inline-flex;max-width:150px;align-items:center;justify-content:center;overflow:hidden;border:1px solid transparent;border-radius:999px;padding:3px 8px;font-size:8px;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
+.finance-audit-status{display:inline-flex;max-width:150px;align-items:center;justify-content:center;overflow:hidden;border:1px solid transparent;border-radius:999px;padding:3px 8px;font-size:12px;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
 .finance-audit-status.success{border-color:color-mix(in srgb,var(--audit-success) 24%,transparent);background:color-mix(in srgb,var(--audit-success) 12%,transparent);color:var(--audit-success)}
 .finance-audit-status.flagged{border-color:color-mix(in srgb,var(--audit-warning) 28%,transparent);background:color-mix(in srgb,var(--audit-warning) 13%,transparent);color:var(--audit-warning)}
 .finance-audit-status.rejected{border-color:color-mix(in srgb,var(--audit-rejected) 24%,transparent);background:color-mix(in srgb,var(--audit-rejected) 12%,transparent);color:var(--audit-rejected)}

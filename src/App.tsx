@@ -1,3 +1,4 @@
+import { DashboardFeedback } from './components/admin-dashboard/DashboardFeedback.tsx';
 import { DepartmentHeadWorkspace } from './pages/DepartmentHeadWorkspace.tsx';
 import { SupplierOnboarding } from './pages/SupplierOnboardingPage.tsx';
 import { emptyDashboard } from './data/admin-dashboard/emptyDashboard.ts';
@@ -6,10 +7,11 @@ import type { CampusApiRecord } from './api/organisations/campuses.ts';
 import { useApiCollection } from './hooks/useApiCollection.ts';
 import { useEffect, useRef, useState } from 'react';
 import { LuCircleCheck, LuPlus, LuTriangleAlert, LuUserRoundPlus } from 'react-icons/lu';
+import { CreateRequestButton } from './components/layout/CreateRequestButton.tsx';
 import { AppShell } from './components/layout/AppShell.tsx';
 import { navigationForAccess, requestNavigationForAccess } from './config/navigation.ts';
 import { AssignRoleDialog } from './components/users/AssignRoleDialog.tsx';
-import { DashboardPage } from './pages/DashboardPage.tsx';
+import { NonApproverDashboardPage } from './pages/NonApproverDashboardPage.tsx';
 import { BudgetHolderPurchaseOrdersPage } from './pages/BudgetHolderPurchaseOrdersPage.tsx';
 import { BudgetHolderBudgetAvailabilityPage } from './pages/BudgetHolderBudgetAvailabilityPage.tsx';
 import { BudgetHolderAllocatedBudgetPage } from './pages/BudgetHolderAllocatedBudgetPage.tsx';
@@ -34,12 +36,11 @@ import RequestDetailsPage from './pages/RequestDetailsPage.tsx';
 import { DeliveryDetailsPage } from './pages/DeliveryDetailsPage.tsx';
 import DraftsPage from './pages/DraftsPage.tsx';
 import { ReportIssueModal } from './components/activity/ReportIssueModal.tsx';
-import { can, roleProfileOptions } from './access/roleProfiles.ts';
+import { can, roleProfileOptions, usesNonApproverLayout } from './access/roleProfiles.ts';
 import { RolePreviewControl } from './access/RolePreviewControl.tsx';
 import { DepartmentHeadPreviewContext } from './access/DepartmentHeadPreviewContext.ts';
 import { useRolePreview } from './access/useRolePreview.ts';
 import { AccessProvider } from './access/AccessContext.tsx';
-import { RequesterDashboardPage } from './pages/RequesterDashboardPage.tsx';
 import { ConfigurationWorkspace, ConfigurationProvider } from './components/system-admin/ConfigurationWorkspace.tsx';
 import { isConfigurationPage } from './data/system-admin/navigation.ts';
 import { ExecutiveDashboardPage } from './pages/ExecutiveDashboardPage.tsx';
@@ -50,8 +51,6 @@ import { FinanceApprovalQueuePage } from './pages/FinanceApprovalQueuePage.tsx';
 import { FinanceAuditTrailPage } from './pages/FinanceAuditTrailPage.tsx';
 import { FinanceFinancialCodingPage } from './pages/FinanceFinancialCodingPage.tsx';
 import { BudgetApprovalPage } from './pages/BudgetApprovalPage.tsx';
-import { BudgetHolderApproveRequestPage } from './pages/BudgetHolderApproveRequestPage.tsx';
-import { BudgetHolderReturnRequestPage } from './pages/BudgetHolderReturnRequestPage.tsx';
 import { PaymentConfirmationPage } from './pages/PaymentConfirmationPage.tsx';
 import { ToastViewport } from './components/layout/ToastViewport.tsx';
 import { SingleSourceProcurementPage } from './pages/SingleSourceProcurementPage.tsx';
@@ -157,6 +156,7 @@ export function AdminApp() {
     setDays,
     setWorkspaceId,
     setRange,
+    setActivityFilters,
     assignRole,
     reload,
   } = useDashboard(access.id === 'system-admin');
@@ -230,8 +230,10 @@ export function AdminApp() {
   }, [access]);
 
   const navigationItems = navigationForAccess(access.pages);
-  const requestItems = requestNavigationForAccess(access.pages);
-  const canManageUsers = can(access, 'manageUsers');
+  const requestItems = requestNavigationForAccess(access.pages).map((item) => ({
+    ...item,
+    displayLabel: access.id === 'procurement-officer' && item.label === 'Requests' ? 'My Requests' : item.label,
+  }));
 
   function selectPreviewRole(roleId: (typeof roleProfileOptions)[number]['id']) {
     const nextProfile = roleProfileOptions.find((profile) => profile.id === roleId);
@@ -441,8 +443,6 @@ export function AdminApp() {
                       ? 'MY WORKSPACE'
                       : 'ADMINISTRATION',
             budgetHolderStyle: access.id === 'budget-holder',
-            procurementOfficerStyle: access.id === 'procurement-officer',
-            singleWorkspaceGroup: access.id === 'general-user',
           executiveStyle: access.id === 'cfo',
           financeStyle: access.id === 'finance',
           activeModuleStyle: access.id === 'cfo',
@@ -472,25 +472,7 @@ export function AdminApp() {
               {rolePreview.enabled && (
                 <RolePreviewControl value={access.id} onChange={selectPreviewRole} />
               )}
-              {canManageUsers && (
-                <button
-                  className="primary-button shell-header-action"
-                  disabled={!loadedData || !assignUsers.length || !data.roles.length}
-                  onClick={() => setModal(true)}
-                >
-                  <LuUserRoundPlus size={12} />
-                  Assign a role
-                </button>
-              )}
-              {can(access, 'createRequisition') && (
-                <button
-                  type="button"
-                  className="primary-button whitespace-nowrap !px-4 !py-2 !text-[9px]"
-                  onClick={openNewRequisition}
-                >
-                  Create request
-                </button>
-              )}
+              <CreateRequestButton onClick={openNewRequisition} />
             </>
           ),
         }}
@@ -620,24 +602,6 @@ export function AdminApp() {
                   )}
               </div>
             )}
-          {access.id === 'system-admin' && page === 'Dashboard' && (loading || error) && (
-            <section
-              className="card mb-4"
-              role={error ? 'alert' : 'status'}
-              aria-live={error ? 'assertive' : 'polite'}
-            >
-              <p>
-                {loading
-                  ? 'Loading live workspace data...'
-                  : `Live data unavailable: ${error} The workspace is showing its empty state until the connection is restored.`}
-              </p>
-              {error && (
-                <button type="button" className="primary-button" onClick={reload}>
-                  Retry connection
-                </button>
-              )}
-            </section>
-          )}
           {(access.id === 'finance' || access.id === 'budget-holder') &&
             (page === 'Budget availability' || (access.id === 'finance' && page === 'Financial coding')) && (
               <nav className="mb-5 flex flex-wrap border-b border-line" aria-label="Budget sections" role="tablist">
@@ -749,15 +713,15 @@ export function AdminApp() {
           ) : access.pages.includes('Finance Dashboard') && page === 'Approval queue' ? (
             <FinanceApprovalQueuePage />
           ) : access.id === 'budget-holder' && page === 'Approval queue' ? (
-            <BudgetApprovalPage focusRequestId={approvalRequestId} />
+            <BudgetApprovalPage focusRequestId={approvalRequestId} onViewBudget={() => navigate('Budget availability')} />
           ) : access.id === 'budget-holder' && page === 'Incoming requests' ? (
-            <BudgetApprovalPage />
+            <BudgetApprovalPage onViewBudget={() => navigate('Budget availability')} />
           ) : access.id === 'budget-holder' && page === 'Review request' ? (
-            <BudgetApprovalPage focusRequestId={approvalRequestId} openFirstPending />
+            <BudgetApprovalPage focusRequestId={approvalRequestId} openFirstPending onViewBudget={() => navigate('Budget availability')} />
           ) : access.id === 'budget-holder' && page === 'Approve request' ? (
-            <BudgetHolderApproveRequestPage onViewBudget={() => navigate('Budget availability')} />
+            <BudgetApprovalPage focusRequestId={approvalRequestId} initialAction="approve" onViewBudget={() => navigate('Budget availability')} onBackToQueue={() => navigate('Approval queue')} />
           ) : access.id === 'budget-holder' && page === 'Return request' ? (
-            <BudgetHolderReturnRequestPage onViewBudget={() => navigate('Budget availability')} />
+            <BudgetApprovalPage focusRequestId={approvalRequestId} initialAction="return" onViewBudget={() => navigate('Budget availability')} onBackToQueue={() => navigate('Approval queue')} />
           ) : access.id === 'budget-holder' && page === 'Budget availability' ? (
             budgetTab === 'Allocated Budget' ? <BudgetHolderAllocatedBudgetPage /> : budgetTab === 'Committed Budget' ? <BudgetHolderCommittedBudgetPage /> : budgetTab === 'Exceptional Budget'
               ? <BudgetHolderExceptionalBudgetPage />
@@ -775,20 +739,18 @@ export function AdminApp() {
           ) : page === 'Dashboard' ? (
             access.id === 'budget-holder' ? (
               <FinanceDashboardPage audience="budget-holder" onOpenBudget={(tab) => { setBudgetTab(tab); navigate('Budget availability'); }} />
-            ) : access.id === 'general-user' ? (
-              <RequesterDashboardPage />
-            ) : (
-              <DashboardPage
+            ) : usesNonApproverLayout(access) ? (
+              <NonApproverDashboardPage
+                notice={access.id === 'system-admin' && (loading || error) ? <DashboardFeedback retryLabel="Retry connection" loading={loading} message={loading ? 'Loading live workspace data...' : 'Live data unavailable: ' + error + ' The workspace is showing its empty state until the connection is restored.'} onRetry={error ? reload : undefined} /> : undefined}
                 data={data}
                 days={days}
                 onPeriodChange={setDays}
                 onRangeChange={setRange}
+                onActivityFiltersChange={setActivityFilters}
                 navigate={navigate}
                 onWorkspaceChange={setWorkspaceId}
-                showConfigurationOverview={access.id !== 'procurement-officer'}
-                procurementView={access.id === 'procurement-officer'}
               />
-            )
+            ) : null
           ) : page === 'Coming soon' ? (
             <section className="mx-auto mt-16 max-w-2xl rounded-2xl border border-line bg-surface p-8 text-center shadow-sm">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-indigo-500">
@@ -810,7 +772,7 @@ export function AdminApp() {
               onToggleTheme={toggleTheme}
               language={language}
               onLanguageChange={setLanguage}
-              currentUser={data.users[0] ?? { fullName: data.profile.name }}
+              currentUser={{ fullName: data.profile.name }}
               onManageAccess={() =>
                 window.location.assign(
                   import.meta.env.VITE_AUTH_PORTAL_URL?.trim() ||

@@ -3,18 +3,18 @@ export interface DashboardMetric {
   label: string;
   value: string | number;
   icon: IconType;
-  color: string;
+  color?: string;
   note?: string;
 }
 export function DashboardStats({ cards }: { cards: DashboardMetric[] }) {
+  if (cards.length !== 4) {
+    throw new Error('The shared dashboard requires exactly four statistic cards.');
+  }
+  const colors = ['purple', 'green', 'yellow', 'lavender'] as const;
   return (
-    <section
-      className="dashboard-stats"
-      aria-label="Dashboard statistics"
-      style={{ '--dashboard-metric-count': cards.length } as React.CSSProperties}
-    >
-      {cards.map(({ icon: Icon, ...card }) => (
-        <article className={`stat metric-card ${card.color}`} title={card.note} key={card.label}>
+    <section className="dashboard-stats" aria-label="Dashboard statistics">
+      {cards.map(({ icon: Icon, ...card }, index) => (
+        <article className={`stat metric-card ${colors[index]}`} title={card.note} key={card.label}>
           <span>{card.label}</span>
           <div className="dashboard-stat-value">
             <strong aria-live="polite">{card.value}</strong>

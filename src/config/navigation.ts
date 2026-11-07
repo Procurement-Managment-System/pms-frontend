@@ -15,13 +15,13 @@ import {
   LuFileText,
   LuSearch,
   LuTriangleAlert,
-  LuLink2,
   LuArchive,
 } from 'react-icons/lu';
 import type { IconType } from 'react-icons';
 
 export interface NavigationItem {
   label: string;
+  displayLabel?: string;
   icon: IconType;
 }
 
@@ -86,7 +86,6 @@ export const procurementOfficerNavigation: NavigationItem[] = [
   { label: 'Sourcing & RFQs', icon: LuSearch },
   { label: 'Bid Evaluation', icon: LuCircleCheck },
   { label: 'Reports', icon: LuChartColumn },
-  { label: 'External Approvals', icon: LuLink2 },
   { label: 'Purchase Orders', icon: LuFileText },
   { label: 'Deliveries', icon: LuDownload },
   { label: 'Contracts', icon: LuFileText },

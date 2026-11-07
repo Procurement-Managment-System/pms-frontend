@@ -21,7 +21,7 @@
 .brand-identity .brand-identity-statement {
   margin: 0;
   font-family: inherit;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 500;
   line-height: 1.5;
   color: inherit;
@@ -43,7 +43,7 @@
 
 .brand-identity-wordmark small {
   color: #718096;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.04em;
 }

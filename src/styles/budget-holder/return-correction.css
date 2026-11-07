@@ -33,7 +33,7 @@
 .return-correction-summary-card .card-heading h2 {
   margin: 0;
   color: var(--content);
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 700;
   line-height: 1.2;
 }
@@ -82,7 +82,7 @@
   border-radius: 999px;
   background: #e7f0f8;
   color: #28608e;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1;
 }
@@ -101,7 +101,7 @@
 
 .return-correction-workflow-details dt {
   color: #718096;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1.2;
   text-transform: uppercase;
@@ -111,7 +111,7 @@
   min-width: 0;
   margin: 0;
   color: #53677e;
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 400;
   line-height: 1.35;
   overflow-wrap: anywhere;
@@ -140,7 +140,7 @@
 .return-correction-audit-trail h3 {
   margin: 0 0 8px;
   color: #718096;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1.2;
   text-transform: uppercase;
@@ -152,7 +152,7 @@
   margin: 0;
   padding: 0;
   color: #53677e;
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.35;
   list-style: none;
 }
@@ -197,7 +197,7 @@
   align-content: start;
   gap: 5px;
   color: #64748b;
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.3;
 }
@@ -215,7 +215,7 @@
   background: var(--panel);
   color: var(--content);
   font-family: inherit;
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 400;
   line-height: 1.3;
 }
@@ -240,7 +240,7 @@
 
 .return-correction-field-error {
   color: #b4232f;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 500;
 }
 
@@ -254,7 +254,7 @@
   display: block;
   margin-bottom: 5px;
   color: #64748b;
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 600;
 }
 
@@ -266,7 +266,7 @@
   padding-top: 7px;
   border-top: 1px solid var(--line);
   color: var(--muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .return-correction-attachment-trigger {
@@ -274,7 +274,7 @@
   flex: 0 0 auto;
   color: #527ba5;
   cursor: pointer;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 500;
 }
 
@@ -291,7 +291,7 @@
 .return-correction-record-link {
   min-height: 25px;
   padding: 4px 7px;
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .return-correction-attachment-list {
@@ -301,7 +301,7 @@
   margin: 6px 0 0;
   padding: 0;
   color: var(--muted);
-  font-size: 9px;
+  font-size: 12px;
   list-style: none;
 }
 
@@ -354,7 +354,7 @@
 
 .return-correction-record-reference {
   color: #315f8c;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.2;
 }
@@ -363,7 +363,7 @@
   overflow: hidden;
   max-width: 100%;
   color: #718096;
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -372,7 +372,7 @@
 .return-correction-record-status {
   padding: 3px 8px;
   border-radius: 999px;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1.1;
 }
@@ -406,7 +406,7 @@
   border-radius: 6px;
   padding: 0 11px;
   font-family: inherit;
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -452,7 +452,7 @@
 
 .return-correction-period-link {
   color: var(--muted);
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.2;
 }
 
@@ -484,7 +484,7 @@
 
 .return-correction-workflow-step {
   color: var(--muted);
-  font-size: 8px;
+  font-size: 12px;
   line-height: 1.3;
 }
 
@@ -512,18 +512,18 @@
 }
 
 .return-correction-workflow-value {
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 700;
 }
 
 .return-correction-workflow-caption {
   fill: var(--muted);
-  font-size: 7px;
+  font-size: 12px;
 }
 
 .return-correction-workflow-state {
   color: #247548;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -568,14 +568,14 @@
 }
 
 .return-correction-status-donut strong {
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
 }
 
 .return-correction-status-donut small {
   margin-top: 2px;
   color: var(--muted);
-  font-size: 7px;
+  font-size: 12px;
 }
 
 .return-correction-status-legend {
@@ -586,7 +586,7 @@
   margin: 0;
   padding: 0;
   color: var(--muted);
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.2;
   list-style: none;
 }
@@ -600,7 +600,7 @@
 
 .return-correction-status-legend strong {
   color: var(--content);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
 }
 

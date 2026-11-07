@@ -1,6 +1,6 @@
 import { request } from '../client.ts';
 import { parseDashboard } from './schema.ts';
-import { activityApi } from '../activity.ts';
+export type DashboardActivityFilters = { module?: string; status?: string };
 
 // Uses the backend's authenticated administration endpoints.
 export const dashboardApi = {
@@ -9,6 +9,7 @@ export const dashboardApi = {
     workspaceId: string,
     signal: AbortSignal,
     range?: { from: string; to: string },
+    filters?: DashboardActivityFilters,
   ) {
     const query = new URLSearchParams({ days: String(days) });
     if (range) {
@@ -16,28 +17,9 @@ export const dashboardApi = {
       query.set('to', range.to);
     }
     if (workspaceId) query.set('workspaceId', workspaceId);
-    return Promise.all([
-      request<unknown>(`/api/frontend/dashboard/?${query}`, { signal }).then(parseDashboard),
-      activityApi.systemSummary(signal).catch(() => null),
-    ]).then(([dashboard, systemActivity]) => {
-      if (!systemActivity?.available || systemActivity.days !== days) return dashboard;
-      return {
-        ...dashboard,
-        activity: {
-          ...dashboard.activity,
-          total: systemActivity.total,
-          changePercent: systemActivity.change_percent,
-          points: systemActivity.series.map((point) => ({
-            date: point.date,
-            label: new Date(`${point.date}T00:00:00`).toLocaleDateString('en-US', {
-              month: 'short',
-              day: '2-digit',
-            }),
-            value: point.count,
-          })),
-        },
-      };
-    });
+    if (filters?.module) query.set('module', filters.module);
+    if (filters?.status) query.set('status', filters.status);
+    return request<unknown>(`/api/frontend/dashboard/?${query}`, { signal }).then(parseDashboard);
   },
   async assignRole(userId: string, roleId: string, workspaceId: string) {
     const result = await request<{ success: boolean }>(

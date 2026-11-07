@@ -9,7 +9,8 @@ import {
   LuTruck,
 } from 'react-icons/lu';
 import type { DashboardData, Navigate } from '../../types';
-import { getProfileDisplayName, getProfileInitials, readUserProfile, subscribeToUserProfile } from '../../services/profileStore.ts';
+import { getProfileDisplayName, getProfileInitials, readUserProfile, saveUserProfile, subscribeToUserProfile } from '../../services/profileStore.ts';
+import { request } from '../../api/client.ts';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
 import {
   notificationIsApprovalRequest,
@@ -43,7 +44,15 @@ export function Header({
   const [profileOpen, setProfileOpen] = useState(false);
   const [notificationActionError, setNotificationActionError] = useState('');
   const [savedProfile, setSavedProfile] = useState(readUserProfile);
+  const [failedPhoto, setFailedPhoto] = useState('');
   useEffect(() => subscribeToUserProfile(() => setSavedProfile(readUserProfile())), []);
+  useEffect(() => {
+    let active = true;
+    request<{ username: string; full_name: string; email: string; photo_url: string }>('/api/users/me/')
+      .then((user) => { if (active) saveUserProfile({ username: user.username, fullName: user.full_name, email: user.email, photoUrl: user.photo_url || '' }); })
+      .catch(() => { /* The existing cached profile remains available while offline. */ });
+    return () => { active = false; };
+  }, []);
   const hasSavedProfile = Boolean(savedProfile.fullName || savedProfile.username);
   const profileName = hasSavedProfile ? getProfileDisplayName(savedProfile) : data?.profile.name || 'User';
   const profileInitials = hasSavedProfile ? getProfileInitials(savedProfile) : data?.profile.initials || 'U';
@@ -74,7 +83,7 @@ export function Header({
 
   return (
     <header className="topbar sticky top-0 z-20">
-      <button className="icon-button sm:hidden" aria-label="Open navigation" onClick={openSidebar}>
+      <button className="icon-button sidebar-menu-button" aria-label="Open navigation" onClick={openSidebar}>
         <LuMenu size={22} />
       </button>
 
@@ -93,7 +102,7 @@ export function Header({
           <LuBell size={22} />
 
           {unreadCount > 0 && (
-            <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-white bg-[#F1BA1B] px-1 text-[10px] font-bold text-[#203468]">
+            <span className="header-notification-count">
               {unreadCount > 99 ? '99+' : unreadCount}
             </span>
           )}
@@ -110,7 +119,9 @@ export function Header({
             setNotificationsOpen(false);
           }}
         >
-          {profileInitials}
+          {savedProfile.photoUrl && failedPhoto !== savedProfile.photoUrl ? (
+            <img src={savedProfile.photoUrl} alt={profileName} onError={() => setFailedPhoto(savedProfile.photoUrl || '')} />
+          ) : profileInitials}
         </button>
 
         {/* Profile dropdown */}
@@ -138,7 +149,9 @@ export function Header({
           text-white transition-colors duration-300
           bg-[#8980FF] dark:bg-[#625A83]`}
               >
-                {profileInitials}
+                {savedProfile.photoUrl && failedPhoto !== savedProfile.photoUrl ? (
+                  <img className="h-full w-full rounded-full object-cover" src={savedProfile.photoUrl} alt={profileName} onError={() => setFailedPhoto(savedProfile.photoUrl || '')} />
+                ) : profileInitials}
               </div>
 
               <div className="min-w-0 flex-1">

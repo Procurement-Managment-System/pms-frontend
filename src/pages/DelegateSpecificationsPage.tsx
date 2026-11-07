@@ -1,6 +1,6 @@
 import { DepartmentHeadSidebar } from '../components/layout/DepartmentHeadSidebar.tsx';
+import { DepartmentHeadHeader } from '../components/layout/DepartmentHeadHeader.tsx';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { DepartmentHeadRolePreview } from '../components/department-head/DepartmentHeadRolePreview.tsx';
 import {
   LuArrowLeft,
   LuCheck,
@@ -32,6 +32,7 @@ export function DelegateSpecificationsPage({
   const [selectedId, setSelectedId] = useState('');
   const [specifications, setSpecifications] = useState('');
   const [search, setSearch] = useState('');
+  const [mobileOpen, setMobileOpen] = useState(false);
   const [notice, setNotice] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -117,6 +118,8 @@ export function DelegateSpecificationsPage({
       className={`purchase-screen department-head-screen ${dark ? 'theme-dark' : 'theme-light'}`}
     >
       <DepartmentHeadSidebar
+        mobileOpen={mobileOpen}
+        onCloseMobile={() => setMobileOpen(false)}
         activePage="requests"
         dark={dark}
         toggleTheme={toggleTheme}
@@ -139,22 +142,17 @@ export function DelegateSpecificationsPage({
       />
 
       <div className="purchase-content">
-        <header className="purchase-topbar">
-          <label className="purchase-global-search">
-            <span className="sr-only">Search delegated requests</span>
-            <input
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search assigned requests..."
-            />
-          </label>
-          <DepartmentHeadRolePreview />
-          <span className="delegate-identity-select">Assigned to me</span>
-        </header>
+        <DepartmentHeadHeader
+          searchPlaceholder="Search assigned requests..."
+          searchValue={search}
+          onSearch={setSearch}
+          onOpenMenu={() => setMobileOpen((open) => !open)}
+          onOpenProfile={() => onNavigate('Profile')}
+        />
 
         <main className="purchase-main delegate-main">
           <div className="purchase-heading">
+            <span className="delegate-identity-select">Assigned to me</span>
             <div>
               <button
                 className="purchase-back-link"

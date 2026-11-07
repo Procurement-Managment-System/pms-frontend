@@ -27,12 +27,12 @@
 .requests-panel-heading p {
   margin: 4px 0 0;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 14px;
 }
 
 .requests-date-range {
   color: var(--muted);
-  font-size: 10px;
+  font-size: 13px;
 }
 
 .requests-filter-panel,
@@ -73,7 +73,7 @@
 }
 
 .requests-reset {
-  font-size: 10px;
+  font-size: 13px;
 }
 
 .requests-search,
@@ -98,7 +98,7 @@
   background: transparent;
   color: var(--content);
   font: inherit;
-  font-size: 10px;
+  font-size: 13px;
 }
 
 .requests-search input::placeholder {
@@ -108,7 +108,7 @@
 .requests-filter-panel select {
   width: 100%;
   font: inherit;
-  font-size: 10px;
+  font-size: 13px;
 }
 
 .requests-stat-grid {
@@ -128,7 +128,7 @@
 
 .requests-stat-card > span {
   color: var(--muted);
-  font-size: 10px;
+  font-size: 13px;
 }
 
 .requests-stat-card > strong {
@@ -142,7 +142,7 @@
   grid-column: 1;
   margin-top: 5px;
   color: var(--muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .requests-stat-card > svg {
@@ -195,7 +195,7 @@
 }
 
 .requests-panel-heading p {
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .requests-chart-key {
@@ -203,7 +203,7 @@
   align-items: center;
   gap: 5px;
   color: var(--muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .requests-chart-key i,
@@ -234,7 +234,7 @@
 
 .requests-trend-column strong {
   color: var(--content);
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .requests-trend-column > div {
@@ -255,7 +255,7 @@
 
 .requests-trend-column small {
   color: var(--muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .requests-breakdown {
@@ -292,7 +292,7 @@
 
 .requests-donut small {
   color: var(--muted);
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .requests-breakdown ul,
@@ -316,7 +316,7 @@
   align-items: center;
   gap: 5px;
   color: var(--muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .requests-breakdown li span {
@@ -359,7 +359,7 @@
   align-items: center;
   gap: 8px;
   color: var(--muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .requests-popular-items li > span {
@@ -389,7 +389,7 @@
 
 .requests-chart-empty {
   color: var(--muted);
-  font-size: 10px;
+  font-size: 13px;
 }
 
 .requests-table-panel {
@@ -411,12 +411,12 @@
 .requests-table td {
   border-bottom: 1px solid var(--line);
   padding: 9px 7px;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .requests-table th {
   color: var(--muted);
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -436,7 +436,7 @@
   background: #39344f;
   padding: 4px 8px;
   color: #baa9ff;
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .request-status-group {
@@ -494,7 +494,7 @@
 .app.light .requests-page .request-status {
   border: 1px solid transparent;
   padding: 4px 9px;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.25;
 }
@@ -532,7 +532,7 @@
   border: 1px solid #e7b7bd;
   background: #fcebed;
   color: #862a38;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -544,14 +544,14 @@
   background: #482c39;
   padding: 3px 6px;
   color: #ef8294;
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .requests-view-button {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 9px;
+  font-size: 12px;
   white-space: nowrap;
 }
 
@@ -563,7 +563,7 @@
 .requests-footnote {
   margin: -6px 0 0;
   color: var(--muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .requests-message {
@@ -576,7 +576,7 @@
   background: var(--panel);
   padding: 12px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 14px;
 }
 
 .requests-message--error {
@@ -589,7 +589,7 @@
   align-items: center;
   gap: 5px;
   padding: 0;
-  font-size: 10px;
+  font-size: 13px;
 }
 
 .request-details-heading {
@@ -612,7 +612,7 @@
 .requests-detail-summary p {
   margin: 8px 0 0;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 13px;
 }
 
 .requests-detail-status {
@@ -623,7 +623,7 @@
 
 .requests-detail-status small {
   color: var(--muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .requests-progress-panel {
@@ -673,7 +673,7 @@
   border-radius: 50%;
   background: #30384f;
   color: var(--muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .requests-timeline li.is-complete::before {
@@ -692,14 +692,14 @@
 
 .requests-timeline li strong {
   color: var(--content);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 600;
 }
 
 .requests-timeline li small {
   max-width: 130px;
   color: var(--muted);
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .requests-emergency-note {
@@ -707,7 +707,7 @@
   margin: 16px 0 0;
   padding: 7px 10px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 13px;
 }
 
 .requests-emergency-note strong {
@@ -729,7 +729,7 @@
   border-top: 1px solid var(--line);
   padding: 12px 0;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 13px;
 }
 
 .requests-line-items li strong {
@@ -742,7 +742,7 @@
 
 .requests-line-items > p {
   color: var(--muted);
-  font-size: 10px;
+  font-size: 13px;
 }
 
 /* Request details follow the procurement tracking layout used by the request view. */
@@ -775,7 +775,7 @@
   align-items: center;
   gap: 5px;
   color: #afa9ff;
-  font-size: 10px;
+  font-size: 13px;
 }
 .request-reference,
 .request-overview-byline,
@@ -783,7 +783,7 @@
   display: block;
   margin: 0;
   color: var(--muted);
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.6;
 }
 .request-refresh-button,
@@ -799,7 +799,7 @@
   background: var(--panel);
   padding: 6px 12px;
   color: var(--content);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 600;
 }
 .request-primary-action {
@@ -845,7 +845,7 @@
   width: 100%;
   margin: 0;
   color: var(--muted);
-  font-size: 8px;
+  font-size: 12px;
   text-align: right;
 }
 .request-status-pill,
@@ -856,7 +856,7 @@
   justify-content: center;
   border-radius: 99px;
   padding: 4px 10px;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -869,7 +869,7 @@
 }
 .request-progress-heading > span {
   color: #c3baff;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 600;
   text-align: right;
 }
@@ -924,7 +924,7 @@
   border-radius: 50%;
   background: #30384f;
   color: #c8ccda;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 700;
 }
 .request-stage-marker--complete {
@@ -945,7 +945,7 @@
   max-width: 125px;
   margin-top: 7px;
   color: var(--content);
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1.3;
   overflow-wrap: anywhere;
@@ -954,7 +954,7 @@
 .request-stage-date {
   max-width: 125px;
   color: var(--muted);
-  font-size: 7px;
+  font-size: 12px;
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
@@ -971,7 +971,7 @@
 .request-detail-muted {
   margin: 10px 0 0;
   color: var(--muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 .request-progress-legend {
   display: flex;
@@ -979,7 +979,7 @@
   gap: 12px;
   margin-top: 7px;
   color: var(--muted);
-  font-size: 8px;
+  font-size: 12px;
 }
 .request-progress-legend span {
   display: inline-flex;
@@ -998,7 +998,7 @@
 .request-progress-footnote {
   margin: 7px 0 0;
   color: var(--subtle);
-  font-size: 7px;
+  font-size: 12px;
   line-height: 1.4;
 }
 .request-rejection-card {
@@ -1016,7 +1016,7 @@
 .request-rejection-card blockquote {
   margin: 5px 0 0;
   color: var(--muted);
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.5;
 }
 .request-rejection-card blockquote {
@@ -1038,7 +1038,7 @@
 .request-progress-notice p {
   margin: 5px 0 0;
   color: var(--content);
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.55;
 }
 .request-detail-columns {
@@ -1050,7 +1050,7 @@
 .request-detail-card h3 {
   margin: 13px 0 6px;
   color: var(--content);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 600;
 }
 .request-summary-fields {
@@ -1065,7 +1065,7 @@
 .request-summary-fields dt,
 .request-summary-fields dd {
   margin: 0;
-  font-size: 8px;
+  font-size: 12px;
   line-height: 1.5;
 }
 .request-summary-fields dt { color: var(--muted); }
@@ -1090,7 +1090,7 @@
   border-bottom: 1px solid var(--line);
   padding: 7px 0;
   color: var(--content);
-  font-size: 8px;
+  font-size: 12px;
 }
 .request-summary-items li > span:first-child { min-width: 0; }
 .request-summary-items strong,
@@ -1114,7 +1114,7 @@
   background: var(--table);
   padding: 8px;
   color: var(--content);
-  font-size: 8px;
+  font-size: 12px;
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -1135,7 +1135,7 @@
   background: #ed667f12;
   padding: 8px 10px;
   color: #ff8197;
-  font-size: 9px;
+  font-size: 12px;
 }
 .request-details-page > section:not(.request-overview-card):not(.request-progress-legacy):not(.request-items-legacy) {
   border-radius: 8px;

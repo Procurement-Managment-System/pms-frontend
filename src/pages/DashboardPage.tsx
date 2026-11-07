@@ -1,32 +1,36 @@
+import { DashboardDetailRow } from '../components/admin-dashboard/DashboardDetailRow.tsx';
+import { DashboardEmptyState } from '../components/admin-dashboard/DashboardEmptyState.tsx';
 import { DashboardLayout } from '../components/admin-dashboard/DashboardLayout.tsx';
-import { useEffect, useState } from 'react';
-import { LuFilter, LuRotateCcw } from 'react-icons/lu';
+import { useEffect, useState, type ReactNode } from 'react';
+import { LuFilter } from 'react-icons/lu';
 import type { DashboardData, Navigate } from '../types';
 import { Card } from '../components/ui/Card.tsx';
 import { ActivityChart } from '../components/admin-dashboard/ActivityChart.tsx';
-import { Calendar } from '../components/admin-dashboard/Calendar.tsx';
 import { DashboardUserActivity } from '../components/admin-dashboard/DashboardUserActivity.tsx';
 import { AccountOverview } from '../components/admin-dashboard/AccountOverview.tsx';
 import { AdminActivityCharts } from '../components/admin-dashboard/AdminActivityCharts.tsx';
 import { activityPointDate } from '../utils/activityTimeline.ts';
 import { LuClipboardList, LuLayers, LuUsers, LuTruck } from 'react-icons/lu';
 import {
-  ConfigurationOverview,
   ConfigurationStats,
 } from '../components/system-admin/ConfigurationWorkspace.tsx';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { requestCode } from '../utils/recordCodes.ts';
-import type { IconType } from 'react-icons';
+import { DashboardStats } from '../components/admin-dashboard/DashboardStats.tsx';
+import { DashboardFilters } from '../components/admin-dashboard/DashboardFilters.tsx';
+import { AdminDashboardSummary } from '../components/system-admin/AdminDashboardSummary.tsx';
+import type { DashboardActivityFilters } from '../api/admin-dashboard/dashboard.ts';
 
-interface DashboardPageProps {
+export interface DashboardPageProps {
   data: DashboardData;
   days: number;
   onPeriodChange: (days: number) => void;
   onRangeChange: (range: { from: string; to: string }) => void;
   navigate: Navigate;
   onWorkspaceChange: (id: string) => void;
-  showConfigurationOverview?: boolean;
+  onActivityFiltersChange?: (filters: DashboardActivityFilters) => void;
   procurementView?: boolean;
+  notice?: ReactNode;
 }
 export function DashboardPage({
   data,
@@ -35,8 +39,9 @@ export function DashboardPage({
   onRangeChange,
   navigate,
   onWorkspaceChange,
-  showConfigurationOverview = true,
+  onActivityFiltersChange,
   procurementView = false,
+  notice,
 }: DashboardPageProps) {
   const [procurementRecords, setProcurementRecords] = useState<RequisitionRecord[]>([]);
   const [procurementError, setProcurementError] = useState('');
@@ -97,15 +102,9 @@ export function DashboardPage({
           recordDate <= Date.parse(to) + 86400000 - 1))
     );
   });
-  const modules = [...new Set(data.activity.records.map((record) => record.module))];
-  const statuses = [...new Set(data.activity.records.map((record) => record.status))];
-  const sourcePoints =
-    module !== 'All' || status !== 'All'
-      ? data.activity.points.map((point) => ({
-          ...point,
-          value: records.filter((record) => record.date.slice(0, 10) === point.date).length,
-        }))
-      : data.activity.points;
+  const modules = [...new Set([...data.activity.records.map((record) => record.module), ...(module === 'All' ? [] : [module])])];
+  const statuses = [...new Set([...data.activity.records.map((record) => record.status), ...(status === 'All' ? [] : [status])])];
+  const sourcePoints = data.activity.points;
   const points = sourcePoints.filter((point) => {
     if (!dateFilter) return true;
     const timestamp = activityPointDate(point, to);
@@ -139,17 +138,19 @@ export function DashboardPage({
     <div>
       <DashboardLayout
         title="Administrator dashboard"
-        className={procurementView ? 'dashboard-layout--procurement' : undefined}
         panels={{
           filters: (
-            <section className={`dashboard-filters${procurementView ? ' procurement-dashboard-filters' : ''}`} aria-labelledby="dashboard-filter-title">
-              <h2 id="dashboard-filter-title">Filter By</h2>
-              {filterError && (
-                <p role="alert" className="api-error">
-                  {filterError}
-                </p>
-              )}
-              <div className="dashboard-filter-controls">
+            <DashboardFilters error={filterError} notice={notice} onReset={() => {
+              setFrom(dates.from);
+              setTo(dates.to);
+              setDateFilter(false);
+              setModule('All');
+              setStatus('All');
+              onActivityFiltersChange?.({});
+              setFilterError('');
+              onPeriodChange(30);
+              onRangeChange(dates);
+            }}>
                 <label>
                   <span>From</span>
                   <input
@@ -193,7 +194,10 @@ export function DashboardPage({
                     <select
                       aria-label="Filter by module"
                       value={module}
-                      onChange={(event) => setModule(event.target.value)}
+                      onChange={(event) => {
+                        setModule(event.target.value);
+                        onActivityFiltersChange?.({ module: event.target.value === 'All' ? undefined : event.target.value, status: status === 'All' ? undefined : status });
+                      }}
                     >
                       <option>All</option>
                       {modules.map((item) => (
@@ -209,7 +213,10 @@ export function DashboardPage({
                     <select
                       aria-label="Filter by activity status"
                       value={status}
-                      onChange={(event) => setStatus(event.target.value)}
+                      onChange={(event) => {
+                        setStatus(event.target.value);
+                        onActivityFiltersChange?.({ module: module === 'All' ? undefined : module, status: event.target.value === 'All' ? undefined : event.target.value });
+                      }}
                     >
                       <option>All</option>
                       {statuses.map((item) => (
@@ -219,34 +226,16 @@ export function DashboardPage({
                     <LuFilter size={12} aria-hidden="true" />
                   </div>
                 </label>
-                <button
-                  className="dashboard-reset"
-                  aria-label="Reset dashboard filters"
-                  onClick={() => {
-                    setFrom(dates.from);
-                    setTo(dates.to);
-                    setDateFilter(false);
-                    setModule('All');
-                    setStatus('All');
-                    setFilterError('');
-                    onPeriodChange(30);
-                    onRangeChange(dates);
-                  }}
-                >
-                  <LuRotateCcw size={12} />
-                </button>
-              </div>
-            </section>
+            </DashboardFilters>
           ),
           statistics: procurementView ? (
-            <section className="dashboard-stats" aria-label="Procurement overview">
-              <ProcurementMetric label="Purchase Orders" value="—" note="Purchase-order data is not available from the backend." color="purple" icon={LuClipboardList} />
-              <ProcurementMetric label="Active RFQs" value="—" note="RFQ records are not available from the backend." color="green" icon={LuLayers} />
-              <ProcurementMetric label="Supplier Quotations" value="—" note="Supplier quotation records are not available from the backend." color="yellow" icon={LuUsers} />
-              <ProcurementMetric label="Deliveries" value="—" note="The delivery endpoint is scoped to the requisition requester, not procurement officers." color="lavender" icon={LuTruck} />
-            </section>
+            <DashboardStats cards={[
+              { label: 'Purchase Orders', value: '\u2014', note: 'Purchase-order data is not available from the backend.', icon: LuClipboardList },
+              { label: 'Active RFQs', value: '\u2014', note: 'RFQ records are not available from the backend.', icon: LuLayers },
+              { label: 'Supplier Quotations', value: '\u2014', note: 'Supplier quotation records are not available from the backend.', icon: LuUsers },
+              { label: 'Deliveries', value: '\u2014', note: 'The delivery endpoint is scoped to the requisition requester, not procurement officers.', icon: LuTruck },
+            ]} />
           ) : <ConfigurationStats />,
-          calendar: <Calendar />,
           activity: (
             <ActivityChart
               activity={activity}
@@ -259,7 +248,7 @@ export function DashboardPage({
               summaryUnavailable={procurementView}
             />
           ),
-          modules: (
+          modules: !procurementView ? <AdminDashboardSummary variant="module" /> : (
             <AdminActivityCharts
               records={records}
               points={points}
@@ -268,7 +257,7 @@ export function DashboardPage({
               dataUnavailable={procurementView}
             />
           ),
-          overview: (
+          overview: !procurementView ? <AdminDashboardSummary variant="overview" /> : (
             <AdminActivityCharts
               records={records}
               points={points}
@@ -279,7 +268,7 @@ export function DashboardPage({
           ),
           users: (
             <Card
-              title={procurementView ? `Approved Requisitions${procurementLoading || procurementError ? '' : ` (${procurementRecords.length})`}` : 'User activity'}
+              title={procurementView ? `Approved Requisitions${procurementLoading || procurementError ? '' : ` (${procurementRecords.length})`}` : 'User directory'}
               className="dashboard-users-card"
               action={
                 <button className="text-button" onClick={() => navigate(procurementView ? 'Requisitions' : 'Users & Permissions')}>
@@ -297,7 +286,7 @@ export function DashboardPage({
                     </div>
                   )) : <p className="text-[10px] text-muted">No approved requisitions are available.</p>}
                 </div>
-              ) : <DashboardUserActivity users={data.users.slice(0, 5)} />}
+              ) : <DashboardUserActivity users={data.users.slice(0, 5)} showLastActive={false} />}
             </Card>
           ),
           recent: (
@@ -317,27 +306,25 @@ export function DashboardPage({
               ) : <div className="dashboard-admin-feed">
                 {records.length ? (
                   records.slice(0, 3).map((record) => (
-                    <div key={record.id} title={record.details}>
-                      <strong>{record.action}</strong>
-                      <div>
-                        <span>
+                    <article className="dashboard-admin-event" key={record.id} title={record.details}>
+                      <div className="dashboard-admin-event-heading">
+                        <strong>{record.action}</strong>
+                        <time dateTime={record.date}>{new Date(record.date).toLocaleDateString('en-GB')}</time>
+                      </div>
+                      <div className="dashboard-admin-event-meta">
+                        <span className="dashboard-admin-event-module">
                           <i />
                           {record.module}
                         </span>
-                        <small>{new Date(record.date).toLocaleDateString('en-GB')}</small>
+                        <span className="dashboard-admin-event-status">{record.status}</span>
                       </div>
                       <p>
                         {record.performedBy} · {record.details}
                       </p>
-                      <div className="dashboard-event-status">
-                        <span className={record.status === 'Completed' ? 'success' : ''}>
-                          {record.status}
-                        </span>
-                      </div>
-                    </div>
+                    </article>
                   ))
                 ) : (
-                  <p>{procurementView ? 'No recent procurement activity matches these filters.' : 'No activity matches these filters.'}</p>
+                  <DashboardEmptyState text={procurementView ? 'No recent procurement activity matches these filters.' : 'No activity matches these filters.'} />
                 )}
               </div>}
             </Card>
@@ -354,29 +341,20 @@ export function DashboardPage({
                   ))}
                 </div>
               ) : (
-              <div className="dashboard-config-list">
+              <div className="dashboard-detail-list">
                 {data.configuration.length ? (
                   data.configuration.slice(0, 4).map((item) => (
-                    <div className={`config-row ${item.status}`} key={item.id}>
-                      <div>
-                        <span>{item.label}</span>
-                        <strong>{item.value}</strong>
-                      </div>
-                      <div className="dashboard-config-segments" aria-label={item.status}>
-                        {Array.from(
-                          {
-                            length:
-                              item.status === 'success' ? 8 : item.status === 'warning' ? 5 : 2,
-                          },
-                          (_, index) => (
-                            <i key={index} />
-                          ),
-                        )}
-                      </div>
-                    </div>
+                    <DashboardDetailRow
+                      key={item.id}
+                      label={item.label}
+                      value={item.value}
+                      tone={item.status === 'success' ? 'success' : item.status === 'warning' ? 'warning' : 'danger'}
+                      segments={item.status === 'success' ? 8 : item.status === 'warning' ? 5 : 2}
+                      description={item.status}
+                    />
                   ))
                 ) : (
-                  <p>No system configuration available.</p>
+                  <DashboardEmptyState text="No system configuration available." />
                 )}
               </div>
               )}
@@ -384,15 +362,6 @@ export function DashboardPage({
           ),
         }}
       />
-      {showConfigurationOverview && <ConfigurationOverview navigate={navigate} />}
     </div>
   );
-}
-
-function ProcurementMetric({ label, value, note, color, icon: Icon }: { label: string; value: string; note: string; color: 'purple' | 'green' | 'yellow' | 'lavender'; icon: IconType }) {
-  return <article className={`stat metric-card ${color}`} title={note}>
-    <span>{label}</span>
-    <div className="dashboard-stat-value"><strong>{value}</strong><span className="dashboard-stat-icon"><Icon size={18} aria-hidden="true"/></span></div>
-    <small>{note}</small>
-  </article>;
 }

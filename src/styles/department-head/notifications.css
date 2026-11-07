@@ -1,16 +1,16 @@
 .department-head-screen.dh-notifications-page {
-  --dh-font-body: 10px;
-  --dh-font-caption: 8px;
+  --dh-font-body: 13px;
+  --dh-font-caption: 12px;
   --dh-font-page-title: 16px;
   --dh-font-card-title: 13px;
 }
 
 .department-head-screen.dh-notifications-page :is(p, span, label, button, input, select, textarea, td, th, li, article) {
-  font-size: 10px !important;
+  font-size: 13px !important;
 }
 
 .department-head-screen.dh-notifications-page :is(small, .department-head-caption) {
-  font-size: 8px !important;
+  font-size: 12px !important;
 }
 
 .department-head-screen.dh-notifications-page h1 {

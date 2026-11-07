@@ -1,0 +1,231 @@
+import assert from 'node:assert/strict';
+import { createServer as createHttpServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import test, { after } from 'node:test';
+import { createServer, type ViteDevServer } from 'vite';
+import { roleProfiles, type PreviewRoleId } from '../src/access/roleProfiles.ts';
+
+let vite: ViteDevServer | undefined;
+const http = createHttpServer();
+async function load(path: string) {
+  vite ??= await createServer({
+    configFile: 'vite.config.ts',
+    cacheDir: join(tmpdir(), `greenhill-shared-dashboard-${process.pid}`),
+    optimizeDeps: { noDiscovery: true, include: [] },
+    server: { middlewareMode: true, hmr: false, ws: { server: http } },
+    appType: 'custom',
+  });
+  return vite.ssrLoadModule(path);
+}
+after(async () => {
+  await vite?.close();
+  http.removeAllListeners();
+});
+
+async function renderDashboard(role: PreviewRoleId) {
+  const { NonApproverDashboardPage } = await load('/src/pages/NonApproverDashboardPage.tsx');
+  const { AccessProvider } = await load('/src/access/AccessContext.tsx');
+  const { ConfigurationProvider } = await load(
+    '/src/components/system-admin/ConfigurationWorkspace.tsx',
+  );
+  const { emptyDashboard } = await load('/src/data/admin-dashboard/emptyDashboard.ts');
+  return renderToStaticMarkup(
+    createElement(
+      AccessProvider,
+      {
+        value: { profile: roleProfiles[role], isDevelopmentPreview: true },
+      },
+      createElement(
+        ConfigurationProvider,
+        { enabled: role === 'system-admin' },
+        createElement(NonApproverDashboardPage, {
+          data: emptyDashboard,
+          days: 30,
+          onPeriodChange() {},
+          onRangeChange() {},
+          navigate() {},
+          onWorkspaceChange() {},
+        }),
+      ),
+    ),
+  );
+}
+
+test('non-approvers have identical panel positions and exactly four identically colored statistics', async () => {
+  let reference: string[] | undefined;
+  for (const role of [
+    'system-admin',
+    'general-user',
+    'procurement-officer',
+    'store-manager',
+  ] as const) {
+    const html = await renderDashboard(role);
+    const panels = [...html.matchAll(/class="dashboard-slot dashboard-slot--([^"]+)"/g)].map(
+      (match) => match[1],
+    );
+    reference ??= panels;
+    assert.deepEqual(panels, reference, role);
+    assert.equal(panels.length, 10, role);
+    const colors = [...html.matchAll(/class="stat metric-card ([^"]+)"/g)].map((match) => match[1]);
+    assert.deepEqual(colors, ['purple', 'green', 'yellow', 'lavender'], role);
+    assert.match(html, /non-approver-dashboard/);
+    assert.doesNotMatch(html, /Apply requester filters|requester-filter-actions/);
+    if (role === 'system-admin' || role === 'general-user' || role === 'procurement-officer') {
+      assert.equal([...html.matchAll(/aria-label="Reset dashboard filters"/g)].length, 1, role);
+    }
+    if (role === 'system-admin') {
+      assert.match(html, /Organisation structure/);
+      assert.match(html, /Configuration review status/);
+      assert.match(html, /User directory/);
+      assert.doesNotMatch(html, /Activity by module|Activity overview|User activity/);
+      assert.match(html, /Configuration workspace/);
+      assert.match(html, /Decisions to resolve/);
+    } else {
+      assert.doesNotMatch(html, /Configuration workspace|Decisions to resolve/);
+    }
+    if (role === 'general-user') {
+      for (const label of [
+        'Total requests',
+        'Approved requests',
+        'Pending requests',
+        'Returned requests',
+        'Rejected requests',
+        'Emergency requests',
+        'Requests by category',
+        'Average Time',
+      ])
+        assert.ok(html.includes(label), label);
+    }
+    if (role === 'procurement-officer') {
+      for (const label of [
+        'Purchase Orders',
+        'Active RFQs',
+        'Supplier Quotations',
+        'Deliveries',
+        'Sourcing Deadlines',
+      ])
+        assert.ok(html.includes(label), label);
+    }
+    if (role === 'store-manager') assert.match(html, /Store Manager screens are coming soon/);
+  }
+});
+
+test('shared statistics reject a different card count instead of silently changing the layout', async () => {
+  const { DashboardStats } = await load('/src/components/admin-dashboard/DashboardStats.tsx');
+  assert.throws(
+    () => renderToStaticMarkup(createElement(DashboardStats, { cards: [] })),
+    /exactly four/,
+  );
+});
+
+test('dashboard data source always uses live APIs', async () => {
+  const { dashboardDataSource } = await load('/src/api/admin-dashboard/dataSource.ts');
+  const { dashboardApi } = await load('/src/api/admin-dashboard/dashboard.ts');
+  assert.equal(dashboardDataSource, dashboardApi);
+});
+
+test('the shared calendar shows complete weeks with neighbouring dates in the correct order', async () => {
+  const { Calendar } = await load('/src/components/admin-dashboard/Calendar.tsx');
+  const html = renderToStaticMarkup(createElement(Calendar));
+  const grid = html.slice(html.indexOf('class="calendar-grid"'));
+  const cells = [...grid.matchAll(/<(span|button)\b[^>]*>([\s\S]*?)<\/\1>/g)].slice(7);
+  const today = new Date(new Date().toLocaleString('en-US', { timeZone: 'Africa/Kampala' }));
+  const firstWeekday = new Date(today.getFullYear(), today.getMonth(), 1).getDay();
+  const days = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+  assert.equal(cells.length % 7, 0);
+  assert.equal(cells.findIndex((cell) => cell[1] === 'button'), firstWeekday);
+  assert.equal(cells[firstWeekday][2].trim(), '1');
+  assert.equal(cells[firstWeekday + days - 1][2].trim(), String(days));
+  assert.equal(cells.filter((cell) => cell[1] === 'button').length, days);
+});
+
+test('activity charts keep six reference dots and labels without showing every intermediate dot', async () => {
+  const { ActivityChart } = await load('/src/components/admin-dashboard/ActivityChart.tsx');
+  for (const activityPoints of [[], [{ date: '2026-10-10', label: '10 Oct', value: 4 }]]) {
+    const html = renderToStaticMarkup(createElement(ActivityChart, {
+      from: '2026-10-08', to: '2026-11-06',
+      activity: { total: 4, changePercent: null, records: [], points: activityPoints },
+    }));
+    const circles = [...html.matchAll(/<circle\b[^>]*>/g)].map((match) => match[0]);
+    assert.equal(circles.length, 30);
+    assert.equal(circles.filter((circle) => circle.includes('fill="#c4b8ff"')).length, 6);
+    assert.equal(circles.filter((circle) => circle.includes('fill="transparent"')).length, 24);
+    assert.equal([...html.matchAll(/class="dashboard-month-label"/g)].length, 6);
+    assert.match(circles[2]!, /10 Oct: 4 recorded actions|10 Oct: 0 recorded actions/);
+    assert.match(circles[2]!, /fill="transparent"/);
+  }
+});
+
+test('the shared shell ignores role-specific presentation flags for non-approvers and preserves their links', async () => {
+  const { AppShell } = await load('/src/components/layout/AppShell.tsx');
+  const { AccessProvider } = await load('/src/access/AccessContext.tsx');
+  const { navigationForAccess, requestNavigationForAccess } = await load(
+    '/src/config/navigation.ts',
+  );
+  const { emptyDashboard } = await load('/src/data/admin-dashboard/emptyDashboard.ts');
+  let reference: string | undefined;
+  for (const role of [
+    'system-admin',
+    'general-user',
+    'procurement-officer',
+    'store-manager',
+  ] as const) {
+    const profile = roleProfiles[role];
+    const items = navigationForAccess(profile.pages);
+    const html = renderToStaticMarkup(
+      createElement(
+        AccessProvider,
+        {
+          value: { profile, isDevelopmentPreview: true },
+        },
+        createElement(
+          AppShell,
+          {
+            dark: true,
+            sidebar: {
+              page: 'Dashboard',
+              dark: true,
+              sidebar: false,
+              navigate() {},
+              setSidebar() {},
+              toggleTheme() {},
+              items,
+              requestItems: requestNavigationForAccess(profile.pages),
+              showDashboard: true,
+              primaryGroupLabel: role === 'system-admin' ? 'ADMINISTRATION' : 'MY WORKSPACE',
+              executiveStyle: true,
+              financeStyle: true,
+              budgetHolderStyle: true,
+              activeModuleStyle: true,
+              showCreateRequisition: profile.capabilities.includes('createRequisition'),
+              onCreateRequisition() {},
+              onNeedHelp() {},
+            },
+            header: {
+              data: emptyDashboard,
+              navigate() {},
+              openSidebar() {},
+              onOpenRequest() {},
+              onOpenApprovalRequest() {},
+              onOpenDelivery() {},
+            },
+          },
+          createElement('main', null, 'Dashboard'),
+        ),
+      ),
+    );
+    const classes = html.match(/<aside class="([^"]+)"/)?.[1];
+    reference ??= classes;
+    assert.equal(classes, reference, role);
+    assert.match(html, /non-approver-shell/);
+    assert.doesNotMatch(
+      html,
+      /app-sidebar--executive|app-sidebar--finance|app-sidebar--budget-holder|app-sidebar--procurement/,
+    );
+    assert.equal([...html.matchAll(/<span>Dashboard<\/span>/g)].length, 1, role);
+    for (const { label } of items) assert.ok(html.includes(label.replaceAll('&', '&amp;')), label);
+  }
+});

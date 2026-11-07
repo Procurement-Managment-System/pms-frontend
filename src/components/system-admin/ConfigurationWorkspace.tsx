@@ -90,7 +90,7 @@ interface ConfigurationContextValue {
   mutate: (action: () => Promise<unknown>) => Promise<boolean>;
 }
 const ConfigurationContext = createContext<ConfigurationContextValue | null>(null);
-function useConfiguration() {
+export function useConfiguration() {
   const context = useContext(ConfigurationContext);
   if (!context) throw new Error('The admin workspace requires its configuration provider.');
   return context;
