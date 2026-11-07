@@ -122,8 +122,8 @@ function RfqOverviewPanel({
     <div className="p-3 sm:p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-violet-200 bg-violet-50 px-3 py-2 dark:border-violet-900 dark:bg-violet-950/30">
         <p className="m-0 text-xs text-content">
-          <strong>{selectedIds.length} RFQs selected</strong>
-          <span className="text-muted"> · Review sourcing details</span>
+          <strong>{selectedIds.length} RFQ / RFP routes selected</strong>
+          <span className="text-muted"> · Review method assignments</span>
         </p>
         <div className="flex items-center gap-2">
           <button type="button" onClick={onClear} className="rounded-md border border-line bg-panel px-3 py-2 text-xs font-semibold text-content hover:bg-surface">
@@ -143,13 +143,13 @@ function RfqOverviewPanel({
                 <th className="w-12 px-3 py-3">
                   <input
                     type="checkbox"
-                    aria-label="Select all RFQs"
+                    aria-label="Select all RFQ and RFP routes"
                     checked={allSelected}
                     onChange={(event) => onToggleAll(event.target.checked)}
                     className="h-4 w-4 accent-[#704cf3]"
                   />
                 </th>
-                {['RFQ', 'Requisition', 'Status', 'Suppliers', 'Closing (EAT)', 'Action'].map((heading) => (
+                {['RFQ / RFP', 'Requisition', 'Method status', 'Suppliers', 'Closing (EAT)', 'Action'].map((heading) => (
                   <th key={heading} className="px-3 py-3 text-[10px] font-semibold uppercase tracking-wide">{heading}</th>
                 ))}
               </tr>
@@ -206,7 +206,7 @@ function RfqOverviewPanel({
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2 id="rfq-review-title" className="m-0 text-base font-bold text-content">Review selected RFQs</h2>
-                <p className="mb-0 mt-1 text-xs text-muted">{selectedRecords.length ? `${selectedRecords.length} requisition route(s) selected.` : 'Select one or more RFQ routes from the table to review them.'}</p>
+                <p className="mb-0 mt-1 text-xs text-muted">{selectedRecords.length ? `${selectedRecords.length} requisition route(s) selected.` : 'Select one or more RFQ or RFP routes from the table to review them.'}</p>
               </div>
               <button type="button" onClick={onCloseReview} aria-label="Close RFQ review" className="rounded-md px-2 py-1 text-lg leading-none text-muted hover:bg-surface hover:text-content">×</button>
             </div>
@@ -225,6 +225,68 @@ function RfqOverviewPanel({
         </div>
       )}
     </div>
+  );
+}
+
+function ReadyToConvertPanel({
+  records,
+  selectedIds,
+  onToggle,
+  onToggleAll,
+  onCombineRfq,
+  onSeparateRfqs,
+  onConvert,
+}: {
+  records: RequisitionRecord[];
+  selectedIds: number[];
+  onToggle: (id: number, checked: boolean) => void;
+  onToggleAll: (checked: boolean) => void;
+  onCombineRfq: () => void;
+  onSeparateRfqs: () => void;
+  onConvert: (record: RequisitionRecord) => void;
+}) {
+  const allSelected = records.length > 0 && records.every((record) => selectedIds.includes(record.id));
+  const selectedRecords = records.filter((record) => selectedIds.includes(record.id));
+  const selectedAreRfq = selectedRecords.length > 0 && selectedRecords.every((record) => /rfq|quotation/i.test(`${record.procurement_method ?? ''} ${record.procurement_method_display ?? ''}`));
+  const selectedAreRfp = selectedRecords.length > 0 && selectedRecords.every((record) => /rfp|proposal/i.test(`${record.procurement_method ?? ''} ${record.procurement_method_display ?? ''}`));
+
+  return (
+    <section className="overflow-hidden rounded-xl border border-line bg-panel p-4 sm:p-5" aria-labelledby="ready-to-convert-heading">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 id="ready-to-convert-heading" className="m-0 flex items-center gap-3 text-base font-bold text-content">Ready to convert <span className="grid size-7 place-items-center rounded-full bg-[#efeaff] text-xs font-bold text-[#4b2ac7]">{records.length}</span></h2>
+          <p className="mb-0 mt-2 text-xs text-muted">Approved requisitions with a sourcing method. Select RFQ requisitions to create one combined draft or separate drafts.</p>
+        </div>
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button type="button" disabled={!selectedAreRfq} onClick={onCombineRfq} className="rounded-lg bg-[#704cf3] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#5d3de0] disabled:cursor-not-allowed disabled:opacity-45">Combine selected into one RFQ{selectedRecords.length ? ` (${selectedRecords.length})` : ''}</button>
+        <button type="button" disabled={!selectedAreRfq || selectedRecords.length < 2} onClick={onSeparateRfqs} className="rounded-lg bg-[#efeaff] px-4 py-2.5 text-xs font-bold text-[#4b2ac7] hover:bg-[#e3dbff] disabled:cursor-not-allowed disabled:opacity-45">Create separate RFQs{selectedRecords.length ? ` (${selectedRecords.length})` : ''}</button>
+        <button type="button" disabled title="The combined RFP builder is not available yet." className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-bold text-content disabled:cursor-not-allowed disabled:opacity-45">Combine selected into one RFP</button>
+      </div>
+      <div className="mt-3 overflow-x-auto">
+        <table className="w-full min-w-[680px] border-collapse text-left text-xs">
+          <thead className="bg-table text-muted"><tr>
+            <th className="w-12 px-3 py-2.5"><input type="checkbox" aria-label="Select all ready requisitions" className="size-4 accent-[#704cf3]" checked={allSelected} onChange={(event) => onToggleAll(event.target.checked)} /></th>
+            {['Requisition', 'Method', 'Approval', 'Action'].map((heading) => <th key={heading} className="px-3 py-2.5 text-[10px] font-semibold uppercase tracking-wide">{heading}</th>)}
+          </tr></thead>
+          <tbody>
+            {records.map((record) => {
+              const methodText = `${record.procurement_method ?? ''} ${record.procurement_method_display ?? ''}`;
+              const isRfp = /rfp|proposal/i.test(methodText);
+              return <tr key={record.id} className="border-t border-line text-content hover:bg-surface/70">
+                <td className="px-3 py-3"><input type="checkbox" aria-label={`Select ${requestCode(record.id)} for conversion`} className="size-4 accent-[#704cf3]" checked={selectedIds.includes(record.id)} onChange={(event) => onToggle(record.id, event.target.checked)} /></td>
+                <td className="px-3 py-3"><strong className="block">{record.title}</strong><span className="mt-1 block text-[10px] text-muted">{requestCode(record.id)} · {record.department_name || 'Department not recorded'}</span></td>
+                <td className="px-3 py-3"><span className="rounded-full bg-[#efeaff] px-2.5 py-1 text-[10px] font-semibold text-[#4b2ac7]">{record.procurement_method_display || (isRfp ? 'RFP' : 'RFQ')}</span></td>
+                <td className="px-3 py-3 text-muted">Approved method</td>
+                <td className="px-3 py-3"><button type="button" onClick={() => onConvert(record)} className="rounded-lg bg-[#704cf3] px-3.5 py-2.5 text-[11px] font-bold text-white hover:bg-[#5d3de0]">Convert to {isRfp ? 'RFP' : 'RFQ'}</button></td>
+              </tr>;
+            })}
+            {!records.length && <tr><td colSpan={5} className="px-4 py-8 text-center text-xs text-muted">No approved requisitions are ready to convert.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+      {selectedAreRfp && <p className="mb-0 mt-2 text-[10px] text-muted">Combined RFP creation is not available yet.</p>}
+    </section>
   );
 }
 
@@ -469,6 +531,7 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
   const [createMenuOpen, setCreateMenuOpen] = useState(false);
   const [rfqBatchMode, setRfqBatchMode] = useState<'single' | 'multiple' | null>(null);
   const [selectedRfqIds, setSelectedRfqIds] = useState<number[]>([]);
+  const [selectedConversionIds, setSelectedConversionIds] = useState<number[]>([]);
   const [rfqReviewOpen, setRfqReviewOpen] = useState(false);
   const [sourcingRoute, setSourcingRoute] = useState('open_tender');
   const [rules, setRules] = useState<ProcurementRuleRecord[]>([]);
@@ -816,9 +879,17 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
   const rfqRecords = sourcingRecords.filter((record) => /rfq|quotation|proposal/i.test(`${record.procurement_method ?? ''} ${record.procurement_method_display ?? ''}`));
   const tenderRecords = sourcingRecords.filter((record) => /tender/i.test(`${record.procurement_method ?? ''} ${record.procurement_method_display ?? ''}`));
   const directRecords = sourcingRecords.filter((record) => /direct|single/i.test(`${record.procurement_method ?? ''} ${record.procurement_method_display ?? ''}`));
+  const readyToConvertRecords = overviewRecords.filter((record) => {
+    if (record.status !== 'APPROVED') return false;
+    const methodText = `${record.procurement_method ?? ''} ${record.procurement_method_display ?? ''}`;
+    const hasRfqMethod = /rfq|quotation|rfp|proposal/i.test(methodText);
+    const methodApproved = record.sourcing_status === 'APPROVED' || (!record.sourcing_status && Boolean(record.procurement_method));
+    return hasRfqMethod && methodApproved;
+  });
+  const selectedConversionRecords = readyToConvertRecords.filter((record) => selectedConversionIds.includes(record.id));
   const visibleRfqRecords = rfqRecords
     .filter((record) => !overviewSearch.trim() || [requestCode(record.id), record.title, record.procurement_method_display ?? '', record.proposed_supplier ?? ''].some((value) => value.toLowerCase().includes(overviewSearch.trim().toLowerCase())));
-  const visibleSourcingRecords = (overviewTab === 'RFQs' ? rfqRecords : overviewTab === 'Tenders' ? tenderRecords : overviewTab === 'Direct Procurement' ? directRecords : sourcingRecords)
+  const visibleSourcingRecords = (overviewTab === 'RFQs / RFPs' ? rfqRecords : overviewTab === 'Tenders' ? tenderRecords : overviewTab === 'Direct Procurement' ? directRecords : sourcingRecords)
     .filter((record) => !overviewSearch.trim() || [requestCode(record.id), record.title, record.procurement_method_display ?? '', record.proposed_supplier ?? ''].some((value) => value.toLowerCase().includes(overviewSearch.trim().toLowerCase())));
   const selectedRfqRecords = rfqRecords.filter((record) => selectedRfqIds.includes(record.id));
   const visibleSelectedRfqIds = selectedRfqRecords.map((record) => record.id);
@@ -843,11 +914,37 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
       : current.filter((selectedId) => selectedId !== id));
   };
 
+  const toggleConversion = (id: number, checked: boolean) => {
+    setSelectedConversionIds((current) => checked
+      ? [...new Set([...current, id])]
+      : current.filter((selectedId) => selectedId !== id));
+  };
+
+  const startCombinedRfqDraft = (ids: number[]) => {
+    setRfqBatchMode('single');
+    setSourcingRoute('rfq_rfp');
+    setRfqBuilderInitialIds(ids);
+    setSelectedConversionIds([]);
+    setPageView('rfq-create');
+  };
+
+  const startSeparateRfqDrafts = (ids: number[]) => {
+    setRfqBatchMode('multiple');
+    setSourcingRoute('rfq_rfp');
+    setSelectedRfqIds(ids);
+    setMultipleRfqStep(1);
+    setStatus('');
+    setSelectedConversionIds([]);
+    setPageView('multiple-rfq');
+  };
+
   const openRfqRoute = (record: RequisitionRecord) => {
+    const isRfp = /rfp|proposal/i.test(`${record.procurement_method ?? ''} ${record.procurement_method_display ?? ''}`);
+    const route = isRfp ? 'rfp' : 'rfq_rfp';
     setRequisition(requestCode(record.id));
     setLinkedRequisition(record);
-    setSourcingRoute('rfq_rfp');
-    setRouteChoice('rfq_rfp');
+    setSourcingRoute(route);
+    setRouteChoice(route);
     setRfqTitle(record.title);
     setRfqDescription(record.justification || record.comments || '');
     setRfqSpecifications(record.technical_specifications || '');
@@ -864,8 +961,8 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
     setRfqPreviewReady(false);
     setErrors({});
     setStatus('');
-    setRfqBuilderInitialIds([record.id]);
-    setPageView('rfq-create');
+    setRfqBuilderInitialIds(isRfp ? [] : [record.id]);
+    setPageView(isRfp ? 'form' : 'rfq-create');
   };
 
   const lookupRfqRequisition = async () => {
@@ -951,12 +1048,12 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
             {createMenuOpen && (
               <div role="menu" aria-label="Create sourcing options" className="absolute right-0 top-full z-30 mt-2 w-64 overflow-hidden rounded-xl border border-line bg-panel shadow-xl">
                 <button type="button" role="menuitem" onClick={() => startSourcingRoute('single')} className="block w-full border-b border-line px-4 py-3 text-left hover:bg-surface">
-                  <strong className="block text-sm text-content">Single RFQ</strong>
-                  <span className="mt-1 block text-xs text-muted">One requisition, one RFQ</span>
+                  <strong className="block text-sm text-content">One RFQ document</strong>
+                  <span className="mt-1 block text-xs text-muted">Combine one or more requisitions</span>
                 </button>
                 <button type="button" role="menuitem" onClick={() => startSourcingRoute('multiple')} className="block w-full border-b border-line px-4 py-3 text-left hover:bg-surface">
-                  <strong className="block text-sm text-content">Multiple RFQs</strong>
-                  <span className="mt-1 block text-xs text-muted">Send 2 or more at once</span>
+                  <strong className="block text-sm text-content">Separate RFQs</strong>
+                  <span className="mt-1 block text-xs text-muted">One per requisition, sent together</span>
                 </button>
                 <button type="button" role="menuitem" onClick={() => startSourcingRoute('other')} className="block w-full px-4 py-3 text-left hover:bg-surface">
                   <strong className="block text-sm text-content">Another route…</strong>
@@ -978,10 +1075,21 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
         />
         <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Sourcing summary">
           <ProcurementMetricCard icon={<LuClipboardList size={18} />} label="Active sourcing" value={overviewLoading ? '…' : sourcingRecords.length} detail="Approved requisitions with a method" />
-          <ProcurementMetricCard icon={<LuFileText size={18} />} label="RFQ routes" value={overviewLoading ? '…' : rfqRecords.length} detail="Using an RFQ or RFP method" />
+          <ProcurementMetricCard icon={<LuFileText size={18} />} label="RFQ / RFP routes" value={overviewLoading ? '…' : rfqRecords.length} detail="Using an RFQ or RFP method" />
           <ProcurementMetricCard icon={<LuSend size={18} />} label="Tender routes" value={overviewLoading ? '…' : tenderRecords.length} detail="Open or restricted tender" />
           <ProcurementMetricCard icon={<LuArrowRight size={18} />} label="Direct procurement" value={overviewLoading ? '…' : directRecords.length} detail="Direct or single-source method" />
         </section>
+        {overviewLoading ? <section className="rounded-xl border border-line bg-panel p-5" aria-label="Ready to convert"><p className="m-0 text-xs text-muted" role="status">Checking approved requisitions ready for conversion…</p></section> : overviewError ? null : (
+          <ReadyToConvertPanel
+            records={readyToConvertRecords}
+            selectedIds={selectedConversionIds}
+            onToggle={toggleConversion}
+            onToggleAll={(checked) => setSelectedConversionIds(checked ? readyToConvertRecords.map((record) => record.id) : [])}
+            onCombineRfq={() => startCombinedRfqDraft(selectedConversionRecords.map((record) => record.id))}
+            onSeparateRfqs={() => startSeparateRfqDrafts(selectedConversionRecords.map((record) => record.id))}
+            onConvert={openRfqRoute}
+          />
+        )}
         <section className="overflow-hidden rounded-xl border border-line bg-panel">
           <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
@@ -1001,7 +1109,7 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
             </label>
           </div>
           <div className="flex gap-5 overflow-x-auto border-b border-line px-4" role="tablist" aria-label="Sourcing record views">
-            {['Sourcing Pipeline', 'RFQs', 'Tenders', 'Direct Procurement'].map((tab) => (
+            {['Sourcing Pipeline', 'RFQs / RFPs', 'Tenders', 'Direct Procurement'].map((tab) => (
               <button
                 key={tab}
                 type="button"
@@ -1011,11 +1119,11 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
                 className={`shrink-0 border-b-2 px-1 py-3 text-xs font-semibold transition-colors ${overviewTab === tab ? 'border-[#704cf3] text-[#704cf3]' : 'border-transparent text-muted hover:text-[#704cf3]'}`}
               >
                 {tab}
-                {tab === 'Sourcing Pipeline' ? ` (${sourcingRecords.length})` : tab === 'RFQs' ? ` (${rfqRecords.length})` : tab === 'Tenders' ? ` (${tenderRecords.length})` : ` (${directRecords.length})`}
+                {tab === 'Sourcing Pipeline' ? ` (${sourcingRecords.length})` : tab === 'RFQs / RFPs' ? ` (${rfqRecords.length})` : tab === 'Tenders' ? ` (${tenderRecords.length})` : ` (${directRecords.length})`}
               </button>
             ))}
           </div>
-          {overviewTab === 'RFQs' ? (
+          {overviewTab === 'RFQs / RFPs' ? (
             overviewLoading ? (
               <p className="m-0 p-6 text-sm text-muted" role="status">Loading sourcing records…</p>
             ) : overviewError ? (
@@ -1063,7 +1171,7 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
               </table>
             </div>
           )}
-          <p className="m-0 border-t border-line px-4 py-3 text-[10px] text-muted">RFQ invitations, bids, and progress percentages will appear when those records are connected.</p>
+          <p className="m-0 border-t border-line px-4 py-3 text-[10px] text-muted">RFQ draft, supplier invitation, and closing details are not exposed by the current backend, so those values are shown as unavailable.</p>
         </section>
       </DashboardPageLayout>
     );
