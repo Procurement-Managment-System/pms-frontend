@@ -17,7 +17,6 @@ import {
   LuTriangleAlert,
   LuArchive,
   LuMessagesSquare,
-  LuBell,
   LuFolderOpen,
   LuShieldCheck,
   LuPackage,

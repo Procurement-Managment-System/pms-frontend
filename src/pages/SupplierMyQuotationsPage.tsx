@@ -51,7 +51,7 @@ export function SupplierMyQuotationsPage() {
   const rows = filtered.slice((currentPage - 1) * 8, currentPage * 8);
   const countFor = (name: (typeof tabs)[number]) => quotations.filter((quote) => name === 'All' || quote.status === name).length;
 
-  return <main className="supplier-quotations-page" aria-label="My quotations">
+  return <section className="supplier-quotations-page" aria-label="My quotations">
     <div className="supplier-quotations-toolbar">
       <label className="supplier-quotations-search"><LuSearch size={14} aria-hidden="true"/><input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Search quotation or RFQ..." aria-label="Search quotation or RFQ"/></label>
       <button type="button" className="supplier-quotations-filter-button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)}><LuFilter size={13}/>More Filters</button>
@@ -65,5 +65,5 @@ export function SupplierMyQuotationsPage() {
     <footer className="supplier-quotations-footer"><span>Showing {filtered.length ? (currentPage - 1) * 8 + 1 : 0}-{Math.min(currentPage * 8, filtered.length)} of {filtered.length} quotations</span><div><button type="button" disabled={currentPage === 1} onClick={() => setPage((value) => Math.max(1, value - 1))}><LuChevronLeft size={12}/>Previous</button>{Array.from({ length: pageCount }, (_, index) => index + 1).map((number) => <button key={number} type="button" aria-current={currentPage === number ? 'page' : undefined} className={currentPage === number ? 'current' : ''} onClick={() => setPage(number)}>{number}</button>)}<button type="button" disabled={currentPage === pageCount} onClick={() => setPage((value) => Math.min(pageCount, value + 1))}>Next<LuChevronRight size={12}/></button></div></footer>
     <p className="supplier-quotations-help">Select <b>View</b> to review your quotation, submitted documents and procurement status.</p>
     {selected && <div className="supplier-quote-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null); }}><section className="supplier-quote-dialog" role="dialog" aria-modal="true" aria-labelledby="supplier-quote-dialog-title"><button type="button" className="supplier-quote-dialog-close" aria-label="Close quotation details" onClick={() => setSelected(null)}>×</button><h2 id="supplier-quote-dialog-title">Quotation details</h2><dl>{[['Quotation No.', selected.quotation], ['RFQ', selected.rfq], ['Opportunity', selected.title], ['Submitted', selected.submitted], ['Amount', selected.amount], ['Closing Date', selected.closing], ['Status', selected.status]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></section></div>}
-  </main>;
+  </section>;
 }
