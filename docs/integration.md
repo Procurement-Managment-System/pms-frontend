@@ -142,7 +142,6 @@ Chromium debug session (default port 9448) and `DASHBOARD_BASE_URL` for the site
 (default port 5176). All API calls in this check are intercepted; its fixtures
 are never written to an application database.
 
-
 ### Organisation forms and approvals
 
 All configuration proposal forms show the actual signed-in account in a read-only Added by field for new records or Edited by for existing records, alongside approval status and generated information. This is separate from business responsibilities such as head of school. Anonymous views show Not signed in; submission requires a real active account and never attributes a change to the temporary first-active-user fallback. Opening the form reads the next code through `GET /api/configuration/codes/?kind=school` (or the appropriate kind), without reserving it. Reopening shows the same number until a submission consumes it. The button sends directly for approval; the backend validates, assigns the code and submits in one PostgreSQL transaction. Failed submissions roll back the code and proposal together. Codes use the first available number among saved records/proposals, filling released gaps without renumbering existing records. If another user submits the previewed code first, submission fails safely and the form refreshes its code while retaining the entered details. Rejected new proposals clear their code without deleting the audit history or an existing record's code.
@@ -181,7 +180,6 @@ Only approved, active templates whose effective date has arrived are used. An ex
 
 Deploy backend requirements (including `pypdf`) and run `python manage.py migrate` for `configuration.0008_documenttemplatefile`. Template metadata lives in PostgreSQL; uploaded files use `PRIVATE_MEDIA_ROOT` alongside existing private evidence storage. Production storage must persist that directory. No sample templates or business records are installed. The existing browser check also covers purchase-step navigation, the template form and responsive widths; backend tests remain in `configuration/tests.py`.
 
-
 ### Catalogue imports and Finance publication
 
 Procurement configuration / Catalogue & categories manages the approved category/item hierarchy and submission history. Manual item entry previews its next code without reserving it. Opening/cancelling does not consume a number. Existing categories continue to use the shared configuration editor; their changes now route to Finance. Finance and CFO approval queues reuse the same catalogue review panel; category changes appear in the existing configuration approvals panel.
@@ -199,13 +197,10 @@ All Item Categorization pages and request lookups read the same approved active 
 
 Install backend requirements (`openpyxl` and existing `pypdf`) and run `python manage.py migrate` for `catalogue.0003_catalogueitem_category_record_cataloguesubmission`. The migration links existing matching categories without inventing records. Source documents use persistent `PRIVATE_MEDIA_ROOT`. Backend tests are in the existing `catalogue/tests.py`; the existing browser check covers upload preview, Finance publication, shared catalogue access for all eight roles and responsive widths with intercepted API fixtures only.
 
+### Supplier performance overview
 
-### Supplier performance follow-up
-
-Supplier performance retains its existing rules table/form. An operational panel below it reads saved dispatched purchase orders and their delivery records. It provides four summary cards, a delivery-outcome doughnut chart, monthly dispatch-cohort bars, supplier comparisons and the latest 100 order evidence rows, including reported delivery issues. No ratings or sample results are invented.
+Supplier performance retains its existing rules table/form. A read-only overview above it reads saved dispatched purchase orders and their delivery records. It provides four summary cards, a delivery-outcome doughnut chart, monthly dispatch-cohort bars and supplier/date filters. There is no additional follow-up form or table. No ratings or sample results are invented.
 
 `GET /api/suppliers/performance/?from=YYYY-MM-DD&to=YYYY-MM-DD&supplier={id}&school={name}` returns metrics for dispatched orders in the inclusive date range. Defaults are the past year through today; the maximum range is two years. Calendar boundaries use Africa/Kampala. School scope includes multi-school departments without duplicating orders. Generated/failed-dispatch orders are excluded. Timing is measured at the end date; later deliveries are not counted as already received. Missing agreed dates remain a separate bucket. On-time percentage uses only delivered orders with an agreed date and returns null without a denominator. Verification/dispute values reflect the current recorded verification, rather than an invented historical status or supplier score.
 
-`GET/POST /api/suppliers/performance/follow-ups/` lists or records supplier-wide actions, optionally filtered by `supplier`. `PATCH /api/suppliers/performance/follow-ups/{id}/` updates action, due date, progress and notes. States are Open, In progress and Resolved; resolution requires nonblank notes. The server records actual creators/editors, preserves Added by and audits changes. A saved action cannot move to another supplier. Actions are independent of the selected dispatch-date/school scope, as stated in the panel. Closing an action does not alter delivery verification.
-
-Operational endpoints require an active procurement or administrator account, even in open-access mode. Follow-ups use PostgreSQL through `suppliers.0003_supplierfollowup`; deploy with `python manage.py migrate`. No sample business data is installed. Tests remain in `suppliers/tests.py` and cover outcomes, missing dates, date/supplier/school filters, Uganda midnight boundaries, attribution, permissions and resolution. The existing intercepted browser check verifies charts, responsive layouts and creating/resolving an action.
+The overview requires an active procurement or administrator account. It does not create or update follow-up actions. No sample business data is installed. Performance calculations are covered in `suppliers/tests.py`. The existing intercepted browser check verifies charts, responsive layouts and placement above the original rules table.

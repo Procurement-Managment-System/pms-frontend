@@ -779,6 +779,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
           </button>
         </div>
       )}
+      {tab === 'Performance' && <SupplierPerformancePanel scope={scope} />}
       {area === 'policies' &&
       (tab === 'Purchase rules' ||
         procurementSteps.some((step) => step.groups.some((group) => group.tab === tab))) ? (
@@ -1129,7 +1130,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
           </aside>
         </div>
       )}
-      {tab === 'Performance' && <SupplierPerformancePanel scope={scope} />}
       <dialog
         ref={dialogRef}
         className="sa-dialog"
