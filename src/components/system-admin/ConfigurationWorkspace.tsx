@@ -1181,7 +1181,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 return;
               }
               closeEditor();
-              setNotice('Sent for approval. The record will be active after approval.');
+              setNotice('Sent for approval.');
             }}
           >
             <div className="sa-section-heading">
@@ -1199,7 +1199,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 <LuX />
               </button>
             </div>
-            <p>{tab} · Records become active after approval.</p>
+            <p>{tab} · Changes require approval.</p>
             <ConfigurationStatus />
             {tab === 'Document templates' && (
               <label>
@@ -1361,23 +1361,30 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 </>
               )}
               <WorkspaceFields tab={tab} record={editing} onChange={setEditing} />
-              {![
-                'Schools & departments',
-                'Cost centres',
-                'Financial years',
-                'Budget lines',
-              ].includes(tab) && (
-                <label>
-                  Record state
-                  <select
-                    value={editing.status === 'Inactive' ? 'Inactive' : 'Active'}
-                    onChange={(event) => setEditing({ ...editing, status: event.target.value })}
-                  >
-                    <option>Active</option>
-                    <option>Inactive</option>
-                  </select>
-                </label>
-              )}
+              {editing.id.includes(':') &&
+                ![
+                  'Schools & departments',
+                  'Cost centres',
+                  'Financial years',
+                  'Budget lines',
+                ].includes(tab) && (
+                  <label className="sa-checkbox">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(
+                        editing.details?.manually_inactive ?? editing.status === 'Inactive',
+                      )}
+                      onChange={(event) =>
+                        setEditing({
+                          ...editing,
+                          status: event.target.checked ? 'Inactive' : 'Active',
+                          details: { ...editing.details, manually_inactive: event.target.checked },
+                        })
+                      }
+                    />
+                    Make this configuration inactive
+                  </label>
+                )}
               {!['Cost centres', 'Budget lines'].includes(tab) && (
                 <label className="sa-wide">
                   {tab === 'Schools & departments'
@@ -2461,6 +2468,11 @@ function RecordTable({
                 <td data-label="Added by">{row.added_by || 'Not recorded'}</td>
                 <td data-label="Status">
                   <Badge>{row.status}</Badge>
+                  {row.details?.activation_error ? (
+                    <small className="api-error">
+                      Activation needs review. Edit this configuration to resolve the issue.
+                    </small>
+                  ) : null}
                 </td>
                 {!readOnly && (
                   <td>
