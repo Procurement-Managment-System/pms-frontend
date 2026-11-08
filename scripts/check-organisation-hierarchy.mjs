@@ -232,6 +232,12 @@ try {
   );
   assert.equal(await evaluate(`document.querySelectorAll('.sa-rail table').length`), 3);
   await click('Edit school');
+  assert.ok(
+    await evaluate(
+      `(()=>{const l=[...document.querySelectorAll('dialog[open] .sa-automatic-fields label')].find(l=>l.textContent.trim()==='Edited by');return l?.querySelector('input')?.readOnly&&l.querySelector('input').value==='School Admin'&&!document.querySelector('dialog[open]').textContent.includes('Accountable owner')})()`,
+    ),
+  );
+
   assert.equal(
     await evaluate(
       `document.querySelector('dialog[open] input:not([readonly]):not([type=date])').value`,
@@ -315,6 +321,12 @@ try {
   );
   await closeDialog();
   await click('Add department');
+  assert.ok(
+    await evaluate(
+      `(()=>{const l=[...document.querySelectorAll('dialog[open] .sa-automatic-fields label')].find(l=>l.textContent.trim()==='Added by');return l?.querySelector('input')?.readOnly&&l.querySelector('input').value==='School Admin'})()`,
+    ),
+  );
+
   assert.ok(
     await evaluate(
       `[...document.querySelectorAll('dialog[open] input[readonly]')].some(e=>e.value==='School A')`,

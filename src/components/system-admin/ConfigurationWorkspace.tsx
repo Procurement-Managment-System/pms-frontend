@@ -937,7 +937,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               </Surface>
               <Surface
                 title="Departments"
-                note="Each department connects an accountable owner to its funding."
+                note="Departments, their heads and funding."
                 action={
                   <button
                     className="sa-button"
@@ -1005,7 +1005,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
             note={
               tab === 'Notifications'
                 ? 'Manage event templates, delivery channels and message previews.'
-                : 'Define the scope, accountable owner and controls for this configuration.'
+                : 'Define the scope and controls for this configuration.'
             }
             action={
               !readOnly && (
@@ -1084,12 +1084,12 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               <p>
                 {readOnly
                   ? 'Identity provisioning and permission assignment remain with the shared authentication system.'
-                  : 'Keep every control linked to its school, accountable owner and approval authority. Send changes for approval with a reason and effective date.'}
+                  : 'Keep every control linked to its school and approval authority. Send changes for approval with a reason and effective date.'}
               </p>
               <div className="sa-divider" />
               <h3>Release checklist</h3>
               <ul className="sa-checklist">
-                <li>Confirm scope and accountable owner</li>
+                <li>Confirm the scope and configuration details</li>
                 <li>Review financial and workflow impact</li>
                 <li>Record a reason and effective date</li>
                 <li>Obtain independent approval</li>
@@ -1170,85 +1170,69 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
             </div>
             <p>{tab} · Records become active after approval.</p>
             <ConfigurationStatus />
-            {(editing.code !== undefined ||
-              ['Schools & departments', 'Cost centres'].includes(tab)) && (
-              <fieldset className="sa-form-grid sa-automatic-fields">
-                {['Schools & departments', 'Cost centres'].includes(tab) && (
-                  <>
-                    <label>
-                      Added by
-                      <input
-                        readOnly
-                        value={
-                          editing.id.includes(':')
-                            ? String(editing.details?.added_by || 'Not recorded')
-                            : data.current_user_name ||
-                              data.users.find((user) => user.id === data.current_user_id)?.name ||
-                              'Not signed in'
-                        }
-                      />
-                    </label>
-                    <label>
-                      Approval status
-                      <input readOnly value="Awaiting approval" />
-                    </label>
-                  </>
-                )}
-                {editing.code !== undefined && (
-                  <label>
-                    Code
-                    <input readOnly value={editing.code || ''} />
-                  </label>
-                )}
-                {tab === 'Schools & departments' && editing.kind === 'Department' && (
+            <fieldset className="sa-form-grid sa-automatic-fields">
+              <label>
+                {editing.id.includes(':') ? 'Edited by' : 'Added by'}
+                <input readOnly value={data.current_user_name || 'Not signed in'} />
+              </label>
+              <label>
+                Approval status
+                <input readOnly value="Awaiting approval" />
+              </label>
+              {editing.code !== undefined && (
+                <label>
+                  Code
+                  <input readOnly value={editing.code || ''} />
+                </label>
+              )}
+              {tab === 'Schools & departments' && editing.kind === 'Department' && (
+                <label>
+                  School
+                  <input readOnly value={editing.scope} />
+                </label>
+              )}
+              {tab === 'Cost centres' && (
+                <>
                   <label>
                     School
                     <input readOnly value={editing.scope} />
                   </label>
-                )}
-                {tab === 'Cost centres' && (
-                  <>
-                    <label>
-                      School
-                      <input readOnly value={editing.scope} />
-                    </label>
-                    <label>
-                      Department
-                      <input
-                        readOnly
-                        value={
-                          data.records['Schools & departments'].find(
-                            (row) => row.id === `department:${editing.details?.department_id}`,
-                          )?.name || 'Department unavailable'
-                        }
-                      />
-                    </label>
-                  </>
-                )}
-                {tab === 'Budget lines' && (
-                  <>
-                    <label>
-                      Budget allocation
-                      <input
-                        readOnly
-                        value={
-                          data.records['Cost centres'].find(
-                            (row) => row.details?.allocation_id === editing.details?.allocation_id,
-                          )?.name || `Allocation ${editing.details?.allocation_id ?? ''}`
-                        }
-                      />
-                    </label>
-                    <label>
-                      Financial year
-                      <input
-                        readOnly
-                        value={data.financial_year?.name || 'No financial year selected'}
-                      />
-                    </label>
-                  </>
-                )}
-              </fieldset>
-            )}
+                  <label>
+                    Department
+                    <input
+                      readOnly
+                      value={
+                        data.records['Schools & departments'].find(
+                          (row) => row.id === `department:${editing.details?.department_id}`,
+                        )?.name || 'Department unavailable'
+                      }
+                    />
+                  </label>
+                </>
+              )}
+              {tab === 'Budget lines' && (
+                <>
+                  <label>
+                    Budget allocation
+                    <input
+                      readOnly
+                      value={
+                        data.records['Cost centres'].find(
+                          (row) => row.details?.allocation_id === editing.details?.allocation_id,
+                        )?.name || `Allocation ${editing.details?.allocation_id ?? ''}`
+                      }
+                    />
+                  </label>
+                  <label>
+                    Financial year
+                    <input
+                      readOnly
+                      value={data.financial_year?.name || 'No financial year selected'}
+                    />
+                  </label>
+                </>
+              )}
+            </fieldset>
             <div className="sa-form-grid">
               <h3 className="sa-wide">Details to fill in</h3>
               <label>
@@ -1271,28 +1255,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                       <option key={s}>{s}</option>
                     ))}
                   </select>
-                </label>
-              )}
-              {!['Schools & departments', 'Cost centres'].includes(tab) && (
-                <label>
-                  Accountable owner
-                  <input
-                    required
-                    disabled={[
-                      'Schools & departments',
-                      'Cost centres',
-                      'Financial years',
-                      'Budget lines',
-                      'Sourcing thresholds',
-                      'Purchasing policies',
-                      'Catalogue & categories',
-                      'Approval matrix',
-                      'Notifications',
-                      'Delegation',
-                    ].includes(tab)}
-                    value={editing.owner}
-                    onChange={(e) => setEditing({ ...editing, owner: e.target.value })}
-                  />
                 </label>
               )}
               <label>
