@@ -137,6 +137,12 @@ ws.onmessage = async ({ data }) => {
     if (request.url.includes('/auth/session/'))
       result = { csrfToken: 'browser-test-csrf', user: null };
     if (request.url.includes('/api/configuration/workspace/')) result = fixture;
+    if (request.url.endsWith('/api/configuration/document-templates/'))
+      result = {
+        fields: { reference: 'Saved order reference', supplier_name: 'Saved supplier name' },
+      };
+    if (request.url.includes('/api/configuration/document-templates/generate/'))
+      result = [{ id: 1, name: 'Saved purchase order' }];
     if (request.url.includes('/api/configuration/codes/')) {
       if (request.method === 'POST') codeRequests++;
       result = { code: 'AUTO-0001' };
@@ -462,6 +468,97 @@ try {
     );
 
     assert.ok(await evaluate(`document.documentElement.scrollWidth<=innerWidth+1`));
+  }
+  await evaluate(
+    `history.pushState({appPage:'Procurement configuration'},'');window.dispatchEvent(new PopStateEvent('popstate'))`,
+  );
+  await settle();
+  assert.equal(
+    await evaluate(`document.querySelectorAll('.sa-procurement-steps .sa-tree > button').length`),
+    6,
+    'Six expandable purchase steps',
+  );
+  assert.ok(
+    await evaluate(
+      `document.querySelector('.sa-procurement-steps').textContent.includes('Request requirements')`,
+    ),
+  );
+  await click('Add rule');
+  await field('Name', 'New request requirement');
+  assert.ok(
+    await evaluate(
+      `Boolean([...document.querySelectorAll('dialog[open] button')].find(e=>e.textContent.includes('Add requirement')))`,
+    ),
+  );
+  await closeDialog();
+  await click('3. Sourcing', '.sa-procurement-steps .sa-tree > button');
+  assert.ok(
+    await evaluate(
+      `document.querySelector('.sa-procurement-steps').textContent.includes('Purchase amounts & methods')`,
+    ),
+  );
+  await click('Add rule');
+  assert.ok(
+    await evaluate(
+      `Boolean([...document.querySelectorAll('dialog[open] label')].find(e=>e.textContent.includes('Minimum amount')))`,
+    ),
+  );
+  await closeDialog();
+  await click('6. Orders & receipts', '.sa-procurement-steps .sa-tree > button');
+  assert.ok(
+    await evaluate(
+      `document.querySelector('.sa-procurement-steps').textContent.includes('Manage document templates')`,
+    ),
+  );
+  for (const width of [1440, 960, 375]) {
+    await send('Emulation.setDeviceMetricsOverride', {
+      width,
+      height: 1000,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    await settle();
+    assert.ok(
+      await evaluate(`document.documentElement.scrollWidth<=innerWidth+1`),
+      'Purchase steps fit ' + width,
+    );
+    const shot = await send('Page.captureScreenshot', {
+      format: 'png',
+      captureBeyondViewport: false,
+    });
+    await writeFile(
+      `node_modules/.tmp/purchase-steps-${width}.png`,
+      Buffer.from(shot.data, 'base64'),
+    );
+  }
+  await click('Manage document templates');
+  await settle();
+  assert.ok(await evaluate(`document.body.textContent.includes('Prepare a template')`));
+  await click('Add template');
+  assert.ok(
+    await evaluate(
+      `document.querySelector('dialog[open] input[type=file]')?.accept==='.docx,.pdf'`,
+    ),
+  );
+  assert.ok(
+    await evaluate(
+      `Boolean([...document.querySelectorAll('dialog[open] label')].find(e=>e.textContent.includes('Document type')))`,
+    ),
+  );
+  await closeDialog();
+  await click('Supported fields', 'summary');
+  for (const width of [1440, 960, 375]) {
+    await send('Emulation.setDeviceMetricsOverride', {
+      width,
+      height: 1000,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    await settle();
+    assert.ok(
+      await evaluate(`document.documentElement.scrollWidth<=innerWidth+1`),
+      'Template manager fits ' + width,
+    );
   }
   await send('Page.navigate', { url: app + '/?previewRole=cfo' });
   for (let i = 0; i < 30; i++) {

@@ -27,8 +27,7 @@ import {
   LuTruck,
   LuX,
 } from 'react-icons/lu';
-import { referenceSections } from '../../data/system-admin/reference.ts';
-import { supplierPolicy } from '../../data/system-admin/workspaces.ts';
+import { referenceSections, procurementSteps } from '../../data/system-admin/reference.ts';
 import {
   adminConfigurationApi,
   type AdminWorkspace,
@@ -65,9 +64,10 @@ const money = (value: number) => `UGX ${value.toLocaleString('en-UG')}`;
 const balance = (value: number | null | undefined) => (value == null ? '—' : money(value));
 const emptyWorkspace: AdminWorkspace = {
   records: Object.fromEntries(
-    [...referenceSections.flatMap((section) => [...section.tabs]), 'Sourcing thresholds'].map(
-      (tab) => [tab, []],
-    ),
+    [
+      ...referenceSections.flatMap((section) => [...section.tabs]),
+      ...procurementSteps.flatMap((step) => step.groups.map((group) => group.tab)),
+    ].map((tab) => [tab, []]),
   ),
   schools: [],
   changes: [],
@@ -359,7 +359,8 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
   const [area, setArea] = useState<Area>(() => {
     try {
       const saved = JSON.parse(sessionStorage.getItem('greenhill-admin-area') || '{}');
-      if (areaPages[saved.area as Area] === page) return saved.area;
+      if (areaPages[saved.area as Area] === page)
+        return saved.area === 'suppliers' ? 'policies' : saved.area;
     } catch {
       /* Use the current navigation page. */
     }
@@ -379,6 +380,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('All statuses');
   const [editing, setEditing] = useState<RecordItem | null>(null);
+  const [templateFile, setTemplateFile] = useState<File | null>(null);
   const [reason, setReason] = useState('');
   const [effective, setEffective] = useState('');
   const [notice, setNotice] = useState('');
@@ -426,10 +428,20 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
   useEffect(() => {
     const handler = (event: Event) => {
       const detail = (event as CustomEvent<{ area: Area; tab?: string }>).detail;
-      const next = referenceSections.find((s) => s.id === detail.area);
+      const nextArea = detail.area === 'suppliers' ? 'policies' : detail.area;
+      const next = referenceSections.find((s) => s.id === nextArea);
       if (!next) return;
-      setArea(detail.area);
-      setTab(detail.tab && next.tabs.some((t) => t === detail.tab) ? detail.tab : next.tabs[0]);
+      setArea(nextArea);
+      setTab(
+        detail.tab &&
+          (next.tabs.some((t) => t === detail.tab) ||
+            (nextArea === 'policies' &&
+              procurementSteps.some((step) =>
+                step.groups.some((group) => group.tab === detail.tab),
+              )))
+          ? detail.tab
+          : next.tabs[0],
+      );
       setSearch('');
       setStatus('All statuses');
     };
@@ -462,10 +474,11 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
     editorReturnTab.current = null;
   }
   async function edit(record?: RecordItem, preferDraft = true, targetTab = tab) {
+    setTemplateFile(null);
     if (!editing) editorReturnTab.current = tab;
     const existing = changes.find(
       (change) =>
-        change.tab === (targetTab === 'Purchasing policies' ? 'Sourcing thresholds' : targetTab) &&
+        change.tab === targetTab &&
         change.record.id === record?.id &&
         change.status === 'Draft' &&
         change.proposed_by === data.current_user_id,
@@ -506,7 +519,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               'Cost centres': 'costcenter',
               'Budget lines': 'budgetline',
               'Sourcing thresholds': 'procurement',
-              'Purchasing policies': 'procurement',
               'Catalogue & categories': 'category',
               'Approval matrix': 'route',
             } as Record<string, string>
@@ -737,30 +749,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
           Database configuration · Changes require approval
         </small>
       </div>
-      {page === 'Procurement configuration' && (
-        <div className="sa-subareas">
-          <button
-            aria-pressed={area === 'policies'}
-            onClick={() => {
-              setArea('policies');
-              chooseTab('Purchasing policies');
-            }}
-          >
-            <LuSlidersHorizontal />
-            Procurement configuration
-          </button>
-          <button
-            aria-pressed={area === 'suppliers'}
-            onClick={() => {
-              setArea('suppliers');
-              chooseTab('Qualification');
-            }}
-          >
-            <LuTruck />
-            Supplier governance
-          </button>
-        </div>
-      )}
       <div role="tablist" aria-label={section.label} className="sa-tabs">
         {section.tabs
           .filter((t) => area !== 'organisation' || !['Cost centres', 'Budget lines'].includes(t))
@@ -769,6 +757,11 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               role="tab"
               aria-selected={
                 tab === t ||
+                (area === 'policies' &&
+                  t === 'Purchase steps' &&
+                  procurementSteps.some((step) =>
+                    step.groups.some((group) => group.tab === tab),
+                  )) ||
                 (t === 'Schools & departments' && ['Cost centres', 'Budget lines'].includes(tab))
               }
               key={t}
@@ -786,10 +779,50 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
           </button>
         </div>
       )}
-      {tab === 'Purchasing policies' ? (
-        <PolicyWorkbench
-          onNavigate={chooseTab}
-          onEdit={() => edit(records['Sourcing thresholds'][0])}
+      {area === 'policies' &&
+      (tab === 'Purchase steps' ||
+        procurementSteps.some((step) => step.groups.some((group) => group.tab === tab))) ? (
+        <ProcurementSteps
+          selectedTab={tab}
+          scope={scope}
+          onSelect={chooseTab}
+          onEdit={(row, target) => edit(row, true, target)}
+          onAdd={(target) =>
+            edit(
+              {
+                id: crypto.randomUUID(),
+                name: '',
+                scope,
+                owner: 'Unassigned',
+                value: '',
+                status: 'Draft',
+                ...(target === 'Sourcing thresholds'
+                  ? { code: '', min: 0, max: null, quotes: 1, method: 'direct' }
+                  : {}),
+                ...(target === 'Approval matrix' ? { code: '' } : {}),
+                details: target === 'Approval matrix' ? { stages: [] } : {},
+              },
+              false,
+              target,
+            )
+          }
+          onTemplates={() => go('services', navigate, 'Document templates')}
+        />
+      ) : tab === 'Document templates' ? (
+        <DocumentTemplates
+          scope={scope}
+          onEdit={(row) => edit(row)}
+          onAdd={() =>
+            edit({
+              id: crypto.randomUUID(),
+              name: '',
+              scope,
+              owner: 'Unassigned',
+              value: '',
+              status: 'Active',
+              details: { document_type: 'purchase_order' },
+            })
+          }
         />
       ) : tab === 'Route simulator' ? (
         <RouteSimulator />
@@ -973,13 +1006,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
           onEdit={edit}
           onSimulate={() => chooseTab('Route simulator')}
         />
-      ) : area === 'suppliers' ? (
-        <SupplierGovernance
-          key={tab + scope}
-          tab={tab}
-          scope={scope}
-          onSave={(record) => edit(record, false)}
-        />
       ) : tab === 'Notifications' ? (
         <NotificationTemplates onSave={(record) => edit(record, false)} />
       ) : tab === 'SAGE integration' ? (
@@ -1131,15 +1157,20 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               };
               if (!draft.name || !draft.owner || (draft.id.includes(':') && !reason.trim())) return;
               const saved = await mutate(() =>
-                adminConfigurationApi.saveChange(
-                  {
-                    tab: tab === 'Purchasing policies' ? 'Sourcing thresholds' : tab,
-                    record: draft,
-                    reason: reason.trim(),
-                    effective,
-                  },
-                  editingChangeId,
-                ),
+                tab === 'Document templates'
+                  ? adminConfigurationApi.saveTemplate(
+                      { record: draft, reason: reason.trim(), effective },
+                      templateFile,
+                    )
+                  : adminConfigurationApi.saveChange(
+                      {
+                        tab,
+                        record: draft,
+                        reason: reason.trim(),
+                        effective,
+                      },
+                      editingChangeId,
+                    ),
               );
               if (!saved) {
                 if (!editing.id.includes(':') && editing.code) {
@@ -1170,6 +1201,23 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
             </div>
             <p>{tab} · Records become active after approval.</p>
             <ConfigurationStatus />
+            {tab === 'Document templates' && (
+              <label>
+                Word or PDF template
+                <input
+                  type="file"
+                  accept=".docx,.pdf"
+                  required={!editing.details?.file_id}
+                  onChange={(event) => setTemplateFile(event.target.files?.[0] || null)}
+                />
+                <small>
+                  {String(
+                    editing.details?.filename ||
+                      'Use Word placeholders or fillable PDF text fields. Maximum 10 MB.',
+                  )}
+                </small>
+              </label>
+            )}
             <fieldset className="sa-form-grid sa-automatic-fields">
               <label>
                 {editing.id.includes(':') ? 'Edited by' : 'Added by'}
@@ -1411,7 +1459,7 @@ function WorkspaceFields({
       </select>
     </label>
   );
-  const isRule = tab === 'Sourcing thresholds' || tab === 'Purchasing policies';
+  const isRule = tab === 'Sourcing thresholds';
   const stages = (Array.isArray(details.stages) ? details.stages : []) as {
     name: string;
     order: number;
@@ -1421,6 +1469,357 @@ function WorkspaceFields({
   }[];
   return (
     <>
+      {tab === 'Performance' && (
+        <>
+          <label>
+            Review frequency
+            <select
+              value={String(details.reviewFrequency || '')}
+              onChange={(event) => setDetail('reviewFrequency', event.target.value)}
+            >
+              <option value="">Choose frequency</option>
+              <option>Quarterly</option>
+              <option>Every six months</option>
+              <option>Annually</option>
+            </select>
+          </label>
+          <label className="sa-wide">
+            Response to poor performance
+            <textarea
+              value={String(details.remediation || '')}
+              onChange={(event) => setDetail('remediation', event.target.value)}
+            />
+          </label>
+        </>
+      )}
+      {tab === 'RFQ rules' && (
+        <fieldset className="sa-wide">
+          <legend>Quotation safeguards</legend>
+          {[
+            'Minimum three invited suppliers',
+            'Sealed quotations until closing',
+            'Independent evaluation board',
+            'Record exceptions and justification',
+          ].map((label, index) => (
+            <label key={label} className="sa-checkbox">
+              <input
+                type="checkbox"
+                checked={Boolean((details.safeguards as boolean[] | undefined)?.[index])}
+                onChange={(event) =>
+                  setDetail(
+                    'safeguards',
+                    Array.from({ length: 4 }, (_, i) =>
+                      i === index
+                        ? event.target.checked
+                        : Boolean((details.safeguards as boolean[] | undefined)?.[i]),
+                    ),
+                  )
+                }
+              />
+              {label}
+            </label>
+          ))}
+          <label>
+            Evaluation quorum
+            <input
+              required
+              type="number"
+              min="2"
+              max="100"
+              value={Number(details.quorum ?? 2)}
+              onChange={(event) => setDetail('quorum', Number(event.target.value))}
+            />
+          </label>
+          <label>
+            Competition method
+            <select
+              value={String(details.competitionMethod || '')}
+              onChange={(event) => setDetail('competitionMethod', event.target.value)}
+            >
+              <option value="">Choose method</option>
+              <option>Request for quotation</option>
+              <option>Formal evaluation</option>
+            </select>
+          </label>
+        </fieldset>
+      )}
+      {tab === 'Budget controls' && (
+        <label>
+          Budget exception approval
+          <input
+            value={String(details.exceptionAuthority || '')}
+            onChange={(event) => setDetail('exceptionAuthority', event.target.value)}
+          />
+        </label>
+      )}
+      {tab === 'Document templates' && (
+        <label>
+          Document type
+          <select
+            value={String(details.document_type || 'purchase_order')}
+            onChange={(event) => setDetail('document_type', event.target.value)}
+          >
+            <option value="purchase_order">Purchase order</option>
+            <option value="receipt">Receipt</option>
+            <option value="contract">Contract</option>
+          </select>
+        </label>
+      )}
+      {tab === 'Budget controls' && (
+        <fieldset className="sa-wide">
+          <legend>Budget checks</legend>
+          <label>
+            Utilisation warning (%)
+            <input
+              type="number"
+              min="1"
+              max="100"
+              required
+              value={Number(details.warning ?? 80)}
+              onChange={(event) => setDetail('warning', Number(event.target.value))}
+            />
+          </label>
+          {Object.entries({
+            reserveAtSubmission: 'Reserve funds when the request is submitted',
+            blockInsufficient: 'Block requests with insufficient funds',
+            releaseOnCancellation: 'Release funds when a request is cancelled',
+            independentTransfer: 'Require independent approval for budget transfers',
+          }).map(([key, label]) => (
+            <label className="sa-checkbox" key={key}>
+              <input
+                type="checkbox"
+                checked={Boolean(details[key])}
+                onChange={(event) => setDetail(key, event.target.checked)}
+              />
+              {label}
+            </label>
+          ))}
+        </fieldset>
+      )}
+      {['Qualification', 'Requisition controls', 'Catalogue rules'].includes(tab) && (
+        <fieldset className="sa-wide">
+          <legend>Required information</legend>
+          {(
+            (details.requirements || []) as {
+              id: string;
+              name: string;
+              required: boolean;
+              expiry: boolean;
+              reviewer: string;
+            }[]
+          ).map((item, index, items) => (
+            <div className="sa-form-grid" key={item.id}>
+              <label>
+                Requirement
+                <input
+                  required
+                  value={item.name}
+                  onChange={(event) =>
+                    setDetail(
+                      'requirements',
+                      items.map((row, i) =>
+                        i === index ? { ...row, name: event.target.value } : row,
+                      ),
+                    )
+                  }
+                />
+              </label>
+              <label>
+                Reviewer
+                <input
+                  required
+                  value={item.reviewer}
+                  onChange={(event) =>
+                    setDetail(
+                      'requirements',
+                      items.map((row, i) =>
+                        i === index ? { ...row, reviewer: event.target.value } : row,
+                      ),
+                    )
+                  }
+                />
+              </label>
+              <label className="sa-checkbox">
+                <input
+                  type="checkbox"
+                  checked={item.required}
+                  onChange={(event) =>
+                    setDetail(
+                      'requirements',
+                      items.map((row, i) =>
+                        i === index ? { ...row, required: event.target.checked } : row,
+                      ),
+                    )
+                  }
+                />
+                Required
+              </label>
+              <label className="sa-checkbox">
+                <input
+                  type="checkbox"
+                  checked={item.expiry}
+                  onChange={(event) =>
+                    setDetail(
+                      'requirements',
+                      items.map((row, i) =>
+                        i === index ? { ...row, expiry: event.target.checked } : row,
+                      ),
+                    )
+                  }
+                />
+                Check expiry date
+              </label>
+              <button
+                type="button"
+                className="sa-link"
+                onClick={() =>
+                  setDetail(
+                    'requirements',
+                    items.filter((_, i) => i !== index),
+                  )
+                }
+              >
+                Remove requirement
+              </button>
+            </div>
+          ))}
+          <button
+            type="button"
+            className="sa-button"
+            onClick={() =>
+              setDetail('requirements', [
+                ...((details.requirements || []) as unknown[]),
+                { id: crypto.randomUUID(), name: '', reviewer: '', required: true, expiry: false },
+              ])
+            }
+          >
+            <LuPlus /> Add requirement
+          </button>
+        </fieldset>
+      )}
+      {tab === 'Evaluation criteria' && (
+        <fieldset className="sa-wide">
+          <legend>Evaluation weights (total 100%)</legend>
+          {((details.weights || []) as { id: string; name: string; weight: number }[]).map(
+            (item, index, items) => (
+              <div className="sa-form-grid" key={item.id}>
+                <label>
+                  Criterion
+                  <input
+                    required
+                    value={item.name}
+                    onChange={(event) =>
+                      setDetail(
+                        'weights',
+                        items.map((row, i) =>
+                          i === index ? { ...row, name: event.target.value } : row,
+                        ),
+                      )
+                    }
+                  />
+                </label>
+                <label>
+                  Weight (%)
+                  <input
+                    required
+                    type="number"
+                    min="0"
+                    max="100"
+                    value={item.weight}
+                    onChange={(event) =>
+                      setDetail(
+                        'weights',
+                        items.map((row, i) =>
+                          i === index ? { ...row, weight: Number(event.target.value) } : row,
+                        ),
+                      )
+                    }
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="sa-link"
+                  onClick={() =>
+                    setDetail(
+                      'weights',
+                      items.filter((_, i) => i !== index),
+                    )
+                  }
+                >
+                  Remove criterion
+                </button>
+              </div>
+            ),
+          )}
+          <button
+            type="button"
+            className="sa-button"
+            onClick={() =>
+              setDetail('weights', [
+                ...((details.weights || []) as unknown[]),
+                { id: crypto.randomUUID(), name: '', weight: 0 },
+              ])
+            }
+          >
+            <LuPlus /> Add criterion
+          </button>
+        </fieldset>
+      )}
+      {['Qualification', 'Performance', 'RFQ rules', 'Evaluation boards'].includes(tab) && (
+        <>
+          {Object.entries(
+            tab === 'Qualification'
+              ? { expiryDays: 'Expiry warning (days)' }
+              : tab === 'Performance'
+                ? { scorePass: 'Minimum score (%)' }
+                : tab === 'Evaluation boards'
+                  ? { quorum: 'Minimum board members' }
+                  : {},
+          ).map(([key, label]) => (
+            <label key={key}>
+              {label}
+              <input
+                type="number"
+                min={key === 'scorePass' ? 0 : key === 'quorum' ? 2 : 1}
+                max={key === 'expiryDays' ? 3650 : 100}
+                required
+                value={Number(details[key] ?? (key === 'quorum' ? 2 : 1))}
+                onChange={(event) => setDetail(key, Number(event.target.value))}
+              />
+            </label>
+          ))}
+          {['Qualification', 'RFQ rules'].includes(tab) && (
+            <label className="sa-checkbox">
+              <input
+                type="checkbox"
+                checked={Boolean(details.coi)}
+                onChange={(event) => setDetail('coi', event.target.checked)}
+              />
+              Require a conflict-of-interest declaration
+            </label>
+          )}
+          {tab === 'Qualification' && (
+            <>
+              <label className="sa-checkbox">
+                <input
+                  type="checkbox"
+                  checked={Boolean(details.bankReview)}
+                  onChange={(event) => setDetail('bankReview', event.target.checked)}
+                />
+                Independent review of bank details
+              </label>
+              <label className="sa-checkbox">
+                <input
+                  type="checkbox"
+                  checked={Boolean(details.blockExpired)}
+                  onChange={(event) => setDetail('blockExpired', event.target.checked)}
+                />
+                Block expired evidence
+              </label>
+            </>
+          )}
+        </>
+      )}
       {tab === 'Schools & departments' && (
         <>
           {record.kind === 'Department' && (
@@ -2499,308 +2898,6 @@ function ContinuityControls({
   );
 }
 
-function SupplierGovernance({
-  tab,
-  scope,
-  onSave,
-}: {
-  tab: string;
-  scope: string;
-  onSave: (row: RecordItem) => void;
-}) {
-  const { data } = useConfiguration();
-  const saved = data.records[tab].find((record) => record.scope === scope);
-  const [policy, setPolicy] = useState(() => ({
-    ...structuredClone(supplierPolicy),
-    ...saved?.details,
-    scope,
-  }));
-  const evaluation = tab === 'Evaluation criteria';
-  const performance = tab === 'Performance';
-  const rfq = tab === 'RFQ rules';
-  const total = policy.weights.reduce((sum, weight) => sum + weight.weight, 0);
-  const title = evaluation
-    ? 'Evaluation model'
-    : performance
-      ? 'Performance & remediation'
-      : rfq
-        ? 'Competition & RFQ safeguards'
-        : 'Qualification policy';
-  const value = evaluation
-    ? policy.weights.map((weight) => `${weight.name}: ${weight.weight}%`).join(' · ')
-    : performance
-      ? `Minimum score ${policy.scorePass}% · ${policy.reviewFrequency} review`
-      : `${policy.requirements.filter((requirement) => requirement.required).length} required evidence types · Expiry warning ${policy.expiryDays} days · Independent bank review ${policy.bankReview ? 'required' : 'disabled'}`;
-  return (
-    <div className="sa-content-grid">
-      <Surface
-        title={title}
-        note={
-          evaluation
-            ? 'Define published evaluation criteria before quotations are opened.'
-            : 'Define the evidence and review gates a supplier must pass before activation.'
-        }
-        action={<Badge>Proposed</Badge>}
-      >
-        <div className="sa-lifecycle">
-          {[
-            'Application',
-            'Evidence review',
-            'Independent checks',
-            'Qualified',
-            'Ongoing review',
-          ].map((label, index) => (
-            <div key={label}>
-              <span>{index + 1}</span>
-              <b>{label}</b>
-            </div>
-          ))}
-        </div>
-        {evaluation ? (
-          <>
-            <div className="sa-policy-banner">
-              <LuLayers />
-              <div>
-                <h3>Published evaluation weights</h3>
-                <p>Total must equal 100% before saving a proposal.</p>
-              </div>
-              <strong className={total === 100 ? 'text-success' : 'text-rose-400'}>{total}%</strong>
-            </div>
-            {policy.weights.map((weight) => (
-              <label className="sa-weight" key={weight.id}>
-                <b>{weight.name}</b>
-                <input
-                  type="number"
-                  min={0}
-                  max={100}
-                  value={weight.weight}
-                  onChange={(e) =>
-                    setPolicy({
-                      ...policy,
-                      weights: policy.weights.map((w) =>
-                        w.id === weight.id ? { ...w, weight: Number(e.target.value) } : w,
-                      ),
-                    })
-                  }
-                />
-                <span>%</span>
-                <progress value={weight.weight} max={100} />
-              </label>
-            ))}
-          </>
-        ) : performance ? (
-          <div className="sa-form-grid">
-            <label>
-              Minimum performance score (%)
-              <input
-                type="number"
-                min={0}
-                max={100}
-                value={policy.scorePass}
-                onChange={(e) => setPolicy({ ...policy, scorePass: Number(e.target.value) })}
-              />
-            </label>
-            <label>
-              Review frequency
-              <select
-                value={policy.reviewFrequency}
-                onChange={(event) => setPolicy({ ...policy, reviewFrequency: event.target.value })}
-              >
-                <option>Quarterly</option>
-                <option>Every six months</option>
-                <option>Annually</option>
-              </select>
-            </label>
-            <label className="sa-wide">
-              Remediation response
-              <textarea
-                value={policy.remediation}
-                onChange={(event) => setPolicy({ ...policy, remediation: event.target.value })}
-              />
-            </label>
-          </div>
-        ) : rfq ? (
-          <>
-            <div className="sa-control-grid">
-              {[
-                'Minimum three invited suppliers',
-                'Sealed quotations until closing',
-                'Independent evaluation board',
-                'Record exceptions and justification',
-              ].map((label, index) => (
-                <label key={label} className="sa-control-card sa-checkbox">
-                  <input
-                    type="checkbox"
-                    checked={policy.safeguards[index]}
-                    onChange={(event) =>
-                      setPolicy({
-                        ...policy,
-                        safeguards: policy.safeguards.map((value, i) =>
-                          i === index ? event.target.checked : value,
-                        ),
-                      })
-                    }
-                  />
-                  {label}
-                </label>
-              ))}
-            </div>
-            <div className="sa-form-grid">
-              <label>
-                Evaluation quorum
-                <input
-                  type="number"
-                  min={2}
-                  value={policy.quorum}
-                  onChange={(e) => setPolicy({ ...policy, quorum: Number(e.target.value) })}
-                />
-              </label>
-              <label>
-                Competition method
-                <select
-                  value={policy.competitionMethod}
-                  onChange={(event) =>
-                    setPolicy({ ...policy, competitionMethod: event.target.value })
-                  }
-                >
-                  <option>Request for quotation</option>
-                  <option>Formal evaluation</option>
-                </select>
-              </label>
-            </div>
-          </>
-        ) : (
-          <div className="sa-table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Evidence requirement</th>
-                  <th>Required</th>
-                  <th>Expiry check</th>
-                  <th>Reviewer</th>
-                </tr>
-              </thead>
-              <tbody>
-                {policy.requirements.map((requirement) => (
-                  <tr key={requirement.id}>
-                    <td>
-                      <b>{requirement.name}</b>
-                    </td>
-                    <td>
-                      <input
-                        aria-label={`${requirement.name} required`}
-                        type="checkbox"
-                        checked={requirement.required}
-                        onChange={(e) =>
-                          setPolicy({
-                            ...policy,
-                            requirements: policy.requirements.map((r) =>
-                              r.id === requirement.id ? { ...r, required: e.target.checked } : r,
-                            ),
-                          })
-                        }
-                      />
-                    </td>
-                    <td>{requirement.expiry ? 'Required' : 'Not applicable'}</td>
-                    <td>{requirement.reviewer}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-        <div className="sa-divider" />
-        <h3>Independent review & eligibility</h3>
-        <div className="sa-form-grid">
-          <label className="sa-checkbox">
-            <input
-              type="checkbox"
-              checked={policy.bankReview}
-              onChange={(e) => setPolicy({ ...policy, bankReview: e.target.checked })}
-            />
-            Independent bank account review
-          </label>
-          <label className="sa-checkbox">
-            <input
-              type="checkbox"
-              checked={policy.blockExpired}
-              onChange={(e) => setPolicy({ ...policy, blockExpired: e.target.checked })}
-            />
-            Block suppliers with expired evidence
-          </label>
-          <label className="sa-checkbox">
-            <input
-              type="checkbox"
-              checked={policy.coi}
-              onChange={(e) => setPolicy({ ...policy, coi: e.target.checked })}
-            />
-            Conflict of interest declaration
-          </label>
-          <label>
-            Expiry warning (days)
-            <input
-              type="number"
-              min={1}
-              value={policy.expiryDays}
-              onChange={(e) => setPolicy({ ...policy, expiryDays: Number(e.target.value) })}
-            />
-          </label>
-        </div>
-        <button
-          className="primary-button disabled:opacity-40"
-          disabled={
-            (evaluation && total !== 100) ||
-            policy.expiryDays < 1 ||
-            policy.scorePass < 0 ||
-            policy.scorePass > 100
-          }
-          onClick={() =>
-            onSave({
-              id: saved?.id || crypto.randomUUID(),
-              name: title,
-              scope: policy.scope,
-              owner: policy.owner,
-              value,
-              details: policy,
-              status: 'Draft',
-            })
-          }
-        >
-          Review policy proposal <LuArrowRight />
-        </button>
-      </Surface>
-      <aside className="sa-rail">
-        <Surface title="Qualification gate" note="Before a supplier becomes eligible">
-          <LuShield size={26} className="text-accent" />
-          <ul className="sa-checklist">
-            <li>Required evidence is present and valid</li>
-            <li>Financial details are independently checked</li>
-            <li>Conflicts of interest are declared</li>
-            <li>Evaluation criteria are published before opening</li>
-            <li>Outstanding remediation is resolved</li>
-          </ul>
-        </Surface>
-        <Surface title="Policy summary">
-          <div className="sa-profile">
-            <span>
-              Policy owner<b>{policy.owner}</b>
-            </span>
-            <span>
-              Evidence types<b>{policy.requirements.filter((r) => r.required).length} required</b>
-            </span>
-            <span>
-              Expiry warning<b>{policy.expiryDays} days</b>
-            </span>
-            <span>
-              Evaluation threshold<b>{policy.scorePass}%</b>
-            </span>
-          </div>
-        </Surface>
-      </aside>
-    </div>
-  );
-}
-
 function NotificationTemplates({ onSave }: { onSave: (row: RecordItem) => void }) {
   const { data } = useConfiguration();
   const templates = data.records['Notifications'];
@@ -3036,158 +3133,306 @@ function NotificationTemplates({ onSave }: { onSave: (row: RecordItem) => void }
     </>
   );
 }
-function PolicyWorkbench({
-  onNavigate,
+function DocumentTemplates({
+  scope,
+  onAdd,
   onEdit,
 }: {
-  onNavigate: (tab: string) => void;
-  onEdit: () => void;
+  scope: string;
+  onAdd: () => void;
+  onEdit: (record: RecordItem) => void;
+}) {
+  const { data } = useConfiguration();
+  const [fields, setFields] = useState<Record<string, string>>({});
+  const [sources, setSources] = useState<{ id: number; name: string }[]>([]);
+  const [order, setOrder] = useState('');
+  const [kind, setKind] = useState('purchase_order');
+  const [error, setError] = useState('');
+  const [generating, setGenerating] = useState(false);
+  useEffect(() => {
+    let active = true;
+    Promise.all([adminConfigurationApi.templateFields(), adminConfigurationApi.templateSources()])
+      .then(([metadata, items]) => {
+        if (active) {
+          setFields(metadata.fields);
+          setSources(items);
+        }
+      })
+      .catch((reason) => {
+        if (active)
+          setError(
+            reason instanceof Error ? reason.message : 'Could not load template information.',
+          );
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+  const rows = (data.records['Document templates'] || []).filter(
+    (row) => scope === 'All schools' || row.scope === scope || row.scope === 'All schools',
+  );
+  return (
+    <div className="sa-rail">
+      {error && (
+        <div role="alert" className="sa-callout">
+          {error}
+        </div>
+      )}
+      <Surface
+        title="Document templates"
+        note="Upload Word or fillable PDF templates. Files become available for automatic filling after approval."
+        action={
+          <button className="sa-button" onClick={onAdd}>
+            <LuPlus /> Add template
+          </button>
+        }
+      >
+        <RecordTable
+          rows={rows}
+          onEdit={onEdit}
+          readOnly={false}
+          valueHeading="Document / file"
+          renderValue={(row) => (
+            <>
+              <span>{String(row.details?.document_type || '').replaceAll('_', ' ')}</span>
+              <button
+                className="sa-link"
+                onClick={() =>
+                  adminConfigurationApi
+                    .downloadTemplate(
+                      Number(row.details?.file_id),
+                      String(row.details?.filename || 'template'),
+                    )
+                    .catch((reason) => setError(reason.message))
+                }
+              >
+                <LuDownload /> {String(row.details?.filename || 'Download')}
+              </button>
+            </>
+          )}
+        />
+      </Surface>
+      <Surface
+        title="Generate a document"
+        note="Fields are filled from the saved purchase order. Receipts also use its recorded delivery. A generated contract document still needs the normal contract review and signing."
+      >
+        <form
+          className="sa-form-grid"
+          onSubmit={async (event) => {
+            event.preventDefault();
+            setError('');
+            setGenerating(true);
+            try {
+              const blob = await adminConfigurationApi.generateDocument(Number(order), kind);
+              const url = URL.createObjectURL(blob);
+              const link = document.createElement('a');
+              link.href = url;
+              link.download = `${kind}-${order}${blob.type === 'application/pdf' ? '.pdf' : '.docx'}`;
+              link.click();
+              setTimeout(() => URL.revokeObjectURL(url), 1000);
+            } catch (reason) {
+              setError(
+                reason instanceof Error ? reason.message : 'Could not generate this document.',
+              );
+            } finally {
+              setGenerating(false);
+            }
+          }}
+        >
+          <label>
+            Purchase order
+            <select required value={order} onChange={(event) => setOrder(event.target.value)}>
+              <option value="">Select a saved purchase order</option>
+              {sources.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Document type
+            <select value={kind} onChange={(event) => setKind(event.target.value)}>
+              <option value="purchase_order">Purchase order</option>
+              <option value="receipt">Receipt</option>
+              <option value="contract">Contract</option>
+            </select>
+          </label>
+          <button className="sa-button" disabled={generating || !order}>
+            <LuDownload /> {generating ? 'Generating…' : 'Generate document'}
+          </button>
+        </form>
+        {!sources.length && <p>No saved purchase orders are available.</p>}
+      </Surface>
+      <Surface
+        title="Prepare a template"
+        note="In Word, insert the field name in double braces, for example {{supplier_name}}. In a PDF, create a text form field with that name. Plain, non-fillable PDFs cannot be filled automatically."
+      >
+        <details>
+          <summary>Supported fields</summary>
+          <dl className="sa-profile">
+            {Object.entries(fields).map(([name, description]) => (
+              <div key={name}>
+                <dt>
+                  <code>{`{{${name}}}`}</code>
+                </dt>
+                <dd>{description}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
+      </Surface>
+    </div>
+  );
+}
+
+function ProcurementSteps({
+  selectedTab,
+  scope,
+  onSelect,
+  onEdit,
+  onAdd,
+  onTemplates,
+}: {
+  selectedTab: string;
+  scope: string;
+  onSelect: (tab: string) => void;
+  onEdit: (row: RecordItem, tab: string) => void;
+  onAdd: (tab: string) => void;
+  onTemplates: () => void;
 }) {
   const {
     data: { records },
   } = useConfiguration();
-  const [stage, setStage] = useState(0);
-  const stages = [
-    'Request & evidence',
-    'Funding',
-    'Sourcing',
-    'Approval authority',
-    'Purchase order',
-    'Receipt & close',
-  ];
-  const [amount, setAmount] = useState(2500000);
-  const policy = records['Sourcing thresholds'].find(
-    (r) => r.status === 'Active' && amount >= (r.min || 0) && (r.max == null || amount < r.max),
+  const step =
+    procurementSteps.find((step) => step.groups.some((group) => group.tab === selectedTab)) ||
+    procurementSteps[0];
+  const group = step.groups.find((group) => group.tab === selectedTab) || step.groups[0];
+  const [expanded, setExpanded] = useState<string[]>([step.id]);
+  const [query, setQuery] = useState('');
+  const [status, setStatus] = useState('All statuses');
+  const rows = (records[group.tab] || []).filter(
+    (row) =>
+      (scope === 'All schools' || row.scope === scope || row.scope === 'All schools') &&
+      (status === 'All statuses' || row.status === status) &&
+      `${row.name} ${row.code || ''} ${row.value}`.toLowerCase().includes(query.toLowerCase()),
   );
   return (
-    <>
-      <div className="sa-workbench-heading">
-        <span className="sa-symbol">
-          <LuSlidersHorizontal />
-        </span>
-        <div>
-          <h2>Purchasing policy workbench</h2>
-          <p>One connected policy. Follow the purchase from request to receipt.</p>
+    <div className="sa-org-grid sa-procurement-steps">
+      <Surface title="Purchase steps" note="Choose a step, then the rules under it.">
+        <div className="sa-tree">
+          {procurementSteps.map((item, index) => (
+            <Fragment key={item.id}>
+              <button
+                aria-expanded={expanded.includes(item.id)}
+                onClick={() => {
+                  setExpanded((current) =>
+                    current.includes(item.id)
+                      ? current.filter((id) => id !== item.id)
+                      : [...current, item.id],
+                  );
+                  if (!expanded.includes(item.id)) {
+                    onSelect(item.groups[0].tab);
+                    setQuery('');
+                    setStatus('All statuses');
+                  }
+                }}
+              >
+                {expanded.includes(item.id) ? <LuChevronDown /> : <LuChevronRight />}{' '}
+                <span>
+                  {index + 1}. {item.name}
+                </span>
+              </button>
+              {expanded.includes(item.id) && (
+                <div>
+                  {item.groups.map((child) => (
+                    <button
+                      key={child.tab}
+                      aria-pressed={group.tab === child.tab}
+                      onClick={() => {
+                        onSelect(child.tab);
+                        setQuery('');
+                        setStatus('All statuses');
+                      }}
+                    >
+                      <span />
+                      {child.name}
+                      <small>
+                        {
+                          (records[child.tab] || []).filter(
+                            (row) =>
+                              scope === 'All schools' ||
+                              row.scope === scope ||
+                              row.scope === 'All schools',
+                          ).length
+                        }
+                      </small>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </Fragment>
+          ))}
         </div>
-        <Badge>Proposed</Badge>
-      </div>
-      <div className="sa-policy-flow">
-        {stages.map((s, index) => (
-          <button key={s} aria-pressed={stage === index} onClick={() => setStage(index)}>
-            <span>0{index + 1}</span>
-            <b>{s}</b>
-            <LuChevronRight />
-          </button>
-        ))}
-      </div>
-      <div className="sa-content-grid">
+      </Surface>
+      <div className="sa-rail">
         <Surface
-          title={stages[stage]}
-          note="Connected purchasing controls"
+          title={group.name}
+          note={`${step.name}: ${step.description}`}
           action={
-            <button className="sa-button" onClick={onEdit}>
-              Edit policy
+            <button className="primary-button" onClick={() => onAdd(group.tab)}>
+              <LuPlus /> Add{' '}
+              {group.tab === 'Approval matrix'
+                ? 'approval route'
+                : group.tab === 'Approval levels'
+                  ? 'approval level'
+                  : 'rule'}
             </button>
           }
         >
-          <div className="sa-policy-banner">
-            <LuShield size={30} />
-            <div>
-              <h3>Standard purchase policy</h3>
-              <p>
-                School and cost centre → budget check → sourcing method → eligible approval route.
-              </p>
-            </div>
-          </div>
-          <div className="sa-control-grid">
-            {[
-              [
-                'Evidence requirements',
-                'Business justification, specification and supporting documents.',
-                'Requisition controls',
-              ],
-              [
-                'Funding & reservation',
-                'Validate available funds before reserving a commitment.',
-                'Sourcing thresholds',
-              ],
-              [
-                'Competition & thresholds',
-                'Match the purchase amount to the approved sourcing method.',
-                'Sourcing thresholds',
-              ],
-              [
-                'Authority & independence',
-                'Resolve eligible approvers and prevent self-approval.',
-                'Sourcing thresholds',
-              ],
-              [
-                'Order & receipt controls',
-                'Link the approved order to inspection and goods receipt.',
-                'Purchase orders & receipts',
-              ],
-              [
-                'Contract obligations',
-                'Track validity, approved terms and procurement commitments.',
-                'Contracts',
-              ],
-            ]
-              .slice(
-                stage === 0 ? 0 : stage === 1 ? 1 : stage === 2 ? 2 : stage === 3 ? 3 : 4,
-                stage === 0 ? 4 : stage >= 4 ? 6 : stage + 3,
-              )
-              .map(([title, note, target]) => (
-                <button className="sa-control-card" key={title} onClick={() => onNavigate(target)}>
-                  <LuLayers />
-                  <h3>{title}</h3>
-                  <p>{note}</p>
-                  <small>
-                    Inspect control <LuArrowRight />
-                  </small>
-                </button>
-              ))}
-          </div>
-        </Surface>
-        <aside className="sa-rail">
-          <Surface title="Decision trace" note="Explore an illustrative purchase">
-            <label className="sa-field">
-              Purchase amount (UGX)
+          <div className="sa-toolbar">
+            <label className="sa-search">
+              <LuSearch />
               <input
-                type="number"
-                min={1}
-                value={amount}
-                onChange={(e) => setAmount(Number(e.target.value))}
+                aria-label="Search purchase rules"
+                placeholder="Search rules"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
               />
             </label>
-            <div className="sa-trace">
-              {[
-                policy?.name || 'No matching active sourcing policy',
-                policy?.method || 'Configure a sourcing method',
-              ].map((step, index) => (
-                <div key={step}>
-                  <span>{index + 1}</span>
-                  <div>
-                    <b>{step}</b>
-                    <small>
-                      {index === 0
-                        ? `${policy?.quotes || 0} quotation(s) required`
-                        : 'Connected control'}
-                    </small>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <p>
-              These are active database rules. Use the route simulator to check the full approval
-              path.
-            </p>
+            <select
+              aria-label="Rule status"
+              value={status}
+              onChange={(event) => setStatus(event.target.value)}
+            >
+              <option>All statuses</option>
+              <option>Active</option>
+              <option>Inactive</option>
+            </select>
+            <small>{rows.length} rules</small>
+          </div>
+          <RecordTable
+            rows={rows}
+            onEdit={(row) => onEdit(row, group.tab)}
+            readOnly={false}
+            nameHeading="Rule"
+            scopeHeading="Scope"
+            editLabel="Edit rule"
+            emptyMessage="No rules are configured here. Add a rule to send it for approval."
+          />
+        </Surface>
+        {['Contracts', 'Purchase orders & receipts'].includes(group.tab) && (
+          <Surface
+            title="Document templates"
+            note="Purchase-order, receipt and contract templates are managed together in System settings."
+          >
+            <button className="sa-button" onClick={onTemplates}>
+              Manage document templates <LuArrowRight />
+            </button>
           </Surface>
-          <button className="sa-button" onClick={() => onNavigate('Sourcing thresholds')}>
-            View sourcing thresholds <LuArrowRight />
-          </button>
-        </aside>
+        )}
       </div>
-    </>
+    </div>
   );
 }
 function WorkflowDesigner({

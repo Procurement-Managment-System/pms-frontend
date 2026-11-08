@@ -25,9 +25,7 @@ function csrfToken() {
   if (typeof document === 'undefined') return '';
 
   const prefix = 'greenhill_pms_csrftoken=';
-  const cookie = document.cookie
-    .split('; ')
-    .find((item) => item.startsWith(prefix));
+  const cookie = document.cookie.split('; ').find((item) => item.startsWith(prefix));
 
   return cookie ? decodeURIComponent(cookie.slice(prefix.length)) : '';
 }
@@ -45,7 +43,12 @@ export class ApiError extends Error {
 }
 
 // Database credentials stay on the server. Calls can opt out of browser sessions for public workspaces.
-export async function request<T>(path: string, options: RequestInit = {}, withoutAuth = false): Promise<T> {
+export async function request<T>(
+  path: string,
+  options: RequestInit = {},
+  withoutAuth = false,
+  responseType: 'json' | 'blob' = 'json',
+): Promise<T> {
   if (!configuredBaseUrl) {
     throw new ApiError('Set VITE_API_URL or VITE_API_BASE_URL to connect the data service.');
   }
@@ -71,7 +74,9 @@ export async function request<T>(path: string, options: RequestInit = {}, withou
     });
   } catch (reason) {
     if (reason instanceof DOMException && reason.name === 'AbortError') throw reason;
-    throw new ApiError('Could not reach the data service. Check the API URL, network connection, and CORS configuration.');
+    throw new ApiError(
+      'Could not reach the data service. Check the API URL, network connection, and CORS configuration.',
+    );
   }
   if (!response.ok) {
     let detail = '';
@@ -95,24 +100,26 @@ export async function request<T>(path: string, options: RequestInit = {}, withou
     } catch {
       // Use the standard status-specific message when the server response is not JSON.
     }
-    const authenticationError = response.status === 401 || (
-      response.status === 403 && /authentication (failed|credentials were not provided)/i.test(detail)
-    );
+    const authenticationError =
+      response.status === 401 ||
+      (response.status === 403 &&
+        /authentication (failed|credentials were not provided)/i.test(detail));
     if (authenticationError && !withoutAuth && typeof window !== 'undefined') {
       window.dispatchEvent(new Event('greenhill:session-expired'));
     }
     const message =
-      (authenticationError && !withoutAuth
+      authenticationError && !withoutAuth
         ? 'Please sign in to view your workspace.'
         : detail ||
           (response.status === 403
             ? 'You do not have permission to access this data.'
             : response.status === 404
               ? 'Not found please try again.'
-              : 'Please try again.'));
+              : 'Please try again.');
     throw new ApiError(message, response.status, errorBody);
   }
   if (response.status === 204) return undefined as T;
+  if (responseType === 'blob') return (await response.blob()) as T;
   if (!response.headers.get('content-type')?.includes('application/json')) {
     throw new ApiError('The data service returned an unexpected response.');
   }
@@ -135,9 +142,7 @@ export async function download(path: string, filename: string, withoutAuth = fal
   );
   const response = await fetch(`${configuredBaseUrl.replace(/\/$/, '')}${path}`, {
     credentials: skipAuth ? 'omit' : 'include',
-    headers: previewUserId
-      ? { 'X-PMS-Preview-User': previewUserId }
-      : undefined,
+    headers: previewUserId ? { 'X-PMS-Preview-User': previewUserId } : undefined,
   });
   if (!response.ok) throw new ApiError('Unable to download this document.', response.status);
   const url = URL.createObjectURL(await response.blob());

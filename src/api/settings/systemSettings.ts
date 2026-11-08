@@ -1,4 +1,4 @@
-import { request } from '../client.ts';
+import { request, download } from '../client.ts';
 
 export interface SystemParameterRecord {
   id: string;
@@ -398,6 +398,37 @@ export interface RouteSimulationResult {
 }
 
 export const adminConfigurationApi = {
+  templateFields() {
+    return request<{ fields: Record<string, string> }>('/api/configuration/document-templates/');
+  },
+  saveTemplate(
+    proposal: { record: AdminWorkspaceRecord; reason: string; effective: string },
+    file: File | null,
+  ) {
+    const body = new FormData();
+    body.set('proposal', JSON.stringify(proposal));
+    if (file) body.set('file', file);
+    return request<AdminConfigurationChange>('/api/configuration/document-templates/', {
+      method: 'POST',
+      body,
+    });
+  },
+  downloadTemplate(id: number, filename: string) {
+    return download(`/api/configuration/document-templates/${id}/download/`, filename);
+  },
+  templateSources() {
+    return request<{ id: number; name: string }[]>(
+      '/api/configuration/document-templates/generate/',
+    );
+  },
+  generateDocument(order: number, document_type: string) {
+    return request<Blob>(
+      '/api/configuration/document-templates/generate/',
+      { method: 'POST', body: JSON.stringify({ order, document_type }) },
+      false,
+      'blob',
+    );
+  },
   loadNotificationTests(signal?: AbortSignal) {
     return request<{ id: string; subject: string; body: string }[]>(
       '/api/configuration/notification-preview/',

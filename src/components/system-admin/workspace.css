@@ -257,6 +257,24 @@
 .sa-tree button span {
   @apply h-3 w-3 border-b border-l border-line;
 }
+.sa-procurement-steps .sa-tree > button {
+  margin-left: 0;
+  width: 100%;
+  font-size: inherit;
+  color: var(--content);
+}
+.sa-procurement-steps .sa-tree > button > span {
+  width: auto;
+  height: auto;
+  border: 0;
+}
+.sa-procurement-steps .sa-tree > div > button {
+  margin-left: 12px;
+  width: calc(100% - 12px);
+}
+.sa-procurement-steps .sa-tree small {
+  margin-left: auto;
+}
 .sa-metrics {
   @apply mb-5 grid gap-3 sm:grid-cols-3;
 }
