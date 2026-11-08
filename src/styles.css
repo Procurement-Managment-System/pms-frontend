@@ -173,7 +173,7 @@
     @apply flex min-h-9 w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-[10px] font-semibold hover:bg-table;
   }
   .nav-item span {
-    @apply min-w-0 whitespace-normal;
+    @apply min-w-0 whitespace-nowrap;
   }
   .nav-item svg {
     @apply shrink-0 stroke-[1.75] text-muted;
@@ -3174,8 +3174,7 @@
     @apply overflow-hidden;
   }
   .sidebar-navigation .nav-item span {
-    @apply whitespace-normal;
-    overflow-wrap: anywhere;
+    @apply whitespace-nowrap;
   }
   .sidebar-bottom {
     margin-top: 0;

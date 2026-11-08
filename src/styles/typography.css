@@ -1,7 +1,7 @@
 /* Authoritative system type scale. Root scoping beats legacy role-specific
    important declarations, including styles loaded with individual routes. */
 :root {
-  --workspace-sidebar-width: 280px;
+  --workspace-sidebar-width: 320px;
   --type-metric: 23px;
   --type-navigation: 15px;
   --type-caption: 14px;
@@ -88,11 +88,11 @@ body, button, input, select, textarea {
 #root :is(.app.app-shell, .department-head-screen) :is(.app-sidebar, .department-head-sidebar, .purchase-sidebar)
 :is(.nav-item, .purchase-nav-item, .sidebar-bottom button) {
   font-size: var(--font-navigation) !important; font-weight: 500;
-  white-space: normal !important; line-height: 1.4 !important;
+  white-space: nowrap !important; line-height: 1.4 !important;
 }
 #root :is(.app.app-shell, .department-head-screen) :is(.app-sidebar, .department-head-sidebar, .purchase-sidebar)
 :is(.nav-item, .purchase-nav-item, .sidebar-bottom button) :is(span, strong) {
-  font-size: inherit !important; white-space: normal !important; overflow-wrap: anywhere;
+  font-size: inherit !important; white-space: nowrap !important; overflow-wrap: normal;
 }
 #root :is(.app.app-shell, .department-head-screen) :is(.app-sidebar, .department-head-sidebar, .purchase-sidebar)
 :is(.nav-group-toggle, .requester-workspace-heading, .purchase-nav-label, .nav-label) {
@@ -174,8 +174,8 @@ body, button, input, select, textarea {
 :is(.nav-item span, .purchase-nav-item span) {
   font-size: 13px !important;
   line-height: 1.4;
-  white-space: normal !important;
-  overflow-wrap: anywhere;
+  white-space: nowrap !important;
+  overflow-wrap: normal;
 }
 .app.app-shell .app-sidebar .nav-item svg {
   flex-shrink: 0;
