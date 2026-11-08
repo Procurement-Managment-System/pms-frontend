@@ -184,7 +184,7 @@ async function evaluate(expression) {
 const settle = () => new Promise((r) => setTimeout(r, 500));
 async function click(text, selector = 'button') {
   await evaluate(
-    `(()=>{const e=[...document.querySelectorAll(${JSON.stringify(selector)})].find(e=>e.textContent.trim()===${JSON.stringify(text)});if(!e)throw Error('Missing control: '+${JSON.stringify(text)});e.click()})()`,
+    `(()=>{const e=[...document.querySelectorAll(${JSON.stringify(selector)})].find(e=>e.textContent.trim()===${JSON.stringify(text)}||e.getAttribute('aria-label')===${JSON.stringify(text)});if(!e)throw Error('Missing control: '+${JSON.stringify(text)});e.click()})()`,
   );
   await settle();
 }

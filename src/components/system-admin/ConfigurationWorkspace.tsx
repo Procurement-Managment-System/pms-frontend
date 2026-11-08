@@ -3320,60 +3320,74 @@ function ProcurementSteps({
   return (
     <div className="sa-org-grid sa-procurement-steps">
       <Surface title="Purchase steps" note="Choose a step, then the rules under it.">
-        <div className="sa-tree">
-          {procurementSteps.map((item, index) => (
-            <Fragment key={item.id}>
-              <button
-                aria-expanded={expanded.includes(item.id)}
-                onClick={() => {
-                  setExpanded((current) =>
-                    current.includes(item.id)
-                      ? current.filter((id) => id !== item.id)
-                      : [...current, item.id],
-                  );
-                  if (!expanded.includes(item.id)) {
-                    onSelect(item.groups[0].tab);
-                    setQuery('');
-                    setStatus('All statuses');
-                  }
-                }}
-              >
-                {expanded.includes(item.id) ? <LuChevronDown /> : <LuChevronRight />}{' '}
-                <span>
-                  {index + 1}. {item.name}
-                </span>
-              </button>
-              {expanded.includes(item.id) && (
-                <div>
-                  {item.groups.map((child) => (
-                    <button
-                      key={child.tab}
-                      aria-pressed={group.tab === child.tab}
-                      onClick={() => {
-                        onSelect(child.tab);
-                        setQuery('');
-                        setStatus('All statuses');
-                      }}
-                    >
-                      <span />
-                      {child.name}
-                      <small>
-                        {
-                          (records[child.tab] || []).filter(
-                            (row) =>
-                              scope === 'All schools' ||
-                              row.scope === scope ||
-                              row.scope === 'All schools',
-                          ).length
-                        }
-                      </small>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </Fragment>
-          ))}
-        </div>
+        <nav className="sa-tree sa-step-list" aria-label="Purchase steps">
+          {procurementSteps.map((item, index) => {
+            const StepIcon = [LuFileText, LuLayers, LuSearch, LuShield, LuGitBranch, LuTruck][
+              index
+            ];
+            return (
+              <Fragment key={item.id}>
+                <button
+                  aria-label={`${index + 1}. ${item.name}`}
+                  aria-current={step.id === item.id ? 'step' : undefined}
+                  aria-expanded={expanded.includes(item.id)}
+                  onClick={() => {
+                    setExpanded((current) =>
+                      current.includes(item.id)
+                        ? current.filter((id) => id !== item.id)
+                        : [...current, item.id],
+                    );
+                    if (!expanded.includes(item.id)) {
+                      onSelect(item.groups[0].tab);
+                      setQuery('');
+                      setStatus('All statuses');
+                    }
+                  }}
+                >
+                  <i className="sa-step-icon" aria-hidden="true">
+                    <StepIcon />
+                  </i>
+                  <div className="sa-step-title">
+                    <small>Step {String(index + 1).padStart(2, '0')}</small>
+                    <strong>{item.name}</strong>
+                  </div>
+                  {expanded.includes(item.id) ? (
+                    <LuChevronDown aria-hidden="true" />
+                  ) : (
+                    <LuChevronRight aria-hidden="true" />
+                  )}
+                </button>
+                {expanded.includes(item.id) && (
+                  <div className="sa-step-children">
+                    {item.groups.map((child) => (
+                      <button
+                        key={child.tab}
+                        aria-pressed={group.tab === child.tab}
+                        onClick={() => {
+                          onSelect(child.tab);
+                          setQuery('');
+                          setStatus('All statuses');
+                        }}
+                      >
+                        <strong>{child.name}</strong>
+                        <small>
+                          {
+                            (records[child.tab] || []).filter(
+                              (row) =>
+                                scope === 'All schools' ||
+                                row.scope === scope ||
+                                row.scope === 'All schools',
+                            ).length
+                          }
+                        </small>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </Fragment>
+            );
+          })}
+        </nav>
       </Surface>
       <div className="sa-rail">
         <Surface
