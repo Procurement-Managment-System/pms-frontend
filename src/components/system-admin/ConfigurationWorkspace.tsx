@@ -3435,6 +3435,7 @@ function ProcurementSteps({
             emptyMessage="No rules are configured here. Add a rule to send it for approval."
           />
         </Surface>
+        <RouteSimulator key={scope} scope={scope} inline />
         {['Contracts', 'Purchase orders & receipts'].includes(group.tab) && (
           <Surface
             title="Document templates"
@@ -3582,7 +3583,10 @@ function WorkflowDesigner({
     </div>
   );
 }
-function RouteSimulator() {
+function RouteSimulator({
+  scope = 'All schools',
+  inline = false,
+}: { scope?: string; inline?: boolean } = {}) {
   const { data } = useConfiguration();
   const [amount, setAmount] = useState(1);
   const [budget, setBudget] = useState(0);
@@ -3594,10 +3598,10 @@ function RouteSimulator() {
   const [error, setError] = useState('');
   const [running, setRunning] = useState(false);
   return (
-    <div className="sa-content-grid">
+    <div className={inline ? 'sa-rail' : 'sa-content-grid'}>
       <Surface
-        title="Route simulator"
-        note="Trace the active sourcing policy and configured approval route without changing a requisition."
+        title={inline ? 'Test a purchase' : 'Route simulator'}
+        note="Test active sourcing rules, funding and approval routing. Pending proposals are not included. This does not create or change a purchase request."
       >
         <form
           onSubmit={async (event) => {
@@ -3613,7 +3617,7 @@ function RouteSimulator() {
                   eligible,
                   emergency,
                   requisition_type: type,
-                  scope: 'All schools',
+                  scope,
                   ...(centreId
                     ? {
                         cost_center_id: Number(centreId),
@@ -3653,7 +3657,13 @@ function RouteSimulator() {
               <select value={centreId} onChange={(event) => setCentreId(event.target.value)}>
                 <option value="">Use a scenario budget</option>
                 {data.records['Cost centres']
-                  .filter((row) => row.details?.allocation_id)
+                  .filter(
+                    (row) =>
+                      row.details?.allocation_id &&
+                      (scope === 'All schools' ||
+                        row.scope === scope ||
+                        row.scope === 'All schools'),
+                  )
                   .map((row) => (
                     <option key={row.id} value={row.id.split(':')[1]}>
                       {row.name}
