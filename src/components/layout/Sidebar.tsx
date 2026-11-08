@@ -257,7 +257,7 @@ export function Sidebar({
                       onClick={() => navigate(label)}
                     >
                       <NavIcon size={20} aria-hidden="true" />
-                      <span className="whitespace-nowrap leading-5" title={label}>
+                      <span className="whitespace-normal leading-5" title={label}>
                         {label === 'Finance Dashboard' ? 'Overview' : label}
                       </span>
                     </button>
@@ -282,7 +282,7 @@ export function Sidebar({
                       onClick={() => navigate(label)}
                     >
                       <NavIcon size={20} aria-hidden="true" />
-                      <span className="whitespace-nowrap leading-5" title={label}>
+                      <span className="whitespace-normal leading-5" title={label}>
                         {label}
                       </span>
                     </button>
@@ -391,7 +391,7 @@ export function Sidebar({
                           onClick={() => navigate(name)}
                         >
                           <NavIcon size={20} aria-hidden="true" />
-                          <span className="whitespace-nowrap leading-5" title={name}>
+                          <span className="whitespace-normal leading-5" title={name}>
                             {name}
                           </span>
                         </button>
@@ -428,7 +428,7 @@ export function Sidebar({
                           }}
                         >
                           <LuFilePlus size={20} aria-hidden="true" />
-                          <span className="whitespace-nowrap leading-5">Create Requisition</span>
+                          <span className="whitespace-normal leading-5">Create Requisition</span>
                         </button>
                       )}
                       {requestItems.map(({ label: name, displayLabel, icon: NavIcon }) => (
@@ -438,7 +438,7 @@ export function Sidebar({
                           onClick={() => navigate(name === 'Drafts' ? 'My Drafts' : name)}
                         >
                           <NavIcon size={20} aria-hidden="true" />
-                          <span className="whitespace-nowrap leading-5" title={name}>
+                          <span className="whitespace-normal leading-5" title={name}>
                             {displayLabel ?? name}
                           </span>
                         </button>

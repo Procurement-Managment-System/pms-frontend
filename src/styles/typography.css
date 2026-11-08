@@ -174,8 +174,8 @@ body, button, input, select, textarea {
 :is(.nav-item span, .purchase-nav-item span) {
   font-size: 13px !important;
   line-height: 1.4;
-  white-space: nowrap !important;
-  overflow-wrap: normal;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
 }
 .app.app-shell .app-sidebar .nav-item svg {
   flex-shrink: 0;
