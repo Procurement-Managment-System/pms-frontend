@@ -88,11 +88,11 @@ body, button, input, select, textarea {
 #root :is(.app.app-shell, .department-head-screen) :is(.app-sidebar, .department-head-sidebar, .purchase-sidebar)
 :is(.nav-item, .purchase-nav-item, .sidebar-bottom button) {
   font-size: var(--font-navigation) !important; font-weight: 500;
-  white-space: nowrap !important; line-height: 1.4 !important;
+  white-space: normal !important; line-height: 1.4 !important;
 }
 #root :is(.app.app-shell, .department-head-screen) :is(.app-sidebar, .department-head-sidebar, .purchase-sidebar)
 :is(.nav-item, .purchase-nav-item, .sidebar-bottom button) :is(span, strong) {
-  font-size: inherit !important; white-space: nowrap !important; overflow-wrap: normal;
+  font-size: inherit !important; white-space: normal !important; overflow-wrap: anywhere;
 }
 #root :is(.app.app-shell, .department-head-screen) :is(.app-sidebar, .department-head-sidebar, .purchase-sidebar)
 :is(.nav-group-toggle, .requester-workspace-heading, .purchase-nav-label, .nav-label) {
