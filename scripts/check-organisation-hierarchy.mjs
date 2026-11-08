@@ -491,6 +491,63 @@ try {
     ),
   );
   await closeDialog();
+  assert.deepEqual(
+    await evaluate(
+      `[...document.querySelectorAll('.sa-tabs button')].map(button=>button.textContent.trim())`,
+    ),
+    ['Purchase rules', 'Catalogue & categories', 'Approval matrix', 'Supplier performance'],
+  );
+  assert.ok(
+    await evaluate(
+      `![...document.querySelectorAll('.app-sidebar button,.app-sidebar a')].some(e=>e.textContent.includes('Workflow configuration'))`,
+    ),
+  );
+  await click('2. Approval workflow', '.sa-procurement-steps .sa-tree > button');
+  for (const label of ['Delegation', 'Escalation']) {
+    await click(label, '.sa-step-children button');
+    assert.equal(
+      await evaluate(`document.querySelector('.sa-procurement-steps .sa-rail h2')?.textContent`),
+      label,
+    );
+    assert.ok(
+      await evaluate(
+        `document.querySelector('.sa-procurement-steps .sa-rail').textContent.includes('Test a purchase')`,
+      ),
+    );
+    await click('Add rule');
+    assert.ok(
+      await evaluate(
+        label === 'Escalation'
+          ? `document.querySelector('dialog[open]').textContent.includes('Escalate to role')&&document.querySelector('dialog[open]').textContent.includes('Notify delegator')`
+          : `document.querySelector('dialog[open]').textContent.includes('Reason for delegation')`,
+      ),
+    );
+    await closeDialog();
+  }
+  for (const label of ['Approval matrix', 'Supplier performance']) {
+    await click(label, '.sa-tabs button');
+    assert.ok(
+      await evaluate(
+        label === 'Approval matrix'
+          ? `document.body.textContent.includes('Approval designer')`
+          : `Boolean([...document.querySelectorAll('h2')].find(e=>e.textContent==='Supplier performance'))`,
+      ),
+    );
+    for (const width of [1440, 960, 375]) {
+      await send('Emulation.setDeviceMetricsOverride', {
+        width,
+        height: 1000,
+        deviceScaleFactor: 1,
+        mobile: false,
+      });
+      await settle();
+      assert.ok(
+        await evaluate(`document.documentElement.scrollWidth<=innerWidth+1`),
+        label + ' fits ' + width,
+      );
+    }
+  }
+  await click('Purchase rules', '.sa-tabs button');
   await click('3. Sourcing', '.sa-procurement-steps .sa-tree > button');
   assert.ok(
     await evaluate(

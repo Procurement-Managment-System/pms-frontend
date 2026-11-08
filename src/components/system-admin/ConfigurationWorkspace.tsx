@@ -27,7 +27,11 @@ import {
   LuTruck,
   LuX,
 } from 'react-icons/lu';
-import { referenceSections, procurementSteps } from '../../data/system-admin/reference.ts';
+import {
+  referenceSections,
+  procurementSteps,
+  configurationTabLabel,
+} from '../../data/system-admin/reference.ts';
 import {
   adminConfigurationApi,
   type AdminWorkspace,
@@ -42,11 +46,13 @@ import type { Navigate } from '../../types';
 import './workspace.css';
 
 type Area = (typeof referenceSections)[number]['id'];
+const normalizeArea = (area: Area | 'workflows' | 'suppliers'): Area =>
+  area === 'workflows' || area === 'suppliers' ? 'policies' : area;
+const normalizeTab = (tab?: string) =>
+  tab === 'Purchase steps' || tab === 'Route simulator' ? 'Purchase rules' : tab;
 const icons = {
   organisation: LuBuilding2,
   policies: LuSlidersHorizontal,
-  workflows: LuGitBranch,
-  suppliers: LuTruck,
   services: LuServer,
   changes: LuShield,
   access: LuShield,
@@ -54,8 +60,6 @@ const icons = {
 const areaPages: Record<Area, string> = {
   organisation: 'Organisations',
   policies: 'Procurement configuration',
-  workflows: 'Workflow configuration',
-  suppliers: 'Procurement configuration',
   services: 'System settings',
   changes: 'Support & activity',
   access: 'Users & Permissions',
@@ -226,9 +230,7 @@ export function ConfigurationOverview({ navigate }: { navigate: Navigate }) {
     organisation:
       'Map every school, department and cost centre to its funding and accountable role.',
     policies:
-      'Inspect a purchasing policy from evidence and funding through sourcing, approval and receipt.',
-    workflows: 'Build conditional approval routes, authority boundaries and absence cover.',
-    suppliers: 'Define qualification evidence, evaluation weights and compliance gates.',
+      'Manage purchase rules, approval workflows, catalogue records and supplier performance.',
     services: 'Connect SAGE, document standards, notification events and retention policies.',
     changes: 'Review the reason, scope and impact of every proposed configuration release.',
   };
@@ -237,7 +239,11 @@ export function ConfigurationOverview({ navigate }: { navigate: Navigate }) {
       <Surface
         title="Configuration workspace"
         note="Follow the setup sequence, or go directly to the control you need."
-        action={<small>6 connected areas</small>}
+        action={
+          <small>
+            {referenceSections.filter((section) => section.id !== 'access').length} connected areas
+          </small>
+        }
       >
         <ConfigurationStatus />
         <div className="sa-area-grid">
@@ -359,8 +365,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
   const [area, setArea] = useState<Area>(() => {
     try {
       const saved = JSON.parse(sessionStorage.getItem('greenhill-admin-area') || '{}');
-      if (areaPages[saved.area as Area] === page)
-        return saved.area === 'suppliers' ? 'policies' : saved.area;
+      if (areaPages[normalizeArea(saved.area)] === page) return normalizeArea(saved.area);
     } catch {
       /* Use the current navigation page. */
     }
@@ -370,7 +375,15 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
   const [tab, setTab] = useState<string>(() => {
     try {
       const saved = JSON.parse(sessionStorage.getItem('greenhill-admin-area') || '{}');
-      if (saved.area === area && section.tabs.some((t) => t === saved.tab)) return saved.tab;
+      const savedTab = normalizeTab(saved.tab);
+      if (
+        savedTab &&
+        normalizeArea(saved.area) === area &&
+        (section.tabs.some((t) => t === savedTab) ||
+          (area === 'policies' &&
+            procurementSteps.some((step) => step.groups.some((group) => group.tab === savedTab))))
+      )
+        return savedTab;
     } catch {
       /* Default tab. */
     }
@@ -427,19 +440,20 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
   const dialogRef = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const handler = (event: Event) => {
-      const detail = (event as CustomEvent<{ area: Area; tab?: string }>).detail;
-      const nextArea = detail.area === 'suppliers' ? 'policies' : detail.area;
+      const detail = (
+        event as CustomEvent<{ area: Area | 'workflows' | 'suppliers'; tab?: string }>
+      ).detail;
+      const nextArea = normalizeArea(detail.area);
+      const nextTab = normalizeTab(detail.tab);
       const next = referenceSections.find((s) => s.id === nextArea);
       if (!next) return;
       setArea(nextArea);
       setTab(
-        detail.tab &&
-          (next.tabs.some((t) => t === detail.tab) ||
+        nextTab &&
+          (next.tabs.some((t) => t === nextTab) ||
             (nextArea === 'policies' &&
-              procurementSteps.some((step) =>
-                step.groups.some((group) => group.tab === detail.tab),
-              )))
-          ? detail.tab
+              procurementSteps.some((step) => step.groups.some((group) => group.tab === nextTab))))
+          ? nextTab
           : next.tabs[0],
       );
       setSearch('');
@@ -758,7 +772,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               aria-selected={
                 tab === t ||
                 (area === 'policies' &&
-                  t === 'Purchase steps' &&
+                  t === 'Purchase rules' &&
                   procurementSteps.some((step) =>
                     step.groups.some((group) => group.tab === tab),
                   )) ||
@@ -767,7 +781,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               key={t}
               onClick={() => chooseTab(t)}
             >
-              {t}
+              {configurationTabLabel(t)}
             </button>
           ))}
       </div>
@@ -780,7 +794,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
         </div>
       )}
       {area === 'policies' &&
-      (tab === 'Purchase steps' ||
+      (tab === 'Purchase rules' ||
         procurementSteps.some((step) => step.groups.some((group) => group.tab === tab))) ? (
         <ProcurementSteps
           selectedTab={tab}
@@ -799,8 +813,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 ...(target === 'Sourcing thresholds'
                   ? { code: '', min: 0, max: null, quotes: 1, method: 'direct' }
                   : {}),
-                ...(target === 'Approval matrix' ? { code: '' } : {}),
-                details: target === 'Approval matrix' ? { stages: [] } : {},
+                details: {},
               },
               false,
               target,
@@ -824,8 +837,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
             })
           }
         />
-      ) : tab === 'Route simulator' ? (
-        <RouteSimulator />
       ) : tab === 'Change requests' || tab === 'Audit trail' ? (
         <ChangeReview
           audit={tab === 'Audit trail'}
@@ -1004,7 +1015,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
         <WorkflowDesigner
           rows={filtered}
           onEdit={edit}
-          onSimulate={() => chooseTab('Route simulator')}
+          onSimulate={() => chooseTab('Approval levels')}
         />
       ) : tab === 'Notifications' ? (
         <NotificationTemplates onSave={(record) => edit(record, false)} />
@@ -1017,17 +1028,10 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
         </Surface>
       ) : tab === 'Budget controls' ? (
         <BudgetControls key={scope} onSave={(record) => edit(record, false)} scope={scope} />
-      ) : tab === 'Delegation' || tab === 'Escalation' ? (
-        <ContinuityControls
-          key={tab}
-          tab={tab}
-          scope={scope}
-          onSave={(record) => edit(record, false)}
-        />
       ) : (
         <div className="sa-content-grid">
           <Surface
-            title={tab}
+            title={configurationTabLabel(tab)}
             note={
               tab === 'Notifications'
                 ? 'Manage event templates, delivery channels and message previews.'
@@ -1385,7 +1389,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                     Make this configuration inactive
                   </label>
                 )}
-              {!['Cost centres', 'Budget lines'].includes(tab) && (
+              {!['Cost centres', 'Budget lines', 'Delegation'].includes(tab) && (
                 <label className="sa-wide">
                   {tab === 'Schools & departments'
                     ? editing.kind === 'School'
@@ -2172,6 +2176,14 @@ function WorkspaceFields({
         <>
           {select('Delegating user', 'delegator_id', data.users)}
           {select('Covering user', 'delegate_id', data.users)}
+          <label className="sa-wide">
+            Reason for delegation
+            <textarea
+              required
+              value={String(details.reason || '')}
+              onChange={(event) => setDetail('reason', event.target.value)}
+            />
+          </label>
           <label>
             Start date
             <input
@@ -2216,7 +2228,31 @@ function WorkspaceFields({
               onChange={(event) => onChange({ ...record, deadline: Number(event.target.value) })}
             />
           </label>
+          <label className="sa-checkbox">
+            <input
+              type="checkbox"
+              checked={details.notify_delegator !== false}
+              onChange={(event) => setDetail('notify_delegator', event.target.checked)}
+            />
+            Notify delegator
+          </label>
         </>
+      )}
+      {['Escalation', 'Approval levels'].includes(tab) && (
+        <label>
+          {tab === 'Escalation' ? 'Escalate to role' : 'Approver role'}
+          <input
+            required
+            list="configuration-workflow-roles"
+            value={record.owner === 'Unassigned' ? '' : record.owner}
+            onChange={(event) => onChange({ ...record, owner: event.target.value })}
+          />
+          <datalist id="configuration-workflow-roles">
+            {(data.records['Role references'] || []).map((role) => (
+              <option key={role.id} value={role.name} />
+            ))}
+          </datalist>
+        </label>
       )}
       {tab === 'Approval levels' && (
         <label>
@@ -2698,217 +2734,6 @@ function BudgetControls({ onSave, scope }: { onSave: (row: RecordItem) => void; 
   );
 }
 
-function ContinuityControls({
-  tab,
-  scope,
-  onSave,
-}: {
-  tab: string;
-  scope: string;
-  onSave: (row: RecordItem) => void;
-}) {
-  const { data } = useConfiguration();
-  const delegation = tab === 'Delegation';
-  const existing = data.records[tab][0];
-  const [record, setRecord] = useState<RecordItem>(() =>
-    structuredClone(
-      existing || {
-        id: crypto.randomUUID(),
-        name: '',
-        scope,
-        owner: 'Unassigned',
-        value: '',
-        status: 'Draft',
-        details: {},
-        deadline: 24,
-      },
-    ),
-  );
-  const details = record.details || {};
-  const setDetail = (key: string, value: unknown) =>
-    setRecord({ ...record, details: { ...details, [key]: value } });
-  return (
-    <div className="sa-content-grid">
-      <Surface
-        title={delegation ? 'Scoped delegation' : 'Escalation & response'}
-        note={
-          delegation
-            ? 'Assign cover to existing eligible users for a defined period.'
-            : 'Configure response deadlines against existing routes and approval levels.'
-        }
-        action={<Badge>{existing ? existing.status : 'New proposal'}</Badge>}
-      >
-        <div className="sa-form-grid">
-          <label>
-            Name
-            <input
-              value={record.name}
-              onChange={(event) => setRecord({ ...record, name: event.target.value })}
-            />
-          </label>
-          {delegation ? (
-            <>
-              <label>
-                Delegating user
-                <select
-                  value={String(details.delegator_id || '')}
-                  onChange={(event) => {
-                    const user = data.users.find((user) => user.id === Number(event.target.value));
-                    setRecord({
-                      ...record,
-                      owner: user?.name || 'Unassigned',
-                      details: { ...details, delegator_id: user?.id },
-                    });
-                  }}
-                >
-                  <option value="">Select a user</option>
-                  {data.users.map((user) => (
-                    <option key={user.id} value={user.id}>
-                      {user.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Covering user
-                <select
-                  value={String(details.delegate_id || '')}
-                  onChange={(event) => setDetail('delegate_id', Number(event.target.value))}
-                >
-                  <option value="">Select a user</option>
-                  {data.users.map((user) => (
-                    <option key={user.id} value={user.id}>
-                      {user.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Start date
-                <input
-                  type="date"
-                  value={String(details.start_date || '')}
-                  onChange={(event) => setDetail('start_date', event.target.value)}
-                />
-              </label>
-              <label>
-                End date
-                <input
-                  type="date"
-                  min={String(details.start_date || '')}
-                  value={String(details.end_date || '')}
-                  onChange={(event) => setDetail('end_date', event.target.value)}
-                />
-              </label>
-            </>
-          ) : (
-            <>
-              <label>
-                Escalate to role
-                <input
-                  value={record.owner}
-                  onChange={(event) => setRecord({ ...record, owner: event.target.value })}
-                />
-              </label>
-              <label>
-                Workflow route
-                <select
-                  value={String(details.route_id || '')}
-                  onChange={(event) =>
-                    setDetail('route_id', event.target.value ? Number(event.target.value) : null)
-                  }
-                >
-                  <option value="">All routes</option>
-                  {data.records['Approval matrix'].map((route) => (
-                    <option key={route.id} value={route.id.split(':')[1]}>
-                      {route.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Approval level
-                <select
-                  value={String(details.approval_level_id || '')}
-                  onChange={(event) =>
-                    setDetail(
-                      'approval_level_id',
-                      event.target.value ? Number(event.target.value) : null,
-                    )
-                  }
-                >
-                  <option value="">All levels</option>
-                  {data.approval_levels.map((level) => (
-                    <option key={level.id} value={level.id}>
-                      {level.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Response deadline (hours)
-                <input
-                  type="number"
-                  min={1}
-                  max={720}
-                  value={record.deadline || 24}
-                  onChange={(event) =>
-                    setRecord({ ...record, deadline: Number(event.target.value) })
-                  }
-                />
-              </label>
-              <label className="sa-checkbox">
-                <input
-                  type="checkbox"
-                  checked={details.notify_delegator !== false}
-                  onChange={(event) => setDetail('notify_delegator', event.target.checked)}
-                />
-                Notify delegator
-              </label>
-            </>
-          )}
-          <label className="sa-wide">
-            Control / justification
-            <textarea
-              value={record.value}
-              onChange={(event) => setRecord({ ...record, value: event.target.value })}
-            />
-          </label>
-        </div>
-        <button
-          className="primary-button"
-          disabled={
-            !record.name.trim() ||
-            !record.value.trim() ||
-            (delegation &&
-              (!details.delegator_id ||
-                !details.delegate_id ||
-                details.delegator_id === details.delegate_id ||
-                !details.start_date ||
-                !details.end_date))
-          }
-          onClick={() => onSave(record)}
-        >
-          Review proposal <LuArrowRight />
-        </button>
-        <div className="sa-divider" />
-        <RecordTable rows={data.records[tab]} onEdit={setRecord} readOnly={false} />
-      </Surface>
-      <aside className="sa-rail">
-        <Surface title="Continuity safeguards">
-          <ul className="sa-checklist">
-            <li>Use existing active identities</li>
-            <li>Keep the configured scope</li>
-            <li>Prevent self delegation</li>
-            <li>Review start and end dates</li>
-            <li>Record each configuration decision</li>
-          </ul>
-        </Surface>
-      </aside>
-    </div>
-  );
-}
-
 function NotificationTemplates({ onSave }: { onSave: (row: RecordItem) => void }) {
   const { data } = useConfiguration();
   const templates = data.records['Notifications'];
@@ -3377,6 +3202,7 @@ function ProcurementSteps({
                     {item.groups.map((child) => (
                       <button
                         key={child.tab}
+                        aria-label={child.name}
                         aria-pressed={group.tab === child.tab}
                         onClick={() => {
                           onSelect(child.tab);
@@ -3410,12 +3236,7 @@ function ProcurementSteps({
           note={`${step.name}: ${step.description}`}
           action={
             <button className="primary-button" onClick={() => onAdd(group.tab)}>
-              <LuPlus /> Add{' '}
-              {group.tab === 'Approval matrix'
-                ? 'approval route'
-                : group.tab === 'Approval levels'
-                  ? 'approval level'
-                  : 'rule'}
+              <LuPlus /> Add {group.tab === 'Approval levels' ? 'approval level' : 'rule'}
             </button>
           }
         >
@@ -3450,7 +3271,7 @@ function ProcurementSteps({
             emptyMessage="No rules are configured here. Add a rule to send it for approval."
           />
         </Surface>
-        <RouteSimulator key={scope} scope={scope} inline />
+        <RouteSimulator key={scope} scope={scope} />
         {['Contracts', 'Purchase orders & receipts'].includes(group.tab) && (
           <Surface
             title="Document templates"
@@ -3598,10 +3419,7 @@ function WorkflowDesigner({
     </div>
   );
 }
-function RouteSimulator({
-  scope = 'All schools',
-  inline = false,
-}: { scope?: string; inline?: boolean } = {}) {
+function RouteSimulator({ scope = 'All schools' }: { scope?: string } = {}) {
   const { data } = useConfiguration();
   const [amount, setAmount] = useState(1);
   const [budget, setBudget] = useState(0);
@@ -3613,9 +3431,9 @@ function RouteSimulator({
   const [error, setError] = useState('');
   const [running, setRunning] = useState(false);
   return (
-    <div className={inline ? 'sa-rail' : 'sa-content-grid'}>
+    <div className="sa-rail">
       <Surface
-        title={inline ? 'Test a purchase' : 'Route simulator'}
+        title="Test a purchase"
         note="Test active sourcing rules, funding and approval routing. Pending proposals are not included. This does not create or change a purchase request."
       >
         <form

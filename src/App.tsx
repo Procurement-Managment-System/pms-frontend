@@ -43,7 +43,7 @@ import { DepartmentHeadPreviewContext } from './access/DepartmentHeadPreviewCont
 import { useRolePreview } from './access/useRolePreview.ts';
 import { AccessProvider } from './access/AccessContext.tsx';
 import { ConfigurationWorkspace, ConfigurationProvider } from './components/system-admin/ConfigurationWorkspace.tsx';
-import { isConfigurationPage } from './data/system-admin/navigation.ts';
+import { isConfigurationPage, normalizeConfigurationPage } from './data/system-admin/navigation.ts';
 import { ExecutiveDashboardPage } from './pages/ExecutiveDashboardPage.tsx';
 import { FinanceDashboardPage } from './pages/FinanceDashboardPage.tsx';
 import { FinanceAllocatedBudgetPage } from './pages/FinanceAllocatedBudgetPage.tsx';
@@ -139,7 +139,6 @@ export function AdminApp() {
   const [nonCatalogueRequestOpen, setNonCatalogueRequestOpen] = useState(false);
   const [reportIssueOpen, setReportIssueOpen] = useState(false);
   const [procurementCreateRequest, setProcurementCreateRequest] = useState(0);
-  const [workflowCreateRequest, setWorkflowCreateRequest] = useState(0);
   const [approvalRequestId, setApprovalRequestId] = useState<number | null>(null);
   const [procurementSection, setProcurementSection] = useState('Catalogue');
   const [budgetTab, setBudgetTab] = useState('Available Budget');
@@ -220,7 +219,7 @@ export function AdminApp() {
       else if ((value || deliveryValue) && canViewRequests) setPage('Requests');
       else if (value || deliveryValue) setPage(access.landingPage);
       else if (typeof window.history.state?.appPage === 'string') {
-        const destination = window.history.state.appPage as string;
+        const destination = normalizeConfigurationPage(window.history.state.appPage as string);
         setPage(access.pages.includes(destination) ? destination : access.landingPage);
       } else setPage(access.landingPage);
     };
@@ -249,6 +248,7 @@ export function AdminApp() {
   }
 
   function navigate(name: string) {
+    name = normalizeConfigurationPage(name);
     if (name === 'Log out') {
       void request('/auth/logout/', { method: 'POST' })
         .then(() => {
@@ -535,11 +535,9 @@ export function AdminApp() {
                       ? 'Registered suppliers and compliance status.'
                       : page === 'Procurement configuration'
                       ? 'Maintain catalogue records, categories and registered suppliers.'
-                      : page === 'Workflow configuration'
-                        ? 'Define who approves each purchase, in which order and within what scope.'
-                        : page === 'Organisations'
-                          ? 'Manage campuses, departments, cost centre codes and accountable owners.'
-                          : 'Manage your school administration workspace.'}
+                      : page === 'Organisations'
+                        ? 'Manage campuses, departments, cost centre codes and accountable owners.'
+                        : 'Manage your school administration workspace.'}
                   </p>
                 </div>
                 {page !== 'Organisations' &&
@@ -551,25 +549,20 @@ export function AdminApp() {
                       disabled={
                         page !== 'Procurement configuration' &&
                         page !== 'Supplier Management' &&
-                        page !== 'Workflow configuration' &&
                         (!loadedData || !assignUsers.length || !data.roles.length)
                       }
                       onClick={() =>
                         page === 'Procurement configuration' || page === 'Supplier Management'
                           ? setProcurementCreateRequest((request) => request + 1)
-                          : page === 'Workflow configuration'
-                            ? setWorkflowCreateRequest((request) => request + 1)
-                            : setModal(true)
+                          : setModal(true)
                       }
                     >
-                      {page === 'Procurement configuration' || page === 'Supplier Management' || page === 'Workflow configuration' ? (
+                      {page === 'Procurement configuration' || page === 'Supplier Management' ? (
                         <LuPlus size={18} aria-hidden="true" />
                       ) : (
                         <LuUserRoundPlus size={18} aria-hidden="true" />
                       )}
-                      {page === 'Workflow configuration'
-                        ? 'Add approval rule'
-                        : page === 'Procurement configuration' || page === 'Supplier Management'
+                      {page === 'Procurement configuration' || page === 'Supplier Management'
                           ? procurementSection === 'Categories'
                             ? 'Add category'
                             : page === 'Supplier Management' || procurementSection === 'Supplier management & registry'
@@ -770,7 +763,6 @@ export function AdminApp() {
               toggleTheme={toggleTheme}
               procurementCreateRequest={procurementCreateRequest}
               onProcurementSectionChange={setProcurementSection}
-              workflowCreateRequest={workflowCreateRequest}
               onSystemSettingsSaved={notify}
               onOpenIssue={() => setReportIssueOpen(true)}
               onSupportReplySent={() => {

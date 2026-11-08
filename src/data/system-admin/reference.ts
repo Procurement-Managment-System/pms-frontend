@@ -18,29 +18,7 @@ export const referenceSections = [
     label: 'Procurement configuration',
     icon: 'sliders',
     description: 'Define how purchases move from a request to a compliant commitment.',
-    tabs: ['Purchase steps', 'Catalogue & categories'],
-  },
-  {
-    id: 'workflows',
-    label: 'Workflows & continuity',
-    icon: 'workflow',
-    description: 'Bring approval authority, routing and continuity into one place.',
-    tabs: [
-      'Approval matrix',
-      'Approval levels',
-      'Evaluation boards',
-      'Delegation',
-      'Escalation',
-      'Emergency & exceptions',
-      'Route simulator',
-    ],
-  },
-  {
-    id: 'suppliers',
-    label: 'Supplier governance',
-    icon: 'truck',
-    description: 'Set the standards for supplier eligibility, competition and performance.',
-    tabs: ['Qualification', 'RFQ rules', 'Evaluation criteria', 'Performance'],
+    tabs: ['Purchase rules', 'Catalogue & categories', 'Approval matrix', 'Performance'],
   },
   {
     id: 'services',
@@ -86,12 +64,14 @@ export const procurementSteps = [
   },
   {
     id: 'approval',
-    name: 'Approval authority',
-    description: 'Approval routes, authority and exceptional purchases.',
+    name: 'Approval workflow',
+    description:
+      'Approval levels, review boards, delegation, escalation and exceptional purchases.',
     groups: [
-      { tab: 'Approval matrix', name: 'Approval routes' },
       { tab: 'Approval levels', name: 'Approval levels' },
       { tab: 'Evaluation boards', name: 'Evaluation boards' },
+      { tab: 'Delegation', name: 'Delegation' },
+      { tab: 'Escalation', name: 'Escalation' },
       { tab: 'Emergency & exceptions', name: 'Emergency & exceptions' },
     ],
   },
@@ -115,10 +95,10 @@ export const procurementSteps = [
   {
     id: 'orders',
     name: 'Orders & receipts',
-    description: 'Rules for placing orders, receiving goods or services, and reviewing suppliers.',
-    groups: [
-      { tab: 'Purchase orders & receipts', name: 'Order & receipt rules' },
-      { tab: 'Performance', name: 'Supplier performance' },
-    ],
+    description: 'Rules for placing orders and recording receipt of goods or services.',
+    groups: [{ tab: 'Purchase orders & receipts', name: 'Order & receipt rules' }],
   },
 ] as const;
+
+export const configurationTabLabel = (tab: string) =>
+  tab === 'Performance' ? 'Supplier performance' : tab;
