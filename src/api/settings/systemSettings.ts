@@ -320,6 +320,7 @@ export const catalogueItemsApi = {
 
 export interface AdminWorkspaceRecord {
   id: string;
+  added_by?: string;
   name: string;
   scope: string;
   owner: string;

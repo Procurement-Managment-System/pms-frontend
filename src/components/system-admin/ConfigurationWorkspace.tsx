@@ -2417,6 +2417,7 @@ function RecordTable({
             <th>{nameHeading || (onOpen ? 'Department' : 'Configuration')}</th>
             <th>{scopeHeading || (onOpen ? 'School / head' : 'Scope / owner')}</th>
             <th>{valueHeading || (onOpen ? 'Description' : 'Control / value')}</th>
+            <th>Added by</th>
             <th>Status</th>
             {!readOnly && (
               <th>
@@ -2456,10 +2457,8 @@ function RecordTable({
                       Effective date: {String(row.details.effective_from)}
                     </small>
                   ) : null}
-                  {row.details?.added_by ? (
-                    <small className="block">Added by: {String(row.details.added_by)}</small>
-                  ) : null}
                 </td>
+                <td data-label="Added by">{row.added_by || 'Not recorded'}</td>
                 <td data-label="Status">
                   <Badge>{row.status}</Badge>
                 </td>
@@ -2487,7 +2486,7 @@ function RecordTable({
               </tr>
               {expandedId === row.id && expandedContent && (
                 <tr className="sa-expanded-row">
-                  <td colSpan={readOnly ? 4 : 5}>
+                  <td colSpan={readOnly ? 5 : 6}>
                     <div id={`details-${row.id}`} className="sa-department-details">
                       {expandedContent}
                     </div>
