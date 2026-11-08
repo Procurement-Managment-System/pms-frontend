@@ -155,6 +155,16 @@ body, button, input, select, textarea {
   background-color: #704cf3 !important;
   color: #fff !important;
 }
+/* Keep error text unmistakably red across Budget Holder, Finance, and Procurement. */
+.app.app-shell [role="alert"],
+.app.app-shell [role="alert"] :is(strong, span, p, small) {
+  color: #b42332 !important;
+}
+
+.app.app-shell:not(.light) [role="alert"],
+.app.app-shell:not(.light) [role="alert"] :is(strong, span, p, small) {
+  color: #ffaaaa !important;
+}
 
 /* Wider navigation leaves room for single-line labels on every role. */
 .app.app-shell .app-sidebar,

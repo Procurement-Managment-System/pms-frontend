@@ -42,6 +42,33 @@ export class ApiError extends Error {
   }
 }
 
+function humanizeApiError(
+  status: number,
+  detail: string,
+  authenticatedError: boolean,
+  withoutAuth: boolean,
+) {
+  if (authenticatedError) {
+    return withoutAuth
+      ? 'Please sign in to view this information.'
+      : 'Please sign in to view your workspace. Your session may have expired.';
+  }
+  if (
+    status === 403 &&
+    (!detail ||
+      /permission denied|not permitted|not authorized|do not have permission/i.test(detail))
+  ) {
+    return "You don't have access to this information. Contact your administrator if you think you should.";
+  }
+  if (status === 404 && (!detail || /not found|does not exist/i.test(detail))) {
+    return detail || "We couldn't find that record. Refresh the page and try again.";
+  }
+  if (status >= 500) {
+    return 'Something went wrong on our end. Please try again in a moment.';
+  }
+  return detail || "We couldn't complete that request. Please try again.";
+}
+
 // Database credentials stay on the server. Calls can opt out of browser sessions for public workspaces.
 export async function request<T>(
   path: string,
@@ -50,7 +77,9 @@ export async function request<T>(
   responseType: 'json' | 'blob' = 'json',
 ): Promise<T> {
   if (!configuredBaseUrl) {
-    throw new ApiError('Set VITE_API_URL or VITE_API_BASE_URL to connect the data service.');
+    throw new ApiError(
+      "GreenHill PMS isn't connected to the data service yet. Please contact your administrator.",
+    );
   }
   const method = (options.method ?? 'GET').toUpperCase();
   const identity = resolveApiIdentity(previewIdentityEnabled, getPreviewUserId(), withoutAuth);
@@ -75,7 +104,7 @@ export async function request<T>(
   } catch (reason) {
     if (reason instanceof DOMException && reason.name === 'AbortError') throw reason;
     throw new ApiError(
-      'Could not reach the data service. Check the API URL, network connection, and CORS configuration.',
+      "We couldn't connect because of a network connection issue or CORS restriction. Check your internet connection and try again.",
     );
   }
   if (!response.ok) {
@@ -107,21 +136,13 @@ export async function request<T>(
     if (authenticationError && !withoutAuth && typeof window !== 'undefined') {
       window.dispatchEvent(new Event('greenhill:session-expired'));
     }
-    const message =
-      authenticationError && !withoutAuth
-        ? 'Please sign in to view your workspace.'
-        : detail ||
-          (response.status === 403
-            ? 'You do not have permission to access this data.'
-            : response.status === 404
-              ? 'Not found please try again.'
-              : 'Please try again.');
+    const message = humanizeApiError(response.status, detail, authenticationError, withoutAuth);
     throw new ApiError(message, response.status, errorBody);
   }
   if (response.status === 204) return undefined as T;
   if (responseType === 'blob') return (await response.blob()) as T;
   if (!response.headers.get('content-type')?.includes('application/json')) {
-    throw new ApiError('The data service returned an unexpected response.');
+    throw new ApiError('We received an unexpected response. Please try again.');
   }
   const data: unknown = await response.json();
   if (data && typeof data === 'object' && 'csrfToken' in data && typeof data.csrfToken === 'string')
@@ -140,11 +161,22 @@ export async function download(path: string, filename: string, withoutAuth = fal
     getPreviewUserId(),
     withoutAuth,
   );
-  const response = await fetch(`${configuredBaseUrl.replace(/\/$/, '')}${path}`, {
-    credentials: skipAuth ? 'omit' : 'include',
-    headers: previewUserId ? { 'X-PMS-Preview-User': previewUserId } : undefined,
-  });
-  if (!response.ok) throw new ApiError('Unable to download this document.', response.status);
+  let response: Response;
+  try {
+    response = await fetch(`${configuredBaseUrl.replace(/\/$/, '')}${path}`, {
+      credentials: skipAuth ? 'omit' : 'include',
+      headers: previewUserId ? { 'X-PMS-Preview-User': previewUserId } : undefined,
+    });
+  } catch (reason) {
+    if (reason instanceof DOMException && reason.name === 'AbortError') throw reason;
+    throw new ApiError(
+      "We couldn't connect to download this file. Check your connection and try again.",
+    );
+  }
+  if (!response.ok) {
+    const message = humanizeApiError(response.status, '', response.status === 401, withoutAuth);
+    throw new ApiError(message, response.status);
+  }
   const url = URL.createObjectURL(await response.blob());
   const link = document.createElement('a');
   link.href = url;

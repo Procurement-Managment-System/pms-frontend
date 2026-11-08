@@ -137,7 +137,7 @@ export function DashboardPage({
   return (
     <div>
       <DashboardLayout
-        title={procurementView ? "Procurement dashboard" : "Administrator dashboard"}
+        title="Administrator dashboard"
         panels={{
           filters: (
             <DashboardFilters error={filterError} notice={notice} onReset={() => {

@@ -6,10 +6,12 @@ import { ProcurementConfigurationPage } from './ProcurementConfigurationPage.tsx
 import { SystemSettingsPage } from './SystemSettingsPage.tsx';
 import { EmergenciesPage } from './EmergenciesPage.tsx';
 import { FinanceNotificationsPage } from './FinanceNotificationsPage.tsx';
+import type { PreviewRoleId } from '../access/roleProfiles.ts';
 
 interface ModulePageProps {
   page: string;
   financeView?: boolean;
+  eventRole?: Extract<PreviewRoleId, 'department-head' | 'finance' | 'procurement-officer' | 'budget-holder'>;
   data: DashboardData;
   dark: boolean;
   navigate: Navigate;
@@ -27,6 +29,7 @@ interface ModulePageProps {
 export function ModulePage({
   page,
   financeView = false,
+  eventRole,
   data,
   dark,
   navigate,
@@ -74,7 +77,7 @@ export function ModulePage({
       ) : page === 'Notifications' ? (
         financeView
           ? <FinanceNotificationsPage onOpenRequest={onOpenRequest} onOpenDelivery={onOpenDelivery} />
-          : <ApiNotificationsList onOpenRequest={onOpenRequest} onOpenDelivery={onOpenDelivery} />
+          : <ApiNotificationsList onOpenRequest={onOpenRequest} onOpenDelivery={onOpenDelivery} eventRole={eventRole} />
       ) : page === 'Emergencies' ? (
         <EmergenciesPage onViewRequest={onViewRequest} />
       ) : page === 'Log out' ? (

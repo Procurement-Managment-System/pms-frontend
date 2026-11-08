@@ -227,8 +227,14 @@ export function ProcurementRequisitionsPage({ onNavigate }: { onNavigate?: Navig
       setShowEvaluation(true);
     } else if (stage === 'Sourcing' && onNavigate) {
       onNavigate('Sourcing & RFQs');
+    } else if (stage === 'Committee' && onNavigate) {
+      onNavigate('Bid Evaluation');
+    } else if (stage === 'Award' && onNavigate) {
+      onNavigate('Bid Evaluation');
     } else if (stage === 'PO' && onNavigate) {
       onNavigate('Purchase Orders');
+    } else if ((stage === 'Delivery' || stage === 'GRN') && onNavigate) {
+      onNavigate('Purchase Order Tracking');
     } else {
       setShowQuotations(false);
       setShowEvaluation(false);
@@ -253,10 +259,7 @@ export function ProcurementRequisitionsPage({ onNavigate }: { onNavigate?: Navig
   if (showQuotations) return <SupplierQuotationsPage onBack={() => {
     setShowQuotations(false);
     setActiveWorkflowStage('Requisition');
-  }} onOpenEvaluation={() => {
-    setActiveWorkflowStage('Evaluation');
-    setShowEvaluation(true);
-  }} />;
+  }} onNavigateStage={selectWorkflowStage} />;
 
   if (detailRecord) {
     return <DashboardPageLayout eyebrow="Procurement / Requisitions / Review" title="Requisition details" description="Review the request, its items, and approval progress." className="procurement-requisitions" showHeader={false}>

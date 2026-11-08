@@ -194,6 +194,10 @@
 .non-approver-dashboard .dashboard-rail > .dashboard-slot {
   height: 100%;
   min-height: 0;
+  grid-column: auto;
+  grid-row: auto;
+  align-self: stretch;
+  margin: 0;
 }
 .non-approver-dashboard .dashboard-slot--activity {
   grid-area: 3 / 1 / 4 / 3;
@@ -481,11 +485,29 @@
   .non-approver-dashboard .dashboard-slot--statistics {
     height: 76px;
   }
-  .non-approver-dashboard :is(.dashboard-primary, .dashboard-rail) {
+  .non-approver-dashboard .dashboard-primary {
     display: contents;
+  }
+  .non-approver-dashboard .dashboard-rail {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    grid-template-rows: auto auto;
+    row-gap: var(--dashboard-gap);
+    align-self: auto;
+    height: auto;
+    contain: none;
   }
   .non-approver-dashboard .dashboard-rail > .dashboard-slot {
     height: var(--dashboard-panel-height);
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+  .non-approver-dashboard .dashboard-rail > .dashboard-slot--calendar {
+    height: auto;
+  }
+  #root .app.app-shell .non-approver-dashboard .dashboard-slot--calendar > .calendar-card {
+    height: auto;
+    min-height: 194px;
   }
 }
 @container dashboard (max-width: 700px) {

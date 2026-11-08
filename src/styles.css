@@ -2527,7 +2527,10 @@
     @apply w-full max-w-[480px] rounded-xl border border-line bg-panel p-6 text-content shadow-2xl;
   }
   .supplier-invite-dialog .card-heading {
-    @apply items-start;
+    @apply relative items-start pr-8;
+  }
+  .supplier-invite-dialog .card-heading > .icon-button {
+    @apply absolute right-0 top-0 shrink-0;
   }
   .supplier-invite-dialog .card-heading p,
   .supplier-invite-dialog form > p {

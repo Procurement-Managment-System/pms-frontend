@@ -5,13 +5,13 @@ const procurementWorkflowStages = [
   { label: 'Requisition', page: 'Requisitions' },
   { label: 'Method', page: 'Requisitions' },
   { label: 'Sourcing', page: 'Sourcing & RFQs' },
-  { label: 'Quotations', page: 'Sourcing & RFQs' },
-  { label: 'Evaluation', page: 'Bid Evaluation' },
+  { label: 'Quotations', page: 'Supplier Quotations' },
+  { label: 'Evaluation', page: 'Supplier Evaluation' },
   { label: 'Committee', page: 'Bid Evaluation' },
   { label: 'Award', page: 'Bid Evaluation' },
   { label: 'PO', page: 'Purchase Orders' },
-  { label: 'Delivery', page: 'Deliveries' },
-  { label: 'GRN', page: 'Deliveries' },
+  { label: 'Delivery', page: 'Purchase Order Tracking' },
+  { label: 'GRN', page: 'Purchase Order Tracking' },
 ] as const;
 
 export function ProcurementWorkflowStages({

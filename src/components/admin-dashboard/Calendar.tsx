@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
-import { Card } from '../ui/Card.tsx';
+import { useState } from 'react';
 import { LuChevronLeft, LuChevronRight } from 'react-icons/lu';
 
 export function Calendar() {
@@ -7,15 +6,9 @@ export function Calendar() {
   const [today] = useState(
     () => new Date(new Date().toLocaleString('en-US', { timeZone: 'Africa/Kampala' })),
   );
-  const [selectedDate, setSelectedDate] = useState<string | null>(null);
-  const selectionTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(selectionTimer.current), []);
-
-  function selectDate(date: string) {
-    clearTimeout(selectionTimer.current);
-    setSelectedDate(date);
-    selectionTimer.current = setTimeout(() => setSelectedDate(null), 2 * 60 * 1000);
-  }
+  const [selectedDate, setSelectedDate] = useState(
+    () => `${today.getFullYear()}-${today.getMonth()}-${today.getDate()}`,
+  );
   const calendarDate = new Date(today.getFullYear(), today.getMonth() + monthOffset, 1);
   const days = new Date(calendarDate.getFullYear(), calendarDate.getMonth() + 1, 0).getDate();
   const blankDays = calendarDate.getDay();
@@ -27,10 +20,9 @@ export function Calendar() {
   const trailingDays = (7 - ((blankDays + days) % 7)) % 7;
 
   return (
-    <Card
-      className="calendar-card"
-      title={calendarDate.toLocaleDateString('en', { month: 'long', year: 'numeric' })}
-      action={
+    <section className="card calendar-card">
+      <div className="card-heading">
+        <h2>{calendarDate.toLocaleDateString('en', { month: 'long', year: 'numeric' })}</h2>
         <div className="calendar-controls">
           <button aria-label="Previous month" onClick={() => setMonthOffset(monthOffset - 1)}>
             <LuChevronLeft size={16} />
@@ -41,8 +33,7 @@ export function Calendar() {
             </button>
           }
         </div>
-      }
-    >
+      </div>
       <div className="calendar-grid">
         {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d, i) => (
           <span className="weekday" key={`w${i}`}>
@@ -67,17 +58,20 @@ export function Calendar() {
             aria-current={
               calendarDate.getFullYear() === today.getFullYear() &&
               calendarDate.getMonth() === today.getMonth() && i + 1 === today.getDate()
-                ? 'date' : undefined
+                ? 'date'
+                : undefined
             }
             className={[
               calendarDate.getFullYear() === today.getFullYear() &&
               calendarDate.getMonth() === today.getMonth() && i + 1 === today.getDate()
-                ? 'current-day' : '',
+                ? 'current-day'
+                : '',
               selectedDate === `${calendarDate.getFullYear()}-${calendarDate.getMonth()}-${i + 1}`
-                ? 'chosen-day' : '',
+                ? 'chosen-day'
+                : '',
             ].filter(Boolean).join(' ')}
             onClick={() =>
-              selectDate(`${calendarDate.getFullYear()}-${calendarDate.getMonth()}-${i + 1}`)
+              setSelectedDate(`${calendarDate.getFullYear()}-${calendarDate.getMonth()}-${i + 1}`)
             }
             key={i}
           >
@@ -90,6 +84,6 @@ export function Calendar() {
           </span>
         ))}
       </div>
-    </Card>
+    </section>
   );
 }

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { LuBell, LuCheck, LuCheckCheck, LuClock3, LuExternalLink, LuRefreshCw, LuTriangleAlert } from 'react-icons/lu';
 import { listRecords } from '../hooks/useApiCollection.ts';
 import { notificationsApi, notificationIsDelivery, notificationRelatedRequisitionId, notifyNotificationsChanged, type NotificationRecord } from '../api/activity/notifications.ts';
+import { EventAlertsPanel } from '../components/activity/EventAlertsPanel.tsx';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 
 type Tab = 'notifications' | 'actions';
@@ -263,6 +264,15 @@ export function FinanceNotificationsPage({
         <article className="rounded-xl border border-line bg-panel p-3"><p className="m-0 text-[10px] text-muted">Pending Finance actions</p><strong className="mt-1 block text-lg">{actionsLoading ? '…' : actions.length}</strong></article>
         <article className="rounded-xl border border-line bg-panel p-3"><p className="m-0 text-[10px] text-muted">Overdue by configured SLA</p><strong className="mt-1 block text-lg">{actionsLoading || !rules.length ? '—' : overdueCount}</strong></article>
       </div>
+
+      <EventAlertsPanel
+        role="finance"
+        notifications={notifications}
+        onOpenRequest={onOpenRequest}
+        onOpenDelivery={onOpenDelivery}
+        loading={notificationLoading}
+        onMarkRead={(item) => void markRead(item)}
+      />
 
       {rulesError && <p role="status" className="m-0 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">Overdue state is unavailable because escalation rules could not be loaded: {rulesError}</p>}
       {actionError && <p role="alert" className="m-0 rounded-lg border border-rose-300 bg-rose-50 p-3 text-xs text-rose-900">{actionError}</p>}

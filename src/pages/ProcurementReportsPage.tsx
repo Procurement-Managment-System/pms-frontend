@@ -145,13 +145,13 @@ export function ProcurementReportsPage({ onOpenRequest }: Props) {
     {error && <div role="alert" className="rounded-lg border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">{error} <button type="button" className="ml-2 font-semibold underline" onClick={() => view === 'audit' ? void loadAudit() : void load()}>Try again</button></div>}
     {notice && <div role="status" className="rounded-lg border border-emerald-400/30 bg-emerald-500/10 px-4 py-2 text-xs text-emerald-300">{notice}</div>}
 
-    <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Procurement activity summary">
+    <section className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Procurement activity summary">
       {[
         ['Requisitions', counts.requisitions, 'Available records', <LuFileChartColumn size={18}/>],
         ['Bid evaluations', counts.evaluations, 'Recorded evaluations', <LuCheck size={18}/>],
         ['COI declarations', counts.declarations, 'Completed declarations', <LuShieldCheck size={18}/>],
         ['COI coverage', counts.requisitions ? `${Math.round(counts.coiComplete / counts.requisitions * 100)}%` : '—', `${counts.coiComplete} declarations on file`, <LuActivity size={18}/>],
-      ].map(([label, value, note, icon]) => <article key={String(label)} className="card flex items-center gap-3"><span className="grid size-10 place-items-center rounded-lg bg-accent/10 text-accent">{icon}</span><div><p className="text-xs text-muted">{label}</p><strong className="block text-xl font-bold text-content">{value}</strong><small className="text-xs text-muted">{note}</small></div></article>)}
+      ].map(([label, value, note, icon]) => <article key={String(label)} className="card flex min-w-0 items-center gap-3 p-3"><span className="grid size-10 shrink-0 place-items-center rounded-lg bg-accent/10 text-accent">{icon}</span><div className="min-w-0 flex-1"><p className="m-0 truncate text-xs text-muted" title={String(label)}>{label}</p><strong className="block text-xl font-bold leading-tight text-content">{value}</strong><small className="block truncate text-xs text-muted" title={String(note)}>{note}</small></div></article>)}
       </section>
 
     <section className="card report-builder">
