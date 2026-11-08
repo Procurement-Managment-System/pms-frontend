@@ -61,6 +61,7 @@ import { ProcurementReportsPage } from './pages/ProcurementReportsPage.tsx';
 import { ArchiveManagementPage } from './pages/ArchiveManagementPage.tsx';
 import { SupplierQuotationsPage } from './pages/procurement/SupplierQuotationsPage.tsx';
 import { SupplierEvaluationPage } from './pages/procurement/SupplierEvaluationPage.tsx';
+import { SupplierMyQuotationsPage } from './pages/SupplierMyQuotationsPage.tsx';
 
 export default function App() {
   const supplierOnboarding = new URLSearchParams(window.location.search).has('supplierOnboarding');
@@ -567,7 +568,8 @@ export function AdminApp() {
                           : 'Manage your school administration workspace.'}
                   </p>
                 </div>
-                {page !== 'Organisations' &&
+                {access.id !== 'supplier' &&
+                  page !== 'Organisations' &&
                   page !== 'Support & activity' &&
                   page !== 'My Drafts' &&
                   page !== 'Reports' && (
@@ -682,6 +684,8 @@ export function AdminApp() {
               initialSection="Supplier management & registry"
               onSectionChange={setProcurementSection}
             />
+          ) : access.id === 'supplier' && page === 'My Quotations' ? (
+            <SupplierMyQuotationsPage />
           ) : access.id === 'system-admin' && page === 'Archive & retention' ? (
             <ArchiveManagementPage />
           ) : access.id === 'procurement-officer' && page === 'Supplier Quotations' ? (
