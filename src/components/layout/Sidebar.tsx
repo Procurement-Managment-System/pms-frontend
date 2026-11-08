@@ -33,6 +33,7 @@ interface SidebarProps {
   primaryGroupLabel?: string;
   executiveStyle?: boolean;
   financeStyle?: boolean;
+  supplierStyle?: boolean;
   activeModuleStyle?: boolean;
   budgetHolderStyle?: boolean;
   profileName?: string;
@@ -56,6 +57,7 @@ export function Sidebar({
   primaryGroupLabel = 'ADMINISTRATION',
   executiveStyle = false,
   financeStyle = false,
+  supplierStyle = false,
   activeModuleStyle = false,
   budgetHolderStyle = false,
   profileName = 'GreenHill user',
@@ -159,7 +161,28 @@ export function Sidebar({
           )}
         </div>
         <nav className="sidebar-navigation">
-          {budgetHolderStyle ? (
+          {supplierStyle ? (
+            <div className="supplier-sidebar-navigation">
+              <p className="requester-workspace-heading">MAIN</p>
+              {showDashboard && (
+                <button type="button" className={`nav-item ${page === 'Dashboard' ? 'selected' : ''}`} onClick={() => navigate('Dashboard')}>
+                  <LuLayoutDashboard size={20} aria-hidden="true" />
+                  <span>Dashboard</span>
+                </button>
+              )}
+              {items.filter(({ label }) => ['Opportunities / RFQs', 'My Quotations', 'Messages', 'Notifications'].includes(label)).map(({ label, icon: NavIcon }) => (
+                <button key={label} type="button" className={`nav-item ${page === label ? 'selected' : ''}`} onClick={() => navigate(label)}>
+                  <NavIcon size={20} aria-hidden="true" /><span>{label}</span>
+                </button>
+              ))}
+              <p className="requester-workspace-heading supplier-manage-heading">MANAGE</p>
+              {items.filter(({ label }) => ['Company Profile', 'Supporting Documents', 'Contracts / Awards', 'Purchase Orders', 'Deliveries'].includes(label)).map(({ label, icon: NavIcon }) => (
+                <button key={label} type="button" className={`nav-item ${page === label ? 'selected' : ''}`} onClick={() => navigate(label)}>
+                  <NavIcon size={20} aria-hidden="true" /><span>{label}</span>
+                </button>
+              ))}
+            </div>
+          ) : budgetHolderStyle ? (
             <>
               <button
                 type="button"

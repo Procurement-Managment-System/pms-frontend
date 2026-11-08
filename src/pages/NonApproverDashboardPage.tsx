@@ -7,6 +7,7 @@ import { Card } from '../components/ui/Card.tsx';
 import { ConfigurationOverview } from '../components/system-admin/ConfigurationWorkspace.tsx';
 import { DashboardPage, type DashboardPageProps } from './DashboardPage.tsx';
 import { RequesterDashboardPage } from './RequesterDashboardPage.tsx';
+import { SupplierDashboard } from './SupplierDashboard.tsx';
 
 type Props = Omit<DashboardPageProps, 'procurementView'>;
 
@@ -25,6 +26,8 @@ export function NonApproverDashboardPage(props: Props) {
       return <RequesterDashboardPage navigate={props.navigate} />;
     case 'procurement-officer':
       return <DashboardPage {...props} procurementView />;
+    case 'supplier':
+      return <SupplierDashboard />;
     default:
       return <PendingDashboard label={profile.label} />;
   }

@@ -14,6 +14,7 @@ export type PreviewRoleId =
   | 'budget-holder'
   | 'finance'
   | 'procurement-officer'
+  | 'supplier'
   | 'cfo'
   | 'store-manager';
 
@@ -127,6 +128,14 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
     landingPage: 'Dashboard',
     capabilities: ['createRequisition'],
   },
+  supplier: {
+    id: 'supplier',
+    label: 'Supplier',
+    screenStatus: 'ready',
+    pages: ['Dashboard', 'Opportunities / RFQs', 'My Quotations', 'Messages', 'Company Profile', 'Supporting Documents', 'Contracts / Awards', 'Purchase Orders', 'Deliveries'],
+    landingPage: 'Dashboard',
+    capabilities: [],
+  },
   cfo: {
     id: 'cfo',
     label: 'Chief Financial Officer',
@@ -152,6 +161,7 @@ export const roleProfileOptions: AccessProfile[] = [
   roleProfiles['budget-holder'],
   roleProfiles.finance,
   roleProfiles['procurement-officer'],
+  roleProfiles.supplier,
   roleProfiles.cfo,
   roleProfiles['store-manager'],
 ];
@@ -171,6 +181,8 @@ export function accessProfileForRoles(roles: readonly string[]): AccessProfile {
     return roleProfiles['department-head'];
   if (['procurement officer', 'procurement'].some((name) => names.has(name)))
     return roleProfiles['procurement-officer'];
+  if (['supplier', 'supplier user', 'vendor'].some((name) => names.has(name)))
+    return roleProfiles.supplier;
   if (names.has('finance')) return roleProfiles.finance;
   if (['cfo', 'chief financial officer', 'finance officer'].some((name) => names.has(name)))
     return roleProfiles.cfo;

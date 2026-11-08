@@ -446,6 +446,7 @@ export function AdminApp() {
             budgetHolderStyle: access.id === 'budget-holder',
           executiveStyle: access.id === 'cfo',
           financeStyle: access.id === 'finance',
+          supplierStyle: access.id === 'supplier',
           activeModuleStyle: access.id === 'cfo',
           profileName:
             access.id === 'finance'
