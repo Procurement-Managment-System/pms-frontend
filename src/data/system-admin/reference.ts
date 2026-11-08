@@ -85,10 +85,15 @@ export const procurementSteps = [
     ],
   },
   {
-    id: 'funding',
-    name: 'Funding',
-    description: 'Budget checks and commitments before a purchase proceeds.',
-    groups: [{ tab: 'Budget controls', name: 'Budget controls' }],
+    id: 'approval',
+    name: 'Approval authority',
+    description: 'Approval routes, authority and exceptional purchases.',
+    groups: [
+      { tab: 'Approval matrix', name: 'Approval routes' },
+      { tab: 'Approval levels', name: 'Approval levels' },
+      { tab: 'Evaluation boards', name: 'Evaluation boards' },
+      { tab: 'Emergency & exceptions', name: 'Emergency & exceptions' },
+    ],
   },
   {
     id: 'sourcing',
@@ -99,17 +104,6 @@ export const procurementSteps = [
       { tab: 'RFQ rules', name: 'Quotation rules' },
       { tab: 'Qualification', name: 'Supplier qualification' },
       { tab: 'Evaluation criteria', name: 'Evaluation criteria' },
-    ],
-  },
-  {
-    id: 'approval',
-    name: 'Approval authority',
-    description: 'Approval routes, authority and exceptional purchases.',
-    groups: [
-      { tab: 'Approval matrix', name: 'Approval routes' },
-      { tab: 'Approval levels', name: 'Approval levels' },
-      { tab: 'Evaluation boards', name: 'Evaluation boards' },
-      { tab: 'Emergency & exceptions', name: 'Emergency & exceptions' },
     ],
   },
   {

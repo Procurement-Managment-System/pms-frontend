@@ -475,8 +475,8 @@ try {
   await settle();
   assert.equal(
     await evaluate(`document.querySelectorAll('.sa-procurement-steps .sa-tree > button').length`),
-    6,
-    'Six expandable purchase steps',
+    5,
+    'Five expandable purchase steps',
   );
   assert.ok(
     await evaluate(
@@ -504,7 +504,7 @@ try {
     ),
   );
   await closeDialog();
-  await click('6. Orders & receipts', '.sa-procurement-steps .sa-tree > button');
+  await click('5. Orders & receipts', '.sa-procurement-steps .sa-tree > button');
   assert.ok(
     await evaluate(
       `document.querySelector('.sa-procurement-steps').textContent.includes('Manage document templates')`,

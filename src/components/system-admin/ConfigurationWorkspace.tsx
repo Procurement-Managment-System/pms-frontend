@@ -3322,9 +3322,13 @@ function ProcurementSteps({
       <Surface title="Purchase steps" note="Choose a step, then the rules under it.">
         <nav className="sa-tree sa-step-list" aria-label="Purchase steps">
           {procurementSteps.map((item, index) => {
-            const StepIcon = [LuFileText, LuLayers, LuSearch, LuShield, LuGitBranch, LuTruck][
-              index
-            ];
+            const StepIcon = {
+              request: LuFileText,
+              approval: LuShield,
+              sourcing: LuSearch,
+              contracts: LuGitBranch,
+              orders: LuTruck,
+            }[item.id];
             return (
               <Fragment key={item.id}>
                 <button
