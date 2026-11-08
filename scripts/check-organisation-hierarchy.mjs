@@ -660,7 +660,7 @@ try {
       await evaluate(
         label === 'Approval matrix'
           ? `document.body.textContent.includes('Approval designer')`
-          : `Boolean([...document.querySelectorAll('h2')].find(e=>e.textContent==='Supplier performance'))`,
+          : `Boolean([...document.querySelectorAll('h2')].find(e=>e.textContent==='Supplier performance rules'))`,
       ),
     );
     for (const width of [1440, 960, 375]) {
@@ -679,7 +679,7 @@ try {
   }
   assert.ok(
     await evaluate(
-      `(()=>{const panel=document.querySelector('section[aria-label="Supplier performance overview"]');const rules=[...document.querySelectorAll('h2')].find(e=>e.textContent==='Supplier performance');return Boolean(panel && rules && (panel.compareDocumentPosition(rules)&Node.DOCUMENT_POSITION_FOLLOWING) && !panel.querySelector('form,table') && panel.querySelector('[aria-label="Delivery outcomes chart"] svg') && panel.querySelector('[aria-label="Monthly delivery performance chart"] svg'));})()`,
+      `(()=>{const panel=document.querySelector('section[aria-label="Supplier performance overview"]');const rules=[...document.querySelectorAll('h2')].find(e=>e.textContent==='Supplier performance rules');return Boolean(panel && rules && (panel.compareDocumentPosition(rules)&Node.DOCUMENT_POSITION_FOLLOWING) && !panel.querySelector('form,table') && panel.querySelector('[aria-label="Delivery outcomes chart"] svg') && panel.querySelector('[aria-label="Monthly delivery performance chart"] svg'));})()`,
     ),
     'Read-only performance charts appear above the original rules table',
   );

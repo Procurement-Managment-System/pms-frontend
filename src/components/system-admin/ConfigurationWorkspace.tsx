@@ -1037,7 +1037,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
       ) : (
         <div className="sa-content-grid">
           <Surface
-            title={configurationTabLabel(tab)}
+            title={tab === 'Performance' ? 'Supplier performance rules' : configurationTabLabel(tab)}
             note={
               tab === 'Notifications'
                 ? 'Manage event templates, delivery channels and message previews.'
