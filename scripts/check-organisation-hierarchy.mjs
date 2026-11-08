@@ -106,6 +106,8 @@ const fixture = {
   open_access: true,
 };
 const proposals = [];
+const supplierActions = [];
+const performanceQueries = [];
 let codeRequests = 0;
 let pendingSchoolApproval = true;
 let catalogueSent = false;
@@ -167,6 +169,65 @@ ws.onmessage = async ({ data }) => {
     if (request.url.includes('/auth/session/'))
       result = { csrfToken: 'browser-test-csrf', user: null };
     if (request.url.includes('/api/configuration/workspace/')) result = fixture;
+    if (pathname.endsWith('/api/suppliers/'))
+      result = {
+        results: [{ id: 701, name: 'Browser performance supplier' }],
+        next: null,
+        count: 1,
+      };
+    if (request.url.includes('/api/suppliers/performance/?')) {
+      performanceQueries.push(request.url);
+      result = {
+        from: '2025-11-08',
+        to: '2026-11-08',
+        summary: {
+          orders: 3,
+          suppliers: 1,
+          delivered: 2,
+          on_time_rate: 50,
+          overdue: 1,
+          disputed: 1,
+          open_follow_ups: supplierActions.filter((row) => row.status !== 'RESOLVED').length,
+        },
+        outcomes: [
+          { key: 'on_time', value: 1 },
+          { key: 'late', value: 1 },
+          { key: 'overdue', value: 1 },
+          { key: 'awaiting', value: 0 },
+          { key: 'no_date', value: 0 },
+        ],
+        monthly: [{ month: '2026-11', on_time: 1, late: 1, overdue: 1 }],
+        suppliers: [
+          {
+            id: 701,
+            name: 'Browser performance supplier',
+            orders: 3,
+            delivered: 2,
+            on_time_rate: 50,
+            late: 1,
+            overdue: 1,
+            disputed: 1,
+          },
+        ],
+        orders: [],
+      };
+    }
+    if (request.url.includes('/api/suppliers/performance/follow-ups/')) {
+      if (request.method === 'POST') {
+        const action = {
+          ...JSON.parse(request.postData),
+          id: 801,
+          supplier_name: 'Browser performance supplier',
+          added_by: 'School Admin',
+          edited_by: 'School Admin',
+        };
+        supplierActions.push(action);
+        result = action;
+      } else if (request.method === 'PATCH') {
+        Object.assign(supplierActions[0], JSON.parse(request.postData));
+        result = supplierActions[0];
+      } else result = { results: supplierActions, next: null, count: supplierActions.length };
+    }
     if (request.url.includes('/api/finance/budget-dashboard/'))
       result = {
         calculation_basis: 'Browser-only empty budget fixture',
@@ -632,6 +693,36 @@ try {
       );
     }
   }
+  await click('Add follow-up', 'section[aria-label="Supplier performance follow-up"] button');
+  await evaluate(
+    `(async()=>{const form=document.querySelector('section[aria-label="Supplier performance follow-up"] form'); const select=form.querySelector('select');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(select,'701');select.dispatchEvent(new Event('change',{bubbles:true}));await new Promise(resolve=>setTimeout(resolve,0));const input=[...form.querySelectorAll('label')].find(e=>e.textContent.startsWith('Action to take')).querySelector('input');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'Confirm replacement delivery');input.dispatchEvent(new Event('input',{bubbles:true}));})()`,
+  );
+  await settle();
+  await evaluate(
+    `document.querySelector('section[aria-label="Supplier performance follow-up"] form').requestSubmit()`,
+  );
+  await settle();
+  assert.equal(supplierActions.length, 1, 'A follow-up is sent to the actual API contract');
+  assert.ok(
+    await evaluate(
+      `document.querySelector('section[aria-label="Supplier performance follow-up"]').textContent.includes('Confirm replacement delivery')`,
+    ),
+  );
+  await click('Update', 'section[aria-label="Supplier performance follow-up"] button');
+  await evaluate(
+    `(async()=>{const form=document.querySelector('section[aria-label="Supplier performance follow-up"] form');const select=[...form.querySelectorAll('select')].find(e=>!e.disabled);Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(select,'RESOLVED');select.dispatchEvent(new Event('change',{bubbles:true}));await new Promise(resolve=>setTimeout(resolve,0));const notes=form.querySelector('textarea');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(notes,'Replacement delivery confirmed.');notes.dispatchEvent(new Event('input',{bubbles:true}));})()`,
+  );
+  await settle();
+  await evaluate(
+    `document.querySelector('section[aria-label="Supplier performance follow-up"] form').requestSubmit()`,
+  );
+  await settle();
+  assert.equal(supplierActions[0].status, 'RESOLVED');
+  assert.ok(
+    await evaluate(
+      `document.querySelector('section[aria-label="Supplier performance follow-up"] [aria-label="Delivery outcomes chart"] svg') !== null`,
+    ),
+  );
   await click('Purchase rules', '.sa-tabs button');
   await click('3. Sourcing', '.sa-procurement-steps .sa-tree > button');
   assert.ok(
@@ -905,7 +996,7 @@ try {
   await click('Approve', 'section[aria-label="Configuration approvals"] button');
   assert.equal(pendingSchoolApproval, false, 'CFO decision reaches the shared review endpoint');
   console.log(
-    'PASS school selection and prefilled editing; multi-school department proposal; ordered department, cost-centre and budget-line tables; unclipped shared controls; catalogue upload preview and Finance publication; shared approved catalogue access for all eight roles; responsive viewports. All API calls intercepted.',
+    'PASS school selection and prefilled editing; multi-school department proposal; ordered department, cost-centre and budget-line tables; unclipped shared controls; supplier performance charts and persisted follow-up create/resolve; catalogue upload preview and Finance publication; shared approved catalogue access for all eight roles; responsive viewports. All API calls intercepted.',
   );
 } finally {
   ws.send(JSON.stringify({ id: ++seq, method: 'Page.close' }));

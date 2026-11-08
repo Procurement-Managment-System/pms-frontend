@@ -40,6 +40,7 @@ import {
   type RouteSimulationResult,
 } from '../../api/settings/systemSettings.ts';
 import { CatalogueManagement } from './CatalogueManagement.tsx';
+import { SupplierPerformancePanel } from './SupplierPerformancePanel.tsx';
 import { configurationPageAreas as pageAreas } from '../../data/system-admin/navigation.ts';
 import { notifyNotificationsChanged } from '../../api/activity/notifications.ts';
 import type { Navigate } from '../../types';
@@ -1128,6 +1129,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
           </aside>
         </div>
       )}
+      {tab === 'Performance' && <SupplierPerformancePanel scope={scope} />}
       <dialog
         ref={dialogRef}
         className="sa-dialog"
