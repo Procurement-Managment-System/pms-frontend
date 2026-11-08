@@ -38,26 +38,6 @@ export interface FinancialPeriodRecord {
   termCount: number | null;
 }
 
-export interface CatalogueItem {
-  id: number | string;
-  name: string;
-  code: string;
-  description: string;
-  type: 'goods' | 'services';
-  type_display: string;
-  category: string;
-  is_active: boolean;
-}
-
-export interface CatalogueItemPayload {
-  name: string;
-  code: string;
-  description: string;
-  type: 'goods' | 'services';
-  category: string;
-  is_active: boolean;
-}
-
 export interface Page<T> {
   count?: number;
   next: string | null;
@@ -273,48 +253,6 @@ export const systemSettingsApi = {
       }),
     });
     return mapTemplate(saved);
-  },
-};
-
-async function loadCatalogueItems(categoryName: string, isActive: boolean) {
-  const items: CatalogueItem[] = [];
-  let page = 1;
-  let hasNextPage = true;
-  while (hasNextPage) {
-    const query = new URLSearchParams({
-      category: categoryName,
-      is_active: String(isActive),
-      page: String(page),
-    });
-    const response = await request<Page<CatalogueItem>>(
-      `/api/catalogue/items/?${query.toString()}`,
-    );
-    items.push(...response.results);
-    hasNextPage = Boolean(response.next);
-    page += 1;
-  }
-  return items;
-}
-
-export const catalogueItemsApi = {
-  async listCatalogueItems(categoryName: string) {
-    const [activeItems, inactiveItems] = await Promise.all([
-      loadCatalogueItems(categoryName, true),
-      loadCatalogueItems(categoryName, false),
-    ]);
-    return [...activeItems, ...inactiveItems].sort((a, b) => a.name.localeCompare(b.name));
-  },
-  createCatalogueItem(payload: CatalogueItemPayload) {
-    return request<CatalogueItem>('/api/catalogue/items/', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
-  },
-  updateCatalogueItem(id: number | string, payload: CatalogueItemPayload) {
-    return request<CatalogueItem>(`/api/catalogue/items/${encodeURIComponent(id)}/`, {
-      method: 'PATCH',
-      body: JSON.stringify(payload),
-    });
   },
 };
 

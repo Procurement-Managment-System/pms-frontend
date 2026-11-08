@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import {
   LuCheck,
   LuChevronLeft,
@@ -268,6 +268,8 @@ export function CatalogueSelectionPage({
         return matchesSearch && matchesCategory && matchesType;
       })
       .sort((left, right) => {
+        const groupOrder = left.category.localeCompare(right.category);
+        if (groupOrder) return groupOrder;
         if (sort === 'Name A-Z') return left.name.localeCompare(right.name);
         if (sort === 'Name Z-A') return right.name.localeCompare(left.name);
         return (
@@ -373,7 +375,9 @@ export function CatalogueSelectionPage({
       !pendingCategory ||
       !pendingJustification.trim()
     ) {
-      setSaveError('Complete the title, campus, department, cost centre, category, and business need before saving.');
+      setSaveError(
+        'Complete the title, campus, department, cost centre, category, and business need before saving.',
+      );
       return;
     }
     const requestType = basket[0].item.type === 'Service' ? 'services' : 'goods';
@@ -390,7 +394,11 @@ export function CatalogueSelectionPage({
         justification: pendingJustification.trim(),
         request_type: requestType,
         is_non_catalogue: false,
-        items: basket.map(({ item, quantity }) => ({ catalogue_item: item.id, quantity, notes: '' })),
+        items: basket.map(({ item, quantity }) => ({
+          catalogue_item: item.id,
+          quantity,
+          notes: '',
+        })),
       });
       setDrafts((current) => [saved, ...current.filter((draft) => draft.id !== saved.id)]);
       setBasket([]);
@@ -837,50 +845,59 @@ export function CatalogueSelectionPage({
                       </tr>
                     </thead>
                     <tbody>
-                      {pageItems.map((item) => {
+                      {pageItems.map((item, index) => {
                         const basketItem = basket.find((entry) => entry.item.id === item.id);
                         const isSelected = Boolean(basketItem);
                         const itemRequests = demandCounts.get(item.id) ?? 0;
                         return (
-                          <tr key={item.id}>
-                            <td className="catalogue-item-code">{item.code || '—'}</td>
-                            <td>
-                              <strong>{item.name}</strong>
-                              <span className="catalogue-standard-description">
-                                {item.description}
-                              </span>
-                            </td>
-                            <td>{item.category || 'Uncategorised'}</td>
-                            <td>{item.type}</td>
-                            <td>
-                              <span className="catalogue-request-count">
-                                <i
-                                  style={{
-                                    width: `${Math.min(100, (itemRequests / maximumDemand) * 100)}%`,
-                                  }}
-                                />
-                              </span>
-                              <strong className="catalogue-request-count-value">
-                                {itemRequests}
-                              </strong>
-                            </td>
-                            <td>
-                              <button
-                                type="button"
-                                className={`catalogue-select-button${isSelected ? ' is-selected' : ''}`}
-                                aria-label={`${isSelected ? 'Add another' : 'Request'} ${item.name}`}
-                                disabled={Boolean(savingItemKey) || departments.loading}
-                                onClick={() => selectItem(item)}
-                              >
-                                {isSelected && <LuCheck size={14} aria-hidden="true" />}
-                                {savingItemKey && isSelected
-                                  ? 'Saving…'
-                                  : isSelected
-                                    ? `Add another (${basketItem?.quantity ?? 0})`
-                                    : 'Request'}
-                              </button>
-                            </td>
-                          </tr>
+                          <Fragment key={item.id}>
+                            {(index === 0 || pageItems[index - 1].category !== item.category) && (
+                              <tr>
+                                <th colSpan={6} scope="colgroup">
+                                  {item.category || 'Uncategorised'}
+                                </th>
+                              </tr>
+                            )}
+                            <tr>
+                              <td className="catalogue-item-code">{item.code || '—'}</td>
+                              <td>
+                                <strong>{item.name}</strong>
+                                <span className="catalogue-standard-description">
+                                  {item.description}
+                                </span>
+                              </td>
+                              <td>{item.category || 'Uncategorised'}</td>
+                              <td>{item.type}</td>
+                              <td>
+                                <span className="catalogue-request-count">
+                                  <i
+                                    style={{
+                                      width: `${Math.min(100, (itemRequests / maximumDemand) * 100)}%`,
+                                    }}
+                                  />
+                                </span>
+                                <strong className="catalogue-request-count-value">
+                                  {itemRequests}
+                                </strong>
+                              </td>
+                              <td>
+                                <button
+                                  type="button"
+                                  className={`catalogue-select-button${isSelected ? ' is-selected' : ''}`}
+                                  aria-label={`${isSelected ? 'Add another' : 'Request'} ${item.name}`}
+                                  disabled={Boolean(savingItemKey) || departments.loading}
+                                  onClick={() => selectItem(item)}
+                                >
+                                  {isSelected && <LuCheck size={14} aria-hidden="true" />}
+                                  {savingItemKey && isSelected
+                                    ? 'Saving…'
+                                    : isSelected
+                                      ? `Add another (${basketItem?.quantity ?? 0})`
+                                      : 'Request'}
+                                </button>
+                              </td>
+                            </tr>
+                          </Fragment>
                         );
                       })}
                     </tbody>
@@ -1138,7 +1155,8 @@ export function CatalogueSelectionPage({
             <h2 id="catalogue-department-dialog-title">Save requisition as draft</h2>
             <p>
               Enter the required request details for the {basket.length} selected item
-              {basket.length === 1 ? '' : 's'}. You can finish the remaining details in the requisition form.
+              {basket.length === 1 ? '' : 's'}. You can finish the remaining details in the
+              requisition form.
             </p>
             {!departments.loading && !requestDepartments.length && !departments.error && (
               <div className="catalogue-feedback catalogue-feedback-error" role="alert">
@@ -1169,68 +1187,103 @@ export function CatalogueSelectionPage({
                     placeholder="e.g. ICT equipment for the new term"
                   />
                 </label>
-              <label>
-                Campus
-                <select
-                  required
-                  value={pendingCampus}
-                  onChange={(event) => {
-                    setPendingCampus(event.target.value);
-                    setPendingDepartment('');
-                    setPendingCostCentre('');
-                  }}
-                  disabled={campuses.loading}
-                >
-                  <option value="">Select a campus</option>
-                  {activeCampuses.map((entry) => (
-                    <option key={entry.id} value={entry.name}>{entry.name}</option>
-                  ))}
-                </select>
-                {campuses.error && <small role="alert">Couldn't load campuses: {campuses.error} <button type="button" className="text-button" onClick={campuses.reload}>Retry</button></small>}
-                {!campuses.loading && !campuses.error && !activeCampuses.length && <small role="alert">No active campuses are available.</small>}
-              </label>
-              <label>
-                Department
-                <select
-                  required
-                  value={pendingDepartment}
-                  onChange={(event) => {
-                    setPendingDepartment(event.target.value);
-                    setPendingCostCentre('');
-                  }}
-                  disabled={!pendingCampus || departments.loading}
-                >
-                  <option value="">{pendingCampus ? 'Select a department' : 'Select a campus first'}</option>
-                  {draftDepartments.map((entry) => (
-                    <option key={entry.id} value={String(entry.id)}>{entry.name}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Cost centre
-                <select
-                  required
-                  value={pendingCostCentre}
-                  onChange={(event) => setPendingCostCentre(event.target.value)}
-                  disabled={!pendingDepartment || costCentres.loading}
-                >
-                  <option value="">Select a cost centre</option>
-                  {draftCostCentres.map((entry) => (
-                    <option key={entry.id} value={entry.code}>{entry.name} ({entry.code})</option>
-                  ))}
-                </select>
-                {!costCentres.loading && pendingDepartment && !draftCostCentres.length && !costCentres.error && (
-                  <small>No active cost centres are configured for this department.</small>
-                )}
-                {costCentres.error && <small role="alert">Couldn't load cost centres: {costCentres.error} <button type="button" className="text-button" onClick={costCentres.reload}>Retry</button></small>}
-              </label>
-              <label>
-                Category
-                <select required value={pendingCategory} onChange={(event) => setPendingCategory(event.target.value)}>
-                  <option value="">Select a category</option>
-                  {categories.map((entry) => <option key={entry} value={entry}>{entry}</option>)}
-                </select>
-              </label>
+                <label>
+                  Campus
+                  <select
+                    required
+                    value={pendingCampus}
+                    onChange={(event) => {
+                      setPendingCampus(event.target.value);
+                      setPendingDepartment('');
+                      setPendingCostCentre('');
+                    }}
+                    disabled={campuses.loading}
+                  >
+                    <option value="">Select a campus</option>
+                    {activeCampuses.map((entry) => (
+                      <option key={entry.id} value={entry.name}>
+                        {entry.name}
+                      </option>
+                    ))}
+                  </select>
+                  {campuses.error && (
+                    <small role="alert">
+                      Couldn't load campuses: {campuses.error}{' '}
+                      <button type="button" className="text-button" onClick={campuses.reload}>
+                        Retry
+                      </button>
+                    </small>
+                  )}
+                  {!campuses.loading && !campuses.error && !activeCampuses.length && (
+                    <small role="alert">No active campuses are available.</small>
+                  )}
+                </label>
+                <label>
+                  Department
+                  <select
+                    required
+                    value={pendingDepartment}
+                    onChange={(event) => {
+                      setPendingDepartment(event.target.value);
+                      setPendingCostCentre('');
+                    }}
+                    disabled={!pendingCampus || departments.loading}
+                  >
+                    <option value="">
+                      {pendingCampus ? 'Select a department' : 'Select a campus first'}
+                    </option>
+                    {draftDepartments.map((entry) => (
+                      <option key={entry.id} value={String(entry.id)}>
+                        {entry.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Cost centre
+                  <select
+                    required
+                    value={pendingCostCentre}
+                    onChange={(event) => setPendingCostCentre(event.target.value)}
+                    disabled={!pendingDepartment || costCentres.loading}
+                  >
+                    <option value="">Select a cost centre</option>
+                    {draftCostCentres.map((entry) => (
+                      <option key={entry.id} value={entry.code}>
+                        {entry.name} ({entry.code})
+                      </option>
+                    ))}
+                  </select>
+                  {!costCentres.loading &&
+                    pendingDepartment &&
+                    !draftCostCentres.length &&
+                    !costCentres.error && (
+                      <small>No active cost centres are configured for this department.</small>
+                    )}
+                  {costCentres.error && (
+                    <small role="alert">
+                      Couldn't load cost centres: {costCentres.error}{' '}
+                      <button type="button" className="text-button" onClick={costCentres.reload}>
+                        Retry
+                      </button>
+                    </small>
+                  )}
+                </label>
+                <label>
+                  Category
+                  <select
+                    required
+                    value={pendingCategory}
+                    onChange={(event) => setPendingCategory(event.target.value)}
+                  >
+                    <option value="">Select a category</option>
+                    {categories.map((entry) => (
+                      <option key={entry} value={entry}>
+                        {entry}
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 <label>
                   Business need
                   <textarea
@@ -1254,7 +1307,18 @@ export function CatalogueSelectionPage({
               <button
                 type="button"
                 className="catalogue-dialog-primary"
-                disabled={!pendingTitle.trim() || !pendingCampus || !pendingDepartment || !pendingCostCentre || !pendingCategory || !pendingJustification.trim() || departments.loading || campuses.loading || costCentres.loading || Boolean(savingItemKey)}
+                disabled={
+                  !pendingTitle.trim() ||
+                  !pendingCampus ||
+                  !pendingDepartment ||
+                  !pendingCostCentre ||
+                  !pendingCategory ||
+                  !pendingJustification.trim() ||
+                  departments.loading ||
+                  campuses.loading ||
+                  costCentres.loading ||
+                  Boolean(savingItemKey)
+                }
                 onClick={() => void saveRequisitionDraft()}
               >
                 {savingItemKey ? 'Saving…' : 'Save requisition draft'}

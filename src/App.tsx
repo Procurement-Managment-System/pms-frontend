@@ -1,4 +1,5 @@
 import { OrganisationApprovalRequests } from './pages/NotificationsPage.tsx';
+import { CatalogueManagement } from './components/system-admin/CatalogueManagement.tsx';
 import { DashboardFeedback } from './components/admin-dashboard/DashboardFeedback.tsx';
 import { DepartmentHeadWorkspace } from './pages/DepartmentHeadWorkspace.tsx';
 import { SupplierOnboarding } from './pages/SupplierOnboardingPage.tsx';
@@ -497,7 +498,7 @@ export function AdminApp() {
           ref={mainRef}
           className={`w-full px-4 pt-7 pb-6 ${access.id === 'finance' ? 'role-spacing-finance' : access.id === 'budget-holder' ? 'role-spacing-budget-holder' : ''} ${page === 'Dashboard' || page === 'My Drafts' || page === 'Return request' ? '' : 'uniform-page'}`}
         >
-          {page === 'Approval queue' && access.id === 'cfo' && <OrganisationApprovalRequests />}
+          {page === 'Approval queue' && access.id === 'cfo' && <><CatalogueManagement review /><OrganisationApprovalRequests /></>}
           {!selectedRequestId &&
             !(access.id === 'system-admin' && isConfigurationPage(page)) &&
             page !== 'External Approvals' &&

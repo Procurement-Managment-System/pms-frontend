@@ -16,6 +16,7 @@ await new Promise((resolve, reject) => {
 });
 let seq = 0;
 const pending = new Map();
+const browserErrors = [];
 function send(method, params = {}) {
   return new Promise((resolve, reject) => {
     const id = ++seq;
@@ -107,6 +108,27 @@ const fixture = {
 const proposals = [];
 let codeRequests = 0;
 let pendingSchoolApproval = true;
+let catalogueSent = false;
+let cataloguePublished = false;
+const catalogueRows = Array.from({ length: 43 }, (_, index) => ({
+  category: 'Browser category',
+  name: 'Browser item ' + index,
+  type: 'goods',
+  code: 'ITM-' + (501 + index),
+  description: 'Browser-only upload fixture',
+}));
+let submittedCatalogueRows = [];
+const catalogueSubmission = () => ({
+  id: 501,
+  status: cataloguePublished ? 'Approved' : 'Pending',
+  rows: catalogueRows,
+  source_name: 'catalogue.csv',
+  submitted_by: 'School Admin',
+  reviewed_by: cataloguePublished ? 'Finance Reviewer' : null,
+  review_note: '',
+  can_review: !cataloguePublished,
+  has_file: true,
+});
 const approval = {
   id: '99',
   tab: 'Schools & departments',
@@ -126,6 +148,8 @@ const approval = {
 };
 ws.onmessage = async ({ data }) => {
   const message = JSON.parse(data);
+  if (message.method === 'Runtime.exceptionThrown')
+    browserErrors.push(message.params.exceptionDetails);
   const callback = pending.get(message.id);
   if (callback) {
     pending.delete(message.id);
@@ -133,10 +157,50 @@ ws.onmessage = async ({ data }) => {
   }
   if (message.method === 'Fetch.requestPaused') {
     const { requestId, request } = message.params;
+    // Development modules live in src/api and src/auth; they are code, not API calls.
+    const pathname = new URL(request.url).pathname;
+    if (pathname.startsWith('/src/') || pathname.startsWith('/node_modules/')) {
+      await send('Fetch.continueRequest', { requestId });
+      return;
+    }
     let result = { results: [], count: 0, next: null, previous: null };
     if (request.url.includes('/auth/session/'))
       result = { csrfToken: 'browser-test-csrf', user: null };
     if (request.url.includes('/api/configuration/workspace/')) result = fixture;
+    if (request.url.includes('/api/finance/budget-dashboard/'))
+      result = {
+        calculation_basis: 'Browser-only empty budget fixture',
+        financial_years: [],
+        campuses: [],
+        departments: [],
+        summary: { allocated: null, committed: null, spent: null, remaining: null },
+        monthly_spend: [],
+        department_budgets: [],
+      };
+    if (request.url.includes('/api/catalogue/items/'))
+      result = {
+        results: cataloguePublished
+          ? catalogueRows.map((row, index) => ({ ...row, id: 501 + index, is_active: true }))
+          : [],
+        count: cataloguePublished ? catalogueRows.length : 0,
+        next: null,
+      };
+    if (request.url.includes('/api/catalogue/submissions/')) {
+      if (request.method === 'GET') result = catalogueSent ? [catalogueSubmission()] : [];
+      if (request.method === 'POST') {
+        if (request.url.includes('/review/')) {
+          cataloguePublished = true;
+          result = catalogueSubmission();
+        } else if (request.postData?.includes('preview')) {
+          result = { rows: catalogueRows, source_name: 'catalogue.csv' };
+        } else {
+          const match = request.postData?.match(/name="rows"\r\n\r\n([^\r]+)/);
+          if (match) submittedCatalogueRows = JSON.parse(match[1]);
+          catalogueSent = true;
+          result = catalogueSubmission();
+        }
+      }
+    }
     if (request.url.endsWith('/api/configuration/document-templates/'))
       result = {
         fields: { reference: 'Saved order reference', supplier_name: 'Saved supplier name' },
@@ -173,6 +237,8 @@ ws.onmessage = async ({ data }) => {
         { name: 'Access-Control-Allow-Methods', value: '*' },
       ],
       body: Buffer.from(JSON.stringify(result)).toString('base64'),
+    }).catch((error) => {
+      if (error?.message !== 'Invalid InterceptionId.') throw error;
     });
   }
 };
@@ -202,6 +268,7 @@ async function closeDialog() {
 }
 try {
   await send('Page.enable');
+  await send('Runtime.enable');
   await send('Fetch.enable', {
     patterns: [
       { urlPattern: '*api/*', requestStage: 'Request' },
@@ -224,6 +291,24 @@ try {
     `history.pushState({appPage:'Organisations'},'');window.dispatchEvent(new PopStateEvent('popstate'))`,
   );
   await settle();
+  for (let i = 0; i < 40; i++) {
+    if (
+      await evaluate(
+        `[...document.querySelectorAll('.sa-tree > button')].some(button => button.textContent.trim()==='School A')`,
+      )
+    )
+      break;
+    await settle();
+  }
+  assert.ok(
+    await evaluate(
+      `[...document.querySelectorAll('.sa-tree > button')].some(button => button.textContent.trim()==='School A')`,
+    ),
+    JSON.stringify({
+      body: await evaluate(`document.body.innerText.slice(0,1800)`),
+      errors: browserErrors,
+    }),
+  );
   await click('School A', '.sa-tree > button');
   assert.ok(
     await evaluate(
@@ -617,6 +702,181 @@ try {
       'Template manager fits ' + width,
     );
   }
+  await evaluate(
+    `history.pushState({appPage:'Procurement configuration'},'');window.dispatchEvent(new PopStateEvent('popstate'))`,
+  );
+  await settle();
+  await click('Catalogue & categories', '.sa-tabs button');
+  await click('Add item');
+  assert.ok(
+    await evaluate(
+      `Boolean(document.querySelector('section[aria-label="Catalogue and categories"] input[value="AUTO-0001"]'))`,
+    ),
+  );
+  await click('Cancel', 'section[aria-label="Catalogue and categories"] button');
+  await click('Add item');
+  assert.ok(
+    await evaluate(
+      `Boolean(document.querySelector('section[aria-label="Catalogue and categories"] input[value="AUTO-0001"]'))`,
+    ),
+  );
+  await click('Cancel', 'section[aria-label="Catalogue and categories"] button');
+  await evaluate(
+    `(()=>{const input=document.querySelector('section[aria-label="Catalogue and categories"] input[type=file]');const transfer=new DataTransfer();transfer.items.add(new File([${JSON.stringify(['Category,Item,Type', ...catalogueRows.map((row) => [row.category, row.name, row.type].join(','))].join('\n'))}],'catalogue.csv',{type:'text/csv'}));input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));})()`,
+  );
+  await settle();
+  assert.ok(
+    await evaluate(
+      `document.querySelector('section[aria-label="Catalogue and categories"]').textContent.includes('Review upload: catalogue.csv')`,
+    ),
+  );
+  for (const width of [1440, 960, 375]) {
+    await send('Emulation.setDeviceMetricsOverride', {
+      width,
+      height: 1000,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    await settle();
+    assert.ok(
+      await evaluate(`document.documentElement.scrollWidth<=innerWidth+1`),
+      'Catalogue preview fits ' + width,
+    );
+    await evaluate(
+      `document.querySelector('section[aria-label="Catalogue and categories"]').scrollIntoView({block:'start'})`,
+    );
+    const catalogueShot = await send('Page.captureScreenshot', {
+      format: 'png',
+      captureBeyondViewport: false,
+    });
+    await writeFile(
+      `node_modules/.tmp/catalogue-preview-${width}.png`,
+      Buffer.from(catalogueShot.data, 'base64'),
+    );
+  }
+  assert.equal(
+    await evaluate(
+      `document.querySelectorAll('section[aria-label="Catalogue and categories"] fieldset').length`,
+    ),
+    20,
+  );
+  await click('Next rows');
+  assert.ok(
+    await evaluate(
+      `document.querySelector('section[aria-label="Catalogue and categories"]').textContent.includes('Row 21')`,
+    ),
+  );
+  await click('Next rows');
+  assert.equal(
+    await evaluate(
+      `document.querySelectorAll('section[aria-label="Catalogue and categories"] fieldset').length`,
+    ),
+    3,
+  );
+  await click('Send to Finance for approval');
+  assert.equal(
+    submittedCatalogueRows.length,
+    43,
+    'Submission retains rows from every preview page',
+  );
+  assert.equal(catalogueSent, true);
+  assert.equal(cataloguePublished, false, 'Sending does not publish catalogue items');
+  await send('Page.navigate', { url: app + '/?previewRole=finance' });
+  for (let i = 0; i < 50; i++) {
+    if (await evaluate(`document.querySelector('.header-role-preview select')?.value==='finance'`))
+      break;
+    await settle();
+  }
+  await evaluate(
+    `history.pushState({appPage:'Approval queue'},'');window.dispatchEvent(new PopStateEvent('popstate'))`,
+  );
+  for (let i = 0; i < 40; i++) {
+    if (
+      await evaluate(
+        `Boolean(document.querySelector('section[aria-label="Catalogue Finance approvals"] summary'))`,
+      )
+    )
+      break;
+    if (i === 3) await evaluate(`window.dispatchEvent(new PopStateEvent('popstate'))`);
+    await settle();
+  }
+  assert.ok(
+    await evaluate(
+      `Boolean(document.querySelector('section[aria-label="Catalogue Finance approvals"] summary'))`,
+    ),
+    await evaluate(`document.body.innerText.slice(0,1200)`),
+  );
+  await evaluate(
+    `document.querySelector('section[aria-label="Catalogue Finance approvals"] summary').click()`,
+  );
+  await settle();
+  assert.ok(
+    await evaluate(
+      `document.querySelector('section[aria-label="Catalogue Finance approvals"]').textContent.includes('Browser category')`,
+    ),
+  );
+  await click('Approve and publish');
+  assert.equal(cataloguePublished, true, 'Finance approval publishes the catalogue');
+  for (const role of [
+    'general-user',
+    'budget-holder',
+    'finance',
+    'procurement-officer',
+    'store-manager',
+    'cfo',
+    'system-admin',
+  ]) {
+    await send('Page.navigate', { url: app + '/?previewRole=' + role });
+    for (let i = 0; i < 50; i++) {
+      if (
+        await evaluate(
+          `document.querySelector('.header-role-preview select')?.value===${JSON.stringify(role)}`,
+        )
+      )
+        break;
+      await settle();
+    }
+    await evaluate(
+      `history.pushState({appPage:'Item Categorization'},'');window.dispatchEvent(new PopStateEvent('popstate'))`,
+    );
+    for (let i = 0; i < 40; i++) {
+      if (
+        await evaluate(
+          `document.querySelector('.catalogue-selection-page')?.textContent.includes('Browser item')`,
+        )
+      )
+        break;
+      await settle();
+    }
+    assert.ok(
+      await evaluate(
+        `document.querySelector('.catalogue-selection-page')?.textContent.includes('Browser item')`,
+      ),
+      'Shared approved catalogue is accessible to ' +
+        role +
+        ': ' +
+        (await evaluate(`document.body.innerText.slice(0,1200)`)),
+    );
+  }
+  await send('Page.navigate', {
+    url: app + '/department-head/item-categorization?previewRole=department-head',
+  });
+  for (let i = 0; i < 50; i++) {
+    if (
+      await evaluate(
+        `document.querySelector('.catalogue-selection-page')?.textContent.includes('Browser item')`,
+      )
+    )
+      break;
+    if (i === 3) await evaluate(`window.dispatchEvent(new PopStateEvent('popstate'))`);
+    await settle();
+  }
+  assert.ok(
+    await evaluate(
+      `document.querySelector('.catalogue-selection-page')?.textContent.includes('Browser item')`,
+    ),
+    'Department head uses the same approved catalogue',
+  );
   await send('Page.navigate', { url: app + '/?previewRole=cfo' });
   for (let i = 0; i < 30; i++) {
     if (await evaluate(`document.querySelector('.header-role-preview select')?.value==='cfo'`))
@@ -645,7 +905,7 @@ try {
   await click('Approve', 'section[aria-label="Configuration approvals"] button');
   assert.equal(pendingSchoolApproval, false, 'CFO decision reaches the shared review endpoint');
   console.log(
-    'PASS school selection and prefilled editing; multi-school department proposal; ordered department, cost-centre and budget-line tables; unclipped shared controls and responsive viewports. All API calls intercepted.',
+    'PASS school selection and prefilled editing; multi-school department proposal; ordered department, cost-centre and budget-line tables; unclipped shared controls; catalogue upload preview and Finance publication; shared approved catalogue access for all eight roles; responsive viewports. All API calls intercepted.',
   );
 } finally {
   ws.send(JSON.stringify({ id: ++seq, method: 'Page.close' }));

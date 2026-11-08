@@ -76,6 +76,7 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
     screenStatus: 'ready',
     pages: [
       'Dashboard',
+      'Item Categorization',
       'Purchase Requests',
       'Requests',
       'Create Purchase Request',
@@ -105,7 +106,12 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
     id: 'finance',
     label: 'Finance',
     screenStatus: 'ready',
-    pages: [...financeNavigation.map((item) => item.label), 'Create Requisition', ...requestPages, ...personalPages],
+    pages: [
+      ...financeNavigation.map((item) => item.label),
+      'Create Requisition',
+      ...requestPages,
+      ...personalPages,
+    ],
     landingPage: 'Finance Dashboard',
     capabilities: ['createRequisition', 'approveRequests'],
   },
@@ -129,7 +135,14 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
     id: 'cfo',
     label: 'Chief Financial Officer',
     screenStatus: 'ready',
-    pages: [...executiveNavigation.map((item) => item.label), 'Reports', 'Create Requisition', ...personalPages, 'My Drafts'],
+    pages: [
+      ...executiveNavigation.map((item) => item.label),
+      'Reports',
+      'Create Requisition',
+      ...personalPages,
+      'My Drafts',
+      'Item Categorization',
+    ],
     landingPage: 'Executive Dashboard',
     capabilities: ['createRequisition', 'approveRequests'],
   },
@@ -137,7 +150,13 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
     id: 'store-manager',
     label: 'Store Manager',
     screenStatus: 'coming-soon',
-    pages: ['Dashboard', 'Create Requisition', ...personalPages, 'My Drafts'],
+    pages: [
+      'Dashboard',
+      'Create Requisition',
+      ...personalPages,
+      'My Drafts',
+      'Item Categorization',
+    ],
     landingPage: 'Dashboard',
     capabilities: ['createRequisition'],
   },
@@ -165,7 +184,11 @@ export function accessProfileForRoles(roles: readonly string[]): AccessProfile {
     return roleProfiles['system-admin'];
   if (['general user', 'requester', 'staff'].some((name) => names.has(name)))
     return roleProfiles['general-user'];
-  if (['department head', 'department_head', 'hod', 'head of department'].some((name) => names.has(name)))
+  if (
+    ['department head', 'department_head', 'hod', 'head of department'].some((name) =>
+      names.has(name),
+    )
+  )
     return roleProfiles['department-head'];
   if (['procurement officer', 'procurement'].some((name) => names.has(name)))
     return roleProfiles['procurement-officer'];

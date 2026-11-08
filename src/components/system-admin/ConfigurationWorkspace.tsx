@@ -39,7 +39,7 @@ import {
   type AdminConfigurationChange as Change,
   type RouteSimulationResult,
 } from '../../api/settings/systemSettings.ts';
-import { CatalogueItemsPanel } from './CatalogueItemsPanel.tsx';
+import { CatalogueManagement } from './CatalogueManagement.tsx';
 import { configurationPageAreas as pageAreas } from '../../data/system-admin/navigation.ts';
 import { notifyNotificationsChanged } from '../../api/activity/notifications.ts';
 import type { Navigate } from '../../types';
@@ -400,21 +400,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
   const [selectedSchool, setSelected] = useState('');
   const [selectedDepartment, setSelectedDepartment] = useState('');
   const [selectedCentre, setSelectedCentre] = useState('');
-  const [selectedCatalogueCategory, setSelectedCatalogueCategory] = useState<{
-    name: string;
-    code: string;
-  } | null>(null);
-  const [catalogueItemCounts, setCatalogueItemCounts] = useState<Record<string, number>>({});
-  const updateCatalogueItemCount = useCallback(
-    (count: number) => {
-      if (!selectedCatalogueCategory) return;
-      setCatalogueItemCounts((current) => ({
-        ...current,
-        [selectedCatalogueCategory.name]: count,
-      }));
-    },
-    [selectedCatalogueCategory],
-  );
   const selected = schools.some((school) => school.id === selectedSchool)
     ? selectedSchool
     : schools[0]?.id || '';
@@ -1011,6 +996,25 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
             </>
           </div>
         </div>
+      ) : tab === 'Catalogue & categories' ? (
+        <CatalogueManagement
+          onAddCategory={() => edit(undefined, false, 'Catalogue & categories')}
+          onEditCategory={async (name) => {
+            try {
+              const workspace = await adminConfigurationApi.loadWorkspace();
+              const record = workspace.records['Catalogue & categories'].find(
+                (row) => row.name === name,
+              );
+              if (!record)
+                throw new Error('This category is no longer available. Refresh the catalogue.');
+              await edit(record, true, 'Catalogue & categories');
+            } catch (error) {
+              setNotice(
+                error instanceof Error ? error.message : 'The category could not be loaded.',
+              );
+            }
+          }}
+        />
       ) : tab === 'Approval matrix' ? (
         <WorkflowDesigner
           rows={filtered}
@@ -1082,25 +1086,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               </select>
               <small>{filtered.length} records</small>
             </div>
-            <RecordTable
-              rows={filtered}
-              onEdit={edit}
-              readOnly={readOnly}
-              onManageItems={
-                tab === 'Catalogue & categories'
-                  ? (row) => setSelectedCatalogueCategory({ name: row.name, code: row.code || '' })
-                  : undefined
-              }
-              itemCounts={catalogueItemCounts}
-            />
-            {tab === 'Catalogue & categories' && selectedCatalogueCategory && (
-              <CatalogueItemsPanel
-                key={selectedCatalogueCategory.name}
-                category={selectedCatalogueCategory}
-                onClose={() => setSelectedCatalogueCategory(null)}
-                onItemCountChange={updateCatalogueItemCount}
-              />
-            )}
+            <RecordTable rows={filtered} onEdit={edit} readOnly={readOnly} />
           </Surface>
           <aside className="sa-rail">
             <Surface
@@ -2425,8 +2411,6 @@ function RecordTable({
   rows,
   onEdit,
   readOnly,
-  onManageItems,
-  itemCounts,
   onOpen,
   expandedId,
   expandedContent,
@@ -2440,8 +2424,6 @@ function RecordTable({
   rows: RecordItem[];
   onEdit: (row: RecordItem) => void;
   readOnly: boolean;
-  onManageItems?: (row: RecordItem) => void;
-  itemCounts?: Record<string, number>;
   onOpen?: (row: RecordItem) => void;
   expandedId?: string;
   expandedContent?: ReactNode;
@@ -2512,20 +2494,6 @@ function RecordTable({
                 </td>
                 {!readOnly && (
                   <td>
-                    {onManageItems && row.id.startsWith('category:') && (
-                      <>
-                        <button
-                          className="text-button"
-                          onClick={() => onManageItems(row)}
-                          type="button"
-                        >
-                          Manage items
-                        </button>
-                        {itemCounts && row.name in itemCounts && (
-                          <small>{itemCounts[row.name]} active items</small>
-                        )}
-                      </>
-                    )}
                     <button className="text-button" onClick={() => onEdit(row)}>
                       {editLabel} <LuArrowUpRight />
                     </button>
