@@ -33,6 +33,7 @@ import { PurchaseOrderTrackingPage } from './pages/PurchaseOrderTrackingPage.tsx
 import RequestDetailsPage from './pages/RequestDetailsPage.tsx';
 import { DeliveryDetailsPage } from './pages/DeliveryDetailsPage.tsx';
 import DraftsPage from './pages/DraftsPage.tsx';
+import SourcingDraftsPage from './pages/SourcingDraftsPage.tsx';
 import { ReportIssueModal } from './components/activity/ReportIssueModal.tsx';
 import { can, roleProfileOptions } from './access/roleProfiles.ts';
 import { RolePreviewControl } from './access/RolePreviewControl.tsx';
@@ -139,6 +140,7 @@ export function AdminApp() {
   const [procurementCreateRequest, setProcurementCreateRequest] = useState(0);
   const [workflowCreateRequest, setWorkflowCreateRequest] = useState(0);
   const [approvalRequestId, setApprovalRequestId] = useState<number | null>(null);
+  const [sourcingDraftId, setSourcingDraftId] = useState<number | null>(null);
   const [procurementSection, setProcurementSection] = useState('Catalogue');
   const [procurementWorkflowStage, setProcurementWorkflowStage] = useState<string | null>(null);
   const [budgetTab, setBudgetTab] = useState('Available Budget');
@@ -265,6 +267,7 @@ export function AdminApp() {
       !(destination === 'Other request' && can(access, 'createRequisition'))
     )
       return;
+    if (destination !== 'Sourcing & RFQs') setSourcingDraftId(null);
     setProcurementWorkflowStage(quotationShortcut ? 'Quotations' : null);
     if (destination === 'Procurement configuration') setProcurementSection('Catalogue');
     if (destination === 'Dashboard') reload();
@@ -540,6 +543,7 @@ export function AdminApp() {
             page !== 'Personal settings' &&
             page !== 'Item Categorization' &&
             page !== 'Notifications' &&
+            !(access.id === 'procurement-officer' && page === 'My Drafts') &&
             page !== 'Create Requisition' &&
             page !== 'Create Purchase Order' &&
             page !== 'Purchase Order Tracking' &&
@@ -696,7 +700,7 @@ export function AdminApp() {
           ) : access.id === 'system-admin' && page === 'Archive & retention' ? (
             <ArchiveManagementPage />
           ) : page === 'Sourcing & RFQs' ? (
-            <SingleSourceProcurementPage navigate={navigate} />
+            <SingleSourceProcurementPage navigate={navigate} initialDraftId={sourcingDraftId} />
           ) : access.id === 'procurement-officer' && page === 'Bid Evaluation' ? (
             <BidEvaluationPage />
           ) : access.id === 'procurement-officer' && page === 'External Approvals' ? (
@@ -778,7 +782,18 @@ export function AdminApp() {
               </p>
             </section>
           ) : page === 'My Drafts' ? (
-            <DraftsPage onEditDraft={openDraft} />
+            access.id === 'procurement-officer' ? (
+              <SourcingDraftsPage
+                onBack={() => navigate('Sourcing & RFQs')}
+                onCreate={() => navigate('Sourcing & RFQs')}
+                onContinue={(draftId) => {
+                  setSourcingDraftId(draftId);
+                  navigate('Sourcing & RFQs');
+                }}
+              />
+            ) : (
+              <DraftsPage onEditDraft={openDraft} />
+            )
           ) : page === 'Personal settings' ? (
             <PersonalSettingsPage
               dark={dark}

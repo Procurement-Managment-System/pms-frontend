@@ -648,6 +648,7 @@ function SingleSourceWorkspace({
   suppliersError,
   rulesLoading,
   rulesError,
+  initialDraftId = null,
   onBack,
 }: {
   records: RequisitionRecord[];
@@ -657,10 +658,11 @@ function SingleSourceWorkspace({
   suppliersError: string;
   rulesLoading: boolean;
   rulesError: string;
+  initialDraftId?: number | null;
   onBack: () => void;
 }) {
   const [search, setSearch] = useState('');
-  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [selectedIds, setSelectedIds] = useState<number[]>(initialDraftId == null ? [] : [initialDraftId]);
   const [supplierId, setSupplierId] = useState('');
   const [reason, setReason] = useState('');
   const [supplierJustification, setSupplierJustification] = useState('');
@@ -675,6 +677,17 @@ function SingleSourceWorkspace({
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (initialDraftId == null) return;
+    const record = records.find((item) => item.id === initialDraftId);
+    if (!record) return;
+    setSelectedIds([initialDraftId]);
+    setSupplierId(String(suppliers.find((item) => item.name === record.proposed_supplier)?.id ?? ''));
+    setReason(record.single_source_reason_category ?? '');
+    setSupplierJustification(record.single_source_justification ?? '');
+    setAmount(record.estimated_procurement_amount == null ? '' : String(record.estimated_procurement_amount));
+  }, [initialDraftId, records, suppliers]);
 
   const selectedRecords = records.filter((record) => selectedIds.includes(record.id));
   const selectedSupplier = suppliers.find((entry) => String(entry.id) === supplierId);
@@ -873,7 +886,13 @@ function SingleSourceWorkspace({
   </DashboardPageLayout>;
 }
 
-export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }) {
+export function SingleSourceProcurementPage({
+  navigate,
+  initialDraftId = null,
+}: {
+  navigate: Navigate;
+  initialDraftId?: number | null;
+}) {
   const [pageView, setPageView] = useState<'overview' | 'route-select' | 'form' | 'multiple-rfq' | 'rfq-create' | 'rfp-create' | 'single-source-create' | 'restricted-tender-create' | 'open-tender-create'>('overview');
   const [rfqBuilderInitialIds, setRfqBuilderInitialIds] = useState<number[]>([]);
   const [routeChoice, setRouteChoice] = useState('');
@@ -951,6 +970,15 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
       .finally(() => { if (!controller.signal.aborted) setOverviewLoading(false); });
     return () => controller.abort();
   }, []);
+
+  useEffect(() => {
+    if (initialDraftId == null || overviewLoading) return;
+    const draft = overviewRecords.find((record) => record.id === initialDraftId);
+    if (!draft) return;
+    setRouteChoice('single_source');
+    setSourcingRoute('single_source');
+    setPageView('single-source-create');
+  }, [initialDraftId, overviewLoading, overviewRecords]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -1399,37 +1427,42 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
         title="Sourcing Overview"
         description="Track sourcing from method assignment through supplier quotations and award."
         controls={(
-          <div
-            className="relative"
-            onBlur={(event) => {
-              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setCreateMenuOpen(false);
-            }}
-          >
-            <button
-              type="button"
-              aria-haspopup="menu"
-              aria-expanded={createMenuOpen}
-              onClick={() => setCreateMenuOpen((open) => !open)}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#704cf3] px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#5d3de0]"
-            >
-              + Create Sourcing <LuChevronDown size={14} aria-hidden="true" />
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => navigate('My Drafts')} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">
+              Drafts
             </button>
-            {createMenuOpen && (
-              <div role="menu" aria-label="Create sourcing options" className="absolute right-0 top-full z-30 mt-2 w-64 overflow-hidden rounded-xl border border-line bg-panel shadow-xl">
-                <button type="button" role="menuitem" onClick={() => startSourcingRoute('single')} className="block w-full border-b border-line px-4 py-3 text-left hover:bg-surface">
-                  <strong className="block text-sm text-content">One RFQ document</strong>
-                  <span className="mt-1 block text-xs text-muted">Combine one or more requisitions</span>
-                </button>
-                <button type="button" role="menuitem" onClick={() => startSourcingRoute('multiple')} className="block w-full border-b border-line px-4 py-3 text-left hover:bg-surface">
-                  <strong className="block text-sm text-content">Separate RFQs</strong>
-                  <span className="mt-1 block text-xs text-muted">One per requisition, sent together</span>
-                </button>
-                <button type="button" role="menuitem" onClick={() => startSourcingRoute('other')} className="block w-full px-4 py-3 text-left hover:bg-surface">
-                  <strong className="block text-sm text-content">Another route…</strong>
-                  <span className="mt-1 block text-xs text-muted">RFP, tender or single-source</span>
-                </button>
-              </div>
-            )}
+            <div
+              className="relative"
+              onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setCreateMenuOpen(false);
+              }}
+            >
+              <button
+                type="button"
+                aria-haspopup="menu"
+                aria-expanded={createMenuOpen}
+                onClick={() => setCreateMenuOpen((open) => !open)}
+                className="inline-flex items-center gap-2 rounded-lg bg-[#704cf3] px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#5d3de0]"
+              >
+                + Create Sourcing <LuChevronDown size={14} aria-hidden="true" />
+              </button>
+              {createMenuOpen && (
+                <div role="menu" aria-label="Create sourcing options" className="absolute right-0 top-full z-30 mt-2 w-64 overflow-hidden rounded-xl border border-line bg-panel shadow-xl">
+                  <button type="button" role="menuitem" onClick={() => startSourcingRoute('single')} className="block w-full border-b border-line px-4 py-3 text-left hover:bg-surface">
+                    <strong className="block text-sm text-content">One RFQ document</strong>
+                    <span className="mt-1 block text-xs text-muted">Combine one or more requisitions</span>
+                  </button>
+                  <button type="button" role="menuitem" onClick={() => startSourcingRoute('multiple')} className="block w-full border-b border-line px-4 py-3 text-left hover:bg-surface">
+                    <strong className="block text-sm text-content">Separate RFQs</strong>
+                    <span className="mt-1 block text-xs text-muted">One per requisition, sent together</span>
+                  </button>
+                  <button type="button" role="menuitem" onClick={() => startSourcingRoute('other')} className="block w-full px-4 py-3 text-left hover:bg-surface">
+                    <strong className="block text-sm text-content">Another route…</strong>
+                    <span className="mt-1 block text-xs text-muted">RFP, tender or single-source</span>
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         )}
         className="procurement-sourcing-overview"
@@ -1690,6 +1723,7 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
       suppliersError={suppliersError}
       rulesLoading={rulesLoading}
       rulesError={rulesError}
+      initialDraftId={initialDraftId}
       onBack={() => setPageView('route-select')}
     />;
   }
