@@ -62,6 +62,9 @@ import { ArchiveManagementPage } from './pages/ArchiveManagementPage.tsx';
 import { SupplierQuotationsPage } from './pages/procurement/SupplierQuotationsPage.tsx';
 import { SupplierEvaluationPage } from './pages/procurement/SupplierEvaluationPage.tsx';
 import { SupplierMyQuotationsPage } from './pages/SupplierMyQuotationsPage.tsx';
+import { SupplierMessagesPage } from './pages/SupplierMessagesPage.tsx';
+import { SupplierCompanyProfilePage } from './pages/SupplierCompanyProfilePage.tsx';
+import { SupplierDocumentsPage } from './pages/SupplierDocumentsPage.tsx';
 
 export default function App() {
   const supplierOnboarding = new URLSearchParams(window.location.search).has('supplierOnboarding');
@@ -549,6 +552,9 @@ export function AdminApp() {
             page !== 'Sourcing & RFQs' &&
             page !== 'Supplier Evaluation' &&
             page !== 'Supplier Quotations' &&
+            !(access.id === 'supplier' && page === 'Messages') &&
+            !(access.id === 'supplier' && page === 'Company Profile') &&
+            !(access.id === 'supplier' && page === 'Supporting Documents') &&
             page !== 'Purchase Orders' && (
               access.id !== 'procurement-officer' || page !== 'Reports'
             ) && (
@@ -684,6 +690,12 @@ export function AdminApp() {
               initialSection="Supplier management & registry"
               onSectionChange={setProcurementSection}
             />
+          ) : access.id === 'supplier' && page === 'Messages' ? (
+            <SupplierMessagesPage />
+          ) : access.id === 'supplier' && page === 'Company Profile' ? (
+            <SupplierCompanyProfilePage />
+          ) : access.id === 'supplier' && page === 'Supporting Documents' ? (
+            <SupplierDocumentsPage />
           ) : access.id === 'supplier' && page === 'My Quotations' ? (
             <SupplierMyQuotationsPage />
           ) : access.id === 'system-admin' && page === 'Archive & retention' ? (
