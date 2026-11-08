@@ -97,7 +97,7 @@ const fixture = {
   summary: { organisational_units: 2, allocation: '2000', drafts: 0, pending_review: 0 },
   users: [],
   approval_levels: [],
-  notification_events: [],
+  notification_events: [{ id: 'general', name: 'General' }],
   audit: [],
   current_user_id: 1,
   current_user_name: 'School Admin',
@@ -416,6 +416,41 @@ try {
       `document.querySelector('.sa-rail').textContent.includes('Department B')&&!document.querySelector('.sa-rail').textContent.includes('Department A')`,
     ),
   );
+  await evaluate(
+    `history.pushState({appPage:'System settings'},'');window.dispatchEvent(new PopStateEvent('popstate'))`,
+  );
+  await settle();
+  await click('Notifications', '.sa-tabs button');
+  await settle();
+  await evaluate(
+    `(()=>{const e=[...document.querySelectorAll('label')].find(e=>e.textContent.trim().startsWith('Event'))?.querySelector('select');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(e,'general');e.dispatchEvent(new Event('change',{bubbles:true}))})()`,
+  );
+  for (const width of [1440, 960, 375]) {
+    await send('Emulation.setDeviceMetricsOverride', {
+      width,
+      height: 1000,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    await settle();
+    const clipped = await evaluate(
+      `[...document.querySelectorAll('#root input:not([type=checkbox]):not([type=radio]):not([type=hidden]),#root select:not([multiple])')].filter(e=>e.getBoundingClientRect().width&&e.getBoundingClientRect().height).map(e=>{const s=getComputedStyle(e);return {name:e.getAttribute('aria-label')||e.closest('label')?.textContent.slice(0,50)||e.tagName,height:e.clientHeight,space:e.clientHeight-parseFloat(s.paddingTop)-parseFloat(s.paddingBottom),line:parseFloat(s.lineHeight)}}).filter(e=>e.space+1<e.line)`,
+    );
+    assert.deepEqual(clipped, [], 'Text fits all visible controls at ' + width);
+    await evaluate(
+      `[...document.querySelectorAll('h2')].find(e=>e.textContent==='New notification template')?.scrollIntoView({block:'start'})`,
+    );
+    const notificationShot = await send('Page.captureScreenshot', {
+      format: 'png',
+      captureBeyondViewport: false,
+    });
+    await writeFile(
+      `node_modules/.tmp/notification-controls-${width}.png`,
+      Buffer.from(notificationShot.data, 'base64'),
+    );
+
+    assert.ok(await evaluate(`document.documentElement.scrollWidth<=innerWidth+1`));
+  }
   await send('Page.navigate', { url: app + '/?previewRole=cfo' });
   for (let i = 0; i < 30; i++) {
     if (await evaluate(`document.querySelector('.header-role-preview select')?.value==='cfo'`))
@@ -444,7 +479,7 @@ try {
   await click('Approve', 'section[aria-label="Configuration approvals"] button');
   assert.equal(pendingSchoolApproval, false, 'CFO decision reaches the shared review endpoint');
   console.log(
-    'PASS school selection and prefilled editing; multi-school department proposal; ordered department, cost-centre and budget-line tables; responsive viewports. All API calls intercepted.',
+    'PASS school selection and prefilled editing; multi-school department proposal; ordered department, cost-centre and budget-line tables; unclipped shared controls and responsive viewports. All API calls intercepted.',
   );
 } finally {
   ws.send(JSON.stringify({ id: ++seq, method: 'Page.close' }));

@@ -376,14 +376,6 @@
 .sa-form-grid textarea {
   @apply min-h-20 resize-y;
 }
-.sa-form-grid select,
-.app.app-shell .sa-workspace .sa-dialog .sa-form-grid select:not([multiple]) {
-  box-sizing: border-box;
-  height: 2.75rem;
-  min-height: 2.75rem;
-  padding-block: 0;
-  line-height: normal;
-}
 .sa-wide {
   @apply sm:col-span-2;
 }
