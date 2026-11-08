@@ -6,7 +6,7 @@ import { suppliersApi, type ProcurementSupplier } from '../api/suppliers.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import { ProcurementMetricCard } from '../components/procurement/ProcurementMetricCard.tsx';
 import { ProcurementWorkflowStages } from '../components/procurement/ProcurementWorkflowStages.tsx';
-import { RestrictedTenderWorkspace } from './RestrictedTenderWorkspace.tsx';
+import { OpenTenderWorkspace, RestrictedTenderWorkspace } from './RestrictedTenderWorkspace.tsx';
 import type { Navigate } from '../types';
 import { requestCode } from '../utils/recordCodes.ts';
 
@@ -874,7 +874,7 @@ function SingleSourceWorkspace({
 }
 
 export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }) {
-  const [pageView, setPageView] = useState<'overview' | 'route-select' | 'form' | 'multiple-rfq' | 'rfq-create' | 'rfp-create' | 'single-source-create' | 'restricted-tender-create'>('overview');
+  const [pageView, setPageView] = useState<'overview' | 'route-select' | 'form' | 'multiple-rfq' | 'rfq-create' | 'rfp-create' | 'single-source-create' | 'restricted-tender-create' | 'open-tender-create'>('overview');
   const [rfqBuilderInitialIds, setRfqBuilderInitialIds] = useState<number[]>([]);
   const [routeChoice, setRouteChoice] = useState('');
   const [overviewRecords, setOverviewRecords] = useState<RequisitionRecord[]>([]);
@@ -1572,6 +1572,10 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
         setPageView('restricted-tender-create');
         return;
       }
+      if (routeChoice === 'open_tender') {
+        setPageView('open-tender-create');
+        return;
+      }
       setPageView('form');
     };
 
@@ -1701,6 +1705,20 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
       rulesError={rulesError}
       onBack={() => setPageView('route-select')}
       onSwitchToOpen={() => { setSourcingRoute('open_tender'); setPageView('form'); }}
+    />;
+  }
+
+  if (pageView === 'open-tender-create') {
+    return <OpenTenderWorkspace
+      records={overviewRecords}
+      suppliers={suppliers}
+      suppliersLoading={suppliersLoading}
+      suppliersError={suppliersError}
+      rules={rules}
+      rulesLoading={rulesLoading}
+      rulesError={rulesError}
+      onBack={() => setPageView('route-select')}
+      onSwitchToOpen={() => { setSourcingRoute('restricted_tender'); setPageView('restricted-tender-create'); }}
     />;
   }
 
