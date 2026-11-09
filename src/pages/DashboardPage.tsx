@@ -15,6 +15,7 @@ import {
   ConfigurationStats,
 } from '../components/system-admin/ConfigurationWorkspace.tsx';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
+import { suppliersApi, type ProcurementSupplier } from '../api/suppliers.ts';
 import { requestCode } from '../utils/recordCodes.ts';
 import { DashboardStats } from '../components/admin-dashboard/DashboardStats.tsx';
 import { DashboardFilters } from '../components/admin-dashboard/DashboardFilters.tsx';
@@ -44,6 +45,8 @@ export function DashboardPage({
   notice,
 }: DashboardPageProps) {
   const [procurementRecords, setProcurementRecords] = useState<RequisitionRecord[]>([]);
+  const [procurementSuppliers, setProcurementSuppliers] = useState<ProcurementSupplier[]>([]);
+  const [supplierError, setSupplierError] = useState('');
   const [procurementError, setProcurementError] = useState('');
   const [procurementLoading, setProcurementLoading] = useState(true);
   const [procurementRevision, setProcurementRevision] = useState(0);
@@ -53,7 +56,7 @@ export function DashboardPage({
     setProcurementLoading(true);
     setProcurementError('');
     requisitionsApi.listAll(controller.signal).then((rows) => {
-      if (!controller.signal.aborted) setProcurementRecords(rows.filter((record) => record.status === 'APPROVED').sort((a, b) => b.updated_at.localeCompare(a.updated_at)));
+      if (!controller.signal.aborted) setProcurementRecords(rows.sort((a, b) => b.updated_at.localeCompare(a.updated_at)));
     }).catch((reason: unknown) => {
       if (!controller.signal.aborted) {
         setProcurementRecords([]);
@@ -64,6 +67,14 @@ export function DashboardPage({
   }, [procurementRevision, procurementView]);
   useEffect(() => {
     if (!procurementView) return;
+    const controller = new AbortController();
+    suppliersApi.listActive(controller.signal).then(setProcurementSuppliers).catch((reason: unknown) => {
+      if (!controller.signal.aborted) setSupplierError(reason instanceof Error ? reason.message : 'Supplier data could not be loaded.');
+    });
+    return () => controller.abort();
+  }, [procurementView]);
+  useEffect(() => {
+    if (!procurementView) return;
     const changed = (event: Event) => {
       const path = (event as CustomEvent<{ path?: string }>).detail?.path ?? '';
       if (path.startsWith('/api/requisitions/')) setProcurementRevision((value) => value + 1);
@@ -71,7 +82,8 @@ export function DashboardPage({
     window.addEventListener('greenhill:records-changed', changed);
     return () => window.removeEventListener('greenhill:records-changed', changed);
   }, [procurementView]);
-  const procurementRecentRequisitions = procurementRecords.slice(0, 4);
+  const approvedProcurementRecords = procurementRecords.filter((record) => record.status === 'APPROVED');
+  const procurementRecentRequisitions = approvedProcurementRecords.slice(0, 4);
   const [dates] = useState(() => {
     const to = new Date();
     const from = new Date(to);
@@ -230,10 +242,10 @@ export function DashboardPage({
           ),
           statistics: procurementView ? (
             <DashboardStats cards={[
-              { label: 'Purchase Orders', value: '\u2014', note: 'Purchase-order data is not available from the backend.', icon: LuClipboardList },
-              { label: 'Active RFQs', value: '\u2014', note: 'RFQ records are not available from the backend.', icon: LuLayers },
-              { label: 'Supplier Quotations', value: '\u2014', note: 'Supplier quotation records are not available from the backend.', icon: LuUsers },
-              { label: 'Deliveries', value: '\u2014', note: 'The delivery endpoint is scoped to the requisition requester, not procurement officers.', icon: LuTruck },
+              { label: 'Purchase Orders', value: '—', note: 'Purchase order records are not available from the backend.', icon: LuClipboardList },
+              { label: 'Active RFQs', value: '—', note: 'RFQ records are not available from the backend.', icon: LuLayers },
+              { label: 'Supplier Quotations', value: '—', note: 'Quotation records are not available from the backend.', icon: LuUsers },
+              { label: 'Deliveries', value: procurementLoading || procurementError ? '—' : procurementRecords.filter((record) => ['RECEIVED', 'DELIVERED', 'VERIFIED', 'DISPUTED'].includes(record.status)).length, note: procurementLoading ? 'Loading requisition delivery records…' : procurementError || 'Delivery-stage requisitions from the backend.', icon: LuTruck },
             ]} />
           ) : <ConfigurationStats />,
           activity: (
@@ -268,7 +280,7 @@ export function DashboardPage({
           ),
           users: (
             <Card
-              title={procurementView ? `Approved Requisitions${procurementLoading || procurementError ? '' : ` (${procurementRecords.length})`}` : 'User directory'}
+              title={procurementView ? `Approved Requisitions${procurementLoading || procurementError ? '' : ` (${approvedProcurementRecords.length})`}` : 'User directory'}
               className="dashboard-users-card"
               action={
                 <button className="text-button" onClick={() => navigate(procurementView ? 'Requisitions' : 'Users & Permissions')}>
@@ -330,15 +342,14 @@ export function DashboardPage({
             </Card>
           ),
           accounts: procurementView ? (
-            <AccountOverview stats={data.stats} procurementView procurementApprovedCount={procurementLoading || procurementError ? null : procurementRecords.length} />
+            <AccountOverview stats={data.stats} procurementView procurementApprovedCount={procurementLoading || procurementError ? null : approvedProcurementRecords.length} />
           ) : <AccountOverview stats={data.stats} />,
           configuration: (
             <Card title={procurementView ? 'Contract & Supplier Status' : 'System configuration'} className="dashboard-config-card">
               {procurementView ? (
                 <div className="dashboard-module-summary">
-                  {['Active Suppliers', 'Active Contracts'].map((label) => (
-                    <div key={label}><span>{label}</span><strong>—</strong></div>
-                  ))}
+                  <div><span>Active Suppliers</span><strong>{supplierError ? '—' : procurementSuppliers.length}</strong></div>
+                  <div><span>Active Contracts</span><strong>—</strong></div>
                 </div>
               ) : (
               <div className="dashboard-detail-list">

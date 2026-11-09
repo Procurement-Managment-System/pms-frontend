@@ -243,60 +243,18 @@ export function SingleSourceProcurementPage({ navigate }: { navigate: Navigate }
     }
   };
 
-  const saveAssignment = async (requireComplete: boolean) => {
-    setStatus('');
-    const assignment = await prepareAssignment(requireComplete);
-    if (!assignment) return;
-
-    setBusy(true);
-    try {
-      const savedRecord = await requisitionsApi.saveProcurementMethod(assignment.id, {
-        procurementRuleId: assignment.rule.id,
-        proposedSupplier: supplier.trim(),
-        estimatedAmount: amount,
-        reasonCategory: reason,
-        justification: justification.trim(),
-        evidence: document,
-      });
-      setLinkedRequisition(savedRecord);
-      return { ...assignment, record: savedRecord };
-    } catch (error) {
-      setStatus(error instanceof Error ? error.message : 'The procurement details could not be saved.');
-      return null;
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const handleSaveDraft = async () => {
-    const assignment = await saveAssignment(false);
+    const assignment = await prepareAssignment(false);
     if (assignment) {
-      setStatus(`Draft saved for REQ-${assignment.id}. It is not in the approval queue yet.`);
+      setStatus('The procurement-method API is not available. Nothing was saved.');
     }
   };
 
   const handleContinue = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const assignment = await saveAssignment(true);
+    const assignment = await prepareAssignment(true);
     if (!assignment) return;
-
-    setBusy(true);
-    try {
-      const submittedRecord = await requisitionsApi.submitProcurementMethod(assignment.id);
-      setLinkedRequisition(submittedRecord);
-      window.dispatchEvent(
-        new CustomEvent('greenhill:records-changed', {
-          detail: { path: '/api/requisitions/' },
-        }),
-      );
-      setStatus(
-        `REQ-${assignment.id} was sent to the configured approval route. The single-source decision skips competitive tendering.`,
-      );
-    } catch (error) {
-      setStatus(error instanceof Error ? error.message : 'The procurement decision could not be submitted.');
-    } finally {
-      setBusy(false);
-    }
+    setStatus('The procurement-method submission API is not available. Nothing was submitted.');
   };
 
   const handlePublishSolicitation = async (event: FormEvent<HTMLFormElement>) => {

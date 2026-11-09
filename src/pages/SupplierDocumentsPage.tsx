@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { LuArchive, LuCheck, LuChevronLeft, LuChevronRight, LuClock3, LuFileText, LuFilter, LuSearch, LuShieldCheck, LuUpload, LuX } from 'react-icons/lu';
+import { LuArchive, LuChevronLeft, LuChevronRight, LuClock3, LuFileText, LuFilter, LuSearch, LuShieldCheck, LuUpload, LuX } from 'react-icons/lu';
 
 type DocumentStatus = 'Verified' | 'Expiring Soon' | 'Submitted' | 'Review Required' | 'Active' | 'Accepted';
 type DocumentRecord = { id: string; name: string; category: string; owner: string; status: DocumentStatus; version: string; updated: string; expiry: string };

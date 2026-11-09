@@ -1,13 +1,11 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { LuBookOpen, LuCheck, LuCircleAlert, LuClipboardCheck, LuFileText, LuPlus, LuRefreshCw, LuShieldCheck, LuTrash2 } from 'react-icons/lu';
-import { evaluationsApi, type BidEvaluationRecord, type ConflictDeclarationRecord } from '../api/procurement/evaluations.ts';
-import { request } from '../api/client.ts';
+import type { BidEvaluationRecord, ConflictDeclarationRecord } from '../api/procurement/evaluations.ts';
 import { requisitionsApi, type RequisitionAttachment, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import { requestCode } from '../utils/recordCodes.ts';
 
 type WorkspaceTab = 'matrix' | 'technical' | 'financial' | 'documents' | 'history' | 'declaration';
-type SessionResponse = { user: { id: string } | null };
 type Criterion = { id: string; name: string; weight: string; score: string };
 type CriterionField = 'name' | 'weight' | 'score';
 type Section = 'technical' | 'financial';
@@ -42,7 +40,7 @@ export function BidEvaluationPage() {
   const [documentsLoading, setDocumentsLoading] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [saving, setSaving] = useState(false);
+  const saving = false;
   const [technicalRows, setTechnicalRows] = useState<Criterion[]>([newCriterion()]);
   const [financialRows, setFinancialRows] = useState<Criterion[]>([newCriterion()]);
   const [technicalWeight, setTechnicalWeight] = useState('');
@@ -54,9 +52,7 @@ export function BidEvaluationPage() {
 
   async function load(signal?: AbortSignal) {
     setLoading(true); setError('');
-    const [requisitionResult, evaluationResult, declarationResult, sessionResult] = await Promise.allSettled([
-      requisitionsApi.listAll(signal), evaluationsApi.listEvaluations(signal), evaluationsApi.listDeclarations(signal), request<SessionResponse>('/auth/session/', { signal }),
-    ]);
+    const requisitionResult = await Promise.allSettled([requisitionsApi.listAll(signal)]).then(([result]) => result);
     if (signal?.aborted) return;
     const problems: string[] = [];
     if (requisitionResult.status === 'fulfilled') {
@@ -64,13 +60,7 @@ export function BidEvaluationPage() {
       setRequisitions(eligible);
       setSelectedId((current) => current && eligible.some((item) => item.id === current) ? current : eligible[0]?.id ?? null);
     } else problems.push('Approved requisitions could not be loaded.');
-    if (evaluationResult.status === 'fulfilled') setEvaluations(evaluationResult.value);
-    else problems.push('Evaluation history could not be loaded.');
-    if (declarationResult.status === 'fulfilled') {
-      const all = declarationResult.value;
-      if (sessionResult.status === 'fulfilled' && sessionResult.value.user?.id) setDeclarations(all.filter((item) => String(item.declared_by) === sessionResult.value.user?.id));
-      else setDeclarations(all);
-    } else problems.push('Conflict declarations could not be loaded.');
+    setEvaluations([]); setDeclarations([]);
     setError(problems.join(' ')); setLoading(false);
   }
 
@@ -114,37 +104,12 @@ export function BidEvaluationPage() {
 
   function submitDeclaration(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!selected) return;
-    setSaving(true); setError(''); setNotice('');
-    void evaluationsApi.createDeclaration({ requisition: selected.id, status: declarationStatus, details: declarationDetails.trim() })
-      .then((saved) => {
-        setDeclarations((current) => [saved, ...current.filter((item) => item.requisition !== saved.requisition)]);
-        setNotice('Your conflict of interest declaration has been recorded.'); setDeclarationDetails('');
-      })
-      .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'The declaration could not be saved.'))
-      .finally(() => setSaving(false));
+    setNotice('Conflict declaration cannot be submitted because the backend has no declaration endpoint. Nothing was saved.');
   }
 
   function submitEvaluation(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!selected || combinedScore === null || !selectedDeclaration || selectedDeclaration.status !== 'none') return;
-    setSaving(true); setError(''); setNotice('');
-    const describe = (rows: Criterion[]) => rows.map((row) => `- ${row.name.trim()}: weight ${Number(row.weight)}%, score ${Number(row.score).toFixed(2)}/100, weighted points ${(Number(row.weight) * Number(row.score) / 100).toFixed(2)}`).join('\n');
-    const details = [
-      `Section weighting: Technical ${Number(technicalWeight)}%; Financial ${Number(financialWeight)}%`,
-      `Technical section score: ${technical.score!.toFixed(2)}/100`, 'Technical criteria:', describe(technicalRows),
-      `Financial section score: ${financial.score!.toFixed(2)}/100`, 'Financial criteria:', describe(financialRows),
-      `Recommendation: ${recommendation}`, evaluationNotes.trim() ? `Officer notes: ${evaluationNotes.trim()}` : '',
-    ].filter(Boolean).join('\n');
-    void evaluationsApi.createEvaluation({
-      requisition: selected.id,
-      criteria: 'Technical and financial evaluation matrix (weights and criterion breakdown recorded in notes)',
-      score: combinedScore.toFixed(2), recommendation, notes: details,
-    }).then((saved) => {
-      setEvaluations((current) => [saved, ...current]);
-      setNotice('The weighted bid evaluation has been saved.'); setActiveTab('history');
-    }).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'The bid evaluation could not be saved.'))
-      .finally(() => setSaving(false));
+    setNotice('Bid evaluations cannot be submitted because the backend has no evaluation endpoint. Nothing was saved.');
   }
 
   function renderCriteriaEditor(section: Section, rows: Criterion[], sectionScore: ReturnType<typeof scoreSection>, setRows: (rows: Criterion[]) => void) {

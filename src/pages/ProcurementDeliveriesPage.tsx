@@ -17,7 +17,7 @@ const sampleRecords: DeliveryRow[] = [
   { id: 418, title: 'Classroom equipment', status: 'DISPUTED', required_date: '2026-11-08', proposed_supplier: 'EduSupply Ltd', campus: 'West Campus', items: [{ quantity: 4, item_name: 'Projectors', catalogue_item_name: 'Projectors' }], sample: true },
 ];
 
-function deliveryStatus(record: RequisitionRecord): Status {
+function deliveryStatus(record: Pick<RequisitionRecord, 'status' | 'required_date'>): Status {
   if (record.status === 'DELIVERED') return 'Delivered';
   if (record.status === 'VERIFIED') return 'Delivered';
   if (record.status === 'DISPUTED') return 'Partially Delivered';
