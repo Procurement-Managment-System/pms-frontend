@@ -4,8 +4,10 @@ import { getPreviewUserId, setPreviewUserId } from './previewIdentity.ts';
 
 const STORAGE_KEY = 'greenhill-dev-role-preview';
 
-// Role preview is a local-development tool only.
-const PREVIEW_ENABLED = import.meta.env.DEV;
+// Production role preview is an explicit UI-only opt-in for private demos.
+// Backend identity preview remains restricted to Vite development mode.
+const PREVIEW_ENABLED =
+  Boolean(import.meta.env.DEV) || import.meta.env.VITE_ENABLE_ROLE_PREVIEW === 'true';
 
 const DEPT_HEAD_USER_ID = (import.meta.env.VITE_DEPT_HEAD_USER_ID ?? '').trim();
 
@@ -17,6 +19,10 @@ function applyIdentity(roleId: PreviewRoleId) {
 
   // Keep a department head selected from the preview menu across page reloads.
   // Use the configured default only when no preview identity has been chosen.
+  if (!import.meta.env.DEV) {
+    setPreviewUserId('');
+    return;
+  }
   if (!getPreviewUserId() && DEPT_HEAD_USER_ID) setPreviewUserId(DEPT_HEAD_USER_ID);
 }
 
