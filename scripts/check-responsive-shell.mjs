@@ -52,7 +52,7 @@ for (const width of widths) {
       await new Promise(r => setTimeout(r, 200));
     }
     assert.ok(ready, role + ' mounted');
-    assert.equal(await evaluate('document.querySelector(".header-role-preview select")?.value'), role, 'Requested role preview is active; build with VITE_ENABLE_ROLE_PREVIEW=true');
+    assert.equal(await evaluate('document.querySelector(".header-role-preview select")?.value'), role, 'Requested role preview is active; run the Vite development server');
     await evaluate('Promise.race([document.fonts.ready.then(()=>true),new Promise(resolve=>setTimeout(resolve,5000))])');
     await settle();
     if (width === widths[0]) {

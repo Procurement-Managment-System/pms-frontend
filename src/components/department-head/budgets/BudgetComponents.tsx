@@ -80,7 +80,7 @@ export function BudgetPeriodSelector({ value, periods, onChange }: { value: stri
 
 export function BudgetErrorState({ status, message, onRetry }: { status?: number; message: string; onRetry: () => void }) {
   const text = status === 403
-    ? "You don't have permission to view this department budget."
+    ? 'Please sign in to your workspace.'
     : status === 401
       ? 'Your session has expired. Please sign in again.'
       : status === 404
@@ -93,14 +93,14 @@ export function BudgetErrorState({ status, message, onRetry }: { status?: number
     : status === 401
       ? 'Sign-in required'
       : status === 403
-        ? 'Access denied'
+        ? 'Sign-in required'
         : 'Unable to load budgets';
   const detail = status === 502
     ? 'The budget service did not respond. Check that the backend service is running, then retry.'
     : text;
   return <section className="budget-service-error" role="alert" aria-live="assertive">
     <div className="budget-service-error__icon"><LuTriangleAlert size={19} aria-hidden="true" /></div>
-    <div className="budget-service-error__copy"><h2>{title}</h2><p>{detail}</p>{status != null && <small>Error code: HTTP {status}</small>}</div>
+    <div className="budget-service-error__copy"><h2>{title}</h2><p>{detail}</p>{status != null && status !== 401 && status !== 403 && <small>Error code: HTTP {status}</small>}</div>
     {status !== 401 && status !== 403 && <button className="budget-service-error__retry" type="button" onClick={onRetry}>Retry</button>}
   </section>;
 }

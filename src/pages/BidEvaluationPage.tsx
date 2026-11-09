@@ -47,7 +47,7 @@ export function BidEvaluationPage() {
   const [quotesError, setQuotesError] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [saving, setSaving] = useState(false);
+  const saving = false;
   const [technicalRows, setTechnicalRows] = useState<Criterion[]>([newCriterion()]);
   const [financialRows, setFinancialRows] = useState<Criterion[]>([newCriterion()]);
   const [technicalWeight, setTechnicalWeight] = useState('');
@@ -137,15 +137,7 @@ export function BidEvaluationPage() {
 
   function submitDeclaration(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!selected) return;
-    setSaving(true); setError(''); setNotice('');
-    void evaluationsApi.createDeclaration({ requisition: selected.id, status: declarationStatus, details: declarationDetails.trim() })
-      .then((saved) => {
-        setDeclarations((current) => [saved, ...current.filter((item) => item.requisition !== saved.requisition)]);
-        setNotice('Your conflict of interest declaration has been recorded.'); setDeclarationDetails('');
-      })
-      .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'The declaration could not be saved.'))
-      .finally(() => setSaving(false));
+    setNotice('Conflict declaration cannot be submitted because the backend has no declaration endpoint. Nothing was saved.');
   }
 
   function submitEvaluation(event: FormEvent<HTMLFormElement>) {

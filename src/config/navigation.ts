@@ -16,6 +16,12 @@ import {
   LuSearch,
   LuTriangleAlert,
   LuArchive,
+  LuMessagesSquare,
+  LuFolderOpen,
+  LuShieldCheck,
+  LuPackage,
+  LuTruck,
+  LuUserRound,
 } from 'react-icons/lu';
 import type { IconType } from 'react-icons';
 
@@ -90,6 +96,18 @@ export const procurementOfficerNavigation: NavigationItem[] = [
   { label: 'Contracts', icon: LuFileText },
 ];
 
+export const supplierNavigation: NavigationItem[] = [
+  { label: 'Dashboard', icon: LuLayoutDashboard },
+  { label: 'Opportunities / RFQs', icon: LuSearch },
+  { label: 'My Quotations', icon: LuFileText },
+  { label: 'Messages', icon: LuMessagesSquare },
+  { label: 'Company Profile', icon: LuUserRound },
+  { label: 'Supporting Documents', icon: LuFolderOpen },
+  { label: 'Contracts / Awards', icon: LuShieldCheck },
+  { label: 'Purchase Orders', icon: LuPackage },
+  { label: 'Deliveries', icon: LuTruck },
+];
+
 export const requestNavigation: NavigationItem[] = [
   { label: 'Item Categorization', icon: LuListFilter },
   { label: 'Requests', icon: LuClipboardList },
@@ -114,7 +132,9 @@ export function toggleNavigationGroup(
 // Account access is supplied by the authenticated user, not by duplicating sidebars.
 export function navigationForAccess(allowedPages?: readonly string[]): NavigationItem[] {
   if (allowedPages === undefined) return navigation;
-  const source = allowedPages.includes('Executive Dashboard')
+  const source = allowedPages.includes('Opportunities / RFQs')
+    ? supplierNavigation
+    : allowedPages.includes('Executive Dashboard')
     ? executiveNavigation
     : allowedPages.includes('Supplier Management')
       ? procurementOfficerNavigation

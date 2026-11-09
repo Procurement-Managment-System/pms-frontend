@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LuChevronLeft, LuChevronRight, LuDownload, LuFilter, LuRotateCcw, LuSearch } from 'react-icons/lu';
+import { LuCheck, LuChevronLeft, LuChevronRight, LuDownload, LuFilter, LuRotateCcw, LuSearch } from 'react-icons/lu';
 import type { ProcurementRuleRecord } from '../api/configuration/procurementRules.ts';
 import type { RequisitionApprovalHistory, RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
@@ -57,7 +57,7 @@ function statusLabel(status: string, sourcingStatus?: string) {
   return labels[status] ?? status.replaceAll('_', ' ').toLocaleLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-export function ProcurementRequisitionsPage({ onNavigate }: { onNavigate?: Navigate } = {}) {
+export function ProcurementRequisitionsPage({ onNavigate, initialWorkflowStage }: { onNavigate?: Navigate; initialWorkflowStage?: string } = {}) {
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
   const [rules, setRules] = useState<ProcurementRuleRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -73,9 +73,9 @@ export function ProcurementRequisitionsPage({ onNavigate }: { onNavigate?: Navig
   const [page, setPage] = useState(1);
   const [methodRecord, setMethodRecord] = useState<RequisitionRecord | null>(null);
   const [detailRecordId, setDetailRecordId] = useState<number | null>(null);
-  const [showQuotations, setShowQuotations] = useState(false);
+  const [showQuotations, setShowQuotations] = useState(initialWorkflowStage === 'Quotations');
   const [showEvaluation, setShowEvaluation] = useState(false);
-  const [activeWorkflowStage, setActiveWorkflowStage] = useState('Requisition');
+  const [activeWorkflowStage, setActiveWorkflowStage] = useState(initialWorkflowStage ?? 'Requisition');
   const [workflowStagePreview, setWorkflowStagePreview] = useState<string | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState('');
@@ -256,7 +256,7 @@ export function ProcurementRequisitionsPage({ onNavigate }: { onNavigate?: Navig
     setShowEvaluation(false);
     setActiveWorkflowStage(showQuotations ? 'Quotations' : 'Requisition');
   }} />;
-  if (showQuotations) return <SupplierQuotationsPage onBack={() => {
+  if (showQuotations) return <SupplierQuotationsPage requisitionView onBack={() => {
     setShowQuotations(false);
     setActiveWorkflowStage('Requisition');
   }} onNavigateStage={selectWorkflowStage} />;
@@ -275,7 +275,7 @@ export function ProcurementRequisitionsPage({ onNavigate }: { onNavigate?: Navig
     {rulesError && <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[10px] text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">Procurement rules unavailable: {rulesError}<button type="button" className="ml-3 underline" onClick={() => setRevision((value) => value + 1)}>Retry</button></div>}
     {methodMessage && <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[10px] text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">{methodMessage}</div>}
     <nav className="grid grid-cols-5 gap-1 border-b border-line bg-surface/30 p-2 sm:grid-cols-10" aria-label="Procurement workflow">
-      {workflowStages.map((stage) => <button key={stage} type="button" aria-current={activeWorkflowStage === stage ? 'step' : undefined} onClick={() => selectWorkflowStage(stage)} className={`rounded-full px-2 py-1.5 text-center text-[9px] font-semibold transition-colors ${activeWorkflowStage === stage ? 'bg-accent text-white' : 'bg-surface text-muted hover:bg-accent hover:text-white'}`}>{stage}</button>)}
+      {workflowStages.map((stage, index) => { const active = activeWorkflowStage === stage; const activeIndex = workflowStages.indexOf(activeWorkflowStage); const complete = index < activeIndex; return <button key={stage} type="button" aria-current={active ? 'step' : undefined} onClick={() => selectWorkflowStage(stage)} className={`inline-flex items-center justify-center gap-1 rounded-full px-2 py-1.5 text-center text-[9px] font-semibold transition-colors ${active ? 'bg-[#2fa8d8] text-[#102a43]' : complete ? 'bg-[#704cf3] text-white hover:bg-[#5d3de0]' : 'bg-surface text-muted hover:bg-accent hover:text-white'}`}>{complete && <LuCheck size={10} aria-hidden="true" />}{stage}</button>; })}
     </nav>
     <section className="overflow-hidden rounded-xl border border-line bg-panel shadow-sm">
       <div className="flex gap-1 overflow-x-auto border-b border-line px-3 pt-2" role="tablist" aria-label="Requisition status">

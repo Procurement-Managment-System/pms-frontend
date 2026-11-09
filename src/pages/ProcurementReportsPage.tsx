@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { LuActivity, LuArrowUpRight, LuCheck, LuDownload, LuFileChartColumn, LuRefreshCw, LuShieldCheck } from 'react-icons/lu';
 import { activityApi, type AuditActivityRecord } from '../api/activity.ts';
-import { evaluationsApi, type BidEvaluationRecord, type ConflictDeclarationRecord } from '../api/procurement/evaluations.ts';
+import type { BidEvaluationRecord, ConflictDeclarationRecord } from '../api/procurement/evaluations.ts';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import { downloadReportPdf } from '../api/reports/reportPdf.ts';
@@ -49,14 +49,13 @@ export function ProcurementReportsPage({ onOpenRequest }: Props) {
 
   const load = useCallback(async () => {
     setLoading(true); setError('');
-    const [req, evals, cois] = await Promise.allSettled([
-      requisitionsApi.listAll(), evaluationsApi.listEvaluations(), evaluationsApi.listDeclarations(),
-    ]);
-    const failed: string[] = [];
-    if (req.status === 'fulfilled') setRequisitions(req.value); else failed.push('Requisitions');
-    if (evals.status === 'fulfilled') setEvaluations(evals.value); else failed.push('Bid evaluations');
-    if (cois.status === 'fulfilled') setDeclarations(cois.value); else failed.push('Conflict declarations');
-    if (failed.length) setError(`${failed.join(', ')} could not be loaded. Check your Procurement Officer permissions and try again.`);
+    try {
+      setRequisitions(await requisitionsApi.listAll());
+      setEvaluations([]);
+      setDeclarations([]);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Requisitions could not be loaded.');
+    }
     setLoading(false);
   }, []);
 
@@ -142,6 +141,7 @@ export function ProcurementReportsPage({ onOpenRequest }: Props) {
   const statusOptions = reportKind === 'requisitions' ? ['DRAFT', 'SUBMITTED', 'APPROVED', 'RETURNED', 'REJECTED', 'DELIVERED', 'RECEIVED'] : reportKind === 'evaluations' ? ['award', 'reject', 'rebid'] : ['none', 'declared', 'recused'];
 
   return <DashboardPageLayout eyebrow="Procurement / Reports" title="Procurement reports" description="Review procurement activity, bid evaluations, conflict declarations, and the audit trail." className="procurement-reports-page" controls={<button type="button" onClick={() => { setSearch(''); setStatus(''); setAction(''); setDateFrom(''); setDateTo(today()); setPage(1); setNotice(''); }} className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-content"><LuRefreshCw size={14}/>Reset filters</button>}>
+    {view === 'overview' && reportKind !== 'requisitions' && <div role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">{reportKind === 'evaluations' ? 'Bid evaluation reports are unavailable because the backend has no evaluation endpoint.' : 'Conflict declaration reports are unavailable because the backend has no declaration endpoint.'}</div>}
     {error && <div role="alert" className="rounded-lg border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">{error} <button type="button" className="ml-2 font-semibold underline" onClick={() => view === 'audit' ? void loadAudit() : void load()}>Try again</button></div>}
     {notice && <div role="status" className="rounded-lg border border-emerald-400/30 bg-emerald-500/10 px-4 py-2 text-xs text-emerald-300">{notice}</div>}
 

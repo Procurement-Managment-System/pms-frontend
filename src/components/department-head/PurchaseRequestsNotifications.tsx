@@ -5,13 +5,13 @@ import { useApiCollection } from '../../hooks/useApiCollection.ts';
 
 export function PurchaseRequestsNotifications({ onNotice, enabled = true }: { onNotice: (message: string) => void; enabled?: boolean }) {
   const [open, setOpen] = useState(false);
-  const notifications = useApiCollection<NotificationRecord>('/api/notifications/', enabled, true);
+  const notifications = useApiCollection<NotificationRecord>('/api/notifications/', enabled);
   const unreadCount = notifications.records.filter((item) => !item.is_read).length;
 
   async function openNotification(item: NotificationRecord) {
     setOpen(false);
     if (!item.is_read) {
-      try { await notificationsApi.markRead(item.id, true); notifyNotificationsChanged(); }
+      try { await notificationsApi.markRead(item.id); notifyNotificationsChanged(); }
       catch { onNotice('Could not mark the notification as read.'); }
     }
     const id = notificationRelatedRequisitionId(item);

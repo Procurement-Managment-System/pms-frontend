@@ -6,10 +6,11 @@ import {
   usesNonApproverLayout,
 } from '../src/access/roleProfiles.ts';
 
-test('every user role can open the shared create-request flow', () => {
-  for (const profile of Object.values(roleProfiles)) {
+test('internal requester roles can open the shared create-request flow', () => {
+  for (const profile of Object.values(roleProfiles).filter(({ id }) => id !== 'supplier')) {
     assert.ok(profile.capabilities.includes('createRequisition'), profile.label);
   }
+  assert.ok(!roleProfiles.supplier.capabilities.includes('createRequisition'));
 });
 
 test('department head is available as a ready preview role', () => {
@@ -28,7 +29,7 @@ test('Finance role opens the finance workspace while CFO roles keep their existi
   assert.equal(accessProfileForRoles(['Finance Officer']).id, 'cfo');
 });
 
-test('only the four non-approving roles use the common dashboard and shell', () => {
+test('all non-approving roles use the common dashboard and shell', () => {
   const shared = Object.values(roleProfiles)
     .filter(usesNonApproverLayout)
     .map(({ id }) => id);
@@ -36,6 +37,7 @@ test('only the four non-approving roles use the common dashboard and shell', () 
     'system-admin',
     'general-user',
     'procurement-officer',
+    'supplier',
     'store-manager',
   ]);
   assert.equal(roleProfiles['store-manager'].landingPage, 'Dashboard');

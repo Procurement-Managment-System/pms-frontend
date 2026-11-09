@@ -5,7 +5,7 @@ const procurementWorkflowStages = [
   { label: 'Requisition', page: 'Requisitions' },
   { label: 'Method', page: 'Requisitions' },
   { label: 'Sourcing', page: 'Sourcing & RFQs' },
-  { label: 'Quotations', page: 'Supplier Quotations' },
+  { label: 'Quotations', page: 'Requisitions:Quotations' },
   { label: 'Evaluation', page: 'Supplier Evaluation' },
   { label: 'Committee', page: 'Bid Evaluation' },
   { label: 'Award', page: 'Bid Evaluation' },
@@ -38,13 +38,15 @@ export function ProcurementWorkflowStages({
             onClick={() => (onStageClick ? onStageClick(label, page) : navigate(page))}
             className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-[10px] font-semibold transition-colors ${
               active
-                ? 'bg-[#2aa4dd] text-[#171b2b]'
+                ? 'bg-[#2fa8d8] text-[#102a43] hover:bg-[#2497c5]'
                 : complete
-                  ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20'
+                  ? 'bg-[#704cf3] text-white hover:bg-[#5d3de0]'
                   : 'bg-table text-muted hover:bg-surface hover:text-content'
             }`}
           >
-            {complete && <LuCheck size={11} aria-hidden="true" />}
+            <span className="grid size-3 shrink-0 place-items-center" aria-hidden="true">
+              {(active || complete) && <LuCheck size={11} />}
+            </span>
             {label}
           </button>
         );

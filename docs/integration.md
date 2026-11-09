@@ -72,7 +72,7 @@ restored; opening access does not create missing endpoints.
 
 ### Department Head role preview
 
-In local development (`DEBUG=True`), Role Preview sends the selected Department Head's database user ID in `X-PMS-Preview-User`. Frontend API calls in preview mode omit cookies and do not call `/auth/session/`; requisition and department-budget APIs resolve that identity only when `PMS_PREVIEW_IDENTITY=True` (the backend default is disabled). For an isolated deployed preview, set `VITE_ENABLE_ROLE_PREVIEW=true` and explicitly enable `PMS_PREVIEW_IDENTITY=true`. Keep preview identity disabled for normal deployments. The Department Head approvals API is `/api/requisitions/review/`; it returns actionable submissions for that head's departments, with per-request `can_review` / `can_return` flags.
+In local development (`DEBUG=True`), Role Preview can send the selected Department Head's database user ID in `X-PMS-Preview-User`. Frontend API calls in that local identity-preview mode omit cookies and do not call `/auth/session/`; requisition and department-budget APIs resolve that identity only when `PMS_PREVIEW_IDENTITY=True` (the backend default is disabled). For a private Render demo, set the frontend build variable `VITE_ENABLE_ROLE_PREVIEW=true` to show the role selector. This production option changes only the displayed frontend role: API calls remain authenticated as the signed-in user and never send `X-PMS-Preview-User`. Keep `PMS_PREVIEW_IDENTITY` disabled in normal deployments. The Department Head approvals API is `/api/requisitions/review/`; it returns actionable submissions for that head's departments, with per-request `can_review` / `can_return` flags.
 
 ## SMTP later
 
