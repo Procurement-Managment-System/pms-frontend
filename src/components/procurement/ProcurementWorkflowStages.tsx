@@ -30,21 +30,22 @@ export function ProcurementWorkflowStages({
       {procurementWorkflowStages.map(({ label, page }, index) => {
         const active = label === activeLabel;
         const complete = index < activeIndex;
+        const tone = active
+          ? 'text-sky-400'
+          : complete
+            ? 'text-emerald-600 dark:text-emerald-400'
+            : 'text-muted';
         return (
           <button
             key={label}
             type="button"
             aria-current={active ? 'step' : undefined}
             onClick={() => (onStageClick ? onStageClick(label, page) : navigate(page))}
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-[10px] font-semibold transition-colors ${
-              active
-                ? 'bg-[#2aa4dd] text-[#171b2b]'
-                : complete
-                  ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20'
-                  : 'bg-table text-muted hover:bg-surface hover:text-content'
-            }`}
+            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-transparent bg-transparent px-3 py-2 text-[10px] font-semibold transition-colors hover:opacity-80 ${tone}`}
           >
-            {complete && <LuCheck size={11} aria-hidden="true" />}
+            <span className="grid size-3 shrink-0 place-items-center" aria-hidden="true">
+              {(active || complete) && <LuCheck size={11} />}
+            </span>
             {label}
           </button>
         );
