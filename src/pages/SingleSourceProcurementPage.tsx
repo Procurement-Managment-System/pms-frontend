@@ -7,6 +7,7 @@ import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.ts
 import { ProcurementMetricCard } from '../components/procurement/ProcurementMetricCard.tsx';
 import { ProcurementWorkflowStages } from '../components/procurement/ProcurementWorkflowStages.tsx';
 import { OpenTenderWorkspace, RestrictedTenderWorkspace } from './RestrictedTenderWorkspace.tsx';
+import type { SourcingDraftRoute } from './SourcingDraftsPage.tsx';
 import type { Navigate } from '../types';
 import { requestCode } from '../utils/recordCodes.ts';
 
@@ -315,6 +316,7 @@ function RfqCreationWorkspace({
   suppliersError,
   rules,
   onBack,
+  onViewDrafts,
 }: {
   records: RequisitionRecord[];
   initialIds: number[];
@@ -323,6 +325,7 @@ function RfqCreationWorkspace({
   suppliersError: string;
   rules: ProcurementRuleRecord[];
   onBack: () => void;
+  onViewDrafts: () => void;
 }) {
   const [lotIds, setLotIds] = useState(initialIds);
   const [rfqTitle, setRfqTitle] = useState('');
@@ -412,7 +415,7 @@ function RfqCreationWorkspace({
       eyebrow="Sourcing / RFQs / New"
       title="Create RFQ"
       description="Compile one or more approved requisitions into a single RFQ document. Items, technical specifications and attachments come from the requisitions automatically. Add the closing date, choose suppliers for each lot, and publish."
-      controls={<><span className="rounded-full bg-[#efeaff] px-3 py-2 text-xs font-semibold text-[#4b2ac7]">Method: RFQ</span><span className="rounded-full bg-[#efeaff] px-3 py-2 text-xs font-semibold text-[#4b2ac7]">{lots.length} requisitions · {lots.length} lots</span><span className="rounded-full border border-line bg-panel px-3 py-2 text-xs font-semibold text-muted">Draft</span><button type="button" onClick={onBack} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Back to Sourcing Overview</button></>}
+      controls={<><span className="rounded-full bg-[#efeaff] px-3 py-2 text-xs font-semibold text-[#4b2ac7]">Method: RFQ</span><span className="rounded-full bg-[#efeaff] px-3 py-2 text-xs font-semibold text-[#4b2ac7]">{lots.length} requisitions · {lots.length} lots</span><span className="rounded-full border border-line bg-panel px-3 py-2 text-xs font-semibold text-muted">Draft</span><button type="button" onClick={onViewDrafts} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Drafts</button><button type="button" onClick={onBack} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Back to Sourcing Overview</button></>}
     >
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(270px,0.78fr)]">
         <div className="min-w-0 space-y-4">
@@ -514,6 +517,7 @@ function RfpCreationWorkspace({
   suppliersError,
   rules,
   onBack,
+  onViewDrafts,
 }: {
   records: RequisitionRecord[];
   initialIds: number[];
@@ -522,6 +526,7 @@ function RfpCreationWorkspace({
   suppliersError: string;
   rules: ProcurementRuleRecord[];
   onBack: () => void;
+  onViewDrafts: () => void;
 }) {
   const [lotIds, setLotIds] = useState(initialIds);
   const [rfpTitle, setRfpTitle] = useState('');
@@ -595,7 +600,7 @@ function RfpCreationWorkspace({
     eyebrow="Sourcing / RFPs / New"
     title="Create request for proposal"
     description="Compile one or more approved requisitions into a single RFP document. Background, scope, deliverables and terms of reference come from the requisitions. Add dates, confirm how proposals are scored, choose suppliers for each lot, and publish."
-    controls={<><span className="rounded-full bg-[#efeaff] px-3 py-2 text-xs font-semibold text-[#4b2ac7]">Method: RFP</span><span className="rounded-full bg-[#efeaff] px-3 py-2 text-xs font-semibold text-[#4b2ac7]">{lots.length} requisitions · {lots.length} lots</span><span className="rounded-full border border-line bg-panel px-3 py-2 text-xs font-semibold text-muted">Draft</span><button type="button" onClick={onBack} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Back to Sourcing Overview</button></>}
+    controls={<><span className="rounded-full bg-[#efeaff] px-3 py-2 text-xs font-semibold text-[#4b2ac7]">Method: RFP</span><span className="rounded-full bg-[#efeaff] px-3 py-2 text-xs font-semibold text-[#4b2ac7]">{lots.length} requisitions · {lots.length} lots</span><span className="rounded-full border border-line bg-panel px-3 py-2 text-xs font-semibold text-muted">Draft</span><button type="button" onClick={onViewDrafts} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Drafts</button><button type="button" onClick={onBack} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Back to Sourcing Overview</button></>}
   >
     <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(270px,0.78fr)]">
       <div className="min-w-0 space-y-4">
@@ -648,8 +653,9 @@ function SingleSourceWorkspace({
   suppliersError,
   rulesLoading,
   rulesError,
-  initialDraftId = null,
+  initialDraft,
   onBack,
+  onViewDrafts,
 }: {
   records: RequisitionRecord[];
   rules: ProcurementRuleRecord[];
@@ -658,17 +664,18 @@ function SingleSourceWorkspace({
   suppliersError: string;
   rulesLoading: boolean;
   rulesError: string;
-  initialDraftId?: number | null;
+  initialDraft?: RequisitionRecord;
   onBack: () => void;
+  onViewDrafts: () => void;
 }) {
   const [search, setSearch] = useState('');
-  const [selectedIds, setSelectedIds] = useState<number[]>(initialDraftId == null ? [] : [initialDraftId]);
-  const [supplierId, setSupplierId] = useState('');
-  const [reason, setReason] = useState('');
-  const [supplierJustification, setSupplierJustification] = useState('');
+  const [selectedIds, setSelectedIds] = useState<number[]>(initialDraft ? [initialDraft.id] : []);
+  const [supplierId, setSupplierId] = useState(String(suppliers.find((item) => item.name === initialDraft?.proposed_supplier)?.id ?? ''));
+  const [reason, setReason] = useState(initialDraft?.single_source_reason_category ?? '');
+  const [supplierJustification, setSupplierJustification] = useState(initialDraft?.single_source_justification ?? '');
   const [alternativesChecked, setAlternativesChecked] = useState('');
   const [openTenderReason, setOpenTenderReason] = useState('');
-  const [amount, setAmount] = useState('');
+  const [amount, setAmount] = useState(initialDraft?.estimated_procurement_amount == null ? '' : String(initialDraft.estimated_procurement_amount));
   const [priceCheck, setPriceCheck] = useState('');
   const [neededBy, setNeededBy] = useState('');
   const [contractMonths, setContractMonths] = useState('12');
@@ -677,17 +684,6 @@ function SingleSourceWorkspace({
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
-
-  useEffect(() => {
-    if (initialDraftId == null) return;
-    const record = records.find((item) => item.id === initialDraftId);
-    if (!record) return;
-    setSelectedIds([initialDraftId]);
-    setSupplierId(String(suppliers.find((item) => item.name === record.proposed_supplier)?.id ?? ''));
-    setReason(record.single_source_reason_category ?? '');
-    setSupplierJustification(record.single_source_justification ?? '');
-    setAmount(record.estimated_procurement_amount == null ? '' : String(record.estimated_procurement_amount));
-  }, [initialDraftId, records, suppliers]);
 
   const selectedRecords = records.filter((record) => selectedIds.includes(record.id));
   const selectedSupplier = suppliers.find((entry) => String(entry.id) === supplierId);
@@ -851,7 +847,7 @@ function SingleSourceWorkspace({
     }
   };
 
-  return <DashboardPageLayout eyebrow="Sourcing / Single-source / New" title="Record single-source justification" description="The requisition’s title, scope, and items are filled in for you. Record the supplier, justification, price, and dates, then send for approval." controls={<><span className="rounded-full bg-[#efeaff] px-3 py-2 text-xs font-semibold text-[#4b2ac7]">Method: Single-source</span><span className="rounded-full border border-line bg-panel px-3 py-2 text-xs font-semibold text-muted">Draft</span><button type="button" onClick={onBack} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Change route</button></>}>
+  return <DashboardPageLayout eyebrow="Sourcing / Single-source / New" title="Record single-source justification" description="The requisition’s title, scope, and items are filled in for you. Record the supplier, justification, price, and dates, then send for approval." controls={<><span className="rounded-full bg-[#efeaff] px-3 py-2 text-xs font-semibold text-[#4b2ac7]">Method: Single-source</span><span className="rounded-full border border-line bg-panel px-3 py-2 text-xs font-semibold text-muted">Draft</span><button type="button" onClick={onViewDrafts} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Drafts</button><button type="button" onClick={onBack} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Change route</button></>}>
     <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(250px,0.72fr)]">
       <div className="min-w-0 space-y-4">
         <section className="rounded-xl border border-line bg-panel p-5" aria-labelledby="ss-requisitions-heading"><h2 id="ss-requisitions-heading" className="m-0 flex flex-wrap items-center gap-2 text-sm font-bold text-content">From the requisition <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-semibold text-emerald-800">✓ Filled in automatically</span></h2>
@@ -889,9 +885,13 @@ function SingleSourceWorkspace({
 export function SingleSourceProcurementPage({
   navigate,
   initialDraftId = null,
+  onInitialDraftBack,
+  onViewDrafts,
 }: {
   navigate: Navigate;
   initialDraftId?: number | null;
+  onInitialDraftBack?: () => void;
+  onViewDrafts: (route: SourcingDraftRoute) => void;
 }) {
   const [pageView, setPageView] = useState<'overview' | 'route-select' | 'form' | 'multiple-rfq' | 'rfq-create' | 'rfp-create' | 'single-source-create' | 'restricted-tender-create' | 'open-tender-create'>('overview');
   const [rfqBuilderInitialIds, setRfqBuilderInitialIds] = useState<number[]>([]);
@@ -920,7 +920,7 @@ export function SingleSourceProcurementPage({
   const [selectedRfqIds, setSelectedRfqIds] = useState<number[]>([]);
   const [selectedConversionIds, setSelectedConversionIds] = useState<number[]>([]);
   const [rfqReviewOpen, setRfqReviewOpen] = useState(false);
-  const [sourcingRoute, setSourcingRoute] = useState('open_tender');
+  const [sourcingRoute, setSourcingRoute] = useState(initialDraftId == null ? 'open_tender' : 'single_source');
   const [rules, setRules] = useState<ProcurementRuleRecord[]>([]);
   const [rulesLoading, setRulesLoading] = useState(true);
   const [rulesError, setRulesError] = useState('');
@@ -970,15 +970,6 @@ export function SingleSourceProcurementPage({
       .finally(() => { if (!controller.signal.aborted) setOverviewLoading(false); });
     return () => controller.abort();
   }, []);
-
-  useEffect(() => {
-    if (initialDraftId == null || overviewLoading) return;
-    const draft = overviewRecords.find((record) => record.id === initialDraftId);
-    if (!draft) return;
-    setRouteChoice('single_source');
-    setSourcingRoute('single_source');
-    setPageView('single-source-create');
-  }, [initialDraftId, overviewLoading, overviewRecords]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -1305,6 +1296,41 @@ export function SingleSourceProcurementPage({
   });
   const selectedBatchRequisitions = batchRequisitionRecords.filter((record) => selectedRfqIds.includes(record.id));
 
+  if (initialDraftId != null) {
+    const initialDraft = overviewRecords.find((record) => record.id === initialDraftId);
+    if (overviewLoading || suppliersLoading || rulesLoading) {
+      return (
+        <section className="rounded-xl border border-line bg-panel p-6 text-sm text-muted" role="status">
+          Loading saved sourcing draft…
+        </section>
+      );
+    }
+    if (!initialDraft) {
+      return (
+        <section className="rounded-xl border border-line bg-panel p-6" role="alert">
+          <p className="m-0 text-sm text-content">This sourcing draft is no longer available.</p>
+          <button type="button" onClick={onInitialDraftBack} className="mt-3 rounded-lg border border-line px-4 py-2 text-xs font-semibold text-content hover:bg-surface">
+            Back to drafts
+          </button>
+        </section>
+      );
+    }
+    return (
+      <SingleSourceWorkspace
+        records={overviewRecords}
+        rules={rules}
+        suppliers={suppliers}
+        suppliersLoading={suppliersLoading}
+        suppliersError={suppliersError}
+        rulesLoading={rulesLoading}
+        rulesError={rulesError}
+        initialDraft={initialDraft}
+        onViewDrafts={() => onViewDrafts('Single-source')}
+        onBack={onInitialDraftBack ?? (() => navigate('My Drafts'))}
+      />
+    );
+  }
+
   const toggleRfq = (id: number, checked: boolean) => {
     setSelectedRfqIds((current) => checked
       ? [...new Set([...current, id])]
@@ -1428,9 +1454,6 @@ export function SingleSourceProcurementPage({
         description="Track sourcing from method assignment through supplier quotations and award."
         controls={(
           <div className="flex items-center gap-2">
-            <button type="button" onClick={() => navigate('My Drafts')} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">
-              Drafts
-            </button>
             <div
               className="relative"
               onBlur={(event) => {
@@ -1710,6 +1733,7 @@ export function SingleSourceProcurementPage({
       suppliersLoading={suppliersLoading}
       suppliersError={suppliersError}
       rules={rules}
+      onViewDrafts={() => onViewDrafts('RFP')}
       onBack={() => setPageView('overview')}
     />;
   }
@@ -1723,7 +1747,7 @@ export function SingleSourceProcurementPage({
       suppliersError={suppliersError}
       rulesLoading={rulesLoading}
       rulesError={rulesError}
-      initialDraftId={initialDraftId}
+      onViewDrafts={() => onViewDrafts('Single-source')}
       onBack={() => setPageView('route-select')}
     />;
   }
@@ -1737,6 +1761,7 @@ export function SingleSourceProcurementPage({
       rules={rules}
       rulesLoading={rulesLoading}
       rulesError={rulesError}
+      onViewDrafts={() => onViewDrafts('Tender')}
       onBack={() => setPageView('route-select')}
       onSwitchToOpen={() => { setSourcingRoute('open_tender'); setPageView('form'); }}
     />;
@@ -1751,6 +1776,7 @@ export function SingleSourceProcurementPage({
       rules={rules}
       rulesLoading={rulesLoading}
       rulesError={rulesError}
+      onViewDrafts={() => onViewDrafts('Tender')}
       onBack={() => setPageView('route-select')}
       onSwitchToOpen={() => { setSourcingRoute('restricted_tender'); setPageView('restricted-tender-create'); }}
     />;
@@ -1764,6 +1790,7 @@ export function SingleSourceProcurementPage({
       suppliersLoading={suppliersLoading}
       suppliersError={suppliersError}
       rules={rules}
+      onViewDrafts={() => onViewDrafts('RFQ')}
       onBack={() => setPageView('overview')}
     />;
   }
@@ -1783,7 +1810,7 @@ export function SingleSourceProcurementPage({
         eyebrow="Sourcing / RFQs / New / Multiple"
         title="Create multiple RFQs"
         description="Send two or more RFQs in one go. Each requisition becomes its own RFQ with its own number, and suppliers receive a separate invitation for each."
-        controls={<><span className="rounded-full bg-[#efeaff] px-3 py-2 text-xs font-semibold text-[#4b2ac7]">Batch draft · {selectedRfqIds.length} RFQs</span><button type="button" onClick={() => setPageView('overview')} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Back to Sourcing Overview</button></>}
+        controls={<><span className="rounded-full bg-[#efeaff] px-3 py-2 text-xs font-semibold text-[#4b2ac7]">Batch draft · {selectedRfqIds.length} RFQs</span><button type="button" onClick={() => onViewDrafts('RFQ')} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Drafts</button><button type="button" onClick={() => setPageView('overview')} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Back to Sourcing Overview</button></>}
       >
         <section className="rounded-xl border border-line bg-panel p-4" aria-label="RFQ batch mode">
           <div className="inline-flex flex-wrap gap-1 rounded-lg bg-surface p-1">
@@ -2005,7 +2032,7 @@ export function SingleSourceProcurementPage({
         eyebrow="Sourcing / RFQs / New"
         title="Create RFQ"
         description="Ask suppliers to price the same items, on the same terms, by one deadline."
-        controls={<><span className="rounded-full border border-line bg-panel px-3 py-2 text-xs font-semibold text-muted">RFQ number assigned on save</span><span className="rounded-full bg-[#efeaff] px-3 py-2 text-xs font-semibold text-[#4b2ac7]">Draft</span><button type="button" onClick={() => setPageView('overview')} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Back to Sourcing Overview</button></>}
+        controls={<><span className="rounded-full border border-line bg-panel px-3 py-2 text-xs font-semibold text-muted">RFQ number assigned on save</span><span className="rounded-full bg-[#efeaff] px-3 py-2 text-xs font-semibold text-[#4b2ac7]">Draft</span><button type="button" onClick={() => onViewDrafts(sourcingRoute === 'rfp' ? 'RFP' : 'RFQ')} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Drafts</button><button type="button" onClick={() => setPageView('overview')} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Back to Sourcing Overview</button></>}
       >
         <section className="rounded-xl border border-line bg-panel p-5" aria-labelledby="rfq-count-heading">
           <h2 id="rfq-count-heading" className="m-0 text-base font-bold text-content">How many RFQs are you sending?</h2>

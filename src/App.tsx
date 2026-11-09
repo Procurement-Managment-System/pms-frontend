@@ -33,7 +33,7 @@ import { PurchaseOrderTrackingPage } from './pages/PurchaseOrderTrackingPage.tsx
 import RequestDetailsPage from './pages/RequestDetailsPage.tsx';
 import { DeliveryDetailsPage } from './pages/DeliveryDetailsPage.tsx';
 import DraftsPage from './pages/DraftsPage.tsx';
-import SourcingDraftsPage from './pages/SourcingDraftsPage.tsx';
+import SourcingDraftsPage, { type SourcingDraftRoute } from './pages/SourcingDraftsPage.tsx';
 import { ReportIssueModal } from './components/activity/ReportIssueModal.tsx';
 import { can, roleProfileOptions } from './access/roleProfiles.ts';
 import { RolePreviewControl } from './access/RolePreviewControl.tsx';
@@ -129,6 +129,8 @@ export function AdminApp() {
     if (hasRequest && access.pages.includes('Requests')) return 'Requests';
     if (window.location.pathname === '/drafts' && access.pages.includes('My Drafts'))
       return 'My Drafts';
+    const historyPage = window.history.state?.appPage;
+    if (typeof historyPage === 'string' && access.pages.includes(historyPage)) return historyPage;
     return access.landingPage;
   });
   const mainRef = useRef<HTMLElement>(null);
@@ -141,6 +143,7 @@ export function AdminApp() {
   const [workflowCreateRequest, setWorkflowCreateRequest] = useState(0);
   const [approvalRequestId, setApprovalRequestId] = useState<number | null>(null);
   const [sourcingDraftId, setSourcingDraftId] = useState<number | null>(null);
+  const [sourcingDraftRoute, setSourcingDraftRoute] = useState<SourcingDraftRoute | null>(null);
   const [procurementSection, setProcurementSection] = useState('Catalogue');
   const [procurementWorkflowStage, setProcurementWorkflowStage] = useState<string | null>(null);
   const [budgetTab, setBudgetTab] = useState('Available Budget');
@@ -166,19 +169,6 @@ export function AdminApp() {
   useEffect(() => {
     window.localStorage.setItem(THEME_STORAGE_KEY, dark ? 'dark' : 'light');
   }, [dark]);
-
-  useEffect(() => {
-    const restoreRoute = () => {
-      const destination = /^\/requisitions\/(?:new|\d+\/edit)$/.test(window.location.pathname)
-        ? 'Create Requisition'
-        : window.location.pathname === '/drafts'
-          ? 'My Drafts'
-          : access.landingPage;
-      setPage(access.pages.includes(destination) ? destination : access.landingPage);
-    };
-    window.addEventListener('popstate', restoreRoute);
-    return () => window.removeEventListener('popstate', restoreRoute);
-  }, [access]);
 
   const [language, setLanguage] = useState<Language>(() => {
     try {
@@ -223,6 +213,11 @@ export function AdminApp() {
         const destination = window.history.state.appPage as string;
         setPage(access.pages.includes(destination) ? destination : access.landingPage);
       } else setPage(access.landingPage);
+      setSourcingDraftId(
+        typeof window.history.state?.sourcingDraftId === 'number'
+          ? window.history.state.sourcingDraftId
+          : null,
+      );
     };
     window.addEventListener('popstate', handleHistoryNavigation);
     return () => window.removeEventListener('popstate', handleHistoryNavigation);
@@ -267,26 +262,44 @@ export function AdminApp() {
       !(destination === 'Other request' && can(access, 'createRequisition'))
     )
       return;
+    const nextSourcingDraftId = destination === 'Sourcing & RFQs' ? sourcingDraftId : null;
+    if (destination !== page || (destination === 'My Drafts') !== (window.location.pathname === '/drafts')) {
+      const nextPath = destination === 'My Drafts'
+        ? '/drafts'
+        : window.location.pathname === '/drafts' ||
+            /^\/requisitions\/(?:new|\d+\/edit)$/.test(window.location.pathname)
+          ? '/'
+          : window.location.pathname;
+      window.history.pushState(
+        { appPage: destination, sourcingDraftId: nextSourcingDraftId },
+        '',
+        nextPath,
+      );
+    }
     if (destination !== 'Sourcing & RFQs') setSourcingDraftId(null);
+    if (destination === 'My Drafts' && page !== 'Sourcing & RFQs') setSourcingDraftRoute(null);
     setProcurementWorkflowStage(quotationShortcut ? 'Quotations' : null);
     if (destination === 'Procurement configuration') setProcurementSection('Catalogue');
     if (destination === 'Dashboard') reload();
-    if (destination === 'My Drafts') window.history.pushState(null, '', '/drafts');
-    else if (
-      window.location.pathname === '/drafts' ||
-      /^\/requisitions\/(?:new|\d+\/edit)$/.test(window.location.pathname)
-    ) window.history.pushState(null, '', '/');
     if (selectedRequestId !== null) {
       const url = new URL(window.location.href);
       url.searchParams.delete('requestId');
       url.searchParams.delete('deliveryRequisitionId');
-      window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+      window.history.replaceState(
+        { ...window.history.state, appPage: destination },
+        '',
+        `${url.pathname}${url.search}${url.hash}`,
+      );
       setSelectedRequestId(null);
     }
     if (selectedDeliveryRequisitionId !== null) {
       const url = new URL(window.location.href);
       url.searchParams.delete('deliveryRequisitionId');
-      window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+      window.history.replaceState(
+        { ...window.history.state, appPage: destination },
+        '',
+        `${url.pathname}${url.search}${url.hash}`,
+      );
       setSelectedDeliveryRequisitionId(null);
     }
     setPage(destination);
@@ -299,7 +312,7 @@ export function AdminApp() {
     url.searchParams.set('requestId', String(id));
     url.searchParams.delete('deliveryRequisitionId');
     window.history.pushState(
-      { requestDetails: true },
+      { requestDetails: true, appPage: 'Requests' },
       '',
       `${url.pathname}${url.search}${url.hash}`,
     );
@@ -358,7 +371,7 @@ export function AdminApp() {
     url.searchParams.delete('requestId');
     url.searchParams.set('deliveryRequisitionId', String(requisitionId));
     window.history.pushState(
-      { deliveryDetails: true },
+      { deliveryDetails: true, appPage: 'Requests' },
       '',
       `${url.pathname}${url.search}${url.hash}`,
     );
@@ -376,7 +389,11 @@ export function AdminApp() {
     const url = new URL(window.location.href);
     url.searchParams.delete('requestId');
     url.searchParams.delete('deliveryRequisitionId');
-    window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+    window.history.replaceState(
+      { ...window.history.state, appPage: 'Requests' },
+      '',
+      `${url.pathname}${url.search}${url.hash}`,
+    );
     setSelectedRequestId(null);
     setSelectedDeliveryRequisitionId(null);
   }
@@ -700,7 +717,18 @@ export function AdminApp() {
           ) : access.id === 'system-admin' && page === 'Archive & retention' ? (
             <ArchiveManagementPage />
           ) : page === 'Sourcing & RFQs' ? (
-            <SingleSourceProcurementPage navigate={navigate} initialDraftId={sourcingDraftId} />
+            <SingleSourceProcurementPage
+              navigate={navigate}
+              initialDraftId={sourcingDraftId}
+              onViewDrafts={(route) => {
+                setSourcingDraftRoute(route);
+                navigate('My Drafts');
+              }}
+              onInitialDraftBack={() => {
+                setSourcingDraftId(null);
+                navigate('My Drafts');
+              }}
+            />
           ) : access.id === 'procurement-officer' && page === 'Bid Evaluation' ? (
             <BidEvaluationPage />
           ) : access.id === 'procurement-officer' && page === 'External Approvals' ? (
@@ -784,11 +812,23 @@ export function AdminApp() {
           ) : page === 'My Drafts' ? (
             access.id === 'procurement-officer' ? (
               <SourcingDraftsPage
-                onBack={() => navigate('Sourcing & RFQs')}
-                onCreate={() => navigate('Sourcing & RFQs')}
+                initialRoute={sourcingDraftRoute}
+                onBack={() => {
+                  setSourcingDraftRoute(null);
+                  navigate('Sourcing & RFQs');
+                }}
+                onCreate={() => {
+                  setSourcingDraftRoute(null);
+                  navigate('Sourcing & RFQs');
+                }}
                 onContinue={(draftId) => {
                   setSourcingDraftId(draftId);
                   navigate('Sourcing & RFQs');
+                  window.history.replaceState(
+                    { ...window.history.state, sourcingDraftId: draftId },
+                    '',
+                    window.location.href,
+                  );
                 }}
               />
             ) : (
@@ -814,6 +854,7 @@ export function AdminApp() {
             <ModulePage
               key={page}
               page={page}
+              accessPages={access.pages}
               financeView={access.id === 'finance'}
               data={data}
               dark={dark}

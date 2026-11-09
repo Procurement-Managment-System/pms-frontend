@@ -3,9 +3,9 @@ import { LuArrowLeft, LuSearch } from 'react-icons/lu';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { requestCode } from '../utils/recordCodes.ts';
 
-type DraftRoute = 'RFQ' | 'RFP' | 'Tender' | 'Single-source';
+export type SourcingDraftRoute = 'RFQ' | 'RFP' | 'Tender' | 'Single-source';
 
-const routeTabs: { label: string; route?: DraftRoute }[] = [
+const routeTabs: { label: string; route?: SourcingDraftRoute }[] = [
   { label: 'All' },
   { label: 'RFQ', route: 'RFQ' },
   { label: 'RFP', route: 'RFP' },
@@ -13,7 +13,7 @@ const routeTabs: { label: string; route?: DraftRoute }[] = [
   { label: 'Single-source', route: 'Single-source' },
 ];
 
-function draftRoute(record: RequisitionRecord): DraftRoute {
+function draftRoute(record: RequisitionRecord): SourcingDraftRoute {
   const method = `${record.procurement_method ?? ''} ${record.procurement_method_display ?? ''} ${record.procurement_rule_name ?? ''}`;
   if (/single|direct/i.test(method)) return 'Single-source';
   if (/rfp|proposal/i.test(method)) return 'RFP';
@@ -31,11 +31,11 @@ function missingDetails(record: RequisitionRecord) {
   return missing;
 }
 
-function savedLabel(value: string) {
+function savedLabel(value: string, now: number) {
   if (!value) return 'Not recorded';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return 'Not recorded';
-  const today = new Date();
+  const today = new Date(now);
   const isToday = date.toDateString() === today.toDateString();
   const yesterday = new Date(today);
   yesterday.setDate(today.getDate() - 1);
@@ -46,25 +46,28 @@ function savedLabel(value: string) {
   return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(date);
 }
 
-function olderThanThreeDays(value: string) {
+function olderThanThreeDays(value: string, now: number) {
   const timestamp = new Date(value).getTime();
-  return Number.isFinite(timestamp) && Date.now() - timestamp >= 3 * 24 * 60 * 60 * 1000;
+  return Number.isFinite(timestamp) && now - timestamp >= 3 * 24 * 60 * 60 * 1000;
 }
 
 export default function SourcingDraftsPage({
   onBack,
   onCreate,
   onContinue,
+  initialRoute = null,
 }: {
   onBack: () => void;
   onCreate: () => void;
   onContinue: (draftId: number) => void;
+  initialRoute?: SourcingDraftRoute | null;
 }) {
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [routeFilter, setRouteFilter] = useState<DraftRoute | null>(null);
+  const [routeFilter, setRouteFilter] = useState<SourcingDraftRoute | null>(initialRoute);
   const [search, setSearch] = useState('');
+  const [now] = useState(() => Date.now());
 
   useEffect(() => {
     const controller = new AbortController();
@@ -90,7 +93,7 @@ export default function SourcingDraftsPage({
     missing: missingDetails(record),
   })), [records]);
   const readyCount = drafts.filter(({ missing }) => missing.length === 0).length;
-  const staleCount = drafts.filter(({ record }) => olderThanThreeDays(record.updated_at)).length;
+  const staleCount = drafts.filter(({ record }) => olderThanThreeDays(record.updated_at, now)).length;
   const visibleDrafts = drafts.filter(({ record, route }) => {
     const matchesRoute = !routeFilter || route === routeFilter;
     const term = search.trim().toLocaleLowerCase();
@@ -195,7 +198,7 @@ export default function SourcingDraftsPage({
                         {missing.length ? `Needs ${missing.join(', ')}` : 'Ready to publish'}
                       </span>
                     </td>
-                    <td className="px-4 py-3">{savedLabel(record.updated_at)}</td>
+                    <td className="px-4 py-3">{savedLabel(record.updated_at, now)}</td>
                     <td className="px-4 py-3">
                       <button type="button" onClick={() => onContinue(record.id)} className="rounded-lg bg-[#704cf3] px-4 py-2 text-xs font-semibold text-white hover:bg-[#5d3de0]">
                         Continue

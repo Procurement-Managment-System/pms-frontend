@@ -14,6 +14,7 @@ type Props = {
   rulesLoading: boolean;
   rulesError: string;
   onBack: () => void;
+  onViewDrafts: () => void;
   onSwitchToOpen: () => void;
 };
 
@@ -44,7 +45,7 @@ function tenderAmount(record: RequisitionRecord) {
   return record.items.reduce((total, item) => total + Number(item.unit_price) * item.quantity, 0);
 }
 
-function TenderWorkspace({ records, suppliers, suppliersLoading, suppliersError, rules, rulesLoading, rulesError, onBack, onSwitchToOpen, mode }: Props & { mode: 'open' | 'restricted' }) {
+function TenderWorkspace({ records, suppliers, suppliersLoading, suppliersError, rules, rulesLoading, rulesError, onBack, onViewDrafts, onSwitchToOpen, mode }: Props & { mode: 'open' | 'restricted' }) {
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [search, setSearch] = useState('');
   const [supplierSearch, setSupplierSearch] = useState('');
@@ -144,7 +145,7 @@ function TenderWorkspace({ records, suppliers, suppliersLoading, suppliersError,
 
   const openTender = mode === 'open';
   const methodLabel = openTender ? 'Open tender' : 'Restricted tender';
-  return <DashboardPageLayout eyebrow={`Sourcing / Tenders / ${methodLabel} / New`} title={`Create ${methodLabel.toLowerCase()}`} description={`Compile one or more approved requisitions into one ${methodLabel.toLowerCase()}. Scope, bill of quantities, specifications and files come from the requisitions. Add the dates and ${openTender ? 'publish to all eligible suppliers' : 'publish to shortlisted bidders'}. It works the same with one requisition.`} controls={<><span className="rounded-full bg-[#efeaff] px-3 py-2 text-[10px] font-semibold text-[#4b2ac7]">Method: {methodLabel}</span><span className="rounded-full bg-[#efeaff] px-3 py-2 text-[10px] font-semibold text-[#4b2ac7]">{lots.length} requisitions · {lots.length} lots</span><span className="rounded-full border border-line bg-panel px-3 py-2 text-[10px] font-semibold text-muted">Draft</span><button type="button" onClick={onSwitchToOpen} className="rounded-lg border border-line bg-panel px-3 py-2 text-[10px] font-semibold text-content hover:bg-surface">Switch to {openTender ? 'restricted' : 'open'}</button><button type="button" onClick={onBack} className="rounded-lg border border-line bg-panel px-3 py-2 text-[10px] font-semibold text-content hover:bg-surface">Change route</button></>}>
+  return <DashboardPageLayout eyebrow={`Sourcing / Tenders / ${methodLabel} / New`} title={`Create ${methodLabel.toLowerCase()}`} description={`Compile one or more approved requisitions into one ${methodLabel.toLowerCase()}. Scope, bill of quantities, specifications and files come from the requisitions. Add the dates and ${openTender ? 'publish to all eligible suppliers' : 'publish to shortlisted bidders'}. It works the same with one requisition.`} controls={<><span className="rounded-full bg-[#efeaff] px-3 py-2 text-[10px] font-semibold text-[#4b2ac7]">Method: {methodLabel}</span><span className="rounded-full bg-[#efeaff] px-3 py-2 text-[10px] font-semibold text-[#4b2ac7]">{lots.length} requisitions · {lots.length} lots</span><span className="rounded-full border border-line bg-panel px-3 py-2 text-[10px] font-semibold text-muted">Draft</span><button type="button" onClick={onViewDrafts} className="rounded-lg border border-line bg-panel px-3 py-2 text-[10px] font-semibold text-content hover:bg-surface">Drafts</button><button type="button" onClick={onSwitchToOpen} className="rounded-lg border border-line bg-panel px-3 py-2 text-[10px] font-semibold text-content hover:bg-surface">Switch to {openTender ? 'restricted' : 'open'}</button><button type="button" onClick={onBack} className="rounded-lg border border-line bg-panel px-3 py-2 text-[10px] font-semibold text-content hover:bg-surface">Change route</button></>}>
     <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(250px,0.72fr)]">
       <div className="min-w-0 space-y-4">
         <section className="rounded-xl border border-line bg-panel p-4" aria-labelledby="rt-lots-heading"><h2 id="rt-lots-heading" className="m-0 flex items-center gap-2 text-sm font-bold text-content">Requisitions in this tender <span className="rounded-full bg-emerald-100 px-2 py-1 text-[9px] font-semibold text-emerald-800">{lots.length ? '✓ Compiled' : 'Select requisitions'}</span></h2><p className="mb-0 mt-2 text-[10px] leading-4 text-muted">Each requisition becomes one lot. Only approved requisitions covered by an active {methodLabel.toLowerCase()} rule and without a submitted tender can be added.</p>
