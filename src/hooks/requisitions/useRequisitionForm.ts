@@ -20,6 +20,7 @@ import {
 } from '../../api/requisitions/RequisitionService.ts';
 import {
   KIND_REQUIRED,
+  requisitionStepForField,
   createEmptyForm,
   createItem,
   uniqueByField,
@@ -183,8 +184,8 @@ export function useRequisitionForm({
       invalidType
         ? 'Select a supported document file.'
         : tooLarge.length > 0
-        ? `${tooLarge.map((file) => file.name).join(', ')} exceeded the 10 MB per-file limit and were not added.`
-        : '',
+          ? `${tooLarge.map((file) => file.name).join(', ')} exceeded the 10 MB per-file limit and were not added.`
+          : '',
     );
   };
 
@@ -269,6 +270,14 @@ export function useRequisitionForm({
       );
     }, 'Your draft could not be saved. Please try again.');
   };
+  const validateStep = (step: number) => {
+    const found = uniqueByField([...validateRequisition(form), ...validateApiRules(form)]).filter(
+      (issue) => requisitionStepForField(issue.field) === step,
+    );
+    setIssues(found);
+    return found.length === 0;
+  };
+
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setNotice('');
@@ -321,6 +330,7 @@ export function useRequisitionForm({
     addDocuments,
     removeDocument,
     saveDraft,
+    validateStep,
     submit,
     sendClarification,
     retryDraftLoad: () => setLoadRevision((value) => value + 1),
