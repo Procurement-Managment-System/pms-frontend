@@ -1697,18 +1697,18 @@ export function SingleSourceProcurementPage({
             </div>
             <p className="mb-0 mt-2 text-xs leading-5 text-muted">Compile requisitions into one RFQ document, or keep each requisition as its own RFQ and send them together.</p>
             <div className="mt-4 grid gap-3 md:grid-cols-2">
-              <button type="button" onClick={() => continueWithRfqCount('single')} className="group rounded-xl border border-line !bg-white p-4 text-left !text-slate-900 transition-colors hover:border-sky-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700 dark:!bg-slate-900 dark:!text-slate-100">
+              <button type="button" onClick={() => continueWithRfqCount('single')} className="group rounded-xl border border-line !bg-white p-4 text-left !text-slate-900 transition-colors hover:border-[#704cf3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#704cf3] dark:!bg-slate-900 dark:!text-slate-100">
                 <strong className="block text-sm font-bold !text-slate-900 dark:!text-slate-100">One RFQ document</strong>
                 <span className="mt-2 block text-xs leading-5 !text-slate-600 dark:!text-slate-300">Compile one or more approved requisitions into a single RFQ, with a lot for each, and send it to selected suppliers.</span>
-                <span className="mt-3 block text-xs font-bold !text-sky-800 dark:!text-sky-300">Continue with one RFQ <LuArrowRight className="ml-1 inline" size={14} /></span>
+                <span className="mt-3 block text-xs font-bold !text-[#4b2ac7] dark:!text-violet-300">Continue with one RFQ <LuArrowRight className="ml-1 inline" size={14} /></span>
               </button>
-              <button type="button" onClick={() => continueWithRfqCount('multiple')} className="group rounded-xl border border-line !bg-white p-4 text-left !text-slate-900 transition-colors hover:border-sky-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700 dark:!bg-slate-900 dark:!text-slate-100">
+              <button type="button" onClick={() => continueWithRfqCount('multiple')} className="group rounded-xl border border-line !bg-white p-4 text-left !text-slate-900 transition-colors hover:border-[#704cf3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#704cf3] dark:!bg-slate-900 dark:!text-slate-100">
                 <strong className="block text-sm font-bold !text-slate-900 dark:!text-slate-100">Separate RFQs at once</strong>
                 <span className="mt-2 block text-xs leading-5 !text-slate-600 dark:!text-slate-300">Keep one RFQ per requisition, with shared dates and suppliers, then review and send them together.</span>
-                <span className="mt-3 block text-xs font-bold !text-sky-800 dark:!text-sky-300">Continue with separate RFQs <LuArrowRight className="ml-1 inline" size={14} /></span>
+                <span className="mt-3 block text-xs font-bold !text-[#4b2ac7] dark:!text-violet-300">Continue with separate RFQs <LuArrowRight className="ml-1 inline" size={14} /></span>
               </button>
             </div>
-            <p className="mb-0 mt-4 text-[10px] leading-5 text-muted">The other routes open their own forms. This step only asks how many when RFQ is selected. <button type="button" onClick={() => { setRouteChoice('rfp'); setSourcingRoute('rfp'); }} className="font-semibold text-sky-800 underline underline-offset-2 dark:text-sky-300">Request for proposal</button> · <button type="button" onClick={() => { setRouteChoice('open_tender'); setSourcingRoute('open_tender'); }} className="font-semibold text-sky-800 underline underline-offset-2 dark:text-sky-300">Open or restricted tender</button></p>
+            <p className="mb-0 mt-4 text-[10px] leading-5 text-muted">The other routes open their own forms. This step only asks how many when RFQ is selected. <button type="button" onClick={() => { setRouteChoice('rfp'); setSourcingRoute('rfp'); }} className="font-semibold text-[#4b2ac7] underline underline-offset-2 dark:text-violet-300">Request for proposal</button> · <button type="button" onClick={() => { setRouteChoice('open_tender'); setSourcingRoute('open_tender'); }} className="font-semibold text-[#4b2ac7] underline underline-offset-2 dark:text-violet-300">Open or restricted tender</button></p>
           </section>
         )}
 
