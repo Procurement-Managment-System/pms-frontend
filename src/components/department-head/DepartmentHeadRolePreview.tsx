@@ -20,7 +20,10 @@ export function DepartmentHeadRolePreview() {
   const [selectedHeadId, setSelectedHeadId] = useState(getPreviewUserId);
 
   useEffect(() => {
-    if (!rolePreview.enabled) return;
+    // The head identity selector is only a local development feature. In a
+    // production UI-only role preview, setting this identity would trigger a
+    // reload loop because production correctly clears preview identities.
+    if (!rolePreview.enabled || !import.meta.env.DEV) return;
     const controller = new AbortController();
     void listRecords<PreviewDepartment>('/api/departments/?page_size=100', controller.signal, true)
       .then((departments) => {
@@ -57,7 +60,7 @@ export function DepartmentHeadRolePreview() {
           }}
           className="department-head-role-preview"
         />}
-      {rolePreview.profile.id === 'department-head' && heads.length > 0 && (
+      {import.meta.env.DEV && rolePreview.profile.id === 'department-head' && heads.length > 0 && (
         <label className="flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-2 py-1 text-xs font-medium text-indigo-900 dark:border-indigo-900 dark:bg-indigo-950/50 dark:text-indigo-200">
           <span>Preview head</span>
           <select
