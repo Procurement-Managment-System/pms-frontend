@@ -4,9 +4,8 @@ import { getPreviewUserId, setPreviewUserId } from './previewIdentity.ts';
 
 const STORAGE_KEY = 'greenhill-dev-role-preview';
 
-// On in local dev, or on any deployment that sets VITE_ENABLE_ROLE_PREVIEW=true.
-const PREVIEW_ENABLED =
-  import.meta.env.DEV || import.meta.env.VITE_ENABLE_ROLE_PREVIEW === 'true';
+// Role preview is a local-development tool only.
+const PREVIEW_ENABLED = import.meta.env.DEV;
 
 const DEPT_HEAD_USER_ID = (import.meta.env.VITE_DEPT_HEAD_USER_ID ?? '').trim();
 
@@ -22,7 +21,19 @@ function applyIdentity(roleId: PreviewRoleId) {
 }
 
 function initialRole(): PreviewRoleId {
-  if (!PREVIEW_ENABLED || typeof window === 'undefined') return 'system-admin';
+  if (typeof window === 'undefined') return 'system-admin';
+
+  if (!PREVIEW_ENABLED) {
+    setPreviewUserId('');
+
+    try {
+      window.sessionStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Ignore unavailable session storage.
+    }
+
+    return 'system-admin';
+  }
 
   const useRole = (roleId: PreviewRoleId) => {
     applyIdentity(roleId);

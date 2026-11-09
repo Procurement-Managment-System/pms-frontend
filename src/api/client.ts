@@ -3,8 +3,7 @@ import { getPreviewUserId } from '../access/previewIdentity.ts';
 const configuredBaseUrl =
   (import.meta.env?.VITE_API_BASE_URL ?? import.meta.env?.VITE_API_URL)?.trim() || '/backend';
 
-const previewIdentityEnabled =
-  Boolean(import.meta.env?.DEV) || import.meta.env?.VITE_ENABLE_ROLE_PREVIEW === 'true';
+const previewIdentityEnabled = Boolean(import.meta.env?.DEV);
 
 export function resolveApiIdentity(
   previewEnabled: boolean,
@@ -48,7 +47,7 @@ function humanizeApiError(status: number, detail: string, authenticatedError: bo
   if (authenticatedError) {
     return withoutAuth
       ? 'Please sign in to view this information.'
-      : 'Please sign in to view your workspace. Your session may have expired.';
+      : 'Please sign in to view your workspace.';
   }
   if (status === 403 && (!detail || /permission denied|not permitted|not authorized|do not have permission/i.test(detail))) {
     return "You don't have access to this information. Contact your administrator if you think you should.";
@@ -68,7 +67,12 @@ export async function request<T>(path: string, options: RequestInit = {}, withou
     throw new ApiError("GreenHill PMS isn't connected to the data service yet. Please contact your administrator.");
   }
   const method = (options.method ?? 'GET').toUpperCase();
-  const identity = resolveApiIdentity(previewIdentityEnabled, getPreviewUserId(), withoutAuth);
+  // The session endpoint must always inspect the browser's real Django session,
+  // even when a local role-preview identity is stored.
+  const isSessionRequest = path.split('?')[0]?.replace(/\/$/, '') === '/auth/session';
+  const identity = isSessionRequest
+    ? { previewUserId: '', skipAuth: false }
+    : resolveApiIdentity(previewIdentityEnabled, getPreviewUserId(), withoutAuth);
   const { previewUserId, skipAuth } = identity;
   const headers = new Headers({ Accept: 'application/json' });
   if (typeof options.body === 'string') headers.set('Content-Type', 'application/json');

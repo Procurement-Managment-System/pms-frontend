@@ -66,6 +66,7 @@ export function DepartmentHeadRequestDetailsPage({
             canReview={canReview}
             canReturn={canReturn}
             showApprovalHistory
+            withoutAuth={false}
             backLabel={backLabel ?? (activeNavPage === 'approvals' ? 'Approvals' : 'Purchase requests')}
             isDepartmentHead
             demoMode={demoMode}

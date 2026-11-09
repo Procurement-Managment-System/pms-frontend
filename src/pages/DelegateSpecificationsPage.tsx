@@ -39,7 +39,7 @@ export function DelegateSpecificationsPage({
   useEffect(() => {
     const controller = new AbortController();
     setLoadStatus('loading');
-    void requisitionsApi.listSpecificationDelegations(controller.signal, true)
+    void requisitionsApi.listSpecificationDelegations(controller.signal)
       .then((items) => {
         if (controller.signal.aborted) return;
         const assigned = items.map((item) => ({
@@ -100,7 +100,7 @@ export function DelegateSpecificationsPage({
     }
     setSaving(true);
     try {
-      await requisitionsApi.submitTechnicalSpecifications(Number(selected.id), specifications.trim(), true);
+      await requisitionsApi.submitTechnicalSpecifications(Number(selected.id), specifications.trim());
       setRequests((current) => current.filter((request) => request.id !== selected.id));
       setLoadStatus(requests.length > 1 ? 'success' : 'empty');
       setSelectedId('');

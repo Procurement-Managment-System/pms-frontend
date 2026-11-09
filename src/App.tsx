@@ -65,6 +65,8 @@ import { SupplierMyQuotationsPage } from './pages/SupplierMyQuotationsPage.tsx';
 import { SupplierMessagesPage } from './pages/SupplierMessagesPage.tsx';
 import { SupplierCompanyProfilePage } from './pages/SupplierCompanyProfilePage.tsx';
 import { SupplierDocumentsPage } from './pages/SupplierDocumentsPage.tsx';
+import { SupplierPurchaseOrdersPage } from './pages/SupplierPurchaseOrdersPage.tsx';
+import { ProcurementDeliveriesPage } from './pages/ProcurementDeliveriesPage.tsx';
 
 export default function App() {
   const supplierOnboarding = new URLSearchParams(window.location.search).has('supplierOnboarding');
@@ -307,8 +309,8 @@ export function AdminApp() {
       Committee: 'Bid Evaluation',
       Award: 'Bid Evaluation',
       PO: 'Purchase Orders',
-      Delivery: 'Purchase Order Tracking',
-      GRN: 'Purchase Order Tracking',
+      Delivery: 'Deliveries',
+      GRN: 'Deliveries',
     };
     const destination = destinations[stage];
     if (destination) navigate(destination);
@@ -549,6 +551,7 @@ export function AdminApp() {
             page !== 'Create Requisition' &&
             page !== 'Create Purchase Order' &&
             page !== 'Purchase Order Tracking' &&
+            page !== 'Deliveries' &&
             page !== 'Sourcing & RFQs' &&
             page !== 'Supplier Evaluation' &&
             page !== 'Supplier Quotations' &&
@@ -696,6 +699,8 @@ export function AdminApp() {
             <SupplierCompanyProfilePage />
           ) : access.id === 'supplier' && page === 'Supporting Documents' ? (
             <SupplierDocumentsPage />
+          ) : access.id === 'supplier' && page === 'Purchase Orders' ? (
+            <SupplierPurchaseOrdersPage />
           ) : access.id === 'supplier' && page === 'My Quotations' ? (
             <SupplierMyQuotationsPage />
           ) : access.id === 'system-admin' && page === 'Archive & retention' ? (
@@ -714,6 +719,8 @@ export function AdminApp() {
             <PurchaseOrdersPage navigate={navigate} createMode />
           ) : access.id === 'procurement-officer' && page === 'Purchase Order Tracking' ? (
             <PurchaseOrderTrackingPage navigate={navigate} />
+          ) : access.id === 'procurement-officer' && page === 'Deliveries' ? (
+            <ProcurementDeliveriesPage />
           ) : access.id === 'procurement-officer' && page === 'Purchase Orders' ? (
             <PurchaseOrdersPage navigate={navigate} />
           ) : page === 'Executive Dashboard' ? (

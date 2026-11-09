@@ -72,7 +72,7 @@ restored; opening access does not create missing endpoints.
 
 ### Department Head role preview
 
-In local development (`DEBUG=True`), Role Preview sends the selected Department Head's database user ID in `X-PMS-Preview-User`. Frontend API calls in preview mode omit cookies and do not call `/auth/session/`; requisition and department-budget APIs resolve that identity only when `PMS_PREVIEW_IDENTITY=True` (the backend default is disabled). For an isolated deployed preview, set `VITE_ENABLE_ROLE_PREVIEW=true` and explicitly enable `PMS_PREVIEW_IDENTITY=true`. Keep preview identity disabled for normal deployments. The Department Head approvals API is `/api/requisitions/review/`; it returns actionable submissions for that head's departments, with per-request `can_review` / `can_return` flags.
+In local development (`DEBUG=True`), Role Preview sends the selected Department Head's database user ID in `X-PMS-Preview-User`. Frontend API calls in preview mode omit cookies and do not call `/auth/session/`; requisition and department-budget APIs resolve that identity only when `PMS_PREVIEW_IDENTITY=True` (the backend default is disabled). Role Preview is restricted to Vite development mode and must not be enabled in production builds. Keep `PMS_PREVIEW_IDENTITY` disabled in normal deployments. The Department Head approvals API is `/api/requisitions/review/`; it returns actionable submissions for that head's departments, with per-request `can_review` / `can_return` flags.
 
 ## SMTP later
 

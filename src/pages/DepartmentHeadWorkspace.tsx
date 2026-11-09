@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react';
+import { request } from '../api/client.ts';
+import { CurrentSessionContext, type CurrentSessionUser } from '../access/CurrentSessionContext.ts';
+import { setPreviewUserId } from '../access/previewIdentity.ts';
 import { CreateRequestContext } from '../components/layout/CreateRequestButton.tsx';
 import { CreateRequisitionPage } from './requisitions/CreateRequisitionPage.tsx';
 import { DelegateSpecificationsPage } from './DelegateSpecificationsPage.tsx';
@@ -204,7 +207,7 @@ function DepartmentHeadWorkspaceTool({
   );
 }
 
-export function DepartmentHeadWorkspace() {
+function DepartmentHeadWorkspaceContent() {
   const [view, setView] = useState<WorkspaceView>(readViewFromUrl);
   const [dark, setDark] = useState(readInitialTheme);
   const [createRequestOpen, setCreateRequestOpen] = useState(() => readViewFromUrl() === 'create');
@@ -571,5 +574,41 @@ export function DepartmentHeadWorkspace() {
         />
       )}
     </CreateRequestContext.Provider>
+  );
+}
+
+/** Resolve the signed-in browser session before mounting pages that make API calls. */
+export function DepartmentHeadWorkspace() {
+  const [sessionUser, setSessionUser] = useState<CurrentSessionUser | null>(null);
+  const [sessionChecked, setSessionChecked] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void request<{
+      authenticated: boolean;
+      user: CurrentSessionUser | null;
+    }>('/auth/session/', { signal: controller.signal })
+      .then((session) => {
+        if (controller.signal.aborted) return;
+        if (session.authenticated) setPreviewUserId('');
+        setSessionUser(session.authenticated ? session.user : null);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setSessionUser(null);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setSessionChecked(true);
+      });
+    return () => controller.abort();
+  }, []);
+
+  if (!sessionChecked) {
+    return <div className="p-6 text-sm text-muted" role="status">Checking your session…</div>;
+  }
+
+  return (
+    <CurrentSessionContext.Provider value={sessionUser}>
+      <DepartmentHeadWorkspaceContent />
+    </CurrentSessionContext.Provider>
   );
 }

@@ -3,6 +3,7 @@ import { useDepartmentHeadPreviewControl } from '../../access/DepartmentHeadPrev
 import { RolePreviewControl } from '../../access/RolePreviewControl.tsx';
 import { useRolePreview } from '../../access/useRolePreview.ts';
 import { getPreviewUserId, setPreviewUserId } from '../../access/previewIdentity.ts';
+import { useCurrentSessionUser } from '../../access/CurrentSessionContext.ts';
 import { listRecords } from '../../hooks/useApiCollection.ts';
 
 type PreviewDepartment = {
@@ -14,6 +15,7 @@ type PreviewDepartment = {
 export function DepartmentHeadRolePreview() {
   const previewControl = useDepartmentHeadPreviewControl();
   const rolePreview = useRolePreview();
+  const sessionUser = useCurrentSessionUser();
   const [heads, setHeads] = useState<{ id: number; name: string }[]>([]);
   const [selectedHeadId, setSelectedHeadId] = useState(getPreviewUserId);
 
@@ -43,7 +45,7 @@ export function DepartmentHeadRolePreview() {
     return () => controller.abort();
   }, [rolePreview.enabled]);
 
-  if (!rolePreview.enabled) return null;
+  if (!rolePreview.enabled || sessionUser) return null;
 
   return (
     <div className="department-head-preview-controls flex items-center gap-2 max-[760px]:hidden">
