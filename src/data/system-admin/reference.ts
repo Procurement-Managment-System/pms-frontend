@@ -18,35 +18,7 @@ export const referenceSections = [
     label: 'Procurement configuration',
     icon: 'sliders',
     description: 'Define how purchases move from a request to a compliant commitment.',
-    tabs: [
-      'Purchasing policies',
-      'Catalogue & categories',
-      'Requisition controls',
-      'Purchase orders & receipts',
-      'Contracts',
-    ],
-  },
-  {
-    id: 'workflows',
-    label: 'Workflows & continuity',
-    icon: 'workflow',
-    description: 'Bring approval authority, routing and continuity into one place.',
-    tabs: [
-      'Approval matrix',
-      'Approval levels',
-      'Evaluation boards',
-      'Delegation',
-      'Escalation',
-      'Emergency & exceptions',
-      'Route simulator',
-    ],
-  },
-  {
-    id: 'suppliers',
-    label: 'Supplier governance',
-    icon: 'truck',
-    description: 'Set the standards for supplier eligibility, competition and performance.',
-    tabs: ['Qualification', 'RFQ rules', 'Evaluation criteria', 'Performance'],
+    tabs: ['Purchase rules', 'Catalogue & categories', 'Approval matrix', 'Performance'],
   },
   {
     id: 'services',
@@ -57,6 +29,7 @@ export const referenceSections = [
       'SAGE integration',
       'Notifications',
       'Notification delivery',
+      'Document templates',
       'Documents & numbering',
       'Archive & retention',
     ],
@@ -76,3 +49,56 @@ export const referenceSections = [
     tabs: ['Role references', 'User references', 'Permissions'],
   },
 ] as const;
+
+// Navigation groups only. Rule rows always come from the existing workspace API.
+export const procurementSteps = [
+  {
+    id: 'request',
+    name: 'Request & evidence',
+    description: 'Rules for submitting a request and the information it must include.',
+    groups: [
+      { tab: 'Requisition controls', name: 'Request requirements' },
+      { tab: 'Purchasing policies', name: 'General purchasing rules' },
+      { tab: 'Catalogue rules', name: 'Catalogue rules' },
+    ],
+  },
+  {
+    id: 'approval',
+    name: 'Approval workflow',
+    description:
+      'Approval levels, review boards, delegation, escalation and exceptional purchases.',
+    groups: [
+      { tab: 'Approval levels', name: 'Approval levels' },
+      { tab: 'Evaluation boards', name: 'Evaluation boards' },
+      { tab: 'Delegation', name: 'Delegation' },
+      { tab: 'Escalation', name: 'Escalation' },
+      { tab: 'Emergency & exceptions', name: 'Emergency & exceptions' },
+    ],
+  },
+  {
+    id: 'sourcing',
+    name: 'Sourcing',
+    description: 'How suppliers are selected, compared and qualified.',
+    groups: [
+      { tab: 'Sourcing thresholds', name: 'Purchase amounts & methods' },
+      { tab: 'RFQ rules', name: 'Quotation rules' },
+      { tab: 'Qualification', name: 'Supplier qualification' },
+      { tab: 'Evaluation criteria', name: 'Evaluation criteria' },
+    ],
+  },
+  {
+    id: 'contracts',
+    name: 'Contracts',
+    description: 'Requirements for contracts before commitments are made.',
+    groups: [{ tab: 'Contracts', name: 'Contract rules' }],
+  },
+  {
+    id: 'orders',
+    name: 'Orders & receipts',
+    description: 'Rules for placing orders and recording receipt of goods or services.',
+    groups: [{ tab: 'Purchase orders & receipts', name: 'Order & receipt rules' }],
+  },
+] as const;
+
+export const configurationTabLabel = (tab: string) =>
+  tab === 'Performance' ? 'Supplier performance' : tab;

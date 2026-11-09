@@ -3177,7 +3177,7 @@
     @apply overflow-hidden;
   }
   .sidebar-navigation .nav-item span {
-    @apply overflow-hidden text-ellipsis;
+    @apply whitespace-nowrap;
   }
   .sidebar-bottom {
     margin-top: 0;

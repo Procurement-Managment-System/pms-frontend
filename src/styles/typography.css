@@ -1,7 +1,7 @@
 /* Authoritative system type scale. Root scoping beats legacy role-specific
    important declarations, including styles loaded with individual routes. */
 :root {
-  --workspace-sidebar-width: 280px;
+  --workspace-sidebar-width: 320px;
   --type-metric: 23px;
   --type-navigation: 15px;
   --type-caption: 14px;

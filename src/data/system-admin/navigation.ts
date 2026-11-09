@@ -1,10 +1,9 @@
 export const configurationPageAreas: Record<
   string,
-  'organisation' | 'policies' | 'workflows' | 'services' | 'changes' | 'access'
+  'organisation' | 'policies' | 'services' | 'changes' | 'access'
 > = {
   Organisations: 'organisation',
   'Procurement configuration': 'policies',
-  'Workflow configuration': 'workflows',
   'System settings': 'services',
   'Support & activity': 'changes',
   'Users & Permissions': 'access',
@@ -12,4 +11,9 @@ export const configurationPageAreas: Record<
 
 export function isConfigurationPage(page: string) {
   return Object.hasOwn(configurationPageAreas, page);
+}
+
+// Old history entries open the consolidated screen, never a second workflow page.
+export function normalizeConfigurationPage(page: string) {
+  return page === 'Workflow configuration' ? 'Procurement configuration' : page;
 }

@@ -1,4 +1,4 @@
-import { request } from '../client.ts';
+import { request, download } from '../client.ts';
 
 export interface SystemParameterRecord {
   id: string;
@@ -36,26 +36,6 @@ export interface FinancialPeriodRecord {
   isClosed: boolean;
   status: FinancialPeriodStatus;
   termCount: number | null;
-}
-
-export interface CatalogueItem {
-  id: number | string;
-  name: string;
-  code: string;
-  description: string;
-  type: 'goods' | 'services';
-  type_display: string;
-  category: string;
-  is_active: boolean;
-}
-
-export interface CatalogueItemPayload {
-  name: string;
-  code: string;
-  description: string;
-  type: 'goods' | 'services';
-  category: string;
-  is_active: boolean;
 }
 
 export interface Page<T> {
@@ -276,50 +256,9 @@ export const systemSettingsApi = {
   },
 };
 
-async function loadCatalogueItems(categoryName: string, isActive: boolean) {
-  const items: CatalogueItem[] = [];
-  let page = 1;
-  let hasNextPage = true;
-  while (hasNextPage) {
-    const query = new URLSearchParams({
-      category: categoryName,
-      is_active: String(isActive),
-      page: String(page),
-    });
-    const response = await request<Page<CatalogueItem>>(
-      `/api/catalogue/items/?${query.toString()}`,
-    );
-    items.push(...response.results);
-    hasNextPage = Boolean(response.next);
-    page += 1;
-  }
-  return items;
-}
-
-export const catalogueItemsApi = {
-  async listCatalogueItems(categoryName: string) {
-    const [activeItems, inactiveItems] = await Promise.all([
-      loadCatalogueItems(categoryName, true),
-      loadCatalogueItems(categoryName, false),
-    ]);
-    return [...activeItems, ...inactiveItems].sort((a, b) => a.name.localeCompare(b.name));
-  },
-  createCatalogueItem(payload: CatalogueItemPayload) {
-    return request<CatalogueItem>('/api/catalogue/items/', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
-  },
-  updateCatalogueItem(id: number | string, payload: CatalogueItemPayload) {
-    return request<CatalogueItem>(`/api/catalogue/items/${encodeURIComponent(id)}/`, {
-      method: 'PATCH',
-      body: JSON.stringify(payload),
-    });
-  },
-};
-
 export interface AdminWorkspaceRecord {
   id: string;
+  added_by?: string;
   name: string;
   scope: string;
   owner: string;
@@ -398,6 +337,37 @@ export interface RouteSimulationResult {
 }
 
 export const adminConfigurationApi = {
+  templateFields() {
+    return request<{ fields: Record<string, string> }>('/api/configuration/document-templates/');
+  },
+  saveTemplate(
+    proposal: { record: AdminWorkspaceRecord; reason: string; effective: string },
+    file: File | null,
+  ) {
+    const body = new FormData();
+    body.set('proposal', JSON.stringify(proposal));
+    if (file) body.set('file', file);
+    return request<AdminConfigurationChange>('/api/configuration/document-templates/', {
+      method: 'POST',
+      body,
+    });
+  },
+  downloadTemplate(id: number, filename: string) {
+    return download(`/api/configuration/document-templates/${id}/download/`, filename);
+  },
+  templateSources() {
+    return request<{ id: number; name: string }[]>(
+      '/api/configuration/document-templates/generate/',
+    );
+  },
+  generateDocument(order: number, document_type: string) {
+    return request<Blob>(
+      '/api/configuration/document-templates/generate/',
+      { method: 'POST', body: JSON.stringify({ order, document_type }) },
+      false,
+      'blob',
+    );
+  },
   loadNotificationTests(signal?: AbortSignal) {
     return request<{ id: string; subject: string; body: string }[]>(
       '/api/configuration/notification-preview/',

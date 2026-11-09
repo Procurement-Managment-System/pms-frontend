@@ -16,6 +16,7 @@ await new Promise((resolve, reject) => {
 });
 let seq = 0;
 const pending = new Map();
+const browserErrors = [];
 function send(method, params = {}) {
   return new Promise((resolve, reject) => {
     const id = ++seq;
@@ -97,7 +98,7 @@ const fixture = {
   summary: { organisational_units: 2, allocation: '2000', drafts: 0, pending_review: 0 },
   users: [],
   approval_levels: [],
-  notification_events: [],
+  notification_events: [{ id: 'general', name: 'General' }],
   audit: [],
   current_user_id: 1,
   current_user_name: 'School Admin',
@@ -105,8 +106,30 @@ const fixture = {
   open_access: true,
 };
 const proposals = [];
+const performanceQueries = [];
 let codeRequests = 0;
 let pendingSchoolApproval = true;
+let catalogueSent = false;
+let cataloguePublished = false;
+const catalogueRows = Array.from({ length: 43 }, (_, index) => ({
+  category: 'Browser category',
+  name: 'Browser item ' + index,
+  type: 'goods',
+  code: 'ITM-' + (501 + index),
+  description: 'Browser-only upload fixture',
+}));
+let submittedCatalogueRows = [];
+const catalogueSubmission = () => ({
+  id: 501,
+  status: cataloguePublished ? 'Approved' : 'Pending',
+  rows: catalogueRows,
+  source_name: 'catalogue.csv',
+  submitted_by: 'School Admin',
+  reviewed_by: cataloguePublished ? 'Finance Reviewer' : null,
+  review_note: '',
+  can_review: !cataloguePublished,
+  has_file: true,
+});
 const approval = {
   id: '99',
   tab: 'Schools & departments',
@@ -126,6 +149,8 @@ const approval = {
 };
 ws.onmessage = async ({ data }) => {
   const message = JSON.parse(data);
+  if (message.method === 'Runtime.exceptionThrown')
+    browserErrors.push(message.params.exceptionDetails);
   const callback = pending.get(message.id);
   if (callback) {
     pending.delete(message.id);
@@ -133,10 +158,100 @@ ws.onmessage = async ({ data }) => {
   }
   if (message.method === 'Fetch.requestPaused') {
     const { requestId, request } = message.params;
+    // Development modules live in src/api and src/auth; they are code, not API calls.
+    const pathname = new URL(request.url).pathname;
+    if (pathname.startsWith('/src/') || pathname.startsWith('/node_modules/')) {
+      await send('Fetch.continueRequest', { requestId });
+      return;
+    }
     let result = { results: [], count: 0, next: null, previous: null };
     if (request.url.includes('/auth/session/'))
       result = { csrfToken: 'browser-test-csrf', user: null };
     if (request.url.includes('/api/configuration/workspace/')) result = fixture;
+    if (pathname.endsWith('/api/suppliers/'))
+      result = {
+        results: [{ id: 701, name: 'Browser performance supplier' }],
+        next: null,
+        count: 1,
+      };
+    if (request.url.includes('/api/suppliers/performance/?')) {
+      performanceQueries.push(request.url);
+      result = {
+        from: '2025-11-08',
+        to: '2026-11-08',
+        summary: {
+          orders: 3,
+          suppliers: 1,
+          delivered: 2,
+          on_time_rate: 50,
+          overdue: 1,
+          disputed: 1,
+          open_follow_ups: 0,
+        },
+        outcomes: [
+          { key: 'on_time', value: 1 },
+          { key: 'late', value: 1 },
+          { key: 'overdue', value: 1 },
+          { key: 'awaiting', value: 0 },
+          { key: 'no_date', value: 0 },
+        ],
+        monthly: [{ month: '2026-11', on_time: 1, late: 1, overdue: 1 }],
+        suppliers: [
+          {
+            id: 701,
+            name: 'Browser performance supplier',
+            orders: 3,
+            delivered: 2,
+            on_time_rate: 50,
+            late: 1,
+            overdue: 1,
+            disputed: 1,
+          },
+        ],
+        orders: [],
+      };
+    }
+
+    if (request.url.includes('/api/finance/budget-dashboard/'))
+      result = {
+        calculation_basis: 'Browser-only empty budget fixture',
+        financial_years: [],
+        campuses: [],
+        departments: [],
+        summary: { allocated: null, committed: null, spent: null, remaining: null },
+        monthly_spend: [],
+        department_budgets: [],
+      };
+    if (request.url.includes('/api/catalogue/items/'))
+      result = {
+        results: cataloguePublished
+          ? catalogueRows.map((row, index) => ({ ...row, id: 501 + index, is_active: true }))
+          : [],
+        count: cataloguePublished ? catalogueRows.length : 0,
+        next: null,
+      };
+    if (request.url.includes('/api/catalogue/submissions/')) {
+      if (request.method === 'GET') result = catalogueSent ? [catalogueSubmission()] : [];
+      if (request.method === 'POST') {
+        if (request.url.includes('/review/')) {
+          cataloguePublished = true;
+          result = catalogueSubmission();
+        } else if (request.postData?.includes('preview')) {
+          result = { rows: catalogueRows, source_name: 'catalogue.csv' };
+        } else {
+          const match = request.postData?.match(/name="rows"\r\n\r\n([^\r]+)/);
+          if (match) submittedCatalogueRows = JSON.parse(match[1]);
+          catalogueSent = true;
+          result = catalogueSubmission();
+        }
+      }
+    }
+    if (request.url.endsWith('/api/configuration/document-templates/'))
+      result = {
+        fields: { reference: 'Saved order reference', supplier_name: 'Saved supplier name' },
+      };
+    if (request.url.includes('/api/configuration/document-templates/generate/'))
+      result = [{ id: 1, name: 'Saved purchase order' }];
     if (request.url.includes('/api/configuration/codes/')) {
       if (request.method === 'POST') codeRequests++;
       result = { code: 'AUTO-0001' };
@@ -167,6 +282,8 @@ ws.onmessage = async ({ data }) => {
         { name: 'Access-Control-Allow-Methods', value: '*' },
       ],
       body: Buffer.from(JSON.stringify(result)).toString('base64'),
+    }).catch((error) => {
+      if (error?.message !== 'Invalid InterceptionId.') throw error;
     });
   }
 };
@@ -178,7 +295,7 @@ async function evaluate(expression) {
 const settle = () => new Promise((r) => setTimeout(r, 500));
 async function click(text, selector = 'button') {
   await evaluate(
-    `(()=>{const e=[...document.querySelectorAll(${JSON.stringify(selector)})].find(e=>e.textContent.trim()===${JSON.stringify(text)});if(!e)throw Error('Missing control: '+${JSON.stringify(text)});e.click()})()`,
+    `(()=>{const e=[...document.querySelectorAll(${JSON.stringify(selector)})].find(e=>e.textContent.trim()===${JSON.stringify(text)}||e.getAttribute('aria-label')===${JSON.stringify(text)});if(!e)throw Error('Missing control: '+${JSON.stringify(text)});e.click()})()`,
   );
   await settle();
 }
@@ -196,6 +313,7 @@ async function closeDialog() {
 }
 try {
   await send('Page.enable');
+  await send('Runtime.enable');
   await send('Fetch.enable', {
     patterns: [
       { urlPattern: '*api/*', requestStage: 'Request' },
@@ -218,6 +336,24 @@ try {
     `history.pushState({appPage:'Organisations'},'');window.dispatchEvent(new PopStateEvent('popstate'))`,
   );
   await settle();
+  for (let i = 0; i < 40; i++) {
+    if (
+      await evaluate(
+        `[...document.querySelectorAll('.sa-tree > button')].some(button => button.textContent.trim()==='School A')`,
+      )
+    )
+      break;
+    await settle();
+  }
+  assert.ok(
+    await evaluate(
+      `[...document.querySelectorAll('.sa-tree > button')].some(button => button.textContent.trim()==='School A')`,
+    ),
+    JSON.stringify({
+      body: await evaluate(`document.body.innerText.slice(0,1800)`),
+      errors: browserErrors,
+    }),
+  );
   await click('School A', '.sa-tree > button');
   assert.ok(
     await evaluate(
@@ -232,6 +368,12 @@ try {
   );
   assert.equal(await evaluate(`document.querySelectorAll('.sa-rail table').length`), 3);
   await click('Edit school');
+  assert.ok(
+    await evaluate(
+      `(()=>{const l=[...document.querySelectorAll('dialog[open] .sa-automatic-fields label')].find(l=>l.textContent.trim()==='Edited by');return l?.querySelector('input')?.readOnly&&l.querySelector('input').value==='School Admin'&&!document.querySelector('dialog[open]').textContent.includes('Accountable owner')})()`,
+    ),
+  );
+
   assert.equal(
     await evaluate(
       `document.querySelector('dialog[open] input:not([readonly]):not([type=date])').value`,
@@ -315,6 +457,12 @@ try {
   );
   await closeDialog();
   await click('Add department');
+  assert.ok(
+    await evaluate(
+      `(()=>{const l=[...document.querySelectorAll('dialog[open] .sa-automatic-fields label')].find(l=>l.textContent.trim()==='Added by');return l?.querySelector('input')?.readOnly&&l.querySelector('input').value==='School Admin'})()`,
+    ),
+  );
+
   assert.ok(
     await evaluate(
       `[...document.querySelectorAll('dialog[open] input[readonly]')].some(e=>e.value==='School A')`,
@@ -416,6 +564,370 @@ try {
       `document.querySelector('.sa-rail').textContent.includes('Department B')&&!document.querySelector('.sa-rail').textContent.includes('Department A')`,
     ),
   );
+  await evaluate(
+    `history.pushState({appPage:'System settings'},'');window.dispatchEvent(new PopStateEvent('popstate'))`,
+  );
+  await settle();
+  await click('Notifications', '.sa-tabs button');
+  await settle();
+  await evaluate(
+    `(()=>{const e=[...document.querySelectorAll('label')].find(e=>e.textContent.trim().startsWith('Event'))?.querySelector('select');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(e,'general');e.dispatchEvent(new Event('change',{bubbles:true}))})()`,
+  );
+  for (const width of [1440, 960, 375]) {
+    await send('Emulation.setDeviceMetricsOverride', {
+      width,
+      height: 1000,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    await settle();
+    const clipped = await evaluate(
+      `[...document.querySelectorAll('#root input:not([type=checkbox]):not([type=radio]):not([type=hidden]),#root select:not([multiple])')].filter(e=>e.getBoundingClientRect().width&&e.getBoundingClientRect().height).map(e=>{const s=getComputedStyle(e);return {name:e.getAttribute('aria-label')||e.closest('label')?.textContent.slice(0,50)||e.tagName,height:e.clientHeight,space:e.clientHeight-parseFloat(s.paddingTop)-parseFloat(s.paddingBottom),line:parseFloat(s.lineHeight)}}).filter(e=>e.space+1<e.line)`,
+    );
+    assert.deepEqual(clipped, [], 'Text fits all visible controls at ' + width);
+    await evaluate(
+      `[...document.querySelectorAll('h2')].find(e=>e.textContent==='New notification template')?.scrollIntoView({block:'start'})`,
+    );
+    const notificationShot = await send('Page.captureScreenshot', {
+      format: 'png',
+      captureBeyondViewport: false,
+    });
+    await writeFile(
+      `node_modules/.tmp/notification-controls-${width}.png`,
+      Buffer.from(notificationShot.data, 'base64'),
+    );
+
+    assert.ok(await evaluate(`document.documentElement.scrollWidth<=innerWidth+1`));
+  }
+  await evaluate(
+    `history.pushState({appPage:'Procurement configuration'},'');window.dispatchEvent(new PopStateEvent('popstate'))`,
+  );
+  await settle();
+  assert.equal(
+    await evaluate(`document.querySelectorAll('.sa-procurement-steps .sa-tree > button').length`),
+    5,
+    'Five expandable purchase steps',
+  );
+  assert.ok(
+    await evaluate(
+      `document.querySelector('.sa-procurement-steps').textContent.includes('Request requirements')`,
+    ),
+  );
+  await click('Add rule');
+  await field('Name', 'New request requirement');
+  assert.ok(
+    await evaluate(
+      `Boolean([...document.querySelectorAll('dialog[open] button')].find(e=>e.textContent.includes('Add requirement')))`,
+    ),
+  );
+  await closeDialog();
+  assert.deepEqual(
+    await evaluate(
+      `[...document.querySelectorAll('.sa-tabs button')].map(button=>button.textContent.trim())`,
+    ),
+    ['Purchase rules', 'Catalogue & categories', 'Approval matrix', 'Supplier performance'],
+  );
+  assert.ok(
+    await evaluate(
+      `![...document.querySelectorAll('.app-sidebar button,.app-sidebar a')].some(e=>e.textContent.includes('Workflow configuration'))`,
+    ),
+  );
+  await click('2. Approval workflow', '.sa-procurement-steps .sa-tree > button');
+  for (const label of ['Delegation', 'Escalation']) {
+    await click(label, '.sa-step-children button');
+    assert.equal(
+      await evaluate(`document.querySelector('.sa-procurement-steps .sa-rail h2')?.textContent`),
+      label,
+    );
+    assert.ok(
+      await evaluate(
+        `document.querySelector('.sa-procurement-steps .sa-rail').textContent.includes('Test a purchase')`,
+      ),
+    );
+    await click('Add rule');
+    assert.ok(
+      await evaluate(
+        label === 'Escalation'
+          ? `document.querySelector('dialog[open]').textContent.includes('Escalate to role')&&document.querySelector('dialog[open]').textContent.includes('Notify delegator')`
+          : `document.querySelector('dialog[open]').textContent.includes('Reason for delegation')`,
+      ),
+    );
+    await closeDialog();
+  }
+  for (const label of ['Approval matrix', 'Supplier performance']) {
+    await click(label, '.sa-tabs button');
+    assert.ok(
+      await evaluate(
+        label === 'Approval matrix'
+          ? `document.body.textContent.includes('Approval designer')`
+          : `Boolean([...document.querySelectorAll('h2')].find(e=>e.textContent==='Supplier performance rules'))`,
+      ),
+    );
+    for (const width of [1440, 960, 375]) {
+      await send('Emulation.setDeviceMetricsOverride', {
+        width,
+        height: 1000,
+        deviceScaleFactor: 1,
+        mobile: false,
+      });
+      await settle();
+      assert.ok(
+        await evaluate(`document.documentElement.scrollWidth<=innerWidth+1`),
+        label + ' fits ' + width,
+      );
+    }
+  }
+  assert.ok(
+    await evaluate(
+      `(()=>{const panel=document.querySelector('section[aria-label="Supplier performance overview"]');const rules=[...document.querySelectorAll('h2')].find(e=>e.textContent==='Supplier performance rules');return Boolean(panel && rules && (panel.compareDocumentPosition(rules)&Node.DOCUMENT_POSITION_FOLLOWING) && !panel.querySelector('form,table') && panel.querySelector('[aria-label="Delivery outcomes chart"] svg') && panel.querySelector('[aria-label="Monthly delivery performance chart"] svg'));})()`,
+    ),
+    'Read-only performance charts appear above the original rules table',
+  );
+  await click('Purchase rules', '.sa-tabs button');
+  await click('3. Sourcing', '.sa-procurement-steps .sa-tree > button');
+  assert.ok(
+    await evaluate(
+      `document.querySelector('.sa-procurement-steps').textContent.includes('Purchase amounts & methods')`,
+    ),
+  );
+  await click('Add rule');
+  assert.ok(
+    await evaluate(
+      `Boolean([...document.querySelectorAll('dialog[open] label')].find(e=>e.textContent.includes('Minimum amount')))`,
+    ),
+  );
+  await closeDialog();
+  await click('5. Orders & receipts', '.sa-procurement-steps .sa-tree > button');
+  assert.ok(
+    await evaluate(
+      `document.querySelector('.sa-procurement-steps').textContent.includes('Manage document templates')`,
+    ),
+  );
+  for (const width of [1440, 960, 375]) {
+    await send('Emulation.setDeviceMetricsOverride', {
+      width,
+      height: 1000,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    await settle();
+    assert.ok(
+      await evaluate(`document.documentElement.scrollWidth<=innerWidth+1`),
+      'Purchase steps fit ' + width,
+    );
+    const shot = await send('Page.captureScreenshot', {
+      format: 'png',
+      captureBeyondViewport: false,
+    });
+    await writeFile(
+      `node_modules/.tmp/purchase-steps-${width}.png`,
+      Buffer.from(shot.data, 'base64'),
+    );
+  }
+  await click('Manage document templates');
+  await settle();
+  assert.ok(await evaluate(`document.body.textContent.includes('Prepare a template')`));
+  await click('Add template');
+  assert.ok(
+    await evaluate(
+      `document.querySelector('dialog[open] input[type=file]')?.accept==='.docx,.pdf'`,
+    ),
+  );
+  assert.ok(
+    await evaluate(
+      `Boolean([...document.querySelectorAll('dialog[open] label')].find(e=>e.textContent.includes('Document type')))`,
+    ),
+  );
+  await closeDialog();
+  await click('Supported fields', 'summary');
+  for (const width of [1440, 960, 375]) {
+    await send('Emulation.setDeviceMetricsOverride', {
+      width,
+      height: 1000,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    await settle();
+    assert.ok(
+      await evaluate(`document.documentElement.scrollWidth<=innerWidth+1`),
+      'Template manager fits ' + width,
+    );
+  }
+  await evaluate(
+    `history.pushState({appPage:'Procurement configuration'},'');window.dispatchEvent(new PopStateEvent('popstate'))`,
+  );
+  await settle();
+  await click('Catalogue & categories', '.sa-tabs button');
+  await click('Add item');
+  assert.ok(
+    await evaluate(
+      `Boolean(document.querySelector('section[aria-label="Catalogue and categories"] input[value="AUTO-0001"]'))`,
+    ),
+  );
+  await click('Cancel', 'section[aria-label="Catalogue and categories"] button');
+  await click('Add item');
+  assert.ok(
+    await evaluate(
+      `Boolean(document.querySelector('section[aria-label="Catalogue and categories"] input[value="AUTO-0001"]'))`,
+    ),
+  );
+  await click('Cancel', 'section[aria-label="Catalogue and categories"] button');
+  await evaluate(
+    `(()=>{const input=document.querySelector('section[aria-label="Catalogue and categories"] input[type=file]');const transfer=new DataTransfer();transfer.items.add(new File([${JSON.stringify(['Category,Item,Type', ...catalogueRows.map((row) => [row.category, row.name, row.type].join(','))].join('\n'))}],'catalogue.csv',{type:'text/csv'}));input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));})()`,
+  );
+  await settle();
+  assert.ok(
+    await evaluate(
+      `document.querySelector('section[aria-label="Catalogue and categories"]').textContent.includes('Review upload: catalogue.csv')`,
+    ),
+  );
+  for (const width of [1440, 960, 375]) {
+    await send('Emulation.setDeviceMetricsOverride', {
+      width,
+      height: 1000,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    await settle();
+    assert.ok(
+      await evaluate(`document.documentElement.scrollWidth<=innerWidth+1`),
+      'Catalogue preview fits ' + width,
+    );
+    await evaluate(
+      `document.querySelector('section[aria-label="Catalogue and categories"]').scrollIntoView({block:'start'})`,
+    );
+    const catalogueShot = await send('Page.captureScreenshot', {
+      format: 'png',
+      captureBeyondViewport: false,
+    });
+    await writeFile(
+      `node_modules/.tmp/catalogue-preview-${width}.png`,
+      Buffer.from(catalogueShot.data, 'base64'),
+    );
+  }
+  assert.equal(
+    await evaluate(
+      `document.querySelectorAll('section[aria-label="Catalogue and categories"] fieldset').length`,
+    ),
+    20,
+  );
+  await click('Next rows');
+  assert.ok(
+    await evaluate(
+      `document.querySelector('section[aria-label="Catalogue and categories"]').textContent.includes('Row 21')`,
+    ),
+  );
+  await click('Next rows');
+  assert.equal(
+    await evaluate(
+      `document.querySelectorAll('section[aria-label="Catalogue and categories"] fieldset').length`,
+    ),
+    3,
+  );
+  await click('Send to Finance for approval');
+  assert.equal(
+    submittedCatalogueRows.length,
+    43,
+    'Submission retains rows from every preview page',
+  );
+  assert.equal(catalogueSent, true);
+  assert.equal(cataloguePublished, false, 'Sending does not publish catalogue items');
+  await send('Page.navigate', { url: app + '/?previewRole=finance' });
+  for (let i = 0; i < 50; i++) {
+    if (await evaluate(`document.querySelector('.header-role-preview select')?.value==='finance'`))
+      break;
+    await settle();
+  }
+  await evaluate(
+    `history.pushState({appPage:'Approval queue'},'');window.dispatchEvent(new PopStateEvent('popstate'))`,
+  );
+  for (let i = 0; i < 40; i++) {
+    if (
+      await evaluate(
+        `Boolean(document.querySelector('section[aria-label="Catalogue Finance approvals"] summary'))`,
+      )
+    )
+      break;
+    if (i === 3) await evaluate(`window.dispatchEvent(new PopStateEvent('popstate'))`);
+    await settle();
+  }
+  assert.ok(
+    await evaluate(
+      `Boolean(document.querySelector('section[aria-label="Catalogue Finance approvals"] summary'))`,
+    ),
+    await evaluate(`document.body.innerText.slice(0,1200)`),
+  );
+  await evaluate(
+    `document.querySelector('section[aria-label="Catalogue Finance approvals"] summary').click()`,
+  );
+  await settle();
+  assert.ok(
+    await evaluate(
+      `document.querySelector('section[aria-label="Catalogue Finance approvals"]').textContent.includes('Browser category')`,
+    ),
+  );
+  await click('Approve and publish');
+  assert.equal(cataloguePublished, true, 'Finance approval publishes the catalogue');
+  for (const role of [
+    'general-user',
+    'budget-holder',
+    'finance',
+    'procurement-officer',
+    'store-manager',
+    'cfo',
+    'system-admin',
+  ]) {
+    await send('Page.navigate', { url: app + '/?previewRole=' + role });
+    for (let i = 0; i < 50; i++) {
+      if (
+        await evaluate(
+          `document.querySelector('.header-role-preview select')?.value===${JSON.stringify(role)}`,
+        )
+      )
+        break;
+      await settle();
+    }
+    await evaluate(
+      `history.pushState({appPage:'Item Categorization'},'');window.dispatchEvent(new PopStateEvent('popstate'))`,
+    );
+    for (let i = 0; i < 40; i++) {
+      if (
+        await evaluate(
+          `document.querySelector('.catalogue-selection-page')?.textContent.includes('Browser item')`,
+        )
+      )
+        break;
+      await settle();
+    }
+    assert.ok(
+      await evaluate(
+        `document.querySelector('.catalogue-selection-page')?.textContent.includes('Browser item')`,
+      ),
+      'Shared approved catalogue is accessible to ' +
+        role +
+        ': ' +
+        (await evaluate(`document.body.innerText.slice(0,1200)`)),
+    );
+  }
+  await send('Page.navigate', {
+    url: app + '/department-head/item-categorization?previewRole=department-head',
+  });
+  for (let i = 0; i < 50; i++) {
+    if (
+      await evaluate(
+        `document.querySelector('.catalogue-selection-page')?.textContent.includes('Browser item')`,
+      )
+    )
+      break;
+    if (i === 3) await evaluate(`window.dispatchEvent(new PopStateEvent('popstate'))`);
+    await settle();
+  }
+  assert.ok(
+    await evaluate(
+      `document.querySelector('.catalogue-selection-page')?.textContent.includes('Browser item')`,
+    ),
+    'Department head uses the same approved catalogue',
+  );
   await send('Page.navigate', { url: app + '/?previewRole=cfo' });
   for (let i = 0; i < 30; i++) {
     if (await evaluate(`document.querySelector('.header-role-preview select')?.value==='cfo'`))
@@ -444,7 +956,7 @@ try {
   await click('Approve', 'section[aria-label="Configuration approvals"] button');
   assert.equal(pendingSchoolApproval, false, 'CFO decision reaches the shared review endpoint');
   console.log(
-    'PASS school selection and prefilled editing; multi-school department proposal; ordered department, cost-centre and budget-line tables; responsive viewports. All API calls intercepted.',
+    'PASS school selection and prefilled editing; multi-school department proposal; ordered department, cost-centre and budget-line tables; unclipped shared controls; read-only supplier performance charts above the original rules table; catalogue upload preview and Finance publication; shared approved catalogue access for all eight roles; responsive viewports. All API calls intercepted.',
   );
 } finally {
   ws.send(JSON.stringify({ id: ++seq, method: 'Page.close' }));

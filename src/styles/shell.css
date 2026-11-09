@@ -792,8 +792,8 @@
 }
 
 .app-shell .nav-item span {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow-wrap: normal;
 }
 
 /* Keep every route inside the available viewport and give narrow screens a

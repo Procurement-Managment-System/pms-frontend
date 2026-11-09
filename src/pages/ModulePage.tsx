@@ -4,7 +4,6 @@ import type { DashboardData, Navigate } from '../types';
 import { SupportActivity } from '../components/activity/SupportActivity.tsx';
 import { ProcurementConfigurationPage } from './ProcurementConfigurationPage.tsx';
 import { SystemSettingsPage } from './SystemSettingsPage.tsx';
-import { WorkflowConfigurationPage } from './WorkflowConfigurationPage.tsx';
 import { EmergenciesPage } from './EmergenciesPage.tsx';
 import { FinanceNotificationsPage } from './FinanceNotificationsPage.tsx';
 import type { PreviewRoleId } from '../access/roleProfiles.ts';
@@ -22,7 +21,6 @@ interface ModulePageProps {
   toggleTheme: () => void;
   procurementCreateRequest: number;
   onProcurementSectionChange: (section: string) => void;
-  workflowCreateRequest: number;
   onSupportReplySent: () => void;
   onOpenIssue: () => void;
   onSystemSettingsSaved: (message: string) => void;
@@ -41,7 +39,6 @@ export function ModulePage({
   toggleTheme,
   procurementCreateRequest,
   onProcurementSectionChange,
-  workflowCreateRequest,
   onSupportReplySent,
   onOpenIssue,
   onSystemSettingsSaved,
@@ -49,7 +46,7 @@ export function ModulePage({
   return (
     <section
       className={
-        page === 'Procurement configuration' || page === 'Workflow configuration'
+        page === 'Procurement configuration'
           ? 'configuration-module'
           : page === 'Support & activity' || page === 'System settings'
             ? 'support-module'
@@ -61,8 +58,6 @@ export function ModulePage({
           createRequest={procurementCreateRequest}
           onSectionChange={onProcurementSectionChange}
         />
-      ) : page === 'Workflow configuration' ? (
-        <WorkflowConfigurationPage createRequest={workflowCreateRequest} />
       ) : page === 'Support & activity' ? (
         <SupportActivity
           campuses={data.workspaces.map((workspace) => workspace.name)}

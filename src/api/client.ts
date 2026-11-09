@@ -24,9 +24,7 @@ function csrfToken() {
   if (typeof document === 'undefined') return '';
 
   const prefix = 'greenhill_pms_csrftoken=';
-  const cookie = document.cookie
-    .split('; ')
-    .find((item) => item.startsWith(prefix));
+  const cookie = document.cookie.split('; ').find((item) => item.startsWith(prefix));
 
   return cookie ? decodeURIComponent(cookie.slice(prefix.length)) : '';
 }
@@ -43,28 +41,44 @@ export class ApiError extends Error {
   }
 }
 
-function humanizeApiError(status: number, detail: string, authenticatedError: boolean, withoutAuth: boolean) {
+function humanizeApiError(
+  status: number,
+  detail: string,
+  authenticatedError: boolean,
+  withoutAuth: boolean,
+) {
   if (authenticatedError) {
     return withoutAuth
       ? 'Please sign in to view this information.'
       : 'Please sign in to view your workspace.';
   }
-  if (status === 403 && (!detail || /permission denied|not permitted|not authorized|do not have permission/i.test(detail))) {
+  if (
+    status === 403 &&
+    (!detail ||
+      /permission denied|not permitted|not authorized|do not have permission/i.test(detail))
+  ) {
     return "You don't have access to this information. Contact your administrator if you think you should.";
   }
   if (status === 404 && (!detail || /not found|does not exist/i.test(detail))) {
     return detail || "We couldn't find that record. Refresh the page and try again.";
   }
   if (status >= 500) {
-    return "Something went wrong on our end. Please try again in a moment.";
+    return 'Something went wrong on our end. Please try again in a moment.';
   }
   return detail || "We couldn't complete that request. Please try again.";
 }
 
 // Database credentials stay on the server. Calls can opt out of browser sessions for public workspaces.
-export async function request<T>(path: string, options: RequestInit = {}, withoutAuth = false): Promise<T> {
+export async function request<T>(
+  path: string,
+  options: RequestInit = {},
+  withoutAuth = false,
+  responseType: 'json' | 'blob' = 'json',
+): Promise<T> {
   if (!configuredBaseUrl) {
-    throw new ApiError("GreenHill PMS isn't connected to the data service yet. Please contact your administrator.");
+    throw new ApiError(
+      "GreenHill PMS isn't connected to the data service yet. Please contact your administrator.",
+    );
   }
   const method = (options.method ?? 'GET').toUpperCase();
   // The session endpoint must always inspect the browser's real Django session,
@@ -93,7 +107,9 @@ export async function request<T>(path: string, options: RequestInit = {}, withou
     });
   } catch (reason) {
     if (reason instanceof DOMException && reason.name === 'AbortError') throw reason;
-    throw new ApiError("We couldn't connect because of a network connection issue or CORS restriction. Check your internet connection and try again.");
+    throw new ApiError(
+      "We couldn't connect because of a network connection issue or CORS restriction. Check your internet connection and try again.",
+    );
   }
   if (!response.ok) {
     let detail = '';
@@ -117,9 +133,10 @@ export async function request<T>(path: string, options: RequestInit = {}, withou
     } catch {
       // Use the standard status-specific message when the server response is not JSON.
     }
-    const authenticationError = response.status === 401 || (
-      response.status === 403 && /authentication (failed|credentials were not provided)/i.test(detail)
-    );
+    const authenticationError =
+      response.status === 401 ||
+      (response.status === 403 &&
+        /authentication (failed|credentials were not provided)/i.test(detail));
     if (authenticationError && !withoutAuth && typeof window !== 'undefined') {
       window.dispatchEvent(new Event('greenhill:session-expired'));
     }
@@ -127,8 +144,9 @@ export async function request<T>(path: string, options: RequestInit = {}, withou
     throw new ApiError(message, response.status, errorBody);
   }
   if (response.status === 204) return undefined as T;
+  if (responseType === 'blob') return (await response.blob()) as T;
   if (!response.headers.get('content-type')?.includes('application/json')) {
-    throw new ApiError("We received an unexpected response. Please try again.");
+    throw new ApiError('We received an unexpected response. Please try again.');
   }
   const data: unknown = await response.json();
   if (data && typeof data === 'object' && 'csrfToken' in data && typeof data.csrfToken === 'string')
@@ -151,13 +169,13 @@ export async function download(path: string, filename: string, withoutAuth = fal
   try {
     response = await fetch(`${configuredBaseUrl.replace(/\/$/, '')}${path}`, {
       credentials: skipAuth ? 'omit' : 'include',
-      headers: previewUserId
-        ? { 'X-PMS-Preview-User': previewUserId }
-        : undefined,
+      headers: previewUserId ? { 'X-PMS-Preview-User': previewUserId } : undefined,
     });
   } catch (reason) {
     if (reason instanceof DOMException && reason.name === 'AbortError') throw reason;
-    throw new ApiError("We couldn't connect to download this file. Check your connection and try again.");
+    throw new ApiError(
+      "We couldn't connect to download this file. Check your connection and try again.",
+    );
   }
   if (!response.ok) {
     const message = humanizeApiError(response.status, '', response.status === 401, withoutAuth);
