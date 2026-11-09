@@ -147,9 +147,9 @@ export function CreateRequisitionForm({
     <div className={dark ? 'dark' : ''}>
       <section
         aria-labelledby="create-requisition-title"
-        className="flex min-w-0 w-full flex-col rounded-2xl border border-slate-200 bg-slate-50 shadow-sm dark:border-[#353C55] dark:bg-[#171B2B]"
+        className="flex min-w-0 w-full flex-col"
       >
-        <header className="flex shrink-0 items-center justify-between border-b border-slate-200 bg-white px-5 py-4 dark:border-[#353C55] dark:bg-[#20263A] sm:px-7">
+        <header className="flex shrink-0 items-center justify-between py-4">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-300">
               <LuFileText size={23} />
@@ -176,7 +176,7 @@ export function CreateRequisitionForm({
         >
           <nav
             aria-label="Request steps"
-            className="border-b border-slate-200 px-4 py-4 dark:border-[#353C55] sm:px-6"
+            className="py-4"
           >
             <ol className="grid grid-cols-2 gap-2 lg:grid-cols-4">
               {steps.map((label, index) => (
@@ -201,7 +201,7 @@ export function CreateRequisitionForm({
             ref={stepPanel}
             tabIndex={-1}
             aria-label={`Step ${step} of ${steps.length}: ${steps[step - 1]}`}
-            className="min-w-0 flex-1 p-4 outline-none sm:p-6"
+            className="min-w-0 flex-1 py-4 outline-none"
           >
             {formLoading && (
               <p
@@ -654,7 +654,7 @@ export function CreateRequisitionForm({
             </fieldset>
           </div>
 
-          <footer className="!mt-0 !flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-slate-200 bg-white px-4 py-4 !opacity-100 dark:border-[#353C55] dark:bg-[#20263A] sm:px-6">
+          <footer className="!mt-0 !flex shrink-0 flex-wrap items-center justify-end gap-2 py-4 !opacity-100">
             {getFieldError('form') && (
               <p
                 role="alert"
