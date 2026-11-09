@@ -67,6 +67,7 @@ import { SupplierCompanyProfilePage } from './pages/SupplierCompanyProfilePage.t
 import { SupplierDocumentsPage } from './pages/SupplierDocumentsPage.tsx';
 import { SupplierPurchaseOrdersPage } from './pages/SupplierPurchaseOrdersPage.tsx';
 import { ProcurementDeliveriesPage } from './pages/ProcurementDeliveriesPage.tsx';
+import { ProcurementContractsPage } from './pages/ProcurementContractsPage.tsx';
 
 export default function App() {
   const supplierOnboarding = new URLSearchParams(window.location.search).has('supplierOnboarding');
@@ -552,6 +553,7 @@ export function AdminApp() {
             page !== 'Create Purchase Order' &&
             page !== 'Purchase Order Tracking' &&
             page !== 'Deliveries' &&
+            page !== 'Contracts' &&
             page !== 'Sourcing & RFQs' &&
             page !== 'Supplier Evaluation' &&
             page !== 'Supplier Quotations' &&
@@ -721,6 +723,8 @@ export function AdminApp() {
             <PurchaseOrderTrackingPage navigate={navigate} />
           ) : access.id === 'procurement-officer' && page === 'Deliveries' ? (
             <ProcurementDeliveriesPage />
+          ) : access.id === 'procurement-officer' && page === 'Contracts' ? (
+            <ProcurementContractsPage />
           ) : access.id === 'procurement-officer' && page === 'Purchase Orders' ? (
             <PurchaseOrdersPage navigate={navigate} />
           ) : page === 'Executive Dashboard' ? (
