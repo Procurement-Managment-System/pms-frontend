@@ -26,7 +26,7 @@ export function DashboardPageLayout({
         <div>
           <p className="mb-1 text-xs font-semibold text-muted">{eyebrow}</p>
           <h1 className="m-0 text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>
-          <p className="mb-0 mt-2 max-w-2xl text-sm text-muted">{description}</p>
+          {description && <p className="mb-0 mt-2 max-w-2xl text-sm text-muted">{description}</p>}
         </div>
         {controls && <div className="flex flex-wrap items-center gap-3 self-start lg:self-auto">{controls}</div>}
       </header>}

@@ -127,6 +127,7 @@ export function BudgetApprovalPage({
   const [pendingSelectedId, setPendingSelectedId] = useState<number | null>(focusRequestId);
   const [approvedSelectedId, setApprovedSelectedId] = useState<number | null>(null);
   const [rejectedSelectedId, setRejectedSelectedId] = useState<number | null>(null);
+  const [allSelectedId, setAllSelectedId] = useState<number | null>(focusRequestId);
   const [sessionApproved, setSessionApproved] = useState(() => {
     try {
       const saved: unknown = JSON.parse(
@@ -258,6 +259,21 @@ export function BudgetApprovalPage({
       color: colors[index % colors.length],
     }));
   }, [rejected]);
+  const allDepartmentShares = useMemo(() => {
+    const amounts = new Map<string, number>();
+    records.forEach((record) => {
+      const department = record.department_name || 'Other';
+      amounts.set(department, (amounts.get(department) ?? 0) + requestAmount(record));
+    });
+    const total = [...amounts.values()].reduce((sum, value) => sum + value, 0);
+    const colors = ['#6848f5', '#927cfb', '#c4b8ff', '#ddd6fe'];
+    return [...amounts.entries()].map(([name, amount], index) => ({
+      name,
+      amount,
+      share: total > 0 ? (amount / total) * 100 : 0,
+      color: colors[index % colors.length],
+    }));
+  }, [records]);
 
   const displayed = useMemo(() => {
     const base = filter === 'Pending' ? pending : filter === 'Approved' ? approved : filter === 'Rejected' ? rejected : records;
@@ -277,10 +293,11 @@ export function BudgetApprovalPage({
   }, [approved, filter, oldestFirst, pending, records, rejected, search]);
   const approvedValue = approved.reduce((total, record) => total + requestAmount(record), 0);
   const rejectedValue = rejected.reduce((total, record) => total + requestAmount(record), 0);
-  const isReadOnlyStatus = filter === 'Approved' || filter === 'Rejected';
-  const visibleDepartmentShares = filter === 'Approved' ? approvedDepartmentShares : filter === 'Rejected' ? rejectedDepartmentShares : departmentShares;
-  const selectedReadOnlyId = filter === 'Approved' ? approvedSelectedId : rejectedSelectedId;
+  const isReadOnlyStatus = filter !== 'Pending';
+  const visibleDepartmentShares = filter === 'Approved' ? approvedDepartmentShares : filter === 'Rejected' ? rejectedDepartmentShares : filter === 'All' ? allDepartmentShares : departmentShares;
+  const selectedReadOnlyId = filter === 'Approved' ? approvedSelectedId : filter === 'Rejected' ? rejectedSelectedId : allSelectedId;
   const selectedReadOnlyRecord = displayed.find((record) => record.id === selectedReadOnlyId) ?? null;
+  const allValue = records.reduce((total, record) => total + requestAmount(record), 0);
 
   useEffect(() => {
     if (filter !== 'Pending' || !displayed.length) return;
@@ -323,6 +340,20 @@ export function BudgetApprovalPage({
       .finally(() => { if (!controller.signal.aborted) setLoadingDetailsId((current) => current === selected.id ? null : current); });
     return () => controller.abort();
   }, [displayed, filter, rejectedSelectedId, reviewDetails]);
+
+  useEffect(() => {
+    if (filter !== 'All' || !displayed.length) return;
+    const selected = displayed.find((record) => record.id === allSelectedId) ?? displayed[0];
+    if (selected.id !== allSelectedId) setAllSelectedId(selected.id);
+    if (reviewDetails[selected.id]) return;
+    const controller = new AbortController();
+    setLoadingDetailsId(selected.id);
+    void requisitionsApi.getReview(selected.id, controller.signal)
+      .then((detail) => { if (!controller.signal.aborted) setReviewDetails((current) => ({ ...current, [selected.id]: detail })); })
+      .catch((reason: unknown) => { if (!controller.signal.aborted) setActionError(reason instanceof Error ? reason.message : 'Request details could not be loaded.'); })
+      .finally(() => { if (!controller.signal.aborted) setLoadingDetailsId((current) => current === selected.id ? null : current); });
+    return () => controller.abort();
+  }, [allSelectedId, displayed, filter, reviewDetails]);
 
   const inProgressCount = records.filter(
     (record) => record.status === 'SUBMITTED' && !record.can_review,
@@ -527,8 +558,8 @@ export function BudgetApprovalPage({
   return (
     <DashboardPageLayout
       eyebrow="Budget Holder / Approval queue"
-      title={filter === 'Approved' ? 'Approved requests' : filter === 'Rejected' ? 'Rejected requests' : 'Pending budget approvals'}
-      description={filter === 'Approved' ? 'Requests you have approved. These records are read-only.' : filter === 'Rejected' ? 'Requests you have rejected, with the reason you gave.' : 'Open a request and inspect the amount, budget line and attachments before deciding.'}
+      title={filter === 'Approved' ? 'Approved requests' : filter === 'Rejected' ? 'Rejected requests' : filter === 'All' ? 'All requests' : 'Pending budget approvals'}
+      description=""
       className="budget-approval-page"
       controls={
         <>
@@ -589,6 +620,7 @@ export function BudgetApprovalPage({
                 if (key === 'Approved') setApprovedSelectedId(approved[0]?.id ?? null);
                 if (key === 'Pending') setPendingSelectedId(pending[0]?.id ?? null);
                 if (key === 'Rejected') setRejectedSelectedId(rejected[0]?.id ?? null);
+                if (key === 'All') setAllSelectedId(records[0]?.id ?? null);
               }}
             >
               {key} ({count})
@@ -631,8 +663,8 @@ export function BudgetApprovalPage({
         </section>
 
         <section className="budget-approval-summary-card rounded-xl border border-line bg-panel p-4">
-          <h2 className="mb-2 text-xs font-semibold">{isReadOnlyStatus ? `${filter} value` : 'Pending value'}</h2>
-          <p className="m-0 text-xl font-bold">{filter === 'Approved' ? money.format(approvedValue) : filter === 'Rejected' ? money.format(rejectedValue) : pendingValueIsComplete ? money.format(pendingValue) : 'Pending pricing'}</p>
+          <h2 className="mb-2 text-xs font-semibold">{filter === 'All' ? 'Total value' : isReadOnlyStatus ? `${filter} value` : 'Pending value'}</h2>
+          <p className="m-0 text-xl font-bold">{filter === 'Approved' ? money.format(approvedValue) : filter === 'Rejected' ? money.format(rejectedValue) : filter === 'All' ? money.format(allValue) : pendingValueIsComplete ? money.format(pendingValue) : 'Pending pricing'}</p>
           <div className="mt-4 flex h-2 overflow-hidden rounded-full bg-surface" aria-label={`${isReadOnlyStatus ? filter : 'Pending'} value by department`}>
             {visibleDepartmentShares.map((department) => (
               <span key={department.name} style={{ width: `${department.share}%`, backgroundColor: department.color }} title={`${department.name}: ${money.format(department.amount)}`} />
@@ -644,7 +676,7 @@ export function BudgetApprovalPage({
             ))}
             {!visibleDepartmentShares.length && <span>Department values appear when requests are available.</span>}
           </div>
-          <p className="mb-0 mt-2 text-[10px] text-muted">{filter === 'Approved' ? `${approved.length} approved requests` : filter === 'Rejected' ? `${rejected.length} rejected requests` : `${counts.pending} pending requests across ${departmentShares.length} departments`}</p>
+          <p className="mb-0 mt-2 text-[10px] text-muted">{filter === 'Approved' ? `${approved.length} approved requests` : filter === 'Rejected' ? `${rejected.length} rejected requests` : filter === 'All' ? `${records.length} requests across ${allDepartmentShares.length} departments` : `${counts.pending} pending requests across ${departmentShares.length} departments`}</p>
         </section>
 
         <section className="budget-approval-summary-card rounded-xl border border-line bg-panel p-4">
@@ -713,19 +745,20 @@ export function BudgetApprovalPage({
               </label>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[650px] border-collapse text-left text-[10px]">
-                  <thead className="text-[9px] font-semibold uppercase tracking-wide text-muted"><tr><th className="px-3 py-2">Request</th><th className="px-3 py-2">Department</th><th className="px-3 py-2">Cost centre</th><th className="px-3 py-2">Amount</th><th className="px-3 py-2">{filter}</th><th className="px-3 py-2">Decided on</th></tr></thead>
+                  <thead className="text-[9px] font-semibold uppercase tracking-wide text-muted"><tr><th className="px-3 py-2">Request</th><th className="px-3 py-2">Department</th><th className="px-3 py-2">Cost centre</th><th className="px-3 py-2">Amount</th><th className="px-3 py-2">{filter === 'All' ? 'Status' : filter}</th><th className="px-3 py-2">{filter === 'All' ? 'Updated' : 'Decided on'}</th></tr></thead>
                   <tbody>{displayed.map((record) => {
                     const latest = [...(record.reviews ?? [])].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())[0];
                     const active = selectedReadOnlyId === record.id;
-                    const statusColor = filter === 'Approved' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800';
-                    const selectRecord = () => filter === 'Approved' ? setApprovedSelectedId(record.id) : setRejectedSelectedId(record.id);
+                    const statusLabel = filter === 'All' ? (record.status === 'APPROVED' ? 'Approved' : record.status === 'REJECTED' ? 'Rejected' : record.status === 'SUBMITTED' ? 'Pending' : record.status_display || 'Pending') : filter;
+                    const statusColor = statusLabel === 'Approved' ? 'bg-emerald-100 text-emerald-800' : statusLabel === 'Rejected' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-900';
+                    const selectRecord = () => filter === 'Approved' ? setApprovedSelectedId(record.id) : filter === 'Rejected' ? setRejectedSelectedId(record.id) : setAllSelectedId(record.id);
                     return <tr key={record.id} tabIndex={0} aria-selected={active} onClick={selectRecord} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectRecord(); } }} className={`cursor-pointer border-t border-line ${active ? 'bg-violet-50/80' : 'hover:bg-surface'}`}>
                       <td className="px-3 py-3"><strong className="block text-content">{record.title || 'Purchase request'}</strong><span className="mt-1 block text-muted">{requestReference(record.id)} · {record.requester_name || 'Requester'}</span></td>
                       <td className="px-3 py-3">{record.department_name || '—'}</td>
                       <td className="px-3 py-3">{record.cost_centre || '—'}</td>
                       <td className="px-3 py-3 font-bold">{amountIsComplete(record) ? money.format(requestAmount(record)) : 'Price pending'}</td>
                       <td className="px-3 py-3"><span className={`rounded-full px-2 py-1 font-semibold ${statusColor}`}>{filter}</span></td>
-                      <td className="px-3 py-3 text-muted">{new Date(latest?.created_at || record.updated_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</td>
+                      <td className="px-3 py-3 text-muted">{new Date((filter === 'All' ? record.updated_at : latest?.created_at) || record.updated_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</td>
                     </tr>;
                   })}</tbody>
                 </table>
@@ -747,8 +780,8 @@ export function BudgetApprovalPage({
                   <div><dt className="text-muted">Cost centre</dt><dd className="mb-0 mt-1 font-bold">{detail.cost_centre || 'Not provided'}</dd></div>
                 </dl>
                 <div className="mt-3 text-[10px]"><h3 className="mb-1 text-[10px] font-medium text-muted">Attachments</h3>{detail.attachments?.length ? <ul className="m-0 grid list-none gap-1 p-0">{detail.attachments.map((attachment) => <li key={attachment.id}><a className="text-sky-800 underline" href={attachment.file} target="_blank" rel="noreferrer">{attachment.original_name || 'Open attachment'}</a></li>)}</ul> : <p className="m-0 text-muted">No attachments</p>}</div>
-                <div className="mt-3 text-[10px]"><h3 className="mb-1 text-[10px] font-medium text-muted">Decision</h3><span className={`rounded-full px-2 py-1 font-semibold ${filter === 'Approved' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>{filter}</span></div>
-                <div className="mt-3 text-[10px]"><h3 className="mb-1 text-[10px] font-medium text-muted">{filter === 'Approved' ? 'Approval comment' : 'Rejection reason'}</h3><p className={`m-0 rounded-lg p-2 text-content ${filter === 'Approved' ? 'bg-emerald-50' : 'bg-rose-50'}`}>{filter === 'Approved' ? latest?.comment || 'No approval comment recorded.' : detail.rejection_reason || latest?.comment || 'No rejection reason recorded.'}</p></div>
+                <div className="mt-3 text-[10px]"><h3 className="mb-1 text-[10px] font-medium text-muted">Decision</h3><span className={`rounded-full px-2 py-1 font-semibold ${detail.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-800' : detail.status === 'REJECTED' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-900'}`}>{detail.status === 'SUBMITTED' ? 'Pending' : detail.status_display || (detail.status === 'APPROVED' ? 'Approved' : detail.status === 'REJECTED' ? 'Rejected' : 'Pending')}</span></div>
+                <div className="mt-3 text-[10px]"><h3 className="mb-1 text-[10px] font-medium text-muted">{filter === 'Approved' ? 'Approval comment' : filter === 'Rejected' ? 'Rejection reason' : 'Notes'}</h3><p className={`m-0 rounded-lg p-2 text-content ${detail.status === 'APPROVED' ? 'bg-emerald-50' : detail.status === 'REJECTED' ? 'bg-rose-50' : 'bg-amber-50'}`}>{filter === 'Approved' ? latest?.comment || 'No approval comment recorded.' : filter === 'Rejected' ? detail.rejection_reason || latest?.comment || 'No rejection reason recorded.' : detail.comments || detail.justification || latest?.comment || 'No notes recorded.'}</p></div>
               </aside>;
             })()}
           </div>
