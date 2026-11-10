@@ -3,7 +3,9 @@ import {
   LuFileText,
   LuRefreshCw,
   LuSearch,
+  LuSlidersHorizontal,
   LuTriangleAlert,
+  LuUsersRound,
 } from 'react-icons/lu';
 import { budgetsApi, type DepartmentBudgetSnapshot } from '../api/budgets/budgets.ts';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
@@ -12,6 +14,7 @@ import { ExceptionAuthorizationNotice } from '../components/Requests/ExceptionAu
 import RequestDetailsPage from './RequestDetailsPage.tsx';
 import { BudgetHolderApproveRequestPage } from './BudgetHolderApproveRequestPage.tsx';
 import { BudgetHolderReturnRequestPage } from './BudgetHolderReturnRequestPage.tsx';
+import { DelegationFormDialog } from '../components/shared/DelegationFormDialog.tsx';
 import '../styles/budget-holder/approval-queue.css';
 
 type RequestFilter = 'Pending' | 'Approved' | 'Rejected' | 'All';
@@ -119,6 +122,8 @@ export function BudgetApprovalPage({
   const [decisionNotes, setDecisionNotes] = useState<Record<number, string>>({});
   const [actionError, setActionError] = useState('');
   const [notice, setNotice] = useState('');
+  const [delegationOpen, setDelegationOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [sessionApproved, setSessionApproved] = useState(() => {
     try {
       const saved: unknown = JSON.parse(
@@ -445,16 +450,36 @@ export function BudgetApprovalPage({
       description="Open a request and inspect the amount, budget line and attachments before deciding."
       className="budget-approval-page"
       controls={
-        <label className="flex h-9 w-full items-center gap-2 rounded-md border border-line bg-panel px-3 text-muted sm:w-[170px]">
-          <LuSearch size={13} aria-hidden="true" />
-          <span className="sr-only">Search anything</span>
-          <input
-            className="min-w-0 flex-1 border-0 bg-transparent text-xs text-content outline-none"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search anything"
-          />
-        </label>
+        <>
+          <label className="flex h-9 w-full items-center gap-2 rounded-md border border-line bg-panel px-3 text-muted sm:w-[220px]">
+            <LuSearch size={13} aria-hidden="true" />
+            <span className="sr-only">Search anything</span>
+            <input
+              className="min-w-0 flex-1 border-0 bg-transparent text-xs text-content outline-none"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search anything"
+            />
+          </label>
+          <div className="relative">
+            <button type="button" className="secondary-button inline-flex h-9 items-center gap-2" aria-expanded={filtersOpen} aria-controls="budget-approval-filter-menu" onClick={() => setFiltersOpen((open) => !open)}>
+              <LuSlidersHorizontal size={14} aria-hidden="true" /> Filters
+            </button>
+            {filtersOpen && <div id="budget-approval-filter-menu" className="absolute right-0 top-full z-20 mt-2 w-48 rounded-lg border border-line bg-panel p-3 shadow-lg">
+              <label className="grid gap-1.5 text-xs font-semibold">Request status
+                <select value={filter} onChange={(event) => setFilter(event.target.value as RequestFilter)} className="h-9 rounded-md border border-line bg-panel px-2 font-normal">
+                  {tabs.map(({ key }) => <option key={key} value={key}>{key}</option>)}
+                </select>
+              </label>
+            </div>}
+          </div>
+          <button type="button" className="secondary-button inline-flex h-9 items-center gap-2" onClick={() => setDelegationOpen(true)}>
+            <LuUsersRound size={14} aria-hidden="true" /> Delegate
+          </button>
+          <button type="button" className="secondary-button inline-flex h-9 items-center gap-2" disabled={loading || budgetLoading} onClick={() => setRevision((value) => value + 1)}>
+            <LuRefreshCw size={13} aria-hidden="true" /> Refresh
+          </button>
+        </>
       }
     >
       {(error || actionError) && (
@@ -491,14 +516,6 @@ export function BudgetApprovalPage({
             onClick={() => setOldestFirst((value) => !value)}
           >
             Review {oldestFirst ? 'oldest' : 'newest'} first
-          </button>
-          <button
-            type="button"
-            className="secondary-button inline-flex items-center gap-2"
-            disabled={loading || budgetLoading}
-            onClick={() => setRevision((value) => value + 1)}
-          >
-            <LuRefreshCw size={13} aria-hidden="true" /> Refresh
           </button>
         </div>
       </div>
@@ -719,6 +736,7 @@ export function BudgetApprovalPage({
           <p className="mb-0 mt-1 text-xs text-muted">Requests assigned to your budget approval queue will appear here.</p>
         </div>
       )}
+      {delegationOpen && <DelegationFormDialog onClose={() => setDelegationOpen(false)} />}
     </DashboardPageLayout>
   );
 }
