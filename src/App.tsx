@@ -3,8 +3,11 @@ import { CatalogueManagement } from './components/system-admin/CatalogueManageme
 import { DashboardFeedback } from './components/admin-dashboard/DashboardFeedback.tsx';
 import { DepartmentHeadWorkspace } from './pages/DepartmentHeadWorkspace.tsx';
 import { SupplierOnboarding } from './pages/SupplierOnboardingPage.tsx';
+import { PmsLoginPage } from './pages/PmsLoginPage.tsx';
 import { emptyDashboard } from './data/admin-dashboard/emptyDashboard.ts';
 import { request } from './api/client.ts';
+import { accessProfileForRoles } from './access/roleProfiles.ts';
+import type { CurrentSessionUser } from './access/CurrentSessionContext.ts';
 import type { CampusApiRecord } from './api/organisations/campuses.ts';
 import { useApiCollection } from './hooks/useApiCollection.ts';
 import { useEffect, useRef, useState } from 'react';
@@ -73,18 +76,111 @@ import { ProcurementContractsPage } from './pages/ProcurementContractsPage.tsx';
 
 export default function App() {
   const supplierOnboarding = new URLSearchParams(window.location.search).has('supplierOnboarding');
-  if (supplierOnboarding) return <SupplierOnboarding />;
   const externalApprovalToken = window.location.pathname.match(/^\/external-approval\/([^/]+)\/?$/)?.[1];
-  if (externalApprovalToken) return <ExternalApprovalReviewPage token={decodeURIComponent(externalApprovalToken)} />;
-  if (
-    window.location.pathname.startsWith('/department-head') ||
-    /^\/budgets(?:\/(?:allocation|available|commitments|utilization))?$/.test(
-      window.location.pathname,
-    )
-  ) {
-    return <><DepartmentHeadWorkspace /><ToastViewport /></>;
+
+  const isPublicRoute = supplierOnboarding || Boolean(externalApprovalToken);
+
+  const [sessionChecked, setSessionChecked] = useState(false);
+  const [sessionUser, setSessionUser] = useState<CurrentSessionUser | null>(null);
+
+  useEffect(() => {
+    if (isPublicRoute) return;
+
+    const controller = new AbortController();
+
+    void request<{
+      authenticated: boolean;
+      user: CurrentSessionUser | null;
+    }>('/auth/session/', {
+      signal: controller.signal,
+    })
+      .then((session) => {
+        if (!controller.signal.aborted) {
+          setSessionUser(session.authenticated ? session.user : null);
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setSessionUser(null);
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setSessionChecked(true);
+        }
+      });
+
+    return () => controller.abort();
+  }, [isPublicRoute]);
+
+  if (supplierOnboarding) return <SupplierOnboarding />;
+
+  if (externalApprovalToken) {
+    return (
+      <ExternalApprovalReviewPage
+        token={decodeURIComponent(externalApprovalToken)}
+      />
+    );
   }
-  return <AdminApp />;
+
+  if (!sessionChecked) {
+    return (
+      <div className="min-h-screen flex items-center justify-center text-sm text-slate-500">
+        Checking your PMS session...
+      </div>
+    );
+  }
+
+  if (!sessionUser) {
+    return (
+      <PmsLoginPage
+        onLogin={(user) => {
+          setSessionUser(user);
+          setSessionChecked(true);
+        }}
+      />
+    );
+  }
+
+  const access = accessProfileForRoles(sessionUser.roles);
+
+  if (!access) {
+    return (
+      <main className="min-h-screen flex items-center justify-center bg-slate-50 p-6">
+        <section className="max-w-lg rounded-xl border bg-white p-8 shadow-sm">
+          <h1 className="text-xl font-bold text-slate-900">
+            Account access not configured
+          </h1>
+          <p className="mt-3 text-sm leading-6 text-slate-600">
+            Your account is authenticated, but no recognized PMS role has
+            been assigned. Please contact your system administrator to have
+            your access configured.
+          </p>
+          <button
+            className="mt-6 rounded-lg bg-slate-900 px-5 py-3 text-sm font-semibold text-white"
+            onClick={() => {
+              void request('/auth/logout/', { method: 'POST' }).finally(() => {
+                setSessionUser(null);
+              });
+            }}
+          >
+            Log out
+          </button>
+        </section>
+      </main>
+    );
+  }
+
+  if (access.id === 'department-head') {
+    return (
+      <>
+        <DepartmentHeadWorkspace />
+        <ToastViewport />
+      </>
+    );
+  }
+
+  return <AdminApp authenticatedAccess={access} />;
 }
 
 type Language = 'en' | 'lg' | 'sw';
@@ -98,9 +194,13 @@ function readInitialTheme() {
   }
 }
 
-export function AdminApp() {
+export function AdminApp({
+  authenticatedAccess,
+}: {
+  authenticatedAccess: NonNullable<ReturnType<typeof accessProfileForRoles>>;
+}) {
   const rolePreview = useRolePreview();
-  const access = rolePreview.profile;
+  const access = authenticatedAccess;
   const staffApi = useApiCollection<{
     id: number;
     full_name: string;
@@ -261,10 +361,7 @@ export function AdminApp() {
     if (destination === 'Log out') {
       void request('/auth/logout/', { method: 'POST' })
         .then(() => {
-          window.location.assign(
-            import.meta.env.VITE_AUTH_PORTAL_URL?.trim() ||
-              'https://greenhill-auth-frontend2.onrender.com',
-          );
+          window.location.assign('/login');
         })
         .catch((error: unknown) => {
           notify(error instanceof Error ? error.message : 'Unable to sign out. Please try again.', 'error');
@@ -431,10 +528,10 @@ export function AdminApp() {
 
   if (access.id === 'department-head') {
     return (
-      <AccessProvider value={{ profile: access, isDevelopmentPreview: rolePreview.enabled }}>
+      <AccessProvider value={{ profile: access, isDevelopmentPreview: false }}>
         <DepartmentHeadPreviewContext.Provider
           value={
-            rolePreview.enabled ? (
+            false ? (
               <RolePreviewControl
                 value={access.id}
                 onChange={selectPreviewRole}
@@ -450,7 +547,7 @@ export function AdminApp() {
   }
 
   return (
-    <AccessProvider value={{ profile: access, isDevelopmentPreview: rolePreview.enabled }}>
+    <AccessProvider value={{ profile: access, isDevelopmentPreview: false }}>
       <ConfigurationProvider enabled={access.id === 'system-admin'}>
       <AppShell
         dark={dark}
@@ -502,7 +599,7 @@ export function AdminApp() {
           openSidebar: () => setSidebar(true),
           action: (
             <>
-              {rolePreview.enabled && (
+              {false && (
                 <RolePreviewControl value={access.id} onChange={selectPreviewRole} />
               )}
               <CreateRequestButton onClick={openNewRequisition} />
