@@ -54,12 +54,11 @@ async function renderDashboard(role: PreviewRoleId) {
   );
 }
 
-test('non-approvers have identical panel positions and exactly four identically colored statistics', async () => {
+test('shared non-approver dashboards have identical panels and four identically colored statistics', async () => {
   let reference: string[] | undefined;
   for (const role of [
     'system-admin',
     'general-user',
-    'procurement-officer',
     'store-manager',
   ] as const) {
     const html = await renderDashboard(role);
@@ -73,7 +72,7 @@ test('non-approvers have identical panel positions and exactly four identically 
     assert.deepEqual(colors, ['purple', 'green', 'yellow', 'lavender'], role);
     assert.match(html, /non-approver-dashboard/);
     assert.doesNotMatch(html, /Apply requester filters|requester-filter-actions/);
-    if (role === 'system-admin' || role === 'general-user' || role === 'procurement-officer') {
+    if (role === 'system-admin' || role === 'general-user') {
       assert.equal([...html.matchAll(/aria-label="Reset dashboard filters"/g)].length, 1, role);
     }
     if (role === 'system-admin') {
@@ -99,18 +98,25 @@ test('non-approvers have identical panel positions and exactly four identically 
       ])
         assert.ok(html.includes(label), label);
     }
-    if (role === 'procurement-officer') {
-      for (const label of [
-        'Purchase Orders',
-        'Active RFQs',
-        'Supplier Quotations',
-        'Deliveries',
-        'Sourcing Deadlines',
-      ])
-        assert.ok(html.includes(label), label);
-    }
     if (role === 'store-manager') assert.match(html, /Store Manager screens are coming soon/);
   }
+});
+
+test('procurement officers render the dedicated role dashboard', async () => {
+  const html = await renderDashboard('procurement-officer');
+  assert.match(html, /role-dashboard procurement-officer-dashboard/);
+  for (const label of [
+    'Purchase Requisitions',
+    'Purchase Orders',
+    'Ready to Source',
+    'Active Suppliers',
+    'Budget Utilization',
+    'Recent Requisitions',
+    'My Tasks',
+  ]) {
+    assert.ok(html.includes(label), label);
+  }
+  assert.doesNotMatch(html, /dashboard-slot dashboard-slot--/);
 });
 
 test('shared statistics reject a different card count instead of silently changing the layout', async () => {
@@ -170,7 +176,6 @@ test('the shared shell ignores role-specific presentation flags for non-approver
   for (const role of [
     'system-admin',
     'general-user',
-    'procurement-officer',
     'store-manager',
   ] as const) {
     const profile = roleProfiles[role];
@@ -227,5 +232,57 @@ test('the shared shell ignores role-specific presentation flags for non-approver
     );
     assert.equal([...html.matchAll(/<span>Dashboard<\/span>/g)].length, 1, role);
     for (const { label } of items) assert.ok(html.includes(label.replaceAll('&', '&amp;')), label);
+  }
+});
+
+test('procurement sidebar shows overview, workspace divisions, and request links', async () => {
+  const { AppShell } = await load('/src/components/layout/AppShell.tsx');
+  const { AccessProvider } = await load('/src/access/AccessContext.tsx');
+  const { navigationForAccess, requestNavigationForAccess } = await load('/src/config/navigation.ts');
+  const { emptyDashboard } = await load('/src/data/admin-dashboard/emptyDashboard.ts');
+  const profile = roleProfiles['procurement-officer'];
+  const renderSidebar = (page: string) => renderToStaticMarkup(
+    createElement(
+      AccessProvider,
+      { value: { profile, isDevelopmentPreview: true } },
+      createElement(
+        AppShell,
+        {
+          dark: false,
+          sidebar: {
+            page,
+            dark: false,
+            sidebar: false,
+            navigate() {},
+            setSidebar() {},
+            toggleTheme() {},
+            items: navigationForAccess(profile.pages),
+            requestItems: requestNavigationForAccess(profile.pages),
+            showDashboard: true,
+            procurementStyle: true,
+            showCreateRequisition: profile.capabilities.includes('createRequisition'),
+            onCreateRequisition() {},
+            onNeedHelp() {},
+          },
+          header: {
+            data: emptyDashboard,
+            navigate() {},
+            openSidebar() {},
+            onOpenRequest() {},
+            onOpenApprovalRequest() {},
+            onOpenDelivery() {},
+          },
+        },
+        createElement('main'),
+      ),
+    ),
+  );
+  const dashboardHtml = renderSidebar('Dashboard');
+  for (const label of ['Overview', 'MY WORKSPACE', 'MAIN', 'SOURCING', 'OPERATIONS', 'REQUESTS']) {
+    assert.ok(dashboardHtml.includes(label), label);
+  }
+  const requestHtml = renderSidebar('Requests');
+  for (const label of ['Create Requisition', 'My Requests', 'Drafts', 'Item Categorization']) {
+    assert.ok(requestHtml.includes(label), label);
   }
 });

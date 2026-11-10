@@ -1,60 +1,42 @@
-.proc-dashboard{display:grid;gap:16px;color:#17191c}.proc-dashboard-heading,.proc-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.proc-dashboard-heading h1{font-size:25px;line-height:1.2;margin:0 0 4px;font-weight:700}.proc-dashboard-heading p{font-size:13px;color:#62666d;margin:0}.proc-new-request{background:#395340;color:white;border:0;border-radius:8px;padding:10px 14px;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;cursor:pointer}.proc-panel{background:var(--panel,#fff);border:1px solid #e3e5e8;border-radius:10px;box-shadow:0 2px 8px #1c293508}.proc-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.proc-metric{display:flex;align-items:center;gap:13px;padding:12px}.proc-icon{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;flex:none}.proc-icon svg{width:19px}.proc-icon.mint{background:#e8f7e9;color:#28753b}.proc-icon.violet{background:#f0eaff;color:#6d41be}.proc-icon.yellow{background:#fff1c9;color:#b67a00}.proc-icon.purple{background:#f1e8fa;color:#713c91}.proc-metric div{display:grid;gap:2px}.proc-metric small{font-size:11px;color:#444951}.proc-metric strong{font-size:20px;line-height:1.2}.proc-metric em{font-size:10px;color:#20823a;font-style:normal}.proc-charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch}.proc-chart{padding:15px;min-width:0;min-height:178px}.proc-chart h2,.proc-section-heading h2{font-size:14px;margin:0;font-weight:650}.proc-status-chart{height:138px;display:flex;align-items:center;justify-content:space-evenly;gap:10px}.proc-donut{width:98px;height:98px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#9b80f0 0 73%,#f4c959 73% 85%,#ff9875 85%)}.proc-donut:before{content:"";grid-area:1/1;width:68px;height:68px;border-radius:50%;background:var(--panel,#fff)}.proc-donut strong{grid-area:1/1;z-index:1;font-size:17px}.proc-status-chart ul{list-style:none;margin:0;padding:0;min-width:90px}.proc-status-chart li{font-size:11px;padding:7px 0;border-bottom:1px solid #eceef0;display:flex;align-items:center;gap:6px}.proc-status-chart li b{margin-left:auto}.dot,.proc-pill i{width:7px;height:7px;border-radius:50%;display:inline-block}.amber{background:#f4c64f}.violet-dot{background:#9b80f0}.coral{background:#ff9875}.proc-bar-chart{height:142px;display:flex;align-items:stretch;padding:7px 4px 0 30px;position:relative;background:repeating-linear-gradient(to bottom,transparent 0,transparent 30px,#eceef0 31px)}.proc-bar-chart .axis{position:absolute;inset:0 auto 17px 0;display:flex;flex-direction:column;justify-content:space-between;color:#656a70;font-size:9px}.proc-bar-wrap{height:100%;flex:1;display:flex;align-items:flex-end;justify-content:center;position:relative}.proc-bar{width:30%;max-width:48px;border-radius:5px 5px 0 0;z-index:1}.bar-0{background:#ddd3b4}.bar-1{background:#3e5b46}.bar-2{background:#a56bad}.proc-bar-wrap small{position:absolute;bottom:-15px;font-size:9px;color:#555}.proc-gauge{height:118px;display:flex;align-items:center;justify-content:flex-end;flex-direction:column;position:relative;overflow:hidden;padding-bottom:12px}.proc-gauge-arc{position:absolute;width:150px;height:84px;top:9px;overflow:visible}.proc-gauge strong{z-index:1;font-size:17px}.proc-gauge small{z-index:1;font-size:9px;color:#70757a}.proc-budget-values{display:flex;justify-content:space-between;padding:0 6px}.proc-budget-values span{display:grid;gap:2px}.proc-budget-values span:last-child{text-align:right}.proc-budget-values b{font-size:11px}.proc-budget-values small{font-size:9px;color:#777}.proc-lower{display:grid;grid-template-columns:1.7fr 1fr;gap:10px}.proc-projects,.proc-tasks{padding:12px;min-width:0}.proc-section-heading{margin-bottom:10px}.proc-section-heading button{border:0;background:none;color:#31533a;font-size:10px;display:flex;align-items:center;cursor:pointer}.proc-section-heading button svg{width:13px}.proc-table-scroll{overflow:auto}.proc-projects table{border-collapse:collapse;width:100%;font-size:10px;text-align:left;white-space:nowrap}.proc-projects th{font-size:9px;font-weight:500;color:#454950;padding:6px 3px;border-bottom:1px solid #eceef0}.proc-projects td{padding:8px 3px;border-bottom:1px solid #eceef0}.proc-projects td:first-child{display:flex;align-items:center;gap:7px}.proc-project-code{width:24px;height:24px;border-radius:7px;background:#efebff;color:#4b398b;display:grid;place-items:center;font-size:9px}.proc-pill{border-radius:20px;padding:4px 7px;display:inline-flex;align-items:center;gap:4px;font-size:9px}.proc-pill.green{background:#e9f7eb;color:#226331}.proc-pill.green i{background:#23843d}.proc-pill.amber{background:#fff4dc;color:#79531a}.proc-pill.amber i{background:#eaa927}.proc-more{border:0;background:none;font-size:17px}.proc-tasks ul{list-style:none;margin:0;padding:0}.proc-tasks li{display:flex;align-items:flex-start;gap:9px;padding:10px 0;border-bottom:1px solid #eceef0;font-size:10px}.proc-tasks li:last-child{border:0}.proc-tasks li>span:last-child{display:grid;gap:3px}.proc-tasks small{font-size:9px;color:#777}.proc-checkbox{width:14px;height:14px;padding:0;border:1px solid #aeb3b9;border-radius:3px;background:var(--panel,#fff);color:white;flex:none;margin-top:1px;display:grid;place-items:center;cursor:pointer}.proc-tasks .completed{color:#777;text-decoration:line-through}.proc-tasks .completed .proc-checkbox{background:#278237;border-color:#278237;color:white;display:grid;place-items:center}.proc-checkbox svg{width:11px;height:11px}.theme-dark .proc-dashboard{color:var(--content)}.theme-dark .proc-panel{border-color:var(--line);background:var(--panel)}.theme-dark .proc-donut:before{background:var(--panel)}.theme-dark .proc-projects td,.theme-dark .proc-projects th,.theme-dark .proc-status-chart li,.theme-dark .proc-tasks li{border-color:var(--line)}
-@media(max-width:850px){.proc-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.proc-charts{grid-template-columns:1fr 1fr}.proc-chart:last-child{grid-column:1/-1}.proc-lower{grid-template-columns:1fr}}
-@media(max-width:540px){.proc-dashboard{gap:10px}.proc-metrics{gap:7px}.proc-metric{padding:9px;gap:8px}.proc-metric strong{font-size:17px}.proc-charts{grid-template-columns:1fr}.proc-chart:last-child{grid-column:auto}.proc-dashboard-heading h1{font-size:22px}}
-
-/* Compact reference dashboard proportions, shared by Department Head and Finance. */
-.proc-dashboard{gap:12px;max-width:100%;color:#171717}
-.proc-dashboard-heading h1{font-size:20px;line-height:1.2;margin:0 0 4px;font-weight:700;color:#171717}
-.proc-dashboard-heading p{font-size:11px;color:#666;margin:0}
-.proc-new-request{height:27px;min-height:27px;padding:0 10px;border-radius:7px;font-size:10px;font-weight:500}
-.proc-new-request svg{width:13px;height:13px}
-.proc-panel{border-color:#e7e7e7;border-radius:10px;box-shadow:0 1px 4px #1c293506}
-.proc-metrics{gap:10px}
-.proc-metric{min-height:81px;box-sizing:border-box;padding:10px;gap:10px}
-.proc-icon{width:34px;height:34px}
-.proc-metric small{font-size:10px;color:#333}
-.proc-metric strong{font-size:21px;line-height:1.15;color:#171717}
-.proc-metric em{font-size:8px;white-space:nowrap}
-.proc-charts{grid-template-columns:1fr 1.1fr 1fr;gap:10px}
-.proc-chart{box-sizing:border-box;min-height:152px;padding:9px 10px}
-.proc-chart h2,.proc-section-heading h2{font-size:12px;line-height:1.3;color:#171717}
-.proc-status-chart{height:112px;gap:8px;justify-content:space-around}
-.proc-donut{width:90px;height:90px;flex:none}
-.proc-donut:before{width:63px;height:63px}
-.proc-donut strong{font-size:16px}
-.proc-status-chart ul{min-width:80px}
-.proc-status-chart li{gap:5px;padding:5px 0;font-size:9px}
-.proc-bar-chart{height:105px;padding:6px 4px 0 27px;background:repeating-linear-gradient(to bottom,transparent 0,transparent 24px,#eceef0 25px)}
-.proc-bar-chart .axis{inset:0 auto 15px 0;font-size:8px}
-.proc-bar-wrap small{bottom:-14px;font-size:8px}
-.proc-gauge{height:90px;padding-bottom:5px}
-.proc-gauge-arc{width:150px;height:84px;top:3px}
-.proc-gauge strong{font-size:16px}
-.proc-gauge small{font-size:8px}
-.proc-budget-values{padding:0 3px}
-.proc-budget-values b{font-size:10px}
-.proc-budget-values small{font-size:8px}
-.proc-lower{grid-template-columns:1.65fr 1fr;gap:12px}
-.proc-projects,.proc-tasks{padding:10px}
-.proc-section-heading{margin-bottom:7px}
-.proc-section-heading button{font-size:9px}
-.proc-projects table{font-size:9px}
-.proc-projects th{padding:4px 2px;font-size:8px}
-.proc-projects td{padding:3px 2px}
-.proc-project-code{width:22px;height:22px;font-size:8px}
-.proc-pill{padding:3px 6px;font-size:8px}
-.proc-more{font-size:15px}
-.proc-tasks li{gap:8px;padding:8px 0;font-size:9px}
-.proc-tasks small{font-size:8px}
-.proc-checkbox{width:13px;height:13px}
-.theme-dark .proc-dashboard{color:var(--content)}
-.theme-dark .proc-panel{border-color:var(--line);background:var(--panel)}
-.theme-dark .proc-dashboard-heading h1,.theme-dark .proc-metric strong,.theme-dark .proc-chart h2,.theme-dark .proc-section-heading h2{color:var(--content)}
-.theme-dark .proc-dashboard-heading p,.theme-dark .proc-metric small,.theme-dark .proc-projects td,.theme-dark .proc-projects th,.theme-dark .proc-status-chart li,.theme-dark .proc-tasks li,.theme-dark .proc-budget-values small{color:var(--muted)}
-.theme-dark .proc-donut:before{background:var(--panel)}
-.theme-dark .proc-projects td,.theme-dark .proc-projects th,.theme-dark .proc-status-chart li,.theme-dark .proc-tasks li{border-color:var(--line)}
-@media(max-width:850px){.proc-charts{grid-template-columns:repeat(2,minmax(0,1fr))}.proc-chart:last-child{grid-column:1/-1}}
-@media(max-width:540px){.proc-dashboard{gap:10px}.proc-metrics{gap:7px}.proc-metric{min-height:74px;padding:9px;gap:8px}.proc-metric strong{font-size:18px}.proc-charts{grid-template-columns:1fr}.proc-chart:last-child{grid-column:auto}.proc-chart{min-height:152px}.proc-dashboard-heading h1{font-size:20px}}
-
-
-
+/* Keep the Department Head and Finance dashboards on the Procurement Officer grid. */
+.department-head-screen .purchase-main.department-overview{padding-right:16px;padding-left:16px}
+.department-head-screen .workspace-dashboard.role-dashboard.procurement-role-dashboard{padding-right:0;padding-left:0}
+.proc-dashboard-content{display:grid;min-width:0;gap:16px}
+.proc-status-chart{display:grid;min-height:190px;grid-template-columns:minmax(120px,1fr) minmax(110px,1fr);align-items:center;gap:12px}
+.proc-donut{position:relative;display:grid;width:min(100%,150px);aspect-ratio:1;place-items:center;justify-self:center;border-radius:50%;background:conic-gradient(#8d75ed 0 73%,#f5bd4f 73% 85%,#f58c70 85%)}
+.proc-donut::before{position:absolute;inset:18%;border-radius:50%;background:var(--panel,#fff);content:""}
+.proc-donut strong{z-index:1;color:var(--content);font-size:20px;font-weight:700}
+.proc-status-chart ul{margin:0;min-width:0;padding:0;list-style:none}
+.proc-status-chart li{display:flex;align-items:center;gap:7px;border-bottom:1px solid var(--line);padding:9px 0;color:var(--muted);font-size:11px}
+.proc-status-chart li:last-child{border-bottom:0}
+.proc-status-chart li b{margin-left:auto;color:var(--content)}
+.proc-status-chart .dot{width:8px;height:8px;flex:none;border-radius:50%}
+.proc-status-chart .amber{background:#f5bd4f}.proc-status-chart .violet-dot{background:#8d75ed}.proc-status-chart .coral{background:#f58c70}
+.proc-bar-chart{position:relative;display:flex;height:190px;align-items:stretch;padding:8px 8px 0 38px;background:repeating-linear-gradient(to bottom,transparent 0,transparent 43px,var(--line) 44px)}
+.proc-bar-chart .axis{position:absolute;inset:0 auto 24px 0;display:flex;flex-direction:column;justify-content:space-between;color:var(--muted);font-size:10px}
+.proc-bar-wrap{position:relative;display:flex;height:100%;flex:1;align-items:flex-end;justify-content:center}
+.proc-bar{z-index:1;width:38%;max-width:52px;border-radius:5px 5px 0 0}
+.proc-bar.bar-0{background:#d9cfb3}.proc-bar.bar-1{background:#3e5b46}.proc-bar.bar-2{background:#a56bad}
+.proc-bar-wrap small{position:absolute;bottom:-20px;color:var(--muted);font-size:10px;white-space:nowrap}
+.proc-budget-card{display:flex;min-height:190px;flex-direction:column;justify-content:center}
+.proc-gauge{position:relative;display:flex;height:132px;align-items:flex-end;justify-content:center;overflow:hidden;padding-bottom:8px}
+.proc-gauge-arc{position:absolute;top:0;width:min(100%,220px);height:132px;overflow:visible}
+.proc-gauge strong{z-index:1;color:var(--content);font-size:24px;line-height:1}
+.proc-gauge small{z-index:1;margin-top:5px;color:var(--muted);font-size:10px}
+.proc-budget-values{display:flex;justify-content:space-between;gap:10px;padding:0 4px}
+.proc-budget-values span{display:grid;gap:2px}.proc-budget-values span:last-child{text-align:right}
+.proc-budget-values b{color:var(--content);font-size:12px}.proc-budget-values small{color:var(--muted);font-size:10px}
+.proc-project-table{border-collapse:collapse;white-space:nowrap}
+.proc-project-table th{padding:8px 5px;font-size:10px;font-weight:500}
+.proc-project-table td{padding:9px 5px;color:var(--content);font-size:11px}
+.proc-project-table td:first-child{align-items:center}
+.proc-project-code{display:inline-grid;width:26px;height:26px;margin-right:8px;place-items:center;border-radius:7px;background:#efebff;color:#4b398b;font-size:9px}
+.proc-pill{display:inline-flex;align-items:center;gap:5px;border-radius:20px;padding:4px 8px;font-size:10px}
+.proc-pill i{width:7px;height:7px;border-radius:50%}.proc-pill.green{background:#e9f7eb;color:#226331}.proc-pill.green i{background:#23843d}.proc-pill.amber{background:#fff4dc;color:#79531a}.proc-pill.amber i{background:#eaa927}
+.proc-more{border:0;background:transparent;color:var(--muted);font-size:17px}
+.proc-task-row{display:flex;align-items:flex-start;gap:12px;padding:12px 0;color:var(--content);font-size:11px}
+.proc-task-row>span{display:grid;gap:4px}.proc-task-row small{color:var(--muted);font-size:10px}
+.proc-task-row.completed>span{text-decoration:line-through;color:var(--muted)}
+.proc-checkbox{display:grid;width:16px;height:16px;flex:none;place-items:center;margin-top:1px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:#fff;cursor:pointer}
+.proc-checkbox svg{width:12px;height:12px}.proc-task-row.completed .proc-checkbox{border-color:#278237;background:#278237}
+@media(max-width:639px){.proc-status-chart{grid-template-columns:minmax(95px,1fr) minmax(100px,1fr);gap:8px}.proc-status-chart li{font-size:10px}.proc-project-table{min-width:500px}}

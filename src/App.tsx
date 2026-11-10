@@ -257,6 +257,10 @@ export function AdminApp() {
   }
 
   function navigate(name: string) {
+    if (name === 'Create Requisition' && can(access, 'createRequisition')) {
+      openNewRequisition();
+      return;
+    }
     const quotationShortcut = name === 'Requisitions:Quotations';
     const destination = normalizeConfigurationPage(quotationShortcut ? 'Requisitions' : name);
     if (destination === 'Log out') {
@@ -479,6 +483,7 @@ export function AdminApp() {
           executiveStyle: access.id === 'cfo',
           financeStyle: access.id === 'finance',
           supplierStyle: access.id === 'supplier',
+          procurementStyle: access.id === 'procurement-officer',
           activeModuleStyle: access.id === 'cfo',
           profileName:
             access.id === 'finance'
@@ -506,7 +511,7 @@ export function AdminApp() {
               {rolePreview.enabled && (
                 <RolePreviewControl value={access.id} onChange={selectPreviewRole} />
               )}
-              <CreateRequestButton onClick={openNewRequisition} />
+              {access.id !== 'procurement-officer' && <CreateRequestButton onClick={openNewRequisition} />}
             </>
           ),
         }}
