@@ -34,6 +34,7 @@ import { useApiCollection } from '../hooks/useApiCollection.ts';
 import { RoleDashboardLayout } from '../components/layout/RoleDashboardLayout.tsx';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import type { Navigate } from '../types';
+import { contractPreviewData } from '../data/contractPreviewData.ts';
 
 const money = (value: number | string) =>
   new Intl.NumberFormat('en-UG', {
@@ -270,7 +271,13 @@ function ContractTable({
 }
 
 export function ContractOfficerWorkspace({ page, navigate }: { page: string; navigate: Navigate }) {
-  const collection = useApiCollection<ContractRecord>('/api/contracts/');
+  const [preview, setPreview] = useState(
+    () => new URLSearchParams(window.location.search).get('contractPreview') !== 'off',
+  );
+  const liveCollection = useApiCollection<ContractRecord>('/api/contracts/', !preview);
+  const collection = preview
+    ? { ...liveCollection, records: contractPreviewData, loading: false, error: '' }
+    : liveCollection;
   const [selected, setSelected] = useState<number | null>(() => {
     const value =
       typeof window === 'undefined'
@@ -285,8 +292,12 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
   }>({ key: '', data: null, error: '' });
   const [revision, setRevision] = useState(0);
   const detailKey = `${selected}:${revision}`;
-  const detail = detailResult.key === detailKey ? detailResult.data : null;
-  const detailError = detailResult.key === detailKey ? detailResult.error : '';
+  const detail = preview
+    ? (contractPreviewData.find((item) => item.id === selected) ?? null)
+    : detailResult.key === detailKey
+      ? detailResult.data
+      : null;
+  const detailError = preview ? '' : detailResult.key === detailKey ? detailResult.error : '';
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('All statuses');
   const [tab, setTab] = useState('Overview');
@@ -295,20 +306,40 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
   const [formError, setFormError] = useState('');
   const [notice, setNotice] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
-  const suppliers = useApiCollection<{ id: number; name: string }>(
+  const liveSuppliers = useApiCollection<{ id: number; name: string }>(
     '/api/suppliers/',
-    editor?.kind === 'new' || editor?.kind === 'edit',
+    !preview && (editor?.kind === 'new' || editor?.kind === 'edit'),
   );
-  const departments = useApiCollection<{ id: number; name: string }>(
+  const liveDepartments = useApiCollection<{ id: number; name: string }>(
     '/api/departments/',
-    editor?.kind === 'new' || editor?.kind === 'edit',
+    !preview && (editor?.kind === 'new' || editor?.kind === 'edit'),
   );
+  const suppliers = preview
+    ? {
+        records: contractPreviewData.map((item) => ({
+          id: item.supplier,
+          name: item.supplier_name,
+        })),
+        loading: false,
+        error: '',
+      }
+    : liveSuppliers;
+  const departments = preview
+    ? {
+        records: contractPreviewData.map((item) => ({
+          id: item.department,
+          name: item.department_name,
+        })),
+        loading: false,
+        error: '',
+      }
+    : liveDepartments;
   useEffect(() => {
     if (editor) dialog.current?.showModal();
     else dialog.current?.close();
   }, [editor]);
   useEffect(() => {
-    if (selected === null) return;
+    if (selected === null || preview) return;
     const controller = new AbortController();
     void contractsApi
       .detail(selected, controller.signal)
@@ -321,7 +352,7 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
           setDetailResult({ key: detailKey, data: null, error: errorMessage(reason) });
       });
     return () => controller.abort();
-  }, [selected, detailKey]);
+  }, [selected, detailKey, preview]);
   useEffect(() => {
     const onHistory = () => {
       const value = new URLSearchParams(location.search).get('contractId');
@@ -348,12 +379,18 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
     setEditor(next);
   }
   function refresh() {
-    collection.reload();
+    if (!preview) collection.reload();
     setRevision((value) => value + 1);
   }
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!editor || saving) return;
+    if (preview) {
+      setFormError(
+        'This is sample data for the design preview. Switch to Live data to save a real contract.',
+      );
+      return;
+    }
     const data = new FormData(event.currentTarget);
     const body: Record<string, unknown> = Object.fromEntries(data.entries());
     setSaving(true);
@@ -590,9 +627,21 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
           >
             <svg viewBox="0 0 240 140" aria-hidden="true">
               {Array.from({ length: 24 }, (_, index) => {
-                const start = Math.PI + index * Math.PI / 24 + 0.018;
+                const start = Math.PI + (index * Math.PI) / 24 + 0.018;
                 const end = start + Math.PI / 24 - 0.036;
-                return <path key={index} d={`M ${120 + 96 * Math.cos(start)} ${120 + 96 * Math.sin(start)} A 96 96 0 0 1 ${120 + 96 * Math.cos(end)} ${120 + 96 * Math.sin(end)}`} fill="none" stroke={index / 24 < (complianceRate || 0) / 100 ? 'var(--operations-positive)' : 'var(--table)'} strokeWidth="22" />;
+                return (
+                  <path
+                    key={index}
+                    d={`M ${120 + 96 * Math.cos(start)} ${120 + 96 * Math.sin(start)} A 96 96 0 0 1 ${120 + 96 * Math.cos(end)} ${120 + 96 * Math.sin(end)}`}
+                    fill="none"
+                    stroke={
+                      index / 24 < (complianceRate || 0) / 100
+                        ? 'var(--operations-positive)'
+                        : 'var(--table)'
+                    }
+                    strokeWidth="22"
+                  />
+                );
               })}
             </svg>
             <div>
@@ -692,6 +741,26 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
 
   return (
     <div className="contract-workspace">
+      <div className="operations-preview-bar">
+        <span>{preview ? 'Sample data · Design preview' : 'Live data'}</span>
+        <button
+          type="button"
+          className={buttonClass}
+          onClick={() => {
+            const next = !preview;
+            const url = new URL(window.location.href);
+            url.searchParams.set('contractPreview', next ? 'on' : 'off');
+            url.searchParams.delete('contractId');
+            window.history.replaceState(window.history.state, '', url.pathname + url.search);
+            setSelected(null);
+            setEditor(null);
+            setNotice('');
+            setPreview(next);
+          }}
+        >
+          {preview ? 'Use live data' : 'Show sample data'}
+        </button>
+      </div>
       {selected === null ? (
         page === 'Contract Overview' ? (
           overview
@@ -1023,6 +1092,12 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
                         type="button"
                         className={buttonClass}
                         onClick={() => {
+                          if (preview) {
+                            setNotice(
+                              'This sample agreement is for the design preview; no file has been uploaded.',
+                            );
+                            return;
+                          }
                           void download(
                             `/api/contracts/${detail.id}/documents/${item.id}/download/`,
                             item.file.split('/').pop() || item.title,
@@ -1130,6 +1205,12 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
                           type="button"
                           className={buttonClass}
                           onClick={() => {
+                            if (preview) {
+                              setNotice(
+                                'This sample evidence is for the design preview; no file has been uploaded.',
+                              );
+                              return;
+                            }
                             void download(
                               `/api/contracts/${detail.id}/evidence/${item.id}/download/`,
                               item.file.split('/').pop() || 'Service evidence',

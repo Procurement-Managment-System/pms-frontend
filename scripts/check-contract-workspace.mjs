@@ -280,6 +280,45 @@ try {
   });
   await send('Page.navigate', { url: app + '/?previewRole=contract-officer' });
   await until(
+    `Boolean(document.querySelector('.operations-chart-grid')) && document.body.textContent.includes('Sample data')`,
+  );
+  assert.ok(
+    await evaluate(`document.body.textContent.includes('School network maintenance')`),
+    'Temporary preview populates the register',
+  );
+  assert.ok(
+    await evaluate(
+      `(()=>{const frame=document.querySelector('.operations-shell').getBoundingClientRect();return frame.x===0&&frame.y===0&&Math.abs(frame.width-innerWidth)<1})()`,
+    ),
+    'Application fills the viewport without the reference backdrop',
+  );
+  assert.equal(
+    await evaluate(`getComputedStyle(document.querySelector('.topbar')).borderBottomWidth`),
+    '0px',
+  );
+  await new Promise((resolve) => setTimeout(resolve, 1800));
+  await screenshot('contract-sample-overview');
+  await click('New contract');
+  await fill({
+    title: 'Preview only',
+    kind: 'SERVICES',
+    supplier: '1',
+    department: '1',
+    value: '500000',
+    notice_days: '30',
+    start_date: '2026-11-10',
+    end_date: '2027-11-10',
+    description: 'Visual preview only',
+    obligations: 'Sample obligation',
+  });
+  await evaluate(`document.querySelector('dialog[open] form').requestSubmit()`);
+  await until(
+    `document.querySelector('dialog[open]')?.textContent.includes('Switch to Live data')`,
+  );
+  assert.equal(mutations.length, 0, 'Preview records cannot write to the backend');
+  await click('Cancel', 'dialog[open] button');
+  await click('Use live data');
+  await until(
     `Boolean(document.querySelector('.operations-chart-grid')) && document.body.textContent.includes('Browser maintenance contract')`,
   );
   assert.equal(

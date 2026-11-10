@@ -301,7 +301,9 @@ export function AdminApp() {
       window.history.pushState(
         { appPage: destination, sourcingDraftId: nextSourcingDraftId },
         '',
-        nextPath,
+        access.id === 'contract-officer' && new URLSearchParams(window.location.search).has('contractPreview')
+          ? `${nextPath}?contractPreview=${new URLSearchParams(window.location.search).get('contractPreview') === 'off' ? 'off' : 'on'}`
+          : nextPath,
       );
     }
     if (destination !== 'Sourcing & RFQs') setSourcingDraftId(null);
