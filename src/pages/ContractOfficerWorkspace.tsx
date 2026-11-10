@@ -589,22 +589,11 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
             }
           >
             <svg viewBox="0 0 240 140" aria-hidden="true">
-              <path
-                d="M 24 120 A 96 96 0 0 1 216 120"
-                fill="none"
-                stroke="var(--table)"
-                strokeWidth="22"
-                strokeLinecap="round"
-              />
-              <path
-                d="M 24 120 A 96 96 0 0 1 216 120"
-                fill="none"
-                stroke="var(--operations-primary)"
-                strokeWidth="22"
-                strokeLinecap="round"
-                pathLength="100"
-                strokeDasharray={`${complianceRate || 0} 100`}
-              />
+              {Array.from({ length: 24 }, (_, index) => {
+                const start = Math.PI + index * Math.PI / 24 + 0.018;
+                const end = start + Math.PI / 24 - 0.036;
+                return <path key={index} d={`M ${120 + 96 * Math.cos(start)} ${120 + 96 * Math.sin(start)} A 96 96 0 0 1 ${120 + 96 * Math.cos(end)} ${120 + 96 * Math.sin(end)}`} fill="none" stroke={index / 24 < (complianceRate || 0) / 100 ? 'var(--operations-positive)' : 'var(--table)'} strokeWidth="22" />;
+              })}
             </svg>
             <div>
               <strong>{complianceRate === null ? '—' : `${complianceRate}%`}</strong>

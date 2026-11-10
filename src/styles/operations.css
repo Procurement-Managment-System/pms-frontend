@@ -707,15 +707,8 @@
   #root .operations-shell .topbar .header-role-preview {
     flex-basis: auto;
   }
-  #root .operations-shell .operations-settings-button {
-    display: none;
-  }
 }
 @media (max-width: 600px) {
-  #root .operations-shell .topbar .top-actions {
-    width: 100%;
-    justify-content: flex-end;
-  }
   #root .operations-shell .workspace-dashboard {
     padding: 4px;
   }
@@ -866,4 +859,316 @@ body:has(.department-head-screen:not(.non-catalogue-dialog).theme-light) {
 }
 #root .contract-workspace .operations-task small {
   font-size: 12px !important;
+}
+/* Dedicated operational frame; original three personas retain their existing chrome. */
+#root
+  :is(.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  .operational-sidebar {
+  position: sticky;
+  top: 0;
+  width: var(--workspace-sidebar-width, 260px);
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 42px 12px 20px;
+  overflow: visible;
+  z-index: 30;
+}
+#root .operational-sidebar .brand-identity {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 6px 34px;
+  height: 48px;
+  padding: 0;
+}
+#root .operational-sidebar .brand-identity-logo {
+  width: 38px;
+  height: 38px;
+}
+#root .operational-sidebar .brand-identity-statement {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: left;
+}
+#root .operational-navigation {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+#root .operational-navigation section {
+  margin-bottom: 22px;
+}
+#root .operational-group-label {
+  margin: 0 8px 12px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+#root .operational-sidebar .nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  margin-bottom: 4px;
+  text-align: left;
+  font-size: 14px;
+  background: transparent;
+  border: 0;
+}
+#root .operational-sidebar .nav-item svg {
+  flex-shrink: 0;
+}
+#root .operational-sidebar .nav-item span {
+  white-space: nowrap;
+}
+#root .operational-sidebar-footer {
+  flex-shrink: 0;
+  padding-top: 12px;
+}
+#root .operational-account {
+  position: relative;
+  margin-top: 20px;
+}
+#root .operational-account summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  list-style: none;
+  padding: 6px;
+}
+#root .operational-account summary::-webkit-details-marker {
+  display: none;
+}
+#root .operational-avatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--operations-accent-tint);
+  color: var(--operations-primary);
+  font-weight: 600;
+}
+#root .operational-account-name {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 3px;
+}
+#root .operational-account-name strong {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+#root .operational-account-name small {
+  font-size: 11px;
+  color: var(--muted);
+}
+#root .operational-account-menu {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  width: 250px;
+  max-width: calc(100vw - 24px);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  background: var(--panel);
+  box-shadow: 0 12px 40px #0002;
+  z-index: 60;
+}
+#root .operational-account-menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px;
+  text-align: left;
+}
+#root .operational-account-menu .header-role-preview {
+  display: grid;
+  width: 100%;
+}
+#root
+  .operational-sidebar[data-collapsed='true']
+  :is(.operational-group-label, .operational-account-name, summary > svg) {
+  display: none;
+}
+#root .operational-sidebar[data-collapsed='true'] .brand-identity {
+  margin-top: 36px;
+  margin-bottom: 20px;
+}
+#root .operations-shell .topbar .profile[hidden] {
+  display: none;
+}
+#root .operations-shell .topbar {
+  border: 0;
+  padding: 20px 24px;
+  background: var(--panel);
+}
+#root .operations-shell .operations-global-search {
+  max-width: 250px;
+}
+#root .operations-shell .top-actions {
+  flex-direction: row-reverse;
+}
+#root .operations-shell .top-actions > .icon-button {
+  border-radius: 50%;
+  background: var(--surface);
+  width: 38px;
+  height: 38px;
+}
+#root .operations-shell :is(.app-shell-content, main) {
+  background: var(--panel);
+}
+#root .operations-shell .workspace-dashboard {
+  padding: 8px 24px 24px;
+}
+#root .operations-shell .workspace-dashboard-header {
+  margin-bottom: 30px;
+  align-items: center;
+}
+#root .operations-shell .workspace-dashboard-header > div:first-child > p:first-child {
+  display: none;
+}
+#root .operations-shell .workspace-dashboard-header h1 {
+  font-size: 32px;
+  font-weight: 650;
+}
+#root .operations-shell .workspace-dashboard-header h1 + p {
+  font-size: 14px;
+  margin-top: 6px;
+}
+@media (min-width: 1280px) {
+  #root .app.operations-shell {
+    --workspace-sidebar-width: 260px;
+    margin: 36px auto;
+    width: calc(100% - 64px);
+    height: calc(100dvh - 72px);
+    border-radius: 16px;
+  }
+}
+@media (max-width: 760px) {
+  #root
+    :is(.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+    .operational-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    height: 100dvh;
+    width: 260px !important;
+    transform: translateX(-100%);
+  }
+  #root
+    :is(.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+    .operational-sidebar[data-mobile-open='true'] {
+    transform: translateX(0);
+  }
+  #root .operations-shell .workspace-dashboard {
+    padding: 12px;
+  }
+  #root .operations-shell .topbar {
+    padding: 12px;
+  }
+  #root .operations-shell .workspace-dashboard-header {
+    align-items: flex-start;
+  }
+}
+@media (max-width: 1023px) {
+  #root .operations-shell .topbar {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 10px;
+  }
+  #root .operations-shell .top-actions {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
+    flex-wrap: nowrap;
+  }
+  #root .operations-shell .operations-global-search {
+    flex: 1;
+    min-width: 0;
+  }
+  #root .operations-shell .operations-global-search label {
+    min-width: 0;
+    width: 100%;
+  }
+  #root .operations-shell .operations-global-search input {
+    width: 100%;
+    min-width: 0;
+  }
+  #root .operations-shell .operations-global-search kbd {
+    display: none;
+  }
+  #root .department-head-screen:not(.non-catalogue-dialog) .department-head-header {
+    display: flex;
+    flex-wrap: nowrap;
+  }
+  #root .department-head-screen:not(.non-catalogue-dialog) .department-head-header > label {
+    flex: 1;
+    min-width: 0;
+  }
+  #root .department-head-screen:not(.non-catalogue-dialog) .department-head-header-actions {
+    flex: 0 0 auto;
+    width: auto;
+  }
+}
+#root .operations-shell .workspace-dashboard {
+  background: var(--panel);
+}
+#root .operations-shell .workspace-dashboard-header h1 {
+  font-size: 32px !important;
+  line-height: 1.2 !important;
+}
+#root .operational-nav-count {
+  margin-left: auto;
+  background: var(--panel);
+  border-radius: 20px;
+  padding: 2px 7px;
+  font-size: 11px;
+}
+#root .operational-sidebar[data-collapsed='true'] .operational-nav-count {
+  display: none;
+}
+#root .operations-shell .operations-chart {
+  height: 190px;
+}
+#root .operations-shell .operations-chart-grid > .operations-panel {
+  min-height: 260px;
+}
+#root .operations-shell .operations-donut {
+  min-height: 190px;
+}
+@media (max-width: 600px) {
+  #root .operations-shell .workspace-dashboard-header h1 {
+    font-size: 26px !important;
+  }
+}
+#root .app.operations-shell main {
+  background: var(--panel);
+}
+#root .app.operations-shell main .workspace-dashboard .workspace-dashboard-header h1 {
+  font-size: 34px !important;
+  line-height: 1.2 !important;
+}
+#root .app.operations-shell .operations-global-search label {
+  height: 40px;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+#root .app.operations-shell .operations-gauge {
+  max-width: 220px;
+  margin-top: 12px;
+}
+@media (max-width: 600px) {
+  #root .app.operations-shell main .workspace-dashboard .workspace-dashboard-header h1 {
+    font-size: 26px !important;
+  }
 }

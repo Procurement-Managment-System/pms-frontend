@@ -515,11 +515,9 @@ export function AdminApp() {
           onOpenApprovalRequest: openBudgetApprovalRequest,
           onOpenDelivery: openDelivery,
           openSidebar: () => setSidebar(true),
+          previewAction: rolePreview.enabled ? <RolePreviewControl value={access.id} onChange={selectPreviewRole} /> : null,
           action: (
             <>
-              {rolePreview.enabled && (
-                <RolePreviewControl value={access.id} onChange={selectPreviewRole} />
-              )}
               {access.id !== 'procurement-officer' && <CreateRequestButton onClick={openNewRequisition} />}
             </>
           ),

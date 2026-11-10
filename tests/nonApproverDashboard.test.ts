@@ -232,7 +232,7 @@ test('the shared shell ignores role-specific presentation flags for non-approver
   }
 });
 
-test('procurement sidebar shows overview, workspace divisions, and request links', async () => {
+test('procurement uses the operational frame with grouped links and a bottom account menu', async () => {
   const { AppShell } = await load('/src/components/layout/AppShell.tsx');
   const { AccessProvider } = await load('/src/access/AccessContext.tsx');
   const { navigationForAccess, requestNavigationForAccess } = await load(
@@ -278,9 +278,10 @@ test('procurement sidebar shows overview, workspace divisions, and request links
       ),
     );
   const dashboardHtml = renderSidebar('Dashboard');
-  for (const label of ['Overview', 'MY WORKSPACE', 'MAIN', 'SOURCING', 'OPERATIONS', 'REQUESTS']) {
+  for (const label of ['Overview', 'MAIN', 'VENDORS', 'FINANCE', 'REQUESTS', 'operational-account', 'Settings']) {
     assert.ok(dashboardHtml.includes(label), label);
   }
+  assert.ok(!dashboardHtml.includes('shell-help'));
   const requestHtml = renderSidebar('Requests');
   for (const label of ['Create Requisition', 'My Requests', 'Drafts', 'Item Categorization']) {
     assert.ok(requestHtml.includes(label), label);

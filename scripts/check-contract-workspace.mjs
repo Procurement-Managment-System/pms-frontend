@@ -318,13 +318,26 @@ try {
     }
   }
   await screenshot('contract-overview-light-mobile');
+  assert.ok(
+    await evaluate(
+      `document.querySelector('.operations-global-search').getBoundingClientRect().width>80`,
+    ),
+    'Mobile search remains usable',
+  );
+  assert.ok(
+    await evaluate(
+      `document.querySelector('.operations-settings-button').getBoundingClientRect().width>20`,
+    ),
+    'Mobile settings remains visible',
+  );
   await send('Emulation.setDeviceMetricsOverride', {
     width: 1440,
     height: 1000,
     deviceScaleFactor: 1,
     mobile: false,
   });
-  await click('Dark Mode', '.sidebar-bottom button');
+  await evaluate(`document.querySelector('.operational-account').open=true`);
+  await click('Dark mode', '.operational-account-menu button');
   assert.ok(await evaluate(`document.querySelector('.operations-shell.dark')!==null`));
   await screenshot('contract-overview-dark-desktop');
   await click('New contract');
@@ -380,13 +393,13 @@ try {
   );
   await click('History', '.operations-tabs button');
   assert.ok(await evaluate(`document.body.textContent.includes('Terms accepted')`));
-  await click('Contract Overview', '.sidebar-navigation button');
+  await click('Overview', '.operational-navigation button');
   await until(`Boolean(document.querySelector('.operations-chart-grid'))`);
   assert.ok(
     await evaluate(`!new URLSearchParams(location.search).has('contractId')`),
     'Sidebar overview clears the selected detail',
   );
-  await click('Contract Reviews', '.sidebar-navigation button');
+  await click('Reviews & approvals', '.operational-navigation button');
   await until(`document.body.textContent.includes('Contracts awaiting review')`);
   assert.equal(
     await evaluate(`document.querySelectorAll('.operations-table tbody tr').length`),
@@ -429,6 +442,20 @@ try {
       `Boolean(document.querySelector('.app-shell')) && document.querySelector('.header-role-preview select')?.value===${JSON.stringify(role)}`,
     );
     const original = ['system-admin', 'general-user', 'supplier'].includes(role);
+    if (!original) {
+      assert.ok(
+        await evaluate(
+          `Boolean(document.querySelector('.operational-sidebar-footer .operational-account'))`,
+        ),
+        role + ' has the shared bottom account menu',
+      );
+      assert.ok(
+        await evaluate(
+          `!document.querySelector('.topbar .header-create-request') && !document.querySelector('.topbar .header-role-preview')`,
+        ),
+        role + ' keeps the operational top bar minimal',
+      );
+    }
     assert.ok(
       await evaluate(
         `Boolean(document.querySelector(${JSON.stringify(original ? '.non-approver-shell' : '.operations-shell')}))`,
@@ -454,6 +481,10 @@ try {
   console.log(
     'PASS contract overview structure, light/dark themes, seven responsive widths, registration, upload, submit/approve, milestone, renewal proposal and history; role-frame separation and responsive navigation for all existing shared-shell roles. Every backend request intercepted.',
   );
+} catch (error) {
+  console.log(await evaluate('document.body.innerText.slice(0, 5000)'));
+  console.log(errors);
+  throw error;
 } finally {
   await send('Page.close').catch(() => {});
   ws.close();

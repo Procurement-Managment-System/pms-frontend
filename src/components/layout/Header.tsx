@@ -38,6 +38,7 @@ interface HeaderProps {
   onOpenApprovalRequest: (id: number) => void;
   onOpenDelivery: (id: number) => void;
   action?: ReactNode;
+  previewAction?: ReactNode;
 }
 
 export function Header({
@@ -48,6 +49,7 @@ export function Header({
   onOpenApprovalRequest,
   onOpenDelivery,
   action,
+  previewAction,
 }: HeaderProps) {
   const { profile: accessProfile } = useAccess();
   const operational = !usesNonApproverLayout(accessProfile);
@@ -191,7 +193,12 @@ export function Header({
         </div>
       )}
       <div className="top-actions">
-        {action}
+        {!operational && (
+          <>
+            {previewAction}
+            {action}
+          </>
+        )}
         {operational && (
           <button
             type="button"
@@ -225,6 +232,7 @@ export function Header({
         <button
           type="button"
           className="profile"
+          hidden={operational}
           aria-label="Open user profile"
           aria-expanded={profileOpen}
           onClick={() => {
