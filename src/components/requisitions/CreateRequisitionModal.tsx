@@ -268,13 +268,7 @@ export function CreateRequisitionForm({
               disabled={formLoading || Boolean(draftLoadError)}
               className="flex flex-col gap-4 border-0 p-0"
             >
-              <div className="flex items-start gap-2 rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-800 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-200">
-                <LuFileText className="mt-0.5 shrink-0" size={17} />
-                <p>
-                  Complete each step, then submit your request. Your request will follow the
-                  approval workflow configured for your role and campus.
-                </p>
-              </div>
+
 
               {step === 1 && (
                 <SectionCard
