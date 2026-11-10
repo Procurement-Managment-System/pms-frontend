@@ -187,14 +187,14 @@ export function CreateRequisitionForm({
           aria-busy={formLoading || submitting}
           className="flex min-h-0 flex-1 flex-col text-sm"
         >
-          <nav aria-label="Request steps" className="border-b-4 border-yellow-400 py-5">
+          <nav aria-label="Request steps" className="border-b-4 border-accent py-5">
             <ol className="grid grid-cols-5">
               {steps.map((label, index) => (
                 <li key={label} className="relative min-w-0">
                   {index < steps.length - 1 && (
                     <span
                       aria-hidden="true"
-                      className={`absolute left-1/2 top-[18px] h-px w-full ${index + 1 < step ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600'}`}
+                      className={`absolute left-1/2 top-[18px] h-px w-full ${index + 1 < step ? 'bg-accent' : 'bg-line'}`}
                     />
                   )}
                   <button
@@ -212,10 +212,10 @@ export function CreateRequisitionForm({
                       }
                       goToStep(index + 1);
                     }}
-                    className="relative flex w-full flex-col items-center gap-2 bg-transparent px-1 text-center disabled:cursor-default focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-500"
+                    className="relative flex w-full flex-col items-center gap-2 bg-transparent px-1 text-center disabled:cursor-default focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
                   >
                     <span
-                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${index + 1 < step ? 'bg-emerald-500 text-white' : index + 1 === step ? 'bg-yellow-400 text-slate-900 ring-4 ring-yellow-100 dark:ring-yellow-400/20' : 'bg-slate-200 text-slate-500 dark:bg-slate-700 dark:text-slate-300'}`}
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${index + 1 < step ? 'bg-accent text-white' : index + 1 === step ? 'bg-accent text-white ring-4 ring-accent/20' : 'bg-table text-muted'}`}
                     >
                       {index + 1 < step ? (
                         <LuCheck size={19} aria-hidden="true" />
@@ -226,7 +226,7 @@ export function CreateRequisitionForm({
                       )}
                     </span>
                     <span
-                      className={`max-w-full whitespace-normal break-words text-xs font-semibold sm:text-sm ${index + 1 < step ? 'text-emerald-600 dark:text-emerald-400' : index + 1 === step ? 'text-slate-900 dark:text-white' : 'text-slate-500 dark:text-slate-400'}`}
+                      className={`max-w-full whitespace-normal break-words text-xs font-semibold sm:text-sm ${index + 1 < step ? 'text-accent' : index + 1 === step ? 'text-content' : 'text-muted'}`}
                     >
                       {label}
                     </span>
@@ -268,8 +268,6 @@ export function CreateRequisitionForm({
               disabled={formLoading || Boolean(draftLoadError)}
               className="flex flex-col gap-4 border-0 p-0"
             >
-
-
               {step === 1 && (
                 <SectionCard
                   step={1}
@@ -657,7 +655,7 @@ export function CreateRequisitionForm({
                   description="Check the complete request before sending it for approval."
                 >
                   <div className="grid min-w-0 gap-5">
-                    <section className="rounded-xl border border-slate-200 p-4 dark:border-[#353C55]">
+                    <section className="rounded-xl border border-line p-4">
                       <div className="mb-4 flex items-center justify-between gap-3">
                         <h4 className="font-semibold">Basic information</h4>
                         <button
@@ -695,7 +693,7 @@ export function CreateRequisitionForm({
                             : []),
                         ].map(([label, value]) => (
                           <div key={label} className="min-w-0">
-                            <dt className="text-sm text-slate-500 dark:text-slate-400">{label}</dt>
+                            <dt className="text-sm text-muted">{label}</dt>
                             <dd className="mt-1 whitespace-pre-wrap break-words font-medium">
                               {value || 'Not provided'}
                             </dd>
@@ -703,7 +701,7 @@ export function CreateRequisitionForm({
                         ))}
                       </dl>
                     </section>
-                    <section className="min-w-0 rounded-xl border border-slate-200 p-4 dark:border-[#353C55]">
+                    <section className="min-w-0 rounded-xl border border-line p-4">
                       <div className="mb-4 flex items-center justify-between gap-3">
                         <h4 className="font-semibold">
                           {kind === 'services' ? 'Services' : 'Items'}
@@ -718,14 +716,11 @@ export function CreateRequisitionForm({
                       </div>
                       <ul className="grid gap-3">
                         {form.items.map((item, index) => (
-                          <li
-                            key={item.id}
-                            className="min-w-0 rounded-lg bg-slate-100 p-3 dark:bg-[#282E43]"
-                          >
+                          <li key={item.id} className="min-w-0 rounded-lg bg-table p-3">
                             <strong className="break-words">
                               {index + 1}. {item.name}
                             </strong>
-                            <p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-500 dark:text-slate-400">
+                            <p className="mt-1 whitespace-pre-wrap break-words text-sm text-muted">
                               {item.specification || 'No additional specifications'}
                             </p>
                             <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -739,9 +734,7 @@ export function CreateRequisitionForm({
                                 ['Source', item.isCustom ? 'Not in catalogue' : 'Catalogue'],
                               ].map(([label, value]) => (
                                 <div key={label}>
-                                  <dt className="text-xs text-slate-500 dark:text-slate-400">
-                                    {label}
-                                  </dt>
+                                  <dt className="text-xs text-muted">{label}</dt>
                                   <dd className="break-words font-medium">{value}</dd>
                                 </div>
                               ))}
@@ -754,7 +747,7 @@ export function CreateRequisitionForm({
                         <span>{formatUGX(grandTotal)}</span>
                       </p>
                     </section>
-                    <section className="rounded-xl border border-slate-200 p-4 dark:border-[#353C55]">
+                    <section className="rounded-xl border border-line p-4">
                       <div className="mb-4 flex items-center justify-between gap-3">
                         <h4 className="font-semibold">Justification</h4>
                         <button
@@ -768,16 +761,14 @@ export function CreateRequisitionForm({
                       <p className="whitespace-pre-wrap break-words">{form.justification}</p>
                       {(form.clarificationRecipient || form.clarificationMessage) && (
                         <dl className="mt-3 grid gap-2">
-                          <dt className="text-sm text-slate-500 dark:text-slate-400">
-                            Clarification
-                          </dt>
+                          <dt className="text-sm text-muted">Clarification</dt>
                           <dd className="whitespace-pre-wrap break-words">
                             {form.clarificationRecipient}: {form.clarificationMessage}
                           </dd>
                         </dl>
                       )}
                     </section>
-                    <section className="rounded-xl border border-slate-200 p-4 dark:border-[#353C55]">
+                    <section className="rounded-xl border border-line p-4">
                       <div className="mb-4 flex items-center justify-between gap-3">
                         <h4 className="font-semibold">Additional details</h4>
                         <button
@@ -791,22 +782,18 @@ export function CreateRequisitionForm({
                       <dl className="grid gap-4 sm:grid-cols-2">
                         {isEmergency && (
                           <div>
-                            <dt className="text-sm text-slate-500 dark:text-slate-400">
-                              Required date
-                            </dt>
+                            <dt className="text-sm text-muted">Required date</dt>
                             <dd>{form.requiredDate}</dd>
                           </div>
                         )}
                         <div>
-                          <dt className="text-sm text-slate-500 dark:text-slate-400">Comments</dt>
+                          <dt className="text-sm text-muted">Comments</dt>
                           <dd className="whitespace-pre-wrap break-words">
                             {form.comments || 'None'}
                           </dd>
                         </div>
                         <div>
-                          <dt className="text-sm text-slate-500 dark:text-slate-400">
-                            Supporting documents
-                          </dt>
+                          <dt className="text-sm text-muted">Supporting documents</dt>
                           <dd>
                             {savedDocuments.length || form.supportingDocuments.length ? (
                               <ul>
