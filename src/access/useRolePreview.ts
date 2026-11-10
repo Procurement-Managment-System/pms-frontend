@@ -41,7 +41,7 @@ function initialRole(): PreviewRoleId {
     return 'system-admin';
   }
 
-  const resolveRole = (roleId: PreviewRoleId) => {
+  const applyRoleIdentity = (roleId: PreviewRoleId) => {
     applyIdentity(roleId);
     return roleId;
   };
@@ -50,11 +50,11 @@ function initialRole(): PreviewRoleId {
   const matchedRole = Object.values(roleProfiles).find(
     (profile) => profile.id === requestedRole,
   )?.id;
-  if (matchedRole) return resolveRole(matchedRole);
+  if (matchedRole) return applyRoleIdentity(matchedRole);
 
   try {
     const value = window.sessionStorage.getItem(STORAGE_KEY) as PreviewRoleId | null;
-    return resolveRole(value && value in roleProfiles ? value : 'system-admin');
+    return applyRoleIdentity(value && value in roleProfiles ? value : 'system-admin');
   } catch {
     applyIdentity('system-admin');
     return 'system-admin';

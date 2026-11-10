@@ -12,7 +12,14 @@ const pending = new Map();
 ws.onmessage = ({ data }) => {
   const message = JSON.parse(data);
   const callback = pending.get(message.id);
-  if (callback) { pending.delete(message.id); message.error ? callback.reject(message.error) : callback.resolve(message.result); }
+  if (callback) {
+    pending.delete(message.id);
+    if (message.error) {
+      callback.reject(message.error);
+    } else {
+      callback.resolve(message.result);
+    }
+  }
 };
 function send(method, params = {}) {
   return new Promise((resolve, reject) => {

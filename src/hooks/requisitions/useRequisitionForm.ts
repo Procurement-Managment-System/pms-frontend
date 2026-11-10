@@ -118,6 +118,13 @@ export function useRequisitionForm({
 
   const getFieldError = (field: string) => issues.find((issue) => issue.field === field)?.message;
 
+  const validateFields = (fields: string[]) => {
+    const matching = (field: string) => fields.some((root) => field === root || field.startsWith(`${root}.`));
+    const found = uniqueByField([...validateRequisition(form), ...validateApiRules(form)]).filter((issue) => matching(issue.field));
+    setIssues((current) => uniqueByField([...current.filter((issue) => !matching(issue.field)), ...found]));
+    return found.length === 0;
+  };
+
   const getItemTotal = (item: RequisitionItem) => calculateItemTotal(item, form.requestKind);
   const grandTotal = form.items.reduce((sum, item) => sum + getItemTotal(item), 0);
 
@@ -299,6 +306,16 @@ export function useRequisitionForm({
     setNotice(onRequestClarification ? 'Clarification request sent.' : 'wait for response.');
   };
 
+  const resetForm = () => {
+    setForm(createEmptyForm());
+    setIssues([]);
+    setNotice('');
+    setActionError('');
+    setDocumentError('');
+    setDraftId(undefined);
+    setIsReturned(false);
+  };
+
   return {
     form,
     issues,
@@ -311,6 +328,7 @@ export function useRequisitionForm({
     submitting,
     grandTotal,
     getFieldError,
+    validateFields,
     getItemTotal,
     setField,
     chooseCategory,
@@ -323,6 +341,7 @@ export function useRequisitionForm({
     saveDraft,
     submit,
     sendClarification,
+    resetForm,
     retryDraftLoad: () => setLoadRevision((value) => value + 1),
   };
 }

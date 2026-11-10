@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LuActivity, LuBell, LuBuilding2, LuChevronRight, LuCircleCheck, LuCircleX, LuClock3, LuDownload, LuEye, LuFileText, LuPlus, LuShieldCheck, LuStar, LuUserPlus, LuUsers } from 'react-icons/lu';
+import { LuActivity, LuBuilding2, LuChevronRight, LuCircleAlert, LuCircleCheck, LuCircleX, LuDownload, LuEye, LuFileText, LuPlus, LuShieldCheck, LuUserPlus, LuUsers } from 'react-icons/lu';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
 import { ProcurementSuppliersSection } from './ProcurementSuppliersSection.tsx';
 import { SupplierRegistrationWorkspace } from './SupplierRegistrationWorkspace.tsx';
@@ -45,19 +45,20 @@ function EmptyWorkspace({ title, message, action }: { title: string; message: st
 export function SupplierManagementWorkspace({ createRequest, onRegisterSupplier }: { createRequest: number; onRegisterSupplier: () => void }) {
   const [section, setSection] = useState<SupplierSection>('Overview');
   const [registerPending, setRegisterPending] = useState(false);
-  const [recentView, setRecentView] = useState<'Recently Added' | 'Expiring Contracts' | 'Top Performing'>('Recently Added');
   const api = useApiCollection<Supplier>('/api/frontend/suppliers/');
   const suppliers = api.records;
   const counts = useMemo(() => ({
     total: suppliers.length,
-    approved: suppliers.filter((supplier) => supplier.portalAccess === 'Active' && supplier.qualification !== 'Under review').length,
-    pending: suppliers.filter((supplier) => supplier.qualification === 'Under review').length,
-    inactive: suppliers.filter((supplier) => ['Suspended', 'Inactive'].includes(supplier.portalAccess || '')).length,
+    active: suppliers.filter((supplier) => supplier.portalAccess === 'Active').length,
+    suspended: suppliers.filter((supplier) => supplier.portalAccess === 'Suspended').length,
+    inactive: suppliers.filter((supplier) => supplier.portalAccess === 'Inactive').length,
   }), [suppliers]);
   const latest = useMemo(() => [...suppliers].sort((left, right) => Number(right.id) - Number(left.id)).slice(0, 5), [suppliers]);
-  const rated = suppliers.filter((supplier) => supplier.rating != null && Number.isFinite(Number(supplier.rating)));
-  const averageRating = rated.length ? (rated.reduce((total, supplier) => total + Number(supplier.rating), 0) / rated.length).toFixed(1) : '—';
-  const conic = counts.total ? `conic-gradient(#27c47d 0 ${counts.approved / counts.total * 100}%, #f5b735 ${counts.approved / counts.total * 100}% ${(counts.approved + counts.pending) / counts.total * 100}%, #f14c67 ${(counts.approved + counts.pending) / counts.total * 100}% 100%)` : 'conic-gradient(var(--line) 0 100%)';
+  const statusRows = [
+    { label: 'Active', count: counts.active, tone: 'bg-emerald-500' },
+    { label: 'Suspended', count: counts.suspended, tone: 'bg-amber-400' },
+    { label: 'Inactive', count: counts.inactive, tone: 'bg-slate-400' },
+  ];
 
   useEffect(() => {
     if (section === 'Supplier Directory' && registerPending) {
@@ -85,29 +86,92 @@ export function SupplierManagementWorkspace({ createRequest, onRegisterSupplier 
       {api.error && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs text-rose-800 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200" role="alert"><span>Supplier records could not be loaded: {api.error}</span><button type="button" onClick={api.reload} className="font-semibold underline">Try again</button></div>}
 
       {section === 'Overview' && <>
-        <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4" aria-label="Supplier summary">
-          <SummaryCard label="Total Suppliers" value={api.loading ? '…' : counts.total} icon={<LuUsers size={18}/>} tone="purple" />
-          <SummaryCard label="Approved Suppliers" value={api.loading ? '…' : counts.approved} icon={<LuCircleCheck size={18}/>} tone="green" />
-          <SummaryCard label="Pending Review" value={api.loading ? '…' : counts.pending} icon={<LuClock3 size={18}/>} tone="amber" />
-          <SummaryCard label="Suspended / Inactive" value={api.loading ? '…' : counts.inactive} icon={<LuCircleX size={18}/>} tone="rose" />
+        <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Supplier summary">
+          <SummaryCard label="Total suppliers" value={api.loading ? '…' : counts.total} icon={<LuUsers size={18} />} tone="purple" />
+          <SummaryCard label="Active suppliers" value={api.loading ? '…' : counts.active} icon={<LuCircleCheck size={18} />} tone="green" />
+          <SummaryCard label="Suspended suppliers" value={api.loading ? '…' : counts.suspended} icon={<LuCircleAlert size={18} />} tone="amber" />
+          <SummaryCard label="Inactive suppliers" value={api.loading ? '…' : counts.inactive} icon={<LuCircleX size={18} />} tone="rose" />
         </div>
 
-        <div className="grid min-w-0 gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(220px,.72fr)]">
-          <section className="rounded-xl border border-line bg-panel p-3" aria-label="Suppliers by status"><h2 className="mb-3 mt-0 text-xs font-bold">Suppliers by Status</h2><div className="flex flex-wrap items-center justify-center gap-4 sm:justify-around"><div className="relative grid size-28 shrink-0 place-items-center rounded-full" style={{ background: conic }}><div className="grid size-[74px] place-items-center rounded-full bg-panel text-center"><strong className="text-sm">{api.loading ? '…' : counts.total}</strong><span className="text-[8px] text-muted">Suppliers</span></div></div><ul className="m-0 grid list-none gap-2 p-0 text-[10px]">{[['Approved', counts.approved, 'bg-emerald-500'], ['Pending Review', counts.pending, 'bg-amber-400'], ['Suspended / Inactive', counts.inactive, 'bg-rose-500']].map(([label, count, color]) => <li key={String(label)} className="flex items-center gap-2"><i className={`size-2 rounded-full ${color}`}/><span className="text-muted">{label}</span><strong className="ml-auto text-content">{count} ({counts.total ? Math.round(Number(count) / counts.total * 100) : 0}%)</strong></li>)}</ul></div></section>
+        <div className="grid min-w-0 gap-3 xl:grid-cols-[minmax(0,1.35fr)_minmax(280px,.65fr)]">
+          <section className="rounded-xl border border-line bg-panel p-4" aria-label="Supplier status breakdown">
+            <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h2 className="m-0 text-sm font-bold">Supplier status</h2>
+                <p className="mb-0 mt-1 text-xs text-muted">Current portal access across registered suppliers.</p>
+              </div>
+              {!api.loading && <span className="rounded-full bg-surface px-2.5 py-1 text-[10px] font-semibold text-muted">{counts.total} total</span>}
+            </div>
+            {api.loading ? <div className="grid gap-4 py-1" aria-label="Loading supplier statuses">{statusRows.map((row) => <div key={row.label} className="grid gap-2"><div className="flex justify-between"><span className="h-3 w-20 animate-pulse rounded bg-surface" /><span className="h-3 w-8 animate-pulse rounded bg-surface" /></div><span className="h-2 rounded-full bg-surface" /></div>)}</div> : counts.total === 0 ? (
+              <p className="mb-0 rounded-lg bg-surface px-4 py-6 text-center text-xs text-muted">Supplier status will appear here after the first supplier is registered.</p>
+            ) : (
+              <div className="grid gap-4">
+                {statusRows.map((row) => {
+                  const percentage = counts.total ? Math.round(row.count / counts.total * 100) : 0;
+                  return (
+                    <div key={row.label} className="grid gap-2">
+                      <div className="flex items-center justify-between gap-3 text-xs">
+                        <span className="font-medium text-content">{row.label}</span>
+                        <span className="tabular-nums text-muted"><strong className="text-content">{row.count}</strong> · {percentage}%</span>
+                      </div>
+                      <div className="h-2 overflow-hidden rounded-full bg-surface" role="progressbar" aria-label={`${row.label} suppliers`} aria-valuemin={0} aria-valuemax={counts.total} aria-valuenow={row.count}>
+                        <div className={`h-full rounded-full ${row.tone}`} style={{ width: `${percentage}%` }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
 
-          <section className="rounded-xl border border-line bg-panel p-3" aria-label="Contract status"><h2 className="mb-3 mt-0 text-xs font-bold">Contract Status</h2><div className="grid gap-2.5">{['Active Contracts', 'Expiring (≤ 30 days)', 'Expiring (≤ 60 days)', 'Expired', 'No Contract'].map((item) => <div key={item} className="grid grid-cols-[minmax(0,1fr)_minmax(55px,1.2fr)_22px] items-center gap-2 text-[9px]"><span className="truncate text-muted">{item}</span><span className="h-1.5 rounded-full bg-surface"/><strong className="text-right text-muted">—</strong></div>)}</div><p className="mb-0 mt-3 text-[9px] text-muted">Contract records are not available from the connected supplier API.</p></section>
-
-          <div className="grid content-start gap-3">
-            <section className="rounded-xl border border-line bg-panel p-3" aria-label="Alerts and reminders"><div className="mb-2 flex items-center justify-between gap-2"><h2 className="m-0 flex items-center gap-1.5 text-xs font-bold"><LuBell size={13}/>Alerts &amp; Reminders</h2><button type="button" onClick={() => setSection('Verification & Approval')} className="text-[9px] font-semibold text-accent">View All</button></div>{[['Contracts expiring soon', 'Not connected'], ['Supplier applications awaiting review', api.loading ? '…' : String(counts.pending)]].map(([label, value]) => <div key={label} className="flex items-center justify-between gap-2 border-t border-line py-2 text-[9px]"><span className="truncate text-muted">{label}</span><strong className="shrink-0 text-content">{value}</strong></div>)}</section>
-            <section className="rounded-xl border border-line bg-panel p-3" aria-label="Quick actions"><h2 className="mb-2 mt-0 flex items-center gap-1.5 text-xs font-bold"><LuActivity size={13}/>Quick Actions</h2>{[['Invite Supplier', <LuUserPlus size={12}/>, 'Registration'], ['Review Applications', <LuShieldCheck size={12}/>, 'Verification & Approval'], ['Add / Renew Contract', <LuFileText size={12}/>, 'Contracts']].map(([label, icon, target]) => <button key={String(label)} type="button" onClick={() => setSection(target as SupplierSection)} className="mb-1.5 flex w-full items-center justify-between gap-2 rounded-md border border-line bg-surface/40 px-2.5 py-2 text-left text-[9px] font-semibold text-content hover:bg-surface"><span className="flex items-center gap-2">{icon}{label}</span><LuChevronRight size={12}/></button>)}</section>
-            <section className="rounded-xl border border-line bg-panel p-3" aria-label="Supplier performance summary"><h2 className="mb-2 mt-0 text-xs font-bold">Supplier Performance (Average)</h2><div className="flex items-center gap-2"><LuStar size={16} className="fill-amber-400 text-amber-400"/><strong className="text-lg">{averageRating} / 5</strong></div><div className="mt-2 grid grid-cols-3 gap-1 text-center text-[8px]">{[['Delivery', '—'], ['Quality', '—'], ['Responsiveness', '—']].map(([label, value]) => <div key={label} className="rounded bg-surface px-1 py-2"><span className="block text-muted">{label}</span><strong>{value}</strong></div>)}</div>{!rated.length && <p className="mb-0 mt-2 text-[9px] text-muted">Performance scores are not returned by the API.</p>}</section>
-          </div>
+          <section className="rounded-xl border border-line bg-panel p-4" aria-label="Quick actions">
+            <div className="mb-3 flex items-center gap-2">
+              <span className="grid size-9 place-items-center rounded-lg bg-accent/10 text-accent"><LuActivity size={16} /></span>
+              <div><h2 className="m-0 text-sm font-bold">Quick actions</h2><p className="mb-0 mt-0.5 text-[11px] text-muted">Common supplier tasks</p></div>
+            </div>
+            <div className="grid gap-2">
+              <button type="button" onClick={registerSupplier} className="flex items-center justify-between gap-3 rounded-lg border border-line bg-surface/40 px-3 py-3 text-left text-xs font-semibold text-content hover:bg-surface">
+                <span className="flex items-center gap-2"><LuUserPlus size={15} className="text-accent" />Register a supplier</span><LuChevronRight size={15} className="text-muted" />
+              </button>
+              <button type="button" onClick={() => setSection('Supplier Directory')} className="flex items-center justify-between gap-3 rounded-lg border border-line bg-surface/40 px-3 py-3 text-left text-xs font-semibold text-content hover:bg-surface">
+                <span className="flex items-center gap-2"><LuBuilding2 size={15} className="text-accent" />Open supplier directory</span><LuChevronRight size={15} className="text-muted" />
+              </button>
+              <button type="button" onClick={() => setSection('Verification & Approval')} className="flex items-center justify-between gap-3 rounded-lg border border-line bg-surface/40 px-3 py-3 text-left text-xs font-semibold text-content hover:bg-surface">
+                <span className="flex items-center gap-2"><LuShieldCheck size={15} className="text-accent" />Review supplier status</span><LuChevronRight size={15} className="text-muted" />
+              </button>
+            </div>
+            <p className="mb-0 mt-4 border-t border-line pt-3 text-[11px] leading-5 text-muted">Use the sections above to manage registrations, verification, contracts, and performance.</p>
+          </section>
         </div>
 
         <section className="min-w-0 overflow-hidden rounded-xl border border-line bg-panel" aria-label="Recent suppliers">
-          <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2.5"><div className="flex items-center gap-2"><LuBuilding2 size={14} className="text-muted"/><h2 className="m-0 text-xs font-bold">Recent Suppliers</h2></div><div className="flex gap-3 overflow-x-auto">{(['Recently Added', 'Expiring Contracts', 'Top Performing'] as const).map((item) => <button key={item} type="button" onClick={() => setRecentView(item)} className={`whitespace-nowrap border-b-2 px-1 py-1.5 text-[9px] font-semibold ${recentView === item ? 'border-accent text-accent' : 'border-transparent text-muted'}`}>{item}</button>)}</div></header>
-          {recentView === 'Recently Added' ? <div className="overflow-x-auto"><table className="w-full min-w-[720px] text-left text-[9px]"><thead className="bg-surface text-muted"><tr>{['Supplier Code', 'Supplier Name', 'Category', 'Rating', 'Contract Status', 'Compliance', 'Status', 'Actions'].map((heading) => <th key={heading} className="px-2.5 py-2 font-semibold">{heading}</th>)}</tr></thead><tbody className="divide-y divide-line">{latest.map((supplier) => <tr key={supplier.id} className="text-content"><td className="whitespace-nowrap px-2.5 py-2">{supplier.code || `SUP-${String(supplier.id).padStart(4, '0')}`}</td><td className="max-w-40 truncate px-2.5 py-2 font-medium" title={supplier.name}>{supplier.name}</td><td className="px-2.5 py-2"><span className="rounded-full bg-accent/10 px-2 py-1 text-[8px] text-accent">{supplier.category || 'Not categorized'}</span></td><td className="px-2.5 py-2">{supplier.rating == null ? '—' : `★ ${supplier.rating}`}</td><td className="px-2.5 py-2 text-muted">Not available</td><td className="px-2.5 py-2"><span className={`rounded-full px-2 py-1 text-[8px] ${supplier.qualification === 'Qualified' ? 'bg-emerald-500/15 text-emerald-700' : 'bg-surface text-muted'}`}>{supplier.qualification || 'Not recorded'}</span></td><td className="px-2.5 py-2">{supplier.portalAccess || '—'}</td><td className="px-2.5 py-2"><button type="button" aria-label={`Open ${supplier.name} profile`} onClick={() => setSection('Supplier Directory')} className="rounded p-1 text-muted hover:bg-surface hover:text-content"><LuEye size={13}/></button></td></tr>)}{!latest.length && <tr><td colSpan={8} className="px-3 py-8 text-center text-muted">{api.loading ? 'Loading suppliers…' : 'No suppliers are registered yet.'}</td></tr>}</tbody></table></div> : <p className="m-0 px-3 py-6 text-center text-[10px] text-muted">{recentView === 'Expiring Contracts' ? 'Contract expiry dates are not available from the connected supplier API.' : 'Supplier performance scores are not available from the connected supplier API.'}</p>}
-          <footer className="flex items-center justify-between border-t border-line px-3 py-2 text-[9px] text-muted"><span>Showing {latest.length ? 1 : 0}–{latest.length} of {suppliers.length} suppliers</span><button type="button" onClick={() => setSection('Supplier Directory')} className="font-semibold text-accent">Open directory <LuChevronRight size={11} className="inline"/></button></footer>
+          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
+            <div><h2 className="m-0 text-sm font-bold">Recent suppliers</h2><p className="mb-0 mt-1 text-[11px] text-muted">Latest supplier records, with portal status and contact details.</p></div>
+            <button type="button" onClick={() => setSection('Supplier Directory')} className="inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline">View directory <LuChevronRight size={14} /></button>
+          </header>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[640px] text-left text-xs">
+              <thead className="bg-surface text-muted"><tr>
+                {['Supplier', 'Category', 'Contact', 'Location', 'Portal status', ''].map((heading, index) => <th key={`${heading}-${index}`} className="px-3 py-2.5 font-semibold">{heading || <span className="sr-only">Actions</span>}</th>)}
+              </tr></thead>
+              <tbody className="divide-y divide-line">
+                {api.loading ? Array.from({ length: 4 }, (_, index) => <tr key={`supplier-loading-${index}`} aria-hidden="true"><td className="px-3 py-3"><span className="block h-3 w-32 animate-pulse rounded bg-surface" /></td><td className="px-3 py-3"><span className="block h-3 w-20 animate-pulse rounded bg-surface" /></td><td className="px-3 py-3"><span className="block h-3 w-24 animate-pulse rounded bg-surface" /></td><td className="px-3 py-3"><span className="block h-3 w-20 animate-pulse rounded bg-surface" /></td><td className="px-3 py-3"><span className="block h-5 w-16 animate-pulse rounded-full bg-surface" /></td><td className="px-3 py-3" /></tr>) : latest.length ? latest.map((supplier) => {
+                  const statusTone = supplier.portalAccess === 'Active' ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : supplier.portalAccess === 'Suspended' ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300' : 'bg-surface text-muted';
+                  return (
+                    <tr key={supplier.id} className="text-content">
+                      <td className="px-3 py-3"><strong className="block font-semibold">{supplier.name}</strong><span className="mt-0.5 block text-[10px] text-muted">{supplier.code || `SUP-${String(supplier.id).padStart(4, '0')}`}</span></td>
+                      <td className="px-3 py-3 text-muted">{supplier.category || 'Not categorized'}</td>
+                      <td className="px-3 py-3 text-muted"><span className="block max-w-44 truncate" title={supplier.contact || ''}>{supplier.contact || '—'}</span></td>
+                      <td className="px-3 py-3 text-muted"><span className="block max-w-36 truncate" title={supplier.location || ''}>{supplier.location || '—'}</span></td>
+                      <td className="px-3 py-3"><span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${statusTone}`}>{supplier.portalAccess || 'Unknown'}</span></td>
+                      <td className="px-3 py-3 text-right"><button type="button" aria-label={`Open ${supplier.name} profile`} onClick={() => setSection('Supplier Directory')} className="rounded-md p-1.5 text-muted hover:bg-surface hover:text-content"><LuEye size={15} /></button></td>
+                    </tr>
+                  );
+                }) : <tr><td colSpan={6} className="px-4 py-10 text-center text-xs text-muted">No suppliers are registered yet.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+          <footer className="flex items-center justify-between gap-3 border-t border-line px-4 py-2.5 text-[11px] text-muted"><span>Showing {latest.length ? 1 : 0}–{latest.length} of {suppliers.length} suppliers</span><button type="button" onClick={() => setSection('Supplier Directory')} className="font-semibold text-accent hover:underline">Open full directory</button></footer>
         </section>
       </>}
 

@@ -8,6 +8,7 @@ import { ConfigurationOverview } from '../components/system-admin/ConfigurationW
 import { DashboardPage, type DashboardPageProps } from './DashboardPage.tsx';
 import { RequesterDashboardPage } from './RequesterDashboardPage.tsx';
 import { SupplierDashboard } from './SupplierDashboard.tsx';
+import { ProcurementOfficerDashboard } from './ProcurementOfficerDashboard.tsx';
 
 type Props = Omit<DashboardPageProps, 'procurementView'>;
 
@@ -25,7 +26,7 @@ export function NonApproverDashboardPage(props: Props) {
     case 'general-user':
       return <RequesterDashboardPage navigate={props.navigate} />;
     case 'procurement-officer':
-      return <DashboardPage {...props} procurementView />;
+      return <ProcurementOfficerDashboard navigate={props.navigate} />;
     case 'supplier':
       return <SupplierDashboard />;
     default:

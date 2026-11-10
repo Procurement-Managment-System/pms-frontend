@@ -3,7 +3,7 @@ import { LuPanelLeftClose, LuPanelLeftOpen } from 'react-icons/lu';
 
 const storageKey = 'greenhill.pms.sidebar-collapsed';
 const changeEvent = 'greenhill:sidebar-collapse';
-const compactQuery = '(max-width: 1599px)';
+const compactQuery = '(max-width: 1023px)';
 function readCollapsed() {
   try { return window.localStorage.getItem(storageKey) === 'true'; }
   catch { return false; }

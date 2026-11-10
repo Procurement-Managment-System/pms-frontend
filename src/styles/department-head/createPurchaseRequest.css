@@ -3823,6 +3823,53 @@
 .dh-purchase-requests .dh-top-search { flex:1; max-width:560px; margin-right:auto; }
 .dh-purchase-requests .dh-top-search input { height:32px; border:1px solid #dfe5ed; border-radius:6px; padding:0 10px; font-size:14px; }
 .dh-purchase-requests .dh-table-range { font-size:13px; }
+
+/* Department Head Purchase Requests visual reference */
+.dh-purchase-requests-page .purchase-main.department-head-requests { display:flex; flex-direction:column; gap:20px; padding:28px 24px 32px!important; }
+.dh-purchase-requests-page .department-head-requests .purchase-heading { align-items:center; margin:0; }
+.dh-purchase-requests-page .purchase-heading h1 { margin:0 0 4px; color:var(--purchase-ink); font-size:24px!important; font-weight:700; line-height:1.2; }
+.dh-purchase-requests-page .purchase-heading p { margin:0; color:var(--purchase-muted); font-size:13px!important; }
+.dh-purchase-requests-page .department-head-create { min-height:42px; border-radius:9px; background:#254c32; padding:0 18px; font-size:13px; }
+.dh-purchase-requests-page .department-head-filter-tabs { gap:8px; }
+.dh-purchase-requests-page .department-head-filter-tabs button { min-height:34px; border:1px solid #dfe4e8; border-radius:999px; background:var(--purchase-panel,#fff); padding:0 16px; color:var(--purchase-ink); font-size:12px; font-weight:500; }
+.dh-purchase-requests-page .department-head-filter-tabs button.is-selected { border-color:#254c32; background:#254c32; color:#fff; }
+.dh-purchase-requests-page .department-head-search-row { gap:12px; }
+.dh-purchase-requests-page .department-head-request-search,.dh-purchase-requests-page .department-head-filter-control { height:42px; border:1px solid #dfe4e8; border-radius:9px; background:var(--purchase-panel,#fff); padding:0 12px; color:var(--purchase-ink); font-size:13px; }
+.dh-purchase-requests-page .department-head-request-search { flex:1; }
+.dh-purchase-requests-page .department-head-filter-control { width:min(44%,320px); }
+.dh-purchase-requests-page .department-head-request-search input { font-size:13px; }
+.dh-purchase-requests-page .department-head-records { overflow:hidden; border:1px solid #e3e7eb; border-radius:12px; background:var(--purchase-panel,#fff); }
+.dh-purchase-requests-page .department-head-requests-table-scroll { width:100%; overflow-x:auto; }
+.dh-purchase-requests-page .department-head-requests-table { width:100%; min-width:830px; border-collapse:collapse; text-align:left; }
+.dh-purchase-requests-page .department-head-requests-table th { height:48px; background:#f4f5f7; padding:0 12px; color:#42484e; font-size:12px; font-weight:600; white-space:nowrap; }
+.dh-purchase-requests-page .department-head-requests-table td { height:52px; border-top:1px solid #eceff1; padding:7px 12px; color:var(--purchase-ink); font-size:12px; white-space:nowrap; }
+.dh-purchase-requests-page .department-head-requests-table tr:hover td { background:color-mix(in srgb,var(--purchase-panel,#fff) 94%,#254c32); }
+.dh-purchase-requests-page .department-head-requests-table .request-select-column { width:42px; padding-right:4px; text-align:center; }
+.dh-purchase-requests-page .department-head-requests-table input[type=checkbox] { width:15px; height:15px; accent-color:#254c32; vertical-align:middle; }
+.dh-purchase-requests-page .request-code { font-size:12px; font-weight:600; }
+.dh-purchase-requests-page .request-description { display:block; max-width:240px; overflow:hidden; text-overflow:ellipsis; font-weight:500; }
+.dh-purchase-requests-page .request-item-summary { display:none; margin-top:3px; color:var(--purchase-muted); font-size:11px; }
+.dh-purchase-requests-page .request-amount { font-weight:600; }
+.dh-purchase-requests-page .department-head-requests-table .department-head-status { border-radius:999px; background:#fff2d1; padding:5px 11px; color:#896400; font-size:11px; font-weight:600; }
+.dh-purchase-requests-page .department-head-requests-table .department-head-status.status-approved { background:#e3f5e6; color:#26763a; }
+.dh-purchase-requests-page .department-head-requests-table .department-head-status.status-rejected,.dh-purchase-requests-page .department-head-requests-table .department-head-status.status-returned { background:#fde8e7; color:#bd332c; }
+.dh-purchase-requests-page .request-actions { display:flex; gap:6px; }
+.dh-purchase-requests-page .department-head-requests-table .department-head-row-action { display:grid; width:30px; height:30px; place-items:center; border:1px solid #e3e7eb; border-radius:7px; background:var(--purchase-panel,#fff); padding:0; color:var(--purchase-ink); }
+.dh-purchase-requests-page .department-head-pagination { display:flex; min-height:54px; align-items:center; justify-content:space-between; gap:12px; border-top:0; background:transparent; padding:4px 0 0; color:var(--purchase-muted); font-size:12px; }
+.dh-purchase-requests-page .department-head-page-controls { display:flex; gap:6px; }
+.dh-purchase-requests-page .department-head-page-controls button { display:grid; min-width:32px; height:32px; place-items:center; border:1px solid #e1e5e9; border-radius:8px; background:var(--purchase-panel,#fff); padding:0 8px; color:var(--purchase-ink); font-size:12px; }
+.dh-purchase-requests-page .department-head-page-controls button[aria-current=page] { border-color:#254c32; background:#254c32; color:white; }
+.dh-purchase-requests-page .department-head-page-controls button:disabled { opacity:.45; }
+.dh-purchase-requests-page.theme-dark .department-head-requests-table th { background:#252b40; color:#d8deed; }
+.dh-purchase-requests-page.theme-dark .department-head-requests-table td,.dh-purchase-requests-page.theme-dark .department-head-requests-table th,.dh-purchase-requests-page.theme-dark .department-head-requests-table .department-head-row-action { border-color:#353c55; }
+.dh-purchase-requests-page.theme-dark .department-head-requests-table .department-head-row-action,.dh-purchase-requests-page.theme-dark .department-head-page-controls button { background:#20263a; color:#f8fafc; }
+@media(max-width:760px) {
+  .dh-purchase-requests-page .purchase-main.department-head-requests { gap:16px; padding:20px 14px 24px!important; }
+  .dh-purchase-requests-page .purchase-heading h1 { font-size:21px!important; }
+  .dh-purchase-requests-page .department-head-search-row { flex-wrap:wrap; }
+  .dh-purchase-requests-page .department-head-request-search { flex-basis:100%; }
+  .dh-purchase-requests-page .department-head-filter-control { width:100%; }
+}
 @media(max-width:760px) {
   .dh-purchase-requests .purchase-sidebar { transform:translateX(-100%)!important; transition:transform .2s ease!important; box-shadow:none!important; }
   .dh-purchase-requests .purchase-sidebar.mobile-open { transform:translateX(0)!important; box-shadow:0 0 0 100vmax #0f172a66!important; }

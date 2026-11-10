@@ -16,14 +16,14 @@ export interface DashboardPanels {
 /** The single dashboard structure for every role without approval capability.
  * Role screens supply panel content; geometry and styling belong to this frame.
  */
-export function DashboardLayout({ title, panels }: { title: string; panels: DashboardPanels }) {
+export function DashboardLayout({ title, panels, className = '' }: { title: string; panels: DashboardPanels; className?: string }) {
   const renderPanel = (slot: keyof DashboardPanels) => (
     <div className={`dashboard-slot dashboard-slot--${slot}`} key={slot}>
       {panels[slot]}
     </div>
   );
   return (
-    <div className="dashboard-page non-approver-dashboard" aria-label={title}>
+    <div className={`dashboard-page non-approver-dashboard ${className}`} aria-label={title}>
       <h1 className="sr-only">{title}</h1>
       <div className="dashboard-layout">
         <div className="dashboard-primary">

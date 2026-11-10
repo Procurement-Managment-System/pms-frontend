@@ -71,6 +71,7 @@ import { SupplierMessagesPage } from './pages/SupplierMessagesPage.tsx';
 import { SupplierCompanyProfilePage } from './pages/SupplierCompanyProfilePage.tsx';
 import { SupplierDocumentsPage } from './pages/SupplierDocumentsPage.tsx';
 import { SupplierPurchaseOrdersPage } from './pages/SupplierPurchaseOrdersPage.tsx';
+import { SupplierOpportunitiesPage } from './pages/SupplierOpportunitiesPage.tsx';
 import { ProcurementDeliveriesPage } from './pages/ProcurementDeliveriesPage.tsx';
 import { ProcurementContractsPage } from './pages/ProcurementContractsPage.tsx';
 
@@ -356,6 +357,10 @@ export function AdminApp({
   }
 
   function navigate(name: string) {
+    if (name === 'Create Requisition' && can(access, 'createRequisition')) {
+      openNewRequisition();
+      return;
+    }
     const quotationShortcut = name === 'Requisitions:Quotations';
     const destination = normalizeConfigurationPage(quotationShortcut ? 'Requisitions' : name);
     if (destination === 'Log out') {
@@ -575,6 +580,7 @@ export function AdminApp({
           executiveStyle: access.id === 'cfo',
           financeStyle: access.id === 'finance',
           supplierStyle: access.id === 'supplier',
+          procurementStyle: access.id === 'procurement-officer',
           activeModuleStyle: access.id === 'cfo',
           profileName:
             access.id === 'finance'
@@ -602,7 +608,7 @@ export function AdminApp({
               {false && (
                 <RolePreviewControl value={access.id} onChange={selectPreviewRole} />
               )}
-              <CreateRequestButton onClick={openNewRequisition} />
+              {access.id !== 'procurement-officer' && <CreateRequestButton onClick={openNewRequisition} />}
             </>
           ),
         }}
@@ -812,6 +818,8 @@ export function AdminApp({
             />
           ) : access.id === 'supplier' && page === 'Messages' ? (
             <SupplierMessagesPage />
+          ) : access.id === 'supplier' && page === 'Opportunities / RFQs' ? (
+            <SupplierOpportunitiesPage navigate={navigate} />
           ) : access.id === 'supplier' && page === 'Company Profile' ? (
             <SupplierCompanyProfilePage />
           ) : access.id === 'supplier' && page === 'Supporting Documents' ? (

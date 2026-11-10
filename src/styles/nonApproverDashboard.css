@@ -250,6 +250,7 @@
 .supplier-category-list { display: grid; gap: 12px; }.supplier-category-list > div > div { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 5px; font-size: 9px; }.supplier-category-list b { color: var(--muted); font-size: 9px; }.supplier-category-list i { display: block; height: 5px; overflow: hidden; border-radius: 9px; background: var(--subtle); }.supplier-category-list em { display: block; height: 100%; border-radius: inherit; background: #586df5; }
 .supplier-order-list { display: grid; gap: 9px; }.supplier-order-list article { display: flex; justify-content: space-between; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line); font-size: 9px; }.supplier-order-list article > div { display: grid; gap: 4px; min-width: 0; }.supplier-order-list article > div:last-child { justify-items: end; }.supplier-order-list strong { font-size: 9px; }.supplier-order-list span { overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }.supplier-order-list b { font-size: 9px; }.supplier-order-list small { font-size: 8px; }.supplier-order-list .delivered { color: #139b6d; }.supplier-order-list .in-progress { color: #bd8b00; }
 .supplier-performance { display: flex; height: 100%; align-items: center; justify-content: space-around; gap: 8px; }.supplier-performance > div { display: grid; justify-items: center; gap: 8px; text-align: center; }.supplier-gauge { display: grid; width: clamp(54px, 7vw, 88px); aspect-ratio: 1; place-items: center; border-radius: 50%; background: conic-gradient(#21c49a 0 var(--gauge-value), var(--subtle) var(--gauge-value) 100%); }.supplier-gauge b { display: grid; width: 76%; height: 76%; place-items: center; border-radius: 50%; background: var(--panel); font-size: 10px; }.supplier-performance small { max-width: 90px; color: var(--muted); font-size: 8px; }
+.supplier-performance-heading { margin: 12px 0 4px; color: var(--content); font-size: 10px; font-weight: 600; }
 .supplier-summary { display: grid; gap: 9px; }.supplier-summary > div { display: grid; grid-template-columns: 16px 1fr auto; gap: 7px; align-items: center; padding: 8px; border: 1px solid var(--line); border-radius: 7px; font-size: 9px; }.supplier-summary svg { width: 14px; height: 14px; color: #596cf4; }.supplier-summary b { font-size: 10px; }
 .non-approver-dashboard .supplier-filter-field { position: relative; display: flex; align-items: center; width: 100%; min-width: 0; height: 32px; overflow: hidden; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); box-shadow: 0 1px 2px rgb(15 23 42 / 8%); }
 .non-approver-dashboard .supplier-filter-field input,
@@ -736,6 +737,18 @@
 .non-approver-dashboard .dashboard-admin-event-status { flex-shrink: 0; font-size: var(--font-caption); text-transform: capitalize; }
 .non-approver-dashboard .dashboard-admin-event p { margin: 4px 0 0; }
 
+/* The role-neutral dashboard frame uses the same card and spacing system for
+   Procurement, Finance, and any later role-specific dashboard composition. */
+.role-dashboard { --card-radius: 12px; --card-padding: 16px; }
+.role-dashboard .card { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: var(--card-radius); background: var(--panel); color: var(--content); }
+.role-dashboard .card-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.role-dashboard .card-heading h2 { margin: 0; color: var(--content); font-size: 13px; font-weight: 600; }
+.role-dashboard-icon { color: #14532d; }
+.role-dashboard-icon--green { background: #e8f6e9; }
+.role-dashboard-icon--violet { color: #6843c2; background: #f0eaff; }
+.role-dashboard-icon--amber { color: #9a6500; background: #fff2d5; }
+.role-dashboard-icon--blue { color: #2563a6; background: #e8f2ff; }
+
 .supplier-po-page { display: grid; min-width: 0; align-content: start; gap: 8px; padding-bottom: 8px; color: var(--content); }
 .supplier-po-tabs { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 1px; scrollbar-width: none; }.supplier-po-tabs::-webkit-scrollbar { display: none; }.supplier-po-tabs button { flex: 0 0 auto; padding: 5px 9px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--muted); font-size: 6px; }.supplier-po-tabs button.active { border-color: #249dea; background: #1b3c68; color: #dcecff; }
 .supplier-po-notice { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; border: 1px solid #2ebd8b; border-radius: 5px; background: color-mix(in srgb,#17885e 12%,var(--panel)); color: #41d49a; font-size: 7px; }.supplier-po-notice button { color: inherit; font-size: 14px; }
@@ -752,3 +765,8 @@
 .supplier-po-modal-backdrop { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 16px; background: rgb(0 0 0 / 55%); }.supplier-po-modal { position: relative; width: min(320px,100%); padding: 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--content); }.supplier-po-modal > button { position: absolute; top: 8px; right: 10px; color: var(--muted); font-size: 17px; }.supplier-po-modal h2 { margin: 0 20px 12px 0; font-size: 11px; }.supplier-po-modal p { margin: 6px 0; color: var(--muted); font-size: 8px; }.supplier-po-modal .supplier-po-preview-note { padding-top: 8px; border-top: 1px solid var(--line); }
 @media (max-width: 560px) { .supplier-po-overview { grid-template-columns: repeat(3,minmax(0,1fr)); }.supplier-po-detail-grid { grid-template-columns: minmax(0,1fr); }.supplier-po-tracking ol { grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 8px; }.supplier-po-tracking li:not(:last-child)::before { display: none; } }
 @media (max-width: 480px) { .supplier-po-overview { grid-template-columns: repeat(2,minmax(0,1fr)); }.supplier-po-actions { justify-content: stretch; }.supplier-po-actions button { flex: 1; min-width: 0; padding: 0 5px; font-size: 5px; } }
+
+/* Keep the supplier overview filters on one line while preserving every supplier filter. */
+.supplier-dashboard .dashboard-filter-controls { grid-template-columns: repeat(6, minmax(0, 1fr)) 22px; gap: 12px; }
+@media (max-width: 760px) { .supplier-dashboard .dashboard-filter-controls { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
