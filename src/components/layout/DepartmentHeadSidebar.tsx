@@ -108,10 +108,7 @@ export function DepartmentHeadSidebar({
     setLogoutError('');
     try {
       await request('/auth/logout/', { method: 'POST' });
-      window.location.assign(
-        import.meta.env.VITE_AUTH_PORTAL_URL?.trim() ||
-          'https://greenhill-auth-frontend2.onrender.com',
-      );
+      window.location.assign('/login');
     } catch (reason) {
       setLogoutError(reason instanceof Error ? reason.message : 'Unable to sign out. Please try again.');
       setSigningOut(false);
