@@ -78,7 +78,8 @@ export function AdminActivityCharts({ records, points, total, variant = 'both', 
                   const x = ((event.clientX - bounds.left) / bounds.width) * 240 - 120;
                   const y = ((event.clientY - bounds.top) / bounds.height) * 190 - 94;
                   const angle = (Math.atan2(x, -y) + Math.PI * 2) % (Math.PI * 2);
-                  setHoveredModule(Math.round((angle / (Math.PI * 2)) * count) % count);
+                  const index = Math.round((angle / (Math.PI * 2)) * count) % count;
+                  setHoveredModule(index < groups.length ? index : null);
                 }}
                 aria-label={
                   groups.length
@@ -163,7 +164,7 @@ export function AdminActivityCharts({ records, points, total, variant = 'both', 
                   );
                 })}
               </svg>
-              {hoveredModule !== null && (
+              {hoveredModule !== null && groups[hoveredModule] && (
                 <ChartTooltip
                   label={groups[hoveredModule].label}
                   detail={`${groups[hoveredModule].value} ${metricLabel ?? 'recorded actions'}`}

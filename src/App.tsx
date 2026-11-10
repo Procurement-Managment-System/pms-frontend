@@ -68,6 +68,7 @@ import { SupplierMessagesPage } from './pages/SupplierMessagesPage.tsx';
 import { SupplierCompanyProfilePage } from './pages/SupplierCompanyProfilePage.tsx';
 import { SupplierDocumentsPage } from './pages/SupplierDocumentsPage.tsx';
 import { SupplierPurchaseOrdersPage } from './pages/SupplierPurchaseOrdersPage.tsx';
+import { SupplierOpportunitiesPage } from './pages/SupplierOpportunitiesPage.tsx';
 import { ProcurementDeliveriesPage } from './pages/ProcurementDeliveriesPage.tsx';
 import { ProcurementContractsPage } from './pages/ProcurementContractsPage.tsx';
 
@@ -715,6 +716,8 @@ export function AdminApp() {
             />
           ) : access.id === 'supplier' && page === 'Messages' ? (
             <SupplierMessagesPage />
+          ) : access.id === 'supplier' && page === 'Opportunities / RFQs' ? (
+            <SupplierOpportunitiesPage navigate={navigate} />
           ) : access.id === 'supplier' && page === 'Company Profile' ? (
             <SupplierCompanyProfilePage />
           ) : access.id === 'supplier' && page === 'Supporting Documents' ? (

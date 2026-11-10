@@ -3,11 +3,18 @@ import { LuCheck, LuCircleDollarSign, LuClock3, LuFileText, LuPackageCheck, LuSh
 import { DashboardLayout } from '../components/admin-dashboard/DashboardLayout.tsx';
 import { DashboardFilters } from '../components/admin-dashboard/DashboardFilters.tsx';
 import { DashboardStats } from '../components/admin-dashboard/DashboardStats.tsx';
+import { ActivityChart } from '../components/admin-dashboard/ActivityChart.tsx';
+import { AdminActivityCharts } from '../components/admin-dashboard/AdminActivityCharts.tsx';
+import { AccountOverview } from '../components/admin-dashboard/AccountOverview.tsx';
 import { Card } from '../components/ui/Card.tsx';
 
-const submissions = [2, 4, 3, 6, 4, 7, 3, 5, 2, 6, 4, 7];
+const submissionPoints = [
+  ['2026-10-13', 2], ['2026-10-15', 1], ['2026-10-17', 3], ['2026-10-19', 2],
+  ['2026-10-22', 4], ['2026-10-24', 1], ['2026-10-26', 3], ['2026-10-28', 2],
+  ['2026-10-30', 5], ['2026-11-02', 3], ['2026-11-04', 4], ['2026-11-06', 2], ['2026-11-09', 5],
+].map(([date, value]) => ({ date: String(date), label: String(date), value: Number(value) }));
 const categories = [
-  ['Office supplies', 28], ['IT & electronics', 22], ['Furniture', 18], ['Cleaning', 14], ['Other', 10],
+  ['Office supplies', 28], ['IT & electronics', 22], ['Furniture', 18], ['Cleaning', 14], ['Other', 10], ['Safety equipment', 8],
 ] as const;
 const orders = [
   ['PO-2026-0418', 'Office stationery', 'UGX 4.8M', 'In progress'],
@@ -31,28 +38,25 @@ export function SupplierDashboard() {
     { label: 'Pending Quotes', value: '2', icon: LuClock3 },
     { label: 'Rejected Quotes', value: '1', icon: LuCircleDollarSign },
   ];
-  return <DashboardLayout title="Supplier dashboard" panels={{
-    filters: <DashboardFilters>
-      <label><span>Date range</span><div className="supplier-filter-field"><input type="text" aria-label="Date range" value="01 Apr 2025 – 30 Apr 2025" readOnly /></div></label>
-      <label><span>Zone</span><div className="supplier-filter-field"><select aria-label="Zone"><option>All</option><option>Central</option><option>Eastern</option></select></div></label>
+  return <DashboardLayout title="Supplier dashboard" className="supplier-dashboard" panels={{
+    filters: <DashboardFilters onReset={() => { setCategory('All'); setStatus('All'); }}>
+      <label><span>From</span><div className="supplier-filter-field"><input type="date" aria-label="From date" value="2026-10-12" readOnly /></div></label>
+      <label><span>To</span><div className="supplier-filter-field"><input type="date" aria-label="To date" value="2026-11-10" readOnly /></div></label>
+      <label><span>Workspace</span><div className="supplier-filter-field"><select aria-label="Workspace"><option>All zones</option><option>Central</option><option>Eastern</option></select></div></label>
       <label><span>Category</span><div className="supplier-filter-field"><select aria-label="Category" value={category} onChange={(e) => setCategory(e.target.value)}><option>All</option>{categories.map(([name]) => <option key={name}>{name}</option>)}</select></div></label>
       <label><span>Purchase order</span><div className="supplier-filter-field"><select aria-label="Purchase order"><option>All</option>{orders.map(([po]) => <option key={po}>{po}</option>)}</select></div></label>
       <label><span>Status</span><div className="supplier-filter-field"><select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)}><option>All</option><option>Approved</option><option>Pending</option><option>Rejected</option></select></div></label>
     </DashboardFilters>,
     statistics: <DashboardStats cards={stats} />,
-    activity: <Card title="Quote Submissions" className="supplier-submissions-card">
-      <div className="supplier-bar-chart" role="img" aria-label="Quote submissions over the last twelve months: 2, 4, 3, 6, 4, 7, 3, 5, 2, 6, 4, 7">
-        <div className="supplier-chart-grid">{[8, 6, 4, 2, 0].map((n) => <span key={n}>{n}</span>)}</div>
-        <div className="supplier-bars">{submissions.map((height, i) => <div key={i}><i style={{ height: `${height / 8 * 100}%` }} /><span>{['May','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb','Mar','Apr'][i]}</span></div>)}</div>
-      </div>
-    </Card>,
-    modules: <Card title="Quote Status" className="supplier-status-card">
-      <div className="supplier-status-content"><div className="supplier-donut"><div><span>Total</span><strong>12</strong></div></div><ul><li><i className="approved"/><span>Approved</span><b>9 (75%)</b></li><li><i className="pending"/><span>Pending</span><b>2 (17%)</b></li><li><i className="rejected"/><span>Rejected</span><b>1 (8%)</b></li></ul></div>
-    </Card>,
-    overview: <Card title="Recent Activity" className="supplier-activity-card"><div className="supplier-activity-list">{activity.map(([title, state, detail, time, tone]) => <article key={title}><i className={`supplier-activity-dot ${tone}`} /><div className="supplier-event-description"><div className="supplier-event-heading"><span>{title} <b className={tone}>{state}</b></span><time>{time}</time></div><small className="supplier-event-detail">{detail}</small></div></article>)}</div></Card>,
+    activity: <ActivityChart
+      activity={{ total: 37, changePercent: 14, points: submissionPoints, records: [] }}
+      from="2026-10-12" to="2026-11-10" title="Quote Submissions" metricLabel="Submitted quotes" valueLabel="Quote submissions"
+    />,
+    modules: <AdminActivityCharts records={[]} points={[]} total={12} variant="procurement-module" title="Supplier activity by category" metricLabel="quotes" groupsOverride={categories.map(([label, value]) => ({ label, value }))} />,
+    overview: <AdminActivityCharts records={[]} points={[]} total={12} variant="procurement-overview" title="Quote Status" metricLabel="quotes" barsOverride={[{ label: 'Approved', value: 9, tooltipLabel: 'Approved quotes' }, { label: 'Pending', value: 2, tooltipLabel: 'Pending quotes' }, { label: 'Rejected', value: 1, tooltipLabel: 'Rejected quotes' }]} />,
     users: <Card title="Top Categories"><div className="supplier-category-list">{categories.slice(0, 4).map(([label, value]) => <div key={label}><div><span>{label}</span><b>{value}%</b></div><i><em style={{ width: `${value * 3}%` }} /></i></div>)}</div></Card>,
     recent: <Card title="Purchase Order Summary"><div className="supplier-order-list">{orders.map(([po, title, amount, state]) => <article key={po}><div><strong>{po}</strong><span>{title}</span></div><div><b>{amount}</b><small className={state === 'Delivered' ? 'delivered' : 'in-progress'}>{state}</small></div></article>)}</div></Card>,
-    accounts: <Card title="Performance Overview"><div className="supplier-performance">{[['92%', 'On-time delivery'], ['88%', 'Quality compliance'], ['95%', 'Contract completion']].map(([value, label]) => <div key={label}><span className="supplier-gauge" style={{ '--gauge-value': value } as CSSProperties}><b>{value}</b></span><small>{label}</small></div>)}</div></Card>,
-    configuration: <Card title="Supplier Summary"><div className="supplier-summary"><div><LuPackageCheck /><span>Active contracts</span><b>3</b></div><div><LuShoppingCart /><span>Open purchase orders</span><b>1</b></div><div><LuTruck /><span>Completed deliveries</span><b>8</b></div></div></Card>,
+    accounts: <AccountOverview title="Supplier Portfolio" stats={{ totalUsers: 12, activeUsers: 3, pendingActivation: 1, inactiveUsers: 8, configuredRoles: 0 }} segmentsOverride={[{ label: 'Active contracts', value: 3, color: '#4cc777' }, { label: 'Open orders', value: 1, color: '#deb251' }, { label: 'Delivered orders', value: 8, color: '#eb6a82' }]} centerValue="12" centerLabel="supplier records" unitLabel="records" />,
+    configuration: <Card title="Supplier Summary"><div className="supplier-summary"><div><LuPackageCheck /><span>Active contracts</span><b>3</b></div><div><LuShoppingCart /><span>Open purchase orders</span><b>1</b></div><div><LuTruck /><span>Completed deliveries</span><b>8</b></div></div><h3 className="supplier-performance-heading">Performance Overview</h3><div className="supplier-performance">{[['92%', 'On-time delivery'], ['88%', 'Quality compliance'], ['95%', 'Contract completion']].map(([value, label]) => <div key={label}><span className="supplier-gauge" style={{ '--gauge-value': value } as CSSProperties}><b>{value}</b></span><small>{label}</small></div>)}</div></Card>,
   }} />;
 }
