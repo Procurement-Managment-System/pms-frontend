@@ -2,5 +2,59 @@
 @media(max-width:850px){.proc-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.proc-charts{grid-template-columns:1fr 1fr}.proc-chart:last-child{grid-column:1/-1}.proc-lower{grid-template-columns:1fr}}
 @media(max-width:540px){.proc-dashboard{gap:10px}.proc-metrics{gap:7px}.proc-metric{padding:9px;gap:8px}.proc-metric strong{font-size:17px}.proc-charts{grid-template-columns:1fr}.proc-chart:last-child{grid-column:auto}.proc-dashboard-heading h1{font-size:22px}}
 
+/* Compact reference dashboard proportions, shared by Department Head and Finance. */
+.proc-dashboard{gap:12px;max-width:100%;color:#171717}
+.proc-dashboard-heading h1{font-size:20px;line-height:1.2;margin:0 0 4px;font-weight:700;color:#171717}
+.proc-dashboard-heading p{font-size:11px;color:#666;margin:0}
+.proc-new-request{height:27px;min-height:27px;padding:0 10px;border-radius:7px;font-size:10px;font-weight:500}
+.proc-new-request svg{width:13px;height:13px}
+.proc-panel{border-color:#e7e7e7;border-radius:10px;box-shadow:0 1px 4px #1c293506}
+.proc-metrics{gap:10px}
+.proc-metric{min-height:81px;box-sizing:border-box;padding:10px;gap:10px}
+.proc-icon{width:34px;height:34px}
+.proc-metric small{font-size:10px;color:#333}
+.proc-metric strong{font-size:21px;line-height:1.15;color:#171717}
+.proc-metric em{font-size:8px;white-space:nowrap}
+.proc-charts{grid-template-columns:1fr 1.1fr 1fr;gap:10px}
+.proc-chart{box-sizing:border-box;min-height:152px;padding:9px 10px}
+.proc-chart h2,.proc-section-heading h2{font-size:12px;line-height:1.3;color:#171717}
+.proc-status-chart{height:112px;gap:8px;justify-content:space-around}
+.proc-donut{width:90px;height:90px;flex:none}
+.proc-donut:before{width:63px;height:63px}
+.proc-donut strong{font-size:16px}
+.proc-status-chart ul{min-width:80px}
+.proc-status-chart li{gap:5px;padding:5px 0;font-size:9px}
+.proc-bar-chart{height:105px;padding:6px 4px 0 27px;background:repeating-linear-gradient(to bottom,transparent 0,transparent 24px,#eceef0 25px)}
+.proc-bar-chart .axis{inset:0 auto 15px 0;font-size:8px}
+.proc-bar-wrap small{bottom:-14px;font-size:8px}
+.proc-gauge{height:90px;padding-bottom:5px}
+.proc-gauge-arc{width:150px;height:84px;top:3px}
+.proc-gauge strong{font-size:16px}
+.proc-gauge small{font-size:8px}
+.proc-budget-values{padding:0 3px}
+.proc-budget-values b{font-size:10px}
+.proc-budget-values small{font-size:8px}
+.proc-lower{grid-template-columns:1.65fr 1fr;gap:12px}
+.proc-projects,.proc-tasks{padding:10px}
+.proc-section-heading{margin-bottom:7px}
+.proc-section-heading button{font-size:9px}
+.proc-projects table{font-size:9px}
+.proc-projects th{padding:4px 2px;font-size:8px}
+.proc-projects td{padding:3px 2px}
+.proc-project-code{width:22px;height:22px;font-size:8px}
+.proc-pill{padding:3px 6px;font-size:8px}
+.proc-more{font-size:15px}
+.proc-tasks li{gap:8px;padding:8px 0;font-size:9px}
+.proc-tasks small{font-size:8px}
+.proc-checkbox{width:13px;height:13px}
+.theme-dark .proc-dashboard{color:var(--content)}
+.theme-dark .proc-panel{border-color:var(--line);background:var(--panel)}
+.theme-dark .proc-dashboard-heading h1,.theme-dark .proc-metric strong,.theme-dark .proc-chart h2,.theme-dark .proc-section-heading h2{color:var(--content)}
+.theme-dark .proc-dashboard-heading p,.theme-dark .proc-metric small,.theme-dark .proc-projects td,.theme-dark .proc-projects th,.theme-dark .proc-status-chart li,.theme-dark .proc-tasks li,.theme-dark .proc-budget-values small{color:var(--muted)}
+.theme-dark .proc-donut:before{background:var(--panel)}
+.theme-dark .proc-projects td,.theme-dark .proc-projects th,.theme-dark .proc-status-chart li,.theme-dark .proc-tasks li{border-color:var(--line)}
+@media(max-width:850px){.proc-charts{grid-template-columns:repeat(2,minmax(0,1fr))}.proc-chart:last-child{grid-column:1/-1}}
+@media(max-width:540px){.proc-dashboard{gap:10px}.proc-metrics{gap:7px}.proc-metric{min-height:74px;padding:9px;gap:8px}.proc-metric strong{font-size:18px}.proc-charts{grid-template-columns:1fr}.proc-chart:last-child{grid-column:auto}.proc-chart{min-height:152px}.proc-dashboard-heading h1{font-size:20px}}
+
 
 

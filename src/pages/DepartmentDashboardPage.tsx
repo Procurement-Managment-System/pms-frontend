@@ -16,7 +16,7 @@ export function DepartmentDashboardPage({ dark, toggleTheme, onOpenRequests, onO
         if (page === 'approvals') onOpenApprovals(); else if (page === 'budgets') onOpenBudgets?.(); else if (page === 'reports') onOpenReports();
         else if (page === 'requests') onOpenRequests(); else if (page === 'purchase-orders') onOpenPurchaseOrders?.(); else if (page === 'profile') onOpenProfile?.(); else if (page === 'help') onOpenHelp?.();
       }} />
-    <div className="purchase-content"><DepartmentHeadHeader onOpenMenu={() => setMobileNavOpen((open) => !open)} onOpenProfile={onOpenProfile} />
+    <div className="purchase-content"><DepartmentHeadHeader showCreateRequest={false} showSearchIcon onOpenMenu={() => setMobileNavOpen((open) => !open)} onOpenProfile={onOpenProfile} />
       <main className="purchase-main department-head-requests department-overview">
         <ProcurementDashboardDesign audience="department" onNewRequest={onOpenRequests} onApprovals={onOpenApprovals} onPurchaseOrders={onOpenPurchaseOrders} />
       </main>

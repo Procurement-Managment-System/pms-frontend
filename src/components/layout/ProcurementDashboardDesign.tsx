@@ -3,9 +3,9 @@ import { LuCheck, LuChevronRight, LuCoins, LuLayers3, LuShoppingCart, LuCircleCh
 import './procurementDashboardDesign.css';
 
 const projects = [
-  { code: 'SC', title: 'Cloud Server Licenses', amount: 'UGX 12,500', status: 'Approved', date: 'Feb 18, 2025', tone: 'green' },
-  { code: 'MS', title: 'Marketing Software', amount: 'UGX 8,900', status: 'Pending', date: 'Feb 17, 2025', tone: 'amber' },
-  { code: 'OF', title: 'Office Furniture', amount: 'UGX 6,200', status: 'Approved', date: 'Feb 14, 2025', tone: 'green' },
+  { code: 'SC', title: 'Cloud Server Licenses', amount: '$12,500', status: 'Approved', date: 'Feb 18, 2025', tone: 'green' },
+  { code: 'MS', title: 'Marketing Software', amount: '$8,900', status: 'Pending', date: 'Feb 17, 2025', tone: 'amber' },
+  { code: 'OF', title: 'Office Furniture', amount: '$6,200', status: 'Approved', date: 'Feb 14, 2025', tone: 'green' },
 ];
 
 export function ProcurementDashboardDesign({ audience, onNewRequest, onApprovals, onPurchaseOrders }: { audience: 'department' | 'finance'; onNewRequest?: () => void; onApprovals?: () => void; onPurchaseOrders?: () => void }) {
@@ -18,7 +18,7 @@ export function ProcurementDashboardDesign({ audience, onNewRequest, onApprovals
         { label: finance ? 'Purchase Requests' : 'Purchase Requests', value: '24', note: '+14% from last month', icon: LuShoppingCart, tone: 'mint' },
         { label: 'Approvals', value: '8', note: '+33% from last month', icon: LuCircleCheck, tone: 'violet' },
         { label: 'Purchase Orders', value: '17', note: '+6% from last month', icon: LuLayers3, tone: 'yellow' },
-        { label: 'Total Spend', value: 'UGX 63,400', note: '+12% from last month', icon: LuCoins, tone: 'purple' },
+        { label: 'Total Spend', value: '$63,400', note: '+12% from last month', icon: LuCoins, tone: 'purple' },
       ].map(({ label, value, note, icon: Icon, tone }) => <article className="proc-panel proc-metric" key={label}><span className={`proc-icon ${tone}`}><Icon /></span><div><small>{label}</small><strong>{value}</strong><em>⌃ {note}</em></div></article>)}
     </section>
     <section className="proc-charts" aria-label="Procurement charts">

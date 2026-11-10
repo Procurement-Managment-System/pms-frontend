@@ -21,14 +21,6 @@ const orders = [
   ['PO-2026-0392', 'Laptop accessories', 'UGX 8.2M', 'Delivered'],
   ['PO-2026-0361', 'Office furniture', 'UGX 6.5M', 'Delivered'],
 ];
-const activity = [
-  ['Quote #Q-00123', 'Approved', 'PO #4567', 'Today, 10:24 AM', 'approved'],
-  ['Invoice #INV-0045', 'Paid', 'PO #4552', 'Yesterday, 4:12 PM', 'paid'],
-  ['Quote #Q-00120', 'Pending', 'PO #4548', 'Apr 14, 2025', 'pending'],
-  ['PO #4561', 'Created', 'Awaiting your quote', 'Apr 12, 2025', 'created'],
-  ['Quote #Q-00118', 'Rejected', 'PO #4540', 'Apr 10, 2025', 'rejected'],
-];
-
 export function SupplierDashboard() {
   const [category, setCategory] = useState('All');
   const [status, setStatus] = useState('All');
