@@ -52,6 +52,7 @@ function humanizeApiError(
       ? 'Please sign in to view this information.'
       : 'Please sign in to view your workspace.';
   }
+
   if (
     status === 403 &&
     (!detail ||
@@ -59,13 +60,21 @@ function humanizeApiError(
   ) {
     return "You don't have access to this information. Contact your administrator if you think you should.";
   }
+
   if (status === 404 && (!detail || /not found|does not exist/i.test(detail))) {
     return detail || "We couldn't find that record. Refresh the page and try again.";
   }
+
   if (status >= 500) {
     return 'Something went wrong on our end. Please try again in a moment.';
   }
+
   return detail || "We couldn't complete that request. Please try again.";
+}
+
+// Keep older authentication callers working while Django uses /api/auth/ URLs.
+function normalizeApiPath(path: string) {
+  return path.startsWith('/auth/') ? `/api${path}` : path;
 }
 
 // Database credentials stay on the server. Calls can opt out of browser sessions for public workspaces.
@@ -80,46 +89,82 @@ export async function request<T>(
       "GreenHill PMS isn't connected to the data service yet. Please contact your administrator.",
     );
   }
+
+  const apiPath = normalizeApiPath(path);
   const method = (options.method ?? 'GET').toUpperCase();
-  // The session endpoint must always inspect the browser's real Django session,
-  // even when a local role-preview identity is stored.
-  const isSessionRequest = path.split('?')[0]?.replace(/\/$/, '') === '/auth/session';
-  const identity = isSessionRequest
+
+  // Authentication endpoints must always use the real Django browser session.
+  // Local role preview must never replace or bypass authentication.
+  const isAuthRequest = apiPath.startsWith('/api/auth/');
+  const isSessionRequest =
+    apiPath.split('?')[0]?.replace(/\/$/, '') === '/api/auth/session';
+
+  const identity = isAuthRequest
     ? { previewUserId: '', skipAuth: false }
     : resolveApiIdentity(previewIdentityEnabled, getPreviewUserId(), withoutAuth);
+
   const { previewUserId, skipAuth } = identity;
+
   const headers = new Headers({ Accept: 'application/json' });
-  if (typeof options.body === 'string') headers.set('Content-Type', 'application/json');
-  new Headers(options.headers).forEach((value, key) => headers.set(key, value));
-  if (previewUserId) headers.set('X-PMS-Preview-User', previewUserId);
-  if (!skipAuth && !['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(method) && !csrfToken()) {
-    await request<{ csrfToken: string }>('/auth/session/');
+
+  if (typeof options.body === 'string') {
+    headers.set('Content-Type', 'application/json');
   }
+
+  new Headers(options.headers).forEach((value, key) => headers.set(key, value));
+
+  if (previewUserId) {
+    headers.set('X-PMS-Preview-User', previewUserId);
+  }
+
+  if (
+    !skipAuth &&
+    !isSessionRequest &&
+    !['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(method) &&
+    !csrfToken()
+  ) {
+    await request<{ csrfToken: string }>('/api/auth/session/');
+  }
+
   const csrf = skipAuth ? '' : csrfToken();
-  if (!['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(method) && csrf)
+
+  if (!['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(method) && csrf) {
     headers.set('X-CSRFToken', csrf);
+  }
+
   let response: Response;
+
   try {
-    response = await fetch(`${configuredBaseUrl.replace(/\/$/, '')}${path}`, {
-      ...options,
-      credentials: skipAuth ? 'omit' : 'include',
-      headers,
-    });
+    response = await fetch(
+      `${configuredBaseUrl.replace(/\/$/, '')}${apiPath}`,
+      {
+        ...options,
+        credentials: skipAuth ? 'omit' : 'include',
+        headers,
+      },
+    );
   } catch (reason) {
-    if (reason instanceof DOMException && reason.name === 'AbortError') throw reason;
+    if (reason instanceof DOMException && reason.name === 'AbortError') {
+      throw reason;
+    }
+
     throw new ApiError(
       "We couldn't connect because of a network connection issue or CORS restriction. Check your internet connection and try again.",
     );
   }
+
   if (!response.ok) {
     let detail = '';
     let errorBody: unknown;
+
     try {
       errorBody = await response.clone().json();
+
       const body =
         errorBody && typeof errorBody === 'object'
           ? (errorBody as { detail?: string; [key: string]: unknown })
           : undefined;
+
       detail =
         body?.detail ??
         (body
@@ -133,24 +178,49 @@ export async function request<T>(
     } catch {
       // Use the standard status-specific message when the server response is not JSON.
     }
+
     const authenticationError =
       response.status === 401 ||
       (response.status === 403 &&
         /authentication (failed|credentials were not provided)/i.test(detail));
+
     if (authenticationError && !withoutAuth && typeof window !== 'undefined') {
       window.dispatchEvent(new Event('greenhill:session-expired'));
     }
-    const message = humanizeApiError(response.status, detail, authenticationError, withoutAuth);
+
+    const message = humanizeApiError(
+      response.status,
+      detail,
+      authenticationError,
+      withoutAuth,
+    );
+
     throw new ApiError(message, response.status, errorBody);
   }
-  if (response.status === 204) return undefined as T;
-  if (responseType === 'blob') return (await response.blob()) as T;
+
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
+  if (responseType === 'blob') {
+    return (await response.blob()) as T;
+  }
+
   if (!response.headers.get('content-type')?.includes('application/json')) {
     throw new ApiError('We received an unexpected response. Please try again.');
   }
+
   const data: unknown = await response.json();
-  if (data && typeof data === 'object' && 'csrfToken' in data && typeof data.csrfToken === 'string')
+
+  if (
+    data &&
+    typeof data === 'object' &&
+    'csrfToken' in data &&
+    typeof data.csrfToken === 'string'
+  ) {
     sessionCsrfToken = data.csrfToken;
+  }
+
   return data as T;
 }
 
@@ -165,26 +235,46 @@ export async function download(path: string, filename: string, withoutAuth = fal
     getPreviewUserId(),
     withoutAuth,
   );
+
   let response: Response;
+
   try {
-    response = await fetch(`${configuredBaseUrl.replace(/\/$/, '')}${path}`, {
-      credentials: skipAuth ? 'omit' : 'include',
-      headers: previewUserId ? { 'X-PMS-Preview-User': previewUserId } : undefined,
-    });
+    response = await fetch(
+      `${configuredBaseUrl.replace(/\/$/, '')}${path}`,
+      {
+        credentials: skipAuth ? 'omit' : 'include',
+        headers: previewUserId
+          ? { 'X-PMS-Preview-User': previewUserId }
+          : undefined,
+      },
+    );
   } catch (reason) {
-    if (reason instanceof DOMException && reason.name === 'AbortError') throw reason;
+    if (reason instanceof DOMException && reason.name === 'AbortError') {
+      throw reason;
+    }
+
     throw new ApiError(
       "We couldn't connect to download this file. Check your connection and try again.",
     );
   }
+
   if (!response.ok) {
-    const message = humanizeApiError(response.status, '', response.status === 401, withoutAuth);
+    const message = humanizeApiError(
+      response.status,
+      '',
+      response.status === 401,
+      withoutAuth,
+    );
+
     throw new ApiError(message, response.status);
   }
+
   const url = URL.createObjectURL(await response.blob());
   const link = document.createElement('a');
+
   link.href = url;
   link.download = filename;
   link.click();
+
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
