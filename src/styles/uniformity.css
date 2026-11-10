@@ -618,9 +618,9 @@
   line-height: 1.5 !important;
 }
 
-/* System Admin light-palette trial. Keep every override scoped to this role
-   and light mode so the shared layout and all dark palettes stay intact. */
-#root .app.app-shell.light[data-workspace-role='system-admin'] {
+/* One light palette for the shared non-approver shell. Colour rules are
+   shared by capability; layouts, content and dark palettes stay intact. */
+#root .app.app-shell.non-approver-shell.light {
   --surface: #f2f5fb;
   --shell: #f7f7fd;
   --panel: #ffffff;
@@ -629,81 +629,81 @@
   --muted: #596985;
   --subtle: #697895;
   --line: #dfe4f0;
-  --admin-purple-tint: #eee9fc;
-  --admin-purple-ink: #5937c9;
+  --workspace-purple-tint: #eee9fc;
+  --workspace-purple-ink: #5937c9;
 }
-#root .app.app-shell.light[data-workspace-role='system-admin'] main {
+#root .app.app-shell.non-approver-shell.light main {
   background: var(--surface);
 }
-#root .app.app-shell.light[data-workspace-role='system-admin'] .app-sidebar {
+#root .app.app-shell.non-approver-shell.light .app-sidebar {
   background: var(--shell);
   border-color: var(--line);
 }
-#root .app.app-shell.light[data-workspace-role='system-admin'] .topbar {
+#root .app.app-shell.non-approver-shell.light .topbar {
   background: #fcfcff;
   border-color: var(--line);
 }
-#root .app.app-shell.light[data-workspace-role='system-admin'] :is(.nav-group-toggle, .requester-workspace-heading) {
+#root .app.app-shell.non-approver-shell.light :is(.nav-group-toggle, .requester-workspace-heading) {
   color: #647395;
   background-color: transparent;
 }
-#root .app.app-shell.light[data-workspace-role='system-admin'] :is(.nav-item, .sidebar-bottom button) {
+#root .app.app-shell.non-approver-shell.light :is(.nav-item, .sidebar-bottom button) {
   color: var(--content);
 }
-#root .app.app-shell.light[data-workspace-role='system-admin'] :is(.nav-item:not(.selected), .sidebar-bottom button):hover {
-  background-color: var(--admin-purple-tint);
-  color: var(--admin-purple-ink);
+#root .app.app-shell.non-approver-shell.light :is(.nav-item:not(.selected), .sidebar-bottom button):hover {
+  background-color: var(--workspace-purple-tint);
+  color: var(--workspace-purple-ink);
 }
-#root .app.app-shell.light[data-workspace-role='system-admin'] .nav-item.selected {
+#root .app.app-shell.non-approver-shell.light .nav-item.selected {
   background-color: #704cf3;
   color: #ffffff;
 }
-#root .app.app-shell.light[data-workspace-role='system-admin'] .nav-item.selected :is(span, svg) {
+#root .app.app-shell.non-approver-shell.light .nav-item.selected :is(span, svg) {
   color: #ffffff;
 }
-#root .app.app-shell.light[data-workspace-role='system-admin'] .header-create-request {
+#root .app.app-shell.non-approver-shell.light .header-create-request {
   background-color: #704cf3 !important;
   color: #ffffff;
 }
-#root .app.app-shell.light[data-workspace-role='system-admin'] .header-role-preview {
-  background-color: var(--admin-purple-tint);
+#root .app.app-shell.non-approver-shell.light .header-role-preview {
+  background-color: var(--workspace-purple-tint);
   border-color: #d8cef9;
-  color: var(--admin-purple-ink);
+  color: var(--workspace-purple-ink);
 }
-#root .app.app-shell.light[data-workspace-role='system-admin'] :is(.sa-scope, .dashboard-filters) {
+#root .app.app-shell.non-approver-shell.light :is(.sa-scope, .dashboard-filters) {
   background-color: #ffffff;
   border-color: var(--line);
 }
-#root .app.app-shell.light[data-workspace-role='system-admin'] :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']), select, textarea) {
+#root .app.app-shell.non-approver-shell.light :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']), select, textarea) {
   background-color: #f4f5fc;
   border-color: #dce1ef;
   color: var(--content);
 }
-#root .app.app-shell.light[data-workspace-role='system-admin'] :is(input, select, textarea)::placeholder {
+#root .app.app-shell.non-approver-shell.light :is(input, select, textarea)::placeholder {
   color: #77839b;
 }
-#root .app.app-shell.light[data-workspace-role='system-admin'] :is(input, select, textarea):focus {
+#root .app.app-shell.non-approver-shell.light :is(input, select, textarea):focus {
   border-color: #a58bef;
   outline-color: #704cf3;
 }
-#root .app.app-shell.light[data-workspace-role='system-admin'] .sa-workspace thead {
+#root .app.app-shell.non-approver-shell.light .sa-workspace thead {
   background-color: #eeeefa;
   color: #405178;
 }
-#root .app.app-shell.light[data-workspace-role='system-admin'] .sa-workspace tbody tr:hover {
+#root .app.app-shell.non-approver-shell.light .sa-workspace tbody tr:hover {
   background-color: #f7f5fe;
 }
-#root .app.app-shell.light[data-workspace-role='system-admin'] :is(.sa-symbol, .sa-subareas button[aria-pressed='true'], .sa-tree button[aria-selected='true']) {
-  background-color: var(--admin-purple-tint);
-  color: var(--admin-purple-ink);
+#root .app.app-shell.non-approver-shell.light :is(.sa-symbol, .sa-subareas button[aria-pressed='true'], .sa-tree button[aria-selected='true']) {
+  background-color: var(--workspace-purple-tint);
+  color: var(--workspace-purple-ink);
 }
-#root .app.app-shell.light[data-workspace-role='system-admin'] .sa-tabs button[aria-selected='true'] {
-  color: var(--admin-purple-ink);
+#root .app.app-shell.non-approver-shell.light .sa-tabs button[aria-selected='true'] {
+  color: var(--workspace-purple-ink);
   border-color: #704cf3;
 }
-#root .app.app-shell.light[data-workspace-role='system-admin'] .text-warning {
+#root .app.app-shell.non-approver-shell.light .text-warning {
   color: #876b06;
 }
-#root .app.app-shell.light[data-workspace-role='system-admin'] .text-success {
+#root .app.app-shell.non-approver-shell.light .text-success {
   color: #18754c;
 }
