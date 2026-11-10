@@ -25,6 +25,7 @@ const metricIcons = {
 
 const chartColors = ['#153a70', '#2788ee', '#15956d', '#ef3340', '#f5a400', '#6540d8'];
 const csvCell = (value: string | number) => `"${String(value).replace(/"/g, '""')}"`;
+type DashboardApiError = { status?: number; message: string };
 
 function formatMoney(value: string | number | null | undefined) {
   if (value == null || value === '') return '—';
@@ -40,7 +41,7 @@ function normalizedStatus(status: string) {
 
 function statusClass(status: string) {
   const value = status.toUpperCase();
-  if (value.includes('APPROV')) return 'status-approved';
+  if (value.includes('APPROVED')) return 'status-approved';
   if (value.includes('REJECT') || value.includes('RETURN')) return 'status-rejected';
   if (value.includes('SUBMIT') || value.includes('PENDING')) return 'status-pending';
   return 'status-in-review';
@@ -87,21 +88,24 @@ export function DepartmentDashboardPage({
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [dashboard, setDashboard] = useState<DepartmentDashboardResponse | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<DashboardApiError | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const { data: budgetSnapshot, loading: budgetLoading, error: budgetError, reload: reloadBudget } = useDepartmentBudget();
 
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
-    setError('');
+    setError(null);
     getDepartmentDashboard(10, controller.signal)
       .then((response) => {
         if (!controller.signal.aborted) setDashboard(response);
       })
       .catch((reason: unknown) => {
         if (controller.signal.aborted) return;
-        setError(reason instanceof ApiError ? reason.message : 'Unable to load department dashboard data. Please try again.');
+        setError({
+          status: reason instanceof ApiError ? reason.status : undefined,
+          message: reason instanceof ApiError ? reason.message : 'Unable to load department dashboard data. Please try again.',
+        });
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -204,7 +208,10 @@ export function DepartmentDashboardPage({
             </div>
           </div>
 
-          {error && <div className="overview-api-message is-error" role="alert"><span>{error}</span><button type="button" onClick={() => setReloadKey((value) => value + 1)}>Retry</button></div>}
+          {error && <div className="overview-api-message is-error" role="alert" data-http-status={error.status}>
+            <span>{error.status ? `HTTP ${error.status} · ` : ''}{error.message}</span>
+            <button type="button" onClick={() => setReloadKey((value) => value + 1)}>Retry</button>
+          </div>}
           {loading && <p className="overview-api-message" role="status">Loading department dashboard…</p>}
 
           <section className="overview-metrics" aria-label="Department performance summary">
@@ -244,7 +251,9 @@ export function DepartmentDashboardPage({
                   <strong className="overview-allocation-total">{formatMoney(allocated)}</strong>
                   <span className="overview-stat-label">Spent · Available</span>
                   <span>{formatMoney(spent)} · {formatMoney(remaining)}</span>
-                  <small className="overview-budget-state" role={budgetError ? 'alert' : 'status'}>{budgetStatusMessage}{budgetSnapshot?.financialYear ? ` · ${budgetSnapshot.financialYear.name}` : ''}</small>
+                  <small className="overview-budget-state" role={budgetError ? 'alert' : 'status'} data-http-status={budgetError?.status}>
+                    {budgetError?.status ? `HTTP ${budgetError.status} · ` : ''}{budgetStatusMessage}{budgetSnapshot?.financialYear ? ` · ${budgetSnapshot.financialYear.name}` : ''}
+                  </small>
                   {budgetError && <button className="overview-link-button" type="button" onClick={reloadBudget}>Retry budget data</button>}
                 </div>
               </div>

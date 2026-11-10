@@ -11,6 +11,18 @@
   --metric-height: 62px;
   --control-height: 30px;
 }
+/* Procurement and Supplier routes share one responsive outer page gutter.
+   Nested page frames surrender their own inline padding to keep left/right
+   alignment consistent with the main shell. */
+.app.app-shell main.compact-workspace-gutter {
+  padding-inline: clamp(8px, 0.75vw, 12px);
+}
+.app.app-shell main.compact-workspace-gutter .workspace-dashboard {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+  padding-inline: 0;
+}
 .app.app-shell .workspace-dashboard {
   font-size: var(--font-body);
   line-height: 1.5;

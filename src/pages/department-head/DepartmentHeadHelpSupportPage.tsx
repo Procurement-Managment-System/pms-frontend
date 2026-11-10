@@ -69,7 +69,7 @@ export function DepartmentHeadHelpSupportPage({
   toggleTheme: () => void;
   onNavigate: (page: DepartmentHeadNavPage) => void;
 }) {
-  const ticketApi = useApiCollection<SupportMessage>('/api/frontend/support-tickets/', supportEndpointAvailable, true);
+  const ticketApi = useApiCollection<SupportMessage>('/api/frontend/support-tickets/', supportEndpointAvailable);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [requests, setRequests] = useState<HelpSupportRequest[]>([]);

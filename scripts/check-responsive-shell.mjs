@@ -12,7 +12,14 @@ const pending = new Map();
 ws.onmessage = ({ data }) => {
   const message = JSON.parse(data);
   const callback = pending.get(message.id);
-  if (callback) { pending.delete(message.id); message.error ? callback.reject(message.error) : callback.resolve(message.result); }
+  if (callback) {
+    pending.delete(message.id);
+    if (message.error) {
+      callback.reject(message.error);
+    } else {
+      callback.resolve(message.result);
+    }
+  }
 };
 function send(method, params = {}) {
   return new Promise((resolve, reject) => {
@@ -52,7 +59,7 @@ for (const width of widths) {
       await new Promise(r => setTimeout(r, 200));
     }
     assert.ok(ready, role + ' mounted');
-    assert.equal(await evaluate('document.querySelector(".header-role-preview select")?.value'), role, 'Requested role preview is active; build with VITE_ENABLE_ROLE_PREVIEW=true');
+    assert.equal(await evaluate('document.querySelector(".header-role-preview select")?.value'), role, 'Requested role preview is active; run the Vite development server');
     await evaluate('Promise.race([document.fonts.ready.then(()=>true),new Promise(resolve=>setTimeout(resolve,5000))])');
     await settle();
     if (width === widths[0]) {

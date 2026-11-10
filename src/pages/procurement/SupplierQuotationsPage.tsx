@@ -50,7 +50,7 @@ function comparePrices(quote: (typeof quotations)[number]): PriceComparison | nu
   };
 }
 
-export function SupplierQuotationsPage({ onBack, onNavigateStage }: { onBack: () => void; onNavigateStage: (stage: string) => void }) {
+export function SupplierQuotationsPage({ onBack, onNavigateStage, requisitionView = false }: { onBack: () => void; onNavigateStage: (stage: string) => void; requisitionView?: boolean }) {
   const [tab, setTab] = useState<QuoteTab>('All');
   const [search, setSearch] = useState('');
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -72,7 +72,7 @@ export function SupplierQuotationsPage({ onBack, onNavigateStage }: { onBack: ()
   />;
 
   return <DashboardPageLayout
-    eyebrow="Home / Sourcing / Supplier Quotations"
+    eyebrow={requisitionView ? 'Home / Requisitions / Quotations' : 'Home / Sourcing / Supplier Quotations'}
     title="Supplier Quotations"
     description="Quotations received and opened per requisition."
     className="procurement-requisitions"

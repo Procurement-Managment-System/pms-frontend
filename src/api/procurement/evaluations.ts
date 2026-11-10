@@ -26,6 +26,26 @@ export interface ConflictDeclarationRecord {
   recused_at: string | null;
 }
 
+export interface ProcurementSolicitationRecord {
+  id: number;
+  requisition: number;
+  requisition_title: string;
+  kind: 'RFQ' | 'RFP';
+  instructions: string;
+  closing_at: string;
+  status: 'DRAFT' | 'PUBLISHED';
+  effective_status: 'DRAFT' | 'PUBLISHED' | 'CLOSED';
+}
+
+export interface SupplierQuoteRecord {
+  id: number;
+  supplier_name: string;
+  amount: string;
+  currency: string;
+  response: string;
+  submitted_at: string;
+}
+
 export const evaluationsApi = {
   listEvaluations: (signal?: AbortSignal) =>
     listRecords<BidEvaluationRecord>('/api/procurement/bid-evaluations/', signal),
@@ -36,6 +56,10 @@ export const evaluationsApi = {
     }),
   listDeclarations: (signal?: AbortSignal) =>
     listRecords<ConflictDeclarationRecord>('/api/procurement/coi-declarations/', signal),
+  listSolicitations: (signal?: AbortSignal) =>
+    listRecords<ProcurementSolicitationRecord>('/api/requisitions/solicitations/', signal),
+  listQuotes: (solicitationId: number, signal?: AbortSignal) =>
+    listRecords<SupplierQuoteRecord>(`/api/requisitions/solicitations/${solicitationId}/quotes/`, signal),
   createDeclaration: (payload: Pick<ConflictDeclarationRecord, 'requisition' | 'status' | 'details'>) =>
     request<ConflictDeclarationRecord>('/api/procurement/coi-declarations/', {
       method: 'POST',

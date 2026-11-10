@@ -23,6 +23,29 @@ test('preview mode without a backend user keeps the signed-in session; selected 
   assert.deepEqual(resolveApiIdentity(true, '', true), { previewUserId: '', skipAuth: true });
 });
 
+test('disabled preview ignores a stored identity and keeps Django session credentials', async (context) => {
+  const originalWindow = globalThis.window;
+  const calls: { url: string; init?: RequestInit }[] = [];
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: { sessionStorage: { getItem: () => '42' } },
+  });
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    calls.push({ url: String(input), init });
+    return json({ ok: true });
+  }) as typeof fetch;
+  context.after(() => {
+    globalThis.fetch = originalFetch;
+    if (originalWindow === undefined) delete (globalThis as { window?: Window }).window;
+    else Object.defineProperty(globalThis, 'window', { configurable: true, value: originalWindow });
+  });
+
+  await request('/api/department/dashboard/?limit=10');
+
+  assert.equal(calls[0]?.init?.credentials, 'include');
+  assert.equal(new Headers(calls[0]?.init?.headers).has('X-PMS-Preview-User'), false);
+});
+
 test('shared API client includes session cookies by default and keeps explicit anonymous calls anonymous', async (context) => {
   const calls: { url: string; init?: RequestInit }[] = [];
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {

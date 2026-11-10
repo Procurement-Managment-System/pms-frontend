@@ -3,6 +3,7 @@ import { useDepartmentHeadPreviewControl } from '../../access/DepartmentHeadPrev
 import { RolePreviewControl } from '../../access/RolePreviewControl.tsx';
 import { useRolePreview } from '../../access/useRolePreview.ts';
 import { getPreviewUserId, setPreviewUserId } from '../../access/previewIdentity.ts';
+import { useCurrentSessionUser } from '../../access/CurrentSessionContext.ts';
 import { listRecords } from '../../hooks/useApiCollection.ts';
 
 type PreviewDepartment = {
@@ -14,11 +15,15 @@ type PreviewDepartment = {
 export function DepartmentHeadRolePreview() {
   const previewControl = useDepartmentHeadPreviewControl();
   const rolePreview = useRolePreview();
+  const sessionUser = useCurrentSessionUser();
   const [heads, setHeads] = useState<{ id: number; name: string }[]>([]);
   const [selectedHeadId, setSelectedHeadId] = useState(getPreviewUserId);
 
   useEffect(() => {
-    if (!rolePreview.enabled) return;
+    // The head identity selector is only a local development feature. In a
+    // production UI-only role preview, setting this identity would trigger a
+    // reload loop because production correctly clears preview identities.
+    if (!rolePreview.enabled || !import.meta.env.DEV) return;
     const controller = new AbortController();
     void listRecords<PreviewDepartment>('/api/departments/?page_size=100', controller.signal, true)
       .then((departments) => {
@@ -43,7 +48,7 @@ export function DepartmentHeadRolePreview() {
     return () => controller.abort();
   }, [rolePreview.enabled]);
 
-  if (!rolePreview.enabled) return null;
+  if (!rolePreview.enabled || sessionUser) return null;
 
   return (
     <div className="department-head-preview-controls flex items-center gap-2 max-[760px]:hidden">
@@ -55,7 +60,7 @@ export function DepartmentHeadRolePreview() {
           }}
           className="department-head-role-preview"
         />}
-      {rolePreview.profile.id === 'department-head' && heads.length > 0 && (
+      {import.meta.env.DEV && rolePreview.profile.id === 'department-head' && heads.length > 0 && (
         <label className="flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-2 py-1 text-xs font-medium text-indigo-900 dark:border-indigo-900 dark:bg-indigo-950/50 dark:text-indigo-200">
           <span>Preview head</span>
           <select

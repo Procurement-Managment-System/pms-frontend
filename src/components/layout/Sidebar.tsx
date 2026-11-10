@@ -33,6 +33,8 @@ interface SidebarProps {
   primaryGroupLabel?: string;
   executiveStyle?: boolean;
   financeStyle?: boolean;
+  supplierStyle?: boolean;
+  procurementStyle?: boolean;
   activeModuleStyle?: boolean;
   budgetHolderStyle?: boolean;
   profileName?: string;
@@ -56,6 +58,8 @@ export function Sidebar({
   primaryGroupLabel = 'ADMINISTRATION',
   executiveStyle = false,
   financeStyle = false,
+  supplierStyle = false,
+  procurementStyle = false,
   activeModuleStyle = false,
   budgetHolderStyle = false,
   profileName = 'GreenHill user',
@@ -77,6 +81,8 @@ export function Sidebar({
   const financeOperationalItems = financeBudgetItems.filter(({ label }) => !['Budget availability', 'Request review', 'Delegation'].includes(label));
   const defaultGroup: NavigationGroup = isRequestPage || page === 'Create Requisition'
     ? 'requests'
+      : procurementStyle
+      ? 'procurement-workspace'
       : financeStyle
       ? 'finance-dashboard'
       : 'administration';
@@ -159,7 +165,80 @@ export function Sidebar({
           )}
         </div>
         <nav className="sidebar-navigation">
-          {budgetHolderStyle ? (
+          {procurementStyle ? (
+            <div className="supplier-sidebar-navigation procurement-dashboard-navigation">
+              <button type="button" className="nav-group-toggle" aria-expanded={openGroup === 'procurement-workspace'} aria-controls="procurement-workspace-navigation" onClick={() => toggleGroup('procurement-workspace')}>
+                <span>MY WORKSPACE</span>
+                <LuChevronDown className={openGroup === 'procurement-workspace' ? 'is-expanded' : ''} size={16} aria-hidden="true" />
+              </button>
+              {(openGroup === 'procurement-workspace' || collapsed) && (
+                <div id="procurement-workspace-navigation">
+                  <p className="requester-workspace-heading">MAIN</p>
+                  {showDashboard && (
+                    <button type="button" className={`nav-item ${page === 'Dashboard' ? 'selected' : ''}`} onClick={() => navigate('Dashboard')}>
+                      <LuLayoutDashboard size={20} aria-hidden="true" /><span>Overview</span>
+                    </button>
+                  )}
+                  {items.filter(({ label }) => label === 'Requisitions').map(({ label, icon: NavIcon }) => (
+                    <button type="button" key={label} className={`nav-item ${page === label ? 'selected' : ''}`} onClick={() => navigate(label)}><NavIcon size={20} aria-hidden="true" /><span>{label}</span></button>
+                  ))}
+                  <p className="requester-workspace-heading supplier-manage-heading">SOURCING</p>
+                  {items.filter(({ label }) => ['Supplier Management', 'Sourcing & RFQs', 'Bid Evaluation'].includes(label)).map(({ label, icon: NavIcon }) => (
+                    <button type="button" key={label} className={`nav-item ${page === label ? 'selected' : ''}`} onClick={() => navigate(label)}><NavIcon size={20} aria-hidden="true" /><span>{label}</span></button>
+                  ))}
+                  <p className="requester-workspace-heading supplier-manage-heading">OPERATIONS</p>
+                  {items.filter(({ label }) => ['Purchase Orders', 'Deliveries', 'Contracts', 'Reports'].includes(label)).map(({ label, icon: NavIcon }) => (
+                    <button type="button" key={label} className={`nav-item ${page === label ? 'selected' : ''}`} onClick={() => navigate(label)}><NavIcon size={20} aria-hidden="true" /><span>{label}</span></button>
+                  ))}
+                </div>
+              )}
+              {(showCreateRequisition || requestItems.length > 0) && (
+                <>
+                  <button type="button" className="nav-group-toggle" aria-expanded={openGroup === 'requests'} aria-controls="requests-navigation" onClick={() => toggleGroup('requests')}>
+                    <span>REQUESTS</span>
+                    <LuChevronDown className={openGroup === 'requests' ? 'is-expanded' : ''} size={16} aria-hidden="true" />
+                  </button>
+                  {(openGroup === 'requests' || collapsed) && (
+                    <div id="requests-navigation">
+                      {showCreateRequisition && (
+                        <button type="button" className="nav-item" onClick={() => { onCreateRequisition(); setSidebar(false); }}>
+                          <LuFilePlus size={20} aria-hidden="true" />
+                          <span>Create Requisition</span>
+                        </button>
+                      )}
+                      {requestItems.map(({ label: name, icon: NavIcon }) => (
+                        <button key={name} className={`nav-item ${page === (name === 'Drafts' ? 'My Drafts' : name) ? 'selected' : ''}`} onClick={() => navigate(name === 'Drafts' ? 'My Drafts' : name)}>
+                          <NavIcon size={20} aria-hidden="true" />
+                          <span>{name === 'Requests' ? 'My Requests' : name}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          ) : supplierStyle ? (
+            <div className="supplier-sidebar-navigation">
+              <p className="requester-workspace-heading">MAIN</p>
+              {showDashboard && (
+                <button type="button" className={`nav-item ${page === 'Dashboard' ? 'selected' : ''}`} onClick={() => navigate('Dashboard')}>
+                  <LuLayoutDashboard size={20} aria-hidden="true" />
+                  <span>Dashboard</span>
+                </button>
+              )}
+              {items.filter(({ label }) => ['Opportunities / RFQs', 'My Quotations', 'Messages', 'Notifications'].includes(label)).map(({ label, icon: NavIcon }) => (
+                <button key={label} type="button" className={`nav-item ${page === label ? 'selected' : ''}`} onClick={() => navigate(label)}>
+                  <NavIcon size={20} aria-hidden="true" /><span>{label}</span>
+                </button>
+              ))}
+              <p className="requester-workspace-heading supplier-manage-heading">MANAGE</p>
+              {items.filter(({ label }) => ['Company Profile', 'Supporting Documents', 'Contracts / Awards', 'Purchase Orders', 'Deliveries'].includes(label)).map(({ label, icon: NavIcon }) => (
+                <button key={label} type="button" className={`nav-item ${page === label ? 'selected' : ''}`} onClick={() => navigate(label)}>
+                  <NavIcon size={20} aria-hidden="true" /><span>{label}</span>
+                </button>
+              ))}
+            </div>
+          ) : budgetHolderStyle ? (
             <>
               <button
                 type="button"
