@@ -23,10 +23,10 @@ test('department head is available as a ready preview role', () => {
 });
 
 test('Finance role opens the finance workspace while CFO roles keep their existing workspace', () => {
-  assert.equal(accessProfileForRoles(['Finance']).id, 'finance');
-  assert.equal(accessProfileForRoles(['  FINANCE  ']).landingPage, 'Finance Dashboard');
-  assert.equal(accessProfileForRoles(['CFO']).id, 'cfo');
-  assert.equal(accessProfileForRoles(['Finance Officer']).id, 'cfo');
+  assert.equal(accessProfileForRoles(['Finance'])?.id, 'finance');
+  assert.equal(accessProfileForRoles(['  FINANCE  '])?.landingPage, 'Finance Dashboard');
+  assert.equal(accessProfileForRoles(['CFO'])?.id, 'cfo');
+  assert.equal(accessProfileForRoles(['Finance Officer'])?.id, 'cfo');
 });
 
 test('all non-approving roles use the common dashboard and shell', () => {
@@ -48,4 +48,16 @@ test('future roles select the common layout by approval capability, not role nam
   assert.equal(usesNonApproverLayout({ capabilities: [] }), true);
   assert.equal(usesNonApproverLayout({ capabilities: ['reviewRequests', 'manageWorkflow'] }), true);
   assert.equal(usesNonApproverLayout({ capabilities: ['approveRequests'] }), false);
+});
+
+
+test('Budget Holder role names resolve to the Budget Holder workspace', () => {
+  for (const role of ['Budget Holder', 'budget_holder', 'budget-holder']) {
+    assert.equal(accessProfileForRoles([role])?.id, 'budget-holder');
+  }
+});
+
+test('missing or unknown roles do not receive an access profile', () => {
+  assert.equal(accessProfileForRoles([]), null);
+  assert.equal(accessProfileForRoles(['Unrecognized Role']), null);
 });
