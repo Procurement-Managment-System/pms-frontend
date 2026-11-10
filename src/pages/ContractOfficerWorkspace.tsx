@@ -443,19 +443,23 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
         .toLowerCase()
         .includes(query.toLowerCase()),
   );
-  // Summarise approval outcomes here; detailed lifecycle states remain in the register.
-  const outcomeData = [
-    { name: 'Pending', states: ['DRAFT', 'PENDING', 'RETURNED'], colour: '#ffc64d' },
-    { name: 'Approved', states: ['APPROVED', 'CLOSED', 'TERMINATED'], colour: '#a18aff' },
-    { name: 'Rejected', states: ['REJECTED'], colour: '#ff9f80' },
-  ].map(({ name, states, colour }) => ({
+  const statusColours: Record<string, string> = {
+    Active: '#a18aff',
+    'Pending approval': '#ffc64d',
+    'Expiring soon': '#e9a447',
+    Returned: '#78a9ef',
+    Rejected: '#ff9f80',
+    Closed: '#2fa77b',
+    Expired: '#d9698d',
+    Draft: '#9aa7bc',
+    Scheduled: '#57b8bb',
+    Terminated: '#aa789b',
+  };
+  const outcomeData = statuses.map((name) => ({
     name,
-    colour,
-    value: records.filter((item) => states.includes(item.status)).length,
+    colour: statusColours[name] || '#7a8ea8',
+    value: records.filter((item) => item.display_status === name).length,
   }));
-  const approvalPercentage = records.length
-    ? Math.round((outcomeData[1].value / records.length) * 100)
-    : 0;
   const departmentData = useMemo(() => {
     const totals = new Map<string, number>();
     for (const record of records.filter((item) => item.status === 'APPROVED'))
@@ -582,12 +586,10 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
                     <Tooltip {...chartTooltipProps} />
                   </PieChart>
                 </ResponsiveContainer>
-                <strong
-                  className="operations-donut-percentage"
-                  aria-label={`${approvalPercentage}% approved`}
-                >
-                  {approvalPercentage}%
-                </strong>
+                <div className="operations-donut-centre" aria-label={`${records.length} contracts`}>
+                  <strong>{records.length}</strong>
+                  <span>Contracts</span>
+                </div>
               </div>
               <ul>
                 {outcomeData.map((item) => (

@@ -230,28 +230,46 @@
 .operations-status-donut {
   position: relative;
 }
-#root .app.operations-shell .operations-status-donut .operations-donut-percentage {
+#root .app.operations-shell .operations-status-donut .operations-donut-centre {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   pointer-events: none;
   color: var(--content);
+}
+#root .app.operations-shell .operations-donut-centre strong {
   font-size: 25px !important;
+  line-height: 1.2;
   font-weight: 650;
+}
+#root .app.operations-shell .operations-donut-centre span {
+  font-size: 11px !important;
+  line-height: 1.4;
+  color: var(--muted);
 }
 .operations-donut ul {
   margin: 0;
   padding: 0;
   list-style: none;
+  max-height: 190px;
+  overflow-y: auto;
+  padding-right: 4px;
 }
 .operations-donut li {
   display: flex;
   gap: 6px;
   align-items: center;
-  padding: 12px 0;
+  padding: 3px 0;
   border-bottom: 1px solid var(--line);
   font-size: 12px;
+}
+#root .app.operations-shell .operations-donut li,
+#root .app.operations-shell .operations-donut li strong {
+  font-size: 13px !important;
+  line-height: 19px;
 }
 .operations-donut li:last-child {
   border-bottom: 0;

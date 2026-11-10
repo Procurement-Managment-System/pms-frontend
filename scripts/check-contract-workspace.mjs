@@ -299,13 +299,13 @@ try {
   await new Promise((resolve) => setTimeout(resolve, 1800));
   assert.equal(
     await evaluate(`document.querySelectorAll('.operations-donut li').length`),
-    3,
-    'Status legend follows the three-outcome reference',
+    7,
+    'Status legend preserves the actual contract lifecycle states',
   );
   assert.equal(
-    await evaluate(`document.querySelector('.operations-donut-percentage').textContent.trim()`),
-    '67%',
-    'Donut centre shows the approved share of the sample register',
+    await evaluate(`document.querySelector('.operations-donut-centre strong').textContent.trim()`),
+    '12',
+    'Donut centre shows the total number of contracts',
   );
   assert.equal(
     await evaluate(
@@ -313,6 +313,18 @@ try {
     ),
     12,
     'Summary outcomes account for every contract',
+  );
+  assert.ok(
+    await evaluate(
+      `['Active','Pending approval','Expiring soon','Returned','Rejected','Closed','Expired'].every(name => [...document.querySelectorAll('.operations-donut li')].some(node => node.textContent.includes(name)))`,
+    ),
+    'No lifecycle status is merged into an approval outcome',
+  );
+  assert.ok(
+    await evaluate(
+      `document.querySelector('.operations-donut').closest('.operations-panel').getBoundingClientRect().height<320`,
+    ),
+    'Detailed statuses retain a compact chart card',
   );
   await screenshot('contract-sample-overview');
   await click('New contract');
