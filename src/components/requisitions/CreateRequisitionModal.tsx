@@ -1,13 +1,18 @@
 import { useState, type ChangeEvent } from 'react';
 import {
+  LuArrowLeft,
+  LuArrowRight,
   LuCalendarDays,
+  LuCheck,
+  LuCircleCheck,
   LuFileText,
+  LuLayers3,
   LuMessageCircle,
   LuPlus,
   LuSave,
+  LuSend,
   LuTriangleAlert,
   LuTrash2,
-  LuZap,
 } from 'react-icons/lu';
 import type { RequisitionPayload } from '../../types';
 import { NonCatalogueRequestForm } from '../department-head/NonCatalogueRequestForm.tsx';
@@ -25,6 +30,7 @@ import {
 import { useLookups } from '../../hooks/requisitions/useLookups.ts';
 import { useRequisitionForm } from '../../hooks/requisitions/useRequisitionForm.ts';
 import type { SavedRequisition } from '../../api/requisitions/RequisitionService.ts';
+import { requestCode } from '../../utils/recordCodes.ts';
 
 export type { RequisitionPayload } from '../../types';
 
@@ -74,6 +80,7 @@ export function CreateRequisitionForm({
     submitting,
     grandTotal,
     getFieldError,
+    validateFields,
     getItemTotal,
     setField,
     chooseCategory,
@@ -87,9 +94,10 @@ export function CreateRequisitionForm({
     retryDraftLoad,
     submit,
     sendClarification,
+    resetForm,
   } = useRequisitionForm({
     draftId,
-    onSubmitted,
+    onSubmitted: (requestId) => setSubmittedRequestId(requestId ?? 0),
     onDraftSaved: handleDraftSaved,
     onRequestClarification,
   });
@@ -105,6 +113,8 @@ export function CreateRequisitionForm({
   } = useLookups(form.requestKind, form.campus, form.department, form.category);
   const [showClarification, setShowClarification] = useState(false);
   const [showOtherRequestForm, setShowOtherRequestForm] = useState(false);
+  const [currentStep, setCurrentStep] = useState(1);
+  const [submittedRequestId, setSubmittedRequestId] = useState<number | null>(null);
   const categoryOptions = [...new Set([...categories.map(({ name }) => name), 'Other'])];
 
   const handleItemChange = (id: string, patch: Parameters<typeof updateItem>[1]) => {
@@ -120,6 +130,38 @@ export function CreateRequisitionForm({
   const kind = form.requestKind;
   const isEmergency = form.priority === 'emergency';
   const isNonCatalogue = form.category === 'Other' || form.items.some((item) => item.isCustom);
+
+  const goNext = () => {
+    const fields = currentStep === 1
+      ? ['title', 'campus', 'department', 'costCentre', 'category', 'requestKind', 'justification', 'requiredDate', 'emergencyJustification']
+      : currentStep === 2 ? ['items']
+        : currentStep === 3 ? ['title', 'campus', 'department', 'costCentre', 'category', 'requestKind', 'justification', 'requiredDate', 'emergencyJustification', 'items']
+          : [];
+    if (fields.length && !validateFields(fields)) {
+      if (currentStep === 3) setCurrentStep(validateFields(['items']) ? 1 : 2);
+      return;
+    }
+    setCurrentStep((step) => Math.min(4, step + 1));
+  };
+
+  if (submittedRequestId !== null) {
+    const requestReference = submittedRequestId ? requestCode(submittedRequestId) : 'Your requisition';
+    return <section className="flex min-h-[min(78vh,920px)] w-full flex-col justify-center rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-[#353C55] dark:bg-[#171B2B] sm:p-8">
+      <div className="mx-auto w-full max-w-4xl space-y-5 text-center">
+        <div className="mx-auto grid size-16 place-items-center rounded-full bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300"><LuCheck size={34} strokeWidth={3} /></div>
+        <div><h2 className="text-3xl font-bold text-slate-900 dark:text-white">Requisition Submitted!</h2><p className="mt-2 text-sm text-slate-600 dark:text-slate-300">Your requisition has been sent for approval.</p></div>
+        <div className="grid gap-3 rounded-xl border border-slate-200 p-4 text-left dark:border-[#353C55] sm:grid-cols-4">
+          <div><small className="block text-slate-500">Reference</small><strong>{requestReference}</strong><span className="block text-xs">{form.title || 'Purchase request'}</span></div>
+          <div><small className="block text-slate-500">Total Amount</small><strong>{formatUGX(grandTotal)}</strong></div>
+          <div><small className="block text-slate-500">Budget Line</small><strong>{form.costCentre || form.category || 'To be assigned'}</strong></div>
+          <div><small className="block text-slate-500">Status</small><strong className="text-amber-700 dark:text-amber-300">Pending Approval</strong></div>
+        </div>
+        <div className="rounded-xl border border-slate-200 p-5 text-left dark:border-[#353C55]"><h3 className="font-bold text-slate-900 dark:text-white">Approval Progress</h3><p className="mt-1 text-sm text-slate-500">Track the approval status of your requisition.</p><div className="mt-6 grid grid-cols-4 gap-2 text-center text-xs">{['Submitted', 'Budget Holder Review', 'Procurement Review', 'Final Approval'].map((label, index) => <div key={label} className="flex flex-col items-center gap-2"><span className={`grid size-7 place-items-center rounded-full border-2 ${index === 0 ? 'border-green-700 bg-green-700 text-white' : index === 1 ? 'border-indigo-700 bg-white text-indigo-700' : 'border-slate-300 bg-white text-slate-400'}`}>{index === 0 ? <LuCheck size={15} /> : index + 1}</span><strong>{label}</strong><small className="text-slate-500">{index === 0 ? 'Submitted' : 'Pending'}</small></div>)}</div></div>
+        <div className="rounded-xl bg-indigo-50 p-4 text-left text-sm text-indigo-950 dark:bg-indigo-950/40 dark:text-indigo-100"><strong>What happens next?</strong><ul className="mt-2 list-disc pl-5"><li>Your requisition is waiting for Budget Holder review and approval.</li><li>You will be notified of updates or decisions.</li></ul></div>
+        <div className="flex flex-wrap justify-center gap-3"><button type="button" onClick={() => onSubmitted?.(submittedRequestId || undefined)} className={primaryButtonClass}><LuCircleCheck size={16} /> View Requisition</button><button type="button" onClick={() => { resetForm(); setSubmittedRequestId(null); setCurrentStep(1); }} className={secondaryButtonClass}><LuPlus size={16} /> Create Another Requisition</button><button type="button" onClick={onCancel} className={secondaryButtonClass}><LuArrowLeft size={16} /> Back to Requests</button></div>
+      </div>
+    </section>;
+  }
 
   return (
     <div className={dark ? 'dark' : ''}>
@@ -176,18 +218,29 @@ export function CreateRequisitionForm({
                 </button>
               </div>
             )}
+            <div className="mb-5 grid grid-cols-2 gap-2 md:grid-cols-4" aria-label="Requisition steps">
+              {['Request Details', 'Items', 'Budget', 'Review & Submit'].map((label, index) => {
+                const step = index + 1;
+                const complete = step < currentStep;
+                return <div key={label} className={`flex min-w-0 items-center gap-2 rounded-xl px-3 py-2 ${step === currentStep ? 'bg-indigo-50 text-indigo-900 dark:bg-indigo-950/50 dark:text-indigo-100' : 'text-slate-500 dark:text-slate-400'}`}>
+                  <span className={`grid size-7 shrink-0 place-items-center rounded-full border text-xs font-bold ${complete ? 'border-green-700 bg-green-700 text-white' : step === currentStep ? 'border-indigo-700 bg-indigo-700 text-white' : 'border-slate-300 dark:border-slate-600'}`}>{complete ? <LuCheck size={15} /> : step}</span>
+                  <span className="min-w-0"><strong className="block truncate text-xs">{label}</strong><small className="block text-[10px]">{complete ? 'Completed' : step === currentStep ? 'In progress' : step === 4 ? 'Confirm and send' : 'Continue'}</small></span>
+                </div>;
+              })}
+            </div>
             <fieldset
               disabled={formLoading || Boolean(draftLoadError)}
               className="flex flex-col gap-4 border-0 p-0"
             >
-              <div className="flex items-start gap-2 rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-800 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-200">
+              {currentStep === 1 && <div className="flex items-start gap-2 rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-800 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-200">
                 <LuFileText className="mt-0.5 shrink-0" size={17} />
                 <p>
                   Complete the request details below. Your request will follow the approval workflow
                   configured for your role and campus.
                 </p>
-              </div>
+              </div>}
 
+              {currentStep === 1 && <>
               <SectionCard
                 step={1}
                 title="Basic Information"
@@ -379,7 +432,9 @@ export function CreateRequisitionForm({
                   onChange={chooseKind}
                 />
               </SectionCard>
+              </>}
 
+              {currentStep === 2 && <>
               <SectionCard
                 step={2}
                 title={kind === 'services' ? 'Services' : 'Items'}
@@ -438,7 +493,30 @@ export function CreateRequisitionForm({
                   budget validation is performed by the backend.
                 </p>
               </SectionCard>
+              </>}
 
+              {currentStep === 3 && <SectionCard step={3} title="Budget" description="Review the budget source and estimated amount for this requisition.">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="rounded-lg bg-slate-100 p-4 dark:bg-[#282E43]"><small className="block text-slate-500 dark:text-slate-400">Budget category</small><strong>{form.category || 'Not selected'}</strong></div>
+                  <div className="rounded-lg bg-slate-100 p-4 dark:bg-[#282E43]"><small className="block text-slate-500 dark:text-slate-400">Budget line / cost centre</small><strong>{form.costCentre || 'Not selected'}</strong></div>
+                  <div className="rounded-lg bg-green-50 p-4 dark:bg-green-950/30 sm:col-span-2"><small className="block text-slate-500 dark:text-slate-400">Estimated total</small><strong className="text-xl text-green-800 dark:text-green-300">{formatUGX(grandTotal)}</strong></div>
+                </div>
+                <p className="mt-4 text-sm text-slate-600 dark:text-slate-300">Budget availability and final allocation are confirmed during the approval workflow.</p>
+              </SectionCard>}
+
+              {currentStep === 4 && <SectionCard step={4} title="Review Requisition" description="Please confirm the details below before submitting.">
+                <div className="grid gap-3 rounded-xl bg-indigo-50 p-4 text-sm dark:bg-indigo-950/30 sm:grid-cols-4">
+                  <div><small className="block text-slate-500">Requisition Title</small><strong>{form.title || '—'}</strong></div>
+                  <div><small className="block text-slate-500">Department</small><strong>{departments.find((item) => String(item.id) === form.department)?.name || form.department || '—'}</strong></div>
+                  <div><small className="block text-slate-500">Requester</small><strong>Signed-in user</strong></div>
+                  <div><small className="block text-slate-500">Request type</small><strong>{kind === 'services' ? 'Services' : 'Goods'}</strong></div>
+                </div>
+                <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200 dark:border-[#353C55]"><table className="w-full min-w-[560px] text-left text-sm"><thead className="bg-slate-100 dark:bg-[#282E43]"><tr>{['Item / Description', 'Quantity', 'Unit Cost (UGX)', 'Total (UGX)'].map((heading) => <th key={heading} className="px-3 py-2">{heading}</th>)}</tr></thead><tbody>{form.items.map((item) => <tr key={item.id} className="border-t border-slate-200 dark:border-[#353C55]"><td className="px-3 py-2">{item.name || 'Unnamed item'}{item.specification && <small className="block text-slate-500">{item.specification}</small>}</td><td className="px-3 py-2">{kind === 'services' ? `${item.duration} ${item.unit}` : item.quantity}</td><td className="px-3 py-2">{formatUGX(item.unitPrice)}</td><td className="px-3 py-2 font-semibold">{formatUGX(getItemTotal(item))}</td></tr>)}</tbody></table></div>
+                <div className="mt-4 flex justify-end gap-3 rounded-lg bg-green-50 p-4 dark:bg-green-950/30"><strong>Estimated Total</strong><strong className="text-green-800 dark:text-green-300">{formatUGX(grandTotal)}</strong></div>
+                <div className="mt-4 rounded-xl bg-green-50 p-4 dark:bg-green-950/30"><h3 className="font-bold">Budget Details</h3><div className="mt-2 grid gap-3 sm:grid-cols-3"><div><small className="block text-slate-500">Budget Category</small><strong>{form.category || '—'}</strong></div><div><small className="block text-slate-500">Budget Line / Allocation</small><strong>{form.costCentre || '—'}</strong></div><div><small className="block text-slate-500">Estimated request</small><strong>{formatUGX(grandTotal)}</strong></div></div></div>
+              </SectionCard>}
+
+              {currentStep === 1 && <>
               <SectionCard
                 step={3}
                 title="Justification"
@@ -580,6 +658,7 @@ export function CreateRequisitionForm({
                   </FormField>
                 </div>
               </SectionCard>
+              </>}
 
               {(lookupError || notice) && (
                 <p
@@ -592,7 +671,7 @@ export function CreateRequisitionForm({
             </fieldset>
           </div>
 
-          <footer className="!mt-0 !flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-slate-200 bg-white px-4 py-4 !opacity-100 dark:border-[#353C55] dark:bg-[#20263A] sm:px-6">
+          <footer className="!mt-0 !flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-white px-4 py-4 !opacity-100 dark:border-[#353C55] dark:bg-[#20263A] sm:px-6">
             {getFieldError('form') && (
               <p
                 role="alert"
@@ -601,26 +680,15 @@ export function CreateRequisitionForm({
                 {getFieldError('form')}
               </p>
             )}
-            <button type="button" onClick={onCancel} className={secondaryButtonClass}>
-              Cancel
+            <button type="button" onClick={() => currentStep === 1 ? onCancel() : setCurrentStep((step) => Math.max(1, step - 1))} className={secondaryButtonClass}>
+              <LuArrowLeft size={16} /> {currentStep === 1 ? 'Cancel' : 'Back'}
             </button>
-            <button
-              type="button"
-              onClick={saveDraft}
-              disabled={submitting || formLoading || Boolean(draftLoadError)}
-              className={secondaryButtonClass}
-            >
-              <LuSave size={17} />
-              {submitting ? 'Saving…' : isReturned ? 'Save changes' : 'Save as Draft'}
-            </button>
-            <button
-              type="submit"
-              disabled={submitting || formLoading || Boolean(draftLoadError)}
-              className={primaryButtonClass}
-            >
-              <LuZap size={16} />
-              {submitting ? 'Submitting…' : isNonCatalogue ? 'Submit to Finance' : 'Submit Requisition'}
-            </button>
+            {currentStep < 4 ? <button type="button" onClick={goNext} disabled={submitting || formLoading || Boolean(draftLoadError)} className={primaryButtonClass}>
+              {currentStep === 2 ? <LuLayers3 size={16} /> : null} Next: {currentStep === 1 ? 'Items' : currentStep === 2 ? 'Budget' : 'Review'} <LuArrowRight size={16} />
+            </button> : <div className="flex flex-wrap justify-end gap-2">
+              <button type="button" onClick={saveDraft} disabled={submitting || formLoading || Boolean(draftLoadError)} className={secondaryButtonClass}><LuSave size={17} />{submitting ? 'Saving…' : isReturned ? 'Save changes' : 'Save as Draft'}</button>
+              <button type="submit" disabled={submitting || formLoading || Boolean(draftLoadError)} className={primaryButtonClass}><LuSend size={16} />{submitting ? 'Submitting…' : isNonCatalogue ? 'Submit to Finance' : 'Submit Requisition'}</button>
+            </div>}
           </footer>
         </form>
       </section>

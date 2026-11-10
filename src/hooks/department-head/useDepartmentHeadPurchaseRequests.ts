@@ -4,7 +4,7 @@ import { requisitionsApi, type RequisitionRecord, type RequisitionTracking } fro
 import { matchesRequestFilter, requestListFilters, requestStatusLabel, type RequestListFilter } from '../../utils/departmentHeadRequisition.ts';
 import { sampleDepartmentHeadRequests } from '../../utils/departmentHeadRequisition.ts';
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 5;
 
 function itemSummary(record: RequisitionRecord) {
   return record.items.length ? record.items.map((item) => item.catalogue_item_name || 'Catalogue item').join(', ') : 'No items added';
