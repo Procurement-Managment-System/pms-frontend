@@ -12,9 +12,10 @@
 .proc-status-chart li b{margin-left:auto;color:var(--content)}
 .proc-status-chart .dot{width:8px;height:8px;flex:none;border-radius:50%}
 .proc-status-chart .amber{background:#f5bd4f}.proc-status-chart .violet-dot{background:#8d75ed}.proc-status-chart .coral{background:#f58c70}
-.proc-bar-chart{position:relative;display:flex;height:190px;align-items:stretch;padding:8px 8px 0 38px;background:repeating-linear-gradient(to bottom,transparent 0,transparent 43px,var(--line) 44px)}
+.proc-bar-chart{position:relative;display:flex;box-sizing:border-box;height:190px;align-items:stretch;padding:8px 8px 24px 38px;background:repeating-linear-gradient(to bottom,transparent 0,transparent 43px,var(--line) 44px)}
+.proc-bar-chart::after{position:absolute;right:8px;bottom:24px;left:38px;border-top:1px solid var(--line);content:""}
 .proc-bar-chart .axis{position:absolute;inset:0 auto 24px 0;display:flex;flex-direction:column;justify-content:space-between;color:var(--muted);font-size:10px}
-.proc-bar-wrap{position:relative;display:flex;height:100%;flex:1;align-items:flex-end;justify-content:center}
+.proc-bar-wrap{position:relative;display:flex;min-height:0;flex:1;align-items:flex-end;justify-content:center}
 .proc-bar{z-index:1;width:38%;max-width:52px;border-radius:5px 5px 0 0}
 .proc-bar.bar-0{background:#d9cfb3}.proc-bar.bar-1{background:#3e5b46}.proc-bar.bar-2{background:#a56bad}
 .proc-bar-wrap small{position:absolute;bottom:-20px;color:var(--muted);font-size:10px;white-space:nowrap}

@@ -33,7 +33,11 @@ export function CreateRequisitionPage({
 }: CreateRequisitionPageProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const content = (
-    <div className="mx-auto w-full max-w-6xl space-y-4">
+    <div
+      className={`create-requisition-page mx-auto w-full ${
+        departmentHeadLayout ? 'max-w-[1540px]' : 'max-w-6xl'
+      } space-y-4`}
+    >
       <button
         type="button"
         onClick={onCancel}

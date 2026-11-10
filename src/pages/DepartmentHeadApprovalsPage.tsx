@@ -337,14 +337,14 @@ export function DepartmentHeadApprovalsPage({
             <article className="approval-summary-card">
               <h2>Approval Status</h2>
               <div className="approval-donut-layout"><div className="approval-donut" style={{ '--approved': '0%', '--pending': '100%', '--rejected': '0%' } as React.CSSProperties} role="img" aria-label={`Completed department approval totals are unavailable. ${pending.length} requests currently await your review.`}><strong>—</strong></div><ul className="approval-legend"><li><i className="dot-approved" />Approved <b>{approved.length || '—'}</b></li><li><i className="dot-pending" />Pending <b>{pending.length}</b></li><li><i className="dot-rejected" />Rejected <b>{rejected.length || '—'}</b></li></ul></div>
-              <p className="approval-summary-foot">Completed totals are not included in the Department Head review queue.</p>
+              {/* <p className="approval-summary-foot">Completed totals are not included in the Department Head review queue.</p> */}
             </article>
             <article className="approval-summary-card">
               <h2>Pending Value</h2><strong className="approval-total">{formatMoney(actionTotal)}</strong><p className="approval-muted">Estimated value awaiting your decision</p>
               <div className="approval-category-percentages">{departmentShares.map(({ department, share }) => <span key={department} style={{ width: `${share}%` }}>{Math.round(share)}%</span>)}</div>
               <div className="approval-category-bar" aria-label="Pending requests by department">{departmentShares.map(({ department, amount, share }, index) => <span className={`category-${index + 1}`} key={department} style={{ width: `${share}%` }} title={`${department}: ${formatMoney(amount)}`} />)}</div>
               <div className="approval-category-legend">{departmentShares.map(({ department }, index) => <span key={department}><i className={`category-dot category-${index + 1}`} />{department}</span>)}</div>
-              {!departments.length && <p className="approval-muted">Department distribution appears when pending requests are available.</p>}
+              {/* {!departments.length && <p className="approval-muted">Department distribution appears when pending requests are available.</p>} */}
             </article>
             <article className="approval-summary-card approval-session-card">
               <h2>This Session</h2>
