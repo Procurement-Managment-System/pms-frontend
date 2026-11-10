@@ -72,7 +72,6 @@ test('reports all required request and goods item details without mutating input
       'title',
       'campus',
       'department',
-      'costCentre',
       'category',
       'justification',
       'items.line-1.name',
@@ -217,4 +216,8 @@ test('wizard keeps emergency justification in basics and delivery date in additi
   );
   assert.equal(requisitionStepForField('items.line-1.unitPrice'), 2);
   assert.equal(requisitionStepForField('supportingDocuments'), 4);
+});
+
+test('purchase requests can continue without a cost centre', () => {
+  assert.deepEqual(validateRequisition({ ...requisition, costCentre: '' }), []);
 });

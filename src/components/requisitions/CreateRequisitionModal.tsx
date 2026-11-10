@@ -98,7 +98,6 @@ export function CreateRequisitionForm({
   const {
     campuses,
     departments,
-    costCenters,
     categories,
     catalogue,
     error: lookupError,
@@ -145,10 +144,7 @@ export function CreateRequisitionForm({
 
   return (
     <div className={dark ? 'dark' : ''}>
-      <section
-        aria-labelledby="create-requisition-title"
-        className="flex min-w-0 w-full flex-col"
-      >
+      <section aria-labelledby="create-requisition-title" className="flex min-w-0 w-full flex-col">
         <header className="flex shrink-0 items-center justify-between py-4">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-300">
@@ -174,10 +170,7 @@ export function CreateRequisitionForm({
           aria-busy={formLoading || submitting}
           className="flex min-h-0 flex-1 flex-col text-sm"
         >
-          <nav
-            aria-label="Request steps"
-            className="py-4"
-          >
+          <nav aria-label="Request steps" className="py-4">
             <ol className="grid grid-cols-2 gap-2 lg:grid-cols-4">
               {steps.map((label, index) => (
                 <li key={label}>
@@ -305,31 +298,6 @@ export function CreateRequisitionForm({
                           {departments.map((department) => (
                             <option key={department.id} value={department.id}>
                               {department.name}
-                            </option>
-                          ))}
-                        </select>
-                      )}
-                    </FormField>
-
-                    <FormField
-                      id="cost-centre"
-                      label="Cost centre"
-                      error={getFieldError('costCentre')}
-                    >
-                      {(control) => (
-                        <select
-                          {...control}
-                          value={form.costCentre}
-                          disabled={lookupsLoading}
-                          onChange={(e) => setField('costCentre', e.target.value)}
-                        >
-                          <option value="">Select cost centre</option>
-                          {costCenters.map((costCenter) => (
-                            <option
-                              key={costCenter.id}
-                              value={costCenter.code ?? String(costCenter.id)}
-                            >
-                              {costCenter.name} ({costCenter.code})
                             </option>
                           ))}
                         </select>

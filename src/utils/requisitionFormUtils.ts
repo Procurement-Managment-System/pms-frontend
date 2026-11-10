@@ -64,9 +64,6 @@ export function validateRequisition(data: RequisitionPayload): RequisitionValida
   if (!data.department) {
     addIssue('department', 'Select a department.');
   }
-  if (!data.costCentre.trim()) {
-    addIssue('costCentre', 'Enter a cost centre.');
-  }
   if (!data.category) {
     addIssue('category', 'Select a category.');
   }
