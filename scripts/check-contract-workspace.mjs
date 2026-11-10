@@ -144,7 +144,11 @@ ws.onmessage = async (event) => {
     };
   if (path === '/api/contracts/') {
     if (request.method === 'POST') {
-      const body = JSON.parse(request.postData);
+      const body = request.postData?.startsWith('{') ? JSON.parse(request.postData) : {};
+      if (!request.postData?.startsWith('{')) {
+        for (const match of (request.postData || '').matchAll(/name="([^"]+)"\r\n\r\n([^\r]*)/g))
+          body[match[1]] = match[2];
+      }
       const row = {
         ...fixture(3, 'DRAFT'),
         ...body,
@@ -153,10 +157,36 @@ ws.onmessage = async (event) => {
         display_status: 'Draft',
       };
       records.push(row);
+      if (request.postData?.includes('filename="agreement.txt"'))
+        row.documents.push({
+          id: 1,
+          title: 'Original agreement',
+          file: 'agreement.txt',
+          added_by: 'Browser reviewer',
+          uploaded_at: '2026-11-10T10:00:00Z',
+        });
       result = row;
       mutations.push(path);
     } else result = records;
   }
+  if (path === '/api/contracts/extract/')
+    result = {
+      file_name: 'agreement.txt',
+      fields: {
+        title: 'Extracted maintenance agreement',
+        supplier: 1,
+        department: 1,
+        kind: 'SERVICES',
+        value: '500000.00',
+        start_date: '2026-11-10',
+        end_date: '2027-11-10',
+        notice_days: 30,
+        description: 'Monthly maintenance visits',
+        obligations: 'Signed inspection report',
+      },
+      warnings: ['Review every suggested detail before saving.'],
+      text_preview: 'Contract title: Extracted maintenance agreement',
+    };
   const match = path.match(/^\/api\/contracts\/(\d+)\/(.*)$/);
   if (match) {
     const row = records.find((item) => item.id === Number(match[1]));
@@ -355,6 +385,7 @@ try {
   );
   await click('Overview', '.operational-navigation button');
   await click('New contract');
+  await click('Enter details manually', 'dialog.operations-dialog[open] button');
   await fill({
     title: 'Preview only',
     kind: 'SERVICES',
@@ -436,6 +467,20 @@ try {
   assert.ok(await evaluate(`document.querySelector('.operations-shell.dark')!==null`));
   await screenshot('contract-overview-dark-desktop');
   await click('New contract');
+  await evaluate(
+    `(()=>{const transfer=new DataTransfer();transfer.items.add(new File(['Contract title: Extracted maintenance agreement'],'agreement.txt',{type:'text/plain'}));const input=document.querySelector('input[aria-label="Upload contract document"]');input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));})()`,
+  );
+  await until(
+    `document.querySelector('dialog.operations-dialog[open] input[name="title"]')?.value==='Extracted maintenance agreement'`,
+  );
+  assert.equal(
+    await evaluate(
+      `document.querySelector('dialog.operations-dialog[open] input[name="value"]').value`,
+    ),
+    '500000.00',
+    'Uploaded document prefills review fields',
+  );
+  await screenshot('contract-document-review');
   await until(
     `document.querySelector('dialog.operations-dialog[open] select[name="supplier"]')?.options.length>1`,
   );
@@ -454,13 +499,18 @@ try {
   await save();
   assert.equal(records.length, 3);
   await until(`document.body.textContent.includes('CT-TEST-3')`);
+  assert.equal(
+    records[2].documents.length,
+    1,
+    'Original agreement is attached during registration',
+  );
   await click('Upload document');
   await fill({ title: 'Browser agreement' });
   await evaluate(
     `(()=>{const transfer=new DataTransfer();transfer.items.add(new File(['%PDF-1.4'],'agreement.pdf',{type:'application/pdf'}));document.querySelector('dialog.operations-dialog[open] input[type="file"]').files=transfer.files;})()`,
   );
   await save();
-  assert.equal(records[2].documents.length, 1);
+  assert.equal(records[2].documents.length, 2);
   await click('Send for approval');
   await fill({ reason: 'Agreement checked' });
   await save();

@@ -315,6 +315,15 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
   const [notice, setNotice] = useState('');
+  const [registrationStep, setRegistrationStep] = useState<'upload' | 'review'>('upload');
+  const [agreementFile, setAgreementFile] = useState<File | null>(null);
+  const [extraction, setExtraction] = useState<Awaited<
+    ReturnType<typeof contractsApi.extract>
+  > | null>(null);
+  const [reading, setReading] = useState(false);
+  const [readError, setReadError] = useState('');
+  const extractionRequest = useRef<AbortController | null>(null);
+  const suggested = extraction?.fields ?? {};
   const dialog = useRef<HTMLDialogElement>(null);
   const detailDialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -351,8 +360,12 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
     : liveDepartments;
   useEffect(() => {
     if (editor) dialog.current?.showModal();
-    else dialog.current?.close();
+    else {
+      dialog.current?.close();
+      extractionRequest.current?.abort();
+    }
   }, [editor]);
+  useEffect(() => () => extractionRequest.current?.abort(), []);
   useEffect(() => {
     if (selected === null || preview) return;
     const controller = new AbortController();
@@ -390,8 +403,42 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
     setNotice('');
   }
   function begin(next: Editor) {
+    extractionRequest.current?.abort();
+    setRegistrationStep('upload');
+    setAgreementFile(null);
+    setExtraction(null);
+    setReadError('');
+    setReading(false);
     setFormError('');
     setEditor(next);
+  }
+  async function readAgreement(file: File) {
+    extractionRequest.current?.abort();
+    if (file.size > 10 * 1024 * 1024 || !/\.(pdf|docx|txt)$/i.test(file.name)) {
+      setAgreementFile(null);
+      setExtraction(null);
+      setReading(false);
+      setReadError('Choose a PDF, Word (.docx) or text (.txt) document smaller than 10 MB.');
+      return;
+    }
+    const controller = new AbortController();
+    extractionRequest.current = controller;
+    setAgreementFile(file);
+    setExtraction(null);
+    setReadError('');
+    setFormError('');
+    setReading(true);
+    try {
+      const result = await contractsApi.extract(file, controller.signal);
+      if (!controller.signal.aborted) {
+        setExtraction(result);
+        setRegistrationStep('review');
+      }
+    } catch (reason) {
+      if (!controller.signal.aborted) setReadError(errorMessage(reason));
+    } finally {
+      if (!controller.signal.aborted) setReading(false);
+    }
   }
   function refresh() {
     if (!preview) collection.reload();
@@ -400,6 +447,7 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!editor || saving) return;
+    if (editor.kind === 'new' && registrationStep === 'upload') return;
     if (preview) {
       setFormError(
         'This is sample data for the design preview. Switch to Live data to save a real contract.',
@@ -415,7 +463,14 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
         for (const key of ['supplier', 'department', 'notice_days']) body[key] = Number(body[key]);
         body.currency = 'UGX';
         if (editor.kind === 'new') {
-          const created = await contractsApi.create(body);
+          let payload: Record<string, unknown> | FormData = body;
+          if (agreementFile) {
+            const multipart = new FormData();
+            for (const [key, value] of Object.entries(body)) multipart.set(key, String(value));
+            multipart.set('file', agreementFile);
+            payload = multipart;
+          }
+          const created = await contractsApi.create(payload);
           open(created.id, 'Documents');
         } else if (selected) await contractsApi.edit(selected, body);
       } else if (selected) {
@@ -1567,19 +1622,108 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
                 <LuX size={20} />
               </button>
             </header>
+            {editor.kind === 'new' && (
+              <>
+                <div className="contract-upload-steps" aria-label="Contract registration steps">
+                  <span aria-current={registrationStep === 'upload' ? 'step' : undefined}>
+                    1. Upload agreement
+                  </span>
+                  <LuChevronRight size={15} />
+                  <span aria-current={registrationStep === 'review' ? 'step' : undefined}>
+                    2. Review & save
+                  </span>
+                </div>
+                {registrationStep === 'upload' ? (
+                  <section className="contract-document-upload">
+                    <span className="contract-card-symbol">
+                      <LuFileText size={28} />
+                    </span>
+                    <h3>Start with your contract document</h3>
+                    <p>Upload the agreement and we’ll read it to suggest the contract details.</p>
+                    <label className="operations-field">
+                      <span>Contract document</span>
+                      <input
+                        type="file"
+                        accept=".pdf,.docx,.txt"
+                        aria-label="Upload contract document"
+                        disabled={reading}
+                        onChange={(event) => {
+                          const file = event.currentTarget.files?.[0];
+                          if (file) void readAgreement(file);
+                        }}
+                      />
+                    </label>
+                    <small>
+                      PDF with selectable text, Word (.docx) or text (.txt) · Up to 10 MB
+                    </small>
+                    {reading && <p role="status">Reading your agreement…</p>}
+                    {readError && (
+                      <p role="alert" className="operations-message operations-message--error">
+                        {readError}
+                      </p>
+                    )}
+                    <button
+                      type="button"
+                      className="operations-link"
+                      disabled={reading}
+                      onClick={() => setRegistrationStep('review')}
+                    >
+                      {agreementFile
+                        ? 'Fill in the details for this document'
+                        : 'Enter details manually'}
+                    </button>
+                  </section>
+                ) : (
+                  <section className="contract-extraction-review">
+                    <div>
+                      <LuFileText size={20} />
+                      <span>
+                        <strong>{agreementFile?.name || 'Manual registration'}</strong>
+                        <small>
+                          {extraction
+                            ? 'Review the suggested details below, then save the contract.'
+                            : 'Fill in the contract details below.'}
+                        </small>
+                      </span>
+                      <button
+                        type="button"
+                        className={buttonClass}
+                        onClick={() => setRegistrationStep('upload')}
+                      >
+                        Change document
+                      </button>
+                    </div>
+                    {extraction && (
+                      <>
+                        <ul>
+                          {extraction.warnings.map((message) => (
+                            <li key={message}>{message}</li>
+                          ))}
+                        </ul>
+                        <details>
+                          <summary>View text read from the document</summary>
+                          <pre>{extraction.text_preview}</pre>
+                        </details>
+                      </>
+                    )}
+                  </section>
+                )}
+              </>
+            )}
             <div className="operations-form-grid">
-              {(editor.kind === 'new' || editor.kind === 'edit') && (
+              {(editor.kind === 'edit' ||
+                (editor.kind === 'new' && registrationStep === 'review')) && (
                 <>
                   <Field
                     name="title"
                     label="Contract title"
-                    value={editor.kind === 'edit' ? detail?.title : ''}
+                    value={editor.kind === 'edit' ? detail?.title : (suggested.title ?? '')}
                     required
                   />
                   <Field
                     name="kind"
                     label="Contract type"
-                    value={editor.kind === 'edit' ? detail?.kind : 'SERVICES'}
+                    value={editor.kind === 'edit' ? detail?.kind : (suggested.kind ?? 'SERVICES')}
                     required
                   >
                     <option value="SERVICES">Services</option>
@@ -1589,7 +1733,7 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
                   <Field
                     name="supplier"
                     label="Supplier"
-                    value={editor.kind === 'edit' ? detail?.supplier : ''}
+                    value={editor.kind === 'edit' ? detail?.supplier : (suggested.supplier ?? '')}
                     required
                   >
                     <option value="">Select supplier</option>
@@ -1602,7 +1746,9 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
                   <Field
                     name="department"
                     label="Department"
-                    value={editor.kind === 'edit' ? detail?.department : ''}
+                    value={
+                      editor.kind === 'edit' ? detail?.department : (suggested.department ?? '')
+                    }
                     required
                   >
                     <option value="">Select department</option>
@@ -1618,7 +1764,7 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
                     type="number"
                     min="0.01"
                     step="0.01"
-                    value={editor.kind === 'edit' ? detail?.value : ''}
+                    value={editor.kind === 'edit' ? detail?.value : (suggested.value ?? '')}
                     required
                   />
                   <Field
@@ -1627,42 +1773,50 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
                     type="number"
                     min="1"
                     max="365"
-                    value={editor.kind === 'edit' ? detail?.notice_days : 30}
+                    value={
+                      editor.kind === 'edit' ? detail?.notice_days : (suggested.notice_days ?? 30)
+                    }
                     required
                   />
                   <Field
                     name="start_date"
                     label="Start date"
                     type="date"
-                    value={editor.kind === 'edit' ? detail?.start_date : ''}
+                    value={
+                      editor.kind === 'edit' ? detail?.start_date : (suggested.start_date ?? '')
+                    }
                     required
                   />
                   <Field
                     name="end_date"
                     label="End date"
                     type="date"
-                    value={editor.kind === 'edit' ? detail?.end_date : ''}
+                    value={editor.kind === 'edit' ? detail?.end_date : (suggested.end_date ?? '')}
                     required
                   />
                   <Field
                     name="description"
                     label="Scope & description"
                     type="textarea"
-                    value={editor.kind === 'edit' ? detail?.description : ''}
+                    value={
+                      editor.kind === 'edit' ? detail?.description : (suggested.description ?? '')
+                    }
                     required
                   />
                   <Field
                     name="obligations"
                     label="Supplier obligations"
                     type="textarea"
-                    value={editor.kind === 'edit' ? detail?.obligations : ''}
+                    value={
+                      editor.kind === 'edit' ? detail?.obligations : (suggested.obligations ?? '')
+                    }
                   />
                   {(suppliers.error || departments.error) && (
                     <p role="alert">{suppliers.error || departments.error}</p>
                   )}
                   <p className="operations-field--wide text-muted">
-                    After registration, upload the agreement and send the contract for approval. Its
-                    reference and status are assigned by the system.
+                    Review the details before saving. Your uploaded agreement will stay with this
+                    contract. Its reference and status are assigned by the system.
                   </p>
                 </>
               )}
@@ -1770,6 +1924,8 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
                 className="operations-button operations-button--primary"
                 disabled={
                   saving ||
+                  reading ||
+                  (editor.kind === 'new' && registrationStep !== 'review') ||
                   ((editor.kind === 'new' || editor.kind === 'edit') &&
                     (suppliers.loading ||
                       departments.loading ||

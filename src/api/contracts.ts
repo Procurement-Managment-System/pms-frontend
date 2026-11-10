@@ -78,10 +78,37 @@ export type ContractDetail = ContractRecord & {
   change_requests: ContractChange[];
 };
 export const contractsApi = {
+  extract: (file: File, signal?: AbortSignal) => {
+    const body = new FormData();
+    body.set('file', file);
+    return request<{
+      file_name: string;
+      fields: Partial<
+        Record<
+          | 'title'
+          | 'kind'
+          | 'supplier'
+          | 'department'
+          | 'value'
+          | 'notice_days'
+          | 'start_date'
+          | 'end_date'
+          | 'description'
+          | 'obligations',
+          string | number
+        >
+      >;
+      warnings: string[];
+      text_preview: string;
+    }>('/api/contracts/extract/', { method: 'POST', body, signal });
+  },
   detail: (id: number, signal?: AbortSignal) =>
     request<ContractDetail>(`/api/contracts/${id}/`, { signal }),
-  create: (body: Record<string, unknown>) =>
-    request<ContractRecord>('/api/contracts/', { method: 'POST', body: JSON.stringify(body) }),
+  create: (body: Record<string, unknown> | FormData) =>
+    request<ContractRecord>('/api/contracts/', {
+      method: 'POST',
+      body: body instanceof FormData ? body : JSON.stringify(body),
+    }),
   edit: (id: number, body: Record<string, unknown>) =>
     request<ContractRecord>(`/api/contracts/${id}/`, {
       method: 'PATCH',
