@@ -804,9 +804,10 @@ export function AdminApp() {
           ) : page === 'Dashboard' ? (
             access.id === 'budget-holder' ? (
               <BudgetHolderDashboardPage
-                onCreateRequest={openNewRequisition}
                 onOpenApprovals={() => navigate('Approval queue')}
                 onOpenBudgets={() => navigate('Budget availability')}
+                onOpenRequests={() => navigate('Requests')}
+                onOpenRequest={openBudgetApprovalRequest}
               />
             ) : usesNonApproverLayout(access) ? (
               <NonApproverDashboardPage
