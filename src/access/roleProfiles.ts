@@ -186,7 +186,7 @@ export const roleProfileOptions: AccessProfile[] = [
 ];
 
 /** Resolve backend role names through the same registry used by the preview switcher. */
-export function accessProfileForRoles(roles: readonly string[]): AccessProfile {
+export function accessProfileForRoles(roles: readonly string[]): AccessProfile | null {
   const names = new Set(roles.map((role) => role.trim().toLowerCase()));
   if (
     ['system administrator', 'system admin', 'administrator', 'admin'].some((name) =>
@@ -194,14 +194,16 @@ export function accessProfileForRoles(roles: readonly string[]): AccessProfile {
     )
   )
     return roleProfiles['system-admin'];
-  if (['general user', 'requester', 'staff'].some((name) => names.has(name)))
+  if (['general user', 'general-user', 'requester', 'staff'].some((name) => names.has(name)))
     return roleProfiles['general-user'];
   if (
-    ['department head', 'department_head', 'hod', 'head of department'].some((name) =>
+    ['department head', 'department_head', 'department-head', 'hod', 'head of department'].some((name) =>
       names.has(name),
     )
   )
     return roleProfiles['department-head'];
+  if (['budget holder', 'budget_holder', 'budget-holder'].some((name) => names.has(name)))
+    return roleProfiles['budget-holder'];
   if (['procurement officer', 'procurement'].some((name) => names.has(name)))
     return roleProfiles['procurement-officer'];
   if (['supplier', 'supplier user', 'vendor'].some((name) => names.has(name)))
@@ -211,7 +213,7 @@ export function accessProfileForRoles(roles: readonly string[]): AccessProfile {
     return roleProfiles.cfo;
   if (['store manager', 'storekeeper', 'stores officer'].some((name) => names.has(name)))
     return roleProfiles['store-manager'];
-  return roleProfiles['general-user'];
+  return null;
 }
 
 export function can(profile: AccessProfile, capability: AccessCapability): boolean {
