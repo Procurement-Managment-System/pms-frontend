@@ -297,6 +297,23 @@ try {
     '0px',
   );
   await new Promise((resolve) => setTimeout(resolve, 1800));
+  assert.equal(
+    await evaluate(`document.querySelectorAll('.operations-donut li').length`),
+    3,
+    'Status legend follows the three-outcome reference',
+  );
+  assert.equal(
+    await evaluate(`document.querySelector('.operations-donut-percentage').textContent.trim()`),
+    '67%',
+    'Donut centre shows the approved share of the sample register',
+  );
+  assert.equal(
+    await evaluate(
+      `[...document.querySelectorAll('.operations-donut li strong')].reduce((total, node) => total + Number(node.textContent), 0)`,
+    ),
+    12,
+    'Summary outcomes account for every contract',
+  );
   await screenshot('contract-sample-overview');
   await click('New contract');
   await fill({

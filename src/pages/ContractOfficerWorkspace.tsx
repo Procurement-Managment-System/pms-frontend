@@ -443,10 +443,19 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
         .toLowerCase()
         .includes(query.toLowerCase()),
   );
-  const outcomeData = statuses.map((name) => ({
+  // Summarise approval outcomes here; detailed lifecycle states remain in the register.
+  const outcomeData = [
+    { name: 'Pending', states: ['DRAFT', 'PENDING', 'RETURNED'], colour: '#ffc64d' },
+    { name: 'Approved', states: ['APPROVED', 'CLOSED', 'TERMINATED'], colour: '#a18aff' },
+    { name: 'Rejected', states: ['REJECTED'], colour: '#ff9f80' },
+  ].map(({ name, states, colour }) => ({
     name,
-    value: records.filter((item) => item.display_status === name).length,
+    colour,
+    value: records.filter((item) => states.includes(item.status)).length,
   }));
+  const approvalPercentage = records.length
+    ? Math.round((outcomeData[1].value / records.length) * 100)
+    : 0;
   const departmentData = useMemo(() => {
     const totals = new Map<string, number>();
     for (const record of records.filter((item) => item.status === 'APPROVED'))
@@ -551,7 +560,7 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
               <div
                 role="img"
                 aria-label="Contract status distribution"
-                className="operations-chart"
+                className="operations-chart operations-status-donut"
               >
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
@@ -559,21 +568,31 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
                       data={outcomeData}
                       dataKey="value"
                       nameKey="name"
-                      innerRadius="60%"
-                      outerRadius="88%"
+                      innerRadius="62%"
+                      outerRadius="94%"
+                      startAngle={90}
+                      endAngle={-270}
+                      stroke="none"
+                      isAnimationActive={false}
                     >
-                      {outcomeData.map((item, index) => (
-                        <Cell key={item.name} fill={colours[index % colours.length]} />
+                      {outcomeData.map((item) => (
+                        <Cell key={item.name} fill={item.colour} />
                       ))}
                     </Pie>
                     <Tooltip {...chartTooltipProps} />
                   </PieChart>
                 </ResponsiveContainer>
+                <strong
+                  className="operations-donut-percentage"
+                  aria-label={`${approvalPercentage}% approved`}
+                >
+                  {approvalPercentage}%
+                </strong>
               </div>
               <ul>
-                {outcomeData.map((item, index) => (
+                {outcomeData.map((item) => (
                   <li key={item.name}>
-                    <i style={{ backgroundColor: colours[index % colours.length] }} />
+                    <i style={{ backgroundColor: item.colour }} />
                     {item.name}
                     <strong>{item.value}</strong>
                   </li>
