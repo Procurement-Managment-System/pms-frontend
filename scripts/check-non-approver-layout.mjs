@@ -18,7 +18,11 @@ ws.onmessage = ({ data }) => {
   const cb = pending.get(message.id);
   if (cb) {
     pending.delete(message.id);
-    message.error ? cb.reject(message.error) : cb.resolve(message.result);
+    if (message.error) {
+      cb.reject(message.error);
+    } else {
+      cb.resolve(message.result);
+    }
   }
 };
 function send(method, params = {}) {

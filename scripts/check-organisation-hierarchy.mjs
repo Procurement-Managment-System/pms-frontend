@@ -154,7 +154,11 @@ ws.onmessage = async ({ data }) => {
   const callback = pending.get(message.id);
   if (callback) {
     pending.delete(message.id);
-    message.error ? callback.reject(message.error) : callback.resolve(message.result);
+    if (message.error) {
+      callback.reject(message.error);
+    } else {
+      callback.resolve(message.result);
+    }
   }
   if (message.method === 'Fetch.requestPaused') {
     const { requestId, request } = message.params;
