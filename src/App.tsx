@@ -48,6 +48,7 @@ import { ConfigurationWorkspace, ConfigurationProvider } from './components/syst
 import { isConfigurationPage, normalizeConfigurationPage } from './data/system-admin/navigation.ts';
 import { ExecutiveDashboardPage } from './pages/ExecutiveDashboardPage.tsx';
 import { FinanceDashboardPage } from './pages/FinanceDashboardPage.tsx';
+import { BudgetHolderDashboardPage } from './pages/BudgetHolderDashboardPage.tsx';
 import { FinanceAllocatedBudgetPage } from './pages/FinanceAllocatedBudgetPage.tsx';
 import { FinanceBudgetAvailabilityPage } from './pages/FinanceBudgetAvailabilityPage.tsx';
 import { FinanceApprovalQueuePage } from './pages/FinanceApprovalQueuePage.tsx';
@@ -802,7 +803,11 @@ export function AdminApp() {
             <CatalogueSelectionPage onOtherRequest={() => setNonCatalogueRequestOpen(true)} onEditDraft={openDraft} />
           ) : page === 'Dashboard' ? (
             access.id === 'budget-holder' ? (
-              <FinanceDashboardPage audience="budget-holder" onOpenBudget={(tab) => { setBudgetTab(tab); navigate('Budget availability'); }} />
+              <BudgetHolderDashboardPage
+                onCreateRequest={openNewRequisition}
+                onOpenApprovals={() => navigate('Approval queue')}
+                onOpenBudgets={() => navigate('Budget availability')}
+              />
             ) : usesNonApproverLayout(access) ? (
               <NonApproverDashboardPage
                 notice={access.id === 'system-admin' && (loading || error) ? <DashboardFeedback retryLabel="Retry connection" loading={loading} message={loading ? 'Loading live workspace data...' : 'Live data unavailable: ' + error + ' The workspace is showing its empty state until the connection is restored.'} onRetry={error ? reload : undefined} /> : undefined}

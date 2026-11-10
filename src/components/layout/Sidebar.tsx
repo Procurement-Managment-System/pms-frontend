@@ -240,72 +240,50 @@ export function Sidebar({
             </div>
           ) : budgetHolderStyle ? (
             <>
-              <button
-                type="button"
-                className="nav-group-toggle"
-                aria-expanded={openGroup === 'administration'}
-                aria-controls="budget-holder-workspace-navigation"
-                onClick={() => toggleGroup('administration')}
-              >
-                <span>MY WORKSPACE</span>
-                <LuChevronDown className={openGroup === 'administration' ? 'is-expanded' : ''} size={16} aria-hidden="true" />
-              </button>
-              {(openGroup === 'administration' || collapsed) && (
-                <div id="budget-holder-workspace-navigation">
-                  <p className="requester-workspace-heading">MAIN</p>
-                  {showDashboard && (
-                    <button type="button" className={`nav-item ${page === 'Dashboard' ? 'selected' : ''}`} onClick={() => navigate('Dashboard')}>
-                      <LuLayoutDashboard size={20} aria-hidden="true" />
-                      <span>Overview</span>
-                    </button>
-                  )}
-                  {items.filter(({ label }) => label === 'Approval queue').map(({ label, icon: NavIcon }) => (
-                    <button type="button" key={label} className={`nav-item ${page === label ? 'selected' : ''}`} onClick={() => navigate(label)}>
-                      <NavIcon size={20} aria-hidden="true" />
-                      <span>{label}</span>
-                    </button>
-                  ))}
-                  {items.filter(({ label }) => label === 'Purchase orders').map(({ label, icon: NavIcon }) => (
-                    <button type="button" key={label} className={`nav-item ${page === label ? 'selected' : ''}`} onClick={() => navigate(label)}>
-                      <NavIcon size={20} aria-hidden="true" />
-                      <span>{label}</span>
-                    </button>
-                  ))}
-                  <p className="requester-workspace-heading">FINANCE</p>
-                  <button type="button" className={`nav-item ${page === 'Budget availability' ? 'selected' : ''}`} onClick={() => navigate('Budget availability')}>
-                    <LuWallet size={14} aria-hidden="true" />
-                    <span>Budget</span>
+              <p className="requester-workspace-heading">MY WORKSPACE</p>
+              <div id="budget-holder-workspace-navigation">
+                <p className="requester-workspace-heading">MAIN</p>
+                {showDashboard && (
+                  <button type="button" className={`nav-item ${page === 'Dashboard' ? 'selected' : ''}`} onClick={() => navigate('Dashboard')}>
+                    <LuLayoutDashboard size={20} aria-hidden="true" />
+                    <span>Overview</span>
                   </button>
-                  {items.filter(({ label }) => label === 'Reports').map(({ label, icon: NavIcon }) => (
-                    <button type="button" key={label} className={`nav-item ${page === label ? 'selected' : ''}`} onClick={() => navigate(label)}>
-                      <NavIcon size={14} aria-hidden="true" />
-                      <span>{label}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
+                )}
+                {items.filter(({ label }) => label === 'Approval queue').map(({ label, icon: NavIcon }) => (
+                  <button type="button" key={label} className={`nav-item ${page === label ? 'selected' : ''}`} onClick={() => navigate(label)}>
+                    <NavIcon size={20} aria-hidden="true" />
+                    <span>{label}</span>
+                  </button>
+                ))}
+                <p className="requester-workspace-heading">FINANCE</p>
+                <button type="button" className={`nav-item ${page === 'Budget availability' ? 'selected' : ''}`} onClick={() => navigate('Budget availability')}>
+                  <LuWallet size={14} aria-hidden="true" />
+                  <span>Budget</span>
+                </button>
+                {items.filter(({ label }) => label === 'Reports').map(({ label, icon: NavIcon }) => (
+                  <button type="button" key={label} className={`nav-item ${page === label ? 'selected' : ''}`} onClick={() => navigate(label)}>
+                    <NavIcon size={14} aria-hidden="true" />
+                    <span>{label}</span>
+                  </button>
+                ))}
+              </div>
               {(showCreateRequisition || requestItems.length > 0) && (
                 <>
-                  <button type="button" className="nav-group-toggle" aria-expanded={openGroup === 'requests'} aria-controls="requests-navigation" onClick={() => toggleGroup('requests')}>
-                    <span>REQUESTS</span>
-                    <LuChevronDown className={openGroup === 'requests' ? 'is-expanded' : ''} size={16} aria-hidden="true" />
-                  </button>
-                  {(openGroup === 'requests' || collapsed) && (
-                    <div id="requests-navigation">
-                      {showCreateRequisition && (
-                        <button type="button" className="nav-item" onClick={() => { onCreateRequisition(); setSidebar(false); }}>
-                          <LuFilePlus size={20} aria-hidden="true" />
-                          <span>Create Requisition</span>
-                        </button>
-                      )}
-                      {requestItems.map(({ label: name, icon: NavIcon }) => (
-                        <button key={name} className={`nav-item ${page === (name === 'Drafts' ? 'My Drafts' : name) ? 'selected' : ''}`} onClick={() => navigate(name === 'Drafts' ? 'My Drafts' : name)}>
-                          <NavIcon size={20} aria-hidden="true" />
-                          <span>{name === 'Requests' ? 'My Requests' : name}</span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
+                  <p className="requester-workspace-heading">REQUESTS</p>
+                  <div id="requests-navigation">
+                    {showCreateRequisition && (
+                      <button type="button" className="nav-item" onClick={() => { onCreateRequisition(); setSidebar(false); }}>
+                        <LuFilePlus size={20} aria-hidden="true" />
+                        <span>Create Requisition</span>
+                      </button>
+                    )}
+                    {requestItems.map(({ label: name, icon: NavIcon }) => (
+                      <button key={name} className={`nav-item ${page === (name === 'Drafts' ? 'My Drafts' : name) ? 'selected' : ''}`} onClick={() => navigate(name === 'Drafts' ? 'My Drafts' : name)}>
+                        <NavIcon size={20} aria-hidden="true" />
+                        <span>{name === 'Requests' ? 'My Requests' : name}</span>
+                      </button>
+                    ))}
+                  </div>
                 </>
               )}
             </>
