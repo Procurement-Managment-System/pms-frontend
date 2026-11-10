@@ -1,6 +1,6 @@
 import {
   executiveNavigation,
-  contractOfficerNavigation,
+  contractOfficerWorkspaceSections,
   budgetHolderNavigation,
   financeNavigation,
   navigation,
@@ -175,7 +175,7 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
     label: 'Contract Officer',
     screenStatus: 'ready',
     pages: [
-      ...contractOfficerNavigation.map((item) => item.label),
+      ...contractOfficerWorkspaceSections.map((item) => item.label),
       ...requestPages,
       ...personalPages,
       'Create Requisition',

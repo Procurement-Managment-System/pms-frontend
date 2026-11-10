@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { navigationForAccess } from '../src/config/navigation.ts';
 import {
   accessProfileForRoles,
   roleProfiles,
@@ -52,6 +53,10 @@ test('contract officers resolve to one shared operational workspace with all con
   const profile = accessProfileForRoles(['Contract Officer']);
   assert.equal(profile.id, 'contract-officer');
   assert.equal(profile.landingPage, 'Contract Overview');
+  assert.deepEqual(
+    navigationForAccess(profile.pages).map((item) => item.label),
+    ['Contract Overview', 'Contract Register'],
+  );
   for (const page of [
     'Contract Register',
     'Contract Reviews',

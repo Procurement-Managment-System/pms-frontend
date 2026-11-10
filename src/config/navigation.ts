@@ -98,7 +98,11 @@ export const procurementOfficerNavigation: NavigationItem[] = [
 
 export const contractOfficerNavigation: NavigationItem[] = [
   { label: 'Contract Overview', displayLabel: 'Overview', icon: LuLayoutDashboard },
-  { label: 'Contract Register', displayLabel: 'Contract register', icon: LuFolderOpen },
+  { label: 'Contract Register', displayLabel: 'Contracts', icon: LuFolderOpen },
+];
+
+export const contractOfficerWorkspaceSections: NavigationItem[] = [
+  ...contractOfficerNavigation,
   { label: 'Contract Reviews', displayLabel: 'Reviews & approvals', icon: LuCircleCheck },
   { label: 'Contract Lifecycle', displayLabel: 'Lifecycle & obligations', icon: LuWorkflow },
   { label: 'Contract Documents', displayLabel: 'Documents', icon: LuFileText },

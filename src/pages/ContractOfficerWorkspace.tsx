@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
   LuArrowLeft,
-  LuBell,
   LuCalendarClock,
   LuChevronRight,
   LuCircleCheck,
@@ -300,12 +299,28 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
   const detailError = preview ? '' : detailResult.key === detailKey ? detailResult.error : '';
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('All statuses');
+  const [workspaceView, setWorkspaceView] = useState(
+    () =>
+      ({
+        'Contract Reviews': 'Reviews',
+        'Contract Lifecycle': 'Lifecycle',
+        'Contract Documents': 'Documents',
+        'Contract Sign-off': 'Service sign-off',
+        'Contract Alerts': 'Alerts',
+      })[page] || 'All contracts',
+  );
+  const [presentation, setPresentation] = useState<'Cards' | 'Table'>('Cards');
   const [tab, setTab] = useState('Overview');
   const [editor, setEditor] = useState<Editor | null>(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
   const [notice, setNotice] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
+  const detailDialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (selected !== null) detailDialog.current?.showModal();
+    else detailDialog.current?.close();
+  }, [selected]);
   const liveSuppliers = useApiCollection<{ id: number; name: string }>(
     '/api/suppliers/',
     !preview && (editor?.kind === 'new' || editor?.kind === 'edit'),
@@ -472,6 +487,34 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
   const current = approved.filter(
     (item) => !['Expired', 'Scheduled'].includes(item.display_status),
   );
+  const reviewCount = records.filter(
+    (item) => item.status === 'PENDING' || (item.pending_changes ?? 0) > 0,
+  ).length;
+  const evidenceCount = records.reduce((total, item) => total + (item.pending_evidence ?? 0), 0);
+  const deadlines = records
+    .filter((item) => ['Expiring soon', 'Expired'].includes(item.display_status))
+    .sort((a, b) => a.end_date.localeCompare(b.end_date));
+  const workspaceRecords = filtered.filter((item) =>
+    workspaceView === 'Reviews'
+      ? item.status === 'PENDING' || (item.pending_changes ?? 0) > 0
+      : workspaceView === 'Alerts'
+        ? ['Expiring soon', 'Expired'].includes(item.display_status)
+        : workspaceView === 'Service sign-off'
+          ? (item.pending_evidence ?? 0) > 0
+          : true,
+  );
+  const workspaceTab =
+    workspaceView === 'Lifecycle'
+      ? 'Milestones'
+      : workspaceView === 'Reviews'
+        ? 'Changes'
+        : workspaceView === 'Alerts'
+          ? 'Changes'
+          : workspaceView === 'Documents'
+            ? 'Documents'
+            : workspaceView === 'Service sign-off'
+              ? 'Service sign-off'
+              : 'Overview';
   const complianceRate = records.length
     ? Math.round((approved.length / records.length) * 100)
     : null;
@@ -782,61 +825,82 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
           {preview ? 'Use live data' : 'Show sample data'}
         </button>
       </div>
-      {selected === null ? (
-        page === 'Contract Overview' ? (
-          overview
-        ) : (
-          <DashboardPageLayout
-            eyebrow="Contract management"
-            title={page.replace('Contract ', '')}
-            description={
+      {page === 'Contract Overview' ? (
+        overview
+      ) : (
+        <DashboardPageLayout
+          eyebrow="Contract management"
+          title="Contracts"
+          description="Manage agreements, reviews and supplier follow-up in one workspace."
+          controls={newButton}
+        >
+          {feedback}
+          <section className="contract-workspace-hero" aria-label="Contract portfolio">
+            <div>
+              <span className="contract-hero-eyebrow">YOUR CONTRACT PORTFOLIO</span>
+              <h2>Keep every agreement on track.</h2>
+              <p>
+                Review decisions, follow delivery and plan renewals without leaving this workspace.
+              </p>
+            </div>
+            <div className="contract-hero-total">
+              <LuFolderOpen size={25} />
+              <strong>{records.length}</strong>
+              <span>registered contracts</span>
+            </div>
+          </section>
+          <div className="contract-focus-grid">
+            {[
               {
-                'Contract Register':
-                  'Every contract, with its supplier, value, status and approval history.',
-                'Contract Reviews': 'Review pending contracts and their proposed changes.',
-                'Contract Lifecycle':
-                  'Track milestones, supplier obligations, renewals and extensions.',
-                'Contract Documents':
-                  'Keep agreements and supporting evidence with their contract.',
-                'Contract Sign-off':
-                  'Review delivery evidence before confirming completed services.',
-                'Contract Alerts':
-                  'Stay ahead of renewal deadlines and trace every recorded decision.',
-              }[page] || 'Manage the contract lifecycle.'
-            }
-            controls={newButton}
-          >
-            {feedback}
-            {page === 'Contract Alerts' ? (
-              <Panel title="Renewal & expiry alerts">
-                {records
-                  .filter((item) => ['Expiring soon', 'Expired'].includes(item.display_status))
-                  .map((item) => (
-                    <button
-                      className="operations-task"
-                      key={item.id}
-                      type="button"
-                      onClick={() => open(item.id, 'History')}
-                    >
-                      <LuBell size={20} />
-                      <span>
-                        <strong>{item.title}</strong>
-                        <small>
-                          {item.reference} · {item.display_status} · {dateLabel(item.end_date)}
-                        </small>
-                      </span>
-                      <Status value={item.display_status} />
-                    </button>
-                  ))}
-                {!records.some((item) =>
-                  ['Expiring soon', 'Expired'].includes(item.display_status),
-                ) && <Empty>No renewal or expiry alerts.</Empty>}
-              </Panel>
-            ) : null}
+                title: 'Waiting for review',
+                count: reviewCount,
+                caption: 'Contracts and proposed changes',
+                view: 'Reviews',
+                icon: LuShieldCheck,
+                tone: 'violet',
+              },
+              {
+                title: 'Renewal & expiry',
+                count: deadlines.length,
+                caption: 'Agreements that need attention',
+                view: 'Alerts',
+                icon: LuCalendarClock,
+                tone: 'amber',
+              },
+              {
+                title: 'Service sign-off',
+                count: evidenceCount,
+                caption: 'Delivery evidence awaiting a decision',
+                view: 'Service sign-off',
+                icon: LuCircleCheck,
+                tone: 'green',
+              },
+            ].map(({ title, count, caption, view, icon: Icon, tone }) => (
+              <button
+                type="button"
+                key={view}
+                className={`contract-focus-card contract-focus-card--${tone}`}
+                onClick={() => {
+                  setWorkspaceView(view);
+                  setQuery('');
+                  setStatus('All statuses');
+                }}
+              >
+                <span className={`role-dashboard-icon role-dashboard-icon--${tone}`}>
+                  <Icon size={22} />
+                </span>
+                <span>
+                  <small>{title}</small>
+                  <strong>{count}</strong>
+                  <small>{caption}</small>
+                </span>
+                <LuChevronRight size={18} />
+              </button>
+            ))}
+          </div>
+          <div className="contract-workspace-body">
             <Panel
-              title={
-                page === 'Contract Reviews' ? 'Contracts awaiting review' : 'Contract register'
-              }
+              title="Your contracts"
               action={
                 <button type="button" className={buttonClass} onClick={refresh}>
                   <LuRefreshCw size={15} />
@@ -844,12 +908,34 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
                 </button>
               }
             >
+              <nav
+                className="operations-tabs contract-workspace-tabs"
+                aria-label="Contract workspace views"
+              >
+                {[
+                  'All contracts',
+                  'Reviews',
+                  'Lifecycle',
+                  'Documents',
+                  'Service sign-off',
+                  'Alerts',
+                ].map((view) => (
+                  <button
+                    type="button"
+                    key={view}
+                    aria-current={workspaceView === view ? 'page' : undefined}
+                    onClick={() => setWorkspaceView(view)}
+                  >
+                    {view}
+                  </button>
+                ))}
+              </nav>
               <div className="operations-toolbar">
                 <label className="operations-search">
                   <LuSearch size={17} />
                   <input
                     aria-label="Search contracts"
-                    placeholder="Search contract, supplier or department"
+                    placeholder="Find a contract, supplier or department"
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
                   />
@@ -864,430 +950,589 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
                     <option key={item}>{item}</option>
                   ))}
                 </select>
-              </div>
-              <ContractTable
-                records={
-                  page === 'Contract Reviews'
-                    ? filtered.filter(
-                        (item) => item.status === 'PENDING' || (item.pending_changes ?? 0) > 0,
-                      )
-                    : filtered
-                }
-                onOpen={(id) =>
-                  open(
-                    id,
-                    page === 'Contract Lifecycle'
-                      ? 'Milestones'
-                      : page === 'Contract Documents'
-                        ? 'Documents'
-                        : page === 'Contract Sign-off'
-                          ? 'Service sign-off'
-                          : page === 'Contract Reviews'
-                            ? 'Changes'
-                            : 'Overview',
-                  )
-                }
-              />
-            </Panel>
-          </DashboardPageLayout>
-        )
-      ) : (
-        <DashboardPageLayout
-          eyebrow="Contract management / Register"
-          title={detail?.title || 'Contract details'}
-          description={
-            detail
-              ? `${detail.reference} · ${detail.supplier_name}`
-              : 'Loading the selected contract.'
-          }
-          controls={
-            <button type="button" className={buttonClass} onClick={() => open(null)}>
-              <LuArrowLeft size={16} />
-              Back to register
-            </button>
-          }
-        >
-          {notice && (
-            <p role="status" className="operations-message">
-              {notice}
-            </p>
-          )}
-          {detailError ? (
-            <div role="alert" className="operations-message operations-message--error">
-              {detailError}
-              <button type="button" className={buttonClass} onClick={refresh}>
-                Retry
-              </button>
-            </div>
-          ) : !detail ? (
-            <p role="status">Loading contract...</p>
-          ) : (
-            <>
-              <section className="operations-contract-summary">
-                <Status value={detail.display_status} />
-                <span>
-                  <small>Contract value</small>
-                  <strong>{money(detail.value)}</strong>
-                </span>
-                <span>
-                  <small>Contract period</small>
-                  <strong>
-                    {dateLabel(detail.start_date)} – {dateLabel(detail.end_date)}
-                  </strong>
-                </span>
-                <span>
-                  <small>Department</small>
-                  <strong>{detail.department_name}</strong>
-                </span>
-              </section>
-              <div className="operations-toolbar operations-actions">
-                {['DRAFT', 'RETURNED'].includes(detail.status) && (
-                  <>
+                <div className="contract-view-switch" aria-label="Contract display">
+                  {(['Cards', 'Table'] as const).map((view) => (
                     <button
-                      className={buttonClass}
                       type="button"
-                      onClick={() => begin({ kind: 'edit' })}
+                      key={view}
+                      aria-pressed={presentation === view}
+                      onClick={() => setPresentation(view)}
                     >
-                      Edit contract
+                      {view}
                     </button>
-                    {action('Send for approval', 'SUBMIT')}
-                  </>
-                )}
-                {detail.status === 'PENDING' && (
-                  <>
-                    {action('Approve contract', 'APPROVE')}
-                    {action('Return for revision', 'RETURN')}
-                    {action('Reject contract', 'REJECT')}
-                  </>
-                )}
-                {detail.status === 'APPROVED' && (
-                  <>
-                    <button
-                      className={buttonClass}
-                      type="button"
-                      onClick={() => begin({ kind: 'change' })}
-                    >
-                      Propose a change
-                    </button>
-                    {action('Close contract', 'CLOSE')}
-                  </>
-                )}
+                  ))}
+                </div>
               </div>
-              <nav className="operations-tabs" aria-label="Contract sections">
-                {[
-                  'Overview',
-                  'Milestones',
-                  'Documents',
-                  'Changes',
-                  'Service sign-off',
-                  'History',
-                ].map((label) => (
-                  <button
-                    type="button"
-                    key={label}
-                    aria-current={tab === label ? 'page' : undefined}
-                    onClick={() => setTab(label)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </nav>
-              {tab === 'Overview' && (
-                <div className="operations-bottom-grid">
-                  <Panel title="Contract information">
-                    <dl className="operations-description">
-                      <dt>Description & scope</dt>
-                      <dd>{detail.description}</dd>
-                      <dt>Type</dt>
-                      <dd>{titleCase(detail.kind)}</dd>
-                      <dt>Supplier obligations</dt>
-                      <dd>{detail.obligations || 'No additional obligations recorded.'}</dd>
-                      <dt>Renewal notice</dt>
-                      <dd>{detail.notice_days} days before expiry</dd>
-                      <dt>Added by</dt>
-                      <dd>{detail.added_by}</dd>
-                      <dt>Last updated</dt>
-                      <dd>{dateLabel(detail.updated_at)}</dd>
-                    </dl>
-                  </Panel>
-                  <Panel title="Performance monitoring">
-                    <div className="operations-split-values">
-                      <span>
-                        <strong>
-                          {detail.milestones.filter((item) => item.completed_at).length}/
-                          {detail.milestones.length}
-                        </strong>
-                        Milestones completed
-                      </span>
-                      <span>
-                        <strong>
-                          {detail.evidence.filter((item) => item.status === 'APPROVED').length}
-                        </strong>
-                        Approved service records
-                      </span>
-                    </div>
-                    <p className="text-muted">
-                      Progress is based on recorded milestones and reviewed service-delivery
-                      evidence.
-                    </p>
-                    {detail.milestones
-                      .filter((item) => !item.completed_at && daysLeft(item.due_date) < 0)
-                      .map((item) => (
-                        <p key={item.id} className="operations-message operations-message--warning">
-                          Overdue: {item.title} · {dateLabel(item.due_date)}
-                        </p>
-                      ))}
-                    {!detail.milestones.length && (
-                      <Empty>Add milestones to monitor supplier obligations.</Empty>
-                    )}
-                  </Panel>
+              <p className="contract-view-description">
+                {
+                  {
+                    'All contracts':
+                      'Your complete portfolio. Open a contract to manage its documents, milestones, changes and history.',
+                    Reviews:
+                      'Review pending agreements and proposed changes. Record the decision inside the contract.',
+                    Lifecycle: 'Follow contract periods, milestones and supplier obligations.',
+                    Documents:
+                      'Open a contract to upload or download its agreement and supporting documents.',
+                    'Service sign-off':
+                      'Review submitted delivery evidence and record acceptance, return or rejection.',
+                    Alerts:
+                      'Prioritise expiring and expired agreements, then plan the next action.',
+                  }[workspaceView]
+                }
+              </p>
+              {presentation === 'Table' ? (
+                <ContractTable records={workspaceRecords} onOpen={(id) => open(id, workspaceTab)} />
+              ) : (
+                <div className="contract-card-grid">
+                  {workspaceRecords.map((item) => {
+                    const duration = Date.parse(item.end_date) - Date.parse(item.start_date);
+                    const elapsed =
+                      duration > 0
+                        ? Math.max(
+                            0,
+                            Math.min(
+                              100,
+                              ((Date.parse(today()) - Date.parse(item.start_date)) / duration) *
+                                100,
+                            ),
+                          )
+                        : 0;
+                    return (
+                      <article className="contract-portfolio-card" key={item.id}>
+                        <header>
+                          <span className="contract-card-symbol">
+                            <LuFileText size={23} />
+                          </span>
+                          <Status value={item.display_status} />
+                        </header>
+                        <small>
+                          {item.reference} &middot; {item.department_name}
+                        </small>
+                        <h3>
+                          <button type="button" onClick={() => open(item.id, workspaceTab)}>
+                            {item.title}
+                          </button>
+                        </h3>
+                        <p>{item.supplier_name}</p>
+                        <strong className="contract-card-value">{money(item.value)}</strong>
+                        <div className="contract-card-period">
+                          <span>Contract period elapsed</span>
+                          <span>{Math.round(elapsed)}%</span>
+                          <progress
+                            max={100}
+                            value={elapsed}
+                            aria-label={`${item.title}: contract period elapsed`}
+                          />
+                        </div>
+                        <div className="contract-card-deadline">
+                          <LuCalendarClock size={15} />
+                          <span>Ends {dateLabel(item.end_date)}</span>
+                        </div>
+                        {((item.pending_changes ?? 0) > 0 || (item.pending_evidence ?? 0) > 0) && (
+                          <p className="contract-card-attention">
+                            {(item.pending_changes ?? 0) > 0
+                              ? 'Proposed changes need review'
+                              : 'Delivery evidence needs sign-off'}
+                          </p>
+                        )}
+                        <footer>
+                          <button
+                            type="button"
+                            className="operations-link"
+                            onClick={() => open(item.id, workspaceTab)}
+                          >
+                            {workspaceView === 'Reviews'
+                              ? 'Review contract'
+                              : workspaceView === 'Documents'
+                                ? 'Open documents'
+                                : workspaceView === 'Lifecycle'
+                                  ? 'Manage milestones'
+                                  : workspaceView === 'Service sign-off'
+                                    ? 'Review evidence'
+                                    : 'Open contract'}
+                            <LuChevronRight size={15} />
+                          </button>
+                          <button
+                            type="button"
+                            className="contract-history-button"
+                            aria-label={`History for ${item.title}`}
+                            onClick={() => open(item.id, 'History')}
+                          >
+                            <LuClock3 size={17} />
+                          </button>
+                        </footer>
+                      </article>
+                    );
+                  })}
                 </div>
               )}
-              {tab === 'Milestones' && (
-                <Panel
-                  title="Milestones & supplier obligations"
-                  action={
-                    <button
-                      type="button"
-                      className={buttonClass}
-                      onClick={() => begin({ kind: 'milestone' })}
-                    >
-                      <LuPlus size={15} />
-                      Add milestone
-                    </button>
-                  }
-                >
-                  {detail.milestones.map((item) => (
-                    <div key={item.id} className="operations-task">
-                      <LuCircleCheck size={21} />
-                      <span>
-                        <strong>{item.title}</strong>
-                        <small>
-                          {dateLabel(item.due_date)} ·{' '}
-                          {item.obligation || 'No additional obligation'}
-                        </small>
-                        {item.completion_notes && <small>{item.completion_notes}</small>}
-                      </span>
-                      {item.completed_at ? (
-                        <Status value="Completed" />
-                      ) : detail.status === 'APPROVED' ? (
-                        <button
-                          type="button"
-                          className={buttonClass}
-                          onClick={() => begin({ kind: 'complete', item: item.id })}
-                        >
-                          Mark complete
-                        </button>
-                      ) : (
-                        <Status value="Pending" />
-                      )}
-                    </div>
-                  ))}
-                  {!detail.milestones.length && <Empty>No milestones have been recorded.</Empty>}
-                </Panel>
+              {!workspaceRecords.length && presentation === 'Cards' && (
+                <Empty>No contracts match this view.</Empty>
               )}
-              {tab === 'Documents' && (
-                <Panel
-                  title="Contract repository"
-                  action={
-                    <button
-                      type="button"
-                      className={buttonClass}
-                      onClick={() => begin({ kind: 'document' })}
-                    >
-                      <LuPlus size={15} />
-                      Upload document
-                    </button>
-                  }
-                >
-                  {detail.documents.map((item) => (
-                    <div key={item.id} className="operations-task">
-                      <LuFileText size={21} />
-                      <span>
-                        <strong>{item.title}</strong>
-                        <small>
-                          {item.added_by} · {dateLabel(item.uploaded_at)}
-                        </small>
-                      </span>
+            </Panel>
+            <div className="contract-workspace-rail">
+              <Panel title="Coming up">
+                {deadlines.slice(0, 4).map((item) => (
+                  <button
+                    type="button"
+                    className="contract-deadline-item"
+                    key={item.id}
+                    onClick={() => open(item.id, 'Changes')}
+                  >
+                    <span className="contract-deadline-date">
+                      <strong>{new Date(item.end_date + 'T12:00:00Z').getUTCDate()}</strong>
+                      <small>
+                        {new Date(item.end_date + 'T12:00:00Z').toLocaleDateString('en-GB', {
+                          month: 'short',
+                          timeZone: 'UTC',
+                        })}
+                      </small>
+                    </span>
+                    <span>
+                      <strong>{item.title}</strong>
+                      <small>
+                        {daysLeft(item.end_date) < 0
+                          ? 'Expired'
+                          : `${daysLeft(item.end_date)} days remaining`}
+                      </small>
+                    </span>
+                  </button>
+                ))}
+                {!deadlines.length && <Empty>No renewal deadlines need attention.</Empty>}
+              </Panel>
+              <Panel title="Quick actions">
+                <div className="contract-quick-actions">
+                  <button type="button" onClick={() => begin({ kind: 'new' })}>
+                    <LuPlus size={18} />
+                    Register an agreement
+                    <LuChevronRight size={15} />
+                  </button>
+                  <button type="button" onClick={() => setWorkspaceView('Documents')}>
+                    <LuFolderOpen size={18} />
+                    Manage documents
+                    <LuChevronRight size={15} />
+                  </button>
+                  <button type="button" onClick={() => setWorkspaceView('Lifecycle')}>
+                    <LuClock3 size={18} />
+                    Track milestones
+                    <LuChevronRight size={15} />
+                  </button>
+                </div>
+              </Panel>
+            </div>
+          </div>
+        </DashboardPageLayout>
+      )}
+      <dialog
+        ref={detailDialog}
+        className="contract-detail-drawer"
+        aria-label={detail?.title || 'Contract details'}
+        onCancel={() => {
+          setEditor(null);
+          open(null);
+        }}
+      >
+        {selected !== null && (
+          <DashboardPageLayout
+            eyebrow="Contract management / Register"
+            title={detail?.title || 'Contract details'}
+            description={
+              detail
+                ? `${detail.reference} · ${detail.supplier_name}`
+                : 'Loading the selected contract.'
+            }
+            controls={
+              <button type="button" className={buttonClass} onClick={() => open(null)}>
+                <LuArrowLeft size={16} />
+                Close details
+              </button>
+            }
+          >
+            {notice && (
+              <p role="status" className="operations-message">
+                {notice}
+              </p>
+            )}
+            {detailError ? (
+              <div role="alert" className="operations-message operations-message--error">
+                {detailError}
+                <button type="button" className={buttonClass} onClick={refresh}>
+                  Retry
+                </button>
+              </div>
+            ) : !detail ? (
+              <p role="status">Loading contract...</p>
+            ) : (
+              <>
+                <section className="operations-contract-summary">
+                  <Status value={detail.display_status} />
+                  <span>
+                    <small>Contract value</small>
+                    <strong>{money(detail.value)}</strong>
+                  </span>
+                  <span>
+                    <small>Contract period</small>
+                    <strong>
+                      {dateLabel(detail.start_date)} – {dateLabel(detail.end_date)}
+                    </strong>
+                  </span>
+                  <span>
+                    <small>Department</small>
+                    <strong>{detail.department_name}</strong>
+                  </span>
+                </section>
+                <div className="operations-toolbar operations-actions">
+                  {['DRAFT', 'RETURNED'].includes(detail.status) && (
+                    <>
                       <button
-                        type="button"
                         className={buttonClass}
-                        onClick={() => {
-                          if (preview) {
-                            setNotice(
-                              'This sample agreement is for the design preview; no file has been uploaded.',
-                            );
-                            return;
-                          }
-                          void download(
-                            `/api/contracts/${detail.id}/documents/${item.id}/download/`,
-                            item.file.split('/').pop() || item.title,
-                          ).catch((reason) => setNotice(errorMessage(reason)));
-                        }}
+                        type="button"
+                        onClick={() => begin({ kind: 'edit' })}
                       >
-                        <LuDownload size={15} />
-                        Download
+                        Edit contract
                       </button>
-                    </div>
-                  ))}
-                  {!detail.documents.length && (
-                    <Empty>Upload the agreement before sending this contract for approval.</Empty>
+                      {action('Send for approval', 'SUBMIT')}
+                    </>
                   )}
-                </Panel>
-              )}
-              {tab === 'Changes' && (
-                <Panel
-                  title="Variations, renewals & extensions"
-                  action={
-                    detail.status === 'APPROVED' && (
+                  {detail.status === 'PENDING' && (
+                    <>
+                      {action('Approve contract', 'APPROVE')}
+                      {action('Return for revision', 'RETURN')}
+                      {action('Reject contract', 'REJECT')}
+                    </>
+                  )}
+                  {detail.status === 'APPROVED' && (
+                    <>
                       <button
-                        type="button"
                         className={buttonClass}
+                        type="button"
                         onClick={() => begin({ kind: 'change' })}
                       >
-                        <LuPlus size={15} />
-                        Propose change
+                        Propose a change
                       </button>
-                    )
-                  }
-                >
-                  {detail.change_requests.map((item) => (
-                    <div key={item.id} className="operations-review-record">
-                      <header>
-                        <strong>{titleCase(item.kind)}</strong>
-                        <Status value={item.status} />
-                      </header>
-                      <p>{item.reason}</p>
-                      <small>
-                        {item.added_by} · {dateLabel(item.created_at)}
-                        {item.proposed_end_date
-                          ? ` · Proposed end: ${dateLabel(item.proposed_end_date)}`
-                          : ''}
-                        {item.proposed_value
-                          ? ` · Proposed value: ${money(item.proposed_value)}`
-                          : ''}
-                      </small>
-                      {item.decision_reason && <p>Decision: {item.decision_reason}</p>}
-                      {item.status === 'PENDING' && detail.status === 'APPROVED' && (
-                        <button
-                          type="button"
-                          className={buttonClass}
-                          onClick={() =>
-                            begin({ kind: 'review', resource: 'changes', item: item.id })
-                          }
-                        >
-                          Review change
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                  {!detail.change_requests.length && (
-                    <Empty>No contract changes have been proposed.</Empty>
+                      {action('Close contract', 'CLOSE')}
+                    </>
                   )}
-                </Panel>
-              )}
-              {tab === 'Service sign-off' && (
-                <Panel
-                  title="Service-delivery evidence"
-                  action={
-                    detail.status === 'APPROVED' && (
+                </div>
+                <nav className="operations-tabs" aria-label="Contract sections">
+                  {[
+                    'Overview',
+                    'Milestones',
+                    'Documents',
+                    'Changes',
+                    'Service sign-off',
+                    'History',
+                  ].map((label) => (
+                    <button
+                      type="button"
+                      key={label}
+                      aria-current={tab === label ? 'page' : undefined}
+                      onClick={() => setTab(label)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </nav>
+                {tab === 'Overview' && (
+                  <div className="operations-bottom-grid">
+                    <Panel title="Contract information">
+                      <dl className="operations-description">
+                        <dt>Description & scope</dt>
+                        <dd>{detail.description}</dd>
+                        <dt>Type</dt>
+                        <dd>{titleCase(detail.kind)}</dd>
+                        <dt>Supplier obligations</dt>
+                        <dd>{detail.obligations || 'No additional obligations recorded.'}</dd>
+                        <dt>Renewal notice</dt>
+                        <dd>{detail.notice_days} days before expiry</dd>
+                        <dt>Added by</dt>
+                        <dd>{detail.added_by}</dd>
+                        <dt>Last updated</dt>
+                        <dd>{dateLabel(detail.updated_at)}</dd>
+                      </dl>
+                    </Panel>
+                    <Panel title="Performance monitoring">
+                      <div className="operations-split-values">
+                        <span>
+                          <strong>
+                            {detail.milestones.filter((item) => item.completed_at).length}/
+                            {detail.milestones.length}
+                          </strong>
+                          Milestones completed
+                        </span>
+                        <span>
+                          <strong>
+                            {detail.evidence.filter((item) => item.status === 'APPROVED').length}
+                          </strong>
+                          Approved service records
+                        </span>
+                      </div>
+                      <p className="text-muted">
+                        Progress is based on recorded milestones and reviewed service-delivery
+                        evidence.
+                      </p>
+                      {detail.milestones
+                        .filter((item) => !item.completed_at && daysLeft(item.due_date) < 0)
+                        .map((item) => (
+                          <p
+                            key={item.id}
+                            className="operations-message operations-message--warning"
+                          >
+                            Overdue: {item.title} · {dateLabel(item.due_date)}
+                          </p>
+                        ))}
+                      {!detail.milestones.length && (
+                        <Empty>Add milestones to monitor supplier obligations.</Empty>
+                      )}
+                    </Panel>
+                  </div>
+                )}
+                {tab === 'Milestones' && (
+                  <Panel
+                    title="Milestones & supplier obligations"
+                    action={
                       <button
                         type="button"
                         className={buttonClass}
-                        onClick={() => begin({ kind: 'evidence' })}
+                        onClick={() => begin({ kind: 'milestone' })}
                       >
-                        <LuFilePlus2 size={15} />
-                        Add evidence
+                        <LuPlus size={15} />
+                        Add milestone
                       </button>
-                    )
-                  }
-                >
-                  <p className="operations-message">
-                    Approve evidence only after confirming that the supplier delivered the agreed
-                    service. Sign-off is recorded here; payment processing remains in Finance.
-                  </p>
-                  {detail.evidence.map((item) => (
-                    <div key={item.id} className="operations-review-record">
-                      <header>
-                        <strong>{item.title}</strong>
-                        <Status value={item.status} />
-                      </header>
-                      <p>{item.description}</p>
-                      <small>
-                        Delivered {dateLabel(item.delivered_on)} · {item.submitted_by_name}
-                      </small>
-                      {item.reason && (
-                        <p>
-                          Decision: {item.reason} · {item.reviewed_by_name}
-                        </p>
-                      )}
-                      <div className="operations-actions">
+                    }
+                  >
+                    {detail.milestones.map((item) => (
+                      <div key={item.id} className="operations-task">
+                        <LuCircleCheck size={21} />
+                        <span>
+                          <strong>{item.title}</strong>
+                          <small>
+                            {dateLabel(item.due_date)} ·{' '}
+                            {item.obligation || 'No additional obligation'}
+                          </small>
+                          {item.completion_notes && <small>{item.completion_notes}</small>}
+                        </span>
+                        {item.completed_at ? (
+                          <Status value="Completed" />
+                        ) : detail.status === 'APPROVED' ? (
+                          <button
+                            type="button"
+                            className={buttonClass}
+                            onClick={() => begin({ kind: 'complete', item: item.id })}
+                          >
+                            Mark complete
+                          </button>
+                        ) : (
+                          <Status value="Pending" />
+                        )}
+                      </div>
+                    ))}
+                    {!detail.milestones.length && <Empty>No milestones have been recorded.</Empty>}
+                  </Panel>
+                )}
+                {tab === 'Documents' && (
+                  <Panel
+                    title="Contract repository"
+                    action={
+                      <button
+                        type="button"
+                        className={buttonClass}
+                        onClick={() => begin({ kind: 'document' })}
+                      >
+                        <LuPlus size={15} />
+                        Upload document
+                      </button>
+                    }
+                  >
+                    {detail.documents.map((item) => (
+                      <div key={item.id} className="operations-task">
+                        <LuFileText size={21} />
+                        <span>
+                          <strong>{item.title}</strong>
+                          <small>
+                            {item.added_by} · {dateLabel(item.uploaded_at)}
+                          </small>
+                        </span>
                         <button
                           type="button"
                           className={buttonClass}
                           onClick={() => {
                             if (preview) {
                               setNotice(
-                                'This sample evidence is for the design preview; no file has been uploaded.',
+                                'This sample agreement is for the design preview; no file has been uploaded.',
                               );
                               return;
                             }
                             void download(
-                              `/api/contracts/${detail.id}/evidence/${item.id}/download/`,
-                              item.file.split('/').pop() || 'Service evidence',
+                              `/api/contracts/${detail.id}/documents/${item.id}/download/`,
+                              item.file.split('/').pop() || item.title,
                             ).catch((reason) => setNotice(errorMessage(reason)));
                           }}
                         >
                           <LuDownload size={15} />
-                          View evidence
+                          Download
                         </button>
+                      </div>
+                    ))}
+                    {!detail.documents.length && (
+                      <Empty>Upload the agreement before sending this contract for approval.</Empty>
+                    )}
+                  </Panel>
+                )}
+                {tab === 'Changes' && (
+                  <Panel
+                    title="Variations, renewals & extensions"
+                    action={
+                      detail.status === 'APPROVED' && (
+                        <button
+                          type="button"
+                          className={buttonClass}
+                          onClick={() => begin({ kind: 'change' })}
+                        >
+                          <LuPlus size={15} />
+                          Propose change
+                        </button>
+                      )
+                    }
+                  >
+                    {detail.change_requests.map((item) => (
+                      <div key={item.id} className="operations-review-record">
+                        <header>
+                          <strong>{titleCase(item.kind)}</strong>
+                          <Status value={item.status} />
+                        </header>
+                        <p>{item.reason}</p>
+                        <small>
+                          {item.added_by} · {dateLabel(item.created_at)}
+                          {item.proposed_end_date
+                            ? ` · Proposed end: ${dateLabel(item.proposed_end_date)}`
+                            : ''}
+                          {item.proposed_value
+                            ? ` · Proposed value: ${money(item.proposed_value)}`
+                            : ''}
+                        </small>
+                        {item.decision_reason && <p>Decision: {item.decision_reason}</p>}
                         {item.status === 'PENDING' && detail.status === 'APPROVED' && (
                           <button
                             type="button"
                             className={buttonClass}
                             onClick={() =>
-                              begin({ kind: 'review', resource: 'evidence', item: item.id })
+                              begin({ kind: 'review', resource: 'changes', item: item.id })
                             }
                           >
-                            Review sign-off
+                            Review change
                           </button>
                         )}
                       </div>
-                    </div>
-                  ))}
-                  {!detail.evidence.length && (
-                    <Empty>No service-delivery evidence has been submitted.</Empty>
-                  )}
-                </Panel>
-              )}
-              {tab === 'History' && (
-                <Panel title="Decision & activity history">
-                  {detail.events.map((item) => (
-                    <div className="operations-task" key={item.id}>
-                      <LuClock3 size={19} />
-                      <span>
-                        <strong>{titleCase(item.action)}</strong>
+                    ))}
+                    {!detail.change_requests.length && (
+                      <Empty>No contract changes have been proposed.</Empty>
+                    )}
+                  </Panel>
+                )}
+                {tab === 'Service sign-off' && (
+                  <Panel
+                    title="Service-delivery evidence"
+                    action={
+                      detail.status === 'APPROVED' && (
+                        <button
+                          type="button"
+                          className={buttonClass}
+                          onClick={() => begin({ kind: 'evidence' })}
+                        >
+                          <LuFilePlus2 size={15} />
+                          Add evidence
+                        </button>
+                      )
+                    }
+                  >
+                    <p className="operations-message">
+                      Approve evidence only after confirming that the supplier delivered the agreed
+                      service. Sign-off is recorded here; payment processing remains in Finance.
+                    </p>
+                    {detail.evidence.map((item) => (
+                      <div key={item.id} className="operations-review-record">
+                        <header>
+                          <strong>{item.title}</strong>
+                          <Status value={item.status} />
+                        </header>
+                        <p>{item.description}</p>
                         <small>
-                          {item.actor_name} · {dateLabel(item.created_at)}
+                          Delivered {dateLabel(item.delivered_on)} · {item.submitted_by_name}
                         </small>
-                        {item.reason && <p>{item.reason}</p>}
-                        {Object.keys(item.changes).length > 0 && (
-                          <details>
-                            <summary>View recorded changes</summary>
-                            <pre className="operations-json">
-                              {JSON.stringify(item.changes, null, 2)}
-                            </pre>
-                          </details>
+                        {item.reason && (
+                          <p>
+                            Decision: {item.reason} · {item.reviewed_by_name}
+                          </p>
                         )}
-                      </span>
-                    </div>
-                  ))}
-                </Panel>
-              )}
-            </>
-          )}
-        </DashboardPageLayout>
-      )}
+                        <div className="operations-actions">
+                          <button
+                            type="button"
+                            className={buttonClass}
+                            onClick={() => {
+                              if (preview) {
+                                setNotice(
+                                  'This sample evidence is for the design preview; no file has been uploaded.',
+                                );
+                                return;
+                              }
+                              void download(
+                                `/api/contracts/${detail.id}/evidence/${item.id}/download/`,
+                                item.file.split('/').pop() || 'Service evidence',
+                              ).catch((reason) => setNotice(errorMessage(reason)));
+                            }}
+                          >
+                            <LuDownload size={15} />
+                            View evidence
+                          </button>
+                          {item.status === 'PENDING' && detail.status === 'APPROVED' && (
+                            <button
+                              type="button"
+                              className={buttonClass}
+                              onClick={() =>
+                                begin({ kind: 'review', resource: 'evidence', item: item.id })
+                              }
+                            >
+                              Review sign-off
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                    {!detail.evidence.length && (
+                      <Empty>No service-delivery evidence has been submitted.</Empty>
+                    )}
+                  </Panel>
+                )}
+                {tab === 'History' && (
+                  <Panel title="Decision & activity history">
+                    {detail.events.map((item) => (
+                      <div className="operations-task" key={item.id}>
+                        <LuClock3 size={19} />
+                        <span>
+                          <strong>{titleCase(item.action)}</strong>
+                          <small>
+                            {item.actor_name} · {dateLabel(item.created_at)}
+                          </small>
+                          {item.reason && <p>{item.reason}</p>}
+                          {Object.keys(item.changes).length > 0 && (
+                            <details>
+                              <summary>View recorded changes</summary>
+                              <pre className="operations-json">
+                                {JSON.stringify(item.changes, null, 2)}
+                              </pre>
+                            </details>
+                          )}
+                        </span>
+                      </div>
+                    ))}
+                  </Panel>
+                )}
+              </>
+            )}
+          </DashboardPageLayout>
+        )}
+      </dialog>
 
       <dialog
         ref={dialog}

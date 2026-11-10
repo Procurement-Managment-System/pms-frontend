@@ -95,8 +95,15 @@ export function OperationalSidebar({
                     key={label}
                     type="button"
                     title={displayLabel || label}
-                    className={`nav-item ${props.page === label ? 'selected' : ''}`}
-                    aria-current={props.page === label ? 'page' : undefined}
+                    className={`nav-item ${props.page === label || (label === 'Contract Register' && props.page.startsWith('Contract ') && props.page !== 'Contract Overview') ? 'selected' : ''}`}
+                    aria-current={
+                      props.page === label ||
+                      (label === 'Contract Register' &&
+                        props.page.startsWith('Contract ') &&
+                        props.page !== 'Contract Overview')
+                        ? 'page'
+                        : undefined
+                    }
                     onClick={() => {
                       if (label === 'Create Requisition') props.onCreateRequisition();
                       else props.navigate(label);

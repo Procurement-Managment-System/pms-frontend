@@ -249,12 +249,12 @@ async function click(text, selector = 'button') {
 }
 async function fill(fields) {
   await evaluate(
-    `(()=>{const form=document.querySelector('dialog[open] form');for(const [name,value] of Object.entries(${JSON.stringify(fields)})){const control=form.elements.namedItem(name);if(!control)throw Error('Missing field '+name);control.value=value;control.dispatchEvent(new Event('change',{bubbles:true}));}})()`,
+    `(()=>{const form=document.querySelector('dialog.operations-dialog[open] form');for(const [name,value] of Object.entries(${JSON.stringify(fields)})){const control=form.elements.namedItem(name);if(!control)throw Error('Missing field '+name);control.value=value;control.dispatchEvent(new Event('change',{bubbles:true}));}})()`,
   );
 }
 async function save() {
-  await evaluate(`document.querySelector('dialog[open] form').requestSubmit()`);
-  await until(`!document.querySelector('dialog[open]')`);
+  await evaluate(`document.querySelector('dialog.operations-dialog[open] form').requestSubmit()`);
+  await until(`!document.querySelector('dialog.operations-dialog[open]')`);
   await settle();
 }
 async function screenshot(name) {
@@ -327,6 +327,33 @@ try {
     'Detailed statuses retain a compact chart card',
   );
   await screenshot('contract-sample-overview');
+  await click('Contracts', '.operational-navigation button');
+  await until(`document.querySelectorAll('.contract-portfolio-card').length===12`);
+  assert.ok(
+    await evaluate(
+      `parseFloat(getComputedStyle(document.querySelector('.contract-focus-card strong')).fontSize)>=24`,
+    ),
+    'Action counters remain visually prominent',
+  );
+  await screenshot('contract-workspace-light');
+  await evaluate(`document.querySelector('.contract-portfolio-card h3 button').click()`);
+  await until(`Boolean(document.querySelector('.contract-detail-drawer[open]'))`);
+  assert.equal(
+    await evaluate(
+      `document.querySelectorAll('.contract-detail-drawer .operations-tabs button').length`,
+    ),
+    6,
+    'One drawer contains information, milestones, documents, changes, sign-off and history',
+  );
+  await screenshot('contract-detail-drawer-light');
+  await click('Close details', '.contract-detail-drawer button');
+  await until(`!document.querySelector('.contract-detail-drawer[open]')`);
+  assert.equal(
+    await evaluate(`document.querySelectorAll('.contract-portfolio-card').length`),
+    12,
+    'Closing details preserves the portfolio',
+  );
+  await click('Overview', '.operational-navigation button');
   await click('New contract');
   await fill({
     title: 'Preview only',
@@ -340,12 +367,12 @@ try {
     description: 'Visual preview only',
     obligations: 'Sample obligation',
   });
-  await evaluate(`document.querySelector('dialog[open] form').requestSubmit()`);
+  await evaluate(`document.querySelector('dialog.operations-dialog[open] form').requestSubmit()`);
   await until(
-    `document.querySelector('dialog[open]')?.textContent.includes('Switch to Live data')`,
+    `document.querySelector('dialog.operations-dialog[open]')?.textContent.includes('Switch to Live data')`,
   );
   assert.equal(mutations.length, 0, 'Preview records cannot write to the backend');
-  await click('Cancel', 'dialog[open] button');
+  await click('Cancel', 'dialog.operations-dialog[open] button');
   await click('Use live data');
   await until(
     `Boolean(document.querySelector('.operations-chart-grid')) && document.body.textContent.includes('Browser maintenance contract')`,
@@ -409,7 +436,9 @@ try {
   assert.ok(await evaluate(`document.querySelector('.operations-shell.dark')!==null`));
   await screenshot('contract-overview-dark-desktop');
   await click('New contract');
-  await until(`document.querySelector('dialog[open] select[name="supplier"]')?.options.length>1`);
+  await until(
+    `document.querySelector('dialog.operations-dialog[open] select[name="supplier"]')?.options.length>1`,
+  );
   await fill({
     title: 'Browser registered contract',
     kind: 'SERVICES',
@@ -428,7 +457,7 @@ try {
   await click('Upload document');
   await fill({ title: 'Browser agreement' });
   await evaluate(
-    `(()=>{const transfer=new DataTransfer();transfer.items.add(new File(['%PDF-1.4'],'agreement.pdf',{type:'application/pdf'}));document.querySelector('dialog[open] input[type="file"]').files=transfer.files;})()`,
+    `(()=>{const transfer=new DataTransfer();transfer.items.add(new File(['%PDF-1.4'],'agreement.pdf',{type:'application/pdf'}));document.querySelector('dialog.operations-dialog[open] input[type="file"]').files=transfer.files;})()`,
   );
   await save();
   assert.equal(records[2].documents.length, 1);
@@ -461,19 +490,58 @@ try {
   );
   await click('History', '.operations-tabs button');
   assert.ok(await evaluate(`document.body.textContent.includes('Terms accepted')`));
-  await click('Overview', '.operational-navigation button');
-  await until(`Boolean(document.querySelector('.operations-chart-grid'))`);
+  await click('Close details', '.contract-detail-drawer button');
+  await until(
+    `!document.querySelector('.contract-detail-drawer[open]') && Boolean(document.querySelector('.operations-chart-grid'))`,
+  );
   assert.ok(
     await evaluate(`!new URLSearchParams(location.search).has('contractId')`),
-    'Sidebar overview clears the selected detail',
+    'Closing the drawer restores the same workspace and clears the selected detail',
   );
-  await click('Reviews & approvals', '.operational-navigation button');
-  await until(`document.body.textContent.includes('Contracts awaiting review')`);
+  await click('Contracts', '.operational-navigation button');
+  await until(`Boolean(document.querySelector('.contract-card-grid'))`);
   assert.equal(
-    await evaluate(`document.querySelectorAll('.operations-table tbody tr').length`),
+    await evaluate(
+      `document.querySelectorAll('.operational-navigation section:first-child button').length`,
+    ),
+    2,
+    'Contract management has only two main destinations',
+  );
+  assert.ok(
+    await evaluate(
+      `Boolean(document.querySelector('.contract-workspace-hero')) && document.querySelectorAll('.contract-focus-card').length===3`,
+    ),
+    'Workspace combines portfolio summary, action queues and contracts',
+  );
+  await screenshot('contract-workspace-dark');
+  await click('Reviews', '.contract-workspace-tabs button');
+  assert.equal(
+    await evaluate(`document.querySelectorAll('.contract-portfolio-card').length`),
     2,
     'Review queue includes pending contracts/changes, not all approved contracts',
   );
+  for (const width of [1440, 1024, 768, 375, 320]) {
+    await send('Emulation.setDeviceMetricsOverride', {
+      width,
+      height: 1000,
+      deviceScaleFactor: 1,
+      mobile: width < 600,
+    });
+    await settle();
+    assert.ok(
+      await evaluate(`document.documentElement.scrollWidth<=innerWidth+1`),
+      'Consolidated contract workspace fits ' + width,
+    );
+  }
+  await evaluate(`document.querySelector('.contract-portfolio-card h3 button').click()`);
+  await until(`Boolean(document.querySelector('.contract-detail-drawer[open]'))`);
+  assert.ok(
+    await evaluate(
+      `document.querySelector('.contract-detail-drawer').getBoundingClientRect().width<=innerWidth`,
+    ),
+    'Contract detail drawer fits mobile',
+  );
+  await click('Close details', '.contract-detail-drawer button');
   await send('Page.navigate', { url: app + '/?previewRole=department-head' });
   await until(`Boolean(document.querySelector('.department-head-screen'))`);
   for (const width of [1440, 960, 375]) {
