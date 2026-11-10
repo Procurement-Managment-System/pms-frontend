@@ -37,6 +37,7 @@ interface SidebarProps {
   procurementStyle?: boolean;
   activeModuleStyle?: boolean;
   budgetHolderStyle?: boolean;
+  onOpenBudget?: () => void;
   profileName?: string;
   profileInitials?: string;
   profileRole?: string;
@@ -62,6 +63,7 @@ export function Sidebar({
   procurementStyle = false,
   activeModuleStyle = false,
   budgetHolderStyle = false,
+  onOpenBudget,
   profileName = 'GreenHill user',
   showCreateRequisition,
   onCreateRequisition,
@@ -256,7 +258,7 @@ export function Sidebar({
                   </button>
                 ))}
                 <p className="requester-workspace-heading">FINANCE</p>
-                <button type="button" className={`nav-item ${page === 'Budget availability' ? 'selected' : ''}`} onClick={() => navigate('Budget availability')}>
+                <button type="button" className={`nav-item ${page === 'Budget availability' ? 'selected' : ''}`} onClick={() => { onOpenBudget?.(); if (!onOpenBudget) navigate('Budget availability'); }}>
                   <LuWallet size={14} aria-hidden="true" />
                   <span>Budget</span>
                 </button>

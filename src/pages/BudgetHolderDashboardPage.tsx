@@ -8,7 +8,7 @@ import '../styles/budget-holder/dashboard.css';
 
 type DashboardProps = {
   onOpenApprovals: () => void;
-  onOpenBudgets: () => void;
+  onOpenBudgets: (tab: 'Allocated Budget' | 'Committed Budget') => void;
   onOpenRequests: () => void;
   onOpenRequest: (id: number) => void;
 };
@@ -143,8 +143,8 @@ export function BudgetHolderDashboardPage({ onOpenApprovals, onOpenBudgets, onOp
       {(error || requestsError) && <div className="bho-error" role="alert"><span>{error || requestsError}</span><button type="button" onClick={() => setRevision((value) => value + 1)}>Retry</button></div>}
       {filtersOpen && <div id="budget-holder-request-filters" className="bho-filter-panel" role="group" aria-label="Filter recent requests">{(['All', 'Open', 'Pending', 'Approved', 'Rejected'] as const).map((filter) => <button key={filter} type="button" aria-pressed={requestFilter === filter} className={requestFilter === filter ? 'selected' : ''} onClick={() => setRequestFilter(filter)}>{filter}</button>)}</div>}
       <section className="bho-stats" aria-label="Budget holder summary">
-        <OverviewStat label="Budget allocated" value={loading ? '—' : money(allocated)} icon={<LuWallet size={15} />} tone="bho-blue" onClick={onOpenBudgets} />
-        <OverviewStat label="Committed budget" value={loading ? '—' : money(committed)} icon={<LuWallet size={15} />} tone="bho-violet" onClick={onOpenBudgets} />
+        <OverviewStat label="Budget allocated" value={loading ? '—' : money(allocated)} icon={<LuWallet size={15} />} tone="bho-blue" onClick={() => onOpenBudgets('Allocated Budget')} />
+        <OverviewStat label="Committed budget" value={loading ? '—' : money(committed)} icon={<LuWallet size={15} />} tone="bho-violet" onClick={() => onOpenBudgets('Committed Budget')} />
         <OverviewStat label="Pending approvals" value={requestsLoading || requestsError ? '—' : String(pending.length)} icon={<span>◷</span>} tone="bho-amber" onClick={onOpenApprovals} />
         <OverviewStat label="Open requests" value={requestsLoading || requestsError ? '—' : String(openRequests)} icon={<LuClipboardList size={15} />} tone="bho-green" onClick={onOpenRequests} />
       </section>

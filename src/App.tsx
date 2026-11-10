@@ -497,6 +497,7 @@ export function AdminApp() {
           profileRole: access.label,
           showCreateRequisition: can(access, 'createRequisition'),
           onCreateRequisition: openNewRequisition,
+          onOpenBudget: access.id === 'budget-holder' ? () => { setBudgetTab('Available Budget'); navigate('Budget availability'); } : undefined,
           onNeedHelp: () => setReportIssueOpen(true),
         }}
         header={{
@@ -790,7 +791,7 @@ export function AdminApp() {
           ) : access.id === 'budget-holder' && page === 'Budget availability' ? (
             budgetTab === 'Allocated Budget' ? <BudgetHolderAllocatedBudgetPage /> : budgetTab === 'Committed Budget' ? <BudgetHolderCommittedBudgetPage /> : budgetTab === 'Exceptional Budget'
               ? <BudgetHolderExceptionalBudgetPage />
-              : <BudgetHolderBudgetAvailabilityPage onCreateRequest={openNewRequisition} />
+              : <BudgetHolderBudgetAvailabilityPage onOpenExceptionalBudget={() => setBudgetTab('Exceptional Budget')} />
           ) : access.id === 'budget-holder' && page === 'Purchase orders' ? (
             <BudgetHolderPurchaseOrdersPage />
           ) : access.pages.includes('Requisitions') && page === 'Requisitions' ? (
@@ -805,7 +806,7 @@ export function AdminApp() {
             access.id === 'budget-holder' ? (
               <BudgetHolderDashboardPage
                 onOpenApprovals={() => navigate('Approval queue')}
-                onOpenBudgets={() => navigate('Budget availability')}
+                onOpenBudgets={(tab) => { setBudgetTab(tab); navigate('Budget availability'); }}
                 onOpenRequests={() => navigate('Requests')}
                 onOpenRequest={openBudgetApprovalRequest}
               />

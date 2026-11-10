@@ -957,7 +957,7 @@ export function BudgetApprovalPage({
       ) : (
         <div className="rounded-xl border border-line bg-panel px-4 py-12 text-center">
           <span className="mx-auto mb-3 grid size-10 place-items-center rounded-full bg-surface text-muted"><LuFileText size={18} /></span>
-          <p className="m-0 text-sm font-semibold">No {filter.toLocaleLowerCase()} requests</p>
+          <p className="m-0 text-sm font-semibold">No pending requests</p>
           <p className="mb-0 mt-1 text-xs text-muted">Requests assigned to your budget approval queue will appear here.</p>
         </div>
       )}
