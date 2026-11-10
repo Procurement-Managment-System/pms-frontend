@@ -96,6 +96,16 @@ export const procurementOfficerNavigation: NavigationItem[] = [
   { label: 'Contracts', icon: LuFileText },
 ];
 
+export const contractOfficerNavigation: NavigationItem[] = [
+  { label: 'Contract Overview', displayLabel: 'Overview', icon: LuLayoutDashboard },
+  { label: 'Contract Register', displayLabel: 'Contract register', icon: LuFolderOpen },
+  { label: 'Contract Reviews', displayLabel: 'Reviews & approvals', icon: LuCircleCheck },
+  { label: 'Contract Lifecycle', displayLabel: 'Lifecycle & obligations', icon: LuWorkflow },
+  { label: 'Contract Documents', displayLabel: 'Documents', icon: LuFileText },
+  { label: 'Contract Sign-off', displayLabel: 'Service delivery sign-off', icon: LuShieldCheck },
+  { label: 'Contract Alerts', displayLabel: 'Alerts & history', icon: LuTriangleAlert },
+];
+
 export const supplierNavigation: NavigationItem[] = [
   { label: 'Dashboard', icon: LuLayoutDashboard },
   { label: 'Opportunities / RFQs', icon: LuSearch },
@@ -132,25 +142,29 @@ export function toggleNavigationGroup(
 // Account access is supplied by the authenticated user, not by duplicating sidebars.
 export function navigationForAccess(allowedPages?: readonly string[]): NavigationItem[] {
   if (allowedPages === undefined) return navigation;
-  const source = allowedPages.includes('Opportunities / RFQs')
-    ? supplierNavigation
-    : allowedPages.includes('Executive Dashboard')
-    ? executiveNavigation
-    : allowedPages.includes('Supplier Management')
-      ? procurementOfficerNavigation
-    : allowedPages.includes('Finance Dashboard')
-      ? financeNavigation
-    : allowedPages.includes('Approval queue')
-      ? budgetHolderNavigation
-      : allowedPages.includes('Budget availability')
-        ? financeNavigation
-        : navigation;
+  const source = allowedPages.includes('Contract Overview')
+    ? contractOfficerNavigation
+    : allowedPages.includes('Opportunities / RFQs')
+      ? supplierNavigation
+      : allowedPages.includes('Executive Dashboard')
+        ? executiveNavigation
+        : allowedPages.includes('Supplier Management')
+          ? procurementOfficerNavigation
+          : allowedPages.includes('Finance Dashboard')
+            ? financeNavigation
+            : allowedPages.includes('Approval queue')
+              ? budgetHolderNavigation
+              : allowedPages.includes('Budget availability')
+                ? financeNavigation
+                : navigation;
   return source.filter(
     (item) =>
       allowedPages.includes(item.label) &&
-      !(allowedPages.includes('Approval queue') &&
+      !(
+        allowedPages.includes('Approval queue') &&
         !allowedPages.includes('Finance Dashboard') &&
-        item.label === 'Budget availability'),
+        item.label === 'Budget availability'
+      ),
   );
 }
 

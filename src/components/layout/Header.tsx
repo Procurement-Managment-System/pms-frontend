@@ -1,6 +1,9 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useAccess } from '../../access/useAccess.ts';
+import { usesNonApproverLayout } from '../../access/roleProfiles.ts';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   LuBell,
+  LuSearch,
   LuArrowRight,
   LuMenu,
   LuX,
@@ -9,7 +12,13 @@ import {
   LuTruck,
 } from 'react-icons/lu';
 import type { DashboardData, Navigate } from '../../types';
-import { getProfileDisplayName, getProfileInitials, readUserProfile, saveUserProfile, subscribeToUserProfile } from '../../services/profileStore.ts';
+import {
+  getProfileDisplayName,
+  getProfileInitials,
+  readUserProfile,
+  saveUserProfile,
+  subscribeToUserProfile,
+} from '../../services/profileStore.ts';
 import { request } from '../../api/client.ts';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
 import {
@@ -40,6 +49,25 @@ export function Header({
   onOpenDelivery,
   action,
 }: HeaderProps) {
+  const { profile: accessProfile } = useAccess();
+  const operational = !usesNonApproverLayout(accessProfile);
+  const [workspaceQuery, setWorkspaceQuery] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const searchPages = accessProfile.pages
+    .filter((item) => item.toLowerCase().includes(workspaceQuery.toLowerCase()))
+    .slice(0, 7);
+  useEffect(() => {
+    if (!operational) return;
+    const shortcut = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        searchRef.current?.focus();
+      }
+    };
+    document.addEventListener('keydown', shortcut);
+    return () => document.removeEventListener('keydown', shortcut);
+  }, [operational]);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [notificationActionError, setNotificationActionError] = useState('');
@@ -48,14 +76,32 @@ export function Header({
   useEffect(() => subscribeToUserProfile(() => setSavedProfile(readUserProfile())), []);
   useEffect(() => {
     let active = true;
-    request<{ username: string; full_name: string; email: string; photo_url: string }>('/api/users/me/')
-      .then((user) => { if (active) saveUserProfile({ username: user.username, fullName: user.full_name, email: user.email, photoUrl: user.photo_url || '' }); })
-      .catch(() => { /* The existing cached profile remains available while offline. */ });
-    return () => { active = false; };
+    request<{ username: string; full_name: string; email: string; photo_url: string }>(
+      '/api/users/me/',
+    )
+      .then((user) => {
+        if (active)
+          saveUserProfile({
+            username: user.username,
+            fullName: user.full_name,
+            email: user.email,
+            photoUrl: user.photo_url || '',
+          });
+      })
+      .catch(() => {
+        /* The existing cached profile remains available while offline. */
+      });
+    return () => {
+      active = false;
+    };
   }, []);
   const hasSavedProfile = Boolean(savedProfile.fullName || savedProfile.username);
-  const profileName = hasSavedProfile ? getProfileDisplayName(savedProfile) : data?.profile.name || 'User';
-  const profileInitials = hasSavedProfile ? getProfileInitials(savedProfile) : data?.profile.initials || 'U';
+  const profileName = hasSavedProfile
+    ? getProfileDisplayName(savedProfile)
+    : data?.profile.name || 'User';
+  const profileInitials = hasSavedProfile
+    ? getProfileInitials(savedProfile)
+    : data?.profile.initials || 'U';
   const notifications = useApiCollection<NotificationRecord>('/api/notifications/');
   const unreadCount = notifications.records.filter((item) => !item.is_read).length;
 
@@ -76,19 +122,86 @@ export function Header({
     }
     const requisitionId = notificationRelatedRequisitionId(item);
     if (requisitionId !== null && notificationIsDelivery(item)) onOpenDelivery(requisitionId);
-    else if (requisitionId !== null && notificationIsApprovalRequest(item)) onOpenApprovalRequest(requisitionId);
+    else if (requisitionId !== null && notificationIsApprovalRequest(item))
+      onOpenApprovalRequest(requisitionId);
     else if (requisitionId !== null) onOpenRequest(requisitionId);
     else navigate('Notifications');
   }
 
   return (
     <header className="topbar sticky top-0 z-20">
-      <button className="icon-button sidebar-menu-button" aria-label="Open navigation" onClick={openSidebar}>
+      <button
+        className="icon-button sidebar-menu-button"
+        aria-label="Open navigation"
+        onClick={openSidebar}
+      >
         <LuMenu size={22} />
       </button>
 
+      {operational && (
+        <div
+          className="operations-global-search"
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) setSearchOpen(false);
+          }}
+        >
+          <label>
+            <LuSearch size={19} aria-hidden="true" />
+            <span className="sr-only">Find a workspace page</span>
+            <input
+              ref={searchRef}
+              type="search"
+              placeholder="Search workspace"
+              value={workspaceQuery}
+              onFocus={() => setSearchOpen(true)}
+              onChange={(event) => setWorkspaceQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') setSearchOpen(false);
+                if (event.key === 'Enter' && searchPages[0]) {
+                  event.preventDefault();
+                  navigate(searchPages[0]);
+                  setSearchOpen(false);
+                  searchRef.current?.blur();
+                }
+              }}
+            />
+            <kbd>Ctrl K</kbd>
+          </label>
+          {searchOpen && (
+            <nav aria-label="Workspace search results">
+              {searchPages.length ? (
+                searchPages.map((destination) => (
+                  <button
+                    type="button"
+                    key={destination}
+                    onClick={() => {
+                      navigate(destination);
+                      setSearchOpen(false);
+                      setWorkspaceQuery('');
+                    }}
+                  >
+                    {destination}
+                  </button>
+                ))
+              ) : (
+                <p>No matching pages.</p>
+              )}
+            </nav>
+          )}
+        </div>
+      )}
       <div className="top-actions">
         {action}
+        {operational && (
+          <button
+            type="button"
+            className="icon-button operations-settings-button"
+            aria-label="Personal settings"
+            onClick={() => navigate('Personal settings')}
+          >
+            <LuSettings size={21} />
+          </button>
+        )}
         <button
           type="button"
           className="icon-button notification-button"
@@ -120,8 +233,14 @@ export function Header({
           }}
         >
           {savedProfile.photoUrl && failedPhoto !== savedProfile.photoUrl ? (
-            <img src={savedProfile.photoUrl} alt={profileName} onError={() => setFailedPhoto(savedProfile.photoUrl || '')} />
-          ) : profileInitials}
+            <img
+              src={savedProfile.photoUrl}
+              alt={profileName}
+              onError={() => setFailedPhoto(savedProfile.photoUrl || '')}
+            />
+          ) : (
+            profileInitials
+          )}
         </button>
 
         {/* Profile dropdown */}
@@ -150,8 +269,15 @@ export function Header({
           bg-[#8980FF] dark:bg-[#625A83]`}
               >
                 {savedProfile.photoUrl && failedPhoto !== savedProfile.photoUrl ? (
-                  <img className="h-full w-full rounded-full object-cover" src={savedProfile.photoUrl} alt={profileName} onError={() => setFailedPhoto(savedProfile.photoUrl || '')} />
-                ) : profileInitials}
+                  <img
+                    className="h-full w-full rounded-full object-cover"
+                    src={savedProfile.photoUrl}
+                    alt={profileName}
+                    onError={() => setFailedPhoto(savedProfile.photoUrl || '')}
+                  />
+                ) : (
+                  profileInitials
+                )}
               </div>
 
               <div className="min-w-0 flex-1">
@@ -222,9 +348,7 @@ export function Header({
             >
               {/* Fixed panel header */}
               <div className="flex shrink-0 items-center justify-between border-b border-line px-5 py-4">
-                <h2 className="text-lg font-semibold text-content">
-                  Notifications
-                </h2>
+                <h2 className="text-lg font-semibold text-content">Notifications</h2>
 
                 <div className="flex items-center gap-1">
                   <button
@@ -275,13 +399,9 @@ export function Header({
                       <LuBell size={28} />
                     </span>
 
-                    <p className="text-[14px] font-semibold text-content">
-                      You're all caught up!
-                    </p>
+                    <p className="text-[14px] font-semibold text-content">You're all caught up!</p>
 
-                    <p className="text-[13px] text-muted">
-                      No notifications yet.
-                    </p>
+                    <p className="text-[13px] text-muted">No notifications yet.</p>
                   </div>
                 ) : (
                   notifications.records.slice(0, 8).map((item) => (

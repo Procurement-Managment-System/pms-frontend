@@ -18,7 +18,7 @@ export function AppShell({ dark, sidebar, header, children, overlays }: AppShell
   const sharedLayout = usesNonApproverLayout(profile);
   return (
     <div
-      className={`app app-shell ${sharedLayout ? 'non-approver-shell' : ''} grid grid-cols-1 sm:grid-cols-[max-content_minmax(0,1fr)] ${dark ? 'dark' : 'light'}`}
+      className={`app app-shell ${sharedLayout ? 'non-approver-shell' : 'operations-shell'} grid grid-cols-1 sm:grid-cols-[max-content_minmax(0,1fr)] ${dark ? 'dark' : 'light'}`}
     >
       <Sidebar
         {...sidebar}

@@ -1,5 +1,6 @@
 import {
   executiveNavigation,
+  contractOfficerNavigation,
   budgetHolderNavigation,
   financeNavigation,
   navigation,
@@ -15,6 +16,7 @@ export type PreviewRoleId =
   | 'finance'
   | 'procurement-officer'
   | 'supplier'
+  | 'contract-officer'
   | 'cfo'
   | 'store-manager';
 
@@ -27,7 +29,8 @@ export type AccessCapability =
   | 'createRequisition'
   | 'reviewRequests'
   | 'approveRequests'
-  | 'manageDeliveries';
+  | 'manageDeliveries'
+  | 'manageContracts';
 
 export interface AccessProfile {
   id: PreviewRoleId;
@@ -138,7 +141,17 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
     id: 'supplier',
     label: 'Supplier',
     screenStatus: 'ready',
-    pages: ['Dashboard', 'Opportunities / RFQs', 'My Quotations', 'Messages', 'Company Profile', 'Supporting Documents', 'Contracts / Awards', 'Purchase Orders', 'Deliveries'],
+    pages: [
+      'Dashboard',
+      'Opportunities / RFQs',
+      'My Quotations',
+      'Messages',
+      'Company Profile',
+      'Supporting Documents',
+      'Contracts / Awards',
+      'Purchase Orders',
+      'Deliveries',
+    ],
     landingPage: 'Dashboard',
     capabilities: [],
   },
@@ -156,6 +169,19 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
     ],
     landingPage: 'Executive Dashboard',
     capabilities: ['createRequisition', 'approveRequests'],
+  },
+  'contract-officer': {
+    id: 'contract-officer',
+    label: 'Contract Officer',
+    screenStatus: 'ready',
+    pages: [
+      ...contractOfficerNavigation.map((item) => item.label),
+      ...requestPages,
+      ...personalPages,
+      'Create Requisition',
+    ],
+    landingPage: 'Contract Overview',
+    capabilities: ['manageContracts', 'createRequisition'],
   },
   'store-manager': {
     id: 'store-manager',
@@ -183,6 +209,7 @@ export const roleProfileOptions: AccessProfile[] = [
   roleProfiles.supplier,
   roleProfiles.cfo,
   roleProfiles['store-manager'],
+  roleProfiles['contract-officer'],
 ];
 
 /** Resolve backend role names through the same registry used by the preview switcher. */
@@ -206,6 +233,8 @@ export function accessProfileForRoles(roles: readonly string[]): AccessProfile {
     return roleProfiles['procurement-officer'];
   if (['supplier', 'supplier user', 'vendor'].some((name) => names.has(name)))
     return roleProfiles.supplier;
+  if (['contract officer', 'contracts officer', 'contract manager'].some((name) => names.has(name)))
+    return roleProfiles['contract-officer'];
   if (names.has('finance')) return roleProfiles.finance;
   if (['cfo', 'chief financial officer', 'finance officer'].some((name) => names.has(name)))
     return roleProfiles.cfo;
@@ -218,7 +247,7 @@ export function can(profile: AccessProfile, capability: AccessCapability): boole
   return profile.capabilities.includes(capability);
 }
 
-/** Reviewing or configuring workflows does not make a user an approver. */
-export function usesNonApproverLayout(profile: Pick<AccessProfile, 'capabilities'>): boolean {
-  return !profile.capabilities.includes('approveRequests');
+/** Legacy function name retained for callers; these three personas share the original frame. */
+export function usesNonApproverLayout(profile: Pick<AccessProfile, 'id'>): boolean {
+  return ['system-admin', 'general-user', 'supplier'].includes(profile.id);
 }

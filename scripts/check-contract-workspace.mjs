@@ -1,0 +1,460 @@
+// Browser-only fixtures. All backend requests are intercepted; no real records are written.
+import assert from 'node:assert/strict';
+import { mkdir, writeFile } from 'node:fs/promises';
+
+const debug = process.env.DASHBOARD_DEBUG_URL || 'http://127.0.0.1:9449';
+const app = process.env.DASHBOARD_BASE_URL || 'http://127.0.0.1:5177';
+const target = await fetch(debug + '/json/new?about:blank', { method: 'PUT' }).then((result) =>
+  result.json(),
+);
+const ws = new WebSocket(target.webSocketDebuggerUrl);
+await new Promise((resolve, reject) => {
+  ws.onopen = resolve;
+  ws.onerror = reject;
+});
+let sequence = 0;
+const pending = new Map();
+const errors = [];
+const mutations = [];
+function send(method, params = {}) {
+  return new Promise((resolve, reject) => {
+    const id = ++sequence;
+    const timer = setTimeout(() => {
+      pending.delete(id);
+      reject(Error('Timed out: ' + method));
+    }, 30000);
+    pending.set(id, {
+      resolve: (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      reject,
+    });
+    ws.send(JSON.stringify({ id, method, params }));
+  });
+}
+const fixture = (id, status) => ({
+  id,
+  reference: `CT-TEST-${id}`,
+  title: id === 1 ? 'Browser maintenance contract' : 'Browser pending contract',
+  supplier: 1,
+  supplier_name: 'Browser supplier',
+  department: 1,
+  department_name: 'Browser department',
+  kind: 'SERVICES',
+  value: '250000.00',
+  currency: 'UGX',
+  start_date: '2026-01-01',
+  end_date: '2027-12-31',
+  notice_days: 30,
+  description: 'Browser-only service agreement',
+  obligations: 'Monthly inspection report',
+  status,
+  display_status: status === 'APPROVED' ? 'Active' : 'Pending approval',
+  added_by: 'Browser reviewer',
+  created_at: '2026-11-10T08:00:00Z',
+  updated_at: '2026-11-10T08:00:00Z',
+  milestones: [],
+  documents: [],
+  evidence: [],
+  change_requests: [],
+  events: [
+    {
+      id: 1,
+      action: 'CREATED',
+      reason: '',
+      changes: {},
+      actor_name: 'Browser reviewer',
+      created_at: '2026-11-10T08:00:00Z',
+    },
+  ],
+});
+const records = [fixture(1, 'APPROVED'), fixture(2, 'PENDING')];
+ws.onmessage = async (event) => {
+  const message = JSON.parse(event.data);
+  if (message.id) {
+    const callback = pending.get(message.id);
+    if (callback) {
+      pending.delete(message.id);
+      if (message.error) callback.reject(message.error);
+      else callback.resolve(message.result);
+    }
+  }
+  if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails);
+  if (message.method !== 'Fetch.requestPaused') return;
+  const { requestId, request } = message.params;
+  const path = new URL(request.url).pathname.replace(/^\/backend/, '');
+  let result = { results: [], next: null, count: 0 };
+  if (path === '/auth/session/') result = { user: null, csrfToken: 'browser-csrf' };
+  if (path === '/api/users/me/')
+    result = {
+      username: 'browser-reviewer',
+      full_name: 'Browser reviewer',
+      email: 'browser@example.test',
+      photo_url: '',
+    };
+  if (path === '/api/suppliers/' || path === '/api/departments/')
+    result = [
+      { id: 1, name: path.includes('suppliers') ? 'Browser supplier' : 'Browser department' },
+    ];
+  if (path === '/api/department/dashboard/')
+    result = {
+      department: { id: 1, name: 'Browser department', code: 'BROWSER' },
+      total_requests: 0,
+      requests_by_status: {},
+      requests: [],
+      pending_approvals_count: 0,
+      pending_approvals: [],
+      budget: {
+        department_id: 1,
+        available: false,
+        status: 'awaiting_budget_holder',
+        allocated: null,
+        spent: null,
+        remaining: null,
+        reason: 'No allocation in browser fixture',
+      },
+      recent_activity: [],
+    };
+  if (path === '/api/configuration/workspace/')
+    result = {
+      records: {},
+      schools: [],
+      changes: [],
+      financial_year: null,
+      summary: { organisational_units: 0, allocation: null, drafts: 0, pending_review: 0 },
+      users: [],
+      approval_levels: [],
+      notification_events: [],
+      audit: [],
+      current_user_id: null,
+      current_user_name: '',
+      today: '2026-11-10',
+      open_access: true,
+    };
+  if (path === '/api/finance/budget-dashboard/')
+    result = {
+      calculation_basis: 'Browser-only fixture',
+      financial_years: [],
+      campuses: [],
+      departments: [],
+      summary: { allocated: null, committed: null, spent: null, remaining: null },
+      monthly_spend: [],
+      department_budgets: [],
+    };
+  if (path === '/api/contracts/') {
+    if (request.method === 'POST') {
+      const body = JSON.parse(request.postData);
+      const row = {
+        ...fixture(3, 'DRAFT'),
+        ...body,
+        id: 3,
+        reference: 'CT-TEST-3',
+        display_status: 'Draft',
+      };
+      records.push(row);
+      result = row;
+      mutations.push(path);
+    } else result = records;
+  }
+  const match = path.match(/^\/api\/contracts\/(\d+)\/(.*)$/);
+  if (match) {
+    const row = records.find((item) => item.id === Number(match[1]));
+    const resource = match[2];
+    if (request.method === 'GET') result = row;
+    else {
+      mutations.push(path);
+      const body = request.postData?.startsWith('{') ? JSON.parse(request.postData) : {};
+      if (resource === 'actions/') {
+        row.status = {
+          APPROVE: 'APPROVED',
+          SUBMIT: 'PENDING',
+          RETURN: 'RETURNED',
+          REJECT: 'REJECTED',
+        }[body.action];
+        row.display_status =
+          row.status === 'APPROVED'
+            ? 'Active'
+            : row.status === 'PENDING'
+              ? 'Pending approval'
+              : row.status;
+        row.events.push({
+          id: row.events.length + 1,
+          action: body.action,
+          reason: body.reason,
+          changes: {},
+          actor_name: 'Browser reviewer',
+          created_at: '2026-11-10T09:00:00Z',
+        });
+        result = row;
+      } else if (resource === 'milestones/') {
+        result = { ...body, id: 1, completed_at: null, completion_notes: '' };
+        row.milestones.push(result);
+      } else if (resource === 'documents/') {
+        result = {
+          id: 1,
+          title: 'Browser agreement',
+          file: '/agreement.pdf',
+          added_by: 'Browser reviewer',
+          uploaded_at: '2026-11-10T09:00:00Z',
+        };
+        row.documents.push(result);
+      } else if (resource === 'changes/') {
+        result = {
+          ...body,
+          id: 1,
+          status: 'PENDING',
+          decision_reason: '',
+          added_by: 'Browser reviewer',
+          created_at: '2026-11-10T09:00:00Z',
+        };
+        row.change_requests.push(result);
+        row.pending_changes = row.change_requests.filter(
+          (item) => item.status === 'PENDING',
+        ).length;
+      }
+    }
+  }
+  await send('Fetch.fulfillRequest', {
+    requestId,
+    responseCode: 200,
+    responseHeaders: [{ name: 'Content-Type', value: 'application/json' }],
+    body: Buffer.from(JSON.stringify(result)).toString('base64'),
+  }).catch((error) => {
+    if (error?.message !== 'Invalid InterceptionId.') throw error;
+  });
+};
+async function evaluate(expression) {
+  const result = await send('Runtime.evaluate', {
+    expression,
+    returnByValue: true,
+    awaitPromise: true,
+  });
+  if (result.exceptionDetails) throw Error(JSON.stringify(result.exceptionDetails));
+  return result.result.value;
+}
+const settle = () => new Promise((resolve) => setTimeout(resolve, 350));
+async function until(expression) {
+  for (let attempt = 0; attempt < 60; attempt++) {
+    if (await evaluate(expression)) return;
+    await settle();
+  }
+  throw Error('Condition did not become true: ' + expression);
+}
+async function click(text, selector = 'button') {
+  await evaluate(
+    `(()=>{const node=[...document.querySelectorAll(${JSON.stringify(selector)})].find(node=>node.textContent.trim()===${JSON.stringify(text)}||node.getAttribute('aria-label')===${JSON.stringify(text)});if(!node)throw Error('Missing control: '+${JSON.stringify(text)});node.click();})()`,
+  );
+  await settle();
+}
+async function fill(fields) {
+  await evaluate(
+    `(()=>{const form=document.querySelector('dialog[open] form');for(const [name,value] of Object.entries(${JSON.stringify(fields)})){const control=form.elements.namedItem(name);if(!control)throw Error('Missing field '+name);control.value=value;control.dispatchEvent(new Event('change',{bubbles:true}));}})()`,
+  );
+}
+async function save() {
+  await evaluate(`document.querySelector('dialog[open] form').requestSubmit()`);
+  await until(`!document.querySelector('dialog[open]')`);
+  await settle();
+}
+async function screenshot(name) {
+  const result = await send('Page.captureScreenshot', { format: 'png' });
+  const directory = new URL('../node_modules/.tmp/contracts-browser-evidence/', import.meta.url);
+  await mkdir(directory, { recursive: true });
+  await writeFile(new URL(name + '.png', directory), Buffer.from(result.data, 'base64'));
+}
+try {
+  await send('Page.enable');
+  await send('Runtime.enable');
+  await send('Fetch.enable', {
+    patterns: [{ urlPattern: '*/backend/*', requestStage: 'Request' }],
+  });
+  await send('Page.addScriptToEvaluateOnNewDocument', {
+    source: `localStorage.setItem('greenhill.pms.theme','light');localStorage.setItem('greenhill.pms.sidebar-collapsed','false');`,
+  });
+  await send('Emulation.setDeviceMetricsOverride', {
+    width: 1440,
+    height: 1000,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+  await send('Page.navigate', { url: app + '/?previewRole=contract-officer' });
+  await until(
+    `Boolean(document.querySelector('.operations-chart-grid')) && document.body.textContent.includes('Browser maintenance contract')`,
+  );
+  assert.equal(
+    await evaluate(`document.querySelectorAll('[aria-label="Dashboard summary"] article').length`),
+    4,
+  );
+  assert.equal(
+    await evaluate(`document.querySelectorAll('.operations-chart-grid > section').length`),
+    3,
+  );
+  if (await evaluate(`Boolean(document.querySelector('[aria-label="Expand sidebar"]'))`))
+    await click('Expand sidebar');
+  await new Promise((resolve) => setTimeout(resolve, 1800));
+  await screenshot('contract-overview-light-desktop');
+  for (const width of [1440, 1280, 1024, 960, 768, 375, 320]) {
+    await send('Emulation.setDeviceMetricsOverride', {
+      width,
+      height: 1000,
+      deviceScaleFactor: 1,
+      mobile: width < 600,
+    });
+    await settle();
+    if (!(await evaluate(`document.documentElement.scrollWidth<=innerWidth+1`))) {
+      await screenshot('overflow-' + width);
+      console.log(
+        await evaluate(
+          `JSON.stringify({viewport:innerWidth,document:document.documentElement.scrollWidth,body:document.body.scrollWidth,nodes:[...document.querySelectorAll('.app, main, .operations-bottom-grid, .operations-panel, .operations-table-scroll, .app-sidebar')].map(e=>({cls:e.className,width:e.getBoundingClientRect().width,scroll:e.scrollWidth,overflow:getComputedStyle(e).overflowX,position:getComputedStyle(e).position,transform:getComputedStyle(e).transform}))})`,
+        ),
+      );
+      console.log(
+        await evaluate(
+          `JSON.stringify([...document.querySelectorAll('body *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1&&getComputedStyle(e).position!=='fixed').map(e=>({tag:e.tagName,class:e.className,right:e.getBoundingClientRect().right,width:e.getBoundingClientRect().width})).slice(0,16))`,
+        ),
+      );
+      assert.fail(`Contract overview fits ${width}px`);
+    }
+  }
+  await screenshot('contract-overview-light-mobile');
+  await send('Emulation.setDeviceMetricsOverride', {
+    width: 1440,
+    height: 1000,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+  await click('Dark Mode', '.sidebar-bottom button');
+  assert.ok(await evaluate(`document.querySelector('.operations-shell.dark')!==null`));
+  await screenshot('contract-overview-dark-desktop');
+  await click('New contract');
+  await until(`document.querySelector('dialog[open] select[name="supplier"]')?.options.length>1`);
+  await fill({
+    title: 'Browser registered contract',
+    kind: 'SERVICES',
+    supplier: '1',
+    department: '1',
+    value: '500000',
+    notice_days: '30',
+    start_date: '2026-11-10',
+    end_date: '2027-11-10',
+    description: 'Browser-only registration',
+    obligations: 'Annual service report',
+  });
+  await save();
+  assert.equal(records.length, 3);
+  await until(`document.body.textContent.includes('CT-TEST-3')`);
+  await click('Upload document');
+  await fill({ title: 'Browser agreement' });
+  await evaluate(
+    `(()=>{const transfer=new DataTransfer();transfer.items.add(new File(['%PDF-1.4'],'agreement.pdf',{type:'application/pdf'}));document.querySelector('dialog[open] input[type="file"]').files=transfer.files;})()`,
+  );
+  await save();
+  assert.equal(records[2].documents.length, 1);
+  await click('Send for approval');
+  await fill({ reason: 'Agreement checked' });
+  await save();
+  assert.equal(records[2].status, 'PENDING');
+  await click('Approve contract');
+  await fill({ reason: 'Terms accepted' });
+  await save();
+  assert.equal(records[2].status, 'APPROVED');
+  await click('Milestones', '.operations-tabs button');
+  await click('Add milestone');
+  await fill({ title: 'Quarterly report', due_date: '2027-01-10', obligation: 'Signed report' });
+  await save();
+  assert.equal(records[2].milestones.length, 1);
+  await click('Changes', '.operations-tabs button');
+  await click('Propose change');
+  await fill({
+    kind: 'RENEWAL',
+    proposed_end_date: '2028-11-10',
+    reason: 'Continue required services',
+  });
+  await save();
+  assert.equal(records[2].change_requests.length, 1);
+  assert.equal(
+    records[2].end_date,
+    '2027-11-10',
+    'A proposal does not silently change the approved contract',
+  );
+  await click('History', '.operations-tabs button');
+  assert.ok(await evaluate(`document.body.textContent.includes('Terms accepted')`));
+  await click('Contract Overview', '.sidebar-navigation button');
+  await until(`Boolean(document.querySelector('.operations-chart-grid'))`);
+  assert.ok(
+    await evaluate(`!new URLSearchParams(location.search).has('contractId')`),
+    'Sidebar overview clears the selected detail',
+  );
+  await click('Contract Reviews', '.sidebar-navigation button');
+  await until(`document.body.textContent.includes('Contracts awaiting review')`);
+  assert.equal(
+    await evaluate(`document.querySelectorAll('.operations-table tbody tr').length`),
+    2,
+    'Review queue includes pending contracts/changes, not all approved contracts',
+  );
+  await send('Page.navigate', { url: app + '/?previewRole=department-head' });
+  await until(`Boolean(document.querySelector('.department-head-screen'))`);
+  for (const width of [1440, 960, 375]) {
+    await send('Emulation.setDeviceMetricsOverride', {
+      width,
+      height: 1000,
+      deviceScaleFactor: 1,
+      mobile: width < 600,
+    });
+    await settle();
+    assert.ok(
+      await evaluate(`document.documentElement.scrollWidth<=innerWidth+1`),
+      'Department Head fits ' + width,
+    );
+  }
+  for (const role of [
+    'system-admin',
+    'general-user',
+    'supplier',
+    'procurement-officer',
+    'finance',
+    'budget-holder',
+    'cfo',
+    'store-manager',
+  ]) {
+    await send('Emulation.setDeviceMetricsOverride', {
+      width: 1440,
+      height: 1000,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    await send('Page.navigate', { url: app + '/?previewRole=' + role });
+    await until(
+      `Boolean(document.querySelector('.app-shell')) && document.querySelector('.header-role-preview select')?.value===${JSON.stringify(role)}`,
+    );
+    const original = ['system-admin', 'general-user', 'supplier'].includes(role);
+    assert.ok(
+      await evaluate(
+        `Boolean(document.querySelector(${JSON.stringify(original ? '.non-approver-shell' : '.operations-shell')}))`,
+      ),
+      role + ' uses the correct shared frame',
+    );
+    for (const width of [1440, 960, 375]) {
+      await send('Emulation.setDeviceMetricsOverride', {
+        width,
+        height: 1000,
+        deviceScaleFactor: 1,
+        mobile: width < 600,
+      });
+      await settle();
+      assert.ok(
+        await evaluate(`document.documentElement.scrollWidth<=innerWidth+1`),
+        role + ' fits ' + width,
+      );
+    }
+  }
+  assert.equal(errors.length, 0, JSON.stringify(errors));
+  assert.ok(mutations.length >= 6);
+  console.log(
+    'PASS contract overview structure, light/dark themes, seven responsive widths, registration, upload, submit/approve, milestone, renewal proposal and history; role-frame separation and responsive navigation for all existing shared-shell roles. Every backend request intercepted.',
+  );
+} finally {
+  await send('Page.close').catch(() => {});
+  ws.close();
+}

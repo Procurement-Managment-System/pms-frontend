@@ -29,23 +29,36 @@ test('Finance role opens the finance workspace while CFO roles keep their existi
   assert.equal(accessProfileForRoles(['Finance Officer']).id, 'cfo');
 });
 
-test('all non-approving roles use the common dashboard and shell', () => {
-  const shared = Object.values(roleProfiles)
-    .filter(usesNonApproverLayout)
-    .map(({ id }) => id);
-  assert.deepEqual(shared, [
-    'system-admin',
-    'general-user',
+test('the original frame is reserved for System Admin, General User and Supplier', () => {
+  assert.deepEqual(
+    Object.values(roleProfiles)
+      .filter(usesNonApproverLayout)
+      .map(({ id }) => id),
+    ['system-admin', 'general-user', 'supplier'],
+  );
+  for (const id of [
+    'department-head',
+    'finance',
+    'cfo',
+    'budget-holder',
     'procurement-officer',
-    'supplier',
     'store-manager',
-  ]);
-  assert.equal(roleProfiles['store-manager'].landingPage, 'Dashboard');
-  assert.ok(roleProfiles['store-manager'].pages.includes('Dashboard'));
+    'contract-officer',
+  ] as const)
+    assert.equal(usesNonApproverLayout(roleProfiles[id]), false, id);
 });
 
-test('future roles select the common layout by approval capability, not role name or review access', () => {
-  assert.equal(usesNonApproverLayout({ capabilities: [] }), true);
-  assert.equal(usesNonApproverLayout({ capabilities: ['reviewRequests', 'manageWorkflow'] }), true);
-  assert.equal(usesNonApproverLayout({ capabilities: ['approveRequests'] }), false);
+test('contract officers resolve to one shared operational workspace with all contract destinations', () => {
+  const profile = accessProfileForRoles(['Contract Officer']);
+  assert.equal(profile.id, 'contract-officer');
+  assert.equal(profile.landingPage, 'Contract Overview');
+  for (const page of [
+    'Contract Register',
+    'Contract Reviews',
+    'Contract Lifecycle',
+    'Contract Documents',
+    'Contract Sign-off',
+    'Contract Alerts',
+  ])
+    assert.ok(profile.pages.includes(page), page);
 });

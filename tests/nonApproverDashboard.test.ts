@@ -56,11 +56,7 @@ async function renderDashboard(role: PreviewRoleId) {
 
 test('shared non-approver dashboards have identical panels and four identically colored statistics', async () => {
   let reference: string[] | undefined;
-  for (const role of [
-    'system-admin',
-    'general-user',
-    'store-manager',
-  ] as const) {
+  for (const role of ['system-admin', 'general-user', 'supplier'] as const) {
     const html = await renderDashboard(role);
     const panels = [...html.matchAll(/class="dashboard-slot dashboard-slot--([^"]+)"/g)].map(
       (match) => match[1],
@@ -98,7 +94,6 @@ test('shared non-approver dashboards have identical panels and four identically 
       ])
         assert.ok(html.includes(label), label);
     }
-    if (role === 'store-manager') assert.match(html, /Store Manager screens are coming soon/);
   }
 });
 
@@ -142,7 +137,10 @@ test('the shared calendar shows complete weeks with neighbouring dates in the co
   const firstWeekday = new Date(today.getFullYear(), today.getMonth(), 1).getDay();
   const days = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
   assert.equal(cells.length % 7, 0);
-  assert.equal(cells.findIndex((cell) => cell[1] === 'button'), firstWeekday);
+  assert.equal(
+    cells.findIndex((cell) => cell[1] === 'button'),
+    firstWeekday,
+  );
   assert.equal(cells[firstWeekday][2].trim(), '1');
   assert.equal(cells[firstWeekday + days - 1][2].trim(), String(days));
   assert.equal(cells.filter((cell) => cell[1] === 'button').length, days);
@@ -151,10 +149,13 @@ test('the shared calendar shows complete weeks with neighbouring dates in the co
 test('activity charts keep six reference dots and labels without showing every intermediate dot', async () => {
   const { ActivityChart } = await load('/src/components/admin-dashboard/ActivityChart.tsx');
   for (const activityPoints of [[], [{ date: '2026-10-10', label: '10 Oct', value: 4 }]]) {
-    const html = renderToStaticMarkup(createElement(ActivityChart, {
-      from: '2026-10-08', to: '2026-11-06',
-      activity: { total: 4, changePercent: null, records: [], points: activityPoints },
-    }));
+    const html = renderToStaticMarkup(
+      createElement(ActivityChart, {
+        from: '2026-10-08',
+        to: '2026-11-06',
+        activity: { total: 4, changePercent: null, records: [], points: activityPoints },
+      }),
+    );
     const circles = [...html.matchAll(/<circle\b[^>]*>/g)].map((match) => match[0]);
     assert.equal(circles.length, 30);
     assert.equal(circles.filter((circle) => circle.includes('fill="#c4b8ff"')).length, 6);
@@ -173,11 +174,7 @@ test('the shared shell ignores role-specific presentation flags for non-approver
   );
   const { emptyDashboard } = await load('/src/data/admin-dashboard/emptyDashboard.ts');
   let reference: string | undefined;
-  for (const role of [
-    'system-admin',
-    'general-user',
-    'store-manager',
-  ] as const) {
+  for (const role of ['system-admin', 'general-user', 'supplier'] as const) {
     const profile = roleProfiles[role];
     const items = navigationForAccess(profile.pages);
     const html = renderToStaticMarkup(
@@ -238,45 +235,48 @@ test('the shared shell ignores role-specific presentation flags for non-approver
 test('procurement sidebar shows overview, workspace divisions, and request links', async () => {
   const { AppShell } = await load('/src/components/layout/AppShell.tsx');
   const { AccessProvider } = await load('/src/access/AccessContext.tsx');
-  const { navigationForAccess, requestNavigationForAccess } = await load('/src/config/navigation.ts');
+  const { navigationForAccess, requestNavigationForAccess } = await load(
+    '/src/config/navigation.ts',
+  );
   const { emptyDashboard } = await load('/src/data/admin-dashboard/emptyDashboard.ts');
   const profile = roleProfiles['procurement-officer'];
-  const renderSidebar = (page: string) => renderToStaticMarkup(
-    createElement(
-      AccessProvider,
-      { value: { profile, isDevelopmentPreview: true } },
+  const renderSidebar = (page: string) =>
+    renderToStaticMarkup(
       createElement(
-        AppShell,
-        {
-          dark: false,
-          sidebar: {
-            page,
+        AccessProvider,
+        { value: { profile, isDevelopmentPreview: true } },
+        createElement(
+          AppShell,
+          {
             dark: false,
-            sidebar: false,
-            navigate() {},
-            setSidebar() {},
-            toggleTheme() {},
-            items: navigationForAccess(profile.pages),
-            requestItems: requestNavigationForAccess(profile.pages),
-            showDashboard: true,
-            procurementStyle: true,
-            showCreateRequisition: profile.capabilities.includes('createRequisition'),
-            onCreateRequisition() {},
-            onNeedHelp() {},
+            sidebar: {
+              page,
+              dark: false,
+              sidebar: false,
+              navigate() {},
+              setSidebar() {},
+              toggleTheme() {},
+              items: navigationForAccess(profile.pages),
+              requestItems: requestNavigationForAccess(profile.pages),
+              showDashboard: true,
+              procurementStyle: true,
+              showCreateRequisition: profile.capabilities.includes('createRequisition'),
+              onCreateRequisition() {},
+              onNeedHelp() {},
+            },
+            header: {
+              data: emptyDashboard,
+              navigate() {},
+              openSidebar() {},
+              onOpenRequest() {},
+              onOpenApprovalRequest() {},
+              onOpenDelivery() {},
+            },
           },
-          header: {
-            data: emptyDashboard,
-            navigate() {},
-            openSidebar() {},
-            onOpenRequest() {},
-            onOpenApprovalRequest() {},
-            onOpenDelivery() {},
-          },
-        },
-        createElement('main'),
+          createElement('main'),
+        ),
       ),
-    ),
-  );
+    );
   const dashboardHtml = renderSidebar('Dashboard');
   for (const label of ['Overview', 'MY WORKSPACE', 'MAIN', 'SOURCING', 'OPERATIONS', 'REQUESTS']) {
     assert.ok(dashboardHtml.includes(label), label);

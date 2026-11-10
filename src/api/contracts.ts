@@ -1,0 +1,102 @@
+import { request } from './client.ts';
+
+export type ContractRecord = {
+  pending_changes?: number;
+  pending_evidence?: number;
+  id: number;
+  reference: string;
+  title: string;
+  supplier: number;
+  supplier_name: string;
+  department: number;
+  department_name: string;
+  kind: string;
+  value: string;
+  currency: string;
+  start_date: string;
+  end_date: string;
+  notice_days: number;
+  description: string;
+  obligations: string;
+  status: string;
+  display_status: string;
+  added_by: string;
+  created_at: string;
+  updated_at: string;
+};
+export type ContractEvent = {
+  id: number;
+  action: string;
+  reason: string;
+  changes: Record<string, unknown>;
+  actor_name: string;
+  created_at: string;
+};
+export type ContractMilestone = {
+  id: number;
+  title: string;
+  due_date: string;
+  obligation: string;
+  completed_at: string | null;
+  completion_notes: string;
+};
+export type ContractDocument = {
+  id: number;
+  title: string;
+  file: string;
+  uploaded_at: string;
+  added_by: string;
+};
+export type ContractEvidence = {
+  id: number;
+  title: string;
+  description: string;
+  delivered_on: string;
+  file: string;
+  status: string;
+  reason: string;
+  submitted_by_name: string;
+  reviewed_by_name: string;
+  reviewed_at: string | null;
+};
+export type ContractChange = {
+  id: number;
+  kind: string;
+  reason: string;
+  proposed_end_date: string | null;
+  proposed_value: string | null;
+  status: string;
+  decision_reason: string;
+  added_by: string;
+  created_at: string;
+};
+export type ContractDetail = ContractRecord & {
+  events: ContractEvent[];
+  milestones: ContractMilestone[];
+  documents: ContractDocument[];
+  evidence: ContractEvidence[];
+  change_requests: ContractChange[];
+};
+export const contractsApi = {
+  detail: (id: number, signal?: AbortSignal) =>
+    request<ContractDetail>(`/api/contracts/${id}/`, { signal }),
+  create: (body: Record<string, unknown>) =>
+    request<ContractRecord>('/api/contracts/', { method: 'POST', body: JSON.stringify(body) }),
+  edit: (id: number, body: Record<string, unknown>) =>
+    request<ContractRecord>(`/api/contracts/${id}/`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    }),
+  action: (id: number, body: Record<string, unknown>) =>
+    request(`/api/contracts/${id}/actions/`, { method: 'POST', body: JSON.stringify(body) }),
+  add: (id: number, resource: string, body: FormData | Record<string, unknown>) =>
+    request(`/api/contracts/${id}/${resource}/`, {
+      method: 'POST',
+      body: body instanceof FormData ? body : JSON.stringify(body),
+    }),
+  review: (id: number, resource: string, item: number, body: Record<string, unknown>) =>
+    request(`/api/contracts/${id}/${resource}/${item}/actions/`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+};

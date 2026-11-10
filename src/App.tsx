@@ -1,3 +1,5 @@
+import { ContractOfficerWorkspace } from './pages/ContractOfficerWorkspace.tsx';
+import { ProcurementOfficerDashboard } from './pages/ProcurementOfficerDashboard.tsx';
 import { OrganisationApprovalRequests } from './pages/NotificationsPage.tsx';
 import { CatalogueManagement } from './components/system-admin/CatalogueManagement.tsx';
 import { DashboardFeedback } from './components/admin-dashboard/DashboardFeedback.tsx';
@@ -251,6 +253,8 @@ export function AdminApp() {
     const url = new URL(window.location.href);
     url.searchParams.delete('requestId');
     url.searchParams.delete('deliveryRequisitionId');
+    url.searchParams.delete('contractId');
+    if (url.searchParams.has('previewRole')) url.searchParams.set('previewRole', roleId);
     if (url.pathname === '/drafts') url.pathname = '/';
     window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
   }
@@ -280,6 +284,12 @@ export function AdminApp() {
       !(destination === 'Other request' && can(access, 'createRequisition'))
     )
       return;
+    if (access.id === 'contract-officer' && destination === page && new URLSearchParams(window.location.search).has('contractId')) {
+      const contractUrl = new URL(window.location.href);
+      contractUrl.searchParams.delete('contractId');
+      window.history.pushState({ appPage: destination }, '', contractUrl.pathname + contractUrl.search);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    }
     const nextSourcingDraftId = destination === 'Sourcing & RFQs' ? sourcingDraftId : null;
     if (destination !== page || (destination === 'My Drafts') !== (window.location.pathname === '/drafts')) {
       const nextPath = destination === 'My Drafts'
@@ -477,7 +487,7 @@ export function AdminApp() {
                     ? 'MY WORKSPACE'
                     : access.id === 'procurement-officer'
                       ? 'MY WORKSPACE'
-                      : 'ADMINISTRATION',
+                      : access.id === 'contract-officer' ? 'CONTRACT MANAGEMENT' : 'ADMINISTRATION',
             budgetHolderStyle: access.id === 'budget-holder',
           executiveStyle: access.id === 'cfo',
           financeStyle: access.id === 'finance',
@@ -554,7 +564,7 @@ export function AdminApp() {
           className={`w-full px-4 pt-7 pb-6 ${access.id === 'finance' ? 'role-spacing-finance' : access.id === 'budget-holder' ? 'role-spacing-budget-holder' : ''} ${access.id === 'procurement-officer' || access.id === 'supplier' ? 'compact-workspace-gutter' : ''} ${page === 'Dashboard' || page === 'My Drafts' || page === 'Return request' ? '' : 'uniform-page'}`}
         >
           {page === 'Approval queue' && access.id === 'cfo' && <><CatalogueManagement review /><OrganisationApprovalRequests /></>}
-          {!selectedRequestId &&
+          {access.id !== 'contract-officer' && !selectedRequestId &&
             !(access.id === 'system-admin' && isConfigurationPage(page)) &&
             page !== 'External Approvals' &&
             !(access.id === 'finance' && page === 'Payments') &&
@@ -709,6 +719,8 @@ export function AdminApp() {
             />
           ) : page === 'Requests' ? (
             <RequestsPage onViewRequest={openRequest} requestTitle={access.id === 'budget-holder' ? 'My Requests' : 'Requests'} financeView={access.id === 'finance'} />
+          ) : access.id === 'contract-officer' && page.startsWith('Contract') ? (
+            <ContractOfficerWorkspace key={page} page={page} navigate={navigate} />
           ) : access.id === 'system-admin' && isConfigurationPage(page) ? (
             <ConfigurationWorkspace key={page} page={page} navigate={navigate} />
           ) : access.id === 'procurement-officer' && page === 'Supplier Management' ? (
@@ -803,6 +815,10 @@ export function AdminApp() {
           ) : page === 'Dashboard' ? (
             access.id === 'budget-holder' ? (
               <FinanceDashboardPage audience="budget-holder" onOpenBudget={(tab) => { setBudgetTab(tab); navigate('Budget availability'); }} />
+            ) : access.id === 'procurement-officer' ? (
+              <ProcurementOfficerDashboard navigate={navigate} />
+            ) : access.id === 'store-manager' ? (
+              <section className="workspace-dashboard"><h1>Store Manager</h1><p>Screens are coming soon.</p></section>
             ) : usesNonApproverLayout(access) ? (
               <NonApproverDashboardPage
                 notice={access.id === 'system-admin' && (loading || error) ? <DashboardFeedback retryLabel="Retry connection" loading={loading} message={loading ? 'Loading live workspace data...' : 'Live data unavailable: ' + error + ' The workspace is showing its empty state until the connection is restored.'} onRetry={error ? reload : undefined} /> : undefined}

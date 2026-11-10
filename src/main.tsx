@@ -6,6 +6,7 @@ import './styles/integration.css';
 import './styles/typography.css';
 import './styles/nonApproverDashboard.css';
 import './styles/responsiveShell.css';
+import './styles/operations.css';
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <App />

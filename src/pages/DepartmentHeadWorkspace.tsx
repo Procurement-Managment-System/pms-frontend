@@ -174,7 +174,7 @@ function DepartmentHeadWorkspaceTool({
   const draftsWorkspace = view === 'drafts';
   return (
     <div className={draftsWorkspace
-      ? `app app-shell grid grid-cols-1 sm:grid-cols-[max-content_minmax(0,1fr)] ${dark ? '' : 'light'}`
+      ? `app app-shell operations-shell grid grid-cols-1 sm:grid-cols-[max-content_minmax(0,1fr)] ${dark ? 'dark' : 'light'}`
       : `purchase-screen department-head-screen ${dark ? 'theme-dark' : 'theme-light'}`}>
       <DepartmentHeadSidebar
         activePage="requests"
