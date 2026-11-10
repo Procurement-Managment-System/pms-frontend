@@ -11,7 +11,10 @@ import type {
   RequisitionValidationIssue,
 } from '../../types';
 import { ApiError } from '../../api/requisitions/ApiClient.ts';
-import { requisitionsApi } from '../../api/requisitions/requisitions.ts';
+import {
+  requisitionsApi,
+  type RequisitionAttachment,
+} from '../../api/requisitions/requisitions.ts';
 import { RequisitionMapper } from '../../api/requisitions/RequisitionMapper.ts';
 import {
   requisitionService,
@@ -51,6 +54,7 @@ export function useRequisitionForm({
   const [form, setForm] = useState<RequisitionPayload>(createEmptyForm);
   const [issues, setIssues] = useState<RequisitionValidationIssue[]>([]);
   const [notice, setNotice] = useState('');
+  const [savedDocuments, setSavedDocuments] = useState<RequisitionAttachment[]>([]);
   const [actionError, setActionError] = useState('');
   const [draftLoadResult, setDraftLoadResult] = useState<{
     key: string;
@@ -79,6 +83,7 @@ export function useRequisitionForm({
         }
         setIsReturned(record.status === 'RETURNED_FOR_REVISION');
         setForm(RequisitionMapper.fromRecord(record));
+        setSavedDocuments(record.attachments ?? []);
       })
       .catch((reason: unknown) => {
         if (active)
@@ -243,7 +248,8 @@ export function useRequisitionForm({
 
   const uploadPendingAttachments = async (requisitionId: number) => {
     for (const file of form.supportingDocuments) {
-      await requisitionsApi.uploadAttachment(requisitionId, file);
+      const attachment = await requisitionsApi.uploadAttachment(requisitionId, file);
+      setSavedDocuments((current) => [...current, attachment]);
       setForm((current) => ({
         ...current,
         supportingDocuments: current.supportingDocuments.filter((pending) => pending !== file),
@@ -315,6 +321,7 @@ export function useRequisitionForm({
     actionError,
     draftLoadError,
     documentError,
+    savedDocuments,
     formLoading,
     isReturned,
     submitting,

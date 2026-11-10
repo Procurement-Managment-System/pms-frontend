@@ -1,6 +1,8 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   LuCalendarDays,
+  LuCheck,
+  LuCircleCheck,
   LuFileText,
   LuMessageCircle,
   LuPlus,
@@ -69,6 +71,7 @@ export function CreateRequisitionForm({
     notice,
     draftLoadError,
     documentError,
+    savedDocuments,
     formLoading,
     isReturned,
     submitting,
@@ -106,19 +109,33 @@ export function CreateRequisitionForm({
   const [showClarification, setShowClarification] = useState(false);
   const [showOtherRequestForm, setShowOtherRequestForm] = useState(false);
   const [step, setStep] = useState(1);
+  const [furthestStep, setFurthestStep] = useState(1);
   const stepPanel = useRef<HTMLDivElement>(null);
-  const steps = ['Basic information', 'Items & services', 'Justification', 'Additional details'];
+  const steps = [
+    'Basic information',
+    'Items & services',
+    'Justification',
+    'Additional details',
+    'Review & Submit',
+  ];
   const goToStep = (next: number) => {
     setStep(next);
+    setFurthestStep((current) => Math.max(current, next));
     requestAnimationFrame(() => stepPanel.current?.focus());
   };
   const handleStepSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (step < steps.length) {
-      if (validateStep(step)) goToStep(step + 1);
+      for (let candidate = 1; candidate <= step; candidate++) {
+        if (!validateStep(candidate)) {
+          goToStep(candidate);
+          return;
+        }
+      }
+      goToStep(step + 1);
       return;
     }
-    for (let candidate = 1; candidate <= steps.length; candidate++) {
+    for (let candidate = 1; candidate < steps.length; candidate++) {
       if (!validateStep(candidate)) {
         goToStep(candidate);
         return;
@@ -170,21 +187,49 @@ export function CreateRequisitionForm({
           aria-busy={formLoading || submitting}
           className="flex min-h-0 flex-1 flex-col text-sm"
         >
-          <nav aria-label="Request steps" className="py-4">
-            <ol className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+          <nav aria-label="Request steps" className="border-b-4 border-yellow-400 py-5">
+            <ol className="grid grid-cols-5">
               {steps.map((label, index) => (
-                <li key={label}>
+                <li key={label} className="relative min-w-0">
+                  {index < steps.length - 1 && (
+                    <span
+                      aria-hidden="true"
+                      className={`absolute left-1/2 top-[18px] h-px w-full ${index + 1 < step ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600'}`}
+                    />
+                  )}
                   <button
                     type="button"
                     aria-current={step === index + 1 ? 'step' : undefined}
-                    disabled={index + 1 > step || submitting || formLoading}
-                    onClick={() => goToStep(index + 1)}
-                    className={`flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left ${step === index + 1 ? 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-200' : 'border-slate-200 text-slate-500 dark:border-[#353C55] dark:text-slate-400'} disabled:cursor-default`}
+                    disabled={index + 1 > furthestStep || submitting || formLoading}
+                    onClick={() => {
+                      if (index + 1 > step) {
+                        for (let candidate = 1; candidate <= index; candidate++) {
+                          if (!validateStep(candidate)) {
+                            goToStep(candidate);
+                            return;
+                          }
+                        }
+                      }
+                      goToStep(index + 1);
+                    }}
+                    className="relative flex w-full flex-col items-center gap-2 bg-transparent px-1 text-center disabled:cursor-default focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-500"
                   >
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-current">
-                      {index + 1}
+                    <span
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${index + 1 < step ? 'bg-emerald-500 text-white' : index + 1 === step ? 'bg-yellow-400 text-slate-900 ring-4 ring-yellow-100 dark:ring-yellow-400/20' : 'bg-slate-200 text-slate-500 dark:bg-slate-700 dark:text-slate-300'}`}
+                    >
+                      {index + 1 < step ? (
+                        <LuCheck size={19} aria-hidden="true" />
+                      ) : index + 1 === steps.length ? (
+                        <LuCircleCheck size={19} aria-hidden="true" />
+                      ) : (
+                        index + 1
+                      )}
                     </span>
-                    <span>{label}</span>
+                    <span
+                      className={`max-w-full whitespace-normal break-words text-xs font-semibold sm:text-sm ${index + 1 < step ? 'text-emerald-600 dark:text-emerald-400' : index + 1 === step ? 'text-slate-900 dark:text-white' : 'text-slate-500 dark:text-slate-400'}`}
+                    >
+                      {label}
+                    </span>
                   </button>
                 </li>
               ))}
@@ -611,6 +656,188 @@ export function CreateRequisitionForm({
                 </SectionCard>
               )}
 
+              {step === 5 && (
+                <SectionCard
+                  step={5}
+                  title="Review & Submit"
+                  description="Check the complete request before sending it for approval."
+                >
+                  <div className="grid min-w-0 gap-5">
+                    <section className="rounded-xl border border-slate-200 p-4 dark:border-[#353C55]">
+                      <div className="mb-4 flex items-center justify-between gap-3">
+                        <h4 className="font-semibold">Basic information</h4>
+                        <button
+                          type="button"
+                          className={secondaryButtonClass}
+                          onClick={() => goToStep(1)}
+                        >
+                          Edit basic information
+                        </button>
+                      </div>
+                      <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        {[
+                          ['Request title', form.title],
+                          [
+                            'School',
+                            campuses.find(
+                              (item) =>
+                                String(item.id) === form.campus || item.name === form.campus,
+                            )?.name || form.campus,
+                          ],
+                          [
+                            'Department',
+                            departments.find((item) => String(item.id) === form.department)?.name ||
+                              form.department,
+                          ],
+                          ['Category', form.category],
+                          [
+                            'Priority',
+                            PRIORITIES.find((item) => item.value === form.priority)?.label ||
+                              form.priority,
+                          ],
+                          ['Request type', kind === 'services' ? 'Services' : 'Goods'],
+                          ...(isEmergency
+                            ? [['Emergency justification', form.emergencyJustification]]
+                            : []),
+                        ].map(([label, value]) => (
+                          <div key={label} className="min-w-0">
+                            <dt className="text-sm text-slate-500 dark:text-slate-400">{label}</dt>
+                            <dd className="mt-1 whitespace-pre-wrap break-words font-medium">
+                              {value || 'Not provided'}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </section>
+                    <section className="min-w-0 rounded-xl border border-slate-200 p-4 dark:border-[#353C55]">
+                      <div className="mb-4 flex items-center justify-between gap-3">
+                        <h4 className="font-semibold">
+                          {kind === 'services' ? 'Services' : 'Items'}
+                        </h4>
+                        <button
+                          type="button"
+                          className={secondaryButtonClass}
+                          onClick={() => goToStep(2)}
+                        >
+                          Edit items & services
+                        </button>
+                      </div>
+                      <ul className="grid gap-3">
+                        {form.items.map((item, index) => (
+                          <li
+                            key={item.id}
+                            className="min-w-0 rounded-lg bg-slate-100 p-3 dark:bg-[#282E43]"
+                          >
+                            <strong className="break-words">
+                              {index + 1}. {item.name}
+                            </strong>
+                            <p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-500 dark:text-slate-400">
+                              {item.specification || 'No additional specifications'}
+                            </p>
+                            <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                              {[
+                                [
+                                  kind === 'services' ? 'Duration' : 'Quantity',
+                                  `${kind === 'services' ? item.duration : item.quantity} ${item.unit}`,
+                                ],
+                                ['Unit price', formatUGX(item.unitPrice)],
+                                ['Line total', formatUGX(getItemTotal(item))],
+                                ['Source', item.isCustom ? 'Not in catalogue' : 'Catalogue'],
+                              ].map(([label, value]) => (
+                                <div key={label}>
+                                  <dt className="text-xs text-slate-500 dark:text-slate-400">
+                                    {label}
+                                  </dt>
+                                  <dd className="break-words font-medium">{value}</dd>
+                                </div>
+                              ))}
+                            </dl>
+                          </li>
+                        ))}
+                      </ul>
+                      <p className="mt-4 flex flex-wrap justify-between gap-3 font-semibold">
+                        <span>Estimated total</span>
+                        <span>{formatUGX(grandTotal)}</span>
+                      </p>
+                    </section>
+                    <section className="rounded-xl border border-slate-200 p-4 dark:border-[#353C55]">
+                      <div className="mb-4 flex items-center justify-between gap-3">
+                        <h4 className="font-semibold">Justification</h4>
+                        <button
+                          type="button"
+                          className={secondaryButtonClass}
+                          onClick={() => goToStep(3)}
+                        >
+                          Edit justification
+                        </button>
+                      </div>
+                      <p className="whitespace-pre-wrap break-words">{form.justification}</p>
+                      {(form.clarificationRecipient || form.clarificationMessage) && (
+                        <dl className="mt-3 grid gap-2">
+                          <dt className="text-sm text-slate-500 dark:text-slate-400">
+                            Clarification
+                          </dt>
+                          <dd className="whitespace-pre-wrap break-words">
+                            {form.clarificationRecipient}: {form.clarificationMessage}
+                          </dd>
+                        </dl>
+                      )}
+                    </section>
+                    <section className="rounded-xl border border-slate-200 p-4 dark:border-[#353C55]">
+                      <div className="mb-4 flex items-center justify-between gap-3">
+                        <h4 className="font-semibold">Additional details</h4>
+                        <button
+                          type="button"
+                          className={secondaryButtonClass}
+                          onClick={() => goToStep(4)}
+                        >
+                          Edit additional details
+                        </button>
+                      </div>
+                      <dl className="grid gap-4 sm:grid-cols-2">
+                        {isEmergency && (
+                          <div>
+                            <dt className="text-sm text-slate-500 dark:text-slate-400">
+                              Required date
+                            </dt>
+                            <dd>{form.requiredDate}</dd>
+                          </div>
+                        )}
+                        <div>
+                          <dt className="text-sm text-slate-500 dark:text-slate-400">Comments</dt>
+                          <dd className="whitespace-pre-wrap break-words">
+                            {form.comments || 'None'}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-sm text-slate-500 dark:text-slate-400">
+                            Supporting documents
+                          </dt>
+                          <dd>
+                            {savedDocuments.length || form.supportingDocuments.length ? (
+                              <ul>
+                                {savedDocuments.map((file) => (
+                                  <li key={file.id} className="break-words">
+                                    {file.original_name || 'Attached document'}
+                                  </li>
+                                ))}
+                                {form.supportingDocuments.map((file, index) => (
+                                  <li key={index} className="break-words">
+                                    {file.name}
+                                  </li>
+                                ))}
+                              </ul>
+                            ) : (
+                              'None attached'
+                            )}
+                          </dd>
+                        </div>
+                      </dl>
+                    </section>
+                  </div>
+                </SectionCard>
+              )}
+
               {(lookupError || notice) && (
                 <p
                   role="status"
@@ -663,9 +890,11 @@ export function CreateRequisitionForm({
             >
               {step === steps.length && <LuZap size={16} />}
               {step < steps.length
-                ? 'Next'
+                ? step === steps.length - 1
+                  ? 'Review request'
+                  : 'Next'
                 : submitting
-                  ? 'Submitting?'
+                  ? 'Submitting...'
                   : isNonCatalogue
                     ? 'Submit to Finance'
                     : 'Submit Requisition'}
