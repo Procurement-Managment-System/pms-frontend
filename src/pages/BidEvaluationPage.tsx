@@ -47,7 +47,7 @@ export function BidEvaluationPage() {
   const [quotesError, setQuotesError] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const saving = false;
+  const [saving, setSaving] = useState(false);
   const [technicalRows, setTechnicalRows] = useState<Criterion[]>([newCriterion()]);
   const [financialRows, setFinancialRows] = useState<Criterion[]>([newCriterion()]);
   const [technicalWeight, setTechnicalWeight] = useState('');

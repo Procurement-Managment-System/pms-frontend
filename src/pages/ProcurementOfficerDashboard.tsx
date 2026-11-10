@@ -16,7 +16,6 @@ import {
   LuBuilding2,
   LuChartNoAxesColumn,
   LuClipboardList,
-  LuFileCheck2,
   LuPlus,
   LuShoppingCart,
 } from 'react-icons/lu';
@@ -53,7 +52,6 @@ const ugx = (value: number | string) =>
   new Intl.NumberFormat('en-UG', { style: 'currency', currency: 'UGX', maximumFractionDigits: 0 }).format(Number(value));
 
 function BudgetUtilizationGauge({ summary }: { summary: ProcurementBudgetSummary }) {
-  const used = Number(summary.used);
   const utilization = summary.utilization_percent == null ? null : Number(summary.utilization_percent);
   const gaugePercent = utilization == null ? 0 : Math.max(0, Math.min(100, utilization));
   const segments = Array.from({ length: 21 }, (_, index) => {

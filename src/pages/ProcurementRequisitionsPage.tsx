@@ -17,7 +17,6 @@ type RequisitionTab = 'All' | 'Pending' | 'Approved' | 'Rejected';
 const PAGE_SIZE = 5;
 const currency = new Intl.NumberFormat('en-UG', { style: 'currency', currency: 'UGX', maximumFractionDigits: 0 });
 const tabs: RequisitionTab[] = ['All', 'Pending', 'Approved', 'Rejected'];
-const workflowStages = ['Requisition', 'Method', 'Sourcing', 'Quotations', 'Evaluation', 'Committee', 'Award', 'PO', 'Delivery', 'GRN'];
 
 function amountFor(record: RequisitionRecord): number | null {
   if (record.estimated_total != null) {
@@ -52,7 +51,7 @@ function matchesRule(value: number | null, rule: ProcurementRuleRecord) {
 function statusLabel(status: string, sourcingStatus?: string) {
   if (status === 'SUBMITTED' && sourcingStatus === 'PENDING_APPROVAL') return 'Sourcing approval';
   const labels: Record<string, string> = {
-    APPROVED: 'Approved', RECEIVED: 'Received', DELIVERED: 'Delivered', VERIFIED: 'Processed', SUBMITTED: 'Pending',
+    APPROVED: 'Approved', RECEIVED: 'Received', DELIVERED: 'Delivered', VERIFIED: 'Processed',
     RETURNED_FOR_REVISION: 'Returned', REJECTED: 'Rejected', DISPUTED: 'Delivery issue', SUBMITTED: 'In approval',
   };
   return labels[status] ?? status.replaceAll('_', ' ').toLocaleLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
@@ -77,7 +76,6 @@ export function ProcurementRequisitionsPage({ onNavigate, initialWorkflowStage }
   const [detailRecordId, setDetailRecordId] = useState<number | null>(null);
   const [showQuotations, setShowQuotations] = useState(initialWorkflowStage === 'Quotations');
   const [showEvaluation, setShowEvaluation] = useState(false);
-  const [activeWorkflowStage, setActiveWorkflowStage] = useState(initialWorkflowStage ?? 'Requisition');
   const [workflowStagePreview, setWorkflowStagePreview] = useState<string | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState('');
@@ -227,7 +225,6 @@ export function ProcurementRequisitionsPage({ onNavigate, initialWorkflowStage }
   }
 
   function selectWorkflowStage(stage: string) {
-    setActiveWorkflowStage(stage);
     setWorkflowStagePreview(null);
     if (stage === 'Requisition') {
       setShowQuotations(false);
@@ -272,11 +269,9 @@ export function ProcurementRequisitionsPage({ onNavigate, initialWorkflowStage }
 
   if (showEvaluation) return <SupplierEvaluationPage onNavigateStage={selectWorkflowStage} onBack={() => {
     setShowEvaluation(false);
-    setActiveWorkflowStage(showQuotations ? 'Quotations' : 'Requisition');
   }} />;
   if (showQuotations) return <SupplierQuotationsPage requisitionView onBack={() => {
     setShowQuotations(false);
-    setActiveWorkflowStage('Requisition');
   }} onNavigateStage={selectWorkflowStage} />;
 
   if (detailRecord) {
