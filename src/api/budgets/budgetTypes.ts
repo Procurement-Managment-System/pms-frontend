@@ -33,6 +33,7 @@ export interface DepartmentBudgetSnapshot {
     id: number;
     code: string;
     name: string;
+    description?: string;
     allocated: number;
     lines: { id: number; code: string; name: string; gl_code: string; amount: number }[];
   }[];

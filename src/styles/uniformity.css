@@ -616,6 +616,45 @@
   color: #f5dfa6;
 }
 
+/* Budget Holder navigation follows the taller, even rhythm of the sidebar reference. */
+.app.app-shell .app-sidebar--budget-holder .nav-item {
+  min-height: 38px !important;
+  margin: 2px 0 !important;
+  gap: 9px !important;
+  padding: 8px 8px !important;
+  font-size: 13px !important;
+  line-height: 16px !important;
+}
+.app.app-shell .app-sidebar--budget-holder .nav-item span {
+  font-size: 13px !important;
+  line-height: 16px !important;
+}
+.app.app-shell .app-sidebar--budget-holder .nav-item svg {
+  width: 16px !important;
+  height: 16px !important;
+}
+.app.app-shell .app-sidebar--budget-holder .sidebar-navigation > .requester-workspace-heading {
+  margin: 0 12px 7px !important;
+}
+.app.app-shell .app-sidebar--budget-holder .sidebar-navigation > .requester-workspace-heading + #budget-holder-workspace-navigation {
+  margin-top: 28px !important;
+}
+.app.app-shell .app-sidebar--budget-holder #budget-holder-workspace-navigation > .requester-workspace-heading:first-child {
+  margin: 0 12px 7px !important;
+}
+.app.app-shell .app-sidebar--budget-holder #budget-holder-workspace-navigation > .requester-workspace-heading:not(:first-child),
+.app.app-shell .app-sidebar--budget-holder #budget-holder-workspace-navigation + .requester-workspace-heading {
+  margin: 14px 12px 7px !important;
+}
+.app.app-shell .app-sidebar--budget-holder .sidebar-bottom button {
+  min-height: 34px !important;
+  padding: 6px 2px !important;
+}
+.app.app-shell .app-sidebar--budget-holder .budget-holder-sidebar-profile {
+  min-height: 56px !important;
+  padding: 8px 10px !important;
+}
+
 /* Match control space to the shared font, including compact page overrides. */
 #root :is(
   input:not([type='checkbox']):not([type='radio']):not([type='hidden']):not([type='range']):not([type='color']):not([type='button']):not([type='submit']):not([type='reset']):not([type='image']):not([type='file']),

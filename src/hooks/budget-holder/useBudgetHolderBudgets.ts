@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { budgetsApi, type DepartmentBudgetSnapshot } from '../../api/budgets/budgets.ts';
 
-export function useBudgetHolderBudgets(financialYear?: number) {
+export function useBudgetHolderBudgets(financialYear?: number, budgetPeriod?: string) {
   const [budgets, setBudgets] = useState<DepartmentBudgetSnapshot[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -11,7 +11,7 @@ export function useBudgetHolderBudgets(financialYear?: number) {
     const controller = new AbortController();
     setLoading(true);
     setError('');
-    budgetsApi.getAssignedDepartmentBudgets(controller.signal, financialYear)
+    budgetsApi.getAssignedDepartmentBudgets(controller.signal, financialYear, budgetPeriod)
       .then((value) => setBudgets(value))
       .catch((reason: unknown) => {
         if (!controller.signal.aborted) {
@@ -21,7 +21,7 @@ export function useBudgetHolderBudgets(financialYear?: number) {
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [financialYear, revision]);
+  }, [budgetPeriod, financialYear, revision]);
 
   useEffect(() => {
     const changed = (event: Event) => {

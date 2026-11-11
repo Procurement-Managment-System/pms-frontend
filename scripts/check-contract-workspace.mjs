@@ -85,7 +85,36 @@ ws.onmessage = async (event) => {
   const { requestId, request } = message.params;
   const path = new URL(request.url).pathname.replace(/^\/backend/, '');
   let result = { results: [], next: null, count: 0 };
-  if (path === '/auth/session/') result = { user: null, csrfToken: 'browser-csrf' };
+  if (path === '/auth/session/' || path === '/api/auth/session/') {
+    const role = await evaluate(
+      `new URLSearchParams(location.search).get('previewRole') || 'system-admin'`,
+    );
+    const roles = {
+      'system-admin': 'System Administrator',
+      'general-user': 'General User',
+      supplier: 'Supplier',
+      'procurement-officer': 'Procurement Officer',
+      finance: 'Finance',
+      'budget-holder': 'Budget Holder',
+      cfo: 'Chief Financial Officer',
+      'store-manager': 'Store Manager',
+      'contract-officer': 'Contract Officer',
+      'department-head': 'Department Head',
+    };
+    const loggedOut = await evaluate(`new URLSearchParams(location.search).has('unauthenticated')`);
+    result = {
+      authenticated: !loggedOut,
+      user: loggedOut
+        ? null
+        : {
+            id: '1',
+            name: 'Browser reviewer',
+            email: 'browser@example.test',
+            roles: [roles[role]],
+          },
+      csrfToken: 'browser-csrf',
+    };
+  }
   if (path === '/api/users/me/')
     result = {
       username: 'browser-reviewer',
@@ -592,6 +621,17 @@ try {
     'Contract detail drawer fits mobile',
   );
   await click('Close details', '.contract-detail-drawer button');
+  await click('Create Requisition', '.operational-navigation button');
+  await until(`Boolean(document.querySelector('#create-requisition-title'))`);
+  assert.equal(
+    await evaluate(`document.querySelectorAll('nav[aria-label="Request steps"] button').length`),
+    5,
+    'Merged requisition form retains all five steps and final review',
+  );
+  assert.ok(
+    await evaluate(`!document.querySelector('select[name="costCentre"]')`),
+    'Purchase request does not reintroduce the removed cost-centre field',
+  );
   await send('Page.navigate', { url: app + '/?previewRole=department-head' });
   await until(`Boolean(document.querySelector('.department-head-screen'))`);
   for (const width of [1440, 960, 375]) {
@@ -624,9 +664,7 @@ try {
       mobile: false,
     });
     await send('Page.navigate', { url: app + '/?previewRole=' + role });
-    await until(
-      `Boolean(document.querySelector('.app-shell')) && document.querySelector('.header-role-preview select')?.value===${JSON.stringify(role)}`,
-    );
+    await until(`Boolean(document.querySelector('.app-shell'))`);
     const original = ['system-admin', 'general-user', 'supplier'].includes(role);
     if (!original) {
       assert.ok(
@@ -662,6 +700,12 @@ try {
       );
     }
   }
+  await send('Page.navigate', { url: app + '/?unauthenticated=1' });
+  await until(`Boolean(document.querySelector('input#password'))`);
+  assert.ok(
+    await evaluate(`!document.querySelector('.app-shell')`),
+    'Unauthenticated visitors see the incoming login page',
+  );
   assert.equal(errors.length, 0, JSON.stringify(errors));
   assert.ok(mutations.length >= 6);
   console.log(

@@ -1,5 +1,6 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
+  LuArrowLeft,
   LuCalendarDays,
   LuCheck,
   LuCircleCheck,
@@ -26,6 +27,7 @@ import {
 } from '../../config/requisitions/formConfig.ts';
 import { useLookups } from '../../hooks/requisitions/useLookups.ts';
 import { useRequisitionForm } from '../../hooks/requisitions/useRequisitionForm.ts';
+import { requestCode } from '../../utils/recordCodes.ts';
 import type { SavedRequisition } from '../../api/requisitions/RequisitionService.ts';
 
 export type { RequisitionPayload } from '../../types';
@@ -91,9 +93,10 @@ export function CreateRequisitionForm({
     retryDraftLoad,
     submit,
     sendClarification,
+    resetForm,
   } = useRequisitionForm({
     draftId,
-    onSubmitted,
+    onSubmitted: (requestId) => setSubmittedRequestId(requestId ?? 0),
     onDraftSaved: handleDraftSaved,
     onRequestClarification,
   });
@@ -108,6 +111,7 @@ export function CreateRequisitionForm({
   } = useLookups(form.requestKind, form.campus, form.department, form.category);
   const [showClarification, setShowClarification] = useState(false);
   const [showOtherRequestForm, setShowOtherRequestForm] = useState(false);
+  const [submittedRequestId, setSubmittedRequestId] = useState<number | null>(null);
   const [step, setStep] = useState(1);
   const [furthestStep, setFurthestStep] = useState(1);
   const stepPanel = useRef<HTMLDivElement>(null);
@@ -158,6 +162,88 @@ export function CreateRequisitionForm({
   const kind = form.requestKind;
   const isEmergency = form.priority === 'emergency';
   const isNonCatalogue = form.category === 'Other' || form.items.some((item) => item.isCustom);
+
+  if (submittedRequestId !== null) {
+    const requestReference = submittedRequestId
+      ? requestCode(submittedRequestId)
+      : 'Your requisition';
+    return (
+      <section className="flex min-h-[min(78vh,920px)] w-full flex-col justify-center rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-[#353C55] dark:bg-[#171B2B] sm:p-8">
+        <div className="mx-auto w-full max-w-4xl space-y-5 text-center">
+          <div className="mx-auto grid size-16 place-items-center rounded-full bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300">
+            <LuCheck size={34} strokeWidth={3} />
+          </div>
+          <div>
+            <h2 className="text-3xl font-bold text-slate-900 dark:text-white">
+              Requisition Submitted!
+            </h2>
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+              Your requisition has been sent for approval.
+            </p>
+          </div>
+          <div className="grid gap-3 rounded-xl border border-slate-200 p-4 text-left dark:border-[#353C55] sm:grid-cols-4">
+            <div>
+              <small className="block text-slate-500">Reference</small>
+              <strong>{requestReference}</strong>
+              <span className="block text-xs">{form.title || 'Purchase request'}</span>
+            </div>
+            <div>
+              <small className="block text-slate-500">Total Amount</small>
+              <strong>{formatUGX(grandTotal)}</strong>
+            </div>
+            <div>
+              <small className="block text-slate-500">Category</small>
+              <strong>{form.category || 'Not selected'}</strong>
+            </div>
+            <div>
+              <small className="block text-slate-500">Status</small>
+              <strong className="text-amber-700 dark:text-amber-300">Pending Approval</strong>
+            </div>
+          </div>
+          <div className="rounded-xl border border-slate-200 p-5 text-left dark:border-[#353C55]">
+            <h3 className="font-bold text-slate-900 dark:text-white">Approval Progress</h3>
+            <p className="mt-1 text-sm text-slate-500">
+              Track the approval status of your requisition.
+            </p>
+            <p className="mt-4 text-sm text-slate-500">
+              Open the requisition to see its configured approval route and latest progress.
+            </p>
+          </div>
+          <div className="rounded-xl bg-indigo-50 p-4 text-left text-sm text-indigo-950 dark:bg-indigo-950/40 dark:text-indigo-100">
+            <strong>What happens next?</strong>
+            <ul className="mt-2 list-disc pl-5">
+              <li>Your requisition will follow its configured approval workflow.</li>
+              <li>You will be notified of updates or decisions.</li>
+            </ul>
+          </div>
+          <div className="flex flex-wrap justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => onSubmitted?.(submittedRequestId || undefined)}
+              className={primaryButtonClass}
+            >
+              <LuCircleCheck size={16} /> View Requisition
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                resetForm();
+                setSubmittedRequestId(null);
+                setStep(1);
+                setFurthestStep(1);
+              }}
+              className={secondaryButtonClass}
+            >
+              <LuPlus size={16} /> Create Another Requisition
+            </button>
+            <button type="button" onClick={onCancel} className={secondaryButtonClass}>
+              <LuArrowLeft size={16} /> Back to Requests
+            </button>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <div className={dark ? 'dark' : ''}>

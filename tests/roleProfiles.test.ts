@@ -24,10 +24,10 @@ test('department head is available as a ready preview role', () => {
 });
 
 test('Finance role opens the finance workspace while CFO roles keep their existing workspace', () => {
-  assert.equal(accessProfileForRoles(['Finance']).id, 'finance');
-  assert.equal(accessProfileForRoles(['  FINANCE  ']).landingPage, 'Finance Dashboard');
-  assert.equal(accessProfileForRoles(['CFO']).id, 'cfo');
-  assert.equal(accessProfileForRoles(['Finance Officer']).id, 'cfo');
+  assert.equal(accessProfileForRoles(['Finance'])?.id, 'finance');
+  assert.equal(accessProfileForRoles(['  FINANCE  '])?.landingPage, 'Finance Dashboard');
+  assert.equal(accessProfileForRoles(['CFO'])?.id, 'cfo');
+  assert.equal(accessProfileForRoles(['Finance Officer'])?.id, 'cfo');
 });
 
 test('the original frame is reserved for System Admin, General User and Supplier', () => {
@@ -51,6 +51,7 @@ test('the original frame is reserved for System Admin, General User and Supplier
 
 test('contract officers resolve to one shared operational workspace with all contract destinations', () => {
   const profile = accessProfileForRoles(['Contract Officer']);
+  assert.ok(profile);
   assert.equal(profile.id, 'contract-officer');
   assert.equal(profile.landingPage, 'Contract Overview');
   assert.deepEqual(
@@ -66,4 +67,15 @@ test('contract officers resolve to one shared operational workspace with all con
     'Contract Alerts',
   ])
     assert.ok(profile.pages.includes(page), page);
+});
+
+test('Budget Holder role names resolve to the Budget Holder workspace', () => {
+  for (const role of ['Budget Holder', 'budget_holder', 'budget-holder']) {
+    assert.equal(accessProfileForRoles([role])?.id, 'budget-holder');
+  }
+});
+
+test('missing or unknown roles do not receive an access profile', () => {
+  assert.equal(accessProfileForRoles([]), null);
+  assert.equal(accessProfileForRoles(['Unrecognized Role']), null);
 });

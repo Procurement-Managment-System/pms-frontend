@@ -39,10 +39,10 @@ export function SupplierPerformanceWorkspace({ suppliers }: { suppliers: Perform
     <header className="flex flex-wrap items-center justify-between gap-3"><div><p className="m-0 text-[10px] text-muted"></p><h2 className="mb-0 mt-1 text-lg font-bold text-content">Supplier Performance</h2><p className="mb-0 mt-0.5 text-xs text-muted">Delivery, quality and compliance scores per supplier.</p></div><button type="button" onClick={exportPerformance} className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-accent px-3 text-[10px] font-semibold text-white"><LuDownload size={13}/>Export</button></header>
 
     <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-      <Metric label="Avg. on-time delivery" value={averageDelivery} detail={deliveries.length ? `${deliveries.length} suppliers scored` : 'No delivery scores available'} icon={<LuTruck size={17}/>} tone="amber"/>
-      <Metric label="Avg. quality" value={ratings.length ? `${averageRating} / 5` : '—'} detail={ratings.length ? `${ratings.length} suppliers scored` : 'No quality scores available'} icon={<LuStar size={17}/>} tone="purple"/>
-      <Metric label="Suppliers at risk" value={atRisk} detail="Based on account and qualification status" icon={<LuTriangleAlert size={17}/>} tone="blue"/>
-      <Metric label="Disputes open" value="—" detail="Not provided by the backend" icon={<LuActivity size={17}/>} tone="rose"/>
+      <Metric label="Avg. on-time delivery" value={averageDelivery} detail={deliveries.length ? `${deliveries.length} suppliers scored` : 'No delivery scores available'} icon={<LuTruck size={22}/>} tone="amber"/>
+      <Metric label="Avg. quality" value={ratings.length ? `${averageRating} / 5` : '—'} detail={ratings.length ? `${ratings.length} suppliers scored` : 'No quality scores available'} icon={<LuStar size={22}/>} tone="purple"/>
+      <Metric label="Suppliers at risk" value={atRisk} detail="Based on account and qualification status" icon={<LuTriangleAlert size={22}/>} tone="blue"/>
+      <Metric label="Disputes open" value="—" detail="Not provided by the backend" icon={<LuActivity size={22}/>} tone="rose"/>
     </div>
 
     <div className="grid min-w-0 gap-3 xl:grid-cols-2">
@@ -54,6 +54,20 @@ export function SupplierPerformanceWorkspace({ suppliers }: { suppliers: Perform
 }
 
 function Metric({ label, value, detail, icon, tone }: { label: string; value: string | number; detail: string; icon: React.ReactNode; tone: 'amber' | 'purple' | 'blue' | 'rose' }) {
-  const tones = { amber: 'border-amber-500/40 text-amber-500', purple: 'border-violet-500/40 text-violet-500', blue: 'border-sky-500/40 text-sky-500', rose: 'border-rose-500/40 text-rose-500' };
-  return <article className="min-w-0 rounded-xl border border-line bg-panel p-3"><div className={`mb-2 flex items-center gap-1.5 text-[9px] text-muted`}><span className={`text-current ${tones[tone]}`}>{icon}</span>{label}</div><strong className="block text-base font-bold text-content">{value}</strong><p className="mb-0 mt-1 truncate text-[8px] text-muted">{detail}</p></article>;
+  const tones = {
+    amber: 'border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-300',
+    purple: 'border-violet-500/30 bg-violet-500/10 text-violet-600 dark:text-violet-300',
+    blue: 'border-sky-500/30 bg-sky-500/10 text-sky-600 dark:text-sky-300',
+    rose: 'border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-300',
+  };
+  return (
+    <article className="flex min-h-[104px] min-w-0 items-center gap-3 rounded-xl border border-line bg-panel p-4">
+      <span className={`grid size-12 shrink-0 place-items-center rounded-xl border ${tones[tone]}`} aria-hidden="true">{icon}</span>
+      <div className="min-w-0">
+        <p className="m-0 text-[11px] font-medium text-muted">{label}</p>
+        <strong className="mt-1 block text-2xl font-bold leading-none text-content">{value}</strong>
+        <p className="mb-0 mt-2 text-[10px] leading-4 text-muted">{detail}</p>
+      </div>
+    </article>
+  );
 }

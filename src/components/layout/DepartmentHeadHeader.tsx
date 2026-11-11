@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { CreateRequestButton } from './CreateRequestButton.tsx';
 import { LuMenu, LuSearch, LuSettings } from 'react-icons/lu';
 import { PurchaseRequestsNotifications } from '../department-head/PurchaseRequestsNotifications.tsx';
 
@@ -6,6 +7,7 @@ const noAction = () => undefined;
 
 export interface DepartmentHeadHeaderProps {
   showSearch?: boolean;
+  showCreateRequest?: boolean;
   showSearchIcon?: boolean;
   alignControlsRight?: boolean;
   demoMode?: boolean;
@@ -22,6 +24,7 @@ export interface DepartmentHeadHeaderProps {
 export function DepartmentHeadHeader({
   searchPlaceholder = 'Search by name, request ID, supplier...',
   showSearch = true,
+  showCreateRequest = false,
   showSearchIcon = false,
   alignControlsRight = false,
   demoMode = false,
@@ -57,6 +60,7 @@ export function DepartmentHeadHeader({
           />
         </label>
       )}
+      {showCreateRequest && <CreateRequestButton />}
       {children ?? (
         <div
           className={`department-head-header-actions flex shrink-0 items-center gap-3 ${alignControlsRight ? 'ml-auto' : ''}`}
