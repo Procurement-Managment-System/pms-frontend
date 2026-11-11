@@ -32,6 +32,7 @@ interface ApiBudgetSummary {
     id: number;
     code: string;
     name: string;
+    description?: string;
     allocated: string;
     lines: { id: number; code: string; name: string; gl_code: string; amount: string }[];
   }[];
@@ -71,12 +72,12 @@ export class BudgetService {
       .map((center) => center.department_id))];
   }
 
-  async getAssignedDepartmentBudgets(signal?: AbortSignal, financialYear?: number | string) {
+  async getAssignedDepartmentBudgets(signal?: AbortSignal, financialYear?: number | string, budgetPeriod?: number | string) {
     const departmentIds = await this.getAssignedDepartmentIds(signal);
     if (!departmentIds.length) return [];
 
     const results = await Promise.allSettled(departmentIds.map((departmentId) =>
-      this.getDepartmentBudget(signal, financialYear, false, departmentId, false),
+      this.getDepartmentBudget(signal, financialYear, false, departmentId, false, budgetPeriod),
     ));
 
     if (signal?.aborted) {
@@ -101,13 +102,14 @@ export class BudgetService {
     withoutAuth = false,
     departmentId?: number,
     includeCommitments = true,
+    budgetPeriod?: number | string,
   ): Promise<DepartmentBudgetSnapshot> {
     const apiRequest = withoutAuth ? requestWithoutAuth : request;
     const query = new URLSearchParams();
 
     if (financialYear) query.set('financial_year', String(financialYear));
     if (departmentId != null) query.set('department', String(departmentId));
-
+    if (budgetPeriod != null && budgetPeriod !== '') query.set('budget_period', String(budgetPeriod));
     const suffix = query.size ? `?${query}` : '';
     const response = await apiRequest<ApiBudgetSummary>(
       `/api/requisitions/budget/${suffix}`,
@@ -154,6 +156,7 @@ export class BudgetService {
       id: costCenter.id,
       code: costCenter.code,
       name: costCenter.name,
+      description: costCenter.description ?? '',
       allocated: numeric(costCenter.allocated) ?? 0,
       lines: costCenter.lines.map((line) => ({
         ...line,
