@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { LuArrowUpRight, LuCheck, LuCoins, LuLayers3, LuShoppingCart, LuCircleCheck, LuPlus } from 'react-icons/lu';
+import { LuArrowUpRight, LuCheck, LuCoins, LuLayers3, LuShoppingCart, LuCircleCheck, LuCircleAlert, LuClock3, LuPlus } from 'react-icons/lu';
 import { OverviewGauge, OverviewStatusChart } from './OverviewCharts.tsx';
 import { Card } from '../ui/Card.tsx';
 import { RoleDashboardLayout } from './RoleDashboardLayout.tsx';
@@ -84,7 +84,9 @@ export function ProcurementDashboardDesign({ audience, onNewRequest, onApprovals
     return () => window.removeEventListener('greenhill:records-changed', changed);
   }, [finance]);
   const requestsByStatus = departmentData?.requests_by_status ?? {};
-  const openRequests = Object.entries(requestsByStatus).filter(([status]) => !['REJECTED', 'VERIFIED'].includes(status)).reduce((total, [, count]) => total + count, 0);
+  const rejectedReturnedRequests = (requestsByStatus.REJECTED ?? 0)
+    + (requestsByStatus.RETURNED_FOR_REVISION ?? 0)
+    + (requestsByStatus.RETURNED ?? 0);
   const recentRequests = departmentData?.requests ?? [];
   useEffect(() => {
     onPendingApprovalsCount?.(departmentData?.pending_approvals_count ?? 0);
@@ -105,14 +107,14 @@ export function ProcurementDashboardDesign({ audience, onNewRequest, onApprovals
       metrics={[
       { label: finance ? 'Payment Requests' : 'Purchase Requests', value: finance ? '24' : departmentLoading ? '…' : departmentData?.total_requests ?? '—', detail: finance ? '+14% from last month' : departmentData?.department.name ?? (departmentError ? 'Unavailable' : 'Department requests'), icon: LuShoppingCart, tone: 'green' },
       { label: finance ? 'Payment Approvals' : 'Approvals', value: finance ? '8' : departmentLoading ? '…' : departmentData?.pending_approvals_count ?? '—', detail: finance ? '+33% from last month' : 'Awaiting your review', icon: LuCircleCheck, tone: 'violet' },
-      { label: finance ? 'Payments Processed' : 'Open Requests', value: finance ? '17' : departmentLoading ? '…' : departmentData ? openRequests : '—', detail: finance ? '+6% from last month' : 'Active workflow requests', icon: LuLayers3, tone: 'amber' },
-      { label: 'Total Spend', value: finance ? 'UGX 63,400,000' : '—', detail: finance ? '+12% from last month' : 'See budget utilization below', icon: LuCoins, tone: 'blue' },
+      { label: finance ? 'Payments Processed' : 'Rejected/Returned', value: finance ? '17' : departmentLoading ? '…' : departmentData ? rejectedReturnedRequests : '—', detail: finance ? '+6% from last month' : 'Rejected or returned requests', icon: finance ? LuLayers3 : LuCircleAlert, tone: 'amber' },
+      { label: finance ? 'Total Spend' : 'Pending Approvals', value: finance ? 'UGX 63,400,000' : departmentLoading ? '…' : departmentData?.pending_approvals_count ?? '—', detail: finance ? '+12% from last month' : 'Awaiting your review', icon: finance ? LuCoins : LuClock3, tone: 'blue' },
     ]}
   >
     <div className="proc-dashboard-content">
       <div className="overview-charts grid grid-cols-1 gap-4 xl:grid-cols-3">
         <Card title={finance ? 'Payment Status' : 'Request Status'} className="min-h-[250px]">
-          {!finance && departmentLoading ? <p className="p-5 text-center text-xs text-muted" role="status">Loading request status…</p> : !finance && departmentError ? <div className="p-5 text-center text-xs text-muted" role="alert">{departmentError}<button type="button" className="ml-2 font-semibold underline" onClick={retryDepartmentDashboard}>Retry</button></div> : !finance && !departmentStatusItems.length ? <p className="p-5 text-center text-xs text-muted">No request status data is available.</p> : <OverviewStatusChart label={finance ? 'Payment status distribution' : 'Request status distribution'} value={finance ? '73%' : departmentData?.total_requests ?? 0} caption={finance ? undefined : 'requests'} items={finance ? [
+          {!finance && departmentLoading ? <p className="p-5 text-center text-xs text-muted" role="status">Loading request status…</p> : !finance && departmentError ? <div className="p-5 text-center text-xs text-muted" role="alert">{departmentError}<button type="button" className="ml-2 font-semibold underline" onClick={retryDepartmentDashboard}>Retry</button></div> : <OverviewStatusChart label={finance ? 'Payment status distribution' : 'Request status distribution'} value={finance ? '73%' : departmentData?.total_requests ?? 0} caption={finance ? undefined : 'requests'} neutral={!finance} items={finance ? [
             { name: 'Pending', value: 3, colour: '#f5bd4f' },
             { name: 'Approved', value: 18, colour: '#9980fa' },
             { name: 'Rejected', value: 3, colour: '#ff9b7b' },
