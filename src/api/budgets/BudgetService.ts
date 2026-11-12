@@ -65,7 +65,7 @@ export class BudgetService {
       throw new Error('Sign in to view your assigned department budgets.');
     }
 
-    const centers = await listRecords<CostCenterApiRecord>('/api/cost-centers/', signal);
+    const centers = await listRecords<CostCenterApiRecord>('/api/cost-centers/assigned/', signal);
 
     return [...new Set(centers
       .filter((center) => center.is_active && String(center.owner_id ?? '') === String(userId))
