@@ -10,6 +10,7 @@ import { DepartmentHeadBudgetsPage } from './department-head/DepartmentHeadBudge
 import { DepartmentHeadBudgetDetailsPage } from './department-head/DepartmentHeadBudgetDetailsPage.tsx';
 import { DepartmentHeadReportsPage } from './department-head/DepartmentHeadReportsPage.tsx';
 import { DepartmentHeadRequestDetailsPage } from './department-head/DepartmentHeadRequestDetailsPage.tsx';
+import { NewPurchaseRequestPage } from './department-head/NewPurchaseRequestPage.tsx';
 import type { BudgetMetric } from '../api/budgets/budgetTypes.ts';
 import { DepartmentHeadPurchaseOrdersPage } from './department-head/DepartmentHeadPurchaseOrdersPage.tsx';
 import { DepartmentHeadHelpSupportPage } from './department-head/DepartmentHeadHelpSupportPage.tsx';
@@ -27,6 +28,7 @@ type WorkspaceView =
   | 'approvals'
   | 'approval-detail'
   | 'create'
+  | 'new-request'
   | 'delegated'
   | 'budgets'
   | 'budget-details'
@@ -72,11 +74,13 @@ function readViewFromUrl(): WorkspaceView {
   if (pathname === '/department-head/item-categorization') return 'item-categorization';
   if (pathname === '/department-head/drafts') return 'drafts';
   if (pathname === '/department-head/create-request') return 'create';
+  if (pathname === '/department-head/new-request') return 'new-request';
   const view = params.get('view');
   if (
     view === 'approvals' ||
     view === 'approval-detail' ||
     view === 'create' ||
+    view === 'new-request' ||
     view === 'delegated' ||
     view === 'requests' ||
     view === 'dashboard' ||
@@ -139,6 +143,7 @@ const viewPath: Record<WorkspaceView, string> = {
   approvals: '/department-head/approvals',
   'approval-detail': '/department-head/approvals',
   create: '/department-head/create-request',
+  'new-request': '/department-head/new-request',
   delegated: '/department-head/technical-specifications',
   reports: '/department-head/reports',
   'purchase-orders': '/department-head/purchase-orders',
@@ -359,6 +364,17 @@ function DepartmentHeadWorkspaceContent() {
           }}
           onDraftSaved={() => setRequestsVersion((version) => version + 1)}
         />
+      ) : view === 'new-request' ? (
+        <NewPurchaseRequestPage
+          dark={dark}
+          toggleTheme={toggleTheme}
+          onCancel={() => navigateTo('dashboard')}
+          onSubmitted={(id) => {
+            setRequestsVersion((version) => version + 1);
+            openRequest(String(id));
+          }}
+          onNavigate={navigateFromSidebar}
+        />
       ) : view === 'approvals' ? (
         <DepartmentHeadApprovalsPage
           dark={dark}
@@ -483,6 +499,7 @@ function DepartmentHeadWorkspaceContent() {
           dark={dark}
           toggleTheme={toggleTheme}
           onOpenRequests={() => navigateTo('requests')}
+          onNewRequest={() => navigateTo('new-request')}
           onOpenApprovals={() => navigateTo('approvals')}
           onOpenBudgets={() => navigateTo('budgets')}
           onOpenReports={() => navigateTo('reports')}

@@ -4,8 +4,9 @@ import { DepartmentHeadSidebar } from '../components/layout/DepartmentHeadSideba
 import { ProcurementDashboardDesign } from '../components/layout/ProcurementDashboardDesign.tsx';
 import '../styles/department-head/createPurchaseRequest.css';
 
-export function DepartmentDashboardPage({ dark, toggleTheme, onOpenRequests, onOpenApprovals, onOpenBudgets, onOpenReports, onOpenPurchaseOrders, onOpenHelp, onOpenProfile }: {
+export function DepartmentDashboardPage({ dark, toggleTheme, onOpenRequests, onNewRequest, onOpenApprovals, onOpenBudgets, onOpenReports, onOpenPurchaseOrders, onOpenHelp, onOpenProfile }: {
   dark: boolean; toggleTheme: () => void; onOpenRequests: () => void; onOpenApprovals: () => void;
+  onNewRequest: () => void;
   onOpenBudgets?: () => void; onOpenReports: () => void; onOpenPurchaseOrders?: () => void;
   onOpenHelp?: () => void; onOpenProfile?: () => void; onOpenRequest: (id: string) => void;
 }) {
@@ -18,7 +19,7 @@ export function DepartmentDashboardPage({ dark, toggleTheme, onOpenRequests, onO
       }} />
     <div className="purchase-content"><DepartmentHeadHeader showCreateRequest={false} showSearchIcon onOpenMenu={() => setMobileNavOpen((open) => !open)} onOpenProfile={onOpenProfile} />
       <main className="purchase-main department-head-requests department-overview">
-        <ProcurementDashboardDesign audience="department" onNewRequest={onOpenRequests} onApprovals={onOpenApprovals} onPurchaseOrders={onOpenPurchaseOrders} />
+        <ProcurementDashboardDesign audience="department" onNewRequest={onNewRequest} onApprovals={onOpenApprovals} onPurchaseOrders={onOpenPurchaseOrders} />
       </main>
     </div>
   </div>;
