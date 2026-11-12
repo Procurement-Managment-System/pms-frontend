@@ -2,6 +2,7 @@ import { ContractOfficerWorkspace } from './pages/ContractOfficerWorkspace.tsx';
 import { ProcurementOfficerDashboard } from './pages/ProcurementOfficerDashboard.tsx';
 import { OrganisationApprovalRequests } from './pages/NotificationsPage.tsx';
 import { CatalogueManagement } from './components/system-admin/CatalogueManagement.tsx';
+import { BudgetSubmissions } from './components/budget-holder/BudgetSubmissions.tsx';
 import { DashboardFeedback } from './components/admin-dashboard/DashboardFeedback.tsx';
 import { DepartmentHeadWorkspace } from './pages/DepartmentHeadWorkspace.tsx';
 import { SupplierOnboarding } from './pages/SupplierOnboardingPage.tsx';
@@ -75,14 +76,16 @@ import { SupplierCompanyProfilePage } from './pages/SupplierCompanyProfilePage.t
 import { SupplierDocumentsPage } from './pages/SupplierDocumentsPage.tsx';
 import { SupplierPurchaseOrdersPage } from './pages/SupplierPurchaseOrdersPage.tsx';
 import { SupplierOpportunitiesPage } from './pages/SupplierOpportunitiesPage.tsx';
+import { SupplierSolicitationPage } from './pages/SupplierSolicitationPage.tsx';
 import { ProcurementDeliveriesPage } from './pages/ProcurementDeliveriesPage.tsx';
 import { ProcurementContractsPage } from './pages/ProcurementContractsPage.tsx';
 
 export default function App() {
+  const supplierInvitationToken = new URLSearchParams(window.location.search).get('supplierInvitation');
   const supplierOnboarding = new URLSearchParams(window.location.search).has('supplierOnboarding');
   const externalApprovalToken = window.location.pathname.match(/^\/external-approval\/([^/]+)\/?$/)?.[1];
 
-  const isPublicRoute = supplierOnboarding || Boolean(externalApprovalToken);
+  const isPublicRoute = supplierOnboarding || Boolean(externalApprovalToken) || Boolean(supplierInvitationToken);
 
   const [sessionChecked, setSessionChecked] = useState(false);
   const [sessionUser, setSessionUser] = useState<CurrentSessionUser | null>(null);
@@ -118,6 +121,7 @@ export default function App() {
   }, [isPublicRoute]);
 
   if (supplierOnboarding) return <SupplierOnboarding />;
+  if (supplierInvitationToken) return <SupplierSolicitationPage token={supplierInvitationToken} />;
 
   if (externalApprovalToken) {
     return (
@@ -666,6 +670,8 @@ export function AdminApp({
           className={`w-full px-4 pt-7 pb-6 ${access.id === 'finance' ? 'role-spacing-finance' : access.id === 'budget-holder' ? 'role-spacing-budget-holder' : ''} ${access.id === 'procurement-officer' || access.id === 'supplier' ? 'compact-workspace-gutter' : ''} ${page === 'Dashboard' || page === 'My Drafts' || page === 'Return request' ? '' : 'uniform-page'}`}
         >
           {page === 'Approval queue' && access.id === 'cfo' && <><CatalogueManagement review /><OrganisationApprovalRequests /></>}
+          {access.id === 'budget-holder' && page === 'Budget availability' && <BudgetSubmissions author />}
+          {['finance', 'cfo'].includes(access.id) && page === 'Approval queue' && <BudgetSubmissions />}
           {access.id !== 'contract-officer' && !selectedRequestId &&
             !(access.id === 'system-admin' && isConfigurationPage(page)) &&
             page !== 'External Approvals' &&
@@ -913,7 +919,7 @@ export function AdminApp({
           ) : access.id === 'procurement-officer' && page === 'Reports' ? (
             <ProcurementReportsPage onOpenRequest={openRequest} />
           ) : page === 'Reports' && access.id === 'cfo' ? null : page === 'Reports' ? (
-            <ReportsPage audience={access.id === 'finance' ? 'finance' : undefined} />
+            <ReportsPage audience={access.id === 'finance' ? 'finance' : access.id === 'budget-holder' ? 'department_head' : undefined} budgetHolder={access.id === 'budget-holder'} />
           ) : page === 'Item Categorization' ? (
             <CatalogueSelectionPage onOtherRequest={() => setNonCatalogueRequestOpen(true)} onEditDraft={openDraft} />
           ) : page === 'Dashboard' ? (

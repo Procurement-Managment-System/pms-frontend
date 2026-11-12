@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { LuArrowUpRight, LuCheck, LuCoins, LuLayers3, LuShoppingCart, LuCircleCheck, LuPlus } from 'react-icons/lu';
+import { OverviewGauge, OverviewStatusChart } from './OverviewCharts.tsx';
 import { Card } from '../ui/Card.tsx';
 import { RoleDashboardLayout } from './RoleDashboardLayout.tsx';
 import './procurementDashboardDesign.css';
@@ -47,21 +48,28 @@ export function ProcurementDashboardDesign({ audience, onNewRequest, onApprovals
     ]}
   >
     <div className="proc-dashboard-content">
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+      <div className="overview-charts grid grid-cols-1 gap-4 xl:grid-cols-3">
         <Card title={finance ? 'Payment Status' : 'Request Status'} className="min-h-[250px]">
-          <div className="proc-status-chart">
-            <div className="proc-donut"><strong>73%</strong></div>
-            <ul><li><i className="dot amber"/>Pending <b>3</b></li><li><i className="dot violet-dot"/>Approved <b>18</b></li><li><i className="dot coral"/>Rejected <b>3</b></li></ul>
-          </div>
+          <OverviewStatusChart label={finance ? 'Payment status distribution' : 'Request status distribution'} value="73%" items={[
+            { name: 'Pending', value: 3, colour: '#f5bd4f' },
+            { name: 'Approved', value: 18, colour: '#9980fa' },
+            { name: 'Rejected', value: 3, colour: '#ff9b7b' },
+          ]} />
         </Card>
         <Card title={finance ? 'Spend by Cost Centre' : 'Spend by Department'} className="min-h-[250px]">
           <div className="proc-bar-chart"><div className="axis"><span>30M</span><span>20M</span><span>10M</span><span>0</span></div>{(finance ? [['Administration', '38%'], ['ICT', '83%'], ['Operations', '55%']] : [['IT', '38%'], ['Marketing', '83%'], ['Office', '55%']]).map(([name, height], index) => <div className="proc-bar-wrap" key={name}><i className={`proc-bar bar-${index}`} style={{ height }}/><small>{name}</small></div>)}</div>
         </Card>
         <Card title="Budget Utilization" className="min-h-[250px]">
+<<<<<<< HEAD
           <div className="proc-budget-card"><div className="proc-gauge"><svg className="proc-gauge-arc" viewBox="0 0 200 112" role="img" aria-label="68 percent of budget utilized">{Array.from({ length: 21 }, (_, index) => <rect key={index} x="96" y="14" width="8" height="17" rx="4" transform={`rotate(${-90 + index / 20 * 180} 100 100)`} fill={index < 14 ? '#365a41' : '#edf0ed'} />)}</svg><strong>68%</strong><small>Utilized</small></div><div className="proc-budget-values"><span><b>UGX 136,000,000</b><small>Used</small></span><span><b>UGX 200,000,000</b><small>Total</small></span></div></div>
+=======
+          <OverviewGauge percent={68} caption="Utilized"
+            left={{ value: finance ? 'UGX 136,000,000' : '$136,000', label: 'Used' }}
+            right={{ value: finance ? 'UGX 200,000,000' : '$200,000', label: 'Total' }} />
+>>>>>>> 76b0d3e3f84d7b50376f8b50817c683145fb22ba
         </Card>
       </div>
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]">
+      <div className="overview-bottom grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]">
         <Card title={finance ? 'Recent Payments' : 'Recent Projects'} action={<button type="button" onClick={finance ? onPurchaseOrders : onApprovals} className="text-xs font-semibold text-emerald-800 hover:underline">View all <LuArrowUpRight className="inline" size={13}/></button>}>
           <div className="overflow-x-auto"><table className="proc-project-table w-full min-w-[500px] text-left text-xs"><thead><tr className="border-b border-line text-muted"><th>{finance ? 'Payment' : 'Project'}</th><th>{finance ? 'Amount' : 'Value'}</th><th>Status</th><th>{finance ? 'Paid On' : 'Updated'}</th><th/></tr></thead><tbody>{dashboardProjects.map((project) => <tr key={project.code} className="border-b border-line last:border-0"><td><span className="proc-project-code">{project.code}</span>{project.title}</td><td>{project.amount}</td><td><span className={`proc-pill ${project.tone}`}><i/> {project.status}</span></td><td>{project.date}</td><td><button type="button" className="proc-more" aria-label={`More options for ${project.title}`}>···</button></td></tr>)}</tbody></table></div>
         </Card>

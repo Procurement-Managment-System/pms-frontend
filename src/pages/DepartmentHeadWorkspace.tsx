@@ -368,11 +368,11 @@ function DepartmentHeadWorkspaceContent() {
         <NewPurchaseRequestPage
           dark={dark}
           toggleTheme={toggleTheme}
-          onCancel={() => navigateTo('dashboard')}
-          onSubmitted={(id) => {
+          onCancel={() => navigateTo('requests')}
+          onSubmitted={() => {
             setRequestsVersion((version) => version + 1);
-            openRequest(String(id));
           }}
+          onViewRequest={(id) => openRequest(String(id))}
           onNavigate={navigateFromSidebar}
         />
       ) : view === 'approvals' ? (

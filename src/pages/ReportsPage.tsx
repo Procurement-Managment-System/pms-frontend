@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { budgetSubmissionsApi } from '../api/budgets/submissions.ts';
 import {
   LuActivity,
   LuArrowDownToLine,
@@ -50,7 +51,7 @@ function reportDateRange(filters: Record<string, string>) {
   return filters.date_from ? `From ${formatDate(filters.date_from)}` : `Until ${formatDate(filters.date_to ?? '')}`;
 }
 
-export function ReportsPage({ audience }: { audience?: ReportType['audience'] } = {}) {
+export function ReportsPage({ audience, budgetHolder = false }: { audience?: ReportType['audience']; budgetHolder?: boolean } = {}) {
   const dateRangeSelectRef = useRef<HTMLSelectElement>(null);
   const scopeSelectRef = useRef<HTMLSelectElement>(null);
   const formatSelectRef = useRef<HTMLSelectElement>(null);
@@ -67,6 +68,18 @@ export function ReportsPage({ audience }: { audience?: ReportType['audience'] } 
   const [activityModule, setActivityModule] = useState('');
   const [activityAction, setActivityAction] = useState('');
   const [scopeIds, setScopeIds] = useState({ department: '', campus: '' });
+  const [assignedDepartments, setAssignedDepartments] = useState<{ id: number; name: string }[]>([]);
+  useEffect(() => {
+    if (!budgetHolder) return;
+    const controller = new AbortController();
+    void budgetSubmissionsApi.options(controller.signal).then(options => {
+      if (controller.signal.aborted) return;
+      const departments = [...new Map(options.cost_centers.map(c => [c.department_id, { id: c.department_id, name: c.department__name }])).values()];
+      setAssignedDepartments(departments);
+      setScopeIds(current => ({ ...current, department: departments[0] ? String(departments[0].id) : '' }));
+    }).catch(reason => { if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'Assigned departments could not be loaded.'); });
+    return () => controller.abort();
+  }, [budgetHolder]);
   const [format, setFormat] = useState<ExportFormat>('csv');
   const [report, setReport] = useState<ReportRun | null>(null);
   const [modal, setModal] = useState<ModalState>(null);
@@ -93,7 +106,7 @@ export function ReportsPage({ audience }: { audience?: ReportType['audience'] } 
     const available = await reportsApi.types(audience);
     setTypes(available);
     setSelectedType((current) => available.some((item) => item.report_type === current) ? current : available[0]?.report_type ?? '');
-    if (audience === 'finance') { setOverview(null); return; }
+    if (audience && audience !== 'administrator') { setOverview(null); return; }
     try {
       setOverview(await reportsApi.overview());
     } catch (reason) {
@@ -219,7 +232,7 @@ export function ReportsPage({ audience }: { audience?: ReportType['audience'] } 
             </select><LuChevronDown size={14} /></span>
           </label>
           {audience !== 'finance' && <label className="report-label">Scope
-            <span className="report-input cursor-pointer" onClick={(event) => { if (event.target !== scopeSelectRef.current) scopeSelectRef.current?.showPicker(); }}><select ref={scopeSelectRef} value="all" aria-label="Report scope"><option value="all">All records</option><option value="campus" disabled>Campus scope · coming soon</option><option value="department" disabled>Department scope · coming soon</option></select><LuChevronDown size={14} /></span>
+            {budgetHolder ? <span className="report-input"><select aria-label="Report department" value={scopeIds.department} onChange={e => setScopeIds(current => ({ ...current, department: e.target.value }))}><option value="">Select assigned department</option>{assignedDepartments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select><LuChevronDown size={14} /></span> : <span className="report-input cursor-pointer" onClick={(event) => { if (event.target !== scopeSelectRef.current) scopeSelectRef.current?.showPicker(); }}><select ref={scopeSelectRef} value="all" aria-label="Report scope"><option value="all">All records</option><option value="campus" disabled>Campus scope · coming soon</option><option value="department" disabled>Department scope · coming soon</option></select><LuChevronDown size={14} /></span>}
           </label>}
           <label className="report-label">Format
             <span className="report-input cursor-pointer" onClick={(event) => { if (event.target !== formatSelectRef.current) formatSelectRef.current?.showPicker(); }}><select ref={formatSelectRef} value={format} onChange={(event) => setFormat(event.target.value as ExportFormat)}><option value="pdf">PDF · print-ready</option><option value="csv">CSV · spreadsheet</option><option value="json">JSON · data</option><option value="xlsx" disabled>Excel · coming soon</option></select><LuChevronDown size={14} /></span>

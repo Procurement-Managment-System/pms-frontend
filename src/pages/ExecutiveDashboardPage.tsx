@@ -1,5 +1,6 @@
+import { OverviewGauge, OverviewStatusChart } from '../components/layout/OverviewCharts.tsx';
 import { useState } from 'react';
-import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
+import { RoleDashboardLayout } from '../components/layout/RoleDashboardLayout.tsx';
 import {
   LuArrowUpRight,
   LuChartColumn,
@@ -106,53 +107,47 @@ const recentActivities = [
 ];
 
 export function ExecutiveDashboardPage({ onViewAll }: { onViewAll?: () => void } = {}) {
+  const budgetUsed = kpiMetrics.find((metric) => metric.id === 'budget-used')!.value;
   const [activeMonth, setActiveMonth] = useState<string | null>(null);
 
   return (
-    <DashboardPageLayout
+    <RoleDashboardLayout
       eyebrow="Home / Dashboard"
-      title="Executive procurement dashboard"
+      title="Overview"
       description="Monitor institutional spend, approvals, suppliers and procurement performance."
       className="executive-dashboard"
-      controls={
+      metrics={kpiMetrics.map((metric, index) => ({
+        label: metric.title,
+        value: metric.value,
+        detail: metric.subtitle,
+        icon: metric.icon,
+        tone: (['blue', 'green', 'amber', 'violet'] as const)[index],
+      }))}
+      actions={
         <label className="executive-search">
           <LuSearch size={15} aria-hidden="true" />
           <input aria-label="Search anything" placeholder="Search anything" />
         </label>
       }
     >
-
-      <section
-        aria-label="Executive procurement key performance indicators"
-        className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
-      >
-        {kpiMetrics.map((metric) => {
-          const Icon = metric.icon;
-
-          return (
-            <article
-              key={metric.id}
-              className="executive-kpi rounded-xl border border-line bg-panel p-4"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="workspace-metric-label m-0 text-xs font-semibold uppercase tracking-wide text-muted">
-                    {metric.title}
-                  </p>
-                  <p className="workspace-metric-value mb-0 mt-2 text-2xl font-bold">{metric.value}</p>
-                </div>
-                <span className={`rounded-lg p-2.5 ${metric.iconClass}`}>
-                  <Icon size={20} aria-hidden="true" />
-                </span>
-              </div>
-              <p className="workspace-metric-note mb-0 mt-3 text-xs text-muted">{metric.subtitle}</p>
-            </article>
-          );
-        })}
-      </section>
-
-      <section className="grid grid-cols-1 gap-3 xl:grid-cols-5">
-        <article className="executive-panel rounded-xl border border-line bg-panel p-4 xl:col-span-3">
+      <section className="overview-charts">
+        <article className="executive-panel">
+          <div className="card-heading">
+            <h2>Activity status</h2>
+          </div>
+          <OverviewStatusChart
+            label="Recent activity status distribution"
+            value={recentActivities.length}
+            items={[...new Set(recentActivities.map((item) => item.statusLabel))].map(
+              (name, index) => ({
+                name,
+                value: recentActivities.filter((item) => item.statusLabel === name).length,
+                colour: ['#f5bd4f', '#9980fa', '#ff9b7b', '#80b79b'][index],
+              }),
+            )}
+          />
+        </article>
+        <article className="executive-panel rounded-xl border border-line bg-panel p-4">
           <div className="mb-3 flex items-start justify-between gap-3">
             <div>
               <h2 className="m-0 text-base font-semibold">Spend by month</h2>
@@ -163,7 +158,7 @@ export function ExecutiveDashboardPage({ onViewAll }: { onViewAll?: () => void }
 
           <div className="overflow-x-auto">
             <div
-              className="executive-chart flex h-40 min-w-[460px] items-end justify-between gap-1 px-1 pt-6 sm:gap-2"
+              className="executive-chart flex h-32 min-w-0 items-end justify-between gap-1 px-1 pt-6 sm:gap-2"
               aria-label="Monthly procurement spend bar chart"
               role="group"
             >
@@ -222,7 +217,78 @@ export function ExecutiveDashboardPage({ onViewAll }: { onViewAll?: () => void }
           </p>
         </article>
 
-        <article className="executive-panel rounded-xl border border-line bg-panel p-4 xl:col-span-2">
+        <article className="executive-panel">
+          <div className="card-heading">
+            <h2>Budget utilization</h2>
+          </div>
+          <OverviewGauge
+            percent={Number.parseFloat(budgetUsed)}
+            caption="Utilized"
+            left={{ value: budgetUsed, label: 'Used' }}
+            right={{ value: '100%', label: 'Total' }}
+          />
+        </article>
+      </section>
+
+      <div className="overview-bottom">
+        <section className="executive-activity overflow-hidden rounded-xl border border-line bg-panel">
+          <div className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
+            <div>
+              <h2 className="m-0 text-base font-semibold">Recent activity</h2>
+            </div>
+            <button type="button" className="executive-view-all" onClick={onViewAll}>
+              View all
+              <LuArrowUpRight size={14} aria-hidden="true" />
+            </button>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[480px] border-collapse text-left">
+              <thead>
+                <tr className="border-y border-line text-[9px] uppercase text-muted">
+                  <th scope="col" className="px-4 py-2 font-semibold">
+                    Request / supplier
+                  </th>
+                  <th scope="col" className="px-4 py-2 font-semibold">
+                    Amount
+                  </th>
+                  <th scope="col" className="px-4 py-2 font-semibold">
+                    Status
+                  </th>
+                  <th scope="col" className="px-4 py-2 font-semibold">
+                    Updated
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {recentActivities.map((activity) => (
+                  <tr key={activity.id} className="border-b border-line last:border-0 text-[10px]">
+                    <td className="px-4 py-2.5">
+                      <strong>{activity.requestSupplier}</strong>
+                      <small className="block text-muted">
+                        {activity.reference}; {activity.owner}
+                      </small>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-2.5 text-muted">{activity.amount}</td>
+                    <td className="px-4 py-2.5">
+                      <span
+                        className={`inline-flex rounded-full px-2.5 py-1 text-[9px] font-semibold ${
+                          activity.statusLabel === 'Ordered'
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : 'bg-amber-50 text-amber-800'
+                        }`}
+                      >
+                        {activity.statusLabel}
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-2.5 text-muted">{activity.updated}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <article className="executive-panel rounded-xl border border-line bg-panel p-4">
           <div className="mb-4 flex items-center justify-between gap-3">
             <h2 className="m-0 text-base font-semibold">Procurement health</h2>
             <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700">
@@ -251,54 +317,7 @@ export function ExecutiveDashboardPage({ onViewAll }: { onViewAll?: () => void }
             ))}
           </div>
         </article>
-      </section>
-
-      <section className="executive-activity overflow-hidden rounded-xl border border-line bg-panel">
-        <div className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
-          <div>
-            <h2 className="m-0 text-base font-semibold">Recent activity</h2>
-          </div>
-          <button type="button" className="executive-view-all" onClick={onViewAll}>
-            View all
-            <LuArrowUpRight size={14} aria-hidden="true" />
-          </button>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px] border-collapse text-left">
-            <thead>
-              <tr className="border-y border-line text-[9px] uppercase text-muted">
-                <th scope="col" className="px-4 py-2 font-semibold">Reference</th>
-                <th scope="col" className="px-4 py-2 font-semibold">Request / supplier</th>
-                <th scope="col" className="px-4 py-2 font-semibold">Owner</th>
-                <th scope="col" className="px-4 py-2 font-semibold">Amount</th>
-                <th scope="col" className="px-4 py-2 font-semibold">Status</th>
-                <th scope="col" className="px-4 py-2 font-semibold">Updated</th>
-              </tr>
-            </thead>
-            <tbody>
-              {recentActivities.map((activity) => (
-                <tr key={activity.id} className="border-b border-line last:border-0 text-[10px]">
-                  <td className="whitespace-nowrap px-4 py-2.5 font-semibold">{activity.reference}</td>
-                  <td className="px-4 py-2.5">{activity.requestSupplier}</td>
-                  <td className="whitespace-nowrap px-4 py-2.5 text-muted">{activity.owner}</td>
-                  <td className="whitespace-nowrap px-4 py-2.5 text-muted">{activity.amount}</td>
-                  <td className="px-4 py-2.5">
-                    <span className={`inline-flex rounded-full px-2.5 py-1 text-[9px] font-semibold ${
-                      activity.statusLabel === 'Ordered'
-                        ? 'bg-emerald-50 text-emerald-700'
-                        : 'bg-amber-50 text-amber-800'
-                    }`}>
-                      {activity.statusLabel}
-                    </span>
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-2.5 text-muted">{activity.updated}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </DashboardPageLayout>
+      </div>
+    </RoleDashboardLayout>
   );
 }

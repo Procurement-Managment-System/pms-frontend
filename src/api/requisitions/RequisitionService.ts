@@ -6,6 +6,8 @@ import { RequisitionMapper } from './RequisitionMapper.ts';
 export interface SavedRequisition {
   id: number;
   status: 'DRAFT' | 'RETURNED_FOR_REVISION' | 'SUBMITTED' | 'APPROVED' | 'REJECTED' | 'RECEIVED' | 'DELIVERED' | 'VERIFIED' | 'DISPUTED';
+  current_level_name?: string | null;
+  workflow_route_name?: string | null;
 }
 
 const BASE_PATH = '/api/requisitions/';

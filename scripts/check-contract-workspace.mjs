@@ -16,8 +16,12 @@ let sequence = 0;
 const pending = new Map();
 const errors = [];
 const mutations = [];
-function send(method, params = {}) {
-  return new Promise((resolve, reject) => {
+const budgetOverviewAdminRequests = [];
+const uploadedBudgets = [];
+let fixtureRole = 'system-admin';
+const budgetRows = [{ cost_center_code: 'TEST-CC', department: 'Browser department', name: 'Learning materials', code: 'BL-001', amount: '1250.50' }];
+async function send(method, params = {}) {
+  const result = await new Promise((resolve, reject) => {
     const id = ++sequence;
     const timer = setTimeout(() => {
       pending.delete(id);
@@ -32,6 +36,10 @@ function send(method, params = {}) {
     });
     ws.send(JSON.stringify({ id, method, params }));
   });
+  if (method === 'Emulation.setDeviceMetricsOverride') {
+    await send('Emulation.setPageScaleFactor', { pageScaleFactor: 1 });
+  }
+  return result;
 }
 const fixture = (id, status) => ({
   id,
@@ -85,10 +93,39 @@ ws.onmessage = async (event) => {
   const { requestId, request } = message.params;
   const path = new URL(request.url).pathname.replace(/^\/backend/, '');
   let result = { results: [], next: null, count: 0 };
+  if (path === '/api/budget-submissions/options/') result = {
+    cost_centers: [{ id: 1, code: 'TEST-CC', name: 'Learning', department_id: 1, department__name: 'Browser department' }],
+    financial_years: [{ id: 1, name: '2026/2027' }],
+  };
+  if (path === '/api/budget-submissions/extract/') result = { rows: budgetRows };
+  if (path === '/api/budget-submissions/') {
+    if (request.method === 'POST') {
+      const item = { id: 1, title: 'Browser budget', financial_year: 1, financial_year_name: '2026/2027',
+        rows: budgetRows, submitted_by: 'Browser reviewer', total: '1250.50', status: 'Pending Finance',
+        created_at: '2026-11-12T10:00:00Z', decisions: [], has_document: true, original_name: 'budget.csv', can_decide: false };
+      uploadedBudgets.push(item); result = item; mutations.push(path);
+    } else {
+      const role = fixtureRole;
+      result = uploadedBudgets.map(item => ({ ...item, can_decide: (role === 'finance' && item.status === 'Pending Finance') || (role === 'cfo' && item.status === 'Pending CFO') }));
+    }
+  }
+  if (/^\/api\/budget-submissions\/\d+\/review\/$/.test(path)) {
+    const item = uploadedBudgets[0];
+    item.status = item.status === 'Pending Finance' ? 'Pending CFO' : 'Approved';
+    result = { ...item, can_decide: false }; mutations.push(path);
+  }
+  if (path.startsWith('/api/requisition-lookups/')) result = [];
+  if (path === '/api/requisitions/budget/') result = {
+    department: { id: 1, name: 'Browser department', code: 'BROWSER' }, has_budget: true,
+    allocated: '1500.50', pending: '0.00', committed: '0.00', spent: '0.00', available: '1500.50',
+    utilization_percent: '0.00', financial_year: { id: 1, name: '2026/2027', start_date: '2026-07-01', end_date: '2027-06-30', is_closed: false },
+    available_years: [{ id: 1, name: '2026/2027' }], cost_centers: [],
+  };
   if (path === '/auth/session/' || path === '/api/auth/session/') {
     const role = await evaluate(
       `new URLSearchParams(location.search).get('previewRole') || 'system-admin'`,
     );
+    fixtureRole = role;
     const roles = {
       'system-admin': 'System Administrator',
       'general-user': 'General User',
@@ -161,6 +198,7 @@ ws.onmessage = async (event) => {
       today: '2026-11-10',
       open_access: true,
     };
+  if (path === '/api/reports/types/') result = [];
   if (path === '/api/finance/budget-dashboard/')
     result = {
       calculation_basis: 'Browser-only fixture',
@@ -274,9 +312,15 @@ ws.onmessage = async (event) => {
       }
     }
   }
+  let responseCode = 200;
+  if (['/api/cost-centers/', '/api/campuses/', '/api/departments/', '/api/users/', '/api/configuration/workspace/', '/api/admin/dashboard/summary/'].includes(path) && await evaluate(`new URLSearchParams(location.search).get('previewRole') === 'budget-holder'`)) {
+    if (await evaluate(`Boolean(document.querySelector('.budget-holder-overview'))`)) budgetOverviewAdminRequests.push(path);
+    responseCode = 403;
+    result = { detail: 'System administrator access is required.' };
+  }
   await send('Fetch.fulfillRequest', {
     requestId,
-    responseCode: 200,
+    responseCode,
     responseHeaders: [{ name: 'Content-Type', value: 'application/json' }],
     body: Buffer.from(JSON.stringify(result)).toString('base64'),
   }).catch((error) => {
@@ -357,31 +401,31 @@ try {
   );
   await new Promise((resolve) => setTimeout(resolve, 1800));
   assert.equal(
-    await evaluate(`document.querySelectorAll('.operations-donut li').length`),
+    await evaluate(`document.querySelectorAll('.overview-status-chart li').length`),
     7,
     'Status legend preserves the actual contract lifecycle states',
   );
   assert.equal(
-    await evaluate(`document.querySelector('.operations-donut-centre strong').textContent.trim()`),
+    await evaluate(`document.querySelector('.overview-chart-centre strong').textContent.trim()`),
     '12',
     'Donut centre shows the total number of contracts',
   );
   assert.equal(
     await evaluate(
-      `[...document.querySelectorAll('.operations-donut li strong')].reduce((total, node) => total + Number(node.textContent), 0)`,
+      `[...document.querySelectorAll('.overview-status-chart li strong')].reduce((total, node) => total + Number(node.textContent), 0)`,
     ),
     12,
     'Summary outcomes account for every contract',
   );
   assert.ok(
     await evaluate(
-      `['Active','Pending approval','Expiring soon','Returned','Rejected','Closed','Expired'].every(name => [...document.querySelectorAll('.operations-donut li')].some(node => node.textContent.includes(name)))`,
+      `['Active','Pending approval','Expiring soon','Returned','Rejected','Closed','Expired'].every(name => [...document.querySelectorAll('.overview-status-chart li')].some(node => node.textContent.includes(name)))`,
     ),
     'No lifecycle status is merged into an approval outcome',
   );
   assert.ok(
     await evaluate(
-      `document.querySelector('.operations-donut').closest('.operations-panel').getBoundingClientRect().height<320`,
+      `document.querySelector('.overview-status-chart').closest('.operations-panel').getBoundingClientRect().height<320`,
     ),
     'Detailed statuses retain a compact chart card',
   );
@@ -646,7 +690,17 @@ try {
       await evaluate(`document.documentElement.scrollWidth<=innerWidth+1`),
       'Department Head fits ' + width,
     );
+    if (width === 1440) {
+      assert.equal(await evaluate(`getComputedStyle(document.querySelector('.overview-metrics')).gridTemplateColumns.split(' ').length`), 4, 'Department Head uses the shared desktop metric row');
+      assert.equal(await evaluate(`getComputedStyle(document.querySelector('.overview-charts')).gridTemplateColumns.split(' ').length`), 3, 'Department Head uses the shared desktop chart row');
+    }
+    if (width === 1440 || width === 375) await screenshot('department-head-overview-' + width);
   }
+  await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+  await click('Budgets', '.operational-navigation button');
+  await until(`document.body.innerText.includes('Live approved department budget')`);
+  assert.ok(await evaluate(`!document.body.innerText.includes('local sample information')`), 'Department Head budget reads the live shared snapshot');
+  assert.ok(await evaluate(`document.body.innerText.includes('1,501')`), 'Department Head sees the approved allocation');
   for (const role of [
     'system-admin',
     'general-user',
@@ -667,6 +721,28 @@ try {
     await until(`Boolean(document.querySelector('.app-shell'))`);
     const original = ['system-admin', 'general-user', 'supplier'].includes(role);
     if (!original) {
+      if (role !== 'store-manager') {
+        await until(`Boolean(document.querySelector('.shared-overview'))`);
+        assert.equal(await evaluate(`getComputedStyle(document.querySelector('.shared-overview')).fontFamily.includes('Montserrat')`), true, role + ' uses shared Montserrat typography');
+        assert.equal(await evaluate(`document.querySelectorAll('.shared-overview .overview-metrics > article').length`), 4, role + ' preserves its four metrics');
+        assert.ok(await evaluate(`[...document.querySelectorAll('.overview-metric-value')].every(node=>node.getBoundingClientRect().height <= parseFloat(getComputedStyle(node).lineHeight)+1)`), role + ' keeps each summary value on one line');
+      }
+      if (role === 'budget-holder') {
+        await until(`!document.querySelector('.bho-refresh:disabled')`);
+        assert.deepEqual(budgetOverviewAdminRequests, [], 'Budget Holder Overview never requests administrator-only resources');
+        assert.ok(await evaluate(`!document.querySelector('.budget-holder-overview [role="alert"]')`), 'Budget Holder Overview loads without an administrator-access banner');
+        assert.equal(await evaluate(`document.querySelectorAll('.budget-holder-overview .overview-metrics button').length`), 4, 'Shared Budget Holder metric cards retain their existing actions');
+        assert.deepEqual(await evaluate(`[...document.querySelectorAll('.operational-navigation button')].map(node=>node.textContent.trim())`), ['Overview', 'Approval queue', 'Budget', 'Reports', 'Create Requisition', 'Item Categorization', 'My Requests', 'Drafts']);
+        await click('Budget', '.operational-navigation button');
+        await until(`document.body.innerText.includes('Department Budget Balances')`);
+        await click('Reports', '.operational-navigation button');
+        await until(`document.body.innerText.includes('Generate a report')`);
+        await click('Overview', '.operational-navigation button');
+        await until(`Boolean(document.querySelector('.budget-holder-overview'))`);
+        assert.deepEqual(await evaluate(`[...document.querySelectorAll('.bho-status-panel .overview-status-legend li')].map(node=>Math.round(node.getBoundingClientRect().height))`), [40, 40, 40], 'Status rows keep reference spacing rather than stretching with the card');
+        assert.deepEqual(await evaluate(`[...document.querySelectorAll('.bho-utilization-panel .overview-gauge-values span')].map(node=>node.textContent)`), ['Used', 'Total'], 'Budget values use the same two-figure layout as the reference');
+        assert.ok(await evaluate(`[...document.querySelectorAll('.overview-charts > article')].every(node=>Math.abs(node.getBoundingClientRect().height-240)<1)`), 'Budget Holder chart cards share the reference height');
+      }
       assert.ok(
         await evaluate(
           `Boolean(document.querySelector('.operational-sidebar-footer .operational-account'))`,
@@ -694,11 +770,64 @@ try {
         mobile: width < 600,
       });
       await settle();
+      if (!original && role !== 'store-manager' && (width === 1440 || width === 375)) {
+        await screenshot(role + '-overview-' + width);
+      }
       assert.ok(
         await evaluate(`document.documentElement.scrollWidth<=innerWidth+1`),
         role + ' fits ' + width,
       );
     }
+  }
+  await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+  await send('Page.navigate', { url: app + '/?previewRole=budget-holder' });
+  await until(`Boolean(document.querySelector('.budget-holder-overview'))`);
+  await click('Budget', '.operational-navigation button');
+  await until(`Boolean(document.querySelector('.budget-submissions'))`);
+  await until(`!document.querySelector('.budget-submissions button:disabled')`);
+  await click('Add budget', '.budget-submissions button');
+  await evaluate(`(()=>{
+    const title=document.querySelector('.budget-upload-fields input');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(title,'Browser budget');
+    title.dispatchEvent(new Event('input',{bubbles:true}));
+    const year=document.querySelector('.budget-upload-fields select');
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(year,'1');
+    year.dispatchEvent(new Event('change',{bubbles:true}));
+    const input=document.querySelector('.budget-upload-file input');
+    const transfer=new DataTransfer();
+    transfer.items.add(new File(['Cost centre code,Budget line,Amount\\nTEST-CC,Learning materials,1250.50'], 'budget.csv', {type:'text/csv'}));
+    input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));
+  })()`);
+  await until(`Boolean(document.querySelector('input[aria-label="Budget line 1"]'))`);
+  for (const theme of ['light','dark']) {
+    if (await evaluate(`Boolean(document.querySelector('.operations-shell.dark'))`) !== (theme === 'dark')) {
+      await evaluate(`document.querySelector('.operational-account').open=true`);
+      await click(theme === 'dark' ? 'Dark mode' : 'Light mode', '.operational-account-menu button');
+    }
+    for (const width of [1440, 1024, 768, 375, 320]) {
+      await send('Emulation.setDeviceMetricsOverride', { width, height: 1000, deviceScaleFactor: 1, mobile: width < 600 });
+      await send('Emulation.setPageScaleFactor', { pageScaleFactor: 1 });
+      await settle();
+      assert.ok(await evaluate(`document.documentElement.scrollWidth<=innerWidth+1`), 'Budget upload fits '+width);
+      assert.ok(await evaluate(`document.querySelector('.budget-upload-form > footer').getBoundingClientRect().height>36`), 'Budget submission actions remain visible');
+      assert.ok(await evaluate(`[...document.querySelectorAll('.budget-upload-fields input,.budget-upload-fields select')].every(n=>n.clientHeight>=36)`), 'Budget form inputs do not clip text');
+      if (width === 375 || width === 1440) await screenshot('budget-upload-'+theme+'-'+width);
+    }
+  }
+  await click('Review budget', '.budget-upload-form button');
+  await until(`document.querySelector('.budget-upload-steps [aria-current]')?.textContent.includes('Review')`);
+  assert.ok(await evaluate(`document.querySelector('.budget-upload-form').innerText.includes('UGX 1,250.5')`));
+  await click('Send for approval', '.budget-upload-form button');
+  await until(`document.querySelector('.budget-submission-list').innerText.includes('Pending Finance')`);
+  for (const [role, action, status] of [['finance','Approve & send to CFO','Pending CFO'], ['cfo','Approve budget','Approved']]) {
+    await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+    await send('Page.navigate', { url: app + '/?previewRole='+role });
+    await until(`Boolean(document.querySelector('.shared-overview'))`);
+    await click('Approval queue', '.operational-navigation button');
+    await until(`document.querySelector('.budget-submission-list')?.innerText.includes('Browser budget')`);
+    await evaluate(`document.querySelector('.budget-submission-item').open=true`);
+    await click(action, '.budget-submissions button');
+    await until(`document.querySelector('.budget-submission-list').innerText.includes(${JSON.stringify(status)})`);
   }
   await send('Page.navigate', { url: app + '/?unauthenticated=1' });
   await until(`Boolean(document.querySelector('input#password'))`);
@@ -709,7 +838,7 @@ try {
   assert.equal(errors.length, 0, JSON.stringify(errors));
   assert.ok(mutations.length >= 6);
   console.log(
-    'PASS contract overview structure, light/dark themes, seven responsive widths, registration, upload, submit/approve, milestone, renewal proposal and history; role-frame separation and responsive navigation for all existing shared-shell roles. Every backend request intercepted.',
+    'PASS shared role layouts, light/dark themes and responsive navigation; contract workflows; live Department Head budgets; budget upload, preview, Finance review and CFO approval at 320–1440px. Every backend request intercepted.',
   );
 } catch (error) {
   console.log(await evaluate('document.body.innerText.slice(0, 5000)'));

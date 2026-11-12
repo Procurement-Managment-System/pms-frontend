@@ -16,6 +16,57 @@ const budgetResponse = {
   cost_centers: [],
 };
 
+test('assigned budgets use the signed-in assignment endpoint instead of the administrator list', async (context) => {
+  const originalFetch = globalThis.fetch;
+  const calls: { url: string; credentials?: RequestCredentials }[] = [];
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    calls.push({ url, credentials: init?.credentials });
+    const path = new URL(url, 'http://fixture.test').pathname;
+    if (path.endsWith('/api/cost-centers/')) {
+      return new Response(JSON.stringify({ detail: 'System administrator access is required.' }), { status: 403 });
+    }
+    const body = url.endsWith('/api/auth/session/')
+      ? { authenticated: true, user: { id: '11' } }
+      : path.endsWith('/api/cost-centers/assigned/')
+        ? { count: 4, next: null, previous: null, results: [
+            { id: 1, owner_id: 11, department_id: 17, is_active: true },
+            { id: 2, owner_id: 11, department_id: 17, is_active: true },
+            { id: 3, owner_id: 22, department_id: 99, is_active: true },
+            { id: 4, owner_id: 11, department_id: 98, is_active: false },
+          ] }
+        : budgetResponse;
+    return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
+  }) as typeof fetch;
+  context.after(() => { globalThis.fetch = originalFetch; });
+
+  const result = await new BudgetService().getAssignedDepartmentBudgets();
+
+  assert.deepEqual(result.map((item) => item.department.id), [17]);
+  assert.deepEqual(calls.map((item) => item.url), [
+    '/backend/api/auth/session/',
+    '/backend/api/cost-centers/assigned/?page=1',
+    '/backend/api/requisitions/budget/?department=17',
+  ]);
+  assert.ok(calls.every((item) => item.credentials === 'include'));
+});
+
+test('a signed-in person with no cost-centre assignment receives an empty budget list', async (context) => {
+  const originalFetch = globalThis.fetch;
+  const urls: string[] = [];
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    urls.push(url);
+    const body = url.endsWith('/api/auth/session/')
+      ? { authenticated: true, user: { id: '11' } }
+      : { count: 0, next: null, previous: null, results: [] };
+    return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
+  }) as typeof fetch;
+  context.after(() => { globalThis.fetch = originalFetch; });
+  assert.deepEqual(await new BudgetService().getAssignedDepartmentBudgets(), []);
+  assert.equal(urls.length, 2);
+});
+
 test('department budget uses the authenticated backend route and preserves missing allocation as unavailable', async (context) => {
   const originalFetch = globalThis.fetch;
   const calls: { input: string; init?: RequestInit }[] = [];

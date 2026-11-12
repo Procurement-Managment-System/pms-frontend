@@ -1,0 +1,298 @@
+.budget-submissions {
+  color: var(--content);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 20px;
+  margin-bottom: 20px;
+  min-width: 0;
+}
+.budget-submissions-heading,
+.budget-upload-form footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+#root .budget-upload-form > footer {
+  display: flex;
+  margin: 0;
+  opacity: 1;
+  color: var(--content);
+}
+.budget-submissions h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+.budget-submissions h3 {
+  font-size: 15px;
+  margin: 0;
+}
+.budget-submissions-heading p {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+  max-width: 640px;
+}
+.budget-submissions-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.budget-submissions button,
+.budget-upload-file {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  color: var(--content);
+  background: var(--panel);
+  cursor: pointer;
+}
+.budget-submissions button.primary-button {
+  background: var(--accent, #7047eb);
+  color: white;
+  border-color: transparent;
+}
+.budget-submissions button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.budget-upload-form {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.budget-upload-steps {
+  display: flex;
+  gap: 24px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  flex-wrap: wrap;
+}
+.budget-upload-steps li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.budget-upload-steps li[aria-current] {
+  color: var(--accent, #7047eb);
+  font-weight: 600;
+}
+.budget-upload-steps li > span {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+}
+.budget-upload-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.budget-submissions label {
+  display: grid;
+  gap: 7px;
+  font-size: 12px;
+}
+.budget-submissions :is(input:not([type='file']), select, textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 42px;
+  height: auto;
+  padding: 9px 11px;
+  line-height: 1.5;
+  font: inherit;
+  font-size: 13px;
+  color: var(--content);
+  background: var(--surface, var(--panel));
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+.budget-submissions textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+.budget-upload-drop {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  text-align: center;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  padding: 24px 16px;
+}
+.budget-upload-drop > svg {
+  color: var(--accent, #7047eb);
+}
+.budget-upload-drop p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.budget-upload-drop small {
+  overflow-wrap: anywhere;
+  color: var(--muted);
+}
+.budget-upload-file {
+  position: relative;
+  overflow: hidden;
+}
+.budget-upload-file input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  cursor: pointer;
+}
+.budget-upload-file:focus-within {
+  outline: 2px solid var(--accent, #7047eb);
+  outline-offset: 3px;
+}
+.budget-upload-table {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.budget-upload-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  text-align: left;
+}
+.budget-upload-table th {
+  background: var(--surface);
+  color: var(--muted);
+  font-weight: 500;
+}
+.budget-upload-table :is(th, td) {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.budget-upload-table input {
+  min-width: 130px;
+}
+.budget-upload-table select {
+  min-width: 200px;
+}
+.budget-upload-table small {
+  display: block;
+  color: var(--muted);
+  margin-bottom: 3px;
+}
+.budget-submission-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+.budget-submission-item {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  min-width: 0;
+}
+.budget-submission-item summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  cursor: pointer;
+  font-size: 13px;
+}
+.budget-submission-item summary > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.budget-submission-item summary small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 4px;
+}
+.budget-submission-summary {
+  margin-left: auto;
+  text-align: right;
+}
+.budget-submission-body {
+  display: grid;
+  gap: 16px;
+  padding: 0 16px 16px;
+}
+.budget-submission-body > button {
+  justify-self: start;
+}
+.budget-decision-form {
+  display: grid;
+  gap: 12px;
+}
+.budget-decision-history {
+  display: grid;
+  gap: 10px;
+  padding-left: 18px;
+  font-size: 12px;
+}
+.budget-decision-history small {
+  display: block;
+  color: var(--muted);
+}
+.budget-submission-error {
+  color: var(--danger, #d84660);
+  padding: 12px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.budget-submission-notice {
+  padding: 12px;
+  background: var(--surface);
+  color: var(--content);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 12px;
+}
+.budget-submissions-empty {
+  text-align: center;
+  padding: 24px 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+@media (max-width: 600px) {
+  .budget-submissions {
+    padding: 14px;
+  }
+  .budget-upload-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .budget-submission-item summary {
+    flex-wrap: wrap;
+    padding: 12px;
+  }
+  .budget-submission-summary {
+    flex-basis: 100%;
+    text-align: left;
+    margin-left: 28px;
+  }
+  .budget-upload-form footer > *,
+  .budget-upload-form footer .budget-submissions-actions {
+    width: 100%;
+  }
+  .budget-upload-form footer button {
+    flex: 1;
+  }
+}

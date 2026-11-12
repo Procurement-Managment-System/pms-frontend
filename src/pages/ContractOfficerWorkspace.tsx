@@ -1,3 +1,4 @@
+import { OverviewGauge, OverviewStatusChart } from '../components/layout/OverviewCharts.tsx';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
   LuArrowLeft,
@@ -20,8 +21,6 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
-  Pie,
-  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -658,47 +657,7 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
       <div className="operations-chart-grid">
         <Panel title="Contract status">
           {records.length ? (
-            <div className="operations-donut">
-              <div
-                role="img"
-                aria-label="Contract status distribution"
-                className="operations-chart operations-status-donut"
-              >
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={outcomeData}
-                      dataKey="value"
-                      nameKey="name"
-                      innerRadius="62%"
-                      outerRadius="94%"
-                      startAngle={90}
-                      endAngle={-270}
-                      stroke="none"
-                      isAnimationActive={false}
-                    >
-                      {outcomeData.map((item) => (
-                        <Cell key={item.name} fill={item.colour} />
-                      ))}
-                    </Pie>
-                    <Tooltip {...chartTooltipProps} />
-                  </PieChart>
-                </ResponsiveContainer>
-                <div className="operations-donut-centre" aria-label={`${records.length} contracts`}>
-                  <strong>{records.length}</strong>
-                  <span>Contracts</span>
-                </div>
-              </div>
-              <ul>
-                {outcomeData.map((item) => (
-                  <li key={item.name}>
-                    <i style={{ backgroundColor: item.colour }} />
-                    {item.name}
-                    <strong>{item.value}</strong>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <OverviewStatusChart label="Contract status distribution" value={records.length} caption="Contracts" items={outcomeData} />
           ) : (
             <Empty>No contracts recorded yet.</Empty>
           )}
@@ -735,47 +694,9 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
           )}
         </Panel>
         <Panel title="Approval coverage">
-          <div
-            className="operations-gauge"
-            role="img"
-            aria-label={
-              complianceRate === null
-                ? 'No approval coverage data'
-                : `${complianceRate}% of registered contracts approved`
-            }
-          >
-            <svg viewBox="0 0 240 140" aria-hidden="true">
-              {Array.from({ length: 24 }, (_, index) => {
-                const start = Math.PI + (index * Math.PI) / 24 + 0.018;
-                const end = start + Math.PI / 24 - 0.036;
-                return (
-                  <path
-                    key={index}
-                    d={`M ${120 + 96 * Math.cos(start)} ${120 + 96 * Math.sin(start)} A 96 96 0 0 1 ${120 + 96 * Math.cos(end)} ${120 + 96 * Math.sin(end)}`}
-                    fill="none"
-                    stroke={
-                      index / 24 < (complianceRate || 0) / 100
-                        ? 'var(--operations-positive)'
-                        : 'var(--table)'
-                    }
-                    strokeWidth="22"
-                  />
-                );
-              })}
-            </svg>
-            <div>
-              <strong>{complianceRate === null ? '—' : `${complianceRate}%`}</strong>
-              <span>Contracts approved</span>
-            </div>
-          </div>
-          <div className="operations-split-values">
-            <span>
-              <strong>{approved.length}</strong>Approved
-            </span>
-            <span>
-              <strong>{records.length}</strong>Registered
-            </span>
-          </div>
+          <OverviewGauge percent={complianceRate} caption="Contracts approved"
+            left={{ value: approved.length, label: 'Approved' }}
+            right={{ value: records.length, label: 'Registered' }} />
         </Panel>
       </div>
       <div className="operations-bottom-grid">

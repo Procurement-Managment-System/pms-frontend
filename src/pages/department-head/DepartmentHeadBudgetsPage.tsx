@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useDepartmentBudget } from '../../hooks/department-head/budgets/useDepartmentBudget.ts';
 import { LuSearch } from 'react-icons/lu';
 import { DepartmentHeadSidebar } from '../../components/layout/DepartmentHeadSidebar.tsx';
 import { PurchaseRequestsHeader } from '../../components/department-head/PurchaseRequestsHeader.tsx';
@@ -8,28 +9,7 @@ import { formatBudgetAmount, formatBudgetDate } from '../../utils/budgets/budget
 import '../../styles/department-head/budgets/budgets.css';
 import '../../styles/department-head/compactWorkspaceTypography.css';
 
-const previewBudget: DepartmentBudgetSnapshot = {
-  department: { id: 1, name: 'Administration', code: 'ADM' },
-  commitments: [
-    { id: 101, reference: 'PR-2026-0142', title: 'Cloud Server Licenses', requester: 'Precious A.', costCentre: 'ICT Operations', status: 'Approved', amount: 12_500_000, date: '2026-11-08' },
-    { id: 102, reference: 'PR-2026-0138', title: 'Marketing Software', requester: 'Daniel K.', costCentre: 'Communications', status: 'Pending', amount: 8_900_000, date: '2026-11-06' },
-    { id: 103, reference: 'PR-2026-0129', title: 'Office Furniture', requester: 'Grace N.', costCentre: 'Administration', status: 'Approved', amount: 6_200_000, date: '2026-11-02' },
-    { id: 104, reference: 'PR-2026-0117', title: 'Network Equipment', requester: 'Precious A.', costCentre: 'ICT Operations', status: 'Pending', amount: 18_400_000, date: '2026-10-28' },
-  ],
-  committed: 48_000_000,
-  pending: 21_000_000,
-  allocation: 250_000_000,
-  allocationUnavailableReason: '',
-  costCentreCount: 3,
-  spent: 62_000_000,
-  available: 140_000_000,
-  utilizationPercent: 44,
-  commitmentsUnavailable: false,
-  financialYear: { id: 2026, name: 'FY 2026', start_date: '2026-01-01', end_date: '2026-12-31', is_closed: false },
-  allocations: [],
-};
-
-function PreviewCommitmentsTable({ items }: { items: DepartmentBudgetSnapshot['commitments'] }) {
+function BudgetCommitmentsTable({ items }: { items: DepartmentBudgetSnapshot['commitments'] }) {
   return <section className="overflow-hidden rounded-xl border border-line bg-panel text-content shadow-sm">
     <div className="border-b border-line px-4 py-3"><h2 className="m-0 text-[13px] font-bold">Commitments</h2><p className="mb-0 mt-1 text-[10px] text-muted">Approved and pending requests reserving department funds</p></div>
     <div className="w-full overflow-x-auto"><table className="w-full min-w-[650px] border-collapse text-left text-[10px]">
@@ -72,7 +52,7 @@ export function DepartmentHeadBudgetsPage({
 }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [search, setSearch] = useState('');
-  const budget = previewBudget;
+  const { data: budget, loading, error, reload } = useDepartmentBudget();
   const navigationNotice = '';
   const navigate = (page: string) => {
     if (page === 'overview') onOpenDashboard();
@@ -98,12 +78,12 @@ export function DepartmentHeadBudgetsPage({
         searchValue={search} 
         onSearch={setSearch} />
       <main className="purchase-main department-head-requests dh-budget-preview flex min-w-0 animate-[budgetFadeIn_.28s_ease-out_both] flex-col gap-4">
-        <BudgetPageHeader title="Department budgets" departmentName={`${budget.department.name} · ${budget.financialYear?.name ?? 'Preview period'}`} onBack={onBack} backLabel="Overview" />
+        <BudgetPageHeader title="Department budgets" departmentName={budget ? `${budget.department.name} · ${budget.financialYear?.name ?? 'Current financial year'}` : undefined} onBack={onBack} backLabel="Overview" />
         {navigationNotice && <p className="m-0 rounded-lg border border-line bg-panel px-3 py-2 text-[10px] text-muted" role="status">{navigationNotice}</p>}
-        <section className="dh-budget-preview-note" role="status"><strong>Preview data</strong><span>This budget page uses local sample information and is disconnected from the backend.</span></section>
-        <BudgetSummaryCards allocation={budget.allocation} available={available} commitments={commitmentTotal} utilization={utilization} onOpen={onOpenDetails} interactive={false} />
-        <div className="dh-budget-commitments-toolbar"><div><h2>Commitment activity</h2><p>{budget.commitments.length} budget reservations and requests</p></div><label><LuSearch aria-hidden="true"/><span className="sr-only">Search commitments</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search request, requester or cost centre" /></label></div>
-        {filteredCommitments.length ? <PreviewCommitmentsTable items={filteredCommitments} /> : <BudgetEmptyState title="No matching commitments" detail="Try a different request, requester or cost centre search." />}
+        <section className="dh-budget-preview-note" role={error ? "alert" : "status"}><span>{loading ? "Loading department budget..." : error ? error.message : budget?.allocationUnavailableReason || "Live approved department budget"}</span><button type="button" onClick={reload} disabled={loading}>Refresh</button></section>
+        <BudgetSummaryCards allocation={budget?.allocation ?? null} available={available} commitments={commitmentTotal} utilization={utilization} onOpen={onOpenDetails} interactive={Boolean(budget)} />
+        <div className="dh-budget-commitments-toolbar"><div><h2>Commitment activity</h2><p>{budget?.commitments.length ?? 0} budget reservations and requests</p></div><label><LuSearch aria-hidden="true"/><span className="sr-only">Search commitments</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search request, requester or cost centre" /></label></div>
+        {filteredCommitments.length ? <BudgetCommitmentsTable items={filteredCommitments} /> : <BudgetEmptyState title="No matching commitments" detail="Try a different request, requester or cost centre search." />}
       </main>
     </div>
   </div>;

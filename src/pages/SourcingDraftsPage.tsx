@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import { CompetitiveSourcingWorkspace, SourcingDocumentRegister } from './procurement/CompetitiveSourcingWorkspace.tsx';
+import type { SolicitationRecord } from '../api/procurement/solicitations.ts';
 import { LuArrowLeft, LuSearch } from 'react-icons/lu';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { requestCode } from '../utils/recordCodes.ts';
@@ -63,6 +65,7 @@ export default function SourcingDraftsPage({
   initialRoute?: SourcingDraftRoute | null;
 }) {
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
+  const [openDocument, setOpenDocument] = useState<SolicitationRecord | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [routeFilter, setRouteFilter] = useState<SourcingDraftRoute | null>(initialRoute);
@@ -101,6 +104,7 @@ export default function SourcingDraftsPage({
     return matchesRoute && matchesSearch;
   });
 
+  if (openDocument) return <CompetitiveSourcingWorkspace existing={openDocument} onBack={() => setOpenDocument(null)} />;
   return (
     <section className="mx-auto max-w-6xl space-y-4">
       <header>
@@ -119,6 +123,7 @@ export default function SourcingDraftsPage({
           </button>
         </div>
       </header>
+      {routeFilter !== 'Single-source' && <SourcingDocumentRegister onOpen={setOpenDocument} draftsOnly />}
 
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Draft summary">
         {[

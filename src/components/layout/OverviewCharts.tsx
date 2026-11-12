@@ -1,0 +1,119 @@
+import type { ReactNode } from 'react';
+import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
+
+type StatusItem = { name: string; value: number; colour: string };
+
+/** Shared reference composition: centred ring beside a compact, centred legend. */
+export function OverviewStatusChart({
+  items,
+  value,
+  caption,
+  label,
+  className = '',
+}: {
+  items: StatusItem[];
+  value: ReactNode;
+  caption?: string;
+  label: string;
+  className?: string;
+}) {
+  const populated = items.some((item) => item.value > 0);
+  return (
+    <div className={`overview-status-chart ${className}`}>
+      <div className="overview-status-ring" role="img" aria-label={label}>
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
+            <Pie
+              data={populated ? items : [{ name: 'No records', value: 1, colour: 'var(--line)' }]}
+              dataKey="value"
+              nameKey="name"
+              innerRadius="64%"
+              outerRadius="100%"
+              startAngle={90}
+              endAngle={-270}
+              stroke="none"
+              isAnimationActive={false}
+            >
+              {(populated ? items : [{ name: 'No records', colour: 'var(--line)' }]).map((item) => (
+                <Cell key={item.name} fill={item.colour} />
+              ))}
+            </Pie>
+            {populated && <Tooltip />}
+          </PieChart>
+        </ResponsiveContainer>
+        <div className="overview-chart-centre">
+          <strong>{value}</strong>
+          {caption && <small>{caption}</small>}
+        </div>
+      </div>
+      <ul className="overview-status-legend" data-dense={items.length > 4}>
+        {items.map((item) => (
+          <li key={item.name}>
+            <span>
+              <i style={{ backgroundColor: item.colour }} />
+              {item.name}
+            </span>
+            <strong>{item.value}</strong>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** All roles supply values; arc geometry, figure order and typography stay shared. */
+export function OverviewGauge({
+  percent,
+  caption,
+  left,
+  right,
+  description,
+}: {
+  percent: number | null;
+  caption: string;
+  left: { value: ReactNode; label: string; description?: string };
+  right: { value: ReactNode; label: string; description?: string };
+  description?: string;
+}) {
+  const bounded = Math.max(0, Math.min(100, percent ?? 0));
+  return (
+    <div className="overview-gauge-chart" title={description}>
+      <div
+        className="overview-gauge-arc"
+        role="img"
+        aria-label={percent === null ? `${caption}: unavailable` : `${percent}% ${caption}`}
+      >
+        <svg viewBox="0 0 200 112" aria-hidden="true">
+          {Array.from({ length: 24 }, (_, index) => (
+            <rect
+              key={index}
+              x="96"
+              y="13"
+              width="8"
+              height="21"
+              rx="2.5"
+              transform={`rotate(${-90 + (index / 23) * 180} 100 100)`}
+              fill={
+                ((index + 0.5) / 24) * 100 <= bounded
+                  ? 'var(--overview-gauge-fill)'
+                  : 'var(--overview-gauge-track)'
+              }
+            />
+          ))}
+        </svg>
+        <div className="overview-chart-centre">
+          <strong>{percent === null ? '—' : `${percent}%`}</strong>
+          <small>{caption}</small>
+        </div>
+      </div>
+      <div className="overview-gauge-values">
+        {[left, right].map((item, index) => (
+          <div key={index} title={item.description}>
+            <strong>{item.value}</strong>
+            <span>{item.label}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
