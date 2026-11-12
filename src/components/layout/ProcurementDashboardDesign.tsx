@@ -3,6 +3,8 @@ import { LuArrowUpRight, LuCheck, LuCoins, LuLayers3, LuShoppingCart, LuCircleCh
 import { OverviewGauge, OverviewStatusChart } from './OverviewCharts.tsx';
 import { Card } from '../ui/Card.tsx';
 import { RoleDashboardLayout } from './RoleDashboardLayout.tsx';
+import { useDepartmentBudget } from '../../hooks/department-head/budgets/useDepartmentBudget.ts';
+import { formatBudgetAmount } from '../../utils/budgets/budgetFormatters.ts';
 import './procurementDashboardDesign.css';
 
 const projects = [
@@ -28,6 +30,25 @@ const financeTasks = [
   ['Process vendor payments', 'Due Feb 20, 2025'],
   ['Reconcile accounts for Q2', 'Completed'],
 ];
+
+function DepartmentBudgetGauge() {
+  const { data, loading, error, reload } = useDepartmentBudget(undefined, false);
+  if (loading) return <p className="m-0 p-5 text-center text-xs text-muted" role="status">Loading department budget…</p>;
+  if (error) return <div className="flex min-h-[180px] flex-col items-center justify-center gap-3 p-4 text-center text-xs text-muted" role="alert"><span>{error.message}</span><button type="button" onClick={reload} className="rounded-md border border-line px-3 py-1.5 font-semibold text-content hover:bg-table">Retry</button></div>;
+  if (!data) return <p className="m-0 p-5 text-center text-xs text-muted">Department budget is unavailable.</p>;
+
+  return <div>
+    <OverviewGauge
+      percent={data.utilizationPercent}
+      caption="Utilized"
+      left={{ value: formatBudgetAmount(data.spent ?? null), label: 'Spent' }}
+      right={{ value: formatBudgetAmount(data.allocation), label: 'Allocated' }}
+      description={`${data.department.name}${data.financialYear ? ` · ${data.financialYear.name}` : ''}`}
+    />
+    {data.allocationUnavailableReason && <p className="mb-0 mt-2 text-center text-[10px] text-muted">{data.allocationUnavailableReason}</p>}
+    {data.available != null && <p className="mb-0 mt-2 text-center text-[10px] text-muted">Available balance: {formatBudgetAmount(data.available)}</p>}
+  </div>;
+}
 
 export function ProcurementDashboardDesign({ audience, onNewRequest, onApprovals, onPurchaseOrders }: { audience: 'department' | 'finance'; onNewRequest?: () => void; onApprovals?: () => void; onPurchaseOrders?: () => void }) {
   const [completedTasks, setCompletedTasks] = useState([false, false, true]);
@@ -60,13 +81,9 @@ export function ProcurementDashboardDesign({ audience, onNewRequest, onApprovals
           <div className="proc-bar-chart"><div className="axis"><span>30M</span><span>20M</span><span>10M</span><span>0</span></div>{(finance ? [['Administration', '38%'], ['ICT', '83%'], ['Operations', '55%']] : [['IT', '38%'], ['Marketing', '83%'], ['Office', '55%']]).map(([name, height], index) => <div className="proc-bar-wrap" key={name}><i className={`proc-bar bar-${index}`} style={{ height }}/><small>{name}</small></div>)}</div>
         </Card>
         <Card title="Budget Utilization" className="min-h-[250px]">
-<<<<<<< HEAD
-          <div className="proc-budget-card"><div className="proc-gauge"><svg className="proc-gauge-arc" viewBox="0 0 200 112" role="img" aria-label="68 percent of budget utilized">{Array.from({ length: 21 }, (_, index) => <rect key={index} x="96" y="14" width="8" height="17" rx="4" transform={`rotate(${-90 + index / 20 * 180} 100 100)`} fill={index < 14 ? '#365a41' : '#edf0ed'} />)}</svg><strong>68%</strong><small>Utilized</small></div><div className="proc-budget-values"><span><b>UGX 136,000,000</b><small>Used</small></span><span><b>UGX 200,000,000</b><small>Total</small></span></div></div>
-=======
-          <OverviewGauge percent={68} caption="Utilized"
-            left={{ value: finance ? 'UGX 136,000,000' : '$136,000', label: 'Used' }}
-            right={{ value: finance ? 'UGX 200,000,000' : '$200,000', label: 'Total' }} />
->>>>>>> 76b0d3e3f84d7b50376f8b50817c683145fb22ba
+          {finance
+            ? <OverviewGauge percent={68} caption="Utilized" left={{ value: 'UGX 136,000,000', label: 'Used' }} right={{ value: 'UGX 200,000,000', label: 'Total' }} />
+            : <DepartmentBudgetGauge />}
         </Card>
       </div>
       <div className="overview-bottom grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]">
