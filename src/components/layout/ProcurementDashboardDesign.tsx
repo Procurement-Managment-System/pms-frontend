@@ -5,9 +5,9 @@ import { RoleDashboardLayout } from './RoleDashboardLayout.tsx';
 import './procurementDashboardDesign.css';
 
 const projects = [
-  { code: 'SC', title: 'Cloud Server Licenses', amount: '$12,500', status: 'Approved', date: 'Feb 18, 2025', tone: 'green' },
-  { code: 'MS', title: 'Marketing Software', amount: '$8,900', status: 'Pending', date: 'Feb 17, 2025', tone: 'amber' },
-  { code: 'OF', title: 'Office Furniture', amount: '$6,200', status: 'Approved', date: 'Feb 14, 2025', tone: 'green' },
+  { code: 'SC', title: 'Cloud Server Licenses', amount: 'UGX 12,500,000', status: 'Approved', date: 'Feb 18, 2025', tone: 'green' },
+  { code: 'MS', title: 'Marketing Software', amount: 'UGX 8,900,000', status: 'Pending', date: 'Feb 17, 2025', tone: 'amber' },
+  { code: 'OF', title: 'Office Furniture', amount: 'UGX 6,200,000', status: 'Approved', date: 'Feb 14, 2025', tone: 'green' },
 ];
 
 const tasks = [
@@ -43,7 +43,7 @@ export function ProcurementDashboardDesign({ audience, onNewRequest, onApprovals
       { label: finance ? 'Payment Requests' : 'Purchase Requests', value: '24', detail: '+14% from last month', icon: LuShoppingCart, tone: 'green' },
       { label: finance ? 'Payment Approvals' : 'Approvals', value: '8', detail: '+33% from last month', icon: LuCircleCheck, tone: 'violet' },
       { label: finance ? 'Payments Processed' : 'Open Requests', value: '17', detail: '+6% from last month', icon: LuLayers3, tone: 'amber' },
-      { label: 'Total Spend', value: finance ? 'UGX 63,400,000' : '$63,400', detail: '+12% from last month', icon: LuCoins, tone: 'blue' },
+      { label: 'Total Spend', value: 'UGX 63,400,000', detail: '+12% from last month', icon: LuCoins, tone: 'blue' },
     ]}
   >
     <div className="proc-dashboard-content">
@@ -55,10 +55,10 @@ export function ProcurementDashboardDesign({ audience, onNewRequest, onApprovals
           </div>
         </Card>
         <Card title={finance ? 'Spend by Cost Centre' : 'Spend by Department'} className="min-h-[250px]">
-          <div className="proc-bar-chart"><div className="axis"><span>{finance ? '30M' : '30K'}</span><span>{finance ? '20M' : '20K'}</span><span>{finance ? '10M' : '10K'}</span><span>0</span></div>{(finance ? [['Administration', '38%'], ['ICT', '83%'], ['Operations', '55%']] : [['IT', '38%'], ['Marketing', '83%'], ['Office', '55%']]).map(([name, height], index) => <div className="proc-bar-wrap" key={name}><i className={`proc-bar bar-${index}`} style={{ height }}/><small>{name}</small></div>)}</div>
+          <div className="proc-bar-chart"><div className="axis"><span>30M</span><span>20M</span><span>10M</span><span>0</span></div>{(finance ? [['Administration', '38%'], ['ICT', '83%'], ['Operations', '55%']] : [['IT', '38%'], ['Marketing', '83%'], ['Office', '55%']]).map(([name, height], index) => <div className="proc-bar-wrap" key={name}><i className={`proc-bar bar-${index}`} style={{ height }}/><small>{name}</small></div>)}</div>
         </Card>
         <Card title="Budget Utilization" className="min-h-[250px]">
-          <div className="proc-budget-card"><div className="proc-gauge"><svg className="proc-gauge-arc" viewBox="0 0 200 112" role="img" aria-label="68 percent of budget utilized">{Array.from({ length: 21 }, (_, index) => <rect key={index} x="96" y="14" width="8" height="17" rx="4" transform={`rotate(${-90 + index / 20 * 180} 100 100)`} fill={index < 14 ? '#365a41' : '#edf0ed'} />)}</svg><strong>68%</strong><small>Utilized</small></div><div className="proc-budget-values"><span><b>{finance ? 'UGX 136,000,000' : '$136,000'}</b><small>Used</small></span><span><b>{finance ? 'UGX 200,000,000' : '$200,000'}</b><small>Total</small></span></div></div>
+          <div className="proc-budget-card"><div className="proc-gauge"><svg className="proc-gauge-arc" viewBox="0 0 200 112" role="img" aria-label="68 percent of budget utilized">{Array.from({ length: 21 }, (_, index) => <rect key={index} x="96" y="14" width="8" height="17" rx="4" transform={`rotate(${-90 + index / 20 * 180} 100 100)`} fill={index < 14 ? '#365a41' : '#edf0ed'} />)}</svg><strong>68%</strong><small>Utilized</small></div><div className="proc-budget-values"><span><b>UGX 136,000,000</b><small>Used</small></span><span><b>UGX 200,000,000</b><small>Total</small></span></div></div>
         </Card>
       </div>
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]">
