@@ -1,6 +1,16 @@
 /* Keep the Department Head and Finance dashboards on the Procurement Officer grid. */
 .department-head-screen .purchase-main.department-overview{padding-right:16px;padding-left:16px}
 .department-head-screen .workspace-dashboard.role-dashboard.procurement-role-dashboard{padding-right:0;padding-left:0}
+.department-head-screen .procurement-role-dashboard{display:grid;gap:14px;padding-top:14px;padding-bottom:14px}
+.department-head-screen .procurement-role-dashboard> :not(:last-child){margin-block-start:0;margin-block-end:0}
+.department-head-screen .procurement-role-dashboard .workspace-dashboard-header{gap:10px}
+.department-head-screen .procurement-role-dashboard .workspace-dashboard-header h1{font-size:24px}
+.department-head-screen .procurement-role-dashboard .workspace-dashboard-header h1+p{margin-top:5px}
+.department-head-screen .procurement-role-dashboard .proc-dashboard-content{gap:14px}
+.department-head-screen .procurement-role-dashboard .proc-dashboard-content>.grid:first-child>.card{min-height:220px}
+.department-head-screen .procurement-role-dashboard .proc-dashboard-content>.grid:first-child>.card .proc-status-chart,
+.department-head-screen .procurement-role-dashboard .proc-dashboard-content>.grid:first-child>.card .proc-bar-chart,
+.department-head-screen .procurement-role-dashboard .proc-dashboard-content>.grid:first-child>.card .proc-budget-card{min-height:160px}
 .proc-dashboard-content{display:grid;min-width:0;gap:16px}
 .proc-status-chart{display:grid;min-height:190px;grid-template-columns:minmax(120px,1fr) minmax(110px,1fr);align-items:center;gap:12px}
 .proc-donut{position:relative;display:grid;width:min(100%,150px);aspect-ratio:1;place-items:center;justify-self:center;border-radius:50%;background:conic-gradient(#8d75ed 0 73%,#f5bd4f 73% 85%,#f58c70 85%)}

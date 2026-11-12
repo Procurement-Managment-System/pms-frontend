@@ -42,7 +42,7 @@ export function ProcurementDashboardDesign({ audience, onNewRequest, onApprovals
     metrics={[
       { label: finance ? 'Payment Requests' : 'Purchase Requests', value: '24', detail: '+14% from last month', icon: LuShoppingCart, tone: 'green' },
       { label: finance ? 'Payment Approvals' : 'Approvals', value: '8', detail: '+33% from last month', icon: LuCircleCheck, tone: 'violet' },
-      { label: finance ? 'Payments Processed' : 'Purchase Orders', value: '17', detail: '+6% from last month', icon: LuLayers3, tone: 'amber' },
+      { label: finance ? 'Payments Processed' : 'Open Requests', value: '17', detail: '+6% from last month', icon: LuLayers3, tone: 'amber' },
       { label: 'Total Spend', value: finance ? 'UGX 63,400,000' : '$63,400', detail: '+12% from last month', icon: LuCoins, tone: 'blue' },
     ]}
   >

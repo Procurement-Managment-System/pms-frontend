@@ -6,7 +6,6 @@ import {
   LuFilePlus,
   LuFileText,
   LuLayoutDashboard,
-  LuShoppingCart,
 } from 'react-icons/lu';
 import { OperationalSidebar } from './OperationalSidebar.tsx';
 import { DepartmentHeadRolePreview } from '../department-head/DepartmentHeadRolePreview.tsx';
@@ -15,7 +14,6 @@ export type DepartmentHeadNavPage =
   | 'overview'
   | 'approvals'
   | 'requests'
-  | 'purchase-orders'
   | 'budgets'
   | 'reports'
   | 'profile'
@@ -35,7 +33,6 @@ const items = [
   { label: 'overview', displayLabel: 'Overview', icon: LuLayoutDashboard },
   { label: 'approvals', displayLabel: 'Approvals', icon: LuCircleCheck },
   { label: 'requests', displayLabel: 'Purchase requests', icon: LuClipboardList },
-  { label: 'purchase-orders', displayLabel: 'Purchase orders', icon: LuShoppingCart },
   { label: 'budgets', displayLabel: 'Budgets', icon: LuCalendarDays },
   { label: 'reports', displayLabel: 'Reports', icon: LuChartColumn },
 ];

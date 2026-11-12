@@ -178,13 +178,13 @@ export default function App() {
   if (access.id === 'department-head') {
     return (
       <>
-        <DepartmentHeadWorkspace />
+        <DepartmentHeadWorkspace sessionUser={sessionUser} />
         <ToastViewport />
       </>
     );
   }
 
-  return <AdminApp authenticatedAccess={access} />;
+  return <AdminApp authenticatedAccess={access} sessionUser={sessionUser} />;
 }
 
 type Language = 'en' | 'lg' | 'sw';
@@ -200,8 +200,10 @@ function readInitialTheme() {
 
 export function AdminApp({
   authenticatedAccess,
+  sessionUser,
 }: {
   authenticatedAccess: NonNullable<ReturnType<typeof accessProfileForRoles>>;
+  sessionUser?: CurrentSessionUser | null;
 }) {
   const rolePreview = useRolePreview();
   const access = authenticatedAccess;
@@ -558,7 +560,7 @@ export function AdminApp({
             ) : null
           }
         >
-          <DepartmentHeadWorkspace />
+          <DepartmentHeadWorkspace sessionUser={sessionUser} />
         </DepartmentHeadPreviewContext.Provider>
       </AccessProvider>
     );

@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react';
-import { request } from '../api/client.ts';
 import { CurrentSessionContext, type CurrentSessionUser } from '../access/CurrentSessionContext.ts';
-import { setPreviewUserId } from '../access/previewIdentity.ts';
 import { CreateRequestContext } from '../components/layout/CreateRequestButton.tsx';
 import { CreateRequisitionPage } from './requisitions/CreateRequisitionPage.tsx';
 import { DelegateSpecificationsPage } from './DelegateSpecificationsPage.tsx';
@@ -577,35 +575,8 @@ function DepartmentHeadWorkspaceContent() {
   );
 }
 
-/** Resolve the signed-in browser session before mounting pages that make API calls. */
-export function DepartmentHeadWorkspace() {
-  const [sessionUser, setSessionUser] = useState<CurrentSessionUser | null>(null);
-  const [sessionChecked, setSessionChecked] = useState(false);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    void request<{
-      authenticated: boolean;
-      user: CurrentSessionUser | null;
-    }>('/auth/session/', { signal: controller.signal })
-      .then((session) => {
-        if (controller.signal.aborted) return;
-        if (session.authenticated) setPreviewUserId('');
-        setSessionUser(session.authenticated ? session.user : null);
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setSessionUser(null);
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setSessionChecked(true);
-      });
-    return () => controller.abort();
-  }, []);
-
-  if (!sessionChecked) {
-    return <div className="p-6 text-sm text-muted" role="status">Checking your session…</div>;
-  }
-
+/** Share the app-verified browser session with department head pages. */
+export function DepartmentHeadWorkspace({ sessionUser = null }: { sessionUser?: CurrentSessionUser | null }) {
   return (
     <CurrentSessionContext.Provider value={sessionUser}>
       <DepartmentHeadWorkspaceContent />
