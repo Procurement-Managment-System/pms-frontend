@@ -470,14 +470,15 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
   gap: 12px;
-  width: min(100%, 280px);
+  width: min(100%, 260px);
   margin: 8px auto 0;
 }
 .shared-overview .overview-gauge-values > div {
   display: grid;
   gap: 4px;
-  text-align: left;
+  text-align: center;
   min-width: 0;
+  justify-self: start;
 }
 .shared-overview .overview-gauge-values > div:last-child {
   justify-self: end;
@@ -487,7 +488,7 @@
   .shared-overview
   .overview-gauge-values
   strong {
-  font-size: clamp(12px, 1.1vw, 16px) !important;
+  font-size: clamp(14px, 1.1vw, 16px) !important;
   font-weight: 600;
   line-height: 1.3;
   overflow-wrap: normal;
