@@ -83,6 +83,7 @@ interface BasketItem {
 type SortOption = 'Most requested first' | 'Name A-Z' | 'Name Z-A';
 
 interface CatalogueSelectionPageProps {
+  canDelete?: boolean;
   onOtherRequest: () => void;
   onEditDraft: (draftId: number) => void;
 }
@@ -106,6 +107,7 @@ function monthLabel(month: string) {
 }
 
 export function CatalogueSelectionPage({
+  canDelete = false,
   onOtherRequest,
   onEditDraft,
 }: CatalogueSelectionPageProps) {
@@ -881,6 +883,21 @@ export function CatalogueSelectionPage({
                                 </strong>
                               </td>
                               <td>
+                                {canDelete && <button
+                                  type="button"
+                                  className="catalogue-remove-button"
+                                  aria-label={`Delete ${item.name}`}
+                                  title={`Delete ${item.name}`}
+                                  disabled={catalogue.busy}
+                                  onClick={async () => {
+                                    if (!window.confirm(`Delete "${item.name}" from the catalogue? Existing requests will be kept.`)) return;
+                                    if (await catalogue.remove(item.id)) {
+                                      setBasket(current => current.filter(entry => entry.item.id !== item.id));
+                                      setPage(current => Math.min(current, Math.max(1, Math.ceil((filteredItems.length - 1) / PAGE_SIZE))));
+                                      setNotice(`${item.name} was deleted from the catalogue.`);
+                                    }
+                                  }}
+                                ><LuTrash2 size={16} aria-hidden="true" /></button>}
                                 <button
                                   type="button"
                                   className={`catalogue-select-button${isSelected ? ' is-selected' : ''}`}
