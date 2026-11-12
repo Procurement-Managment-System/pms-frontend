@@ -41,8 +41,8 @@
   --operations-danger-tint: #462e3c;
   --operations-accent-tint: #393058;
 }
-#root .app.operations-shell {
-  --workspace-sidebar-width: 288px;
+#root :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog)) {
+  --workspace-sidebar-width: 260px;
   background: var(--surface);
 }
 #root .app.operations-shell:has(.app-sidebar[data-collapsed='true']) {

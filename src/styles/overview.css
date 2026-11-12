@@ -1,0 +1,430 @@
+/* One overview presentation for operational roles. Business content stays in
+   each role's page; the three original-shell roles do not match this scope. */
+#root .department-head-screen:not(.non-catalogue-dialog) .purchase-main.department-overview {
+  padding: 0;
+  background: var(--panel);
+}
+#root .department-head-screen:not(.non-catalogue-dialog) .department-head-header > label {
+  max-width: 250px;
+  height: 40px;
+}
+#root .department-head-screen:not(.non-catalogue-dialog) .department-head-header :is(button[aria-label='Notifications'], .operations-settings-button) {
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface);
+}
+#root .department-head-screen:not(.non-catalogue-dialog) .shared-overview .workspace-dashboard-header > div:first-child > p:first-child {
+  display: none;
+}
+#root
+  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  .workspace-dashboard.shared-overview {
+  --font-body: 14px;
+  --font-caption: 12px;
+  --font-label: 13px;
+  --font-metric: clamp(23px, 2vw, 30px);
+  --font-card-title: 18px;
+  --font-page-title: clamp(26px, 2.6vw, 34px);
+  display: grid;
+  gap: 24px;
+  max-width: none;
+  margin: 0;
+  padding: 20px 24px 28px;
+  font-family: Montserrat, Arial, sans-serif;
+  container-type: inline-size;
+}
+#root
+  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  .shared-overview
+  > * {
+  margin-block: 0;
+  min-width: 0;
+}
+#root
+  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  .shared-overview
+  .workspace-dashboard-header {
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 0;
+  padding: 0 0 8px;
+}
+#root
+  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  .shared-overview
+  .workspace-dashboard-header
+  h1 {
+  font-size: var(--font-page-title) !important;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+}
+#root
+  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  .shared-overview
+  .workspace-dashboard-header
+  h1
+  + p {
+  margin-top: 8px;
+  font-size: 14px !important;
+  line-height: 1.6;
+}
+.shared-overview
+  :is(
+    .overview-metrics,
+    .overview-charts,
+    .operations-chart-grid,
+    .overview-bottom,
+    .operations-bottom-grid,
+    .proc-dashboard-content
+  ) {
+  gap: 20px;
+}
+.shared-overview .overview-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+#root
+  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  .shared-overview
+  :is(
+    .overview-metrics > article,
+    .card,
+    .operations-panel,
+    .bho-panel,
+    .executive-panel,
+    .executive-activity
+  ) {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: none;
+}
+#root
+  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  .shared-overview
+  :is(.card, .operations-panel, .bho-panel, .executive-panel) {
+  padding: 16px;
+}
+#root
+  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  .shared-overview
+  .overview-metrics
+  > article {
+  display: flex;
+  align-items: center;
+  min-height: 126px;
+  padding: 16px;
+}
+#root
+  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  .shared-overview
+  .overview-metrics
+  :is(.text-2xl, .workspace-metric-value, .bho-stat strong) {
+  font-size: var(--font-metric) !important;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: normal;
+  letter-spacing: -0.035em;
+}
+#root
+  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  .shared-overview
+  .overview-metrics
+  :is(.text-xs, .workspace-metric-label, .bho-stat-top > span) {
+  font-size: 13px !important;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  line-height: 1.5;
+}
+#root
+  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  .shared-overview
+  .overview-metrics
+  :is(.workspace-metric-note, [class~='text-[11px]']) {
+  font-size: 11px !important;
+  line-height: 1.5;
+}
+.shared-overview .role-dashboard-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+}
+#root
+  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  .shared-overview
+  .overview-metrics
+  [data-compact='true'] {
+  font-size: clamp(16px, 1.2vw, 20px) !important;
+  word-break: normal;
+}
+#root
+  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  .shared-overview
+  :is(
+    .proc-donut > strong,
+    .proc-gauge > strong,
+    .bho-status-donut strong,
+    .bho-gauge-value strong,
+    .operations-gauge strong
+  ) {
+  font-size: 24px !important;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.shared-overview .operations-donut {
+  grid-template-columns: minmax(100px, 0.9fr) minmax(145px, 1fr);
+  gap: 12px;
+}
+.shared-overview .operations-donut ul {
+  max-height: none;
+  overflow: visible;
+  padding-right: 0;
+}
+#root
+  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  .shared-overview
+  :is(h2, .card-title) {
+  font-size: 18px !important;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.025em;
+}
+#root
+  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  .shared-overview
+  :is(
+    th,
+    td,
+    .proc-status-chart li,
+    .bho-status-row,
+    .bho-status-row b,
+    .proc-task-row,
+    .bho-task-row strong,
+    .bho-task-summary strong
+  ) {
+  font-size: 13px !important;
+}
+#root
+  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  .shared-overview
+  :is(small, .proc-bar-chart .axis, .bho-axis, .bho-chart-legend, .bho-budget-legend > div) {
+  font-size: 12px !important;
+}
+.shared-overview :is(.proc-project-table, .bho-table) th {
+  background: transparent;
+  font-weight: 500;
+}
+.shared-overview :is(.proc-project-table, .bho-table) :is(td, th) {
+  padding: 12px 6px;
+}
+.shared-overview :is(.proc-task-row, .bho-task-row, .bho-task-summary) {
+  padding-block: 14px;
+}
+.shared-overview :is(.proc-checkbox, .bho-task-check) {
+  width: 19px;
+  height: 19px;
+  border-radius: 4px;
+}
+.shared-overview .overview-charts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.shared-overview
+  :is(.overview-charts, .operations-chart-grid)
+  > :is(.card, .operations-panel, .bho-panel) {
+  min-height: 240px;
+}
+.shared-overview .overview-bottom {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+}
+.shared-overview .proc-status-chart {
+  min-height: 180px;
+}
+.shared-overview .proc-donut {
+  width: min(100%, 150px);
+}
+.shared-overview .proc-bar-chart {
+  height: 180px;
+}
+.shared-overview .proc-gauge {
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+/* Adapt existing Budget Holder markup to the same metric and chart structure. */
+.shared-overview .bho-stat > button {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 16px;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: inherit;
+}
+.shared-overview .bho-stat-top {
+  display: contents;
+}
+.shared-overview .bho-stat-top i {
+  grid-column: 1;
+  grid-row: 1 / 3;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+}
+.shared-overview .bho-stat-top i svg {
+  width: 24px;
+  height: 24px;
+}
+.shared-overview .bho-stat-top > span {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: end;
+}
+.shared-overview .bho-stat strong {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: start;
+  margin-top: 4px;
+}
+.shared-overview .bho-status-panel {
+  display: grid;
+  grid-template-columns: minmax(110px, 1fr) minmax(110px, 1fr);
+  grid-template-rows: auto 1fr 1fr 1fr;
+  column-gap: 16px;
+  align-items: center;
+}
+.shared-overview .bho-status-panel .bho-panel-heading {
+  grid-column: 1 / -1;
+}
+.shared-overview .bho-status-donut {
+  grid-column: 1;
+  grid-row: 2 / 5;
+  width: min(100%, 150px);
+  height: auto;
+  aspect-ratio: 1;
+  margin: 12px auto;
+}
+.shared-overview .bho-status-donut > div {
+  width: 64%;
+  height: 64%;
+}
+.shared-overview .bho-status-row {
+  grid-column: 2;
+  padding-block: 12px;
+}
+.shared-overview .bho-column-chart {
+  height: 170px;
+}
+.shared-overview .bho-gauge-wrap {
+  height: 140px;
+}
+.shared-overview .bho-gauge {
+  width: 220px;
+  height: 125px;
+}
+.shared-overview .bho-gauge-value {
+  top: 75px;
+}
+#root
+  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  .shared-overview
+  .bho-budget-legend
+  b {
+  font-size: 12px !important;
+  overflow-wrap: anywhere;
+}
+.shared-overview :is(.bho-refresh, .bho-filter-button, .bho-search) {
+  min-height: 38px;
+  font-family: inherit;
+}
+.shared-overview .executive-kpi {
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch !important;
+}
+.shared-overview .executive-kpi > div {
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  align-items: center;
+}
+.shared-overview .executive-kpi > div > span {
+  display: grid;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border-radius: 12px;
+}
+.shared-overview .executive-kpi .workspace-metric-note {
+  margin-left: 60px;
+}
+@container (max-width: 950px) {
+  .shared-overview :is(.overview-charts, .operations-chart-grid) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .shared-overview :is(.overview-charts, .operations-chart-grid) > :last-child {
+    grid-column: 1 / -1;
+  }
+  .shared-overview .overview-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (max-width: 720px) {
+  .shared-overview
+    :is(.overview-charts, .operations-chart-grid, .overview-bottom, .operations-bottom-grid) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .shared-overview :is(.overview-charts, .operations-chart-grid) > :last-child {
+    grid-column: auto;
+  }
+}
+@media (max-width: 600px) {
+  #root
+    :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+    .workspace-dashboard.shared-overview {
+    padding: 16px 12px 24px;
+    gap: 16px;
+  }
+  .shared-overview
+    :is(.overview-metrics, .overview-charts, .overview-bottom, .proc-dashboard-content) {
+    gap: 12px;
+  }
+  #root
+    :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+    .shared-overview
+    .overview-metrics
+    > article {
+    min-height: 116px;
+    padding: 12px;
+  }
+  .shared-overview .bho-stat > button {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .shared-overview .bho-stat-top i {
+    grid-column: 1;
+    grid-row: 1;
+    width: 34px;
+    height: 34px;
+  }
+  .shared-overview .bho-stat-top > span {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .shared-overview .bho-stat strong {
+    grid-column: 1;
+    grid-row: 3;
+  }
+  .shared-overview .bho-search {
+    min-width: 0;
+    width: 100%;
+  }
+}

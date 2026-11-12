@@ -47,7 +47,7 @@ export function ProcurementDashboardDesign({ audience, onNewRequest, onApprovals
     ]}
   >
     <div className="proc-dashboard-content">
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+      <div className="overview-charts grid grid-cols-1 gap-4 xl:grid-cols-3">
         <Card title={finance ? 'Payment Status' : 'Request Status'} className="min-h-[250px]">
           <div className="proc-status-chart">
             <div className="proc-donut"><strong>73%</strong></div>
@@ -61,7 +61,7 @@ export function ProcurementDashboardDesign({ audience, onNewRequest, onApprovals
           <div className="proc-budget-card"><div className="proc-gauge"><svg className="proc-gauge-arc" viewBox="0 0 200 112" role="img" aria-label="68 percent of budget utilized">{Array.from({ length: 21 }, (_, index) => <rect key={index} x="96" y="14" width="8" height="17" rx="4" transform={`rotate(${-90 + index / 20 * 180} 100 100)`} fill={index < 14 ? '#365a41' : '#edf0ed'} />)}</svg><strong>68%</strong><small>Utilized</small></div><div className="proc-budget-values"><span><b>{finance ? 'UGX 136,000,000' : '$136,000'}</b><small>Used</small></span><span><b>{finance ? 'UGX 200,000,000' : '$200,000'}</b><small>Total</small></span></div></div>
         </Card>
       </div>
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]">
+      <div className="overview-bottom grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]">
         <Card title={finance ? 'Recent Payments' : 'Recent Projects'} action={<button type="button" onClick={finance ? onPurchaseOrders : onApprovals} className="text-xs font-semibold text-emerald-800 hover:underline">View all <LuArrowUpRight className="inline" size={13}/></button>}>
           <div className="overflow-x-auto"><table className="proc-project-table w-full min-w-[500px] text-left text-xs"><thead><tr className="border-b border-line text-muted"><th>{finance ? 'Payment' : 'Project'}</th><th>{finance ? 'Amount' : 'Value'}</th><th>Status</th><th>{finance ? 'Paid On' : 'Updated'}</th><th/></tr></thead><tbody>{dashboardProjects.map((project) => <tr key={project.code} className="border-b border-line last:border-0"><td><span className="proc-project-code">{project.code}</span>{project.title}</td><td>{project.amount}</td><td><span className={`proc-pill ${project.tone}`}><i/> {project.status}</span></td><td>{project.date}</td><td><button type="button" className="proc-more" aria-label={`More options for ${project.title}`}>···</button></td></tr>)}</tbody></table></div>
         </Card>

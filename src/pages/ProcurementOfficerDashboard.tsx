@@ -179,7 +179,7 @@ export function ProcurementOfficerDashboard({ navigate }: { navigate: Navigate }
     >
       {error && <div role="alert" className="flex items-center justify-between gap-3 rounded-lg border border-rose-300 bg-rose-50 px-4 py-3 text-xs text-rose-800"><span>{error}</span><button type="button" className="underline" onClick={retry}>Retry</button></div>}
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+      <div className="overview-charts grid grid-cols-1 gap-4 xl:grid-cols-3">
         <Card title="Requisition Status" className="min-h-[250px]">
           {loading ? <p className="text-xs text-muted">Loading requisition status…</p> : statusData.length === 0 ? <p className="text-xs text-muted">No requisitions are available for the chart.</p> : (
             <div className="grid min-h-[190px] grid-cols-[minmax(130px,1fr)_minmax(120px,1fr)] items-center gap-3">
@@ -211,7 +211,7 @@ export function ProcurementOfficerDashboard({ navigate }: { navigate: Navigate }
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]">
+      <div className="overview-bottom grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]">
         <Card title="Recent Requisitions" action={<button type="button" onClick={() => navigate('Requisitions')} className="text-xs font-semibold text-emerald-800 hover:underline">View all <LuArrowUpRight className="inline" size={13} /></button>}>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[540px] text-left text-xs">

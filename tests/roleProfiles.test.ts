@@ -1,11 +1,31 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { navigationForAccess } from '../src/config/navigation.ts';
+
 import {
   accessProfileForRoles,
   roleProfiles,
   usesNonApproverLayout,
 } from '../src/access/roleProfiles.ts';
+
+test('Budget Holder sidebar uses existing overview, approval and finance destinations', () => {
+  const profile = accessProfileForRoles(['Budget Holder']);
+  assert.ok(profile);
+  assert.deepEqual(
+    navigationForAccess(profile.pages).map(({ label, displayLabel }) => [
+      label,
+      displayLabel || label,
+    ]),
+    [
+      ['Approval queue', 'Approval queue'],
+      ['Budget availability', 'Budget'],
+      ['Reports', 'Reports'],
+    ],
+  );
+  for (const page of ['Review request', 'Approve request', 'Return request', 'Reject request']) {
+    assert.ok(profile.pages.includes(page), `${page} remains available inside the workspace`);
+  }
+});
 
 test('internal requester roles can open the shared create-request flow', () => {
   for (const profile of Object.values(roleProfiles).filter(({ id }) => id !== 'supplier')) {

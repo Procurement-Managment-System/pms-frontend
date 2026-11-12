@@ -161,6 +161,7 @@ ws.onmessage = async (event) => {
       today: '2026-11-10',
       open_access: true,
     };
+  if (path === '/api/reports/types/') result = [];
   if (path === '/api/finance/budget-dashboard/')
     result = {
       calculation_basis: 'Browser-only fixture',
@@ -646,6 +647,11 @@ try {
       await evaluate(`document.documentElement.scrollWidth<=innerWidth+1`),
       'Department Head fits ' + width,
     );
+    if (width === 1440) {
+      assert.equal(await evaluate(`getComputedStyle(document.querySelector('.overview-metrics')).gridTemplateColumns.split(' ').length`), 4, 'Department Head uses the shared desktop metric row');
+      assert.equal(await evaluate(`getComputedStyle(document.querySelector('.overview-charts')).gridTemplateColumns.split(' ').length`), 3, 'Department Head uses the shared desktop chart row');
+    }
+    if (width === 1440 || width === 375) await screenshot('department-head-overview-' + width);
   }
   for (const role of [
     'system-admin',
@@ -667,6 +673,20 @@ try {
     await until(`Boolean(document.querySelector('.app-shell'))`);
     const original = ['system-admin', 'general-user', 'supplier'].includes(role);
     if (!original) {
+      if (role !== 'store-manager') {
+        await until(`Boolean(document.querySelector('.shared-overview'))`);
+        assert.equal(await evaluate(`getComputedStyle(document.querySelector('.shared-overview')).fontFamily.includes('Montserrat')`), true, role + ' uses shared Montserrat typography');
+        assert.equal(await evaluate(`document.querySelectorAll('.shared-overview .overview-metrics > article').length`), 4, role + ' preserves its four metrics');
+      }
+      if (role === 'budget-holder') {
+        assert.deepEqual(await evaluate(`[...document.querySelectorAll('.operational-navigation button')].map(node=>node.textContent.trim())`), ['Overview', 'Approval queue', 'Budget', 'Reports', 'Create Requisition', 'Item Categorization', 'My Requests', 'Drafts']);
+        await click('Budget', '.operational-navigation button');
+        await until(`document.body.innerText.includes('Department Budget Balances')`);
+        await click('Reports', '.operational-navigation button');
+        await until(`document.body.innerText.includes('Generate a report')`);
+        await click('Overview', '.operational-navigation button');
+        await until(`Boolean(document.querySelector('.budget-holder-overview'))`);
+      }
       assert.ok(
         await evaluate(
           `Boolean(document.querySelector('.operational-sidebar-footer .operational-account'))`,
@@ -694,6 +714,9 @@ try {
         mobile: width < 600,
       });
       await settle();
+      if (!original && role !== 'store-manager' && (width === 1440 || width === 375)) {
+        await screenshot(role + '-overview-' + width);
+      }
       assert.ok(
         await evaluate(`document.documentElement.scrollWidth<=innerWidth+1`),
         role + ' fits ' + width,

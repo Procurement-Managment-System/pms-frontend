@@ -78,6 +78,14 @@ export const budgetHolderNavigation: NavigationItem[] = [
   { label: 'Reports', icon: LuChartColumn },
 ];
 
+// Review decisions remain accessible within the workspace, rather than becoming
+// separate sidebar destinations. Keep the full registry above for role access.
+export const budgetHolderSidebarNavigation: NavigationItem[] = [
+  { label: 'Approval queue', icon: LuCircleCheck },
+  { label: 'Budget availability', displayLabel: 'Budget', icon: LuWallet },
+  { label: 'Reports', icon: LuChartColumn },
+];
+
 export const financeRequestNavigation: NavigationItem[] = [
   { label: 'Approval queue', icon: LuCircleCheck },
   { label: 'Request review', icon: LuClipboardList },
@@ -157,19 +165,11 @@ export function navigationForAccess(allowedPages?: readonly string[]): Navigatio
           : allowedPages.includes('Finance Dashboard')
             ? financeNavigation
             : allowedPages.includes('Approval queue')
-              ? budgetHolderNavigation
+              ? budgetHolderSidebarNavigation
               : allowedPages.includes('Budget availability')
                 ? financeNavigation
                 : navigation;
-  return source.filter(
-    (item) =>
-      allowedPages.includes(item.label) &&
-      !(
-        allowedPages.includes('Approval queue') &&
-        !allowedPages.includes('Finance Dashboard') &&
-        item.label === 'Budget availability'
-      ),
-  );
+  return source.filter((item) => allowedPages.includes(item.label));
 }
 
 export function requestNavigationForAccess(allowedPages?: readonly string[]): NavigationItem[] {

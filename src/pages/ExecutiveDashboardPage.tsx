@@ -113,7 +113,7 @@ export function ExecutiveDashboardPage({ onViewAll }: { onViewAll?: () => void }
       eyebrow="Home / Dashboard"
       title="Executive procurement dashboard"
       description="Monitor institutional spend, approvals, suppliers and procurement performance."
-      className="executive-dashboard"
+      className="shared-overview executive-dashboard"
       controls={
         <label className="executive-search">
           <LuSearch size={15} aria-hidden="true" />
@@ -124,7 +124,7 @@ export function ExecutiveDashboardPage({ onViewAll }: { onViewAll?: () => void }
 
       <section
         aria-label="Executive procurement key performance indicators"
-        className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
+        className="overview-metrics grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
       >
         {kpiMetrics.map((metric) => {
           const Icon = metric.icon;
@@ -139,7 +139,7 @@ export function ExecutiveDashboardPage({ onViewAll }: { onViewAll?: () => void }
                   <p className="workspace-metric-label m-0 text-xs font-semibold uppercase tracking-wide text-muted">
                     {metric.title}
                   </p>
-                  <p className="workspace-metric-value mb-0 mt-2 text-2xl font-bold">{metric.value}</p>
+                  <p data-compact={String(metric.value).length > 12} className="workspace-metric-value mb-0 mt-2 text-2xl font-bold">{metric.value}</p>
                 </div>
                 <span className={`rounded-lg p-2.5 ${metric.iconClass}`}>
                   <Icon size={20} aria-hidden="true" />

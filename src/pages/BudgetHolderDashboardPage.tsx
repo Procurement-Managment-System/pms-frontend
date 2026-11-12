@@ -41,7 +41,7 @@ function totalIfComplete(values: Array<number | null | undefined>) {
 }
 
 function OverviewStat({ label, value, icon, tone, onClick }: { label: string; value: string; icon: ReactNode; tone: string; onClick?: () => void }) {
-  const content = <><div className="bho-stat-top"><span>{label}</span><i className={tone}>{icon}</i></div><strong>{value}</strong></>;
+  const content = <><div className="bho-stat-top"><span>{label}</span><i className={tone}>{icon}</i></div><strong data-compact={value.length > 12}>{value}</strong></>;
   return <article className="bho-stat">{onClick ? <button type="button" onClick={onClick} aria-label={`${label}: ${value}`}>{content}</button> : content}</article>;
 }
 
@@ -131,7 +131,7 @@ export function BudgetHolderDashboardPage({ onOpenApprovals, onOpenBudgets, onOp
       eyebrow="Home / Dashboard"
       title="Budget & requisition workspace"
       description="Review your assigned department budgets and authorized requisition queue."
-      className="budget-holder-overview"
+      className="shared-overview budget-holder-overview"
       controls={
         <>
           <label className="executive-search bho-search"><LuSearch size={15} aria-hidden="true" /><input aria-label="Search anything in requests" placeholder="Search anything" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
@@ -142,14 +142,14 @@ export function BudgetHolderDashboardPage({ onOpenApprovals, onOpenBudgets, onOp
     >
       {(error || requestsError) && <div className="bho-error" role="alert"><span>{error || requestsError}</span><button type="button" onClick={() => setRevision((value) => value + 1)}>Retry</button></div>}
       {filtersOpen && <div id="budget-holder-request-filters" className="bho-filter-panel" role="group" aria-label="Filter recent requests">{(['All', 'Open', 'Pending', 'Approved', 'Rejected'] as const).map((filter) => <button key={filter} type="button" aria-pressed={requestFilter === filter} className={requestFilter === filter ? 'selected' : ''} onClick={() => setRequestFilter(filter)}>{filter}</button>)}</div>}
-      <section className="bho-stats" aria-label="Budget holder summary">
+      <section className="overview-metrics bho-stats" aria-label="Budget holder summary">
         <OverviewStat label="Budget allocated" value={loading ? '—' : money(allocated)} icon={<LuWallet size={15} />} tone="bho-blue" onClick={() => onOpenBudgets('Allocated Budget')} />
         <OverviewStat label="Committed budget" value={loading ? '—' : money(committed)} icon={<LuWallet size={15} />} tone="bho-violet" onClick={() => onOpenBudgets('Committed Budget')} />
         <OverviewStat label="Pending approvals" value={requestsLoading || requestsError ? '—' : String(pending.length)} icon={<span>◷</span>} tone="bho-amber" onClick={onOpenApprovals} />
         <OverviewStat label="Open requests" value={requestsLoading || requestsError ? '—' : String(openRequests)} icon={<LuClipboardList size={15} />} tone="bho-green" onClick={onOpenRequests} />
       </section>
 
-      <section className="bho-charts" aria-label="Budget and request charts">
+      <section className="overview-charts bho-charts" aria-label="Budget and request charts">
         <article className="bho-panel bho-status-panel">
           <div className="bho-panel-heading"><h2>Request status</h2><button type="button" onClick={onOpenRequests}>View all →</button></div>
           <div className="bho-status-donut" style={statusStyle} role="img" aria-label={statusTotal ? `${approvedPercent}% approved` : 'Request status unavailable'}><div><strong>{statusTotal ? `${approvedPercent}%` : '—'}</strong><small>approved</small></div></div>
@@ -207,7 +207,7 @@ export function BudgetHolderDashboardPage({ onOpenApprovals, onOpenBudgets, onOp
         </article>
       </section>
 
-      <section className="bho-lower-grid">
+      <section className="overview-bottom bho-lower-grid">
         <article className="bho-panel bho-requests-panel">
           <div className="bho-panel-heading"><h2>Recent requests</h2><button type="button" onClick={onOpenRequests}>View all →</button></div>
           <div className="bho-table-scroll"><table className="bho-table"><thead><tr><th>Request</th><th>Department</th><th>Amount</th><th>Status</th><th>Updated</th></tr></thead><tbody>

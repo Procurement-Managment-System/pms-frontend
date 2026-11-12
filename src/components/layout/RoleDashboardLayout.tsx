@@ -34,9 +34,9 @@ export function RoleDashboardLayout({
       title={title}
       description={description}
       controls={actions}
-      className={`role-dashboard ${className}`}
+      className={`shared-overview role-dashboard ${className}`}
     >
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Dashboard summary">
+      <section className="overview-metrics grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Dashboard summary">
         {metrics.map(({ icon: Icon, label, value, detail, tone = 'green' }) => (
           <article key={label} className="rounded-xl border border-line bg-panel p-4 shadow-sm">
             <div className="flex items-center gap-3">
@@ -45,7 +45,7 @@ export function RoleDashboardLayout({
               </span>
               <div className="min-w-0 flex-1">
                 <p className="m-0 text-xs font-medium text-muted">{label}</p>
-                <p className="mb-0 mt-1 text-2xl font-bold tracking-tight text-content">{value}</p>
+                <p data-compact={typeof value === 'string' && value.length > 12} className="mb-0 mt-1 text-2xl font-bold tracking-tight text-content">{value}</p>
                 {detail && <p className="mb-0 mt-1 text-[11px] text-muted">{detail}</p>}
               </div>
             </div>
