@@ -1,5 +1,5 @@
 import { BrandLogo } from '../brand/BrandLogo.tsx';
-import { LuCalendarDays, LuChartColumn, LuCircleCheck, LuClipboardList, LuFileText, LuSun, LuLayoutDashboard, LuShoppingCart, LuUserRound } from 'react-icons/lu';
+import { LuCalendarDays, LuChartColumn, LuCircleCheck, LuClipboardList, LuFileText, LuSun, LuLayoutDashboard, LuUserRound } from 'react-icons/lu';
 import { roleProfiles } from '../../access/roleProfiles.ts';
 
 const navigationGroups = [
@@ -8,7 +8,6 @@ const navigationGroups = [
     { label: 'Approvals', icon: LuCircleCheck, approvalBadge: true },
     { label: 'Purchase Requests', icon: LuClipboardList, current: true },
     { label: 'Technical specifications', icon: LuFileText },
-    { label: 'Purchase Orders', icon: LuShoppingCart },
   ] },
   { title: 'FINANCE', items: [{ label: 'Budgets', icon: LuCalendarDays }, { label: 'Reports', icon: LuChartColumn }] },
   { title: 'SETTINGS', items: [{ label: 'Profile', icon: LuUserRound }, { label: 'Help & Support', icon: LuSun }] },

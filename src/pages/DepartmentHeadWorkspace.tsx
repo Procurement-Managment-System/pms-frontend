@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
-import { request } from '../api/client.ts';
 import { CurrentSessionContext, type CurrentSessionUser } from '../access/CurrentSessionContext.ts';
-import { setPreviewUserId } from '../access/previewIdentity.ts';
 import { CreateRequestContext } from '../components/layout/CreateRequestButton.tsx';
 import { CreateRequisitionPage } from './requisitions/CreateRequisitionPage.tsx';
+import { NewPurchaseRequestPage } from './department-head/NewPurchaseRequestPage.tsx';
 import { DelegateSpecificationsPage } from './DelegateSpecificationsPage.tsx';
 import { DepartmentHeadPurchaseRequestsPage } from './DepartmentHeadPurchaseRequestsPage.tsx';
 import { DepartmentDashboardPage } from './DepartmentDashboardPage.tsx';
@@ -13,7 +12,6 @@ import { DepartmentHeadBudgetDetailsPage } from './department-head/DepartmentHea
 import { DepartmentHeadReportsPage } from './department-head/DepartmentHeadReportsPage.tsx';
 import { DepartmentHeadRequestDetailsPage } from './department-head/DepartmentHeadRequestDetailsPage.tsx';
 import type { BudgetMetric } from '../api/budgets/budgetTypes.ts';
-import { DepartmentHeadPurchaseOrdersPage } from './department-head/DepartmentHeadPurchaseOrdersPage.tsx';
 import { DepartmentHeadHelpSupportPage } from './department-head/DepartmentHeadHelpSupportPage.tsx';
 import { DepartmentHeadProfilePage } from './department-head/DepartmentHeadProfilePage.tsx';
 import { DepartmentHeadNotificationsPage } from './department-head/DepartmentHeadNotificationsPage.tsx';
@@ -29,6 +27,7 @@ type WorkspaceView =
   | 'approvals'
   | 'approval-detail'
   | 'create'
+  | 'new-request'
   | 'delegated'
   | 'budgets'
   | 'budget-details'
@@ -67,25 +66,25 @@ function readViewFromUrl(): WorkspaceView {
     return 'requests';
   if (pathname === '/department-head/technical-specifications') return 'delegated';
   if (pathname === '/department-head/reports') return 'reports';
-  if (pathname === '/department-head/purchase-orders') return 'purchase-orders';
   if (pathname === '/department-head/help-support') return 'help-support';
   if (pathname === '/department-head/profile') return 'profile';
   if (pathname === '/department-head/notifications') return 'notifications';
   if (pathname === '/department-head/item-categorization') return 'item-categorization';
   if (pathname === '/department-head/drafts') return 'drafts';
   if (pathname === '/department-head/create-request') return 'create';
+  if (pathname === '/department-head/new-request') return 'new-request';
   const view = params.get('view');
   if (
     view === 'approvals' ||
     view === 'approval-detail' ||
     view === 'create' ||
+    view === 'new-request' ||
     view === 'delegated' ||
     view === 'requests' ||
     view === 'dashboard' ||
     view === 'budgets' ||
     view === 'budget-details' ||
     view === 'reports' ||
-    view === 'purchase-orders' ||
     view === 'profile' ||
     view === 'help-support'
   )
@@ -141,9 +140,10 @@ const viewPath: Record<WorkspaceView, string> = {
   approvals: '/department-head/approvals',
   'approval-detail': '/department-head/approvals',
   create: '/department-head/create-request',
+  'new-request': '/department-head/new-request',
   delegated: '/department-head/technical-specifications',
   reports: '/department-head/reports',
-  'purchase-orders': '/department-head/purchase-orders',
+  'purchase-orders': '/department-head',
   'help-support': '/department-head/help-support',
   profile: '/department-head/profile',
   notifications: '/department-head/notifications',
@@ -210,7 +210,7 @@ function DepartmentHeadWorkspaceTool({
 function DepartmentHeadWorkspaceContent() {
   const [view, setView] = useState<WorkspaceView>(readViewFromUrl);
   const [dark, setDark] = useState(readInitialTheme);
-  const [createRequestOpen, setCreateRequestOpen] = useState(() => readViewFromUrl() === 'create');
+  const [createRequestOpen, setCreateRequestOpen] = useState(() => ['create', 'new-request'].includes(readViewFromUrl()));
   const [draftToEditId, setDraftToEditId] = useState<number | undefined>(() => {
     const value = Number(new URLSearchParams(window.location.search).get('draft'));
     return value > 0 ? value : undefined;
@@ -237,7 +237,7 @@ function DepartmentHeadWorkspaceContent() {
       setView(nextView);
       setDetailId(readRequestId());
       setBudgetMetric(readBudgetMetric());
-      setCreateRequestOpen(nextView === 'create');
+      setCreateRequestOpen(nextView === 'create' || nextView === 'new-request');
       const draftId = Number(new URLSearchParams(window.location.search).get('draft'));
       setDraftToEditId(draftId > 0 ? draftId : undefined);
     };
@@ -251,7 +251,7 @@ function DepartmentHeadWorkspaceContent() {
     setView(nextView);
     setMobileNavOpen(false);
     setDetailId(null);
-    setCreateRequestOpen(nextView === 'create');
+    setCreateRequestOpen(nextView === 'create' || nextView === 'new-request');
     if (nextView !== 'create') setDraftToEditId(undefined);
   }
 
@@ -300,7 +300,7 @@ function DepartmentHeadWorkspaceContent() {
   function closeCreateRequest() {
     setCreateRequestOpen(false);
     setDraftToEditId(undefined);
-    if (view === 'create') navigateTo('requests');
+    if (view === 'create' || view === 'new-request') navigateTo('requests');
   }
 
   function openCreateRequest(draftId?: number) {
@@ -310,6 +310,14 @@ function DepartmentHeadWorkspaceContent() {
     setView('create');
     setDetailId(null);
     setDraftToEditId(draftId);
+    setCreateRequestOpen(true);
+  }
+
+  function openNewRequest() {
+    window.history.pushState({ departmentHeadView: 'new-request' }, '', workspaceUrl(viewPath['new-request']));
+    setView('new-request');
+    setDetailId(null);
+    setDraftToEditId(undefined);
     setCreateRequestOpen(true);
   }
 
@@ -336,7 +344,20 @@ function DepartmentHeadWorkspaceContent() {
 
   return (
     <CreateRequestContext.Provider value={() => openCreateRequest()}>
-      {createRequestOpen ? (
+      {createRequestOpen && view === 'new-request' ? (
+        <NewPurchaseRequestPage
+          dark={dark}
+          toggleTheme={toggleTheme}
+          onCancel={closeCreateRequest}
+          onSubmitted={(requestId) => {
+            closeCreateRequest();
+            setRequestsVersion((version) => version + 1);
+            openRequest(String(requestId));
+          }}
+          onViewRequest={(requestId) => openRequest(String(requestId))}
+          onNavigate={navigateFromSidebar}
+        />
+      ) : createRequestOpen ? (
         <CreateRequisitionPage
           key={draftToEditId ?? 'department-head-new-requisition'}
           dark={dark}
@@ -367,7 +388,6 @@ function DepartmentHeadWorkspaceContent() {
           toggleTheme={toggleTheme}
           onOpenRequests={() => navigateTo('requests')}
           onOpenDashboard={() => navigateTo('dashboard')}
-          onOpenPurchaseOrders={() => navigateTo('purchase-orders')}
           onOpenBudgets={() => navigateTo('budgets')}
           onOpenReports={() => navigateTo('reports')}
           onOpenHelp={() => navigateTo('help-support')}
@@ -466,29 +486,15 @@ function DepartmentHeadWorkspaceContent() {
             else navigateTo(page === 'profile' ? 'profile' : page);
           }}
         />
-      ) : view === 'purchase-orders' ? (
-        <DepartmentHeadPurchaseOrdersPage
-          dark={dark}
-          toggleTheme={toggleTheme}
-          onNavigate={(page) => {
-            if (page === 'overview') navigateTo('dashboard');
-            else if (page === 'approvals') navigateTo('approvals');
-            else if (page === 'requests') navigateTo('requests');
-            else if (page === 'budgets') navigateTo('budgets');
-            else if (page === 'reports') navigateTo('reports');
-            else if (page === 'help') navigateTo('help-support');
-            else if (page === 'profile') navigateTo('profile');
-          }}
-        />
       ) : view === 'dashboard' ? (
         <DepartmentDashboardPage
           dark={dark}
           toggleTheme={toggleTheme}
           onOpenRequests={() => navigateTo('requests')}
+          onNewRequest={openNewRequest}
           onOpenApprovals={() => navigateTo('approvals')}
           onOpenBudgets={() => navigateTo('budgets')}
           onOpenReports={() => navigateTo('reports')}
-          onOpenPurchaseOrders={() => navigateTo('purchase-orders')}
           onOpenHelp={() => navigateTo('help-support')}
           onOpenProfile={() => navigateTo('profile')}
           onOpenRequest={(id) => openRequest(String(id))}
@@ -505,7 +511,6 @@ function DepartmentHeadWorkspaceContent() {
           onOpenApprovals={() => navigateTo('approvals')}
           onOpenBudgets={() => navigateTo('budgets')}
           onOpenReports={() => navigateTo('reports')}
-          onOpenPurchaseOrders={() => navigateTo('purchase-orders')}
           onOpenHelp={() => navigateTo('help-support')}
           onOpenProfile={() => navigateTo('profile')}
         />
@@ -519,7 +524,6 @@ function DepartmentHeadWorkspaceContent() {
           onOpenDashboard={() => navigateTo('dashboard')}
           onOpenApprovals={() => navigateTo('approvals')}
           onOpenReports={() => navigateTo('reports')}
-          onOpenPurchaseOrders={() => navigateTo('purchase-orders')}
           onOpenHelp={() => navigateTo('help-support')}
           onOpenProfile={() => navigateTo('profile')}
         />
@@ -568,7 +572,6 @@ function DepartmentHeadWorkspaceContent() {
           onOpenApprovals={() => navigateTo('approvals')}
           onOpenBudgets={() => navigateTo('budgets')}
           onOpenReports={() => navigateTo('reports')}
-          onOpenPurchaseOrders={() => navigateTo('purchase-orders')}
           onOpenHelp={() => navigateTo('help-support')}
           onOpenProfile={() => navigateTo('profile')}
         />
@@ -577,35 +580,8 @@ function DepartmentHeadWorkspaceContent() {
   );
 }
 
-/** Resolve the signed-in browser session before mounting pages that make API calls. */
-export function DepartmentHeadWorkspace() {
-  const [sessionUser, setSessionUser] = useState<CurrentSessionUser | null>(null);
-  const [sessionChecked, setSessionChecked] = useState(false);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    void request<{
-      authenticated: boolean;
-      user: CurrentSessionUser | null;
-    }>('/auth/session/', { signal: controller.signal })
-      .then((session) => {
-        if (controller.signal.aborted) return;
-        if (session.authenticated) setPreviewUserId('');
-        setSessionUser(session.authenticated ? session.user : null);
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setSessionUser(null);
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setSessionChecked(true);
-      });
-    return () => controller.abort();
-  }, []);
-
-  if (!sessionChecked) {
-    return <div className="p-6 text-sm text-muted" role="status">Checking your session…</div>;
-  }
-
+/** Share the app-verified browser session with department head pages. */
+export function DepartmentHeadWorkspace({ sessionUser = null }: { sessionUser?: CurrentSessionUser | null }) {
   return (
     <CurrentSessionContext.Provider value={sessionUser}>
       <DepartmentHeadWorkspaceContent />

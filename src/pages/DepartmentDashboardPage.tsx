@@ -4,21 +4,23 @@ import { DepartmentHeadSidebar } from '../components/layout/DepartmentHeadSideba
 import { ProcurementDashboardDesign } from '../components/layout/ProcurementDashboardDesign.tsx';
 import '../styles/department-head/createPurchaseRequest.css';
 
-export function DepartmentDashboardPage({ dark, toggleTheme, onOpenRequests, onOpenApprovals, onOpenBudgets, onOpenReports, onOpenPurchaseOrders, onOpenHelp, onOpenProfile }: {
+export function DepartmentDashboardPage({ dark, toggleTheme, onOpenRequests, onNewRequest, onOpenApprovals, onOpenBudgets, onOpenReports, onOpenHelp, onOpenProfile, onOpenRequest }: {
   dark: boolean; toggleTheme: () => void; onOpenRequests: () => void; onOpenApprovals: () => void;
-  onOpenBudgets?: () => void; onOpenReports: () => void; onOpenPurchaseOrders?: () => void;
+  onNewRequest: () => void;
+  onOpenBudgets?: () => void; onOpenReports: () => void;
   onOpenHelp?: () => void; onOpenProfile?: () => void; onOpenRequest: (id: string) => void;
 }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [approvalCount, setApprovalCount] = useState(0);
   return <div className={`purchase-screen department-head-screen ${dark ? 'theme-dark' : 'theme-light'}`}>
-    <DepartmentHeadSidebar activePage="overview" dark={dark} mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} toggleTheme={toggleTheme} approvalCount={3}
+    <DepartmentHeadSidebar activePage="overview" dark={dark} mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} toggleTheme={toggleTheme} approvalCount={approvalCount}
       onNavigate={(page) => {
         if (page === 'approvals') onOpenApprovals(); else if (page === 'budgets') onOpenBudgets?.(); else if (page === 'reports') onOpenReports();
-        else if (page === 'requests') onOpenRequests(); else if (page === 'purchase-orders') onOpenPurchaseOrders?.(); else if (page === 'profile') onOpenProfile?.(); else if (page === 'help') onOpenHelp?.();
+        else if (page === 'requests') onOpenRequests(); else if (page === 'profile') onOpenProfile?.(); else if (page === 'help') onOpenHelp?.();
       }} />
     <div className="purchase-content"><DepartmentHeadHeader showCreateRequest={false} showSearchIcon onOpenMenu={() => setMobileNavOpen((open) => !open)} onOpenProfile={onOpenProfile} />
       <main className="purchase-main department-head-requests department-overview">
-        <ProcurementDashboardDesign audience="department" onNewRequest={onOpenRequests} onApprovals={onOpenApprovals} onPurchaseOrders={onOpenPurchaseOrders} />
+        <ProcurementDashboardDesign audience="department" onNewRequest={onNewRequest} onApprovals={onOpenApprovals} onRequests={onOpenRequests} onOpenRequest={onOpenRequest} onPendingApprovalsCount={setApprovalCount} />
       </main>
     </div>
   </div>;
