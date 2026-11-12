@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { LuArrowLeft } from 'react-icons/lu';
 import { CreateRequisitionForm } from '../../components/requisitions/CreateRequisitionModal.tsx';
 import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from '../../components/layout/DepartmentHeadSidebar.tsx';
 import { PurchaseRequestsHeader } from '../../components/department-head/PurchaseRequestsHeader.tsx';
@@ -33,19 +32,7 @@ export function CreateRequisitionPage({
 }: CreateRequisitionPageProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const content = (
-    <div
-      className={`create-requisition-page mx-auto w-full ${
-        departmentHeadLayout ? 'max-w-[1540px]' : 'max-w-6xl'
-      } space-y-4`}
-    >
-      <button
-        type="button"
-        onClick={onCancel}
-        className="secondary-button inline-flex items-center gap-2"
-      >
-        <LuArrowLeft size={16} aria-hidden="true" />
-        Back
-      </button>
+    <div className="create-requisition-page mx-auto flex h-full min-h-0 w-full max-w-[1500px] min-w-0 flex-col">
       <CreateRequisitionForm
         dark={dark}
         draftId={draftId}

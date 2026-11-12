@@ -4,7 +4,6 @@ import {
   LuCalendarDays,
   LuCheck,
   LuCircleCheck,
-  LuFileText,
   LuMessageCircle,
   LuPlus,
   LuSave,
@@ -246,34 +245,15 @@ export function CreateRequisitionForm({
   }
 
   return (
-    <div className={dark ? 'dark' : ''}>
-      <section aria-labelledby="create-requisition-title" className="flex min-w-0 w-full flex-col">
-        <header className="flex shrink-0 items-center justify-between py-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-300">
-              <LuFileText size={23} />
-            </div>
-            <div>
-              <h2
-                id="create-requisition-title"
-                className="text-lg font-bold text-slate-900 dark:text-white sm:text-xl"
-              >
-                Create Purchase Request
-              </h2>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
-                Raise a request for goods or services.
-              </p>
-            </div>
-          </div>
-        </header>
-
+    <div className={`flex min-h-0 min-w-0 flex-1 flex-col ${dark ? 'dark' : ''}`}>
+      <section aria-label="Create purchase request" className="flex min-h-0 min-w-0 w-full flex-1 flex-col">
         <form
           onSubmit={handleStepSubmit}
           noValidate
           aria-busy={formLoading || submitting}
-          className="flex min-h-0 flex-1 flex-col text-sm"
+          className="flex min-h-0 flex-1 flex-col overflow-hidden text-sm"
         >
-          <nav aria-label="Request steps" className="border-b-4 border-accent py-5">
+          <nav aria-label="Request steps" className="shrink-0 border-b-4 border-accent pt-0 pb-3">
             <ol className="grid grid-cols-5">
               {steps.map((label, index) => (
                 <li key={label} className="relative min-w-0">
@@ -325,7 +305,7 @@ export function CreateRequisitionForm({
             ref={stepPanel}
             tabIndex={-1}
             aria-label={`Step ${step} of ${steps.length}: ${steps[step - 1]}`}
-            className="min-w-0 flex-1 py-4 outline-none"
+            className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain py-4 outline-none"
           >
             {formLoading && (
               <p
@@ -916,7 +896,7 @@ export function CreateRequisitionForm({
             </fieldset>
           </div>
 
-          <footer className="!mt-0 !flex shrink-0 flex-wrap items-center justify-end gap-2 py-4 !opacity-100">
+          <footer className="!mt-0 !flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-line bg-panel py-3 !opacity-100">
             {getFieldError('form') && (
               <p
                 role="alert"
