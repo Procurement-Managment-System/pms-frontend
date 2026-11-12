@@ -53,6 +53,7 @@ import { AccessProvider } from './access/AccessContext.tsx';
 import { ConfigurationWorkspace, ConfigurationProvider } from './components/system-admin/ConfigurationWorkspace.tsx';
 import { isConfigurationPage, normalizeConfigurationPage } from './data/system-admin/navigation.ts';
 import { ExecutiveDashboardPage } from './pages/ExecutiveDashboardPage.tsx';
+import { CfoSchoolApprovalsPage } from './pages/CfoSchoolApprovalsPage.tsx';
 import { FinanceDashboardPage } from './pages/FinanceDashboardPage.tsx';
 import { BudgetHolderDashboardPage } from './pages/BudgetHolderDashboardPage.tsx';
 import { FinanceAllocatedBudgetPage } from './pages/FinanceAllocatedBudgetPage.tsx';
@@ -77,6 +78,7 @@ import { SupplierDocumentsPage } from './pages/SupplierDocumentsPage.tsx';
 import { SupplierPurchaseOrdersPage } from './pages/SupplierPurchaseOrdersPage.tsx';
 import { SupplierOpportunitiesPage } from './pages/SupplierOpportunitiesPage.tsx';
 import { SupplierSolicitationPage } from './pages/SupplierSolicitationPage.tsx';
+import { logout } from './services/logout.ts';
 import { ProcurementDeliveriesPage } from './pages/ProcurementDeliveriesPage.tsx';
 import { ProcurementContractsPage } from './pages/ProcurementContractsPage.tsx';
 
@@ -89,6 +91,7 @@ export default function App() {
 
   const [sessionChecked, setSessionChecked] = useState(false);
   const [sessionUser, setSessionUser] = useState<CurrentSessionUser | null>(null);
+  const [logoutError, setLogoutError] = useState('');
 
   useEffect(() => {
     if (isPublicRoute) return;
@@ -167,13 +170,15 @@ export default function App() {
           <button
             className="mt-6 rounded-lg bg-slate-900 px-5 py-3 text-sm font-semibold text-white"
             onClick={() => {
-              void request('/auth/logout/', { method: 'POST' }).finally(() => {
-                setSessionUser(null);
+              setLogoutError('');
+              void logout().catch((reason: unknown) => {
+                setLogoutError(reason instanceof Error ? reason.message : 'Unable to sign out. Please try again.');
               });
             }}
           >
             Log out
           </button>
+          {logoutError && <p role="alert">{logoutError}</p>}
         </section>
       </main>
     );
@@ -375,10 +380,7 @@ export function AdminApp({
     const quotationShortcut = name === 'Requisitions:Quotations';
     const destination = normalizeConfigurationPage(quotationShortcut ? 'Requisitions' : name);
     if (destination === 'Log out') {
-      void request('/auth/logout/', { method: 'POST' })
-        .then(() => {
-          window.location.assign('/login');
-        })
+      void logout()
         .catch((error: unknown) => {
           notify(error instanceof Error ? error.message : 'Unable to sign out. Please try again.', 'error');
         });
@@ -681,6 +683,7 @@ export function AdminApp({
             page !== 'Bid Evaluation' &&
             page !== 'Dashboard' &&
             page !== 'Executive Dashboard' &&
+            page !== 'School approvals' &&
             page !== 'Finance Dashboard' &&
             page !== 'Financial coding' &&
             page !== 'Approval queue' &&
@@ -883,6 +886,8 @@ export function AdminApp({
             <ProcurementContractsPage />
           ) : access.id === 'procurement-officer' && page === 'Purchase Orders' ? (
             <PurchaseOrdersPage navigate={navigate} />
+          ) : access.id === 'cfo' && page === 'School approvals' ? (
+            <CfoSchoolApprovalsPage />
           ) : page === 'Executive Dashboard' ? (
             <ExecutiveDashboardPage onViewAll={() => navigate('Reports')} />
           ) : access.id === 'finance' &&
@@ -921,7 +926,7 @@ export function AdminApp({
           ) : page === 'Reports' && access.id === 'cfo' ? null : page === 'Reports' ? (
             <ReportsPage audience={access.id === 'finance' ? 'finance' : access.id === 'budget-holder' ? 'department_head' : undefined} budgetHolder={access.id === 'budget-holder'} />
           ) : page === 'Item Categorization' ? (
-            <CatalogueSelectionPage onOtherRequest={() => setNonCatalogueRequestOpen(true)} onEditDraft={openDraft} />
+            <CatalogueSelectionPage canDelete={access.id === 'system-admin'} onOtherRequest={() => setNonCatalogueRequestOpen(true)} onEditDraft={openDraft} />
           ) : page === 'Dashboard' ? (
             access.id === 'budget-holder' ? (
               <BudgetHolderDashboardPage

@@ -16,7 +16,7 @@ import {
   readUserProfile,
   subscribeToUserProfile,
 } from '../../services/profileStore.ts';
-import { request } from '../../api/client.ts';
+import { logout } from '../../services/logout.ts';
 
 /** The operational frame is shared; navigation destinations remain owned by each role. */
 export function OperationalSidebar({
@@ -29,14 +29,18 @@ export function OperationalSidebar({
   );
   const [profile, setProfile] = useState(readUserProfile);
   const [logoutError, setLogoutError] = useState('');
+  const [loggingOut, setLoggingOut] = useState(false);
   async function signOut() {
+    setLogoutError('');
+    setLoggingOut(true);
     try {
-      await request('/auth/logout/', { method: 'POST' });
-      window.location.assign('/login');
+      await logout();
     } catch (reason) {
       setLogoutError(
         reason instanceof Error ? reason.message : 'Unable to sign out. Please try again.',
       );
+    } finally {
+      setLoggingOut(false);
     }
   }
   useEffect(() => subscribeToUserProfile(() => setProfile(readUserProfile())), []);
@@ -146,9 +150,9 @@ export function OperationalSidebar({
                 {props.dark ? 'Light mode' : 'Dark mode'}
               </button>
               <button onClick={props.onNeedHelp}>Help & support</button>
-              <button onClick={() => void signOut()}>
+              <button type="button" disabled={loggingOut} onClick={() => void signOut()}>
                 <LuLogOut size={18} />
-                Log out
+                {loggingOut ? 'Logging out…' : 'Log out'}
               </button>
               {logoutError && <p role="alert">{logoutError}</p>}
             </div>

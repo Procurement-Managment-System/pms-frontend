@@ -1,0 +1,25 @@
+import { request } from '../api/client.ts';
+
+let pendingLogout: Promise<void> | undefined;
+
+/** End the real session before clearing local identity or leaving the workspace. */
+export function logout(): Promise<void> {
+  if (pendingLogout) return pendingLogout;
+  pendingLogout = (async () => {
+    // Another tab or a login can rotate the CSRF token cached by this tab.
+    await request('/auth/session/', { cache: 'no-store' });
+    await request('/auth/logout/', { method: 'POST' });
+    try {
+      window.sessionStorage.removeItem('greenhill-dev-preview-user');
+      window.sessionStorage.removeItem('greenhill-dev-role-preview');
+      window.sessionStorage.removeItem('greenhill.department-head.pending-approvals');
+      window.localStorage.removeItem('gh-profile');
+    } catch {
+      // Restricted browser storage must not prevent leaving an ended session.
+    }
+    window.location.replace('/login');
+  })().finally(() => {
+    pendingLogout = undefined;
+  });
+  return pendingLogout;
+}
