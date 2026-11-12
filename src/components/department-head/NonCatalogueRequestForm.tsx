@@ -71,9 +71,9 @@ export function NonCatalogueRequestForm({ open, dark, onClose, onSubmitted, init
   const [clarificationSent, setClarificationSent] = useState(false);
   const [clarificationNotice, setClarificationNotice] = useState('');
   const [delegateError, setDelegateError] = useState('');
-  const campuses = useApiCollection<{ id: number; name: string; is_active: boolean }>('/api/campuses/', open);
-  const departments = useApiCollection<{ id: number; name: string; campus: string; is_active: boolean }>('/api/departments/', open);
-  const users = useApiCollection<UserOption>('/api/users/?is_active=true', open);
+  const campuses = useApiCollection<{ id: number; name: string; is_active: boolean }>('/api/requisition-lookups/schools/', open);
+  const departments = useApiCollection<{ id: number; name: string; campus: string; is_active: boolean }>('/api/requisition-lookups/departments/', open);
+  const users = useApiCollection<UserOption>('/api/requisition-lookups/people/', open);
   const campusOptions = campuses.records.filter((campus) => campus.is_active);
   const departmentOptions = departments.records.filter(
     (department) => department.is_active && (!values.campus || department.campus === values.campus),

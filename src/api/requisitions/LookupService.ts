@@ -42,17 +42,17 @@ export class LookupService {
   }
 
   async campuses(): Promise<LookupOption[]> {
-    const records = await this.all<LookupOption>('/api/campuses/');
+    const records = await this.all<LookupOption>('/api/requisition-lookups/schools/');
     return records.filter((campus) => campus.is_active !== false);
   }
 
   async departments(): Promise<LookupOption[]> {
-    const records = await this.all<LookupOption>('/api/departments/');
+    const records = await this.all<LookupOption>('/api/requisition-lookups/departments/');
     return records.filter((department) => department.is_active !== false);
   }
 
   async costCenters(): Promise<LookupOption[]> {
-    const records = await this.all<LookupOption>('/api/cost-centers/');
+    const records = await this.all<LookupOption>('/api/requisition-lookups/cost-centers/');
     return records.filter((costCenter) => costCenter.is_active !== false);
   }
 

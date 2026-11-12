@@ -110,9 +110,9 @@ export function CatalogueSelectionPage({
   onEditDraft,
 }: CatalogueSelectionPageProps) {
   const catalogue = useApiCollection<CatalogueApiItem>('/api/catalogue/items/');
-  const campuses = useApiCollection<Campus>('/api/campuses/');
-  const departments = useApiCollection<Department>('/api/departments/');
-  const costCentres = useApiCollection<CostCentre>('/api/cost-centers/');
+  const campuses = useApiCollection<Campus>('/api/requisition-lookups/schools/');
+  const departments = useApiCollection<Department>('/api/requisition-lookups/departments/');
+  const costCentres = useApiCollection<CostCentre>('/api/requisition-lookups/cost-centers/');
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All categories');
   const [type, setType] = useState('Goods & services');
