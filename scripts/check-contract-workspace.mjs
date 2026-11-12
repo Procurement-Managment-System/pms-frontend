@@ -16,6 +16,7 @@ let sequence = 0;
 const pending = new Map();
 const errors = [];
 const mutations = [];
+const budgetOverviewAdminRequests = [];
 function send(method, params = {}) {
   return new Promise((resolve, reject) => {
     const id = ++sequence;
@@ -275,9 +276,15 @@ ws.onmessage = async (event) => {
       }
     }
   }
+  let responseCode = 200;
+  if (['/api/cost-centers/', '/api/campuses/', '/api/departments/', '/api/users/', '/api/configuration/workspace/', '/api/admin/dashboard/summary/'].includes(path) && await evaluate(`new URLSearchParams(location.search).get('previewRole') === 'budget-holder'`)) {
+    if (await evaluate(`Boolean(document.querySelector('.budget-holder-overview'))`)) budgetOverviewAdminRequests.push(path);
+    responseCode = 403;
+    result = { detail: 'System administrator access is required.' };
+  }
   await send('Fetch.fulfillRequest', {
     requestId,
-    responseCode: 200,
+    responseCode,
     responseHeaders: [{ name: 'Content-Type', value: 'application/json' }],
     body: Buffer.from(JSON.stringify(result)).toString('base64'),
   }).catch((error) => {
@@ -680,6 +687,9 @@ try {
         assert.ok(await evaluate(`[...document.querySelectorAll('.overview-metric-value')].every(node=>node.getBoundingClientRect().height <= parseFloat(getComputedStyle(node).lineHeight)+1)`), role + ' keeps each summary value on one line');
       }
       if (role === 'budget-holder') {
+        await until(`!document.querySelector('.bho-refresh:disabled')`);
+        assert.deepEqual(budgetOverviewAdminRequests, [], 'Budget Holder Overview never requests administrator-only resources');
+        assert.ok(await evaluate(`!document.querySelector('.budget-holder-overview [role="alert"]')`), 'Budget Holder Overview loads without an administrator-access banner');
         assert.equal(await evaluate(`document.querySelectorAll('.budget-holder-overview .overview-metrics button').length`), 4, 'Shared Budget Holder metric cards retain their existing actions');
         assert.deepEqual(await evaluate(`[...document.querySelectorAll('.operational-navigation button')].map(node=>node.textContent.trim())`), ['Overview', 'Approval queue', 'Budget', 'Reports', 'Create Requisition', 'Item Categorization', 'My Requests', 'Drafts']);
         await click('Budget', '.operational-navigation button');
