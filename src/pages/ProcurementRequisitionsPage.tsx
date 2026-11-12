@@ -153,7 +153,7 @@ export function ProcurementRequisitionsPage({ onNavigate, initialWorkflowStage }
   }, [detailRecordId, revision]);
   const approvalDates: Record<number, string> = {};
 
-  const solicitationByRequisition = useMemo(() => new Map(solicitations.map((item) => [item.requisition, item])), [solicitations]);
+  const solicitationByRequisition = useMemo(() => new Map(solicitations.flatMap((item) => (item.requisition_ids || [item.requisition]).map(id => [id, item] as const))), [solicitations]);
   const hasMethod = (record: RequisitionRecord) => Boolean(record.procurement_rule || record.procurement_method_display || solicitationByRequisition.has(record.id));
   const departments = [...new Map(records.filter((record) => record.department != null).map((record) => [String(record.department), record.department_name || `Department ${record.department}`]))];
   const tabRecords = useMemo(() => {

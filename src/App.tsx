@@ -76,14 +76,16 @@ import { SupplierCompanyProfilePage } from './pages/SupplierCompanyProfilePage.t
 import { SupplierDocumentsPage } from './pages/SupplierDocumentsPage.tsx';
 import { SupplierPurchaseOrdersPage } from './pages/SupplierPurchaseOrdersPage.tsx';
 import { SupplierOpportunitiesPage } from './pages/SupplierOpportunitiesPage.tsx';
+import { SupplierSolicitationPage } from './pages/SupplierSolicitationPage.tsx';
 import { ProcurementDeliveriesPage } from './pages/ProcurementDeliveriesPage.tsx';
 import { ProcurementContractsPage } from './pages/ProcurementContractsPage.tsx';
 
 export default function App() {
+  const supplierInvitationToken = new URLSearchParams(window.location.search).get('supplierInvitation');
   const supplierOnboarding = new URLSearchParams(window.location.search).has('supplierOnboarding');
   const externalApprovalToken = window.location.pathname.match(/^\/external-approval\/([^/]+)\/?$/)?.[1];
 
-  const isPublicRoute = supplierOnboarding || Boolean(externalApprovalToken);
+  const isPublicRoute = supplierOnboarding || Boolean(externalApprovalToken) || Boolean(supplierInvitationToken);
 
   const [sessionChecked, setSessionChecked] = useState(false);
   const [sessionUser, setSessionUser] = useState<CurrentSessionUser | null>(null);
@@ -119,6 +121,7 @@ export default function App() {
   }, [isPublicRoute]);
 
   if (supplierOnboarding) return <SupplierOnboarding />;
+  if (supplierInvitationToken) return <SupplierSolicitationPage token={supplierInvitationToken} />;
 
   if (externalApprovalToken) {
     return (

@@ -1963,6 +1963,7 @@ function WorkspaceFields({
               {[
                 ['direct', 'Direct procurement'],
                 ['rfq', 'Request for quotation'],
+                ['rfp', 'Request for proposal'],
                 ['open_tender', 'Open tender'],
                 ['restricted_tender', 'Restricted tender'],
                 ['single_source', 'Single source'],
