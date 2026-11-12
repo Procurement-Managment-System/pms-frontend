@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { request } from '../../api/client.ts';
 import { listRecords } from '../../hooks/useApiCollection.ts';
 import { adminConfigurationApi } from '../../api/settings/systemSettings.ts';
+import { notifyNotificationsChanged } from '../../api/activity/notifications.ts';
+import { LuCheck, LuDownload, LuFileText, LuRefreshCw, LuSearch, LuX } from 'react-icons/lu';
 
 type Row = {
   item_id?: number;
@@ -30,6 +32,8 @@ type Submission = {
   review_note: string;
   can_review: boolean;
   has_file: boolean;
+  created_at?: string;
+  reviewed_at?: string | null;
 };
 type Item = Row & { id: number };
 const emptyRow = (): Row => ({ category: '', name: '', type: 'goods', description: '', code: '' });
@@ -107,6 +111,10 @@ export function CatalogueManagement({
   const [loading, setLoading] = useState(true);
   const [notes, setNotes] = useState<Record<number, string>>({});
   const [revision, setRevision] = useState(0);
+  const [reviewId, setReviewId] = useState<number>();
+  const [reviewStatus, setReviewStatus] = useState('Pending');
+  const [reviewSearch, setReviewSearch] = useState('');
+  const [reviewPage, setReviewPage] = useState(1);
   const load = useCallback(async () => {
     setLoading(true);
     setError('');
@@ -212,6 +220,12 @@ export function CatalogueManagement({
       window.dispatchEvent(
         new CustomEvent('greenhill:records-changed', { detail: { path: '/api/catalogue/items/' } }),
       );
+      window.dispatchEvent(
+        new CustomEvent('greenhill:records-changed', {
+          detail: { path: '/api/frontend/categories/' },
+        }),
+      );
+      notifyNotificationsChanged();
       setRevision((value) => value + 1);
     } catch (reason) {
       setError(errorText(reason));
@@ -238,6 +252,274 @@ export function CatalogueManagement({
       ...items.map((item) => item.category),
     ]),
   ].sort();
+  if (review) {
+    const visible = submissions.filter(
+      (item) =>
+        (!reviewStatus || item.status === reviewStatus) &&
+        `${item.id} ${item.source_name} ${item.submitted_by} ${item.rows.map((row) => `${row.category} ${row.name}`).join(' ')}`
+          .toLowerCase()
+          .includes(reviewSearch.toLowerCase()),
+    );
+    const current = submissions.find((item) => item.id === reviewId);
+    const pages = Math.max(1, Math.ceil((current?.rows.length || 0) / 20));
+    return (
+      <section aria-label="Catalogue Finance approvals" className="grid min-w-0 gap-5">
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="m-0 text-lg font-semibold">Catalogue and item approvals</h2>
+            <p className="mt-1 text-sm text-muted">
+              Review uploads, new items and edits before publishing them for every user.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-3 py-2 text-sm disabled:opacity-50"
+            disabled={busy || loading}
+            onClick={() => setRevision((value) => value + 1)}
+          >
+            <LuRefreshCw aria-hidden="true" />
+            Refresh
+          </button>
+        </header>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {['Pending', 'Approved', 'Rejected'].map((value) => (
+            <button
+              type="button"
+              key={value}
+              aria-pressed={reviewStatus === value}
+              onClick={() => setReviewStatus(value)}
+              className={`rounded-xl border bg-panel p-4 text-left ${reviewStatus === value ? 'border-accent' : 'border-line'}`}
+            >
+              <span className="block text-sm text-muted">
+                {value === 'Pending' ? 'Awaiting Finance' : value}
+              </span>
+              <strong className="mt-2 block text-2xl">
+                {loading ? '—' : submissions.filter((item) => item.status === value).length}
+              </strong>
+            </button>
+          ))}
+        </div>
+        {error && (
+          <p
+            role="alert"
+            className="rounded-lg border border-red-300 bg-panel p-3 text-sm text-red-600 dark:text-red-300"
+          >
+            {error}
+          </p>
+        )}
+        {notice && (
+          <p role="status" className="rounded-lg border border-line bg-panel p-3 text-sm">
+            {notice}
+          </p>
+        )}
+        <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+          <section
+            aria-label="Catalogue submissions"
+            className="min-w-0 rounded-xl border border-line bg-panel p-4"
+          >
+            <label className="mb-3 flex items-center gap-2 rounded-lg border border-line bg-surface px-3">
+              <LuSearch aria-hidden="true" />
+              <input
+                aria-label="Search catalogue submissions"
+                value={reviewSearch}
+                onChange={(event) => setReviewSearch(event.target.value)}
+                placeholder="Document, item, category or added by"
+                className="min-h-10 min-w-0 w-full bg-transparent text-sm"
+              />
+            </label>
+            <label className="mb-4 flex flex-wrap items-center gap-2 text-sm">
+              Status
+              <select
+                aria-label="Catalogue approval status"
+                value={reviewStatus}
+                onChange={(event) => setReviewStatus(event.target.value)}
+                className="min-h-10 rounded-lg border border-line bg-surface px-3"
+              >
+                <option value="">All submissions</option>
+                <option>Pending</option>
+                <option>Approved</option>
+                <option>Rejected</option>
+              </select>
+            </label>
+            {loading && (
+              <p role="status" className="text-sm text-muted">
+                Loading submissions…
+              </p>
+            )}
+            {!loading && !visible.length && (
+              <div className="py-10 text-center">
+                <LuFileText className="mx-auto mb-3 text-accent" size={32} aria-hidden="true" />
+                <h3 className="text-sm font-semibold">No matching submissions</h3>
+                <p className="text-sm text-muted">
+                  Documents and items sent to Finance will appear here.
+                </p>
+              </div>
+            )}
+            <div className="grid gap-3">
+              {visible.map((item) => (
+                <button
+                  type="button"
+                  key={item.id}
+                  disabled={busy}
+                  aria-pressed={reviewId === item.id}
+                  onClick={() => {
+                    setReviewId(item.id);
+                    setReviewPage(1);
+                  }}
+                  className={`min-w-0 rounded-lg border p-4 text-left ${reviewId === item.id ? 'border-accent bg-surface' : 'border-line bg-panel'}`}
+                >
+                  <div className="flex flex-wrap justify-between gap-2">
+                    <strong className="break-all text-sm">
+                      {item.source_name || 'Manual entry'}
+                    </strong>
+                    <span className="text-xs text-muted">{item.status}</span>
+                  </div>
+                  <p className="mb-1 mt-2 text-xs text-muted">
+                    #{item.id} · {item.rows.filter((row) => row.name).length} items ·{' '}
+                    {new Set(item.rows.map((row) => row.category)).size} categories
+                  </p>
+                  <p className="m-0 break-words text-xs">Added by {item.submitted_by}</p>
+                </button>
+              ))}
+            </div>
+          </section>
+          <section
+            aria-label="Catalogue review details"
+            className="min-w-0 rounded-xl border border-line bg-panel p-4 sm:p-5"
+          >
+            {!current ? (
+              <div className="py-12 text-center">
+                <LuFileText className="mx-auto mb-3 text-accent" size={36} aria-hidden="true" />
+                <h3 className="text-lg font-semibold">Review a submission</h3>
+                <p className="text-sm text-muted">
+                  Select an upload or manual entry to inspect its categories and items.
+                </p>
+              </div>
+            ) : (
+              <>
+                <h3 className="m-0 break-all text-lg font-semibold">
+                  {current.source_name || 'Manual entry'}
+                </h3>
+                <p className="mt-2 text-sm text-muted">
+                  Submission #{current.id} · {current.status}
+                </p>
+                <dl className="my-5 grid gap-3 text-sm sm:grid-cols-2">
+                  <div>
+                    <dt className="text-xs text-muted">Added by</dt>
+                    <dd className="m-0 break-words">{current.submitted_by}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-muted">Submitted</dt>
+                    <dd className="m-0">
+                      {current.created_at
+                        ? new Date(current.created_at).toLocaleString('en-GB', {
+                            timeZone: 'Africa/Kampala',
+                          }) + ' EAT'
+                        : '—'}
+                    </dd>
+                  </div>
+                  {current.reviewed_by && (
+                    <div>
+                      <dt className="text-xs text-muted">Reviewed by</dt>
+                      <dd className="m-0">{current.reviewed_by}</dd>
+                    </div>
+                  )}
+                </dl>
+                {current.has_file && (
+                  <button
+                    type="button"
+                    className="mb-4 inline-flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm"
+                    onClick={() => void download(current)}
+                  >
+                    <LuDownload aria-hidden="true" />
+                    Download submitted document
+                  </button>
+                )}
+                <GroupedRows rows={current.rows.slice((reviewPage - 1) * 20, reviewPage * 20)} />
+                {pages > 1 && (
+                  <nav
+                    aria-label="Catalogue review pages"
+                    className="mt-4 flex flex-wrap items-center gap-3 text-sm"
+                  >
+                    <button
+                      type="button"
+                      disabled={reviewPage === 1}
+                      onClick={() => setReviewPage((value) => value - 1)}
+                    >
+                      Previous rows
+                    </button>
+                    <span>
+                      Page {reviewPage} of {pages} · {current.rows.length} rows
+                    </span>
+                    <button
+                      type="button"
+                      disabled={reviewPage === pages}
+                      onClick={() => setReviewPage((value) => value + 1)}
+                    >
+                      Next rows
+                    </button>
+                  </nav>
+                )}
+                {current.review_note && (
+                  <p className="mt-4 whitespace-pre-wrap rounded-lg border border-line bg-surface p-3 text-sm">
+                    Decision note: {current.review_note}
+                  </p>
+                )}
+                {current.can_review ? (
+                  <div className="mt-5 border-t border-line pt-5">
+                    <label className="grid gap-2 text-sm">
+                      Review note
+                      <textarea
+                        maxLength={5000}
+                        rows={4}
+                        disabled={busy}
+                        value={notes[current.id] || ''}
+                        onChange={(event) =>
+                          setNotes((value) => ({ ...value, [current.id]: event.target.value }))
+                        }
+                        placeholder="Required when rejecting. Explain what should be corrected."
+                        className="w-full min-w-0 rounded-lg border border-line bg-surface p-3"
+                      />
+                    </label>
+                    <p className="text-xs text-muted">
+                      Approval publishes the complete submission together. Rejection keeps it out of
+                      the shared catalogue.
+                    </p>
+                    <div className="mt-4 flex flex-wrap gap-3">
+                      <button
+                        type="button"
+                        disabled={busy}
+                        className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm text-white disabled:opacity-50"
+                        onClick={() => void decide(current.id, 'approve')}
+                      >
+                        <LuCheck aria-hidden="true" />
+                        {busy ? 'Saving…' : 'Approve and publish'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy || !notes[current.id]?.trim()}
+                        className="inline-flex items-center gap-2 rounded-lg border border-line px-4 py-2 text-sm text-red-600 disabled:opacity-50 dark:text-red-300"
+                        onClick={() => void decide(current.id, 'reject')}
+                      >
+                        <LuX aria-hidden="true" />
+                        Reject submission
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="mt-4 text-sm text-muted">
+                    {current.status === 'Pending'
+                      ? 'An independent Finance reviewer must decide this submission.'
+                      : 'This decision has been recorded.'}
+                  </p>
+                )}
+              </>
+            )}
+          </section>
+        </div>
+      </section>
+    );
+  }
   return (
     <section
       className="grid min-w-0 gap-5 rounded-xl border border-line bg-panel p-5"

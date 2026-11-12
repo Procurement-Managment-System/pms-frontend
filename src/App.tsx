@@ -1,7 +1,7 @@
 import { ContractOfficerWorkspace } from './pages/ContractOfficerWorkspace.tsx';
 import { ProcurementOfficerDashboard } from './pages/ProcurementOfficerDashboard.tsx';
 import { OrganisationApprovalRequests } from './pages/NotificationsPage.tsx';
-import { CatalogueManagement } from './components/system-admin/CatalogueManagement.tsx';
+import { FinanceCatalogueApprovalsPage } from './pages/FinanceCatalogueApprovalsPage.tsx';
 import { BudgetSubmissions } from './components/budget-holder/BudgetSubmissions.tsx';
 import { DashboardFeedback } from './components/admin-dashboard/DashboardFeedback.tsx';
 import { DepartmentHeadWorkspace } from './pages/DepartmentHeadWorkspace.tsx';
@@ -669,7 +669,7 @@ export function AdminApp({
           ref={mainRef}
           className={`w-full px-4 pt-7 pb-6 ${access.id === 'finance' ? 'role-spacing-finance' : access.id === 'budget-holder' ? 'role-spacing-budget-holder' : ''} ${access.id === 'procurement-officer' || access.id === 'supplier' ? 'compact-workspace-gutter' : ''} ${page === 'Dashboard' || page === 'My Drafts' || page === 'Return request' ? '' : 'uniform-page'}`}
         >
-          {page === 'Approval queue' && access.id === 'cfo' && <><CatalogueManagement review /><OrganisationApprovalRequests /></>}
+          {page === 'Approval queue' && access.id === 'cfo' && <OrganisationApprovalRequests />}
           {access.id === 'budget-holder' && page === 'Budget availability' && <BudgetSubmissions author />}
           {['finance', 'cfo'].includes(access.id) && page === 'Approval queue' && <BudgetSubmissions />}
           {access.id !== 'contract-officer' && !selectedRequestId &&
@@ -682,6 +682,7 @@ export function AdminApp({
             page !== 'Dashboard' &&
             page !== 'Executive Dashboard' &&
             page !== 'School approvals' &&
+            page !== 'Catalogue approvals' &&
             page !== 'Finance Dashboard' &&
             page !== 'Financial coding' &&
             page !== 'Approval queue' &&
@@ -884,6 +885,8 @@ export function AdminApp({
             <ProcurementContractsPage />
           ) : access.id === 'procurement-officer' && page === 'Purchase Orders' ? (
             <PurchaseOrdersPage navigate={navigate} />
+          ) : access.id === 'finance' && page === 'Catalogue approvals' ? (
+            <FinanceCatalogueApprovalsPage />
           ) : access.id === 'cfo' && page === 'School approvals' ? (
             <CfoSchoolApprovalsPage />
           ) : page === 'Executive Dashboard' ? (
