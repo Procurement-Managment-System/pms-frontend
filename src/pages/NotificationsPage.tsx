@@ -31,9 +31,9 @@ import {
   LuX,
 } from 'react-icons/lu';
 
-export function OrganisationApprovalRequests() {
+export function OrganisationApprovalRequests({ catalogueOnly = false }: { catalogueOnly?: boolean } = {}) {
   const api = useApiCollection<AdminConfigurationChange>(
-    '/api/configuration/changes/?assigned=true&status=Pending%20review',
+    catalogueOnly ? '/api/configuration/changes/?assigned=true&include_reviewed=true' : '/api/configuration/changes/?assigned=true&status=Pending%20review',
   );
   const [notes, setNotes] = useState<Record<string, string>>({});
   async function review(id: string, action: 'approve' | 'reject') {
@@ -43,34 +43,43 @@ export function OrganisationApprovalRequests() {
     if (saved) {
       api.reload();
       notifyNotificationsChanged();
+      if (catalogueOnly) {
+        for (const path of ['/api/frontend/categories/', '/api/catalogue/items/']) {
+          window.dispatchEvent(new CustomEvent('greenhill:records-changed', { detail: { path } }));
+        }
+      }
     }
   }
-  if (!api.loading && !api.error && !api.records.length) return null;
+  const records = catalogueOnly ? api.records.filter(change => change.tab === 'Catalogue & categories') : api.records;
+  if (!catalogueOnly && !api.loading && !api.error && !records.length) return null;
   return (
     <section
       className="mb-6 rounded-xl border border-line bg-panel p-4"
       aria-label="Configuration approvals"
     >
-      <h2>School and configuration approvals</h2>
+      <h2>{catalogueOnly ? 'Category approvals and decisions' : 'School and configuration approvals'}</h2>
       <ApiFeedback {...api} />
-      {api.records.map((change) => (
+      {catalogueOnly && !api.loading && !records.length && <p className="text-sm text-muted">No category changes have been sent for Finance review.</p>}
+      {records.map((change) => (
         <article key={change.id} className="mt-4 rounded-lg border border-line p-4">
           <h3>{change.record.name}</h3>
           <p>
-            {change.record.kind || change.tab} ? Sent by {change.proposed_by_name} ?{' '}
+            {catalogueOnly ? 'Category' : change.record.kind || change.tab} · Added by {change.proposed_by_name} ·{' '}
             {change.approval_route}
           </p>
           <dl className="grid gap-3 sm:grid-cols-2">
             {Object.entries({
               Code: change.record.code,
-              School: change.record.scope,
+              [catalogueOnly ? 'Category scope' : 'School']: change.record.scope,
               'Effective date': change.effective,
-              [change.record.kind === 'School' ? 'Head of school' : 'Department head']:
-                change.record.owner,
+              ...(catalogueOnly ? {'Category type': change.record.details?.type} : {
+                [change.record.kind === 'School' ? 'Head of school' : 'Department head']: change.record.owner,
+              }),
               [change.record.kind === 'School' ? 'Delivery address' : 'Description']:
                 change.record.value,
               'Phone number': change.record.details?.phone,
               'Reason for change': change.reason,
+              ...(catalogueOnly ? {Status: change.status, 'Reviewed by': change.reviewed_by_name, 'Decision note': change.review_note} : {}),
             })
               .filter(([, value]) => value)
               .map(([label, value]) => (

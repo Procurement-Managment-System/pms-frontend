@@ -58,6 +58,7 @@ export const financeNavigation: NavigationItem[] = [
   { label: 'Finance Dashboard', icon: LuLayoutDashboard },
   { label: 'Budget availability', icon: LuWallet },
   { label: 'Approval queue', icon: LuCircleCheck },
+  { label: 'Catalogue approvals', icon: LuClipboardList },
   { label: 'Request review', icon: LuClipboardList },
   { label: 'Delegation', icon: LuWorkflow },
   { label: 'Financial coding', icon: LuSettings2 },
