@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { LuArrowUpRight, LuCheck, LuCoins, LuLayers3, LuShoppingCart, LuCircleCheck, LuPlus } from 'react-icons/lu';
 import { OverviewGauge, OverviewStatusChart } from './OverviewCharts.tsx';
 import { Card } from '../ui/Card.tsx';
 import { RoleDashboardLayout } from './RoleDashboardLayout.tsx';
 import { useDepartmentBudget } from '../../hooks/department-head/budgets/useDepartmentBudget.ts';
 import { formatBudgetAmount } from '../../utils/budgets/budgetFormatters.ts';
+import { getDepartmentDashboard, type DepartmentDashboardResponse } from '../../api/department/departmentDashboardApi.ts';
 import './procurementDashboardDesign.css';
 
 const projects = [
@@ -50,35 +51,75 @@ function DepartmentBudgetGauge() {
   </div>;
 }
 
-export function ProcurementDashboardDesign({ audience, onNewRequest, onApprovals, onPurchaseOrders }: { audience: 'department' | 'finance'; onNewRequest?: () => void; onApprovals?: () => void; onPurchaseOrders?: () => void }) {
+export function ProcurementDashboardDesign({ audience, onNewRequest, onApprovals, onPurchaseOrders, onRequests, onOpenRequest, onPendingApprovalsCount }: { audience: 'department' | 'finance'; onNewRequest?: () => void; onApprovals?: () => void; onPurchaseOrders?: () => void; onRequests?: () => void; onOpenRequest?: (id: string) => void; onPendingApprovalsCount?: (count: number) => void }) {
   const [completedTasks, setCompletedTasks] = useState([false, false, true]);
+  const [departmentData, setDepartmentData] = useState<DepartmentDashboardResponse | null>(null);
+  const [departmentLoading, setDepartmentLoading] = useState(audience === 'department');
+  const [departmentError, setDepartmentError] = useState('');
+  const [departmentRevision, setDepartmentRevision] = useState(0);
   const finance = audience === 'finance';
   const dashboardProjects = finance ? financeProjects : projects;
   const dashboardTasks = finance ? financeTasks : tasks;
+  useEffect(() => {
+    if (finance) return;
+    const controller = new AbortController();
+    setDepartmentLoading(true);
+    setDepartmentError('');
+    getDepartmentDashboard(10, controller.signal).then((data) => {
+      if (!controller.signal.aborted) setDepartmentData(data);
+    }).catch((error: unknown) => {
+      if (controller.signal.aborted) return;
+      setDepartmentData(null);
+      setDepartmentError(error instanceof Error ? error.message : 'Department dashboard could not be loaded.');
+    }).finally(() => { if (!controller.signal.aborted) setDepartmentLoading(false); });
+    return () => controller.abort();
+  }, [departmentRevision, finance]);
+  useEffect(() => {
+    if (finance) return;
+    const changed = (event: Event) => {
+      const path = (event as CustomEvent<{ path?: string }>).detail?.path ?? '';
+      if (path.startsWith('/api/requisitions/')) setDepartmentRevision((value) => value + 1);
+    };
+    window.addEventListener('greenhill:records-changed', changed);
+    return () => window.removeEventListener('greenhill:records-changed', changed);
+  }, [finance]);
+  const requestsByStatus = departmentData?.requests_by_status ?? {};
+  const openRequests = Object.entries(requestsByStatus).filter(([status]) => !['REJECTED', 'VERIFIED'].includes(status)).reduce((total, [, count]) => total + count, 0);
+  const recentRequests = departmentData?.requests ?? [];
+  useEffect(() => {
+    onPendingApprovalsCount?.(departmentData?.pending_approvals_count ?? 0);
+  }, [departmentData, onPendingApprovalsCount]);
+  const departmentStatusItems = Object.entries(requestsByStatus).filter(([, value]) => value > 0).map(([name, value]) => ({
+    name: name.replaceAll('_', ' ').toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase()),
+    value,
+    colour: name === 'APPROVED' ? '#9980fa' : ['REJECTED', 'CANCELLED'].includes(name) ? '#ff9b7b' : '#f5bd4f',
+  }));
+  const retryDepartmentDashboard = () => setDepartmentRevision((value) => value + 1);
+  const statusTone = (status: string) => ['APPROVED', 'RECEIVED', 'DELIVERED', 'VERIFIED'].includes(status) ? 'green' : 'amber';
   return <RoleDashboardLayout
     eyebrow={finance ? 'Finance workspace' : 'Department Head workspace'}
     title="Overview"
     description="A quick look at your procurements, approvals and spend."
     className="procurement-role-dashboard"
     actions={!finance && <button type="button" onClick={onNewRequest} className="inline-flex items-center gap-2 rounded-lg bg-emerald-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-800"><LuPlus size={15} />New Request</button>}
-    metrics={[
-      { label: finance ? 'Payment Requests' : 'Purchase Requests', value: '24', detail: '+14% from last month', icon: LuShoppingCart, tone: 'green' },
-      { label: finance ? 'Payment Approvals' : 'Approvals', value: '8', detail: '+33% from last month', icon: LuCircleCheck, tone: 'violet' },
-      { label: finance ? 'Payments Processed' : 'Open Requests', value: '17', detail: '+6% from last month', icon: LuLayers3, tone: 'amber' },
-      { label: 'Total Spend', value: 'UGX 63,400,000', detail: '+12% from last month', icon: LuCoins, tone: 'blue' },
+      metrics={[
+      { label: finance ? 'Payment Requests' : 'Purchase Requests', value: finance ? '24' : departmentLoading ? '…' : departmentData?.total_requests ?? '—', detail: finance ? '+14% from last month' : departmentData?.department.name ?? (departmentError ? 'Unavailable' : 'Department requests'), icon: LuShoppingCart, tone: 'green' },
+      { label: finance ? 'Payment Approvals' : 'Approvals', value: finance ? '8' : departmentLoading ? '…' : departmentData?.pending_approvals_count ?? '—', detail: finance ? '+33% from last month' : 'Awaiting your review', icon: LuCircleCheck, tone: 'violet' },
+      { label: finance ? 'Payments Processed' : 'Open Requests', value: finance ? '17' : departmentLoading ? '…' : departmentData ? openRequests : '—', detail: finance ? '+6% from last month' : 'Active workflow requests', icon: LuLayers3, tone: 'amber' },
+      { label: 'Total Spend', value: finance ? 'UGX 63,400,000' : '—', detail: finance ? '+12% from last month' : 'See budget utilization below', icon: LuCoins, tone: 'blue' },
     ]}
   >
     <div className="proc-dashboard-content">
       <div className="overview-charts grid grid-cols-1 gap-4 xl:grid-cols-3">
         <Card title={finance ? 'Payment Status' : 'Request Status'} className="min-h-[250px]">
-          <OverviewStatusChart label={finance ? 'Payment status distribution' : 'Request status distribution'} value="73%" items={[
+          {!finance && departmentLoading ? <p className="p-5 text-center text-xs text-muted" role="status">Loading request status…</p> : !finance && departmentError ? <div className="p-5 text-center text-xs text-muted" role="alert">{departmentError}<button type="button" className="ml-2 font-semibold underline" onClick={retryDepartmentDashboard}>Retry</button></div> : !finance && !departmentStatusItems.length ? <p className="p-5 text-center text-xs text-muted">No request status data is available.</p> : <OverviewStatusChart label={finance ? 'Payment status distribution' : 'Request status distribution'} value={finance ? '73%' : departmentData?.total_requests ?? 0} caption={finance ? undefined : 'requests'} items={finance ? [
             { name: 'Pending', value: 3, colour: '#f5bd4f' },
             { name: 'Approved', value: 18, colour: '#9980fa' },
             { name: 'Rejected', value: 3, colour: '#ff9b7b' },
-          ]} />
+          ] : departmentStatusItems} />}
         </Card>
-        <Card title={finance ? 'Spend by Cost Centre' : 'Spend by Department'} className="min-h-[250px]">
-          <div className="proc-bar-chart"><div className="axis"><span>30M</span><span>20M</span><span>10M</span><span>0</span></div>{(finance ? [['Administration', '38%'], ['ICT', '83%'], ['Operations', '55%']] : [['IT', '38%'], ['Marketing', '83%'], ['Office', '55%']]).map(([name, height], index) => <div className="proc-bar-wrap" key={name}><i className={`proc-bar bar-${index}`} style={{ height }}/><small>{name}</small></div>)}</div>
+        <Card title={finance ? 'Spend by Cost Centre' : 'Department Spend'} className="min-h-[250px]">
+          {finance ? <div className="proc-bar-chart"><div className="axis"><span>30M</span><span>20M</span><span>10M</span><span>0</span></div>{[['Administration', '38%'], ['ICT', '83%'], ['Operations', '55%']].map(([name, height], index) => <div className="proc-bar-wrap" key={name}><i className={`proc-bar bar-${index}`} style={{ height }}/><small>{name}</small></div>)}</div> : <div className="flex min-h-[190px] flex-col items-center justify-center p-5 text-center"><LuCoins className="mb-3 text-muted" size={24}/><p className="m-0 text-sm font-semibold text-content">{departmentData?.department.name ?? 'Department budget'}</p><p className="mb-0 mt-2 max-w-xs text-xs text-muted">The Department Head API does not return cost centre spend. Use Budget Utilization for the authoritative allocated and spent totals.</p></div>}
         </Card>
         <Card title="Budget Utilization" className="min-h-[250px]">
           {finance
@@ -87,11 +128,11 @@ export function ProcurementDashboardDesign({ audience, onNewRequest, onApprovals
         </Card>
       </div>
       <div className="overview-bottom grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]">
-        <Card title={finance ? 'Recent Payments' : 'Recent Projects'} action={<button type="button" onClick={finance ? onPurchaseOrders : onApprovals} className="text-xs font-semibold text-emerald-800 hover:underline">View all <LuArrowUpRight className="inline" size={13}/></button>}>
-          <div className="overflow-x-auto"><table className="proc-project-table w-full min-w-[500px] text-left text-xs"><thead><tr className="border-b border-line text-muted"><th>{finance ? 'Payment' : 'Project'}</th><th>{finance ? 'Amount' : 'Value'}</th><th>Status</th><th>{finance ? 'Paid On' : 'Updated'}</th><th/></tr></thead><tbody>{dashboardProjects.map((project) => <tr key={project.code} className="border-b border-line last:border-0"><td><span className="proc-project-code">{project.code}</span>{project.title}</td><td>{project.amount}</td><td><span className={`proc-pill ${project.tone}`}><i/> {project.status}</span></td><td>{project.date}</td><td><button type="button" className="proc-more" aria-label={`More options for ${project.title}`}>···</button></td></tr>)}</tbody></table></div>
+        <Card title={finance ? 'Recent Payments' : 'Recent Requests'} action={<button type="button" onClick={finance ? onPurchaseOrders : onRequests} className="text-xs font-semibold text-emerald-800 hover:underline">View all <LuArrowUpRight className="inline" size={13}/></button>}>
+          <div className="overflow-x-auto"><table className="proc-project-table w-full min-w-[500px] text-left text-xs"><thead><tr className="border-b border-line text-muted"><th>{finance ? 'Payment' : 'Request'}</th><th>{finance ? 'Amount' : 'Value'}</th><th>Status</th><th>{finance ? 'Paid On' : 'Created'}</th><th/></tr></thead><tbody>{finance ? dashboardProjects.map((project) => <tr key={project.code} className="border-b border-line last:border-0"><td><span className="proc-project-code">{project.code}</span>{project.title}</td><td>{project.amount}</td><td><span className={`proc-pill ${project.tone}`}><i/> {project.status}</span></td><td>{project.date}</td><td/></tr>) : departmentLoading ? <tr><td colSpan={5} className="py-8 text-center text-muted">Loading recent requests…</td></tr> : departmentError ? <tr><td colSpan={5} className="py-8 text-center text-muted">Requests unavailable. <button className="underline" onClick={retryDepartmentDashboard}>Retry</button></td></tr> : recentRequests.length ? recentRequests.slice(0, 5).map((row) => <tr key={row.id} className="border-b border-line last:border-0"><td><button type="button" onClick={() => onOpenRequest?.(String(row.id))} className="text-left hover:underline"><span className="proc-project-code">{String(row.id).slice(-2)}</span>{row.title}</button></td><td>—</td><td><span className={`proc-pill ${statusTone(row.status)}`}><i/> {row.status.replaceAll('_', ' ')}</span></td><td>{new Date(row.created_at).toLocaleDateString('en-GB')}</td><td/></tr>) : <tr><td colSpan={5} className="py-8 text-center text-muted">No requests are available.</td></tr>}</tbody></table></div>
         </Card>
-        <Card title={finance ? 'Finance Tasks' : 'My Tasks'} action={<button type="button" onClick={onApprovals} className="text-xs font-semibold text-emerald-800 hover:underline">View all <LuArrowUpRight className="inline" size={13}/></button>}>
-          <div className="divide-y divide-line">{dashboardTasks.map(([title, due], index) => <div className={`proc-task-row ${completedTasks[index] ? 'completed' : ''}`} key={title}><button type="button" className="proc-checkbox" role="checkbox" aria-checked={completedTasks[index]} aria-label={`${completedTasks[index] ? 'Mark incomplete' : 'Mark complete'}: ${title}`} onClick={() => setCompletedTasks((current) => current.map((value, taskIndex) => taskIndex === index ? !value : value))}>{completedTasks[index] && <LuCheck/>}</button><span>{title}<small>{completedTasks[index] ? 'Completed' : due}</small></span></div>)}</div>
+        <Card title={finance ? 'Finance Tasks' : 'Pending Approvals'} action={<button type="button" onClick={onApprovals} className="text-xs font-semibold text-emerald-800 hover:underline">View all <LuArrowUpRight className="inline" size={13}/></button>}>
+          <div className="divide-y divide-line">{finance ? dashboardTasks.map(([title, due], index) => <div className={`proc-task-row ${completedTasks[index] ? 'completed' : ''}`} key={title}><button type="button" className="proc-checkbox" role="checkbox" aria-checked={completedTasks[index]} aria-label={`${completedTasks[index] ? 'Mark incomplete' : 'Mark complete'}: ${title}`} onClick={() => setCompletedTasks((current) => current.map((value, taskIndex) => taskIndex === index ? !value : value))}>{completedTasks[index] && <LuCheck/>}</button><span>{title}<small>{completedTasks[index] ? 'Completed' : due}</small></span></div>) : departmentLoading ? <p className="py-6 text-center text-xs text-muted">Loading approvals…</p> : departmentError ? <p className="py-6 text-center text-xs text-muted">Approvals unavailable.</p> : departmentData?.pending_approvals.length ? departmentData.pending_approvals.slice(0, 5).map((row) => <button type="button" key={row.id} onClick={onApprovals} className="flex w-full items-center gap-3 py-3 text-left first:pt-1 hover:bg-surface/70"><span className="grid size-7 shrink-0 place-items-center rounded-full bg-violet-50 text-[10px] font-semibold text-violet-700">{String(row.id).slice(-2)}</span><span className="min-w-0 flex-1 truncate text-[11px] font-medium text-content">{row.title}<small className="mt-1 block text-[10px] font-normal text-muted">Submitted {new Date(row.created_at).toLocaleDateString('en-GB')}</small></span><LuArrowUpRight size={13}/></button>) : <p className="py-6 text-center text-xs text-muted">No pending approvals.</p>}</div>
         </Card>
       </div>
     </div>
