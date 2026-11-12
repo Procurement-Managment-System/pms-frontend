@@ -4,8 +4,6 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
-  Pie,
-  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -25,6 +23,7 @@ import {
 } from '../api/requisitions/requisitions.ts';
 import { procurementBudgetSummaryApi, type ProcurementBudgetSummary } from '../api/procurement/budgetSummary.ts';
 import { suppliersApi, type ProcurementSupplier } from '../api/suppliers.ts';
+import { OverviewGauge, OverviewStatusChart } from '../components/layout/OverviewCharts.tsx';
 import { Card } from '../components/ui/Card.tsx';
 import { RoleDashboardLayout } from '../components/layout/RoleDashboardLayout.tsx';
 import type { Navigate } from '../types';
@@ -53,33 +52,9 @@ const ugx = (value: number | string) =>
 
 function BudgetUtilizationGauge({ summary }: { summary: ProcurementBudgetSummary }) {
   const utilization = summary.utilization_percent == null ? null : Number(summary.utilization_percent);
-  const gaugePercent = utilization == null ? 0 : Math.max(0, Math.min(100, utilization));
-  const segments = Array.from({ length: 21 }, (_, index) => {
-    const progress = (index + 0.5) / 21 * 100;
-    const angle = -90 + index / 20 * 180;
-    return { angle, active: progress <= gaugePercent };
-  });
-
-  return (
-    <div className="flex h-full flex-col justify-between" title={summary.calculation_basis}>
-      <div className="relative mx-auto h-[132px] w-full max-w-[220px]">
-        <svg viewBox="0 0 200 112" className="absolute inset-0 h-full w-full" role="img" aria-label={`Budget utilization ${utilization == null ? 'unavailable' : `${utilization.toFixed(0)} percent`}`}>
-          {segments.map(({ angle, active }, index) => (
-            <rect key={index} x="96" y="14" width="8" height="17" rx="4" transform={`rotate(${angle} 100 100)`} fill={active ? '#365a41' : '#edf0ed'} />
-          ))}
-        </svg>
-        <div className="absolute inset-x-0 bottom-0 flex flex-col items-center">
-          <strong className="text-2xl font-semibold leading-none text-content">{utilization == null ? '—' : `${utilization.toFixed(0)}%`}</strong>
-          <span className="mt-1 text-[10px] text-muted">Utilized</span>
-        </div>
-      </div>
-      <div className="mt-1 flex items-start justify-between gap-3 text-[10px]">
-        <div><strong className="block text-xs font-semibold text-content">{ugx(summary.used)}</strong><span className="text-muted">Used</span></div>
-        <div className="text-right"><strong className="block text-xs font-semibold text-content">{ugx(summary.allocated)}</strong><span className="text-muted">Total</span></div>
-      </div>
-      <p className="mb-0 mt-3 flex justify-between border-t border-line pt-2 text-[10px]"><span className="text-muted">Available</span><strong className="text-content">{ugx(summary.available)}</strong></p>
-    </div>
-  );
+  return <OverviewGauge percent={utilization} caption="Utilized" description={summary.calculation_basis}
+    left={{ value: ugx(summary.used), label: 'Used', description: `Available: ${ugx(summary.available)}` }}
+    right={{ value: ugx(summary.allocated), label: 'Total' }} />;
 }
 
 export function ProcurementOfficerDashboard({ navigate }: { navigate: Navigate }) {
@@ -182,13 +157,7 @@ export function ProcurementOfficerDashboard({ navigate }: { navigate: Navigate }
       <div className="overview-charts grid grid-cols-1 gap-4 xl:grid-cols-3">
         <Card title="Requisition Status" className="min-h-[250px]">
           {loading ? <p className="text-xs text-muted">Loading requisition status…</p> : statusData.length === 0 ? <p className="text-xs text-muted">No requisitions are available for the chart.</p> : (
-            <div className="grid min-h-[190px] grid-cols-[minmax(130px,1fr)_minmax(120px,1fr)] items-center gap-3">
-              <div className="relative h-[185px] min-w-0">
-                <ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={statusData} dataKey="value" nameKey="name" innerRadius="62%" outerRadius="88%" paddingAngle={2} stroke="none">{statusData.map((item) => <Cell key={item.name} fill={statusColors[item.name]} />)}</Pie><Tooltip formatter={(value) => [value, 'Requisitions']} /></PieChart></ResponsiveContainer>
-                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center"><strong className="text-xl text-content">{records.length}</strong><span className="text-[10px] text-muted">requisitions</span></div>
-              </div>
-              <ul className="m-0 list-none space-y-3 p-0">{statusData.map(({ name, value }) => <li key={name} className="flex items-center justify-between gap-2 border-b border-line pb-2 text-[11px] last:border-0"><span className="flex min-w-0 items-center gap-2 text-muted"><i className="size-2 shrink-0 rounded-full" style={{ backgroundColor: statusColors[name] }} />{name}</span><strong className="text-content">{value}</strong></li>)}</ul>
-            </div>
+            <OverviewStatusChart label="Requisition status distribution" value={records.length} caption="requisitions" items={statusData.map((item) => ({ ...item, colour: statusColors[item.name] }))} />
           )}
         </Card>
 

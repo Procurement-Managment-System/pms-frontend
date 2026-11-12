@@ -358,31 +358,31 @@ try {
   );
   await new Promise((resolve) => setTimeout(resolve, 1800));
   assert.equal(
-    await evaluate(`document.querySelectorAll('.operations-donut li').length`),
+    await evaluate(`document.querySelectorAll('.overview-status-chart li').length`),
     7,
     'Status legend preserves the actual contract lifecycle states',
   );
   assert.equal(
-    await evaluate(`document.querySelector('.operations-donut-centre strong').textContent.trim()`),
+    await evaluate(`document.querySelector('.overview-chart-centre strong').textContent.trim()`),
     '12',
     'Donut centre shows the total number of contracts',
   );
   assert.equal(
     await evaluate(
-      `[...document.querySelectorAll('.operations-donut li strong')].reduce((total, node) => total + Number(node.textContent), 0)`,
+      `[...document.querySelectorAll('.overview-status-chart li strong')].reduce((total, node) => total + Number(node.textContent), 0)`,
     ),
     12,
     'Summary outcomes account for every contract',
   );
   assert.ok(
     await evaluate(
-      `['Active','Pending approval','Expiring soon','Returned','Rejected','Closed','Expired'].every(name => [...document.querySelectorAll('.operations-donut li')].some(node => node.textContent.includes(name)))`,
+      `['Active','Pending approval','Expiring soon','Returned','Rejected','Closed','Expired'].every(name => [...document.querySelectorAll('.overview-status-chart li')].some(node => node.textContent.includes(name)))`,
     ),
     'No lifecycle status is merged into an approval outcome',
   );
   assert.ok(
     await evaluate(
-      `document.querySelector('.operations-donut').closest('.operations-panel').getBoundingClientRect().height<320`,
+      `document.querySelector('.overview-status-chart').closest('.operations-panel').getBoundingClientRect().height<320`,
     ),
     'Detailed statuses retain a compact chart card',
   );
@@ -677,8 +677,10 @@ try {
         await until(`Boolean(document.querySelector('.shared-overview'))`);
         assert.equal(await evaluate(`getComputedStyle(document.querySelector('.shared-overview')).fontFamily.includes('Montserrat')`), true, role + ' uses shared Montserrat typography');
         assert.equal(await evaluate(`document.querySelectorAll('.shared-overview .overview-metrics > article').length`), 4, role + ' preserves its four metrics');
+        assert.ok(await evaluate(`[...document.querySelectorAll('.overview-metric-value')].every(node=>node.getBoundingClientRect().height <= parseFloat(getComputedStyle(node).lineHeight)+1)`), role + ' keeps each summary value on one line');
       }
       if (role === 'budget-holder') {
+        assert.equal(await evaluate(`document.querySelectorAll('.budget-holder-overview .overview-metrics button').length`), 4, 'Shared Budget Holder metric cards retain their existing actions');
         assert.deepEqual(await evaluate(`[...document.querySelectorAll('.operational-navigation button')].map(node=>node.textContent.trim())`), ['Overview', 'Approval queue', 'Budget', 'Reports', 'Create Requisition', 'Item Categorization', 'My Requests', 'Drafts']);
         await click('Budget', '.operational-navigation button');
         await until(`document.body.innerText.includes('Department Budget Balances')`);
@@ -686,6 +688,9 @@ try {
         await until(`document.body.innerText.includes('Generate a report')`);
         await click('Overview', '.operational-navigation button');
         await until(`Boolean(document.querySelector('.budget-holder-overview'))`);
+        assert.deepEqual(await evaluate(`[...document.querySelectorAll('.bho-status-panel .overview-status-legend li')].map(node=>Math.round(node.getBoundingClientRect().height))`), [40, 40, 40], 'Status rows keep reference spacing rather than stretching with the card');
+        assert.deepEqual(await evaluate(`[...document.querySelectorAll('.bho-utilization-panel .overview-gauge-values span')].map(node=>node.textContent)`), ['Used', 'Total'], 'Budget values use the same two-figure layout as the reference');
+        assert.ok(await evaluate(`[...document.querySelectorAll('.overview-charts > article')].every(node=>Math.abs(node.getBoundingClientRect().height-240)<1)`), 'Budget Holder chart cards share the reference height');
       }
       assert.ok(
         await evaluate(

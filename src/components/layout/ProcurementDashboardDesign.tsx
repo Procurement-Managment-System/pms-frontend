@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { LuArrowUpRight, LuCheck, LuCoins, LuLayers3, LuShoppingCart, LuCircleCheck, LuPlus } from 'react-icons/lu';
+import { OverviewGauge, OverviewStatusChart } from './OverviewCharts.tsx';
 import { Card } from '../ui/Card.tsx';
 import { RoleDashboardLayout } from './RoleDashboardLayout.tsx';
 import './procurementDashboardDesign.css';
@@ -49,16 +50,19 @@ export function ProcurementDashboardDesign({ audience, onNewRequest, onApprovals
     <div className="proc-dashboard-content">
       <div className="overview-charts grid grid-cols-1 gap-4 xl:grid-cols-3">
         <Card title={finance ? 'Payment Status' : 'Request Status'} className="min-h-[250px]">
-          <div className="proc-status-chart">
-            <div className="proc-donut"><strong>73%</strong></div>
-            <ul><li><i className="dot amber"/>Pending <b>3</b></li><li><i className="dot violet-dot"/>Approved <b>18</b></li><li><i className="dot coral"/>Rejected <b>3</b></li></ul>
-          </div>
+          <OverviewStatusChart label={finance ? 'Payment status distribution' : 'Request status distribution'} value="73%" items={[
+            { name: 'Pending', value: 3, colour: '#f5bd4f' },
+            { name: 'Approved', value: 18, colour: '#9980fa' },
+            { name: 'Rejected', value: 3, colour: '#ff9b7b' },
+          ]} />
         </Card>
         <Card title={finance ? 'Spend by Cost Centre' : 'Spend by Department'} className="min-h-[250px]">
           <div className="proc-bar-chart"><div className="axis"><span>{finance ? '30M' : '30K'}</span><span>{finance ? '20M' : '20K'}</span><span>{finance ? '10M' : '10K'}</span><span>0</span></div>{(finance ? [['Administration', '38%'], ['ICT', '83%'], ['Operations', '55%']] : [['IT', '38%'], ['Marketing', '83%'], ['Office', '55%']]).map(([name, height], index) => <div className="proc-bar-wrap" key={name}><i className={`proc-bar bar-${index}`} style={{ height }}/><small>{name}</small></div>)}</div>
         </Card>
         <Card title="Budget Utilization" className="min-h-[250px]">
-          <div className="proc-budget-card"><div className="proc-gauge"><svg className="proc-gauge-arc" viewBox="0 0 200 112" role="img" aria-label="68 percent of budget utilized">{Array.from({ length: 21 }, (_, index) => <rect key={index} x="96" y="14" width="8" height="17" rx="4" transform={`rotate(${-90 + index / 20 * 180} 100 100)`} fill={index < 14 ? '#365a41' : '#edf0ed'} />)}</svg><strong>68%</strong><small>Utilized</small></div><div className="proc-budget-values"><span><b>{finance ? 'UGX 136,000,000' : '$136,000'}</b><small>Used</small></span><span><b>{finance ? 'UGX 200,000,000' : '$200,000'}</b><small>Total</small></span></div></div>
+          <OverviewGauge percent={68} caption="Utilized"
+            left={{ value: finance ? 'UGX 136,000,000' : '$136,000', label: 'Used' }}
+            right={{ value: finance ? 'UGX 200,000,000' : '$200,000', label: 'Total' }} />
         </Card>
       </div>
       <div className="overview-bottom grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]">
