@@ -32,6 +32,24 @@ const financeTasks = [
   ['Reconcile accounts for Q2', 'Completed'],
 ];
 
+const spendAmountLabel = (amount: number) => new Intl.NumberFormat('en-UG', {
+  maximumFractionDigits: 0,
+}).format(amount);
+
+function DepartmentSpendChart() {
+  const { data, loading, error, reload } = useDepartmentBudget(undefined, false);
+  if (loading) return <p className="m-0 p-5 text-center text-xs text-muted" role="status">Loading department spend…</p>;
+  if (error) return <div className="flex min-h-[180px] flex-col items-center justify-center gap-3 p-4 text-center text-xs text-muted" role="alert"><span>{error.message}</span><button type="button" onClick={reload} className="rounded-md border border-line px-3 py-1.5 font-semibold text-content hover:bg-table">Retry</button></div>;
+  if (!data || data.allocation == null || data.spent == null) return <p className="m-0 p-5 text-center text-xs text-muted">Department spend figures are unavailable.</p>;
+
+  const maxAmount = Math.max(data.allocation, data.spent, 1);
+  const bars = [
+    { name: 'Spent', amount: data.spent },
+    { name: 'Allocated', amount: data.allocation },
+  ];
+  return <div className="proc-bar-chart"><div className="axis"><span>100%</span><span>75%</span><span>50%</span><span>25%</span><span>0</span></div>{bars.map(({ name, amount }, index) => <div className="proc-bar-wrap" key={name}><div className="proc-bar" style={{ height: `${Math.max((amount / maxAmount) * 100, 1)}%` }} tabIndex={0} aria-label={`${name}: UGX ${spendAmountLabel(amount)}`} aria-describedby={`department-spend-tooltip-${index}`}><span className="proc-bar-tooltip" id={`department-spend-tooltip-${index}`} role="tooltip"><strong>{name}</strong><small>UGX {spendAmountLabel(amount)}</small></span></div><small>{name}</small></div>)}</div>;
+}
+
 function DepartmentBudgetGauge() {
   const { data, loading, error, reload } = useDepartmentBudget(undefined, false);
   if (loading) return <p className="m-0 p-5 text-center text-xs text-muted" role="status">Loading department budget…</p>;
@@ -121,7 +139,7 @@ export function ProcurementDashboardDesign({ audience, onNewRequest, onApprovals
           ] : departmentStatusItems} />}
         </Card>
         <Card title={finance ? 'Spend by Cost Centre' : 'Department Spend'} className="min-h-[250px]">
-          {finance ? <div className="proc-bar-chart"><div className="axis"><span>30M</span><span>20M</span><span>10M</span><span>0</span></div>{[['Administration', '38%'], ['ICT', '83%'], ['Operations', '55%']].map(([name, height], index) => <div className="proc-bar-wrap" key={name}><i className={`proc-bar bar-${index}`} style={{ height }}/><small>{name}</small></div>)}</div> : <div className="flex min-h-[190px] flex-col items-center justify-center p-5 text-center"><LuCoins className="mb-3 text-muted" size={24}/><p className="m-0 text-sm font-semibold text-content">{departmentData?.department.name ?? 'Department budget'}</p><p className="mb-0 mt-2 max-w-xs text-xs text-muted">The Department Head API does not return cost centre spend. Use Budget Utilization for the authoritative allocated and spent totals.</p></div>}
+          {finance ? <div className="proc-bar-chart"><div className="axis"><span>30M</span><span>20M</span><span>10M</span><span>0</span></div>{[['Administration', '38%'], ['ICT', '83%'], ['Operations', '55%']].map(([name, height], index) => <div className="proc-bar-wrap" key={name}><i className={`proc-bar bar-${index}`} style={{ height }}/><small>{name}</small></div>)}</div> : <DepartmentSpendChart />}
         </Card>
         <Card title="Budget Utilization" className="min-h-[250px]">
           {finance

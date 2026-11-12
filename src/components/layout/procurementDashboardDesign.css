@@ -15,8 +15,12 @@
 .proc-bar-chart{position:relative;display:flex;box-sizing:border-box;height:190px;align-items:stretch;padding:8px 8px 14px 38px;background:repeating-linear-gradient(to bottom,transparent 0,transparent 43px,var(--line) 44px)}
 .proc-bar-chart .axis{position:absolute;inset:0 auto 24px 0;display:flex;flex-direction:column;justify-content:space-between;color:var(--muted);font-size:10px}
 .proc-bar-wrap{position:relative;display:flex;height:100%;min-height:0;flex:1;align-items:flex-end;justify-content:center}
-.proc-bar{z-index:1;width:38%;max-width:52px;border-radius:5px 5px 0 0}
+.proc-bar{position:relative;z-index:1;width:38%;max-width:52px;border-radius:5px 5px 0 0;background:var(--line);cursor:help;outline-offset:2px}
 .proc-bar.bar-0{background:#d9cfb3}.proc-bar.bar-1{background:#3e5b46}.proc-bar.bar-2{background:#a56bad}
+.proc-bar-tooltip{position:absolute;bottom:calc(100% + 6px);left:50%;z-index:5;display:none;min-width:max-content;transform:translateX(-50%);border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:6px 8px;color:var(--content);font-size:10px;line-height:1.4;text-align:center;box-shadow:0 4px 12px rgb(15 23 42 / 14%)}
+.proc-bar-tooltip strong,.proc-bar-tooltip small{display:block}
+.proc-bar-tooltip small{margin-top:2px;color:var(--muted);font-size:9px}
+.proc-bar:hover .proc-bar-tooltip,.proc-bar:focus-visible .proc-bar-tooltip{display:block}
 .proc-bar-wrap small{position:absolute;bottom:-20px;color:var(--muted);font-size:10px;white-space:nowrap}
 .proc-project-table{border-collapse:collapse;white-space:nowrap}
 .proc-project-table th{padding:8px 5px;font-size:10px;font-weight:500}
