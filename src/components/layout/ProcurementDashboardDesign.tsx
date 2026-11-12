@@ -40,7 +40,7 @@ function DepartmentBudgetGauge() {
 
   return <div>
     <OverviewGauge
-      percent={data.utilizationPercent}
+      percent={data.utilizationPercent ?? null}
       caption="Utilized"
       left={{ value: formatBudgetAmount(data.spent ?? null), label: 'Spent' }}
       right={{ value: formatBudgetAmount(data.allocation), label: 'Allocated' }}

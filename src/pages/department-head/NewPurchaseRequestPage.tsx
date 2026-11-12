@@ -158,6 +158,10 @@ export function NewPurchaseRequestPage({
   const submittedAtLabel = submittedRequest?.submittedAt.toLocaleString('en-UG', {
     month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit',
   });
+  const totalAmount = items.reduce(
+    (total, item) => total + (Number(item.quantity) || 0) * (Number(item.unitPrice) || 0),
+    0,
+  );
 
   return <div className={`purchase-screen department-head-screen ${dark ? 'theme-dark' : 'theme-light'}`}>
     <DepartmentHeadSidebar activePage="requests" dark={dark} toggleTheme={toggleTheme} mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} approvalCount={0} onNavigate={onNavigate} />
@@ -216,7 +220,7 @@ export function NewPurchaseRequestPage({
 
         <div className="grid gap-2 rounded-xl border border-slate-200 p-3 text-[11px] dark:border-[#353C55] sm:grid-cols-[1.4fr_1fr_1fr_auto] sm:items-center">
           <div className="flex min-w-0 items-center gap-2"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300"><LuCopy size={16}/></span><span className="min-w-0"><strong className="block text-xs">{requestCode(submittedRequest.id)}</strong><span className="block truncate text-slate-600 dark:text-slate-300">{title.trim()}</span></span></div>
-          <div className="border-t border-slate-100 pt-2 sm:border-l sm:border-t-0 sm:pl-3 sm:pt-0 dark:border-[#353C55]"><small className="block text-slate-500 dark:text-slate-400">Total Amount</small><strong>{currency.format(total)}</strong></div>
+          <div className="border-t border-slate-100 pt-2 sm:border-l sm:border-t-0 sm:pl-3 sm:pt-0 dark:border-[#353C55]"><small className="block text-slate-500 dark:text-slate-400">Total Amount</small><strong>{currency.format(totalAmount)}</strong></div>
           <div className="border-t border-slate-100 pt-2 sm:border-l sm:border-t-0 sm:pl-3 sm:pt-0 dark:border-[#353C55]"><small className="block text-slate-500 dark:text-slate-400">Budget Line</small><strong className="block max-w-32 truncate">{items[0]?.description.trim() || 'Not specified'}</strong></div>
           <span className="inline-flex w-fit items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 font-semibold text-amber-800 dark:bg-amber-950/50 dark:text-amber-300"><span aria-hidden="true">◷</span> Pending Approval</span>
         </div>
