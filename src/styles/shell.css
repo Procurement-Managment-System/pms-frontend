@@ -458,6 +458,17 @@
 .payment-related-grid small.is-linked { background: #e9f4ed; color: #357250; }
 .payment-history-card { overflow: hidden; }
 .payment-history-empty { margin: 0; color: var(--subtle); font-size: 10px; }
+.payment-processing-page .payment-section-heading p,
+.payment-processing-page .payment-form-hint,
+.payment-processing-page .payment-evidence-block,
+.payment-processing-page .payment-audit-note > strong,
+.payment-processing-page .payment-audit-note p,
+.payment-processing-page .payment-audit-note span,
+.payment-processing-page .payment-history-empty,
+.payment-processing-page .payment-workflow-card dd,
+.payment-processing-page .payment-related-grid span,
+.payment-processing-page .payment-budget-summary p,
+.payment-processing-page .payment-budget-checks p { color: #173d67; }
 .payment-history-error { margin: 0 0 10px; border: 1px solid #f3b9b9; border-radius: 7px; background: #fff1f1; padding: 9px 11px; color: #922f2f; font-size: 10px; }
 .payment-history-table-wrap { overflow-x: auto; }
 .payment-history-table { width: 100%; min-width: 780px; border-collapse: collapse; text-align: left; color: var(--content); font-size: 10px; }
@@ -483,6 +494,17 @@
 .app:not(.light) .payment-active-pill.is-ready,
 .app:not(.light) .payment-workflow-pill.is-ready,
 .app:not(.light) .payment-related-grid small.is-linked { background: #18382c; color: #98d7ae; }
+.app:not(.light) .payment-processing-page .payment-section-heading p,
+.app:not(.light) .payment-processing-page .payment-form-hint,
+.app:not(.light) .payment-processing-page .payment-evidence-block,
+.app:not(.light) .payment-processing-page .payment-audit-note > strong,
+.app:not(.light) .payment-processing-page .payment-audit-note p,
+.app:not(.light) .payment-processing-page .payment-audit-note span,
+.app:not(.light) .payment-processing-page .payment-history-empty,
+.app:not(.light) .payment-processing-page .payment-workflow-card dd,
+.app:not(.light) .payment-processing-page .payment-related-grid span,
+.app:not(.light) .payment-processing-page .payment-budget-summary p,
+.app:not(.light) .payment-processing-page .payment-budget-checks p { color: #a9c4df; }
 .app:not(.light) .payment-utilization-donut > div { background: var(--panel); }
 @media (max-width: 900px) {
   .payment-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

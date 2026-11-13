@@ -310,7 +310,7 @@ export function PersonalSettingsPage({
       });
     return () => { active = false; };
   // Initial local profile is used until the server profile arrives.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+ 
   }, []);
 
   const pageBg = dark

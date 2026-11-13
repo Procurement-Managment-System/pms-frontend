@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LuBell, LuCheck, LuCheckCheck, LuClock3, LuExternalLink, LuRefreshCw, LuTriangleAlert } from 'react-icons/lu';
+import { LuBell, LuCheck, LuCheckCheck, LuClock3, LuExternalLink, LuRefreshCw } from 'react-icons/lu';
 import { listRecords } from '../hooks/useApiCollection.ts';
 import { notificationsApi, notificationIsDelivery, notificationRelatedRequisitionId, notifyNotificationsChanged, type NotificationRecord } from '../api/activity/notifications.ts';
 import { EventAlertsPanel } from '../components/activity/EventAlertsPanel.tsx';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
+import { FinanceAlert } from '../components/finance/FinanceAlert.tsx';
+import { FinanceStatusBadge } from '../components/finance/FinanceStatusBadge.tsx';
 
 type Tab = 'notifications' | 'actions';
 type AgeFilter = 'all' | 'today' | '1-3-days' | 'over-3-days';
@@ -75,13 +77,6 @@ function isOverdue(action: PendingAction, rules: EscalationRule[]): boolean | nu
   const timestamp = new Date(startedAt).getTime();
   if (!Number.isFinite(timestamp)) return null;
   return Date.now() - timestamp >= rule.escalate_after_hours * 3_600_000;
-}
-
-function badgeClass(tone: 'neutral' | 'urgent' | 'overdue' | 'read' | 'unread') {
-  if (tone === 'urgent' || tone === 'overdue') return 'border border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200';
-  if (tone === 'unread') return 'border border-violet-200 bg-violet-50 text-violet-800 dark:border-violet-900 dark:bg-violet-950/40 dark:text-violet-200';
-  if (tone === 'read') return 'border border-line bg-surface text-muted';
-  return 'border border-line bg-panel text-muted';
 }
 
 export function FinanceNotificationsPage({
@@ -274,8 +269,8 @@ export function FinanceNotificationsPage({
         onMarkRead={(item) => void markRead(item)}
       />
 
-      {rulesError && <p role="status" className="m-0 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">Overdue state is unavailable because escalation rules could not be loaded: {rulesError}</p>}
-      {actionError && <p role="alert" className="m-0 rounded-lg border border-rose-300 bg-rose-50 p-3 text-xs text-rose-900">{actionError}</p>}
+      {rulesError && <FinanceAlert tone="warning">Overdue state is unavailable because escalation rules could not be loaded: {rulesError}</FinanceAlert>}
+      {actionError && <FinanceAlert tone="error">{actionError}</FinanceAlert>}
 
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Finance work views">
         <button type="button" role="tab" aria-selected={tab === 'notifications'} className={`rounded-lg border px-3 py-2 text-xs font-semibold ${tab === 'notifications' ? 'border-accent bg-accent text-white' : 'border-line bg-panel text-content'}`} onClick={() => { setTab('notifications'); setStatusFilter('all'); }}><LuBell className="mr-1 inline" size={13}/>Notifications ({notifications.length})</button>
@@ -292,9 +287,9 @@ export function FinanceNotificationsPage({
 
       {tab === 'notifications' ? (
         <section className="grid gap-3" aria-label="Finance notifications">
-          {notificationError && <p role="alert" className="m-0 rounded-lg border border-rose-300 bg-rose-50 p-3 text-xs text-rose-900">Notifications could not be loaded: {notificationError}</p>}
-          {notificationLoading && <p role="status" className="m-0 rounded-lg border border-line bg-panel p-5 text-center text-xs text-muted">Loading Finance notifications…</p>}
-          {!notificationLoading && !notificationError && !filteredNotifications.length && <p className="m-0 rounded-lg border border-line bg-panel p-6 text-center text-xs text-muted">No notifications match these filters.</p>}
+          {notificationError && <FinanceAlert tone="error">Notifications could not be loaded: {notificationError}</FinanceAlert>}
+          {notificationLoading && <FinanceAlert tone="info">Loading Finance notifications…</FinanceAlert>}
+          {!notificationLoading && !notificationError && !filteredNotifications.length && <FinanceAlert tone="info">No notifications match these filters.</FinanceAlert>}
           {!notificationLoading && filteredNotifications.map((item) => {
             const requestId = notificationRelatedRequisitionId(item);
             const action = requestId == null ? undefined : actionByRequestId.get(requestId);
@@ -304,7 +299,7 @@ export function FinanceNotificationsPage({
             const department = action?.request.department_name ?? relatedRequest?.department_name;
             return <article key={item.id} className={`grid gap-3 rounded-xl border border-line bg-panel p-4 sm:grid-cols-[minmax(0,1fr)_auto] ${!item.is_read ? 'border-l-4 border-l-violet-500' : ''}`}>
               <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2"><h2 className="m-0 text-sm font-bold">{item.title}</h2><span className={`rounded-full px-2 py-1 text-[9px] font-semibold ${badgeClass(item.is_read ? 'read' : 'unread')}`}>{item.is_read ? 'Read' : 'Unread'}</span><span className={`rounded-full px-2 py-1 text-[9px] font-semibold ${badgeClass(urgent ? 'urgent' : 'neutral')}`}>{urgent ? 'Urgent' : 'Standard'}</span>{overdue === true && <span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[9px] font-semibold ${badgeClass('overdue')}`}><LuTriangleAlert size={11}/>Overdue</span>}</div>
+                <div className="flex flex-wrap items-center gap-2"><h2 className="m-0 text-sm font-bold">{item.title}</h2><FinanceStatusBadge status={item.is_read ? 'Read' : 'Unread'}/><FinanceStatusBadge status={urgent ? 'Urgent' : 'Standard'}/>{overdue === true && <FinanceStatusBadge status="Overdue"/>}</div>
                 <p className="mb-2 mt-2 text-xs text-muted">{item.message}</p>
                 <div className="flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-muted"><span className="inline-flex items-center gap-1"><LuClock3 size={12}/>{ageLabel(item.created_at)} · {dateTime(item.created_at)}</span><span>{department || 'Department not available'}</span>{requestId != null && <span>{requestCode(requestId)}</span>}</div>
               </div>
@@ -317,14 +312,14 @@ export function FinanceNotificationsPage({
         </section>
       ) : (
         <section className="grid gap-3" aria-label="Finance pending actions">
-          {actionsError && <p role="alert" className="m-0 rounded-lg border border-rose-300 bg-rose-50 p-3 text-xs text-rose-900">Pending Finance actions could not be loaded: {actionsError}</p>}
-          {actionsLoading && <p role="status" className="m-0 rounded-lg border border-line bg-panel p-5 text-center text-xs text-muted">Loading pending Finance actions…</p>}
-          {!actionsLoading && !actionsError && !filteredActions.length && <p className="m-0 rounded-lg border border-line bg-panel p-6 text-center text-xs text-muted">No pending actions match these filters.</p>}
+          {actionsError && <FinanceAlert tone="error">Pending Finance actions could not be loaded: {actionsError}</FinanceAlert>}
+          {actionsLoading && <FinanceAlert tone="info">Loading pending Finance actions…</FinanceAlert>}
+          {!actionsLoading && !actionsError && !filteredActions.length && <FinanceAlert tone="info">No pending actions match these filters.</FinanceAlert>}
           {!actionsLoading && filteredActions.map((action) => {
             const request = action.request;
             const overdue = isOverdue(action, rules);
             return <article key={request.id} className="grid gap-3 rounded-xl border border-line bg-panel p-4 sm:grid-cols-[minmax(0,1fr)_auto]">
-              <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h2 className="m-0 text-sm font-bold">{request.title || 'Purchase request'}</h2><span className={`rounded-full px-2 py-1 text-[9px] font-semibold ${badgeClass(request.is_emergency ? 'urgent' : 'neutral')}`}>{request.is_emergency ? 'Emergency' : 'Standard'}</span><span className={`rounded-full px-2 py-1 text-[9px] font-semibold ${badgeClass(overdue === true ? 'overdue' : 'neutral')}`}>{overdue === true ? 'Overdue' : overdue === false ? 'Pending' : 'SLA unavailable'}</span></div>
+              <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h2 className="m-0 text-sm font-bold">{request.title || 'Purchase request'}</h2><FinanceStatusBadge status={request.is_emergency ? 'Urgent' : 'Standard'}>{request.is_emergency ? 'Emergency' : 'Standard'}</FinanceStatusBadge><FinanceStatusBadge status={overdue === true ? 'Overdue' : overdue === false ? 'Pending' : 'SLA unavailable'}/></div>
                 <p className="mb-2 mt-2 text-xs text-muted">{requestCode(request.id)} · {request.department_name || 'Department unavailable'} · Requested by {request.requester_name || `User ${request.requester}`}</p>
                 <div className="flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-muted"><span>{request.current_level_name || 'Finance approval'}</span><span>At this step {ageLabel(action.stageStartedAt)}</span><span>Since {dateTime(action.stageStartedAt)}</span><span>{ageLabel(request.submitted_at)} since submission</span></div>
                 {overdue === null && <p className="mb-0 mt-2 text-[10px] text-muted">No matching active escalation rule or stage timestamp is available, so overdue status cannot be determined.</p>}

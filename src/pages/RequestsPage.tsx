@@ -10,6 +10,7 @@ import {
 } from 'react-icons/lu';
 import { requisitionsApi, resolveRequesterVisibleStatuses, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import '../styles/requests/requests.css';
+import { formatUGX } from '../utils/currency.ts';
 
 interface RequestsPageProps {
   onViewRequest: (id: number) => void;
@@ -60,7 +61,6 @@ function RequestStatus({ request }: { request: RequisitionRecord }) {
   );
 }
 
-const currency = new Intl.NumberFormat('en-UG', { style: 'currency', currency: 'UGX', maximumFractionDigits: 0 });
 
 function requestAmount(request: RequisitionRecord): number | null {
   if (request.estimated_total != null) {
@@ -446,7 +446,7 @@ export function RequestsPage({ onViewRequest, requestTitle = 'Requests', finance
                     <strong>{item.title}</strong>
                   </td>
                   {!financeView && <><td>{item.department_name}</td><td>{item.request_type_display}</td><td>{item.items.reduce((total, line) => total + line.quantity, 0)}</td></>}
-                  {financeView && <><td>{requestAmount(item) == null ? 'Pricing incomplete' : currency.format(requestAmount(item)!)}</td><td>{item.department_name}</td></>}
+                  {financeView && <><td>{requestAmount(item) == null ? 'Pricing incomplete' : formatUGX(requestAmount(item)!)}</td><td>{item.department_name}</td></>}
                   {!financeView && <td>{formatDate(item.updated_at)}</td>}
                   <td>
                     <RequestStatus request={item} />

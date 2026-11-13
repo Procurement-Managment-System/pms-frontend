@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { LuDownload, LuSearch } from 'react-icons/lu';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import { loadFinanceBudgetDashboard, type FinanceBudgetDashboard, type FinanceMoney } from '../api/budgets/financeDashboard.ts';
+import { FinanceAlert } from '../components/finance/FinanceAlert.tsx';
 import '../styles/finance-allocated-budget.css';
 
 type Allocation = { id: string; campus: string; department: string; allocated: number; committed: number; spent: number; remaining: number };
@@ -41,7 +42,7 @@ export function FinanceAllocatedBudgetPage() {
   }
 
   return <DashboardPageLayout eyebrow="Home / Finance / Allocated Budget" title="Allocated Budget" description="View approved budget allocations, commitments, spending and remaining balances across campuses and departments." controls={<button type="button" disabled={!rows.length} className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-content hover:bg-surface disabled:opacity-50" onClick={exportCsv}><LuDownload size={14}/> Export CSV</button>}>
-    {error && <div role="alert" className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-900">{error}</div>}
+    {error && <FinanceAlert tone="error" className="mb-3">{error}</FinanceAlert>}
     <p className="-mt-2 text-[10px] text-muted">{loading ? 'Loading finance allocations…' : `Live finance data · ${data?.financial_years.find((item) => String(item.id) === year)?.name ?? 'All financial years'}`}</p>
     <section className="fab-metrics" aria-label="Allocated budget summary">
       <article className="fab-kpi fab-kpi--allocated"><span>Total Allocated</span><strong>{totals ? money(number(totals.allocated)) : '—'}</strong></article>

@@ -401,11 +401,8 @@ export const requisitionsApi = {
   },
 
   listForReview: async (signal?: AbortSignal, withoutAuth = false) => {
-    // Finance does not have a dedicated queue endpoint in the current API.
-    // Use the shared requisition list and select requests at the Finance level.
-    return (await requisitionsApi.listAll(signal, withoutAuth)).filter(
-      (record) => record.status === 'SUBMITTED' && /finance/i.test(record.current_level_name ?? ''),
-    ).map((record) => ({ ...record, can_review: true }));
+    const records = await listRecords<RawRequisition>('/api/finance/review/?page_size=100', signal, withoutAuth);
+    return records.map(normalizeRequisition);
   },
 
   listForBudgetHolderReview: async (signal?: AbortSignal, withoutAuth = false) => {

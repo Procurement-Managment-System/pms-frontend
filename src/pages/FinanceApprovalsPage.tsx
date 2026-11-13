@@ -16,7 +16,7 @@ export function FinanceApprovalsPage() {
     </nav>
     {section === 'All approvals' ? <FinanceApprovalQueuePage includeSupplementalApprovals={false}/>
       : section === 'Catalogue approvals' ? <FinanceCatalogueApprovalsPage/>
-        : section === 'Budget approvals' ? <BudgetSubmissions/>
-          : <OrganisationApprovalRequests/>}
+        : section === 'Budget approvals' ? <BudgetSubmissions financeVariant/>
+          : <OrganisationApprovalRequests financeVariant/>}
   </div>;
 }

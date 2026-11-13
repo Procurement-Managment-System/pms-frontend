@@ -171,7 +171,10 @@ export function navigationForAccess(allowedPages?: readonly string[]): Navigatio
               : allowedPages.includes('Budget availability')
                 ? financeNavigation
                 : navigation;
-  return source.filter((item) => allowedPages.includes(item.label));
+  return source.filter((item) =>
+    allowedPages.includes(item.label) &&
+    !(allowedPages.includes('Finance Dashboard') && item.label === 'Catalogue approvals'),
+  );
 }
 
 export function requestNavigationForAccess(allowedPages?: readonly string[]): NavigationItem[] {

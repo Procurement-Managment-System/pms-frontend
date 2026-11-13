@@ -7,6 +7,8 @@ import {
   type BudgetUploadRow,
 } from '../../api/budgets/submissions.ts';
 import '../../styles/budget-holder/submissions.css';
+import { FinanceAlert } from '../finance/FinanceAlert.tsx';
+import { FinanceStatusBadge } from '../finance/FinanceStatusBadge.tsx';
 
 const emptyRow = (): BudgetUploadRow => ({ cost_center_code: '', name: '', amount: '' });
 const money = (amount: string | number) =>
@@ -16,9 +18,11 @@ const message = (reason: unknown) =>
 
 export function BudgetSubmissions({
   author = false,
+  financeVariant = false,
   onChanged,
 }: {
   author?: boolean;
+  financeVariant?: boolean;
   onChanged?: () => void;
 }) {
   const [items, setItems] = useState<BudgetSubmission[]>([]);
@@ -149,7 +153,7 @@ export function BudgetSubmissions({
     );
   return (
     <section
-      className="budget-submissions"
+      className={`budget-submissions ${financeVariant ? 'finance-budget-submissions' : ''}`}
       aria-label={author ? 'Submit a budget' : 'Budget submissions'}
     >
       <header className="budget-submissions-heading">
@@ -186,17 +190,19 @@ export function BudgetSubmissions({
           )}
         </div>
       </header>
-      {error && (
+      {error && financeVariant && <FinanceAlert tone="error">{error}</FinanceAlert>}
+      {error && !financeVariant && (
         <p role="alert" className="budget-submission-error">
           {error}
         </p>
       )}
-      {notice && (
+      {notice && financeVariant && <FinanceAlert tone="success">{notice}</FinanceAlert>}
+      {notice && !financeVariant && (
         <p role="status" className="budget-submission-notice">
           {notice}
         </p>
       )}
-      {loading && <p role="status">Loading budget submissions…</p>}
+      {loading && (financeVariant ? <FinanceAlert tone="info">Loading budget submissions…</FinanceAlert> : <p role="status">Loading budget submissions…</p>)}
       {open && (
         <form
           className="budget-upload-form"
@@ -426,7 +432,7 @@ export function BudgetSubmissions({
               </span>
               <span className="budget-submission-summary">
                 <strong>{money(item.total)}</strong>
-                <small>{item.status}</small>
+                {financeVariant ? <FinanceStatusBadge status={item.status}/> : <small>{item.status}</small>}
               </span>
             </summary>
             <div className="budget-submission-body">
@@ -493,13 +499,9 @@ export function BudgetSubmissions({
           </details>
         ))}
       </div>
-      {!loading && !items.length && !error && (
-        <p className="budget-submissions-empty">
-          {author
-            ? 'No budgets submitted yet. Add a budget to get started.'
-            : 'No budget submissions to review.'}
-        </p>
-      )}
+      {!loading && !items.length && !error && (financeVariant
+        ? <FinanceAlert tone="info">No budget submissions to review.</FinanceAlert>
+        : <p className="budget-submissions-empty">{author ? 'No budgets submitted yet. Add a budget to get started.' : 'No budget submissions to review.'}</p>)}
     </section>
   );
 }
