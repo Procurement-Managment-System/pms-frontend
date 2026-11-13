@@ -1,8 +1,11 @@
 /* One overview presentation for operational roles. Business content stays in
    each role's page; the three original-shell roles do not match this scope. */
+#root .department-head-screen:not(.non-catalogue-dialog) .purchase-content,
+#root .department-head-screen:not(.non-catalogue-dialog) .purchase-main {
+  background: var(--panel);
+}
 #root .department-head-screen:not(.non-catalogue-dialog) .purchase-main.department-overview {
   padding: 0;
-  background: var(--panel);
 }
 #root .department-head-screen:not(.non-catalogue-dialog) .department-head-header > label {
   max-width: 250px;
