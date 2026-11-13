@@ -59,6 +59,7 @@ import { BudgetHolderDashboardPage } from './pages/BudgetHolderDashboardPage.tsx
 import { FinanceAllocatedBudgetPage } from './pages/FinanceAllocatedBudgetPage.tsx';
 import { FinanceBudgetAvailabilityPage } from './pages/FinanceBudgetAvailabilityPage.tsx';
 import { FinanceApprovalQueuePage } from './pages/FinanceApprovalQueuePage.tsx';
+import { FinanceApprovalsPage } from './pages/FinanceApprovalsPage.tsx';
 import { FinanceRequestReviewPage } from './pages/FinanceRequestReviewPage.tsx';
 import { FinanceAuditTrailPage } from './pages/FinanceAuditTrailPage.tsx';
 import { FinanceFinancialCodingPage } from './pages/FinanceFinancialCodingPage.tsx';
@@ -674,7 +675,7 @@ export function AdminApp({
         >
           {page === 'Approval queue' && access.id === 'cfo' && <OrganisationApprovalRequests />}
           {access.id === 'budget-holder' && page === 'Budget availability' && <BudgetSubmissions author />}
-          {['finance', 'cfo'].includes(access.id) && page === 'Approval queue' && <BudgetSubmissions />}
+          {access.id === 'cfo' && page === 'Approval queue' && <BudgetSubmissions />}
           {access.id !== 'contract-officer' && !selectedRequestId &&
             !(access.id === 'system-admin' && isConfigurationPage(page)) &&
             page !== 'External Approvals' &&
@@ -908,7 +909,9 @@ export function AdminApp({
             <FinanceAuditTrailPage />
           ) : access.id === 'finance' && page === 'Request review' ? (
             <FinanceRequestReviewPage />
-          ) : access.pages.includes('Finance Dashboard') && page === 'Approval queue' ? (
+          ) : access.id === 'finance' && page === 'Approval queue' ? (
+            <FinanceApprovalsPage />
+          ) : access.id === 'cfo' && page === 'Approval queue' ? (
             <FinanceApprovalQueuePage />
           ) : access.id === 'budget-holder' && page === 'Approval queue' ? (
             <BudgetApprovalPage focusRequestId={approvalRequestId} onViewBudget={() => navigate('Budget availability')} />

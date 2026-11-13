@@ -57,7 +57,7 @@ export const executiveNavigation: NavigationItem[] = [
 export const financeNavigation: NavigationItem[] = [
   { label: 'Finance Dashboard', icon: LuLayoutDashboard },
   { label: 'Budget availability', icon: LuWallet },
-  { label: 'Approval queue', icon: LuCircleCheck },
+  { label: 'Approval queue', displayLabel: 'Approvals', icon: LuCircleCheck },
   { label: 'Catalogue approvals', icon: LuClipboardList },
   { label: 'Request review', icon: LuClipboardList },
   { label: 'Delegation', icon: LuWorkflow },
@@ -89,7 +89,7 @@ export const budgetHolderSidebarNavigation: NavigationItem[] = [
 ];
 
 export const financeRequestNavigation: NavigationItem[] = [
-  { label: 'Approval queue', icon: LuCircleCheck },
+  { label: 'Approval queue', displayLabel: 'Approvals', icon: LuCircleCheck },
   { label: 'Request review', icon: LuClipboardList },
   { label: 'Payments', icon: LuWallet },
 ];
