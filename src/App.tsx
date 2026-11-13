@@ -768,7 +768,7 @@ export function AdminApp({
           {(access.id === 'finance' || access.id === 'budget-holder') &&
             (page === 'Budget availability' || (access.id === 'finance' && page === 'Financial coding')) && (
               <nav className="mb-5 flex flex-wrap border-b border-line" aria-label="Budget sections" role="tablist">
-                {['Allocated Budget', 'Committed Budget', 'Available Budget', ...(access.id === 'budget-holder' ? ['Exceptional Budget'] : ['Cost Centre'])].map((tab) => {
+                {['Allocated Budget', ...(access.id === 'finance' ? [] : ['Committed Budget']), 'Available Budget', ...(access.id === 'budget-holder' ? ['Exceptional Budget'] : ['Cost Centre'])].map((tab) => {
                   const active = tab === 'Cost Centre'
                     ? access.id === 'finance' && page === 'Financial coding'
                     : page === 'Budget availability' && budgetTab === tab;

@@ -46,7 +46,7 @@ export function FinanceRequestReviewPage() {
     <div className="frr-review-layout">
       <section className="frr-list-panel" aria-label="Finance requests">
         <div className="frr-filters">
-          <label className="frr-search"><LuSearch size={14}/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by reference, description or department…" aria-label="Search requests"/></label>
+          <label className="frr-search"><LuSearch size={14}/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search requests…" aria-label="Search requests"/></label>
           <select value={department} onChange={(event) => setDepartment(event.target.value)} aria-label="Filter department"><option>All departments</option>{[...new Set(requests.map((item) => item.department))].map((item) => <option key={item}>{item}</option>)}</select>
           <select value={budgetStatus} onChange={(event) => setBudgetStatus(event.target.value)} aria-label="Filter budget status"><option>All statuses</option><option>Within Budget</option><option>Near Limit</option></select>
           <button className="frr-filter-button" type="button" aria-label="More filters"><LuFilter size={14}/></button>
