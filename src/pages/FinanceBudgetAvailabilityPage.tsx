@@ -9,6 +9,7 @@ import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.ts
 import { formatUGX } from '../utils/currency.ts';
 import { FinanceAlert } from '../components/finance/FinanceAlert.tsx';
 import { FinanceStatusBadge } from '../components/finance/FinanceStatusBadge.tsx';
+import { saveFinanceBudgetDraft } from '../utils/financeBudgetDrafts.ts';
 
 const money = { format: formatUGX };
 const departments = ['Clinical services', 'Administration', 'Teaching & learning', 'Facilities'];
@@ -78,7 +79,7 @@ function toFinanceRequest(record: RequisitionRecord): FinanceRequestOption {
   };
 }
 
-export function FinanceBudgetAvailabilityPage({ queueRole = 'finance' }: { queueRole?: 'finance' | 'budget-holder' }) {
+export function FinanceBudgetAvailabilityPage({ queueRole = 'finance', onDraftSaved }: { queueRole?: 'finance' | 'budget-holder'; onDraftSaved?: () => void }) {
   const [financialYear, setFinancialYear] = useState('FY 2026');
   const [period, setPeriod] = useState(periods[0]!);
   const [requestId, setRequestId] = useState('');
@@ -252,6 +253,31 @@ export function FinanceBudgetAvailabilityPage({ queueRole = 'finance' }: { queue
     setStatus('In progress');
   }
 
+  function saveDraft() {
+    if (!selectedRequest) {
+      setStatus('Exception');
+      setMessage('Select a Finance request before saving a budget review draft.');
+      return;
+    }
+    try {
+      saveFinanceBudgetDraft({
+        requestId: selectedRequest.id,
+        title: selectedRequest.title,
+        requester: selectedRequest.requester,
+        amount: selectedRequest.amount,
+        department: department || selectedRequest.department,
+        budgetLine,
+        financialYear,
+        period,
+      });
+      setStatus('Saved');
+      setMessage('Budget review saved to Drafts.');
+      onDraftSaved?.();
+    } catch {
+      setMessage('The budget review draft could not be saved in this browser.');
+    }
+  }
+
   async function validate() {
     if (!selectedRequest) {
       setStatus('Exception');
@@ -355,7 +381,7 @@ export function FinanceBudgetAvailabilityPage({ queueRole = 'finance' }: { queue
           <label className="grid gap-1.5 text-xs font-semibold text-muted">Approved budget<div className="flex h-11 items-center rounded-lg border border-line bg-surface px-3 text-sm font-normal text-content">{approved == null ? usingSampleRequests ? 'No approved allocation' : queueRole === 'budget-holder' ? 'Budget data unavailable for this request' : 'Budget endpoint unavailable to Finance' : money.format(approved)}</div></label>
           <label className="grid gap-1.5 text-xs font-semibold text-muted">Committed / spent<div className="flex h-11 items-center rounded-lg border border-line bg-surface px-3 text-sm font-normal text-content">{committed == null ? 'Unavailable' : money.format(committed)}</div></label>
           <div className="grid gap-1.5 text-xs font-semibold text-muted">Reserved on this line<div className="flex h-11 items-center rounded-lg border border-line bg-surface px-3 text-sm font-normal text-content">{money.format(reservedOnLine)}</div></div>
-          <div className="grid gap-1.5 text-xs font-semibold text-muted">Request amount<div className="flex h-11 items-center rounded-lg border border-line bg-surface px-3 text-sm font-semibold text-content">{requested == null ? 'Pricing incomplete' : money.format(requested)}</div><span className="font-normal text-muted">{displayRequest.id || 'No Finance request selected'}{displayRequest.requester ? ` · ${displayRequest.requester}` : ''}</span></div>
+          <div className="grid gap-1.5 text-xs font-semibold text-muted">Request amount<div className="flex h-11 items-center rounded-lg border border-line bg-surface px-3 text-sm font-semibold text-content">{requested == null ? 'Pricing incomplete' : money.format(requested)}</div><span className="font-normal text-muted">{displayRequest.id || ''}{displayRequest.requester ? ` · ${displayRequest.requester}` : ''}</span></div>
           <div className="grid gap-1.5 text-xs font-semibold text-muted">Available after request<div className={`flex h-11 items-center rounded-lg border px-3 text-sm font-semibold ${balanceAfter == null ? 'border-amber-200 bg-amber-50 text-amber-900' : sufficient ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-rose-200 bg-rose-50 text-rose-800'}`}>{balanceAfter == null ? 'Budget unavailable' : money.format(balanceAfter)}</div></div>
           <div className="grid gap-1.5 text-xs font-semibold text-muted">Commitment status<div className="flex h-11 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm font-semibold text-content">{isReserved ? <><FinanceStatusBadge status="Approved">Reserved</FinanceStatusBadge>{money.format(selectedReservation?.amount ?? requested ?? 0)}</> : <FinanceStatusBadge status="Draft">Not reserved</FinanceStatusBadge>}</div></div>
         </div>
@@ -376,6 +402,6 @@ export function FinanceBudgetAvailabilityPage({ queueRole = 'finance' }: { queue
 
       <section className="rounded-2xl border border-line bg-panel p-5 sm:p-6"><h2 className="m-0 text-base font-bold">Related records</h2><div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{matchesRelated.map((item) => <article key={item.code}><a href="#related-record" onClick={(event) => event.preventDefault()} className="text-sm font-bold text-[#203468] hover:underline">{item.code}</a><p className="mb-2 mt-1 text-xs text-muted">{item.title}</p><FinanceStatusBadge status={item.status}/></article>)}{!matchesRelated.length && <p className="text-sm text-muted">No related records match “{search}”.</p>}</div></section>
 
-    <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap justify-end gap-3 border-t border-line bg-panel/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6"><button type="button" className="secondary-button min-w-32 justify-center" onClick={() => { setStatus('Saved'); setMessage('Budget availability draft saved locally.'); }}>Save draft</button><button type="button" className="secondary-button min-w-40 justify-center" disabled={requestLoading || savingValidation || !selectedRequest} onClick={() => void validate()}>{savingValidation ? 'Checking…' : 'Check availability'}</button>{queueRole === 'finance' ? <button type="button" className="primary-button min-w-40 justify-center" disabled={requestLoading || savingValidation || !sufficient || status !== 'Validated'} onClick={() => void approveValidatedRequest()}>{savingValidation ? 'Saving…' : 'Approve request'}</button> : <button type="button" className="primary-button min-w-40 justify-center" disabled={requestLoading || !usingSampleRequests || !sufficient || status !== 'Validated' || isReserved} onClick={approveAndReserve} title={!usingSampleRequests ? 'Live approval and reservation are handled by the approval workflow.' : isReserved ? 'Funds are already reserved for this request.' : status !== 'Validated' ? 'Check availability before continuing.' : !sufficient ? 'Available funds are insufficient.' : undefined}>{isReserved ? 'Funds reserved' : 'Continue'}</button>}</div>
+    <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap justify-end gap-3 border-t border-line bg-panel/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6"><button type="button" className="min-w-32 justify-center rounded-lg border border-line bg-transparent px-4 py-2 text-xs font-semibold text-content transition-colors hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line" onClick={saveDraft}>Save as draft</button><button type="button" className="min-w-40 justify-center rounded-lg border border-line bg-transparent px-4 py-2 text-xs font-semibold text-content transition-colors hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line" onClick={() => void validate()}>{savingValidation ? 'Checking…' : 'Check availability'}</button>{queueRole === 'finance' ? <button type="button" className="primary-button finance-budget-availability__approve-button min-w-40 justify-center" disabled={requestLoading || savingValidation || !sufficient || status !== 'Validated'} onClick={() => void approveValidatedRequest()}>{savingValidation ? 'Saving…' : 'Approve request'}</button> : <button type="button" className="primary-button min-w-40 justify-center !bg-[#203468] hover:!bg-[#17264f]" disabled={requestLoading || !usingSampleRequests || !sufficient || status !== 'Validated' || isReserved} onClick={approveAndReserve} title={!usingSampleRequests ? 'Live approval and reservation are handled by the approval workflow.' : isReserved ? 'Funds are already reserved for this request.' : status !== 'Validated' ? 'Check availability before continuing.' : !sufficient ? 'Available funds are insufficient.' : undefined}>{isReserved ? 'Funds reserved' : 'Continue'}</button>}</div>
   </DashboardPageLayout>;
 }

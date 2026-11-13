@@ -96,9 +96,10 @@ export function OperationalSidebar({
                     key={label}
                     type="button"
                     title={displayLabel || label}
-                    className={`nav-item ${props.page === label || (label === 'Contract Register' && props.page.startsWith('Contract ') && props.page !== 'Contract Overview') ? 'selected' : ''}`}
+                    className={`nav-item ${props.page === label || (label === 'Drafts' && props.page === 'My Drafts') || (label === 'Contract Register' && props.page.startsWith('Contract ') && props.page !== 'Contract Overview') ? 'selected' : ''}`}
                     aria-current={
                       props.page === label ||
+                      (label === 'Drafts' && props.page === 'My Drafts') ||
                       (label === 'Contract Register' &&
                         props.page.startsWith('Contract ') &&
                         props.page !== 'Contract Overview')
@@ -107,7 +108,7 @@ export function OperationalSidebar({
                     }
                     onClick={() => {
                       if (label === 'Create Requisition') props.onCreateRequisition();
-                      else props.navigate(label);
+                      else props.navigate(label === 'Drafts' ? 'My Drafts' : label);
                       props.setSidebar(false);
                     }}
                   >

@@ -900,7 +900,7 @@ export function AdminApp({
             page === 'Finance Dashboard' ? (
             <FinanceDashboardPage onOpenBudget={(tab) => { setBudgetTab(tab); navigate('Budget availability'); }} />
           ) : access.id === 'finance' && page === 'Budget availability' ? (
-            budgetTab === 'Allocated Budget' ? <FinanceAllocatedBudgetPage /> : <FinanceBudgetAvailabilityPage />
+            budgetTab === 'Allocated Budget' ? <FinanceAllocatedBudgetPage /> : <FinanceBudgetAvailabilityPage onDraftSaved={() => navigate('My Drafts')} />
           ) : access.id === 'finance' && page === 'Payments' ? (
             <PaymentConfirmationPage />
           ) : access.id === 'finance' && page === 'Financial coding' ? (
