@@ -20,6 +20,7 @@ type DashboardProps = {
   onOpenRequests: () => void;
   onOpenRequest: (id: number) => void;
   onCreateRequest: () => void;
+  onOpenReports: () => void;
 };
 
 const money = (value: number | null) =>
@@ -65,6 +66,7 @@ export function BudgetHolderDashboardPage({
   onOpenRequests,
   onOpenRequest,
   onCreateRequest,
+  onOpenReports,
 }: DashboardProps) {
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
   const [budgets, setBudgets] = useState<DepartmentBudgetSnapshot[]>([]);
@@ -207,6 +209,7 @@ export function BudgetHolderDashboardPage({
           detail: 'Paid to date',
           icon: LuCoins,
           tone: 'violet',
+          onClick: onOpenReports,
         },
         {
           label: 'Committed budget',
@@ -214,6 +217,7 @@ export function BudgetHolderDashboardPage({
           detail: 'Approved requests and orders',
           icon: LuWallet,
           tone: 'green',
+          onClick: () => onOpenBudgets('Committed Budget'),
         },
         {
           label: 'Approvals',

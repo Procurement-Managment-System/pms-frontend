@@ -4,6 +4,7 @@ import {
   LuEye,
   LuEllipsis,
   LuRefreshCw,
+  LuSearch,
   LuTriangleAlert,
   LuUsersRound,
 } from 'react-icons/lu';
@@ -112,6 +113,7 @@ export function BudgetApprovalPage({
   const [error, setError] = useState('');
   const previewData = false;
   const [filter, setFilter] = useState<RequestFilter>('All');
+  const [search, setSearch] = useState('');
   const [departmentFilter, setDepartmentFilter] = useState('');
   const [selectedRequestIds, setSelectedRequestIds] = useState<number[]>([]);
   const [oldestFirst, setOldestFirst] = useState(true);
@@ -320,6 +322,20 @@ export function BudgetApprovalPage({
       return oldestFirst ? leftDate - rightDate : rightDate - leftDate;
     });
   }, [approved, departmentFilter, filter, oldestFirst, pending, records, rejected, returned]);
+  const reviewDisplayed = useMemo(() => {
+    const base = filter === 'Pending' ? pending : filter === 'Approved' ? approved : filter === 'Rejected' ? rejected : records;
+    const query = search.trim().toLocaleLowerCase();
+    const matches = base.filter((record) => {
+      const recordText = [
+        requestReference(record.id), record.title, record.requester_name,
+        record.department_name, record.status_display, record.cost_centre,
+        ...record.items.map((item) => item.custom_name || item.catalogue_item_name || item.item_name),
+      ].filter(Boolean).join(' ').toLocaleLowerCase();
+      return (!departmentFilter || String(record.department ?? '') === departmentFilter) && (!query || recordText.includes(query));
+    });
+    return matches.sort((left, right) => new Date(right.submitted_at || right.created_at).getTime() - new Date(left.submitted_at || left.created_at).getTime());
+  }, [approved, departmentFilter, filter, pending, records, rejected, search]);
+  const allReviewDisplayedSelected = reviewDisplayed.length > 0 && reviewDisplayed.every((record) => selectedRequestIds.includes(record.id));
   const allDisplayedSelected = displayed.length > 0 && displayed.every((record) => selectedRequestIds.includes(record.id));
   const approvedValue = approved.reduce((total, record) => total + requestAmount(record), 0);
   const returnedValue = returned.reduce((total, record) => total + requestAmount(record), 0);
@@ -481,7 +497,6 @@ export function BudgetApprovalPage({
       { key: 'All', count: records.length },
       { key: 'Pending', count: counts.pending },
       { key: 'Approved', count: counts.approved },
-      { key: 'Returned', count: counts.returned },
       { key: 'Rejected', count: counts.rejected },
     ];
 
@@ -509,7 +524,6 @@ export function BudgetApprovalPage({
                 setFilter(key);
                 if (key === 'Pending') setPendingSelectedId(pending[0]?.id ?? null);
                 if (key === 'Approved') setApprovedSelectedId(approved[0]?.id ?? null);
-                if (key === 'Returned') setReturnedSelectedId(returned[0]?.id ?? null);
                 if (key === 'Rejected') setRejectedSelectedId(rejected[0]?.id ?? null);
                 if (key === 'All') setAllSelectedId(records[0]?.id ?? null);
               }}
@@ -520,7 +534,12 @@ export function BudgetApprovalPage({
           ))}
         </div>
 
-        <div className="flex flex-wrap gap-3">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="flex h-11 items-center gap-3 rounded-xl border border-line bg-panel px-4 text-muted">
+            <LuSearch size={17} aria-hidden="true" />
+            <span className="sr-only">Search requests</span>
+            <input className="min-w-0 flex-1 border-0 bg-transparent text-sm text-content outline-none" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search requests…" />
+          </label>
           <label className="flex h-11 w-full max-w-xs items-center rounded-xl border border-line bg-panel px-4 text-sm text-content">
             <span className="sr-only">Filter by department</span>
             <select className="w-full border-0 bg-transparent outline-none" value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)}>
@@ -531,14 +550,14 @@ export function BudgetApprovalPage({
         </div>
 
         <section className="overflow-hidden rounded-xl border border-line bg-panel" aria-label={`${filter} requests`}>
-          {loading ? <p role="status" className="px-4 py-12 text-center text-sm text-muted">Loading requests…</p> : displayed.length ? (
+          {loading ? <p role="status" className="px-4 py-12 text-center text-sm text-muted">Loading requests…</p> : reviewDisplayed.length ? (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[850px] border-collapse text-left text-sm">
                 <thead className="bg-surface text-xs font-semibold text-content">
-                  <tr><th className="px-4 py-3"><input type="checkbox" aria-label="Select all visible requests" checked={allDisplayedSelected} onChange={(event) => { const checked = event.currentTarget.checked; setSelectedRequestIds((current) => { const selected = new Set(current); displayed.forEach((record) => checked ? selected.add(record.id) : selected.delete(record.id)); return [...selected]; }); }} /></th><th className="px-4 py-3">Request #</th><th className="px-4 py-3">Item / Description</th><th className="px-4 py-3">Amount</th><th className="px-4 py-3">Department</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Date</th><th className="px-4 py-3 text-right">Action</th></tr>
+                  <tr><th className="px-4 py-3"><input type="checkbox" aria-label="Select all visible requests" checked={allReviewDisplayedSelected} onChange={(event) => { const checked = event.currentTarget.checked; setSelectedRequestIds((current) => { const selected = new Set(current); reviewDisplayed.forEach((record) => checked ? selected.add(record.id) : selected.delete(record.id)); return [...selected]; }); }} /></th><th className="px-4 py-3">Request #</th><th className="px-4 py-3">Item / Description</th><th className="px-4 py-3">Amount</th><th className="px-4 py-3">Department</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Date</th><th className="px-4 py-3 text-right">Action</th></tr>
                 </thead>
                 <tbody>
-                  {displayed.map((record) => {
+                  {reviewDisplayed.map((record) => {
                     const statusLabel = record.status === 'SUBMITTED'
                       ? record.can_review ? 'Pending' : 'In progress'
                       : record.status === 'APPROVED' ? 'Approved'
@@ -558,11 +577,11 @@ export function BudgetApprovalPage({
                         <td className="whitespace-nowrap px-4 py-4">{new Date(record.submitted_at || record.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</td>
                         <td className="px-4 py-4">
                           <div className="flex justify-end gap-2">
-                            <button type="button" className="grid size-9 place-items-center rounded-lg border border-line bg-panel text-content hover:bg-surface" aria-label={`View ${requestReference(record.id)}`} title="View request" onClick={() => setReviewPageId(record.id)}><LuEye size={16} aria-hidden="true" /></button>
+                            <button type="button" className="grid size-9 place-items-center rounded-lg border border-line bg-panel text-content hover:bg-surface" aria-label={`View ${requestReference(record.id)}`} title="Review request" onClick={() => openApprovalDialog(reviewDetails[record.id] ?? record)}><LuEye size={16} aria-hidden="true" /></button>
                             <details className="relative">
                               <summary className="grid size-9 cursor-pointer list-none place-items-center rounded-lg border border-line bg-panel text-content hover:bg-surface" aria-label={`More actions for ${requestReference(record.id)}`} title="More actions"><LuEllipsis size={17} aria-hidden="true" /></summary>
                               <div className="absolute right-0 top-10 z-20 min-w-44 rounded-lg border border-line bg-panel p-1 shadow-lg">
-                                <button type="button" className="w-full rounded-md px-3 py-2 text-left text-xs hover:bg-surface" onClick={() => setReviewPageId(record.id)}>View request details</button>
+                                <button type="button" className="w-full rounded-md px-3 py-2 text-left text-xs hover:bg-surface" onClick={() => openApprovalDialog(reviewDetails[record.id] ?? record)}>Review request</button>
                               </div>
                             </details>
                           </div>
@@ -575,6 +594,18 @@ export function BudgetApprovalPage({
             </div>
           ) : <div className="px-4 py-12 text-center"><p className="m-0 text-sm font-semibold">No {filter.toLocaleLowerCase()} requests</p><p className="mb-0 mt-1 text-xs text-muted">Matching requests will appear here.</p></div>}
         </section>
+        {approvalDialogRecord && <ApprovalReviewDialog
+          key={approvalDialogRecord.id}
+          record={reviewDetails[approvalDialogRecord.id] ?? approvalDialogRecord}
+          loading={loadingDetailsId === approvalDialogRecord.id && !reviewDetails[approvalDialogRecord.id]}
+          canReview={(reviewDetails[approvalDialogRecord.id] ?? approvalDialogRecord).status === 'SUBMITTED' && (reviewDetails[approvalDialogRecord.id] ?? approvalDialogRecord).can_review === true}
+          canApprove={canApprove(reviewDetails[approvalDialogRecord.id] ?? approvalDialogRecord)}
+          saving={savingId === approvalDialogRecord.id}
+          error={actionError}
+          onClose={() => { setApprovalDialogRecord(null); setActionError(''); }}
+          onApprove={approveFromDialog}
+          onReject={rejectFromDialog}
+        />}
       </DashboardPageLayout>
     );
   }
@@ -631,10 +662,10 @@ export function BudgetApprovalPage({
       .finally(() => setLoadingDetailsId((current) => current === record.id ? null : current));
   }
 
-  async function approveFromDialog() {
+  async function approveFromDialog(comment: string) {
     if (!approvalDialogRecord) return false;
     const detail = reviewDetails[approvalDialogRecord.id] ?? approvalDialogRecord;
-    const saved = await decide(detail, 'approve');
+    const saved = await decide(detail, 'approve', comment);
     if (saved) setApprovalDialogRecord(null);
     return saved;
   }
@@ -643,14 +674,6 @@ export function BudgetApprovalPage({
     if (!approvalDialogRecord) return false;
     const detail = reviewDetails[approvalDialogRecord.id] ?? approvalDialogRecord;
     const saved = await decide(detail, 'reject', reason);
-    if (saved) setApprovalDialogRecord(null);
-    return saved;
-  }
-
-  async function requestClarificationFromDialog(reason: string) {
-    if (!approvalDialogRecord) return false;
-    const detail = reviewDetails[approvalDialogRecord.id] ?? approvalDialogRecord;
-    const saved = await decide(detail, 'return', reason);
     if (saved) setApprovalDialogRecord(null);
     return saved;
   }
@@ -685,7 +708,7 @@ export function BudgetApprovalPage({
     try {
       const updated =
         decision === 'approve'
-          ? await requisitionsApi.approve(record.id)
+          ? await requisitionsApi.approve(record.id, false, reason)
           : decision === 'reject'
             ? await requisitionsApi.reject(record.id, reason)
             : await requisitionsApi.returnForRevision(record.id, reason);
@@ -1118,13 +1141,13 @@ export function BudgetApprovalPage({
         key={approvalDialogRecord.id}
         record={reviewDetails[approvalDialogRecord.id] ?? approvalDialogRecord}
         loading={loadingDetailsId === approvalDialogRecord.id && !reviewDetails[approvalDialogRecord.id]}
+        canReview={(reviewDetails[approvalDialogRecord.id] ?? approvalDialogRecord).status === 'SUBMITTED' && (reviewDetails[approvalDialogRecord.id] ?? approvalDialogRecord).can_review === true}
         canApprove={canApprove(reviewDetails[approvalDialogRecord.id] ?? approvalDialogRecord)}
         saving={savingId === approvalDialogRecord.id}
         error={actionError}
         onClose={() => { setApprovalDialogRecord(null); setActionError(''); }}
         onApprove={approveFromDialog}
         onReject={rejectFromDialog}
-        onRequestClarification={requestClarificationFromDialog}
       />}
       {delegationOpen && <DelegationFormDialog onClose={() => setDelegationOpen(false)} />}
     </DashboardPageLayout>

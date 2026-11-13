@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { LuCheck, LuDownload, LuX } from 'react-icons/lu';
 import type { RequisitionRecord } from '../../api/requisitions/requisitions.ts';
+import { ApprovalConfirmation } from '../Requests/ApprovalConfirmation.tsx';
 
 const money = new Intl.NumberFormat('en-UG', {
   style: 'currency',
@@ -26,26 +27,27 @@ function formatDate(value: string | null | undefined) {
 export function ApprovalReviewDialog({
   record,
   loading,
+  canReview,
   canApprove,
   saving,
   error,
   onClose,
   onApprove,
   onReject,
-  onRequestClarification,
 }: {
   record: RequisitionRecord;
   loading: boolean;
+  canReview: boolean;
   canApprove: boolean;
   saving: boolean;
   error?: string;
   onClose: () => void;
-  onApprove: () => Promise<boolean>;
+  onApprove: (comment: string) => Promise<boolean>;
   onReject: (reason: string) => Promise<boolean>;
-  onRequestClarification: (reason: string) => Promise<boolean>;
 }) {
-  const [reasonMode, setReasonMode] = useState<'reject' | 'clarification' | null>(null);
+  const [reasonMode, setReasonMode] = useState<'reject' | null>(null);
   const [reason, setReason] = useState('');
+  const [approvalConfirmationOpen, setApprovalConfirmationOpen] = useState(false);
   const departmentReview = record.reviews?.find((review) => /department/i.test(review.level_name || ''));
   const departmentApproval = departmentReview?.decision_display || (/budget[\s-]*holder/i.test(record.current_level_name || '') ? 'Approved' : 'Pending');
   const requestValue = record.estimated_total ?? record.items.reduce((sum, item) => {
@@ -65,7 +67,7 @@ export function ApprovalReviewDialog({
         <header className="flex items-start justify-between gap-3">
           <div>
             <h2 id="approval-review-dialog-title" className="m-0 flex items-center gap-2 text-lg font-bold">
-              Request Details <span className="rounded-full bg-violet-100 px-2.5 py-1 text-xs font-semibold text-[#704cf3]">For Review</span>
+              Request Details <span className="rounded-full bg-violet-100 px-2.5 py-1 text-xs font-semibold text-[#704cf3]">{canReview ? 'For Review' : record.status_display}</span>
             </h2>
             <p className="mb-0 mt-2 text-sm font-bold">REQ-{String(record.id).padStart(4, '0')}</p>
             <p className="mb-0 mt-1 text-sm text-muted">{record.title || 'Purchase request'}</p>
@@ -102,18 +104,24 @@ export function ApprovalReviewDialog({
           </section>
         </>}
 
-        {reasonMode && <label className="mt-3 grid gap-1 text-sm font-medium">{reasonMode === 'reject' ? 'Reason for rejection' : 'Clarification reason'}
-          <textarea rows={3} value={reason} disabled={saving} onChange={(event) => setReason(event.target.value)} placeholder={reasonMode === 'reject' ? 'Explain why this request is being rejected' : 'Explain what the requester needs to clarify'} className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm" />
+        {reasonMode === 'reject' && <label className="mt-3 grid gap-1 text-sm font-medium">Reason for rejection
+          <textarea rows={3} value={reason} disabled={saving} onChange={(event) => setReason(event.target.value)} placeholder="Explain why this request is being rejected" className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm" />
         </label>}
         {error && <p role="alert" className="mb-0 mt-3 text-sm text-rose-600">{error}</p>}
 
         <footer className="mt-4 flex flex-wrap justify-end gap-2 border-t border-line pt-3">
-          <button type="button" disabled={loading || saving || (reasonMode === 'reject' && !reason.trim())} onClick={() => reasonMode === 'reject' ? void onReject(reason) : (setReason(''), setReasonMode('reject'))} className="rounded-lg bg-[#704cf3] px-3 py-2 text-sm font-semibold text-white hover:bg-[#603de6] disabled:cursor-not-allowed disabled:opacity-50">{reasonMode === 'reject' ? 'Confirm rejection' : 'Reject'}</button>
+          {canReview && <button type="button" disabled={loading || saving || (reasonMode === 'reject' && !reason.trim())} onClick={() => reasonMode === 'reject' ? void onReject(reason) : (setReason(''), setReasonMode('reject'))} className="rounded-lg bg-[#704cf3] px-3 py-2 text-sm font-semibold text-white hover:bg-[#603de6] disabled:cursor-not-allowed disabled:opacity-50">{reasonMode === 'reject' ? 'Confirm rejection' : 'Reject'}</button>}
           <button type="button" disabled={saving} onClick={onClose} className="rounded-lg border border-[#704cf3] px-3 py-2 text-sm font-semibold text-[#704cf3] hover:bg-violet-50 disabled:opacity-50">Return</button>
-          <button type="button" disabled={loading || saving || (reasonMode === 'clarification' && !reason.trim())} onClick={() => reasonMode === 'clarification' ? void onRequestClarification(reason) : (setReason(''), setReasonMode('clarification'))} className="rounded-lg border border-[#704cf3] px-3 py-2 text-sm font-semibold text-[#704cf3] hover:bg-violet-50 disabled:opacity-50">{reasonMode === 'clarification' ? 'Send clarification request' : 'Request clarification'}</button>
-          <button type="button" disabled={loading || saving || !canApprove} title={!canApprove ? 'A valid department budget and complete request pricing are required before approval.' : undefined} onClick={() => void onApprove()} className="inline-flex items-center gap-1.5 rounded-lg bg-[#704cf3] px-3 py-2 text-sm font-semibold text-white hover:bg-[#603de6] disabled:cursor-not-allowed disabled:opacity-50"><LuCheck size={15}/>{saving ? 'Approving…' : 'Verify & Approve'}</button>
+          {canReview && <button type="button" disabled={loading || saving || !canApprove} title={!canApprove ? 'A valid department budget and complete request pricing are required before approval.' : undefined} onClick={() => setApprovalConfirmationOpen(true)} className="inline-flex items-center gap-1.5 rounded-lg bg-[#704cf3] px-3 py-2 text-sm font-semibold text-white hover:bg-[#603de6] disabled:cursor-not-allowed disabled:opacity-50"><LuCheck size={15}/>{saving ? 'Approving…' : 'Verify & Approve'}</button>}
         </footer>
       </section>
+      {approvalConfirmationOpen && <ApprovalConfirmation
+        busy={saving}
+        error={error}
+        record={record}
+        onCancel={() => setApprovalConfirmationOpen(false)}
+        onConfirm={(comment) => { void onApprove(comment).then((saved) => { if (saved) setApprovalConfirmationOpen(false); }); }}
+      />}
     </div>
   );
 }

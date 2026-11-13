@@ -938,9 +938,10 @@ export function AdminApp({
               <BudgetHolderDashboardPage
                 onOpenApprovals={() => navigate('Approval queue')}
                 onOpenBudgets={(tab) => { setBudgetTab(tab); navigate('Budget availability'); }}
-                onOpenRequests={() => navigate('Requests')}
+                onOpenRequests={() => navigate('Review Requests')}
                 onOpenRequest={openBudgetApprovalRequest}
                 onCreateRequest={() => navigate('Create Requisition')}
+                onOpenReports={() => navigate('Reports')}
               />
             ) : access.id === 'procurement-officer' ? (
               <ProcurementOfficerDashboard navigate={navigate} />
