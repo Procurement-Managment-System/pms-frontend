@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
-import { LuCheck, LuDownload, LuRefreshCw, LuSearch, LuWallet, LuClock3, LuCoins } from 'react-icons/lu';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { LuCheck, LuSearch, LuWallet, LuClock3, LuCoins } from 'react-icons/lu';
+import type { BudgetToolbarActions } from '../components/budget-holder/BudgetToolbarActions.ts';
 import { BudgetMetricCard } from '../components/budget-holder/BudgetMetricCard.tsx';
 import { useBudgetHolderBudgets } from '../hooks/budget-holder/useBudgetHolderBudgets.ts';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
@@ -8,7 +9,7 @@ import '../styles/budget-holder/availability.css';
 import '../styles/budget-holder/available-budget.css';
 
 const currency = (amount: number | null | undefined) => amount == null
-  ? '—'
+  ? 'UGX 0'
   : 'UGX ' + new Intl.NumberFormat('en-UG', { maximumFractionDigits: 0 }).format(amount);
 
 function requestAmount(record: RequisitionRecord): number | null {
@@ -23,7 +24,10 @@ function isPendingCommitment(status: string) {
   return /pending|submitted|awaiting|in review/i.test(status);
 }
 
-export function BudgetHolderBudgetAvailabilityPage({ onOpenExceptionalBudget }: { onOpenExceptionalBudget?: () => void }) {
+export function BudgetHolderBudgetAvailabilityPage({ onOpenExceptionalBudget, onToolbarActionsChange }: {
+  onOpenExceptionalBudget?: () => void;
+  onToolbarActionsChange?: (actions: BudgetToolbarActions | null) => void;
+}) {
   const [yearId, setYearId] = useState<number>();
   const [departmentId, setDepartmentId] = useState<number | null>(null);
   const [costCentreId, setCostCentreId] = useState('');
@@ -92,7 +96,7 @@ export function BudgetHolderBudgetAvailabilityPage({ onOpenExceptionalBudget }: 
     setSelectedRequestId(null);
   }
 
-  function exportCsv() {
+  const exportCsv = useCallback(() => {
     const data = [
       ['Cost Centre', 'Budget Line', 'Allocated (UGX)', 'Committed (UGX)', 'Spent (UGX)', 'Available (UGX)', 'Utilisation'],
       ...visibleCostCentres.map((center) => {
@@ -107,7 +111,17 @@ export function BudgetHolderBudgetAvailabilityPage({ onOpenExceptionalBudget }: 
     link.download = 'budget-holder-available-budget.csv';
     link.click();
     URL.revokeObjectURL(url);
-  }
+  }, [budget?.committed, budget?.spent, budget?.available, visibleCostCentres, singleCostCentre]);
+
+  useEffect(() => {
+    onToolbarActionsChange?.({
+      refresh: retry,
+      exportCsv,
+      refreshing: loading,
+      exportDisabled: !visibleCostCentres.length,
+    });
+    return () => onToolbarActionsChange?.(null);
+  }, [exportCsv, loading, onToolbarActionsChange, retry, visibleCostCentres.length]);
 
   const totalAllocated = budget?.allocation ?? null;
   const totalCommitted = budget?.committed ?? null;
@@ -125,8 +139,6 @@ export function BudgetHolderBudgetAvailabilityPage({ onOpenExceptionalBudget }: 
         <label>Department<select disabled={loading || !departments.length} value={departmentId ?? ''} onChange={(event) => changeDepartment(event.target.value)}><option value="">Choose department</option>{departments.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
         <label>Cost centre<select disabled={!budget} value={costCentreId} onChange={(event) => setCostCentreId(event.target.value)}><option value="">All cost centres</option>{costCentres.map((center) => <option key={center.id} value={center.id}>{center.code} · {center.name}</option>)}</select></label>
         <label>Financial year<select value={yearId ?? ''} onChange={(event) => setYearId(event.target.value ? Number(event.target.value) : undefined)}><option value="">Current financial year</option>{years.map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}</select></label>
-        <button type="button" disabled={loading} onClick={retry}><LuRefreshCw size={14}/> Refresh</button>
-        <button type="button" disabled={!visibleCostCentres.length} onClick={exportCsv}><LuDownload size={14}/> Export</button>
       </div>
       {(error || requestError) && <div role="alert" className="bhav-alert">{error || requestError}<button type="button" onClick={retry}>Retry</button></div>}
       {loading && <p role="status" className="rounded-lg border border-line bg-panel p-4 text-sm text-muted">Loading department budgets…</p>}

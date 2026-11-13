@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { LuCalendarClock, LuCheck, LuCircleDollarSign, LuRefreshCw, LuShieldCheck, LuTriangleAlert } from 'react-icons/lu';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { LuCalendarClock, LuCheck, LuCircleDollarSign, LuShieldCheck, LuTriangleAlert } from 'react-icons/lu';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
+import type { BudgetToolbarActions } from '../components/budget-holder/BudgetToolbarActions.ts';
 import { budgetsApi, type DepartmentBudgetSnapshot } from '../api/budgets/budgets.ts';
 import { requisitionsApi, type RequisitionRecord, type RequisitionTracking } from '../api/requisitions/requisitions.ts';
 
-const money = new Intl.NumberFormat('en-UG', { style: 'currency', currency: 'UGX', maximumFractionDigits: 0 });
+const money = new Intl.NumberFormat('en-UG', { style: 'currency', currency: 'UGX', currencyDisplay: 'code', maximumFractionDigits: 0 });
 
 function amountOf(record: RequisitionRecord): number | null {
   if (record.estimated_total != null && Number.isFinite(Number(record.estimated_total))) return Number(record.estimated_total);
@@ -19,7 +20,9 @@ function dateOf(value?: string | null) {
   return Number.isNaN(date.getTime()) ? '—' : new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
 }
 
-export function BudgetHolderExceptionalBudgetPage() {
+export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
+  onToolbarActionsChange?: (actions: BudgetToolbarActions | null) => void;
+}) {
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
   const [budgets, setBudgets] = useState<DepartmentBudgetSnapshot[]>([]);
   const [tracking, setTracking] = useState<RequisitionTracking | null>(null);
@@ -92,6 +95,30 @@ export function BudgetHolderExceptionalBudgetPage() {
   const yearLabel = budget?.financialYear?.name ?? 'Current financial year';
   const codeRows = useMemo(() => budget?.costCenters ?? [], [budget]);
   const reviews = tracking?.reviews ?? [];
+  const refresh = useCallback(() => setRevision((value) => value + 1), []);
+
+  const exportCsv = useCallback(() => {
+    const rows = [
+      ['Request', 'Title', 'Department', 'Requested (UGX)', 'Available (UGX)', 'Shortfall (UGX)', 'Status'],
+      ...records.map((record) => {
+        const departmentBudget = budgets.find((item) => item.department.id === record.department)?.available ?? record.department_budget?.available ?? '';
+        const requestedAmount = amountOf(record) ?? '';
+        const shortfallAmount = requestedAmount === '' || departmentBudget === '' ? '' : Math.max(0, Number(requestedAmount) - Number(departmentBudget));
+        return [`REQ-${String(record.id).padStart(4, '0')}`, record.title, record.department_name || '', requestedAmount, departmentBudget, shortfallAmount, record.status_display || record.status];
+      }),
+    ].map((row) => row.map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(',')).join('\r\n');
+    const url = URL.createObjectURL(new Blob([rows], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'budget-holder-exception-handling.csv';
+    link.click();
+    URL.revokeObjectURL(url);
+  }, [budgets, records]);
+
+  useEffect(() => {
+    onToolbarActionsChange?.({ refresh, exportCsv, refreshing: loading, exportDisabled: !records.length });
+    return () => onToolbarActionsChange?.(null);
+  }, [exportCsv, loading, onToolbarActionsChange, records.length, refresh]);
 
   async function decide(action: 'approve' | 'return' | 'reject') {
     if (!selected) return;
@@ -121,7 +148,6 @@ export function BudgetHolderExceptionalBudgetPage() {
   }
 
   return <DashboardPageLayout eyebrow="Budget Holder / Budget / Exceptional Budget" title="Budget Exception Handling" description="Review live requests and budget balances. Exception submission and supplementary funding are not provided by the available Budget Holder APIs." className="budget-holder-exception-page">
-    <div className="flex justify-end"><button type="button" onClick={() => setRevision((value) => value + 1)} disabled={loading} className="inline-flex items-center gap-2 rounded-md border border-line bg-panel px-3 py-2 text-xs font-semibold disabled:opacity-50"><LuRefreshCw size={13}/>Refresh</button></div>
     {error && <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950">{error}</div>}
 
     <section className="rounded-xl border border-line bg-panel p-4" aria-labelledby="exception-request-select">
@@ -134,9 +160,9 @@ export function BudgetHolderExceptionalBudgetPage() {
     </section>
 
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <SummaryCard label="Requested Amount" value={requested == null ? '—' : money.format(requested)} note={selected ? `REQ-${String(selected.id).padStart(4, '0')}` : 'Select a request'} icon={<LuCircleDollarSign size={17}/>} />
-      <SummaryCard label="Available Balance" value={available == null ? '—' : money.format(Number(available))} note={budget?.department.name ?? selected?.department_name ?? 'Department budget unavailable'} icon={<LuShieldCheck size={17}/>} />
-      <SummaryCard label="Budget Shortfall" value={shortfall == null ? '—' : money.format(shortfall)} note={shortfall == null ? 'Request total or balance unavailable' : 'Compared with department available balance'} icon={<LuTriangleAlert size={17}/>} warning={shortfall != null && shortfall > 0} />
+      <SummaryCard label="Requested Amount" value={money.format(requested ?? 0)} note={selected ? `REQ-${String(selected.id).padStart(4, '0')}` : 'Select a request'} icon={<LuCircleDollarSign size={17}/>} />
+      <SummaryCard label="Available Balance" value={money.format(Number(available ?? 0))} note={budget?.department.name ?? selected?.department_name ?? 'Department budget unavailable'} icon={<LuShieldCheck size={17}/>} />
+      <SummaryCard label="Budget Shortfall" value={money.format(shortfall ?? 0)} note={shortfall == null ? 'Request total or balance unavailable' : 'Compared with department available balance'} icon={<LuTriangleAlert size={17}/>} warning={shortfall != null && shortfall > 0} />
       <SummaryCard label="Request Status" value={selected?.status_display || selected?.status || (loading ? 'Loading' : '—')} note={tracking?.current_level_name || 'Current approval stage unavailable'} icon={<LuCalendarClock size={17}/>} />
     </div>
 
@@ -153,10 +179,10 @@ export function BudgetHolderExceptionalBudgetPage() {
             <Detail label="Financial year" value={yearLabel} />
           </div>
           <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">{[
-            ['Allocated', budget?.allocation == null ? '—' : money.format(budget.allocation)],
-            ['Committed', budget ? money.format(budget.committed) : '—'],
-            ['Available', available == null ? '—' : money.format(Number(available))],
-            ['After request', available == null || requested == null ? '—' : money.format(Number(available) - requested)],
+            ['Allocated', money.format(budget?.allocation ?? 0)],
+            ['Committed', money.format(budget?.committed ?? 0)],
+            ['Available', money.format(Number(available ?? 0))],
+            ['After request', money.format(Number(available ?? 0) - (requested ?? 0))],
           ].map(([label, value]) => <div key={label} className="rounded-lg bg-surface p-3"><span className="block text-[9px] text-muted">{label}</span><strong className="mt-1 block text-[10px]">{value}</strong></div>)}</div>
           {codeRows.length > 0 && <div className="mt-4 overflow-x-auto"><table className="w-full text-left text-[10px]"><thead><tr className="border-b border-line text-muted"><th className="py-2">Assigned budget code</th><th>Cost centre</th><th>Allocation</th></tr></thead><tbody>{codeRows.map((row) => <tr key={row.id} className="border-b border-line"><td className="py-2 font-semibold">{row.code}</td><td>{row.name}</td><td>{money.format(row.allocated)}</td></tr>)}</tbody></table></div>}
         </section>
@@ -194,7 +220,7 @@ export function BudgetHolderExceptionalBudgetPage() {
 }
 
 function SummaryCard({ label, value, note, icon, warning = false }: { label: string; value: string; note: string; icon: ReactNode; warning?: boolean }) {
-  return <article className="rounded-xl border border-line bg-panel p-3"><div className="flex items-start justify-between gap-2"><div><p className="m-0 text-[10px] text-muted">{label}</p><strong className={`mt-1 block text-sm font-bold ${warning ? 'text-amber-700 dark:text-amber-300' : 'text-content'}`}>{value}</strong><small className="mt-1 block text-[9px] text-muted">{note}</small></div><span className={`rounded-md p-2 ${warning ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-200' : 'bg-surface text-accent'}`}>{icon}</span></div></article>;
+  return <article className="rounded-xl border border-line bg-panel p-3"><div className="flex items-start justify-between gap-2"><div><p className="m-0 text-[10px] font-bold uppercase tracking-wide text-muted">{label}</p><strong className={`mt-1 block text-[clamp(18px,1.8vw,25px)] font-bold leading-tight ${warning ? 'text-amber-700 dark:text-amber-300' : 'text-content'}`}>{value}</strong><small className="mt-1 block text-[10px] text-muted">{note}</small></div><span className={`rounded-md p-2 ${warning ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-200' : 'bg-surface text-accent'}`}>{icon}</span></div></article>;
 }
 
 function Detail({ label, value }: { label: string; value: string }) {

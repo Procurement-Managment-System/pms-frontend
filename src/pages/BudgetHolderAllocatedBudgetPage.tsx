@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
-import { LuChartColumn, LuDownload, LuRefreshCw, LuSearch, LuWallet } from 'react-icons/lu';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { LuChartColumn, LuSearch, LuWallet } from 'react-icons/lu';
 import { BudgetMetricCard } from '../components/budget-holder/BudgetMetricCard.tsx';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
+import type { BudgetToolbarActions } from '../components/budget-holder/BudgetToolbarActions.ts';
 import { useBudgetHolderBudgets } from '../hooks/budget-holder/useBudgetHolderBudgets.ts';
 import { systemSettingsApi, type FinancialPeriodRecord } from '../api/settings/systemSettings.ts';
 import '../styles/budget-holder/allocated-budget.css';
@@ -22,7 +23,9 @@ type AllocationRow = {
 
 const money = (value: number) => `UGX ${new Intl.NumberFormat('en-UG', { maximumFractionDigits: 0 }).format(value)}`;
 
-export function BudgetHolderAllocatedBudgetPage() {
+export function BudgetHolderAllocatedBudgetPage({ onToolbarActionsChange }: {
+  onToolbarActionsChange?: (actions: BudgetToolbarActions | null) => void;
+}) {
   const [yearId, setYearId] = useState<number>();
   const [periodId, setPeriodId] = useState('');
   const [periodInitializedFor, setPeriodInitializedFor] = useState<number>();
@@ -110,7 +113,7 @@ export function BudgetHolderAllocatedBudgetPage() {
     return groups;
   }, new Map<number, { department: string; amount: number; allocation: number }>())].map(([id, group]) => ({ id, ...group }));
 
-  function exportCsv() {
+  const exportCsv = useCallback(() => {
     const content = [
       ['Cost Centre Code', 'Cost Centre', 'Department', 'Budget Line Code', 'Budget Line', 'Description', 'Allocated (UGX)', '% of Department Allocation'],
       ...rows.map((row) => [row.costCentreCode, row.costCentreName, row.department, row.budgetLineCode, row.budgetLineName, row.description, row.allocated, row.departmentAllocation ? `${((row.allocated / row.departmentAllocation) * 100).toFixed(1)}%` : '']),
@@ -121,14 +124,17 @@ export function BudgetHolderAllocatedBudgetPage() {
     link.download = 'budget-holder-allocated-budget.csv';
     link.click();
     URL.revokeObjectURL(url);
-  }
+  }, [rows]);
+
+  useEffect(() => {
+    onToolbarActionsChange?.({ refresh: retry, exportCsv, refreshing: loading, exportDisabled: !rows.length });
+    return () => onToolbarActionsChange?.(null);
+  }, [exportCsv, loading, onToolbarActionsChange, retry, rows.length]);
 
   return <DashboardPageLayout eyebrow="Budget / Allocated Budget" title="Allocated Budget" description="View approved allocations for your assigned departments." controls={<div className="bha-controls">
       <label>Financial Year<select value={yearId ?? ''} onChange={(event) => { setYearId(event.target.value ? Number(event.target.value) : undefined); setPeriodInitializedFor(undefined); }}><option value="">Current financial year</option>{years.map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}</select></label>
       <label>Budget Period<select value={periodId} onChange={(event) => setPeriodId(event.target.value)} disabled={periodsLoading}><option value="">All periods</option>{yearPeriods.map((period) => <option key={period.id} value={period.id}>{period.name}</option>)}</select></label>
       <label>Department<select value={departmentId} onChange={(event) => { setDepartmentId(event.target.value); }}><option value="">All departments</option>{departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}</select></label>
-      <button type="button" onClick={retry} disabled={loading}><LuRefreshCw size={14}/> Refresh</button>
-      <button type="button" onClick={exportCsv} disabled={!rows.length}><LuDownload size={14}/> Export</button>
     </div>}>
     {(error || periodError) && <p role="alert" className="bha-empty">{error || periodError}</p>}
     <section className="bha-summary" aria-label="Allocation summary">

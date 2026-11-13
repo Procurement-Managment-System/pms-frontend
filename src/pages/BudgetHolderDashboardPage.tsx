@@ -24,9 +24,7 @@ type DashboardProps = {
 };
 
 const money = (value: number | null) =>
-  value == null
-    ? '—'
-    : `UGX ${new Intl.NumberFormat('en-UG', { maximumFractionDigits: 0 }).format(value)}`;
+  `UGX ${new Intl.NumberFormat('en-UG', { maximumFractionDigits: 0 }).format(value ?? 0)}`;
 const moneyOrZero = (value: number | null) => money(value ?? 0);
 const numeric = (value: number | string | null | undefined) => {
   if (value == null || value === '') return null;
@@ -197,7 +195,7 @@ export function BudgetHolderDashboardPage({
       metrics={[
         {
           label: 'Budget allocated',
-          value: loading || error ? '\u2014' : moneyOrZero(allocated),
+          value: moneyOrZero(allocated),
           detail: 'For assigned departments',
           icon: LuWallet,
           tone: 'blue',
@@ -205,7 +203,7 @@ export function BudgetHolderDashboardPage({
         },
         {
           label: 'Total spend',
-          value: loading || error ? '\u2014' : moneyOrZero(spent),
+          value: moneyOrZero(spent),
           detail: 'Paid to date',
           icon: LuCoins,
           tone: 'violet',
@@ -213,7 +211,7 @@ export function BudgetHolderDashboardPage({
         },
         {
           label: 'Committed budget',
-          value: loading || error ? '\u2014' : moneyOrZero(committed),
+          value: moneyOrZero(committed),
           detail: 'Approved requests and orders',
           icon: LuWallet,
           tone: 'green',

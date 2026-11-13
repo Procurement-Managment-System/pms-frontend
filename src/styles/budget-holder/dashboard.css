@@ -1,4 +1,4 @@
-.budget-holder-overview { display:grid; gap:13px; font-family:Inter,Arial,sans-serif; }
+.budget-holder-overview { display:grid; gap:13px; font-family:Montserrat,Arial,sans-serif; }
 .budget-holder-overview .workspace-dashboard-header { align-items:flex-start; gap:14px; }
 .budget-holder-overview .workspace-dashboard-header h1 { font-size:20px; line-height:1.2; }
 .budget-holder-overview .workspace-dashboard-header > div:first-child > p:last-child { margin-top:5px; font-size:11px; }
