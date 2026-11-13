@@ -3,10 +3,8 @@ import {
   LuArrowRight,
   LuCheck,
   LuClock3,
-  LuClipboardList,
   LuRefreshCw,
   LuSearch,
-  LuSlidersHorizontal,
   LuWallet,
 } from 'react-icons/lu';
 import { budgetsApi, type DepartmentBudgetSnapshot } from '../api/budgets/budgets.ts';
@@ -22,12 +20,11 @@ type DashboardProps = {
   onOpenRequest: (id: number) => void;
 };
 
-type RequestFilter = 'All' | 'Open' | 'Pending' | 'Approved' | 'Rejected';
-
 const money = (value: number | null) =>
   value == null
     ? '—'
     : `UGX ${new Intl.NumberFormat('en-UG', { maximumFractionDigits: 0 }).format(value)}`;
+const moneyOrZero = (value: number | null) => money(value ?? 0);
 const numeric = (value: number | string | null | undefined) => {
   if (value == null || value === '') return null;
   const parsed = Number(value);
@@ -74,8 +71,6 @@ export function BudgetHolderDashboardPage({
   const [requestsError, setRequestsError] = useState('');
   const [revision, setRevision] = useState(0);
   const [search, setSearch] = useState('');
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const [requestFilter, setRequestFilter] = useState<RequestFilter>('All');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -144,13 +139,6 @@ export function BudgetHolderDashboardPage({
   const pendingStatus = pending.length + returned;
   const statusTotal = pendingStatus + approved + rejected;
   const approvedPercent = statusTotal ? Math.round((approved / statusTotal) * 100) : 0;
-  const openRequests = records.filter(
-    (record) =>
-      !['DRAFT', 'APPROVED', 'REJECTED', 'RECEIVED', 'DELIVERED', 'VERIFIED'].includes(
-        record.status,
-      ),
-  ).length;
-
   const allocated = totalIfComplete(budgets.map((budget) => budget.allocation));
   const committed = totalIfComplete(budgets.map((budget) => budget.committed));
   const spent = totalIfComplete(budgets.map((budget) => budget.spent));
@@ -202,24 +190,13 @@ export function BudgetHolderDashboardPage({
               .toLowerCase()
               .includes(search.trim().toLowerCase()),
         )
-        .filter((record) => {
-          if (requestFilter === 'Open')
-            return !['DRAFT', 'APPROVED', 'REJECTED', 'RECEIVED', 'DELIVERED', 'VERIFIED'].includes(
-              record.status,
-            );
-          if (requestFilter === 'Pending')
-            return ['SUBMITTED', 'RETURNED', 'RETURNED_FOR_REVISION'].includes(record.status);
-          if (requestFilter === 'Approved') return record.status === 'APPROVED';
-          if (requestFilter === 'Rejected') return record.status === 'REJECTED';
-          return true;
-        })
         .sort(
           (a, b) =>
             new Date(b.updated_at || b.created_at).getTime() -
             new Date(a.updated_at || a.created_at).getTime(),
         )
         .slice(0, 4),
-    [records, search, requestFilter],
+    [records, search],
   );
 
   return (
@@ -231,31 +208,33 @@ export function BudgetHolderDashboardPage({
       metrics={[
         {
           label: 'Budget allocated',
-          value: loading ? '\u2014' : money(allocated),
+          value: loading || error ? '\u2014' : moneyOrZero(allocated),
+          detail: 'For assigned departments',
           icon: LuWallet,
           tone: 'blue',
           onClick: () => onOpenBudgets('Allocated Budget'),
         },
         {
-          label: 'Committed budget',
-          value: loading ? '\u2014' : money(committed),
+          label: 'Total spend',
+          value: loading || error ? '\u2014' : moneyOrZero(spent),
+          detail: 'Paid to date',
           icon: LuWallet,
           tone: 'violet',
-          onClick: () => onOpenBudgets('Committed Budget'),
         },
         {
-          label: 'Pending approvals',
+          label: 'Committed budget',
+          value: loading || error ? '\u2014' : moneyOrZero(committed),
+          detail: 'Approved requests and orders',
+          icon: LuWallet,
+          tone: 'green',
+        },
+        {
+          label: 'Approvals',
           value: requestsLoading || requestsError ? '\u2014' : String(pending.length),
+          detail: 'Awaiting your review',
           icon: LuClock3,
           tone: 'amber',
           onClick: onOpenApprovals,
-        },
-        {
-          label: 'Open requests',
-          value: requestsLoading || requestsError ? '\u2014' : String(openRequests),
-          icon: LuClipboardList,
-          tone: 'green',
-          onClick: onOpenRequests,
         },
       ]}
       actions={
@@ -269,15 +248,6 @@ export function BudgetHolderDashboardPage({
               onChange={(event) => setSearch(event.target.value)}
             />
           </label>
-          <button
-            type="button"
-            className="bho-filter-button"
-            aria-expanded={filtersOpen}
-            aria-controls="budget-holder-request-filters"
-            onClick={() => setFiltersOpen((open) => !open)}
-          >
-            <LuSlidersHorizontal size={14} aria-hidden="true" /> Filters
-          </button>
           <button
             type="button"
             className="bho-refresh"
@@ -300,26 +270,6 @@ export function BudgetHolderDashboardPage({
           <button type="button" onClick={() => setRevision((value) => value + 1)}>
             Retry
           </button>
-        </div>
-      )}
-      {filtersOpen && (
-        <div
-          id="budget-holder-request-filters"
-          className="bho-filter-panel"
-          role="group"
-          aria-label="Filter recent requests"
-        >
-          {(['All', 'Open', 'Pending', 'Approved', 'Rejected'] as const).map((filter) => (
-            <button
-              key={filter}
-              type="button"
-              aria-pressed={requestFilter === filter}
-              className={requestFilter === filter ? 'selected' : ''}
-              onClick={() => setRequestFilter(filter)}
-            >
-              {filter}
-            </button>
-          ))}
         </div>
       )}
       <section className="overview-charts bho-charts" aria-label="Spend and request charts">

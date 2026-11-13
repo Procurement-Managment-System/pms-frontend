@@ -3,7 +3,6 @@ import {
   LuFileText,
   LuRefreshCw,
   LuSearch,
-  LuSlidersHorizontal,
   LuTriangleAlert,
   LuUsersRound,
 } from 'react-icons/lu';
@@ -123,7 +122,6 @@ export function BudgetApprovalPage({
   const [actionError, setActionError] = useState('');
   const [notice, setNotice] = useState('');
   const [delegationOpen, setDelegationOpen] = useState(false);
-  const [filtersOpen, setFiltersOpen] = useState(false);
   const [pendingSelectedId, setPendingSelectedId] = useState<number | null>(focusRequestId);
   const [approvedSelectedId, setApprovedSelectedId] = useState<number | null>(null);
   const [rejectedSelectedId, setRejectedSelectedId] = useState<number | null>(null);
@@ -573,18 +571,6 @@ export function BudgetApprovalPage({
               placeholder="Search anything"
             />
           </label>
-          <div className="relative">
-          <button type="button" className="approval-queue-utility-button inline-flex h-9 items-center gap-2" aria-expanded={filtersOpen} aria-controls="budget-approval-filter-menu" onClick={() => setFiltersOpen((open) => !open)}>
-              <LuSlidersHorizontal size={14} aria-hidden="true" /> Filters
-            </button>
-            {filtersOpen && <div id="budget-approval-filter-menu" className="absolute right-0 top-full z-20 mt-2 w-48 rounded-lg border border-line bg-panel p-3 shadow-lg">
-              <label className="grid gap-1.5 text-xs font-semibold">Request status
-                <select value={filter} onChange={(event) => setFilter(event.target.value as RequestFilter)} className="h-9 rounded-md border border-line bg-panel px-2 font-normal">
-                  {tabs.map(({ key }) => <option key={key} value={key}>{key}</option>)}
-                </select>
-              </label>
-            </div>}
-          </div>
           <button type="button" className="primary-button inline-flex h-9 items-center gap-2" onClick={() => setDelegationOpen(true)}>
             <LuUsersRound size={14} aria-hidden="true" /> Delegate
           </button>

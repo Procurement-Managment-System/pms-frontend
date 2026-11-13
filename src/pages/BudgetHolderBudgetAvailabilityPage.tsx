@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LuDownload, LuRefreshCw, LuSearch } from 'react-icons/lu';
+import { LuCheck, LuDownload, LuRefreshCw, LuSearch, LuWallet, LuClock3, LuCoins } from 'react-icons/lu';
+import { BudgetMetricCard } from '../components/budget-holder/BudgetMetricCard.tsx';
 import { useBudgetHolderBudgets } from '../hooks/budget-holder/useBudgetHolderBudgets.ts';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
@@ -132,17 +133,15 @@ export function BudgetHolderBudgetAvailabilityPage({ onOpenExceptionalBudget }: 
       {!loading && !error && !budgets.length && <p role="status" className="rounded-lg border border-line bg-panel p-4 text-sm text-muted">No active department budget data is available for your account. Summary figures are shown as unavailable.</p>}
       <>
         <section className="bhav-summary" aria-label="Department budget balances">
-          <article><p>Allocated</p><strong>{currency(totalAllocated)}</strong><small>{budget?.department.name ?? departments.find((item) => item.id === departmentId)?.name ?? 'Choose department'}</small></article>
-          <article><p>Committed</p><strong>{currency(totalCommitted)}</strong><small>Approved, not yet spent</small></article>
-          <article><p>Spent</p><strong>{currency(totalSpent)}</strong><small>Paid so far</small></article>
-          <article><p>Available</p><strong>{currency(totalAvailable)}</strong><small>Allocated minus committed and spent</small></article>
+          <BudgetMetricCard label="Budget allocated" value={currency(totalAllocated)} detail={budget?.department.name ?? departments.find((item) => item.id === departmentId)?.name ?? 'Choose department'} icon={LuWallet} tone="blue" />
+          <BudgetMetricCard label="Committed budget" value={currency(totalCommitted)} detail="Approved, not yet spent" icon={LuClock3} tone="amber" />
+          <BudgetMetricCard label="Total spend" value={currency(totalSpent)} detail="Paid so far" icon={LuCoins} tone="green" />
+          <BudgetMetricCard label="Available budget" value={currency(totalAvailable)} detail="Allocated minus committed and spent" icon={LuCheck} tone="violet" />
         </section>
         <div className="bhav-content-grid">
           <section className="bha-table-panel" aria-label="Department availability by cost centre">
             <div className="bha-filters">
               <label className="bha-search"><LuSearch size={15}/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search cost centre or budget line…" aria-label="Search cost centre or budget line"/></label>
-              <label className="sr-only" htmlFor="bhav-table-department">Department table filter</label>
-              <select id="bhav-table-department" className="bhav-department-filter" value={departmentId ?? ''} onChange={(event) => changeDepartment(event.target.value)}><option value="">Choose department</option>{departments.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
             </div>
             <div className="overflow-x-auto"><table className="bha-table bhav-table"><thead><tr><th>Cost centre</th><th>Budget line</th><th>Allocated</th><th>Committed</th><th>Spent</th><th>Available</th><th>Utilisation</th></tr></thead><tbody>
               {visibleCostCentres.map((center) => {

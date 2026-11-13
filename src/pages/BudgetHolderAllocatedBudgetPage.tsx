@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { LuDownload, LuRefreshCw, LuSearch } from 'react-icons/lu';
+import { useEffect, useMemo, useState } from 'react';
+import { LuChartColumn, LuDownload, LuRefreshCw, LuSearch, LuWallet } from 'react-icons/lu';
+import { BudgetMetricCard } from '../components/budget-holder/BudgetMetricCard.tsx';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import { useBudgetHolderBudgets } from '../hooks/budget-holder/useBudgetHolderBudgets.ts';
 import { systemSettingsApi, type FinancialPeriodRecord } from '../api/settings/systemSettings.ts';
@@ -26,7 +27,6 @@ export function BudgetHolderAllocatedBudgetPage() {
   const [periodId, setPeriodId] = useState('');
   const [periodInitializedFor, setPeriodInitializedFor] = useState<number>();
   const [departmentId, setDepartmentId] = useState('');
-  const [costCentreId, setCostCentreId] = useState('');
   const [search, setSearch] = useState('');
   const [periods, setPeriods] = useState<FinancialPeriodRecord[]>([]);
   const [periodsLoading, setPeriodsLoading] = useState(true);
@@ -97,12 +97,10 @@ export function BudgetHolderAllocatedBudgetPage() {
     }),
   ), [visibleBudgets]);
 
-  const costCentreOptions = [...new Map(allRows.map((row) => [row.costCentreId, row])).values()];
   const rows = useMemo(() => allRows.filter((row) =>
-    (!costCentreId || String(row.costCentreId) === costCentreId) &&
-    `${row.costCentreCode} ${row.costCentreName} ${row.department} ${row.budgetLineCode} ${row.budgetLineName} ${row.description}`.toLowerCase().includes(search.trim().toLowerCase())), [allRows, costCentreId, search]);
+    `${row.costCentreCode} ${row.costCentreName} ${row.department} ${row.budgetLineCode} ${row.budgetLineName} ${row.description}`.toLowerCase().includes(search.trim().toLowerCase())), [allRows, search]);
 
-  const allocated = rows.reduce((sum, row) => sum + row.allocated, 0);
+  const allocated = allRows.reduce((sum, row) => sum + row.allocated, 0);
   const departmentAllocationTotal = visibleBudgets.reduce((sum, budget) => sum + (budget.allocation ?? 0), 0);
   const share = departmentAllocationTotal ? (allocated / departmentAllocationTotal) * 100 : 0;
   const subtotals = [...rows.reduce((groups, row) => {
@@ -128,20 +126,18 @@ export function BudgetHolderAllocatedBudgetPage() {
   return <DashboardPageLayout eyebrow="Budget / Allocated Budget" title="Allocated Budget" description="View approved allocations for your assigned departments." controls={<div className="bha-controls">
       <label>Financial Year<select value={yearId ?? ''} onChange={(event) => { setYearId(event.target.value ? Number(event.target.value) : undefined); setPeriodInitializedFor(undefined); }}><option value="">Current financial year</option>{years.map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}</select></label>
       <label>Budget Period<select value={periodId} onChange={(event) => setPeriodId(event.target.value)} disabled={periodsLoading}><option value="">All periods</option>{yearPeriods.map((period) => <option key={period.id} value={period.id}>{period.name}</option>)}</select></label>
-      <label>Department<select value={departmentId} onChange={(event) => { setDepartmentId(event.target.value); setCostCentreId(''); }}><option value="">All departments</option>{departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}</select></label>
+      <label>Department<select value={departmentId} onChange={(event) => { setDepartmentId(event.target.value); }}><option value="">All departments</option>{departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}</select></label>
       <button type="button" onClick={retry} disabled={loading}><LuRefreshCw size={14}/> Refresh</button>
       <button type="button" onClick={exportCsv} disabled={!rows.length}><LuDownload size={14}/> Export</button>
     </div>}>
     {(error || periodError) && <p role="alert" className="bha-empty">{error || periodError}</p>}
     <section className="bha-summary" aria-label="Allocation summary">
-      <article><div><p>Allocated Budget</p><strong>{loading ? 'Loading…' : money(allocated)}</strong><small>Current filtered allocation</small></div></article>
-      <article className="bha-share"><div><p>Share of department allocation</p><strong>{departmentAllocationTotal ? `${share.toFixed(1)}%` : '—'}</strong><small>Filtered cost centres against assigned departments</small></div><div className="bha-ring" style={{ '--share': `${Math.min(100, share)}%` } as CSSProperties}><span>{departmentAllocationTotal ? `${share.toFixed(0)}%` : '—'}</span></div></article>
+      <BudgetMetricCard label="Allocated budget" value={loading ? 'Loading…' : money(allocated)} detail="Across selected departments" icon={LuWallet} tone="blue" />
+      <BudgetMetricCard label="Share of allocation" value={departmentAllocationTotal ? `${share.toFixed(1)}%` : '—'} detail="Used by selected cost centres" icon={LuChartColumn} tone="violet" />
     </section>
     <section className="bha-table-panel" aria-label="Cost centre allocations">
       <div className="bha-filters">
         <label className="bha-search"><LuSearch size={15}/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search cost centre or budget line…" aria-label="Search cost centre or budget line"/></label>
-        <label className="sr-only" htmlFor="bha-cost-centre">Cost centre filter</label>
-        <select id="bha-cost-centre" value={costCentreId} onChange={(event) => setCostCentreId(event.target.value)}><option value="">All cost centres</option>{costCentreOptions.map((row) => <option key={row.costCentreId} value={row.costCentreId}>{row.costCentreCode} · {row.costCentreName}</option>)}</select>
       </div>
       <div className="overflow-x-auto"><table className="bha-table"><thead><tr><th>Cost Centre</th><th>Department</th><th>Budget Line</th><th>Description</th><th>Allocated</th><th>% of Department Allocation</th></tr></thead><tbody>
         {rows.map((row) => {

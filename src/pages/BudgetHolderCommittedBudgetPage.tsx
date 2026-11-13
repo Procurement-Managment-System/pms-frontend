@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LuDownload, LuRefreshCw, LuSearch } from 'react-icons/lu';
+import { LuChartColumn, LuClock3, LuDownload, LuRefreshCw, LuSearch, LuWallet } from 'react-icons/lu';
+import { BudgetMetricCard } from '../components/budget-holder/BudgetMetricCard.tsx';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import { useBudgetHolderBudgets } from '../hooks/budget-holder/useBudgetHolderBudgets.ts';
 import { systemSettingsApi, type FinancialPeriodRecord } from '../api/settings/systemSettings.ts';
@@ -32,7 +33,6 @@ export function BudgetHolderCommittedBudgetPage() {
   const [periodId, setPeriodId] = useState('');
   const [periodInitializedFor, setPeriodInitializedFor] = useState<number>();
   const [departmentId, setDepartmentId] = useState('');
-  const [tableDepartmentId, setTableDepartmentId] = useState('');
   const [search, setSearch] = useState('');
   const [periods, setPeriods] = useState<FinancialPeriodRecord[]>([]);
   const [periodsLoading, setPeriodsLoading] = useState(true);
@@ -99,8 +99,7 @@ export function BudgetHolderCommittedBudgetPage() {
   ), [scopedBudgets]);
 
   const rows = useMemo(() => allRows.filter((row) =>
-    (!tableDepartmentId || String(row.departmentId) === tableDepartmentId) &&
-    `${row.costCentreCode} ${row.costCentreName} ${row.department} ${row.budgetLine}`.toLowerCase().includes(search.trim().toLowerCase())), [allRows, search, tableDepartmentId]);
+    `${row.costCentreCode} ${row.costCentreName} ${row.department} ${row.budgetLine}`.toLowerCase().includes(search.trim().toLowerCase())), [allRows, search]);
 
   const committed = scopedBudgets.reduce((sum, budget) => sum + budget.committed, 0);
   const pendingApproval = scopedBudgets.reduce((sum, budget) => sum + (budget.pending ?? 0), 0);
@@ -122,26 +121,24 @@ export function BudgetHolderCommittedBudgetPage() {
     URL.revokeObjectURL(url);
   }
 
-  const displayedDepartment = departments.find((item) => String(item.id) === tableDepartmentId)?.name;
+  const displayedDepartment = departments.find((item) => String(item.id) === departmentId)?.name;
 
   return <DashboardPageLayout eyebrow="Budget / Committed Budget" title="Committed Budget" description="Amounts already committed by approved requests and purchase orders, plus requests still awaiting approval." controls={<div className="bha-controls">
     <label>Financial Year<select value={yearId ?? ''} onChange={(event) => { setYearId(event.target.value ? Number(event.target.value) : undefined); setPeriodInitializedFor(undefined); }}><option value="">Current financial year</option>{years.map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}</select></label>
     <label>Budget Period<select value={periodId} onChange={(event) => setPeriodId(event.target.value)} disabled={periodsLoading}><option value="">All periods</option>{yearPeriods.map((period) => <option key={period.id} value={period.id}>{period.name}</option>)}</select></label>
-    <label>Department<select value={departmentId} onChange={(event) => { setDepartmentId(event.target.value); setTableDepartmentId(''); }}><option value="">All departments</option>{departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}</select></label>
+    <label>Department<select value={departmentId} onChange={(event) => { setDepartmentId(event.target.value); }}><option value="">All departments</option>{departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}</select></label>
     <button type="button" onClick={retry} disabled={loading}><LuRefreshCw size={14}/> Refresh</button>
     <button type="button" onClick={exportCsv} disabled={!rows.length}><LuDownload size={14}/> Export</button>
   </div>}>
     {(error || periodError) && <p role="alert" className="bha-empty">{error || periodError}</p>}
     <section className="bha-summary bhc-summary" aria-label="Committed budget summary">
-      <article><div><p>Committed Budget</p><strong>{loading ? 'Loading…' : scopedBudgets.length ? money(committed) : '—'}</strong><small>Approved requests and purchase orders</small></div></article>
-      <article><div><p>Pending approval</p><strong>{loading ? 'Loading…' : money(pendingApproval)}</strong><small>Requests not yet committed</small></div></article>
-      <article><div><p>Utilisation</p><strong>{loading ? 'Loading…' : utilization == null ? '—' : `${utilization.toFixed(0)}%`}</strong><small>Committed plus spent against allocated</small></div></article>
+      <BudgetMetricCard label="Committed budget" value={loading ? 'Loading…' : scopedBudgets.length ? money(committed) : '—'} detail="Approved requests and purchase orders" icon={LuWallet} tone="green" />
+      <BudgetMetricCard label="Pending approval" value={loading ? 'Loading…' : money(pendingApproval)} detail="Requests not yet committed" icon={LuClock3} tone="amber" />
+      <BudgetMetricCard label="Utilisation" value={loading ? 'Loading…' : utilization == null ? '—' : `${utilization.toFixed(0)}%`} detail="Committed plus spent against allocated" icon={LuChartColumn} tone="violet" />
     </section>
     <section className="bha-table-panel" aria-label="Committed budget by cost centre">
       <div className="bha-filters">
         <label className="bha-search"><LuSearch size={15}/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search cost centre or budget line…" aria-label="Search cost centre or budget line"/></label>
-        <label className="sr-only" htmlFor="bhc-department-filter">Filter table by department</label>
-        <select id="bhc-department-filter" value={tableDepartmentId} onChange={(event) => setTableDepartmentId(event.target.value)}><option value="">All departments</option>{departments.filter((department) => !departmentId || String(department.id) === departmentId).map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}</select>
       </div>
       <div className="overflow-x-auto"><table className="bha-table bhc-table"><thead><tr><th>Cost Centre</th><th>Department</th><th>Budget Line</th><th>Allocated</th><th>Pending Approval</th><th>Committed</th><th>Spent</th><th>Purchase Orders</th></tr></thead><tbody>
         {rows.map((row) => <tr key={row.id}>
