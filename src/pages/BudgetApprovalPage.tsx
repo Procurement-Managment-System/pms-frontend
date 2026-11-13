@@ -10,6 +10,7 @@ import {
 import { budgetsApi, type DepartmentBudgetSnapshot } from '../api/budgets/budgets.ts';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
+import { ApprovalReviewDialog } from '../components/budget-holder/ApprovalReviewDialog.tsx';
 import { ExceptionAuthorizationNotice } from '../components/Requests/ExceptionAuthorizationNotice.tsx';
 import RequestDetailsPage from './RequestDetailsPage.tsx';
 import { BudgetHolderApproveRequestPage } from './BudgetHolderApproveRequestPage.tsx';
@@ -119,6 +120,7 @@ export function BudgetApprovalPage({
   const [noteForId, setNoteForId] = useState<number | null>(null);
   const [noteAction, setNoteAction] = useState<'reject' | 'return'>('return');
   const [expandedRequestId, setExpandedRequestId] = useState<number | null>(null);
+  const [approvalDialogRecord, setApprovalDialogRecord] = useState<RequisitionRecord | null>(null);
   const [reviewPageId, setReviewPageId] = useState<number | null>(null);
   const [actionPage, setActionPage] = useState<{ type: 'approve' | 'return'; record: RequisitionRecord } | null>(null);
   const [initialActionOpened, setInitialActionOpened] = useState(false);
@@ -618,6 +620,41 @@ export function BudgetApprovalPage({
     }
   }
 
+  function openApprovalDialog(record: RequisitionRecord) {
+    setActionError('');
+    setApprovalDialogRecord(record);
+    if (reviewDetails[record.id] || loadingDetailsId === record.id) return;
+    setLoadingDetailsId(record.id);
+    void requisitionsApi.getReview(record.id)
+      .then((detail) => setReviewDetails((current) => ({ ...current, [record.id]: detail })))
+      .catch((reason: unknown) => setActionError(reason instanceof Error ? reason.message : 'Request details could not be loaded.'))
+      .finally(() => setLoadingDetailsId((current) => current === record.id ? null : current));
+  }
+
+  async function approveFromDialog() {
+    if (!approvalDialogRecord) return false;
+    const detail = reviewDetails[approvalDialogRecord.id] ?? approvalDialogRecord;
+    const saved = await decide(detail, 'approve');
+    if (saved) setApprovalDialogRecord(null);
+    return saved;
+  }
+
+  async function rejectFromDialog(reason: string) {
+    if (!approvalDialogRecord) return false;
+    const detail = reviewDetails[approvalDialogRecord.id] ?? approvalDialogRecord;
+    const saved = await decide(detail, 'reject', reason);
+    if (saved) setApprovalDialogRecord(null);
+    return saved;
+  }
+
+  async function requestClarificationFromDialog(reason: string) {
+    if (!approvalDialogRecord) return false;
+    const detail = reviewDetails[approvalDialogRecord.id] ?? approvalDialogRecord;
+    const saved = await decide(detail, 'return', reason);
+    if (saved) setApprovalDialogRecord(null);
+    return saved;
+  }
+
   async function decide(record: RequisitionRecord, decision: Decision, providedReason?: string): Promise<boolean> {
     const reason = (providedReason ?? decisionNotes[record.id] ?? '').trim();
     if ((decision === 'reject' || decision === 'return') && !reason) {
@@ -950,7 +987,7 @@ export function BudgetApprovalPage({
                 </label>
                 {selected.department_budget?.exceeds_available && <p role="alert" className="mb-0 mt-2 text-[10px] font-semibold text-rose-700">This request exceeds the remaining department budget by {money.format(Math.abs(after ?? 0))}.</p>}
                 <div className="mt-3 grid grid-cols-3 gap-2">
-                  <button type="button" className="budget-holder-decision-button rounded-lg border px-2 py-2 text-[10px] font-semibold text-white disabled:opacity-50" disabled={!canApprove(selected) || savingId === selected.id} onClick={() => { setActionError(''); setActionPage({ type: 'approve', record: selected }); }}>Approve</button>
+                  <button type="button" className="budget-holder-decision-button rounded-lg border px-2 py-2 text-[10px] font-semibold text-white disabled:opacity-50" disabled={savingId === selected.id} onClick={() => openApprovalDialog(reviewDetails[selected.id] ?? selected)}>Approve</button>
                   <button type="button" className="budget-holder-decision-button rounded-lg border px-2 py-2 text-[10px] font-semibold text-white disabled:opacity-50" disabled={savingId === selected.id} onClick={() => { setActionError(''); setActionPage({ type: 'return', record: selected }); }}>Return for correction</button>
                   <button type="button" className="budget-holder-decision-button rounded-lg border px-2 py-2 text-[10px] font-semibold text-white disabled:opacity-50" disabled={savingId === selected.id || !(decisionNotes[selected.id] ?? '').trim()} onClick={() => { setNoteAction('reject'); void decide(selected, 'reject'); }}>Reject</button>
                 </div>
@@ -1028,7 +1065,7 @@ export function BudgetApprovalPage({
 
                 <div className="mt-1 flex flex-wrap items-center gap-1.5" role="group" aria-label={`Actions for ${requestReference(record.id)}`}>
                   {waitingDecision ? <>
-                    <button type="button" className={`${decisionButtonBase} budget-holder-decision-button border-[#704cf3] bg-[#704cf3] text-white hover:bg-[#603de6] focus-visible:ring-[#704cf3]`} disabled={savingId === record.id} onClick={() => { setActionError(''); setActionPage({ type: 'approve', record }); }} title={budgetError || (after == null ? 'A live budget balance is required before approval.' : after < 0 ? 'This request exceeds the available budget.' : undefined)}>✓ Approve</button>
+                    <button type="button" className={`${decisionButtonBase} budget-holder-decision-button border-[#704cf3] bg-[#704cf3] text-white hover:bg-[#603de6] focus-visible:ring-[#704cf3]`} disabled={savingId === record.id} onClick={() => openApprovalDialog(reviewDetails[record.id] ?? record)} title={budgetError || (after == null ? 'A live budget balance is required before approval.' : after < 0 ? 'This request exceeds the available budget.' : undefined)}>✓ Approve</button>
                     <button type="button" className={`${decisionButtonBase} budget-holder-decision-button border-[#704cf3] bg-[#704cf3] text-white hover:bg-[#603de6] focus-visible:ring-[#704cf3]`} disabled={savingId === record.id} onClick={() => { const closing = noteForId === record.id && noteAction === 'reject'; if (!closing) setDecisionNotes((current) => ({ ...current, [record.id]: '' })); setNoteForId(closing ? null : record.id); setNoteAction('reject'); setActionError(''); }}>× Reject</button>
                     <button type="button" className={`${decisionButtonBase} budget-holder-decision-button border-[#704cf3] bg-[#704cf3] text-white hover:bg-[#603de6] focus-visible:ring-[#704cf3]`} disabled={savingId === record.id} onClick={() => { setActionError(''); setActionPage({ type: 'return', record }); }}>▱ Request changes</button>
                   </> : <span className="rounded-full bg-surface px-2.5 py-1 text-[9px] font-semibold text-muted">{record.status_display || record.status}</span>}
@@ -1077,6 +1114,18 @@ export function BudgetApprovalPage({
           <p className="mb-0 mt-1 text-xs text-muted">Requests assigned to your budget approval queue will appear here.</p>
         </div>
       )}
+      {approvalDialogRecord && <ApprovalReviewDialog
+        key={approvalDialogRecord.id}
+        record={reviewDetails[approvalDialogRecord.id] ?? approvalDialogRecord}
+        loading={loadingDetailsId === approvalDialogRecord.id && !reviewDetails[approvalDialogRecord.id]}
+        canApprove={canApprove(reviewDetails[approvalDialogRecord.id] ?? approvalDialogRecord)}
+        saving={savingId === approvalDialogRecord.id}
+        error={actionError}
+        onClose={() => { setApprovalDialogRecord(null); setActionError(''); }}
+        onApprove={approveFromDialog}
+        onReject={rejectFromDialog}
+        onRequestClarification={requestClarificationFromDialog}
+      />}
       {delegationOpen && <DelegationFormDialog onClose={() => setDelegationOpen(false)} />}
     </DashboardPageLayout>
   );
