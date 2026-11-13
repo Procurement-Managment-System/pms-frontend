@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   LuFileText,
+  LuEye,
+  LuEllipsis,
   LuRefreshCw,
   LuSearch,
   LuTriangleAlert,
@@ -91,12 +93,14 @@ function useBudgetSnapshot(revision: number, departmentId?: number) {
 }
 
 export function BudgetApprovalPage({
+  title = 'Approval',
   focusRequestId = null,
   openFirstPending = false,
   initialAction,
   onViewBudget = () => undefined,
   onBackToQueue,
 }: {
+  title?: string;
   focusRequestId?: number | null;
   openFirstPending?: boolean;
   initialAction?: 'approve' | 'return';
@@ -109,6 +113,8 @@ export function BudgetApprovalPage({
   const previewData = false;
   const [filter, setFilter] = useState<RequestFilter>('All');
   const [search, setSearch] = useState('');
+  const [departmentFilter, setDepartmentFilter] = useState('');
+  const [selectedRequestIds, setSelectedRequestIds] = useState<number[]>([]);
   const [oldestFirst, setOldestFirst] = useState(true);
   const [revision, setRevision] = useState(0);
   const [savingId, setSavingId] = useState<number | null>(null);
@@ -222,6 +228,10 @@ export function BudgetApprovalPage({
     () => records.filter((record) => record.status === 'REJECTED'),
     [records],
   );
+  const departments = useMemo(() => [...new Map(
+    records.filter((record) => record.department != null && record.department_name)
+      .map((record) => [String(record.department), record.department_name!] as const),
+  ).entries()].map(([id, name]) => ({ id, name })), [records]);
   const pendingValueIsComplete = pending.every(amountIsComplete);
   const pendingValue = pending.reduce((total, record) => total + requestAmount(record), 0);
   const departmentShares = useMemo(() => {
@@ -304,7 +314,8 @@ export function BudgetApprovalPage({
     const base = filter === 'Pending' ? pending : filter === 'Approved' ? approved : filter === 'Returned' ? returned : filter === 'Rejected' ? rejected : records;
     const query = search.trim().toLocaleLowerCase();
     const matches = base.filter((record) =>
-      [requestReference(record.id), record.title, record.requester_name, record.department_name, record.cost_centre]
+      (!departmentFilter || String(record.department ?? '') === departmentFilter) &&
+      [requestReference(record.id), record.title, record.requester_name, record.department_name, record.cost_centre, ...record.items.map((item) => item.custom_name || item.catalogue_item_name || item.item_name)]
         .filter(Boolean)
         .join(' ')
         .toLocaleLowerCase()
@@ -315,7 +326,8 @@ export function BudgetApprovalPage({
       const rightDate = new Date(right.submitted_at || right.created_at).getTime();
       return oldestFirst ? leftDate - rightDate : rightDate - leftDate;
     });
-  }, [approved, filter, oldestFirst, pending, records, rejected, returned, search]);
+  }, [approved, departmentFilter, filter, oldestFirst, pending, records, rejected, returned, search]);
+  const allDisplayedSelected = displayed.length > 0 && displayed.every((record) => selectedRequestIds.includes(record.id));
   const approvedValue = approved.reduce((total, record) => total + requestAmount(record), 0);
   const returnedValue = returned.reduce((total, record) => total + requestAmount(record), 0);
   const rejectedValue = rejected.reduce((total, record) => total + requestAmount(record), 0);
@@ -420,14 +432,17 @@ export function BudgetApprovalPage({
   });
 
   if (reviewPageId !== null) {
+    const reviewRecord = records.find((record) => record.id === reviewPageId);
+    const canReviewSelected = reviewRecord?.status === 'SUBMITTED' && reviewRecord.can_review === true;
     return <DashboardPageLayout eyebrow="Budget Holder / Approval / Review" title="Review request" description="Review request details, workflow, budget impact, items and supporting documents." className="budget-approval-page">
       <RequestDetailsPage
         requestId={String(reviewPageId)}
         onBack={() => { setReviewPageId(null); setRevision((value) => value + 1); }}
         onEditReturned={() => undefined}
-        canReview
-        canReturn
-        reviewMode
+        canReview={canReviewSelected}
+        canReturn={canReviewSelected}
+        sharedRequestAccess
+        reviewMode={canReviewSelected}
         showApprovalHistory
         withoutAuth={false}
         approvalReviewDesign
@@ -465,6 +480,114 @@ export function BudgetApprovalPage({
         onBack={onBack}
         onContinue={handleContinue}
       />
+    );
+  }
+
+  if (title === 'Review Requests') {
+    const reviewTabs: { key: RequestFilter; count: number }[] = [
+      { key: 'All', count: records.length },
+      { key: 'Pending', count: counts.pending },
+      { key: 'Approved', count: counts.approved },
+      { key: 'Returned', count: counts.returned },
+      { key: 'Rejected', count: counts.rejected },
+    ];
+
+    return (
+      <DashboardPageLayout
+        eyebrow="Budget Holder / Review Requests"
+        title="Review Requests"
+        description="Search and review purchase requests across your workspace."
+        className="budget-approval-page review-requests-page"
+        controls={
+          <button type="button" className="approval-queue-utility-button inline-flex h-9 items-center gap-2" disabled={loading || budgetLoading} onClick={() => setRevision((value) => value + 1)}>
+            <LuRefreshCw size={13} aria-hidden="true" /> Refresh
+          </button>
+        }
+      >
+        {(error || actionError) && <div role="alert" className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">{error || actionError}</div>}
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Request status">
+          {reviewTabs.map(({ key, count }) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={filter === key}
+              onClick={() => {
+                setFilter(key);
+                if (key === 'Pending') setPendingSelectedId(pending[0]?.id ?? null);
+                if (key === 'Approved') setApprovedSelectedId(approved[0]?.id ?? null);
+                if (key === 'Returned') setReturnedSelectedId(returned[0]?.id ?? null);
+                if (key === 'Rejected') setRejectedSelectedId(rejected[0]?.id ?? null);
+                if (key === 'All') setAllSelectedId(records[0]?.id ?? null);
+              }}
+              className={`rounded-full border px-4 py-2 text-xs font-semibold transition-colors ${filter === key ? 'border-[#294d38] bg-[#294d38] text-white' : 'border-line bg-panel text-content hover:bg-surface'}`}
+            >
+              {key} ({count})
+            </button>
+          ))}
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="flex h-11 items-center gap-3 rounded-xl border border-line bg-panel px-4 text-muted">
+            <LuSearch size={17} aria-hidden="true" />
+            <span className="sr-only">Search requests</span>
+            <input className="min-w-0 flex-1 border-0 bg-transparent text-sm text-content outline-none" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search requests…" />
+          </label>
+          <label className="flex h-11 items-center rounded-xl border border-line bg-panel px-4 text-sm text-content">
+            <span className="sr-only">Filter by department</span>
+            <select className="w-full border-0 bg-transparent outline-none" value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)}>
+              <option value="">All Departments</option>
+              {departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}
+            </select>
+          </label>
+        </div>
+
+        <section className="overflow-hidden rounded-xl border border-line bg-panel" aria-label={`${filter} requests`}>
+          {loading ? <p role="status" className="px-4 py-12 text-center text-sm text-muted">Loading requests…</p> : displayed.length ? (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[850px] border-collapse text-left text-sm">
+                <thead className="bg-surface text-xs font-semibold text-content">
+                  <tr><th className="px-4 py-3"><input type="checkbox" aria-label="Select all visible requests" checked={allDisplayedSelected} onChange={(event) => { const checked = event.currentTarget.checked; setSelectedRequestIds((current) => { const selected = new Set(current); displayed.forEach((record) => checked ? selected.add(record.id) : selected.delete(record.id)); return [...selected]; }); }} /></th><th className="px-4 py-3">Request #</th><th className="px-4 py-3">Item / Description</th><th className="px-4 py-3">Amount</th><th className="px-4 py-3">Department</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Date</th><th className="px-4 py-3 text-right">Action</th></tr>
+                </thead>
+                <tbody>
+                  {displayed.map((record) => {
+                    const statusLabel = record.status === 'SUBMITTED'
+                      ? record.can_review ? 'Pending' : 'In progress'
+                      : record.status === 'APPROVED' ? 'Approved'
+                        : record.status === 'REJECTED' ? 'Rejected'
+                          : record.status === 'RETURNED_FOR_REVISION' ? 'Returned'
+                            : record.status_display || record.status;
+                    const statusClass = statusLabel === 'Approved' ? 'bg-emerald-100 text-emerald-800' : statusLabel === 'Rejected' ? 'bg-rose-100 text-rose-800' : statusLabel === 'Returned' ? 'bg-violet-100 text-violet-800' : 'bg-amber-100 text-amber-900';
+                    const itemDescription = record.items.map((item) => item.custom_name || item.catalogue_item_name || item.item_name).filter(Boolean).join(', ') || record.title || 'Purchase request';
+                    return (
+                      <tr key={record.id} className="border-t border-line hover:bg-surface/60">
+                        <td className="px-4 py-4"><input type="checkbox" aria-label={`Select ${requestReference(record.id)}`} checked={selectedRequestIds.includes(record.id)} onChange={(event) => { const checked = event.currentTarget.checked; setSelectedRequestIds((current) => checked ? [...new Set([...current, record.id])] : current.filter((id) => id !== record.id)); }} /></td>
+                        <td className="whitespace-nowrap px-4 py-4 font-semibold">{requestReference(record.id)}</td>
+                        <td className="max-w-[300px] px-4 py-4"><span className="block truncate" title={itemDescription}>{itemDescription}</span></td>
+                        <td className="whitespace-nowrap px-4 py-4 font-semibold">{amountIsComplete(record) ? money.format(requestAmount(record)) : 'Price pending'}</td>
+                        <td className="whitespace-nowrap px-4 py-4">{record.department_name || '—'}</td>
+                        <td className="px-4 py-4"><span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${statusClass}`}>{statusLabel}</span></td>
+                        <td className="whitespace-nowrap px-4 py-4">{new Date(record.submitted_at || record.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</td>
+                        <td className="px-4 py-4">
+                          <div className="flex justify-end gap-2">
+                            <button type="button" className="grid size-9 place-items-center rounded-lg border border-line bg-panel text-content hover:bg-surface" aria-label={`View ${requestReference(record.id)}`} title="View request" onClick={() => setReviewPageId(record.id)}><LuEye size={16} aria-hidden="true" /></button>
+                            <details className="relative">
+                              <summary className="grid size-9 cursor-pointer list-none place-items-center rounded-lg border border-line bg-panel text-content hover:bg-surface" aria-label={`More actions for ${requestReference(record.id)}`} title="More actions"><LuEllipsis size={17} aria-hidden="true" /></summary>
+                              <div className="absolute right-0 top-10 z-20 min-w-44 rounded-lg border border-line bg-panel p-1 shadow-lg">
+                                <button type="button" className="w-full rounded-md px-3 py-2 text-left text-xs hover:bg-surface" onClick={() => setReviewPageId(record.id)}>View request details</button>
+                              </div>
+                            </details>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : <div className="px-4 py-12 text-center"><p className="m-0 text-sm font-semibold">No {filter.toLocaleLowerCase()} requests</p><p className="mb-0 mt-1 text-xs text-muted">Matching requests will appear here.</p></div>}
+        </section>
+      </DashboardPageLayout>
     );
   }
 
@@ -598,8 +721,8 @@ export function BudgetApprovalPage({
 
   return (
     <DashboardPageLayout
-      eyebrow="Budget Holder / Approval"
-      title="Approval"
+      eyebrow={title === 'Review Requests' ? 'Budget Holder / Review Requests' : 'Budget Holder / Approval'}
+      title={title}
       description=""
       className="budget-approval-page"
       controls={

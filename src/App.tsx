@@ -688,9 +688,10 @@ export function AdminApp({
             page !== 'Finance Dashboard' &&
             page !== 'Financial coding' &&
             page !== 'Approval queue' &&
+            page !== 'Review Requests' &&
             !(access.id === 'finance' && page === 'Budget availability') &&
             !(access.id === 'budget-holder' && page === 'Budget availability') &&
-            !(access.id === 'budget-holder' && ['Approve request', 'Approval queue', 'Incoming requests', 'Review request'].includes(page)) &&
+            !(access.id === 'budget-holder' && ['Approve request', 'Approval queue', 'Review Requests', 'Incoming requests', 'Review request'].includes(page)) &&
             !(access.id === 'budget-holder' && page === 'Purchase orders') &&
             !(access.id === 'procurement-officer' && page === 'Requisitions') &&
             page !== 'Return request' &&
@@ -906,6 +907,8 @@ export function AdminApp({
             <FinanceAuditTrailPage />
           ) : access.pages.includes('Finance Dashboard') && page === 'Approval queue' ? (
             <FinanceApprovalQueuePage />
+          ) : access.id === 'budget-holder' && page === 'Review Requests' ? (
+            <BudgetApprovalPage title="Review Requests" focusRequestId={approvalRequestId} onViewBudget={() => navigate('Budget availability')} />
           ) : access.id === 'budget-holder' && page === 'Approval queue' ? (
             <BudgetApprovalPage focusRequestId={approvalRequestId} onViewBudget={() => navigate('Budget availability')} />
           ) : access.id === 'budget-holder' && page === 'Incoming requests' ? (

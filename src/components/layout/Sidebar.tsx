@@ -251,7 +251,7 @@ export function Sidebar({
                     <span>Overview</span>
                   </button>
                 )}
-                {items.filter(({ label }) => label === 'Approval queue').map(({ label, displayLabel, icon: NavIcon }) => (
+                {items.filter(({ label }) => ['Review Requests', 'Approval queue'].includes(label)).map(({ label, displayLabel, icon: NavIcon }) => (
                   <button type="button" key={label} className={`nav-item ${page === label ? 'selected' : ''}`} onClick={() => navigate(label)}>
                     <NavIcon size={20} aria-hidden="true" />
                     <span>{displayLabel ?? label}</span>
