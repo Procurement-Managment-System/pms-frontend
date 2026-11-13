@@ -3,6 +3,7 @@ import {
   LuArrowRight,
   LuCheck,
   LuClock3,
+  LuCoins,
   LuRefreshCw,
   LuSearch,
   LuWallet,
@@ -218,7 +219,7 @@ export function BudgetHolderDashboardPage({
           label: 'Total spend',
           value: loading || error ? '\u2014' : moneyOrZero(spent),
           detail: 'Paid to date',
-          icon: LuWallet,
+          icon: LuCoins,
           tone: 'violet',
         },
         {

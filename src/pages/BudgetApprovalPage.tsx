@@ -16,12 +16,13 @@ import { BudgetHolderReturnRequestPage } from './BudgetHolderReturnRequestPage.t
 import { DelegationFormDialog } from '../components/shared/DelegationFormDialog.tsx';
 import '../styles/budget-holder/approval-queue.css';
 
-type RequestFilter = 'Pending' | 'Approved' | 'Rejected' | 'All';
+type RequestFilter = 'All' | 'Approved' | 'Pending' | 'Returned' | 'Rejected';
 type Decision = 'approve' | 'reject' | 'return';
 
 const money = new Intl.NumberFormat('en-UG', {
   style: 'currency',
   currency: 'UGX',
+  currencyDisplay: 'code',
   maximumFractionDigits: 0,
 });
 const decisionButtonBase = 'inline-flex items-center justify-center rounded-lg border bg-transparent px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
@@ -50,6 +51,7 @@ function statusCounts(records: RequisitionRecord[]) {
   return {
     pending: records.filter((record) => record.status === 'SUBMITTED' && record.can_review).length,
     approved: records.filter((record) => record.status === 'APPROVED').length,
+    returned: records.filter((record) => record.status === 'RETURNED_FOR_REVISION').length,
     rejected: records.filter((record) => record.status === 'REJECTED').length,
   };
 }
@@ -105,7 +107,7 @@ export function BudgetApprovalPage({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const previewData = false;
-  const [filter, setFilter] = useState<RequestFilter>('Pending');
+  const [filter, setFilter] = useState<RequestFilter>('All');
   const [search, setSearch] = useState('');
   const [oldestFirst, setOldestFirst] = useState(true);
   const [revision, setRevision] = useState(0);
@@ -124,6 +126,7 @@ export function BudgetApprovalPage({
   const [delegationOpen, setDelegationOpen] = useState(false);
   const [pendingSelectedId, setPendingSelectedId] = useState<number | null>(focusRequestId);
   const [approvedSelectedId, setApprovedSelectedId] = useState<number | null>(null);
+  const [returnedSelectedId, setReturnedSelectedId] = useState<number | null>(null);
   const [rejectedSelectedId, setRejectedSelectedId] = useState<number | null>(null);
   const [allSelectedId, setAllSelectedId] = useState<number | null>(focusRequestId);
   const [sessionApproved, setSessionApproved] = useState(() => {
@@ -144,9 +147,14 @@ export function BudgetApprovalPage({
     setLoading(true);
     setError('');
     void requisitionsApi
-      .listForBudgetHolderReview(controller.signal)
+      .listAll(controller.signal)
       .then((items) => {
-        if (!controller.signal.aborted) setRecords(items);
+        if (!controller.signal.aborted) {
+          setRecords(items.map((record) => ({
+            ...record,
+            can_review: record.status === 'SUBMITTED' && /budget[\s-]*holder/i.test(record.current_level_name ?? ''),
+          })));
+        }
       })
       .catch((reason: unknown) => {
         if (controller.signal.aborted) return;
@@ -206,6 +214,10 @@ export function BudgetApprovalPage({
     () => records.filter((record) => record.status === 'APPROVED'),
     [records],
   );
+  const returned = useMemo(
+    () => records.filter((record) => record.status === 'RETURNED_FOR_REVISION'),
+    [records],
+  );
   const rejected = useMemo(
     () => records.filter((record) => record.status === 'REJECTED'),
     [records],
@@ -242,6 +254,21 @@ export function BudgetApprovalPage({
       color: colors[index % colors.length],
     }));
   }, [approved]);
+  const returnedDepartmentShares = useMemo(() => {
+    const amounts = new Map<string, number>();
+    returned.forEach((record) => {
+      const department = record.department_name || 'Other';
+      amounts.set(department, (amounts.get(department) ?? 0) + requestAmount(record));
+    });
+    const total = [...amounts.values()].reduce((sum, value) => sum + value, 0);
+    const colors = ['#6848f5', '#927cfb', '#c4b8ff', '#ddd6fe'];
+    return [...amounts.entries()].map(([name, amount], index) => ({
+      name,
+      amount,
+      share: total > 0 ? (amount / total) * 100 : 0,
+      color: colors[index % colors.length],
+    }));
+  }, [returned]);
   const rejectedDepartmentShares = useMemo(() => {
     const amounts = new Map<string, number>();
     rejected.forEach((record) => {
@@ -274,7 +301,7 @@ export function BudgetApprovalPage({
   }, [records]);
 
   const displayed = useMemo(() => {
-    const base = filter === 'Pending' ? pending : filter === 'Approved' ? approved : filter === 'Rejected' ? rejected : records;
+    const base = filter === 'Pending' ? pending : filter === 'Approved' ? approved : filter === 'Returned' ? returned : filter === 'Rejected' ? rejected : records;
     const query = search.trim().toLocaleLowerCase();
     const matches = base.filter((record) =>
       [requestReference(record.id), record.title, record.requester_name, record.department_name, record.cost_centre]
@@ -288,12 +315,13 @@ export function BudgetApprovalPage({
       const rightDate = new Date(right.submitted_at || right.created_at).getTime();
       return oldestFirst ? leftDate - rightDate : rightDate - leftDate;
     });
-  }, [approved, filter, oldestFirst, pending, records, rejected, search]);
+  }, [approved, filter, oldestFirst, pending, records, rejected, returned, search]);
   const approvedValue = approved.reduce((total, record) => total + requestAmount(record), 0);
+  const returnedValue = returned.reduce((total, record) => total + requestAmount(record), 0);
   const rejectedValue = rejected.reduce((total, record) => total + requestAmount(record), 0);
   const isReadOnlyStatus = filter !== 'Pending';
-  const visibleDepartmentShares = filter === 'Approved' ? approvedDepartmentShares : filter === 'Rejected' ? rejectedDepartmentShares : filter === 'All' ? allDepartmentShares : departmentShares;
-  const selectedReadOnlyId = filter === 'Approved' ? approvedSelectedId : filter === 'Rejected' ? rejectedSelectedId : allSelectedId;
+  const visibleDepartmentShares = filter === 'Approved' ? approvedDepartmentShares : filter === 'Returned' ? returnedDepartmentShares : filter === 'Rejected' ? rejectedDepartmentShares : filter === 'All' ? allDepartmentShares : departmentShares;
+  const selectedReadOnlyId = filter === 'Approved' ? approvedSelectedId : filter === 'Returned' ? returnedSelectedId : filter === 'Rejected' ? rejectedSelectedId : allSelectedId;
   const selectedReadOnlyRecord = displayed.find((record) => record.id === selectedReadOnlyId) ?? null;
   const allValue = records.reduce((total, record) => total + requestAmount(record), 0);
 
@@ -318,7 +346,7 @@ export function BudgetApprovalPage({
     if (reviewDetails[selected.id]) return;
     const controller = new AbortController();
     setLoadingDetailsId(selected.id);
-    void requisitionsApi.getReview(selected.id, controller.signal)
+    void requisitionsApi.getVisible(selected.id, controller.signal)
       .then((detail) => { if (!controller.signal.aborted) setReviewDetails((current) => ({ ...current, [selected.id]: detail })); })
       .catch((reason: unknown) => { if (!controller.signal.aborted) setActionError(reason instanceof Error ? reason.message : 'Approved request details could not be loaded.'); })
       .finally(() => { if (!controller.signal.aborted) setLoadingDetailsId((current) => current === selected.id ? null : current); });
@@ -332,12 +360,26 @@ export function BudgetApprovalPage({
     if (reviewDetails[selected.id]) return;
     const controller = new AbortController();
     setLoadingDetailsId(selected.id);
-    void requisitionsApi.getReview(selected.id, controller.signal)
+    void requisitionsApi.getVisible(selected.id, controller.signal)
       .then((detail) => { if (!controller.signal.aborted) setReviewDetails((current) => ({ ...current, [selected.id]: detail })); })
       .catch((reason: unknown) => { if (!controller.signal.aborted) setActionError(reason instanceof Error ? reason.message : 'Rejected request details could not be loaded.'); })
       .finally(() => { if (!controller.signal.aborted) setLoadingDetailsId((current) => current === selected.id ? null : current); });
     return () => controller.abort();
   }, [displayed, filter, rejectedSelectedId, reviewDetails]);
+
+  useEffect(() => {
+    if (filter !== 'Returned' || !displayed.length) return;
+    const selected = displayed.find((record) => record.id === returnedSelectedId) ?? displayed[0];
+    if (selected.id !== returnedSelectedId) setReturnedSelectedId(selected.id);
+    if (reviewDetails[selected.id]) return;
+    const controller = new AbortController();
+    setLoadingDetailsId(selected.id);
+    void requisitionsApi.getVisible(selected.id, controller.signal)
+      .then((detail) => { if (!controller.signal.aborted) setReviewDetails((current) => ({ ...current, [selected.id]: detail })); })
+      .catch((reason: unknown) => { if (!controller.signal.aborted) setActionError(reason instanceof Error ? reason.message : 'Returned request details could not be loaded.'); })
+      .finally(() => { if (!controller.signal.aborted) setLoadingDetailsId((current) => current === selected.id ? null : current); });
+    return () => controller.abort();
+  }, [displayed, filter, returnedSelectedId, reviewDetails]);
 
   useEffect(() => {
     if (filter !== 'All' || !displayed.length) return;
@@ -346,7 +388,7 @@ export function BudgetApprovalPage({
     if (reviewDetails[selected.id]) return;
     const controller = new AbortController();
     setLoadingDetailsId(selected.id);
-    void requisitionsApi.getReview(selected.id, controller.signal)
+    void requisitionsApi.getVisible(selected.id, controller.signal)
       .then((detail) => { if (!controller.signal.aborted) setReviewDetails((current) => ({ ...current, [selected.id]: detail })); })
       .catch((reason: unknown) => { if (!controller.signal.aborted) setActionError(reason instanceof Error ? reason.message : 'Request details could not be loaded.'); })
       .finally(() => { if (!controller.signal.aborted) setLoadingDetailsId((current) => current === selected.id ? null : current); });
@@ -547,10 +589,11 @@ export function BudgetApprovalPage({
   }
 
   const tabs: { key: RequestFilter; count: number }[] = [
-    { key: 'Pending', count: counts.pending },
-    { key: 'Approved', count: counts.approved },
-    { key: 'Rejected', count: counts.rejected },
     { key: 'All', count: records.length },
+    { key: 'Approved', count: counts.approved },
+    { key: 'Pending', count: counts.pending },
+    { key: 'Returned', count: counts.returned },
+    { key: 'Rejected', count: counts.rejected },
   ];
 
   return (
@@ -605,6 +648,7 @@ export function BudgetApprovalPage({
                 setFilter(key);
                 if (key === 'Approved') setApprovedSelectedId(approved[0]?.id ?? null);
                 if (key === 'Pending') setPendingSelectedId(pending[0]?.id ?? null);
+                if (key === 'Returned') setReturnedSelectedId(returned[0]?.id ?? null);
                 if (key === 'Rejected') setRejectedSelectedId(rejected[0]?.id ?? null);
                 if (key === 'All') setAllSelectedId(records[0]?.id ?? null);
               }}
@@ -650,7 +694,7 @@ export function BudgetApprovalPage({
 
         <section className="budget-approval-summary-card rounded-xl border border-line bg-panel p-4">
           <h2 className="mb-2 text-xs font-semibold">{filter === 'All' ? 'Total value' : isReadOnlyStatus ? `${filter} value` : 'Pending value'}</h2>
-          <p className="m-0 text-xl font-bold">{filter === 'Approved' ? money.format(approvedValue) : filter === 'Rejected' ? money.format(rejectedValue) : filter === 'All' ? money.format(allValue) : pendingValueIsComplete ? money.format(pendingValue) : 'Pending pricing'}</p>
+          <p className="m-0 text-xl font-bold">{filter === 'Approved' ? money.format(approvedValue) : filter === 'Returned' ? money.format(returnedValue) : filter === 'Rejected' ? money.format(rejectedValue) : filter === 'All' ? money.format(allValue) : pendingValueIsComplete ? money.format(pendingValue) : 'Pending pricing'}</p>
           <div className="mt-4 flex h-2 overflow-hidden rounded-full bg-surface" aria-label={`${isReadOnlyStatus ? filter : 'Pending'} value by department`}>
             {visibleDepartmentShares.map((department) => (
               <span key={department.name} style={{ width: `${department.share}%`, backgroundColor: department.color }} title={`${department.name}: ${money.format(department.amount)}`} />
@@ -662,7 +706,7 @@ export function BudgetApprovalPage({
             ))}
             {!visibleDepartmentShares.length && <span>Department values appear when requests are available.</span>}
           </div>
-          <p className="mb-0 mt-2 text-[10px] text-muted">{filter === 'Approved' ? `${approved.length} approved requests` : filter === 'Rejected' ? `${rejected.length} rejected requests` : filter === 'All' ? `${records.length} requests across ${allDepartmentShares.length} departments` : `${counts.pending} pending requests across ${departmentShares.length} departments`}</p>
+          <p className="mb-0 mt-2 text-[10px] text-muted">{filter === 'Approved' ? `${approved.length} approved requests` : filter === 'Returned' ? `${returned.length} returned requests` : filter === 'Rejected' ? `${rejected.length} rejected requests` : filter === 'All' ? `${records.length} requests across ${allDepartmentShares.length} departments` : `${counts.pending} pending requests across ${departmentShares.length} departments`}</p>
         </section>
 
         <section className="budget-approval-summary-card rounded-xl border border-line bg-panel p-4">
@@ -735,9 +779,9 @@ export function BudgetApprovalPage({
                   <tbody>{displayed.map((record) => {
                     const latest = [...(record.reviews ?? [])].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())[0];
                     const active = selectedReadOnlyId === record.id;
-                    const statusLabel = filter === 'All' ? (record.status === 'APPROVED' ? 'Approved' : record.status === 'REJECTED' ? 'Rejected' : record.status === 'SUBMITTED' ? 'Pending' : record.status_display || 'Pending') : filter;
-                    const statusColor = statusLabel === 'Approved' ? 'bg-emerald-100 text-emerald-800' : statusLabel === 'Rejected' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-900';
-                    const selectRecord = () => filter === 'Approved' ? setApprovedSelectedId(record.id) : filter === 'Rejected' ? setRejectedSelectedId(record.id) : setAllSelectedId(record.id);
+                    const statusLabel = filter === 'All' ? (record.status === 'APPROVED' ? 'Approved' : record.status === 'REJECTED' ? 'Rejected' : record.status === 'RETURNED_FOR_REVISION' ? 'Returned' : record.status === 'SUBMITTED' ? 'Pending' : record.status_display || 'Pending') : filter;
+                    const statusColor = statusLabel === 'Approved' ? 'bg-emerald-100 text-emerald-800' : statusLabel === 'Rejected' ? 'bg-rose-100 text-rose-800' : statusLabel === 'Returned' ? 'bg-violet-100 text-violet-800' : 'bg-amber-100 text-amber-900';
+                    const selectRecord = () => filter === 'Approved' ? setApprovedSelectedId(record.id) : filter === 'Returned' ? setReturnedSelectedId(record.id) : filter === 'Rejected' ? setRejectedSelectedId(record.id) : setAllSelectedId(record.id);
                     return <tr key={record.id} tabIndex={0} aria-selected={active} onClick={selectRecord} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectRecord(); } }} className={`cursor-pointer border-t border-line ${active ? 'bg-violet-50/80' : 'hover:bg-surface'}`}>
                       <td className="px-3 py-3"><strong className="block text-content">{record.title || 'Purchase request'}</strong><span className="mt-1 block text-muted">{requestReference(record.id)} · {record.requester_name || 'Requester'}</span></td>
                       <td className="px-3 py-3">{record.department_name || '—'}</td>
@@ -766,8 +810,8 @@ export function BudgetApprovalPage({
                   <div><dt className="text-muted">Cost centre</dt><dd className="mb-0 mt-1 font-bold">{detail.cost_centre || 'Not provided'}</dd></div>
                 </dl>
                 <div className="mt-3 text-[10px]"><h3 className="mb-1 text-[10px] font-medium text-muted">Attachments</h3>{detail.attachments?.length ? <ul className="m-0 grid list-none gap-1 p-0">{detail.attachments.map((attachment) => <li key={attachment.id}><a className="text-sky-800 underline" href={attachment.file} target="_blank" rel="noreferrer">{attachment.original_name || 'Open attachment'}</a></li>)}</ul> : <p className="m-0 text-muted">No attachments</p>}</div>
-                <div className="mt-3 text-[10px]"><h3 className="mb-1 text-[10px] font-medium text-muted">Decision</h3><span className={`rounded-full px-2 py-1 font-semibold ${detail.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-800' : detail.status === 'REJECTED' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-900'}`}>{detail.status === 'SUBMITTED' ? 'Pending' : detail.status_display || (detail.status === 'APPROVED' ? 'Approved' : detail.status === 'REJECTED' ? 'Rejected' : 'Pending')}</span></div>
-                <div className="mt-3 text-[10px]"><h3 className="mb-1 text-[10px] font-medium text-muted">{filter === 'Approved' ? 'Approval comment' : filter === 'Rejected' ? 'Rejection reason' : 'Notes'}</h3><p className={`m-0 rounded-lg p-2 text-content ${detail.status === 'APPROVED' ? 'bg-emerald-50' : detail.status === 'REJECTED' ? 'bg-rose-50' : 'bg-amber-50'}`}>{filter === 'Approved' ? latest?.comment || 'No approval comment recorded.' : filter === 'Rejected' ? detail.rejection_reason || latest?.comment || 'No rejection reason recorded.' : detail.comments || detail.justification || latest?.comment || 'No notes recorded.'}</p></div>
+                <div className="mt-3 text-[10px]"><h3 className="mb-1 text-[10px] font-medium text-muted">Decision</h3><span className={`rounded-full px-2 py-1 font-semibold ${detail.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-800' : detail.status === 'REJECTED' ? 'bg-rose-100 text-rose-800' : detail.status === 'RETURNED_FOR_REVISION' ? 'bg-violet-100 text-violet-800' : 'bg-amber-100 text-amber-900'}`}>{detail.status === 'SUBMITTED' ? 'Pending' : detail.status_display || (detail.status === 'APPROVED' ? 'Approved' : detail.status === 'REJECTED' ? 'Rejected' : detail.status === 'RETURNED_FOR_REVISION' ? 'Returned' : 'Pending')}</span></div>
+                <div className="mt-3 text-[10px]"><h3 className="mb-1 text-[10px] font-medium text-muted">{filter === 'Approved' ? 'Approval comment' : filter === 'Returned' ? 'Return reason' : filter === 'Rejected' ? 'Rejection reason' : 'Notes'}</h3><p className={`m-0 rounded-lg p-2 text-content ${detail.status === 'APPROVED' ? 'bg-emerald-50' : detail.status === 'REJECTED' ? 'bg-rose-50' : detail.status === 'RETURNED_FOR_REVISION' ? 'bg-violet-50' : 'bg-amber-50'}`}>{filter === 'Approved' ? latest?.comment || 'No approval comment recorded.' : filter === 'Returned' ? detail.return_reason || latest?.comment || 'No return reason recorded.' : filter === 'Rejected' ? detail.rejection_reason || latest?.comment || 'No rejection reason recorded.' : detail.comments || detail.justification || latest?.comment || 'No notes recorded.'}</p></div>
               </aside>;
             })()}
           </div>
@@ -821,7 +865,7 @@ export function BudgetApprovalPage({
                 {selected.department_budget?.exceeds_available && <p role="alert" className="mb-0 mt-2 text-[10px] font-semibold text-rose-700">This request exceeds the remaining department budget by {money.format(Math.abs(after ?? 0))}.</p>}
                 <div className="mt-3 grid grid-cols-3 gap-2">
                   <button type="button" className="rounded-lg border border-emerald-500 bg-emerald-500 px-2 py-2 text-[10px] font-semibold text-white disabled:opacity-50" disabled={!canApprove(selected) || savingId === selected.id} onClick={() => { setActionError(''); setActionPage({ type: 'approve', record: selected }); }}>Approve</button>
-                  <button type="button" className="rounded-lg border border-amber-400 bg-amber-300 px-2 py-2 text-[10px] font-semibold text-amber-950 disabled:opacity-50" disabled={savingId === selected.id} onClick={() => { setActionError(''); setActionPage({ type: 'return', record: selected }); }}>Return</button>
+                  <button type="button" className="rounded-lg border border-amber-400 bg-amber-300 px-2 py-2 text-[10px] font-semibold text-amber-950 disabled:opacity-50" disabled={savingId === selected.id} onClick={() => { setActionError(''); setActionPage({ type: 'return', record: selected }); }}>Return for correction</button>
                   <button type="button" className="rounded-lg border border-rose-300 bg-rose-200 px-2 py-2 text-[10px] font-semibold text-rose-950 disabled:opacity-50" disabled={savingId === selected.id || !(decisionNotes[selected.id] ?? '').trim()} onClick={() => { setNoteAction('reject'); void decide(selected, 'reject'); }}>Reject</button>
                 </div>
               </aside>;

@@ -12,7 +12,7 @@ const pendingStatus = {
 };
 const periodBars = [14, 21, 17, 28, 23, 25] as const;
 const workflowProgress = 60;
-const requestMoney = new Intl.NumberFormat('en-UG', { style: 'currency', currency: 'UGX', maximumFractionDigits: 0 });
+const requestMoney = new Intl.NumberFormat('en-UG', { style: 'currency', currency: 'UGX', currencyDisplay: 'code', maximumFractionDigits: 0 });
 const workflowTicks = Array.from({ length: 11 }, (_, index) => {
   const angle = ((-160 + index * 14) * Math.PI) / 180;
   const innerRadius = 30;
