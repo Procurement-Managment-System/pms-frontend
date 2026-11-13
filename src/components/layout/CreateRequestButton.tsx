@@ -11,7 +11,7 @@ export function CreateRequestButton({ onClick }: { onClick?: () => void }) {
   return (
     <button type="button" className="primary-button header-create-request" onClick={action}>
       <LuSquarePen size={24} aria-hidden="true" />
-      Create request
+      +New Request
     </button>
   );
 }
