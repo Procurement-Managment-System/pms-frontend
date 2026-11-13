@@ -251,10 +251,10 @@ export function Sidebar({
                     <span>Overview</span>
                   </button>
                 )}
-                {items.filter(({ label }) => label === 'Approval queue').map(({ label, icon: NavIcon }) => (
+                {items.filter(({ label }) => label === 'Approval queue').map(({ label, displayLabel, icon: NavIcon }) => (
                   <button type="button" key={label} className={`nav-item ${page === label ? 'selected' : ''}`} onClick={() => navigate(label)}>
                     <NavIcon size={20} aria-hidden="true" />
-                    <span>{label}</span>
+                    <span>{displayLabel ?? label}</span>
                   </button>
                 ))}
                 <p className="requester-workspace-heading">FINANCE</p>

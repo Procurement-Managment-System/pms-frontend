@@ -380,7 +380,7 @@ export function BudgetApprovalPage({
   });
 
   if (reviewPageId !== null) {
-    return <DashboardPageLayout eyebrow="Budget Holder / Approval queue / Review" title="Review request" description="Review request details, workflow, budget impact, items and supporting documents." className="budget-approval-page">
+    return <DashboardPageLayout eyebrow="Budget Holder / Approval / Review" title="Review request" description="Review request details, workflow, budget impact, items and supporting documents." className="budget-approval-page">
       <RequestDetailsPage
         requestId={String(reviewPageId)}
         onBack={() => { setReviewPageId(null); setRevision((value) => value + 1); }}
@@ -557,8 +557,8 @@ export function BudgetApprovalPage({
 
   return (
     <DashboardPageLayout
-      eyebrow="Budget Holder / Approval queue"
-      title={filter === 'Approved' ? 'Approved requests' : filter === 'Rejected' ? 'Rejected requests' : filter === 'All' ? 'All requests' : 'Pending budget approvals'}
+      eyebrow="Budget Holder / Approval"
+      title="Approval"
       description=""
       className="budget-approval-page"
       controls={
@@ -574,7 +574,7 @@ export function BudgetApprovalPage({
             />
           </label>
           <div className="relative">
-          <button type="button" className="secondary-button inline-flex h-9 items-center gap-2" aria-expanded={filtersOpen} aria-controls="budget-approval-filter-menu" onClick={() => setFiltersOpen((open) => !open)}>
+          <button type="button" className="approval-queue-utility-button inline-flex h-9 items-center gap-2" aria-expanded={filtersOpen} aria-controls="budget-approval-filter-menu" onClick={() => setFiltersOpen((open) => !open)}>
               <LuSlidersHorizontal size={14} aria-hidden="true" /> Filters
             </button>
             {filtersOpen && <div id="budget-approval-filter-menu" className="absolute right-0 top-full z-20 mt-2 w-48 rounded-lg border border-line bg-panel p-3 shadow-lg">
@@ -585,10 +585,10 @@ export function BudgetApprovalPage({
               </label>
             </div>}
           </div>
-          <button type="button" className="secondary-button inline-flex h-9 items-center gap-2" onClick={() => setDelegationOpen(true)}>
+          <button type="button" className="primary-button inline-flex h-9 items-center gap-2" onClick={() => setDelegationOpen(true)}>
             <LuUsersRound size={14} aria-hidden="true" /> Delegate
           </button>
-          <button type="button" className="secondary-button inline-flex h-9 items-center gap-2" disabled={loading || budgetLoading} onClick={() => setRevision((value) => value + 1)}>
+          <button type="button" className="approval-queue-utility-button inline-flex h-9 items-center gap-2" disabled={loading || budgetLoading} onClick={() => setRevision((value) => value + 1)}>
             <LuRefreshCw size={13} aria-hidden="true" /> Refresh
           </button>
         </>
@@ -614,7 +614,7 @@ export function BudgetApprovalPage({
               type="button"
               role="tab"
               aria-selected={filter === key}
-              className={`rounded-md border px-3 py-1.5 text-xs font-semibold ${filter === key ? 'border-emerald-900 bg-emerald-900 text-white' : 'border-line bg-panel text-content hover:bg-surface'}`}
+              className={`rounded-md border px-3 py-1.5 text-xs ${filter === key ? 'border-line bg-surface font-bold text-content' : 'border-line bg-panel font-semibold text-content hover:bg-surface'}`}
               onClick={() => {
                 setFilter(key);
                 if (key === 'Approved') setApprovedSelectedId(approved[0]?.id ?? null);
