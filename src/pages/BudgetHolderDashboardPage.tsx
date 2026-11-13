@@ -170,13 +170,20 @@ export function BudgetHolderDashboardPage({
         : null;
 
   const departmentChart = [...budgets]
-    .sort((a, b) => (b.allocation ?? 0) - (a.allocation ?? 0))
+    .filter(
+      (budget) =>
+        budget.allocation != null && budget.allocation > 0 &&
+        budget.spent != null && budget.available != null,
+    )
+    .sort((a, b) => (b.spent ?? 0) - (a.spent ?? 0))
     .slice(0, 3);
-  const maxAllocation = Math.max(
+  const stackedBudgetTotal = (budget: DepartmentBudgetSnapshot) =>
+    Math.max(0, budget.spent ?? 0) + Math.max(0, budget.committed) + Math.max(0, budget.available ?? 0);
+  const maxStackedBudget = Math.max(
     25_000_000,
-    ...departmentChart.map((budget) => budget.allocation ?? 0),
+    ...departmentChart.map(stackedBudgetTotal),
   );
-  const axisMaximum = Math.ceil(maxAllocation / 25_000_000) * 25_000_000;
+  const axisMaximum = Math.ceil(maxStackedBudget / 25_000_000) * 25_000_000;
   const recentRequests = useMemo(
     () =>
       records
@@ -315,7 +322,7 @@ export function BudgetHolderDashboardPage({
           ))}
         </div>
       )}
-      <section className="overview-charts bho-charts" aria-label="Budget and request charts">
+      <section className="overview-charts bho-charts" aria-label="Spend and request charts">
         <article className="bho-panel bho-status-panel">
           <div className="bho-panel-heading">
             <h2>Request status</h2>
@@ -334,8 +341,10 @@ export function BudgetHolderDashboardPage({
         <article className="bho-panel bho-department-panel">
           <div className="bho-panel-heading">
             <div>
-              <h2>Budget by department</h2>
+              <h2>Spend by department</h2>
+              <p>Top 3 departments by spend, with share of budget used.</p>
             </div>
+            <span className="bho-top-three">TOP<br />3</span>
           </div>
           {departmentChart.length ? (
             <div className="bho-column-chart">
@@ -349,25 +358,30 @@ export function BudgetHolderDashboardPage({
               <div className="bho-chart-plot">
                 {departmentChart.map((budget) => {
                   const allocation = budget.allocation ?? 0;
-                  const barHeight = axisMaximum ? (allocation / axisMaximum) * 100 : 0;
+                  const spent = Math.max(0, budget.spent ?? 0);
+                  const committed = Math.max(0, budget.committed);
+                  const remaining = Math.max(0, budget.available ?? 0);
+                  const total = spent + committed + remaining;
+                  const barHeight = axisMaximum ? (total / axisMaximum) * 100 : 0;
+                  const usedPercent = allocation
+                    ? Math.round(((spent + committed) / allocation) * 100)
+                    : 0;
+                  const segmentHeight = (value: number) =>
+                    total ? `${(value / total) * 100}%` : '0%';
 
                   return (
                     <div className="bho-bar-column" key={budget.department.id}>
                       <div
                         className="bho-stack"
                         style={{ height: `${barHeight}%` }}
-                        title={`${budget.department.name}: spent ${money(budget.spent ?? null)}, committed ${money(budget.committed)}, remaining ${money(budget.available ?? null)}`}
+                        title={`${budget.department.name}: spent ${money(spent)}, committed ${money(committed)}, remaining ${money(remaining)}, ${usedPercent}% of budget used`}
                       >
-                        <i
-                          style={{
-                            height: '100%',
-                            backgroundColor: ['#d9cfb3', '#405b42', '#a56bad'][
-                              departmentChart.indexOf(budget)
-                            ],
-                          }}
-                        />
+                        <i className="bho-remaining" style={{ height: segmentHeight(remaining) }} />
+                        <i className="bho-committed" style={{ height: segmentHeight(committed) }} />
+                        <i className="bho-spent" style={{ height: segmentHeight(spent) }} />
                       </div>
                       <small>{budget.department.name}</small>
+                      <strong className="bho-used-percent">{usedPercent}% used</strong>
                     </div>
                   );
                 })}
@@ -376,9 +390,16 @@ export function BudgetHolderDashboardPage({
           ) : (
             <p className="bho-empty-chart">
               {loading
-                ? 'Loading department budgets…'
-                : 'Department budget comparisons are unavailable.'}
+                ? 'Loading department spend…'
+                : 'Department spend data is unavailable.'}
             </p>
+          )}
+          {departmentChart.length > 0 && (
+            <div className="bho-chart-legend" aria-label="Chart legend">
+              <span><i className="bho-spent" />Spent</span>
+              <span><i className="bho-committed" />Committed</span>
+              <span><i className="bho-remaining" />Remaining</span>
+            </div>
           )}
         </article>
 
