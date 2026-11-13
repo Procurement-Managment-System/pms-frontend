@@ -34,7 +34,16 @@ export function BudgetHolderBudgetAvailabilityPage({ onOpenExceptionalBudget }: 
   const { budgets, loading, error, retry } = useBudgetHolderBudgets(yearId);
 
   const years = [...new Map(budgets.flatMap((budget) => budget.availableYears ?? []).map((year) => [year.id, year])).values()];
-  const departments = [...new Map(budgets.map((item) => [item.department.id, item.department])).values()];
+  const departments = useMemo(() => {
+    const byId = new Map<number, { id: number; name: string; code: string }>();
+    budgets.forEach((item) => byId.set(item.department.id, item.department));
+    requests.forEach((record) => {
+      if (record.department != null && !byId.has(record.department)) {
+        byId.set(record.department, { id: record.department, name: record.department_name || `Department ${record.department}`, code: '' });
+      }
+    });
+    return [...byId.values()];
+  }, [budgets, requests]);
   const budget = budgets.find((item) => item.department.id === departmentId) ?? null;
   const selectedRequests = requests.filter((record) => departmentId == null || record.department === departmentId);
   const selectedRequest = selectedRequests.find((record) => record.id === selectedRequestId) ?? selectedRequests[0] ?? null;
@@ -44,11 +53,11 @@ export function BudgetHolderBudgetAvailabilityPage({ onOpenExceptionalBudget }: 
   const sufficient = canCheck ? available >= requestedAmount! : null;
 
   useEffect(() => {
-    if (!budgets.some((item) => item.department.id === departmentId)) {
-      setDepartmentId(budgets[0]?.department.id ?? null);
+    if (!departments.some((item) => item.id === departmentId)) {
+      setDepartmentId(departments[0]?.id ?? null);
       setCostCentreId('');
     }
-  }, [budgets, departmentId]);
+  }, [departments, departmentId]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -120,10 +129,10 @@ export function BudgetHolderBudgetAvailabilityPage({ onOpenExceptionalBudget }: 
       </div>
       {(error || requestError) && <div role="alert" className="bhav-alert">{error || requestError}<button type="button" onClick={retry}>Retry</button></div>}
       {loading && <p role="status" className="rounded-lg border border-line bg-panel p-4 text-sm text-muted">Loading department budgets…</p>}
-      {!loading && !error && !budgets.length && <p role="status" className="rounded-lg border border-line bg-panel p-4 text-sm text-muted">No active department budgets are assigned to your account.</p>}
-      {budget && <>
+      {!loading && !error && !budgets.length && <p role="status" className="rounded-lg border border-line bg-panel p-4 text-sm text-muted">No active department budget data is available for your account. Summary figures are shown as unavailable.</p>}
+      <>
         <section className="bhav-summary" aria-label="Department budget balances">
-          <article><p>Allocated</p><strong>{currency(totalAllocated)}</strong><small>{budget.department.name}</small></article>
+          <article><p>Allocated</p><strong>{currency(totalAllocated)}</strong><small>{budget?.department.name ?? departments.find((item) => item.id === departmentId)?.name ?? 'Choose department'}</small></article>
           <article><p>Committed</p><strong>{currency(totalCommitted)}</strong><small>Approved, not yet spent</small></article>
           <article><p>Spent</p><strong>{currency(totalSpent)}</strong><small>Paid so far</small></article>
           <article><p>Available</p><strong>{currency(totalAvailable)}</strong><small>Allocated minus committed and spent</small></article>
@@ -139,14 +148,14 @@ export function BudgetHolderBudgetAvailabilityPage({ onOpenExceptionalBudget }: 
               {visibleCostCentres.map((center) => {
                 const centerCommitments = commitmentsByCostCentre.filter((item) => item.costCentre.trim().toLowerCase() === center.name.trim().toLowerCase() || item.costCentre.trim().toLowerCase() === center.code.trim().toLowerCase());
                 const committedItems = centerCommitments.filter((item) => !isPendingCommitment(item.status));
-                const committedValue = committedItems.length && committedItems.every((item) => item.amount != null) ? committedItems.reduce((sum, item) => sum + (item.amount ?? 0), 0) : committedItems.length ? null : budget.committed === 0 ? 0 : null;
-                const rowSpent = singleCostCentre ? budget.spent : null;
-                const rowAvailable = singleCostCentre ? budget.available : null;
-                const rowUtilization = singleCostCentre ? budget.utilizationPercent : null;
+                const committedValue = committedItems.length && committedItems.every((item) => item.amount != null) ? committedItems.reduce((sum, item) => sum + (item.amount ?? 0), 0) : committedItems.length ? null : budget?.committed === 0 ? 0 : null;
+                const rowSpent = singleCostCentre ? budget?.spent : null;
+                const rowAvailable = singleCostCentre ? budget?.available : null;
+                const rowUtilization = singleCostCentre ? budget?.utilizationPercent : null;
                 const budgetLines = center.lines.map((line) => `${line.code} · ${line.name}`).join(', ');
                 return <tr key={center.id}><td><strong className="bha-code">{center.code}</strong><small className="bha-secondary">{center.name}</small></td><td>{budgetLines || '—'}</td><td>{currency(center.allocated)}</td><td>{currency(committedValue)}</td><td>{currency(rowSpent)}</td><td>{currency(rowAvailable)}</td><td>{rowUtilization == null ? '—' : <div className="bhav-util"><span><i style={{ width: `${Math.min(100, rowUtilization)}%` }}/></span><b>{rowUtilization.toFixed(0)}%</b></div>}</td></tr>;
               })}
-              {!visibleCostCentres.length && <tr><td colSpan={7} className="bha-empty">No cost centre or budget-line allocations match these filters.</td></tr>}
+              {!visibleCostCentres.length && <tr><td colSpan={7} className="bha-empty">{loading ? 'Loading cost-centre allocations…' : error ? 'Cost-centre allocations are unavailable until the budget service responds.' : departments.length && budget ? 'No cost centre or budget-line allocations match these filters.' : 'Cost-centre allocation data is not available for this department.'}</td></tr>}
             </tbody></table></div>
           </section>
           <aside className="bhav-check-panel" aria-label="Check a request against the budget">
@@ -160,7 +169,7 @@ export function BudgetHolderBudgetAvailabilityPage({ onOpenExceptionalBudget }: 
           </aside>
         </div>
         <p className="bhav-data-note">Committed, spent and available balances are supplied at department level. Cost-centre rows show these values only when the department has one cost centre.</p>
-      </>}
+      </>
     </DashboardPageLayout>
   );
 }
