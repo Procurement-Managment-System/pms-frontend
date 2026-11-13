@@ -25,7 +25,7 @@ function dateLabel(value: string | null) {
   return Number.isNaN(date.getTime()) ? 'Submission date unavailable' : new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
 }
 
-export function FinanceApprovalQueuePage() {
+export function FinanceApprovalQueuePage({ includeSupplementalApprovals = true }: { includeSupplementalApprovals?: boolean } = {}) {
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -146,8 +146,8 @@ export function FinanceApprovalQueuePage() {
       <button type="button" className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-xs font-semibold" onClick={() => setRevision((value) => value + 1)} disabled={loading}><LuRefreshCw className={loading ? 'animate-spin' : ''} size={14}/>{loading ? 'Refreshing' : 'Refresh'}</button>
     </>}
   >
-    <CatalogueManagement review />
-    <OrganisationApprovalRequests />
+    {includeSupplementalApprovals && <CatalogueManagement review />}
+    {includeSupplementalApprovals && <OrganisationApprovalRequests />}
     {(error || actionError) && <section role="alert" className="rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-xs text-rose-900 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200"><strong className="mb-1 block">{error ? 'Approval queue could not be loaded' : 'Action could not be completed'}</strong>{error || actionError}</section>}
     {notice && <div role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200">{notice}</div>}
     <div className="flex flex-wrap items-center justify-between gap-3" aria-label="Filter finance approvals">

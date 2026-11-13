@@ -4,7 +4,7 @@ import { FinanceApprovalQueuePage } from './FinanceApprovalQueuePage.tsx';
 import { FinanceCatalogueApprovalsPage } from './FinanceCatalogueApprovalsPage.tsx';
 import { OrganisationApprovalRequests } from './NotificationsPage.tsx';
 
-const sections = ['All approvals', 'Catalog approvals', 'Budget approvals', 'Other approvals'] as const;
+const sections = ['All approvals', 'Catalogue approvals', 'Budget approvals', 'Other approvals'] as const;
 type ApprovalSection = (typeof sections)[number];
 
 export function FinanceApprovalsPage() {
@@ -14,8 +14,8 @@ export function FinanceApprovalsPage() {
     <nav className="flex flex-wrap gap-2 border-b border-line pb-2" aria-label="Approval categories" role="tablist">
       {sections.map((item) => <button key={item} type="button" role="tab" aria-selected={section === item} onClick={() => setSection(item)} className={`rounded-lg border px-3 py-2 text-xs font-semibold ${section === item ? 'border-accent bg-accent text-white' : 'border-line bg-panel text-content hover:bg-surface'}`}>{item}</button>)}
     </nav>
-    {section === 'All approvals' ? <FinanceApprovalQueuePage/>
-      : section === 'Catalog approvals' ? <FinanceCatalogueApprovalsPage/>
+    {section === 'All approvals' ? <FinanceApprovalQueuePage includeSupplementalApprovals={false}/>
+      : section === 'Catalogue approvals' ? <FinanceCatalogueApprovalsPage/>
         : section === 'Budget approvals' ? <BudgetSubmissions/>
           : <OrganisationApprovalRequests/>}
   </div>;
