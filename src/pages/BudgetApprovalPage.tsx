@@ -4,7 +4,6 @@ import {
   LuEye,
   LuEllipsis,
   LuRefreshCw,
-  LuSearch,
   LuTriangleAlert,
   LuUsersRound,
 } from 'react-icons/lu';
@@ -112,7 +111,6 @@ export function BudgetApprovalPage({
   const [error, setError] = useState('');
   const previewData = false;
   const [filter, setFilter] = useState<RequestFilter>('All');
-  const [search, setSearch] = useState('');
   const [departmentFilter, setDepartmentFilter] = useState('');
   const [selectedRequestIds, setSelectedRequestIds] = useState<number[]>([]);
   const [oldestFirst, setOldestFirst] = useState(true);
@@ -175,7 +173,6 @@ export function BudgetApprovalPage({
   useEffect(() => {
     if (focusRequestId == null || loading) return;
     setFilter('All');
-    setSearch(requestReference(focusRequestId));
     setExpandedRequestId(focusRequestId);
     setReviewPageId(focusRequestId);
     if (reviewDetails[focusRequestId]) return;
@@ -312,21 +309,15 @@ export function BudgetApprovalPage({
 
   const displayed = useMemo(() => {
     const base = filter === 'Pending' ? pending : filter === 'Approved' ? approved : filter === 'Returned' ? returned : filter === 'Rejected' ? rejected : records;
-    const query = search.trim().toLocaleLowerCase();
     const matches = base.filter((record) =>
-      (!departmentFilter || String(record.department ?? '') === departmentFilter) &&
-      [requestReference(record.id), record.title, record.requester_name, record.department_name, record.cost_centre, ...record.items.map((item) => item.custom_name || item.catalogue_item_name || item.item_name)]
-        .filter(Boolean)
-        .join(' ')
-        .toLocaleLowerCase()
-        .includes(query),
+      !departmentFilter || String(record.department ?? '') === departmentFilter,
     );
     return matches.sort((left, right) => {
       const leftDate = new Date(left.submitted_at || left.created_at).getTime();
       const rightDate = new Date(right.submitted_at || right.created_at).getTime();
       return oldestFirst ? leftDate - rightDate : rightDate - leftDate;
     });
-  }, [approved, departmentFilter, filter, oldestFirst, pending, records, rejected, returned, search]);
+  }, [approved, departmentFilter, filter, oldestFirst, pending, records, rejected, returned]);
   const allDisplayedSelected = displayed.length > 0 && displayed.every((record) => selectedRequestIds.includes(record.id));
   const approvedValue = approved.reduce((total, record) => total + requestAmount(record), 0);
   const returnedValue = returned.reduce((total, record) => total + requestAmount(record), 0);
@@ -494,9 +485,9 @@ export function BudgetApprovalPage({
 
     return (
       <DashboardPageLayout
-        eyebrow="Budget Holder / Review Requests"
-        title="Review Requests"
-        description="Search and review purchase requests across your workspace."
+        eyebrow="Budget Holder / Request Review"
+        title="Request Review"
+        description="Review purchase requests across your workspace."
         className="budget-approval-page review-requests-page"
         controls={
           <button type="button" className="approval-queue-utility-button inline-flex h-9 items-center gap-2" disabled={loading || budgetLoading} onClick={() => setRevision((value) => value + 1)}>
@@ -520,20 +511,15 @@ export function BudgetApprovalPage({
                 if (key === 'Rejected') setRejectedSelectedId(rejected[0]?.id ?? null);
                 if (key === 'All') setAllSelectedId(records[0]?.id ?? null);
               }}
-              className={`rounded-full border px-4 py-2 text-xs font-semibold transition-colors ${filter === key ? 'border-[#294d38] bg-[#294d38] text-white' : 'border-line bg-panel text-content hover:bg-surface'}`}
+              className={`rounded-full border px-4 py-2 text-xs font-semibold transition-colors ${filter === key ? 'border-[#704cf3] bg-[#704cf3] text-white' : 'border-line bg-panel text-content hover:bg-surface'}`}
             >
               {key} ({count})
             </button>
           ))}
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="flex h-11 items-center gap-3 rounded-xl border border-line bg-panel px-4 text-muted">
-            <LuSearch size={17} aria-hidden="true" />
-            <span className="sr-only">Search requests</span>
-            <input className="min-w-0 flex-1 border-0 bg-transparent text-sm text-content outline-none" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search requests…" />
-          </label>
-          <label className="flex h-11 items-center rounded-xl border border-line bg-panel px-4 text-sm text-content">
+        <div className="flex flex-wrap gap-3">
+          <label className="flex h-11 w-full max-w-xs items-center rounded-xl border border-line bg-panel px-4 text-sm text-content">
             <span className="sr-only">Filter by department</span>
             <select className="w-full border-0 bg-transparent outline-none" value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)}>
               <option value="">All Departments</option>
@@ -727,16 +713,6 @@ export function BudgetApprovalPage({
       className="budget-approval-page"
       controls={
         <>
-          <label className="flex h-9 w-full items-center gap-2 rounded-md border border-line bg-panel px-3 text-muted sm:w-[220px]">
-            <LuSearch size={13} aria-hidden="true" />
-            <span className="sr-only">Search anything</span>
-            <input
-              className="min-w-0 flex-1 border-0 bg-transparent text-xs text-content outline-none"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search anything"
-            />
-          </label>
           <button type="button" className="primary-button inline-flex h-9 items-center gap-2" onClick={() => setDelegationOpen(true)}>
             <LuUsersRound size={14} aria-hidden="true" /> Delegate
           </button>
@@ -766,7 +742,7 @@ export function BudgetApprovalPage({
               type="button"
               role="tab"
               aria-selected={filter === key}
-              className={`rounded-md border px-3 py-1.5 text-xs ${filter === key ? 'border-line bg-surface font-bold text-content' : 'border-line bg-panel font-semibold text-content hover:bg-surface'}`}
+              className={`rounded-md border px-3 py-1.5 text-xs ${filter === key ? 'border-[#704cf3] bg-[#704cf3] font-bold text-white' : 'border-line bg-panel font-semibold text-content hover:bg-surface'}`}
               onClick={() => {
                 setFilter(key);
                 if (key === 'Approved') setApprovedSelectedId(approved[0]?.id ?? null);
@@ -879,23 +855,10 @@ export function BudgetApprovalPage({
         </div>
       )}
 
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <label className="flex h-9 min-w-0 items-center gap-2 rounded-md border border-line bg-panel px-3 text-muted sm:max-w-md sm:flex-1">
-          <LuSearch size={14} aria-hidden="true" />
-        <span className="sr-only">Search requests by name, ID, department, or cost centre</span>
-        <input className="min-w-0 flex-1 border-0 bg-transparent text-xs text-content outline-none" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name, request ID, department, cost centre…" />
-        </label>
-        <button type="button" className="text-xs font-medium text-muted hover:text-content" onClick={() => setSearch('')}>Select all visible · {displayed.length}</button>
-      </div>
-
       {isReadOnlyStatus ? (
         loading ? <p className="py-10 text-center text-sm text-muted" role="status">Loading {filter.toLocaleLowerCase()} requests…</p> : displayed.length ? (
           <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1.65fr)_minmax(270px,1fr)]">
             <section className="overflow-hidden rounded-xl border border-line bg-panel" aria-label={`${filter} requests`}>
-              <label className="m-3 flex h-9 items-center gap-2 rounded-md border border-line bg-panel px-3 text-muted">
-                <LuSearch size={13} aria-hidden="true" /><span className="sr-only">Search approved requests</span>
-                <input className="min-w-0 flex-1 border-0 bg-transparent text-xs text-content outline-none" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name, request ID, department, cost centre…" />
-              </label>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[650px] border-collapse text-left text-[10px]">
                   <thead className="text-[9px] font-semibold uppercase tracking-wide text-muted"><tr><th className="px-3 py-2">Request</th><th className="px-3 py-2">Department</th><th className="px-3 py-2">Cost centre</th><th className="px-3 py-2">Amount</th><th className="px-3 py-2">{filter === 'All' ? 'Status' : filter}</th><th className="px-3 py-2">{filter === 'All' ? 'Updated' : 'Decided on'}</th></tr></thead>
@@ -987,9 +950,9 @@ export function BudgetApprovalPage({
                 </label>
                 {selected.department_budget?.exceeds_available && <p role="alert" className="mb-0 mt-2 text-[10px] font-semibold text-rose-700">This request exceeds the remaining department budget by {money.format(Math.abs(after ?? 0))}.</p>}
                 <div className="mt-3 grid grid-cols-3 gap-2">
-                  <button type="button" className="rounded-lg border border-emerald-500 bg-emerald-500 px-2 py-2 text-[10px] font-semibold text-white disabled:opacity-50" disabled={!canApprove(selected) || savingId === selected.id} onClick={() => { setActionError(''); setActionPage({ type: 'approve', record: selected }); }}>Approve</button>
-                  <button type="button" className="rounded-lg border border-amber-400 bg-amber-300 px-2 py-2 text-[10px] font-semibold text-amber-950 disabled:opacity-50" disabled={savingId === selected.id} onClick={() => { setActionError(''); setActionPage({ type: 'return', record: selected }); }}>Return for correction</button>
-                  <button type="button" className="rounded-lg border border-rose-300 bg-rose-200 px-2 py-2 text-[10px] font-semibold text-rose-950 disabled:opacity-50" disabled={savingId === selected.id || !(decisionNotes[selected.id] ?? '').trim()} onClick={() => { setNoteAction('reject'); void decide(selected, 'reject'); }}>Reject</button>
+                  <button type="button" className="budget-holder-decision-button rounded-lg border px-2 py-2 text-[10px] font-semibold text-white disabled:opacity-50" disabled={!canApprove(selected) || savingId === selected.id} onClick={() => { setActionError(''); setActionPage({ type: 'approve', record: selected }); }}>Approve</button>
+                  <button type="button" className="budget-holder-decision-button rounded-lg border px-2 py-2 text-[10px] font-semibold text-white disabled:opacity-50" disabled={savingId === selected.id} onClick={() => { setActionError(''); setActionPage({ type: 'return', record: selected }); }}>Return for correction</button>
+                  <button type="button" className="budget-holder-decision-button rounded-lg border px-2 py-2 text-[10px] font-semibold text-white disabled:opacity-50" disabled={savingId === selected.id || !(decisionNotes[selected.id] ?? '').trim()} onClick={() => { setNoteAction('reject'); void decide(selected, 'reject'); }}>Reject</button>
                 </div>
               </aside>;
             })()}
@@ -1065,9 +1028,9 @@ export function BudgetApprovalPage({
 
                 <div className="mt-1 flex flex-wrap items-center gap-1.5" role="group" aria-label={`Actions for ${requestReference(record.id)}`}>
                   {waitingDecision ? <>
-                    <button type="button" className={`${decisionButtonBase} border-[#173d67] bg-[#173d67] text-white hover:bg-[#214f7e] focus-visible:ring-[#173d67]`} disabled={savingId === record.id} onClick={() => { setActionError(''); setActionPage({ type: 'approve', record }); }} title={budgetError || (after == null ? 'A live budget balance is required before approval.' : after < 0 ? 'This request exceeds the available budget.' : undefined)}>✓ Approve</button>
-                    <button type="button" className={`${decisionButtonBase} border-line bg-panel text-content hover:bg-surface focus-visible:ring-slate-400`} disabled={savingId === record.id} onClick={() => { const closing = noteForId === record.id && noteAction === 'reject'; if (!closing) setDecisionNotes((current) => ({ ...current, [record.id]: '' })); setNoteForId(closing ? null : record.id); setNoteAction('reject'); setActionError(''); }}>× Reject</button>
-                    <button type="button" className={`${decisionButtonBase} border-line bg-panel text-content hover:bg-surface focus-visible:ring-slate-400`} disabled={savingId === record.id} onClick={() => { setActionError(''); setActionPage({ type: 'return', record }); }}>▱ Request changes</button>
+                    <button type="button" className={`${decisionButtonBase} budget-holder-decision-button border-[#704cf3] bg-[#704cf3] text-white hover:bg-[#603de6] focus-visible:ring-[#704cf3]`} disabled={savingId === record.id} onClick={() => { setActionError(''); setActionPage({ type: 'approve', record }); }} title={budgetError || (after == null ? 'A live budget balance is required before approval.' : after < 0 ? 'This request exceeds the available budget.' : undefined)}>✓ Approve</button>
+                    <button type="button" className={`${decisionButtonBase} budget-holder-decision-button border-[#704cf3] bg-[#704cf3] text-white hover:bg-[#603de6] focus-visible:ring-[#704cf3]`} disabled={savingId === record.id} onClick={() => { const closing = noteForId === record.id && noteAction === 'reject'; if (!closing) setDecisionNotes((current) => ({ ...current, [record.id]: '' })); setNoteForId(closing ? null : record.id); setNoteAction('reject'); setActionError(''); }}>× Reject</button>
+                    <button type="button" className={`${decisionButtonBase} budget-holder-decision-button border-[#704cf3] bg-[#704cf3] text-white hover:bg-[#603de6] focus-visible:ring-[#704cf3]`} disabled={savingId === record.id} onClick={() => { setActionError(''); setActionPage({ type: 'return', record }); }}>▱ Request changes</button>
                   </> : <span className="rounded-full bg-surface px-2.5 py-1 text-[9px] font-semibold text-muted">{record.status_display || record.status}</span>}
                   <button type="button" className="ml-auto text-[10px] font-medium text-muted hover:text-content" disabled={loadingDetailsId === record.id} onClick={() => void toggleRequestDetails(record)}>{expandedRequestId === record.id ? 'Hide details' : 'View details'}</button>
                   <button type="button" className="text-[10px] font-semibold text-accent hover:underline" onClick={() => setReviewPageId(record.id)}>Review request</button>

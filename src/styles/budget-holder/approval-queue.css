@@ -16,7 +16,47 @@
   transition: background-color 150ms ease;
 }
 .budget-approval-page .approval-queue-utility-button:hover:not(:disabled) {
-  background: var(--surface);
+  border-color: #704cf3;
+  background: #f2edff;
+  color: #603de6;
+}
+.budget-approval-page [role="tab"][aria-selected="true"] {
+  border-color: #704cf3;
+  background: #704cf3;
+  color: #fff;
+}
+.budget-approval-page [role="tab"]:hover:not([aria-selected="true"]),
+.budget-approval-page button:hover:not(:disabled):not([aria-selected="true"]) {
+  border-color: #704cf3;
+  background: #f2edff;
+  color: #603de6;
+}
+.budget-approval-page .budget-holder-decision-button {
+  border-color: #704cf3;
+  background: #704cf3;
+  color: #fff;
+}
+.budget-approval-page .budget-holder-decision-button:hover:not(:disabled) {
+  border-color: #603de6;
+  background: #603de6;
+  color: #fff;
+}
+.budget-approval-page .danger-button,
+.budget-approval-page .secondary-button {
+  border-color: #704cf3;
+  background: #704cf3;
+  color: #fff;
+}
+.budget-approval-page .danger-button:hover:not(:disabled),
+.budget-approval-page .secondary-button:hover:not(:disabled) {
+  border-color: #603de6;
+  background: #603de6;
+  color: #fff;
+}
+.review-requests-page summary:hover {
+  border-color: #704cf3;
+  background: #f2edff;
+  color: #603de6;
 }
 .budget-approval-page .approval-queue-utility-button:disabled {
   cursor: not-allowed;

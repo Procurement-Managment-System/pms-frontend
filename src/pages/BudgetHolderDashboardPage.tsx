@@ -4,8 +4,8 @@ import {
   LuCheck,
   LuClock3,
   LuCoins,
+  LuPlus,
   LuRefreshCw,
-  LuSearch,
   LuWallet,
 } from 'react-icons/lu';
 import { budgetsApi, type DepartmentBudgetSnapshot } from '../api/budgets/budgets.ts';
@@ -19,6 +19,7 @@ type DashboardProps = {
   onOpenBudgets: (tab: 'Allocated Budget' | 'Committed Budget') => void;
   onOpenRequests: () => void;
   onOpenRequest: (id: number) => void;
+  onCreateRequest: () => void;
 };
 
 const money = (value: number | null) =>
@@ -63,6 +64,7 @@ export function BudgetHolderDashboardPage({
   onOpenBudgets,
   onOpenRequests,
   onOpenRequest,
+  onCreateRequest,
 }: DashboardProps) {
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
   const [budgets, setBudgets] = useState<DepartmentBudgetSnapshot[]>([]);
@@ -71,7 +73,6 @@ export function BudgetHolderDashboardPage({
   const [error, setError] = useState('');
   const [requestsError, setRequestsError] = useState('');
   const [revision, setRevision] = useState(0);
-  const [search, setSearch] = useState('');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -176,28 +177,13 @@ export function BudgetHolderDashboardPage({
   const recentRequests = useMemo(
     () =>
       records
-        .filter(
-          (record) =>
-            !search.trim() ||
-            [
-              record.title,
-              record.requester_name,
-              record.department_name,
-              record.status_display,
-              `REQ-${record.id}`,
-            ]
-              .filter(Boolean)
-              .join(' ')
-              .toLowerCase()
-              .includes(search.trim().toLowerCase()),
-        )
         .sort(
           (a, b) =>
             new Date(b.updated_at || b.created_at).getTime() -
             new Date(a.updated_at || a.created_at).getTime(),
         )
         .slice(0, 4),
-    [records, search],
+    [records],
   );
 
   return (
@@ -240,15 +226,6 @@ export function BudgetHolderDashboardPage({
       ]}
       actions={
         <>
-          <label className="executive-search bho-search">
-            <LuSearch size={15} aria-hidden="true" />
-            <input
-              aria-label="Search anything in requests"
-              placeholder="Search anything"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          </label>
           <button
             type="button"
             className="bho-refresh"
@@ -261,6 +238,9 @@ export function BudgetHolderDashboardPage({
               aria-hidden="true"
             />{' '}
             Refresh
+          </button>
+          <button type="button" className="bho-new-request" onClick={onCreateRequest}>
+            <LuPlus size={15} aria-hidden="true" /> New Request
           </button>
         </>
       }

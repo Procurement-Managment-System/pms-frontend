@@ -84,7 +84,7 @@ export const budgetHolderNavigation: NavigationItem[] = [
 // Review decisions remain accessible within the workspace, rather than becoming
 // separate sidebar destinations. Keep the full registry above for role access.
 export const budgetHolderSidebarNavigation: NavigationItem[] = [
-  { label: 'Review Requests', icon: LuClipboardList },
+  { label: 'Review Requests', displayLabel: 'Request Review', icon: LuClipboardList },
   { label: 'Approval queue', displayLabel: 'Approval', icon: LuCircleCheck },
   { label: 'Budget availability', displayLabel: 'Budget', icon: LuWallet },
   { label: 'Reports', icon: LuChartColumn },
