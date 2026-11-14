@@ -274,7 +274,7 @@ export function AdminApp({
   const [sourcingDraftRoute, setSourcingDraftRoute] = useState<SourcingDraftRoute | null>(null);
   const [procurementSection, setProcurementSection] = useState('Catalogue');
   const [procurementWorkflowStage, setProcurementWorkflowStage] = useState<string | null>(null);
-  const [budgetTab, setBudgetTab] = useState('Available Budget');
+  const [budgetTab, setBudgetTab] = useState(access.id === 'budget-holder' ? 'Allocated Budget' : 'Available Budget');
   const [budgetToolbarActions, setBudgetToolbarActions] = useState<BudgetToolbarActions | null>(null);
   const campusApi = useApiCollection<CampusApiRecord>(
     '/api/campuses/',
@@ -618,7 +618,7 @@ export function AdminApp({
           profileRole: access.label,
           showCreateRequisition: can(access, 'createRequisition'),
           onCreateRequisition: openNewRequisition,
-          onOpenBudget: access.id === 'budget-holder' ? () => { setBudgetTab('Available Budget'); navigate('Budget availability'); } : undefined,
+          onOpenBudget: access.id === 'budget-holder' ? () => { setBudgetTab('Allocated Budget'); navigate('Budget availability'); } : undefined,
           onNeedHelp: () => setReportIssueOpen(true),
         }}
         header={{

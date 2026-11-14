@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { LuCheck, LuSearch, LuWallet, LuClock3, LuCoins } from 'react-icons/lu';
 import type { BudgetToolbarActions } from '../components/budget-holder/BudgetToolbarActions.ts';
 import { BudgetMetricCard } from '../components/budget-holder/BudgetMetricCard.tsx';
+import { newestFinancialYearsFirst } from '../components/budget-holder/financialYearOptions.ts';
 import { useBudgetHolderBudgets } from '../hooks/budget-holder/useBudgetHolderBudgets.ts';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
@@ -38,7 +39,7 @@ export function BudgetHolderBudgetAvailabilityPage({ onOpenExceptionalBudget, on
   const [selectedRequestId, setSelectedRequestId] = useState<number | null>(null);
   const { budgets, loading, error, retry } = useBudgetHolderBudgets(yearId);
 
-  const years = [...new Map(budgets.flatMap((budget) => budget.availableYears ?? []).map((year) => [year.id, year])).values()];
+  const years = newestFinancialYearsFirst([...new Map(budgets.flatMap((budget) => budget.availableYears ?? []).map((year) => [year.id, year])).values()]);
   const departments = useMemo(() => {
     const byId = new Map<number, { id: number; name: string; code: string }>();
     budgets.forEach((item) => byId.set(item.department.id, item.department));
@@ -47,10 +48,11 @@ export function BudgetHolderBudgetAvailabilityPage({ onOpenExceptionalBudget, on
         byId.set(record.department, { id: record.department, name: record.department_name || `Department ${record.department}`, code: '' });
       }
     });
-    return [...byId.values()];
+    return [...byId.values()].sort((left, right) => left.name.localeCompare(right.name));
   }, [budgets, requests]);
   const budget = budgets.find((item) => item.department.id === departmentId) ?? null;
-  const selectedRequests = requests.filter((record) => departmentId == null || record.department === departmentId);
+  const selectedRequests = requests.filter((record) => departmentId == null || record.department === departmentId)
+    .sort((left, right) => new Date(right.submitted_at || right.created_at).getTime() - new Date(left.submitted_at || left.created_at).getTime());
   const selectedRequest = selectedRequests.find((record) => record.id === selectedRequestId) ?? selectedRequests[0] ?? null;
   const requestedAmount = selectedRequest ? requestAmount(selectedRequest) : null;
   const available = budget?.available ?? null;
@@ -83,7 +85,8 @@ export function BudgetHolderBudgetAvailabilityPage({ onOpenExceptionalBudget, on
     if (!selectedRequests.some((record) => record.id === selectedRequestId)) setSelectedRequestId(selectedRequests[0].id);
   }, [selectedRequestId, selectedRequests]);
 
-  const costCentres = budget?.costCenters ?? [];
+  const costCentres = [...(budget?.costCenters ?? [])]
+    .sort((left, right) => left.code.localeCompare(right.code) || left.name.localeCompare(right.name));
   const visibleCostCentres = useMemo(() => costCentres.filter((center) =>
     (!costCentreId || String(center.id) === costCentreId) &&
     `${center.code} ${center.name} ${center.lines.map((line) => `${line.code} ${line.name} ${line.gl_code}`).join(' ')}`.toLowerCase().includes(search.trim().toLowerCase())), [costCentreId, costCentres, search]);
@@ -118,7 +121,7 @@ export function BudgetHolderBudgetAvailabilityPage({ onOpenExceptionalBudget, on
       refresh: retry,
       exportCsv,
       refreshing: loading,
-      exportDisabled: !visibleCostCentres.length,
+      exportDisabled: false,
     });
     return () => onToolbarActionsChange?.(null);
   }, [exportCsv, loading, onToolbarActionsChange, retry, visibleCostCentres.length]);
@@ -136,8 +139,8 @@ export function BudgetHolderBudgetAvailabilityPage({ onOpenExceptionalBudget, on
       className="budget-holder-availability-page budget-holder-available-screen"
     >
       <div className="bhav-controls">
-        <label>Department<select disabled={loading || !departments.length} value={departmentId ?? ''} onChange={(event) => changeDepartment(event.target.value)}><option value="">Choose department</option>{departments.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-        <label>Cost centre<select disabled={!budget} value={costCentreId} onChange={(event) => setCostCentreId(event.target.value)}><option value="">All cost centres</option>{costCentres.map((center) => <option key={center.id} value={center.id}>{center.code} · {center.name}</option>)}</select></label>
+        <label>Department<select value={departmentId ?? ''} onChange={(event) => changeDepartment(event.target.value)}><option value="">{loading ? 'Loading departments…' : departments.length ? 'Choose department' : 'No departments available'}</option>{departments.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+        <label>Cost centre<select value={costCentreId} onChange={(event) => setCostCentreId(event.target.value)}><option value="">{costCentres.length ? 'All cost centres' : 'No cost centres available'}</option>{costCentres.map((center) => <option key={center.id} value={center.id}>{center.code} · {center.name}</option>)}</select></label>
         <label>Financial year<select value={yearId ?? ''} onChange={(event) => setYearId(event.target.value ? Number(event.target.value) : undefined)}><option value="">Current financial year</option>{years.map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}</select></label>
       </div>
       {(error || requestError) && <div role="alert" className="bhav-alert">{error || requestError}<button type="button" onClick={retry}>Retry</button></div>}
@@ -172,7 +175,7 @@ export function BudgetHolderBudgetAvailabilityPage({ onOpenExceptionalBudget, on
           <aside className="bhav-check-panel" aria-label="Check a request against the budget">
             <p className="bhav-eyebrow">Check a request</p>
             <h2>Is the budget available?</h2>
-            <label>Request from your queue<select disabled={requestsLoading || !selectedRequests.length} value={selectedRequest?.id ?? ''} onChange={(event) => setSelectedRequestId(event.target.value ? Number(event.target.value) : null)}><option value="">{requestsLoading ? 'Loading requests…' : 'Select a request'}</option>{selectedRequests.map((record) => <option key={record.id} value={record.id}>{record.title || 'Purchase request'} · REQ-{String(record.id).padStart(4, '0')}</option>)}</select></label>
+            <label>Request from your queue<select value={selectedRequest?.id ?? ''} onChange={(event) => setSelectedRequestId(event.target.value ? Number(event.target.value) : null)}><option value="">{requestsLoading ? 'Loading requests…' : selectedRequests.length ? 'Select a request' : 'No requests available'}</option>{selectedRequests.map((record) => <option key={record.id} value={record.id}>{record.title || 'Purchase request'} · REQ-{String(record.id).padStart(4, '0')}</option>)}</select></label>
             {selectedRequest ? <>
               <dl><div><dt>Requested amount</dt><dd>{currency(requestedAmount)}</dd></div><div><dt>Available balance</dt><dd>{currency(available)}</dd></div></dl>
               {sufficient == null ? <p className="bhav-result bhav-result-muted">A priced request and live department balance are needed to complete this check.</p> : sufficient ? <p role="status" className="bhav-result bhav-result-ok">Budget available · {currency(available! - requestedAmount!)} would remain</p> : <><p role="status" className="bhav-result bhav-result-short">Insufficient budget · shortfall {currency(requestedAmount! - available!)}</p><button type="button" className="bhav-exception-button" onClick={onOpenExceptionalBudget} disabled={!onOpenExceptionalBudget}>Open in Exceptional Budget</button></>}

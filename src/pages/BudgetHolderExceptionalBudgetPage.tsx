@@ -50,7 +50,9 @@ export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
       ]);
       if (controller.signal.aborted) return;
       if (reviewResult.status === 'fulfilled') {
-        const rows = reviewResult.value;
+        const rows = [...reviewResult.value].sort((left, right) =>
+          new Date(right.submitted_at || right.created_at).getTime() - new Date(left.submitted_at || left.created_at).getTime(),
+        );
         setRecords(rows);
         setSelectedId((current) => rows.some((row) => row.id === current) ? current : rows[0]?.id ?? null);
       } else {
@@ -116,7 +118,7 @@ export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
   }, [budgets, records]);
 
   useEffect(() => {
-    onToolbarActionsChange?.({ refresh, exportCsv, refreshing: loading, exportDisabled: !records.length });
+    onToolbarActionsChange?.({ refresh, exportCsv, refreshing: loading, exportDisabled: false });
     return () => onToolbarActionsChange?.(null);
   }, [exportCsv, loading, onToolbarActionsChange, records.length, refresh]);
 

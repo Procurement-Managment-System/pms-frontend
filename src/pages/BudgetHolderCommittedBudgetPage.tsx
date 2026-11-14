@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { LuChartColumn, LuClock3, LuSearch, LuWallet } from 'react-icons/lu';
 import { BudgetMetricCard } from '../components/budget-holder/BudgetMetricCard.tsx';
+import { newestFinancialYearsFirst } from '../components/budget-holder/financialYearOptions.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import type { BudgetToolbarActions } from '../components/budget-holder/BudgetToolbarActions.ts';
 import { useBudgetHolderBudgets } from '../hooks/budget-holder/useBudgetHolderBudgets.ts';
@@ -42,10 +43,12 @@ export function BudgetHolderCommittedBudgetPage({ onToolbarActionsChange }: {
   const [periodError, setPeriodError] = useState('');
   const { budgets, loading, error, retry } = useBudgetHolderBudgets(yearId, periodId || undefined);
 
-  const years = [...new Map(budgets.flatMap((budget) => budget.availableYears ?? []).map((year) => [year.id, year])).values()];
-  const departments = [...new Map(budgets.map((budget) => [budget.department.id, budget.department])).values()];
+  const years = newestFinancialYearsFirst([...new Map(budgets.flatMap((budget) => budget.availableYears ?? []).map((year) => [year.id, year])).values()]);
+  const departments = [...new Map(budgets.map((budget) => [budget.department.id, budget.department])).values()]
+    .sort((left, right) => left.name.localeCompare(right.name));
   const activeYearId = yearId ?? budgets.find((budget) => budget.financialYear)?.financialYear?.id;
-  const yearPeriods = periods.filter((period) => period.kind === 'budget_period' && (activeYearId == null || period.parentId === String(activeYearId)));
+  const yearPeriods = periods.filter((period) => period.kind === 'budget_period' && (activeYearId == null || period.parentId === String(activeYearId)))
+    .sort((left, right) => right.startDate.localeCompare(left.startDate));
   const scopedBudgets = useMemo(() => budgets.filter((budget) => !departmentId || String(budget.department.id) === departmentId), [budgets, departmentId]);
 
   useEffect(() => {
@@ -69,7 +72,8 @@ export function BudgetHolderCommittedBudgetPage({ onToolbarActionsChange }: {
 
   useEffect(() => {
     if (activeYearId == null || periodsLoading || periodInitializedFor === activeYearId) return;
-    const available = periods.filter((period) => period.parentId === String(activeYearId));
+    const available = periods.filter((period) => period.parentId === String(activeYearId))
+      .sort((left, right) => right.startDate.localeCompare(left.startDate));
     const current = available.find((period) => period.status === 'active') ?? available[0];
     setPeriodId(current?.id ?? '');
     setPeriodInitializedFor(activeYearId);
@@ -125,7 +129,7 @@ export function BudgetHolderCommittedBudgetPage({ onToolbarActionsChange }: {
   }, [rows]);
 
   useEffect(() => {
-    onToolbarActionsChange?.({ refresh: retry, exportCsv, refreshing: loading, exportDisabled: !rows.length });
+    onToolbarActionsChange?.({ refresh: retry, exportCsv, refreshing: loading, exportDisabled: false });
     return () => onToolbarActionsChange?.(null);
   }, [exportCsv, loading, onToolbarActionsChange, retry, rows.length]);
 
