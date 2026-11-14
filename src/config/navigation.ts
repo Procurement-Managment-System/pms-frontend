@@ -22,6 +22,7 @@ import {
   LuPackage,
   LuTruck,
   LuUserRound,
+  LuActivity,
 } from 'react-icons/lu';
 import type { IconType } from 'react-icons';
 
@@ -79,6 +80,7 @@ export const budgetHolderNavigation: NavigationItem[] = [
   { label: 'Purchase orders', icon: LuClipboardList },
   { label: 'Budget availability', icon: LuWallet },
   { label: 'Reports', icon: LuChartColumn },
+  { label: 'Audit Trail', icon: LuActivity },
 ];
 
 // Review decisions remain accessible within the workspace, rather than becoming
@@ -88,6 +90,7 @@ export const budgetHolderSidebarNavigation: NavigationItem[] = [
   { label: 'Approval queue', displayLabel: 'Approval', icon: LuCircleCheck },
   { label: 'Budget availability', displayLabel: 'Budget', icon: LuWallet },
   { label: 'Reports', icon: LuChartColumn },
+  { label: 'Audit Trail', icon: LuActivity },
 ];
 
 export const financeRequestNavigation: NavigationItem[] = [

@@ -684,6 +684,7 @@ export function AdminApp({
             page !== 'External Approvals' &&
             !(access.id === 'finance' && page === 'Payments') &&
             !(access.id === 'finance' && page === 'Audit trail') &&
+            !(access.id === 'budget-holder' && page === 'Audit Trail') &&
             page !== 'Requests' &&
             page !== 'Bid Evaluation' &&
             page !== 'Dashboard' &&
@@ -918,6 +919,8 @@ export function AdminApp({
             <FinanceFinancialCodingPage />
           ) : access.id === 'finance' && page === 'Audit trail' ? (
             <FinanceAuditTrailPage />
+          ) : access.id === 'budget-holder' && page === 'Audit Trail' ? (
+            <FinanceAuditTrailPage audience="Budget Holder" />
           ) : access.pages.includes('Finance Dashboard') && page === 'Approval queue' ? (
             <FinanceApprovalQueuePage />
           ) : access.id === 'budget-holder' && page === 'Review Requests' ? (
