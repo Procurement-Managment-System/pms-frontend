@@ -80,7 +80,7 @@ export function Sidebar({
     ({ label }) => !['Finance Dashboard', 'Approval queue', 'Purchase orders'].includes(label),
   );
   const financeBudgetNavigation = [{ label: 'Budgets', icon: LuWallet }];
-  const financeOperationalItems = financeBudgetItems.filter(({ label }) => !['Budget availability', 'Catalogue approvals', 'Request review', 'Delegation'].includes(label));
+  const financeOperationalItems = financeBudgetItems.filter(({ label }) => !['Budget availability', 'Catalogue approvals', 'Request review'].includes(label));
   const defaultGroup: NavigationGroup = isRequestPage || page === 'Create Requisition'
     ? 'requests'
       : procurementStyle

@@ -453,6 +453,11 @@ export const requisitionsApi = {
       method: 'POST', body: JSON.stringify({ reason }),
     }).then(normalizeRequisition),
 
+  escalateFinanceReviewToCfo: (id: number, reason: string, withoutAuth = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<{ notified: number; detail: string }>(`/api/finance/review/${id}/escalate/`, {
+      method: 'POST', body: JSON.stringify({ reason }),
+    }),
+
   listForBudgetHolderReview: async (signal?: AbortSignal, withoutAuth = false) => {
     // The Budget Holder queue shares the requisition list endpoint but only
     // shows submitted requests at the Budget Holder workflow stage.
