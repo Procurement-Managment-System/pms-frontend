@@ -79,6 +79,7 @@ import { SupplierCompanyProfilePage } from './pages/SupplierCompanyProfilePage.t
 import { SupplierDocumentsPage } from './pages/SupplierDocumentsPage.tsx';
 import { SupplierPurchaseOrdersPage } from './pages/SupplierPurchaseOrdersPage.tsx';
 import { SupplierContractsAwardsPage } from './pages/SupplierContractsAwardsPage.tsx';
+import { SupplierDeliveriesPage } from './pages/SupplierDeliveriesPage.tsx';
 import { SupplierOpportunitiesPage } from './pages/SupplierOpportunitiesPage.tsx';
 import { SupplierSolicitationPage } from './pages/SupplierSolicitationPage.tsx';
 import { logout } from './services/logout.ts';
@@ -715,8 +716,10 @@ export function AdminApp({
             page !== 'Supplier Evaluation' &&
             page !== 'Supplier Quotations' &&
             !(access.id === 'supplier' && page === 'Messages') &&
+            !(access.id === 'supplier' && page === 'Opportunities / RFQs') &&
             !(access.id === 'supplier' && page === 'Company Profile') &&
             !(access.id === 'supplier' && page === 'Supporting Documents') &&
+            !(access.id === 'supplier' && (page === 'Contracts / Awards' || page === 'Contracts & Awards')) &&
             page !== 'Purchase Orders' && (
               access.id !== 'procurement-officer' || page !== 'Reports'
             ) && (
@@ -855,10 +858,12 @@ export function AdminApp({
             <SupplierCompanyProfilePage />
           ) : access.id === 'supplier' && page === 'Supporting Documents' ? (
             <SupplierDocumentsPage />
-          ) : access.id === 'supplier' && page === 'Contracts / Awards' ? (
+          ) : access.id === 'supplier' && (page === 'Contracts / Awards' || page === 'Contracts & Awards') ? (
             <SupplierContractsAwardsPage />
           ) : access.id === 'supplier' && page === 'Purchase Orders' ? (
             <SupplierPurchaseOrdersPage />
+          ) : access.id === 'supplier' && page === 'Deliveries' ? (
+            <SupplierDeliveriesPage />
           ) : access.id === 'supplier' && page === 'My Quotations' ? (
             <SupplierMyQuotationsPage />
           ) : access.id === 'system-admin' && page === 'Archive & retention' ? (
