@@ -78,6 +78,7 @@ import { SupplierMessagesPage } from './pages/SupplierMessagesPage.tsx';
 import { SupplierCompanyProfilePage } from './pages/SupplierCompanyProfilePage.tsx';
 import { SupplierDocumentsPage } from './pages/SupplierDocumentsPage.tsx';
 import { SupplierPurchaseOrdersPage } from './pages/SupplierPurchaseOrdersPage.tsx';
+import { SupplierContractsAwardsPage } from './pages/SupplierContractsAwardsPage.tsx';
 import { SupplierOpportunitiesPage } from './pages/SupplierOpportunitiesPage.tsx';
 import { SupplierSolicitationPage } from './pages/SupplierSolicitationPage.tsx';
 import { logout } from './services/logout.ts';
@@ -854,6 +855,8 @@ export function AdminApp({
             <SupplierCompanyProfilePage />
           ) : access.id === 'supplier' && page === 'Supporting Documents' ? (
             <SupplierDocumentsPage />
+          ) : access.id === 'supplier' && page === 'Contracts / Awards' ? (
+            <SupplierContractsAwardsPage />
           ) : access.id === 'supplier' && page === 'Purchase Orders' ? (
             <SupplierPurchaseOrdersPage />
           ) : access.id === 'supplier' && page === 'My Quotations' ? (

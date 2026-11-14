@@ -590,3 +590,5 @@
 #root :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog)) .workspace-dashboard.shared-overview .overview-metrics .overview-metric-value[data-compact='true'] { font-size: clamp(16px, 1.2vw, 20px) !important; }
 #root :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog)) .workspace-dashboard.shared-overview .overview-metrics .overview-metric-label { font-size: 13px !important; }
 #root :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog)) .workspace-dashboard.shared-overview .overview-metrics .overview-metric-detail { font-size: 11px !important; }
+
+

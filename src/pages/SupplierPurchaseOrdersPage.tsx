@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { LuCheck, LuDownload, LuFileText, LuMessageSquare, LuTruck } from 'react-icons/lu';
+import { LuCheck, LuDownload, LuFileText, LuMessageSquare, LuTruck, LuSearch, LuFilter, LuHistory, LuAward, LuFileCheck2, LuClock3, LuCircleCheck, LuLayers } from 'react-icons/lu';
 
 type OrderStatus = 'In Progress' | 'Delivered';
 type OrderItem = { description: string; quantity: number; unitPrice: number; delivery: 'Delivered' | 'Pending' };
@@ -60,7 +60,7 @@ export function SupplierPurchaseOrdersPage() {
     URL.revokeObjectURL(url);
   }
 
-  return <section className="supplier-po-page" aria-label="Supplier purchase orders">
+  return <section className="supplier-po-page" aria-label="Supplier contracts and awards">
     <div className="supplier-po-tabs" role="tablist" aria-label="Filter purchase orders">
       {(['All Purchase Orders', 'In Progress', 'Delivered'] as const).map((tab) => <button key={tab} type="button" role="tab" aria-selected={filter === tab} className={filter === tab ? 'active' : ''} onClick={() => { setFilter(tab); const firstVisible = orders.find((order) => tab === 'All Purchase Orders' || order.status === tab); if (firstVisible) setSelectedNumber(firstVisible.number); }}>{tab}</button>)}
     </div>
