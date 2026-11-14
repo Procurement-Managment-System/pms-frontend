@@ -81,6 +81,34 @@
     color-scheme: dark;
   }
 }
+
+/* Use one light, inset select indicator throughout the application shells. */
+:is(.app, .department-head-screen) select:not([multiple]) {
+  appearance: none !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23778394' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 10px center !important;
+  background-size: 12px 12px !important;
+  padding-right: 30px !important;
+}
+:is(.app, .department-head-screen) :is(label, span, div):has(> select + svg) > select:not([multiple]) {
+  background-image: none !important;
+  padding-right: 0 !important;
+}
+:is(.app, .department-head-screen) :is(label, span, div):has(> select + svg) > svg:last-child {
+  width: 11px;
+  height: 11px;
+  flex: 0 0 11px;
+  margin-inline: 8px;
+  stroke-width: 1.5;
+  color: #778394;
+}
+:is(.app, .department-head-screen) svg:has(> path[d^='m6 9 6 6']) {
+  width: 11px;
+  height: 11px;
+  stroke-width: 1.5;
+  color: #778394;
+}
 @layer base {
   :root {
     @apply font-sans antialiased;

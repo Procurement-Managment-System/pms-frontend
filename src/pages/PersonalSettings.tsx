@@ -90,7 +90,7 @@ const translations: Record<Language, Copy> = {
     procurementDesc: 'Get updates on procurement activities.',
     security: 'Security alerts',
     securityDesc: 'Receive security and account alerts.',
-    administrator: 'Green Hill account',
+    administrator: 'GreenHill account',
     adminInfo: 'Your account and roles are managed in the Green Hill authentication portal.',
     assign: 'Assign role',
     warning: 'Roles are assigned by the super admin in the authentication system.',
