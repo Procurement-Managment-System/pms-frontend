@@ -200,7 +200,7 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
   }
 
   return (
-    <div className="reports-page space-y-5">
+    <div className={`reports-page ${audience === 'finance' ? 'space-y-3' : 'space-y-5'}`}>
       <div className="flex flex-wrap items-start justify-between gap-4">
         {audience !== 'finance' && <>
         <div>
@@ -219,11 +219,7 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
       <section className="card report-builder">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg">Generate a report</h2>
-          {audience === 'finance' ? <div className="flex flex-col items-end gap-1 text-right">
-            <span className="text-xs text-muted">{new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: timezone }).format(renderedAt)} EAT</span>
-            <button type="button" className="report-link" onClick={() => { setError(''); setRefreshVersion((version) => version + 1); }} disabled={loading}><LuRefreshCw size={13} /> Refresh overview</button>
-            <button type="button" className="report-link" onClick={() => setModal('saved')}>Saved configurations <LuArrowRight size={14} /></button>
-          </div> : <button type="button" className="report-link" onClick={() => setModal('saved')}>Saved configurations <LuArrowRight size={14} /></button>}
+          <button type="button" className="report-link" onClick={() => setModal('saved')}>Saved configurations <LuArrowRight size={14} /></button>
         </div>
         <div className={`mt-4 grid gap-3 ${audience === 'finance' ? 'xl:grid-cols-[1fr_1fr_auto]' : 'xl:grid-cols-[1.1fr_1.2fr_1fr_.7fr_auto]'}`}>
           <label className="report-label">Report type

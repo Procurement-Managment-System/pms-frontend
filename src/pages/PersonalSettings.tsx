@@ -719,7 +719,7 @@ export function PersonalSettingsPage({
                 className="mt-4 inline-flex items-center gap-2 rounded-md bg-[#203468] px-4 py-2 text-xs font-semibold text-white hover:bg-[#182852]"
               >
                 <LuShieldCheck size={15} />
-                Manage account in Green Hill
+                Manage account in GreenHill
               </button>
 
             </section>
