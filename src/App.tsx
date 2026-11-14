@@ -729,6 +729,8 @@ export function AdminApp({
                       ? 'Maintain catalogue records, categories and registered suppliers.'
                       : page === 'Organisations'
                         ? 'Manage campuses, departments, cost centre codes and accountable owners.'
+                        : page === 'Reports' && access.id === 'finance'
+                          ? 'Generate and export financial procurement reports.'
                         : 'Manage your school administration workspace.'}
                   </p>
                 </div>
@@ -767,20 +769,15 @@ export function AdminApp({
               </div>
             )}
           {(access.id === 'finance' || access.id === 'budget-holder') &&
-            (page === 'Budget availability' || (access.id === 'finance' && page === 'Financial coding')) && (
+            page === 'Budget availability' && (
               <nav className="mb-5 flex flex-wrap border-b border-line" aria-label="Budget sections" role="tablist">
                 {['Allocated Budget', ...(access.id === 'finance' ? [] : ['Committed Budget']), 'Available Budget', ...(access.id === 'budget-holder' ? ['Exceptional Budget'] : ['Cost Centre'])].map((tab) => {
-                  const active = tab === 'Cost Centre'
-                    ? access.id === 'finance' && page === 'Financial coding'
-                    : page === 'Budget availability' && budgetTab === tab;
+                  const active = page === 'Budget availability' && budgetTab === tab;
                   return <button key={tab} type="button" role="tab" aria-selected={active}
                     className={`border-b-2 px-4 py-3 text-sm font-semibold ${active ? 'border-accent text-accent' : 'border-transparent text-muted hover:text-content'}`}
                     onClick={() => {
                       if (tab === 'Cost Centre' && access.id === 'finance') navigate('Financial coding');
-                      else {
-                        setBudgetTab(tab);
-                        if (page === 'Financial coding') navigate('Budget availability');
-                      }
+                      else setBudgetTab(tab);
                     }}>{tab}</button>;
                 })}
               </nav>
@@ -898,7 +895,7 @@ export function AdminApp({
             <ExecutiveDashboardPage onViewAll={() => navigate('Reports')} />
           ) : access.id === 'finance' &&
             page === 'Finance Dashboard' ? (
-            <FinanceDashboardPage onOpenBudget={(tab) => { setBudgetTab(tab); navigate('Budget availability'); }} />
+            <FinanceDashboardPage onOpenApprovals={() => navigate('Approval queue')} onOpenPayments={() => navigate('Payments')} />
           ) : access.id === 'finance' && page === 'Budget availability' ? (
             budgetTab === 'Allocated Budget' ? <FinanceAllocatedBudgetPage /> : <FinanceBudgetAvailabilityPage onDraftSaved={() => navigate('My Drafts')} />
           ) : access.id === 'finance' && page === 'Payments' ? (
