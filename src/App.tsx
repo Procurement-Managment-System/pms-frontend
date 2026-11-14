@@ -612,7 +612,7 @@ export function AdminApp({
               : access.id === 'cfo'
                 ? 'Amina N.'
                 : access.id === 'budget-holder'
-                  ? 'Grace N.'
+                  ? 'Precious'
                   : data.profile.name,
           profileInitials: data.profile.initials,
           profileRole: access.label,

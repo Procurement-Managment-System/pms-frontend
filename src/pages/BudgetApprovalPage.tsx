@@ -1,12 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   LuFileText,
-  LuEye,
-  LuEllipsis,
   LuRefreshCw,
   LuSearch,
   LuTriangleAlert,
   LuUsersRound,
+  LuCircleCheck,
+  LuClock3,
+  LuUndo2,
+  LuCircleX,
+  LuWallet,
+  LuDownload,
+  LuFilter,
 } from 'react-icons/lu';
 import { budgetsApi, type DepartmentBudgetSnapshot } from '../api/budgets/budgets.ts';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
@@ -115,7 +120,9 @@ export function BudgetApprovalPage({
   const [filter, setFilter] = useState<RequestFilter>('All');
   const [search, setSearch] = useState('');
   const [departmentFilter, setDepartmentFilter] = useState('');
-  const [selectedRequestIds, setSelectedRequestIds] = useState<number[]>([]);
+  const [reviewSort, setReviewSort] = useState<'newest' | 'oldest'>('newest');
+  const [showReviewFilters, setShowReviewFilters] = useState(false);
+  const [reviewPage, setReviewPage] = useState(1);
   const [oldestFirst, setOldestFirst] = useState(true);
   const [revision, setRevision] = useState(0);
   const [savingId, setSavingId] = useState<number | null>(null);
@@ -323,7 +330,7 @@ export function BudgetApprovalPage({
     });
   }, [approved, departmentFilter, filter, oldestFirst, pending, records, rejected, returned]);
   const reviewDisplayed = useMemo(() => {
-    const base = filter === 'Pending' ? pending : filter === 'Approved' ? approved : filter === 'Rejected' ? rejected : records;
+    const base = filter === 'Pending' ? pending : filter === 'Approved' ? approved : filter === 'Returned' ? returned : filter === 'Rejected' ? rejected : records;
     const query = search.trim().toLocaleLowerCase();
     const matches = base.filter((record) => {
       const recordText = [
@@ -333,10 +340,19 @@ export function BudgetApprovalPage({
       ].filter(Boolean).join(' ').toLocaleLowerCase();
       return (!departmentFilter || String(record.department ?? '') === departmentFilter) && (!query || recordText.includes(query));
     });
-    return matches.sort((left, right) => new Date(right.submitted_at || right.created_at).getTime() - new Date(left.submitted_at || left.created_at).getTime());
-  }, [approved, departmentFilter, filter, pending, records, rejected, search]);
-  const allReviewDisplayedSelected = reviewDisplayed.length > 0 && reviewDisplayed.every((record) => selectedRequestIds.includes(record.id));
-  const allDisplayedSelected = displayed.length > 0 && displayed.every((record) => selectedRequestIds.includes(record.id));
+    return matches.sort((left, right) => {
+      const leftDate = new Date(left.submitted_at || left.created_at).getTime();
+      const rightDate = new Date(right.submitted_at || right.created_at).getTime();
+      return reviewSort === 'oldest' ? leftDate - rightDate : rightDate - leftDate;
+    });
+  }, [approved, departmentFilter, filter, pending, records, rejected, returned, reviewSort, search]);
+  const reviewPageSize = 5;
+  const reviewPageCount = Math.max(1, Math.ceil(reviewDisplayed.length / reviewPageSize));
+  const pagedReviewDisplayed = reviewDisplayed.slice((reviewPage - 1) * reviewPageSize, reviewPage * reviewPageSize);
+  useEffect(() => { setReviewPage(1); }, [filter, search, departmentFilter]);
+  useEffect(() => {
+    if (reviewPage > reviewPageCount) setReviewPage(reviewPageCount);
+  }, [reviewPage, reviewPageCount]);
   const approvedValue = approved.reduce((total, record) => total + requestAmount(record), 0);
   const returnedValue = returned.reduce((total, record) => total + requestAmount(record), 0);
   const rejectedValue = rejected.reduce((total, record) => total + requestAmount(record), 0);
@@ -495,25 +511,84 @@ export function BudgetApprovalPage({
   if (title === 'Review Requests') {
     const reviewTabs: { key: RequestFilter; count: number }[] = [
       { key: 'All', count: records.length },
-      { key: 'Pending', count: counts.pending },
       { key: 'Approved', count: counts.approved },
+      { key: 'Pending', count: counts.pending },
+      { key: 'Returned', count: counts.returned },
       { key: 'Rejected', count: counts.rejected },
     ];
+    const exportReviewRequests = () => {
+      const rows = reviewDisplayed.map((record) => {
+        const status = record.status === 'SUBMITTED'
+          ? record.can_review ? 'Pending' : 'In progress'
+          : record.status === 'APPROVED' ? 'Approved'
+            : record.status === 'REJECTED' ? 'Rejected'
+              : record.status === 'RETURNED_FOR_REVISION' ? 'Returned'
+                : record.status_display || record.status;
+        const budgetStatus = record.department_budget?.has_budget
+          ? record.department_budget.exceeds_available ? 'Exceeds available' : 'Within budget'
+          : 'Budget not available';
+        return [
+          requestReference(record.id), record.title || 'Purchase request', record.department_name || '',
+          record.requester_name || '', amountIsComplete(record) ? money.format(requestAmount(record)) : 'Price pending',
+          budgetStatus, status, new Date(record.submitted_at || record.created_at).toLocaleDateString(),
+        ];
+      });
+      const csv = [['Request No.', 'Description', 'Department', 'Requested by', 'Value (UGX)', 'Budget status', 'Status', 'Submitted'], ...rows]
+        .map((row) => row.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(','))
+        .join('\r\n');
+      const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'request-review.csv';
+      link.click();
+      URL.revokeObjectURL(url);
+    };
+    const compactPendingValue = pendingValueIsComplete
+      ? `UGX ${new Intl.NumberFormat('en-UG', { notation: 'compact', maximumFractionDigits: 1 }).format(pendingValue)}`
+      : 'Price pending';
 
     return (
       <DashboardPageLayout
-        eyebrow="Budget Holder / Request Review"
+        eyebrow=""
         title="Request Review"
-        description="Review purchase requests across your workspace."
+        description="Review requisitions awaiting your approval and check budget impact before you decide."
         className="budget-approval-page review-requests-page"
         controls={
-          <button type="button" className="approval-queue-utility-button inline-flex h-9 items-center gap-2" disabled={loading || budgetLoading} onClick={() => setRevision((value) => value + 1)}>
-            <LuRefreshCw size={13} aria-hidden="true" /> Refresh
-          </button>
+          <>
+            <button type="button" className="approval-queue-utility-button inline-flex h-9 items-center gap-2" onClick={exportReviewRequests} disabled={loading}>
+              <LuDownload size={14} aria-hidden="true" /> Export
+            </button>
+            <button type="button" className="approval-queue-utility-button inline-flex h-9 items-center gap-2" disabled={loading || budgetLoading} onClick={() => setRevision((value) => value + 1)}>
+              <LuRefreshCw size={13} aria-hidden="true" /> Refresh
+            </button>
+          </>
         }
       >
         {(error || actionError) && <div role="alert" className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">{error || actionError}</div>}
-        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Request status">
+        <section className="review-summary-grid" aria-label="Request summary">
+          <article className="review-summary-card review-summary-approved">
+            <span className="review-summary-icon"><LuCircleCheck size={19} aria-hidden="true" /></span>
+            <div><span>Approved</span><strong>{counts.approved}</strong><small>Released to procurement</small></div>
+          </article>
+          <article className="review-summary-card review-summary-pending">
+            <span className="review-summary-icon"><LuClock3 size={19} aria-hidden="true" /></span>
+            <div><span>Pending</span><strong>{counts.pending}</strong><small>Need your approval</small></div>
+          </article>
+          <article className="review-summary-card review-summary-returned">
+            <span className="review-summary-icon"><LuUndo2 size={19} aria-hidden="true" /></span>
+            <div><span>Returned</span><strong>{counts.returned}</strong><small>Awaiting resubmission</small></div>
+          </article>
+          <article className="review-summary-card review-summary-rejected">
+            <span className="review-summary-icon"><LuCircleX size={19} aria-hidden="true" /></span>
+            <div><span>Rejected</span><strong>{counts.rejected}</strong><small>Reason recorded</small></div>
+          </article>
+          <article className="review-summary-card review-summary-value">
+            <span className="review-summary-icon"><LuWallet size={19} aria-hidden="true" /></span>
+            <div><span>Value awaiting approval</span><strong>{compactPendingValue}</strong><small>{pendingValueIsComplete ? 'Across pending requests' : 'Some request prices are missing'}</small></div>
+          </article>
+        </section>
+
+        <div className="review-status-tabs" role="tablist" aria-label="Request status">
           {reviewTabs.map(({ key, count }) => (
             <button
               key={key}
@@ -527,72 +602,83 @@ export function BudgetApprovalPage({
                 if (key === 'Rejected') setRejectedSelectedId(rejected[0]?.id ?? null);
                 if (key === 'All') setAllSelectedId(records[0]?.id ?? null);
               }}
-              className={`rounded-full border px-4 py-2 text-xs font-semibold transition-colors ${filter === key ? 'border-[#704cf3] bg-[#704cf3] text-white' : 'border-line bg-panel text-content hover:bg-surface'}`}
+              className={`review-status-tab ${filter === key ? 'is-active' : ''}`}
             >
               {key} ({count})
             </button>
           ))}
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="flex h-11 items-center gap-3 rounded-xl border border-line bg-panel px-4 text-muted">
+        <div className="review-filter-row">
+          <label className="review-search-field">
             <LuSearch size={17} aria-hidden="true" />
             <span className="sr-only">Search requests</span>
-            <input className="min-w-0 flex-1 border-0 bg-transparent text-sm text-content outline-none" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search requests…" />
+            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search requests…" />
           </label>
-          <label className="flex h-11 w-full max-w-xs items-center rounded-xl border border-line bg-panel px-4 text-sm text-content">
+          <label className="review-select-field">
             <span className="sr-only">Filter by department</span>
-            <select className="w-full border-0 bg-transparent outline-none" value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)}>
+            <select value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)}>
               <option value="">All Departments</option>
               {departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}
             </select>
           </label>
+          <label className="review-select-field">
+            <span className="sr-only">Filter by status</span>
+            <select value={filter} onChange={(event) => setFilter(event.target.value as RequestFilter)}>
+              {reviewTabs.map(({ key }) => <option key={key} value={key}>{key === 'All' ? 'All statuses' : key}</option>)}
+            </select>
+          </label>
+          <button type="button" className={`review-filter-toggle ${showReviewFilters ? 'is-active' : ''}`} aria-label="Toggle additional filters" aria-expanded={showReviewFilters} onClick={() => setShowReviewFilters((value) => !value)}>
+            <LuFilter size={16} aria-hidden="true" />
+          </button>
         </div>
+        {showReviewFilters && <div className="review-extra-filters"><label>Submitted date<select value={reviewSort} onChange={(event) => setReviewSort(event.target.value as 'newest' | 'oldest')}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></label></div>}
 
-        <section className="overflow-hidden rounded-xl border border-line bg-panel" aria-label={`${filter} requests`}>
-          {loading ? <p role="status" className="px-4 py-12 text-center text-sm text-muted">Loading requests…</p> : reviewDisplayed.length ? (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[850px] border-collapse text-left text-sm">
-                <thead className="bg-surface text-xs font-semibold text-content">
-                  <tr><th className="px-4 py-3"><input type="checkbox" aria-label="Select all visible requests" checked={allReviewDisplayedSelected} onChange={(event) => { const checked = event.currentTarget.checked; setSelectedRequestIds((current) => { const selected = new Set(current); reviewDisplayed.forEach((record) => checked ? selected.add(record.id) : selected.delete(record.id)); return [...selected]; }); }} /></th><th className="px-4 py-3">Request #</th><th className="px-4 py-3">Item / Description</th><th className="px-4 py-3">Amount</th><th className="px-4 py-3">Department</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Date</th><th className="px-4 py-3 text-right">Action</th></tr>
-                </thead>
-                <tbody>
-                  {reviewDisplayed.map((record) => {
+        <section className="review-table-card" aria-label={`${filter} requests`}>
+          <div className="review-table-scroll">
+            <table className="review-requests-table">
+              <thead>
+                <tr><th>Request No.</th><th>Description</th><th>Department</th><th>Requested by</th><th>Value (UGX)</th><th>Budget status</th><th>Status</th><th>Submitted</th></tr>
+              </thead>
+              <tbody>
+                {loading ? <tr><td colSpan={8} className="review-empty-cell" role="status">Loading requests…</td></tr> : pagedReviewDisplayed.length ? pagedReviewDisplayed.map((record) => {
                     const statusLabel = record.status === 'SUBMITTED'
                       ? record.can_review ? 'Pending' : 'In progress'
                       : record.status === 'APPROVED' ? 'Approved'
                         : record.status === 'REJECTED' ? 'Rejected'
                           : record.status === 'RETURNED_FOR_REVISION' ? 'Returned'
                             : record.status_display || record.status;
-                    const statusClass = statusLabel === 'Approved' ? 'bg-emerald-100 text-emerald-800' : statusLabel === 'Rejected' ? 'bg-rose-100 text-rose-800' : statusLabel === 'Returned' ? 'bg-violet-100 text-violet-800' : 'bg-amber-100 text-amber-900';
-                    const itemDescription = record.items.map((item) => item.custom_name || item.catalogue_item_name || item.item_name).filter(Boolean).join(', ') || record.title || 'Purchase request';
+                    const statusClass = statusLabel === 'Approved' ? 'is-approved' : statusLabel === 'Rejected' ? 'is-rejected' : statusLabel === 'Returned' ? 'is-returned' : statusLabel === 'Pending' ? 'is-pending' : 'is-progress';
+                    const budgetStatus = record.department_budget?.has_budget
+                      ? record.department_budget.exceeds_available ? 'Exceeds available' : 'Within budget'
+                      : 'Not checked';
+                    const budgetClass = budgetStatus === 'Within budget' ? 'is-within-budget' : budgetStatus === 'Exceeds available' ? 'is-over-budget' : 'is-budget-unknown';
+                    const submitted = new Date(record.submitted_at || record.created_at);
+                    const itemDescription = record.title || record.items.map((item) => item.custom_name || item.catalogue_item_name || item.item_name).filter(Boolean).join(', ') || 'Purchase request';
                     return (
-                      <tr key={record.id} className="border-t border-line hover:bg-surface/60">
-                        <td className="px-4 py-4"><input type="checkbox" aria-label={`Select ${requestReference(record.id)}`} checked={selectedRequestIds.includes(record.id)} onChange={(event) => { const checked = event.currentTarget.checked; setSelectedRequestIds((current) => checked ? [...new Set([...current, record.id])] : current.filter((id) => id !== record.id)); }} /></td>
-                        <td className="whitespace-nowrap px-4 py-4 font-semibold">{requestReference(record.id)}</td>
-                        <td className="max-w-[300px] px-4 py-4"><span className="block truncate" title={itemDescription}>{itemDescription}</span></td>
-                        <td className="whitespace-nowrap px-4 py-4 font-semibold">{amountIsComplete(record) ? money.format(requestAmount(record)) : 'Price pending'}</td>
-                        <td className="whitespace-nowrap px-4 py-4">{record.department_name || '—'}</td>
-                        <td className="px-4 py-4"><span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${statusClass}`}>{statusLabel}</span></td>
-                        <td className="whitespace-nowrap px-4 py-4">{new Date(record.submitted_at || record.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</td>
-                        <td className="px-4 py-4">
-                          <div className="flex justify-end gap-2">
-                            <button type="button" className="grid size-9 place-items-center rounded-lg border border-line bg-panel text-content hover:bg-surface" aria-label={`View ${requestReference(record.id)}`} title="Review request" onClick={() => openApprovalDialog(reviewDetails[record.id] ?? record)}><LuEye size={16} aria-hidden="true" /></button>
-                            <details className="relative">
-                              <summary className="grid size-9 cursor-pointer list-none place-items-center rounded-lg border border-line bg-panel text-content hover:bg-surface" aria-label={`More actions for ${requestReference(record.id)}`} title="More actions"><LuEllipsis size={17} aria-hidden="true" /></summary>
-                              <div className="absolute right-0 top-10 z-20 min-w-44 rounded-lg border border-line bg-panel p-1 shadow-lg">
-                                <button type="button" className="w-full rounded-md px-3 py-2 text-left text-xs hover:bg-surface" onClick={() => openApprovalDialog(reviewDetails[record.id] ?? record)}>Review request</button>
-                              </div>
-                            </details>
-                          </div>
-                        </td>
+                      <tr key={record.id}>
+                        <td><button type="button" className="review-request-link" onClick={() => openApprovalDialog(reviewDetails[record.id] ?? record)}>{requestReference(record.id)}</button></td>
+                        <td><span className="review-description">{itemDescription}</span>{record.required_date && <small className="review-due-date">Due {new Date(`${record.required_date}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</small>}</td>
+                        <td>{record.department_name || '—'}</td>
+                        <td>{record.requester_name || '—'}</td>
+                        <td className="review-value-cell">{amountIsComplete(record) ? money.format(requestAmount(record)).replace('UGX', '').trim() : 'Price pending'}</td>
+                        <td><span className={`review-status-badge ${budgetClass}`}>{budgetStatus}</span></td>
+                        <td><span className={`review-status-badge ${statusClass}`}>{statusLabel}</span></td>
+                        <td>{submitted.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</td>
                       </tr>
                     );
-                  })}
-                </tbody>
-              </table>
+                  }) : <tr><td colSpan={8} className="review-empty-cell">No {filter.toLocaleLowerCase()} requests match these filters.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+          <footer className="review-table-footer">
+            <span>Showing {reviewDisplayed.length ? (reviewPage - 1) * reviewPageSize + 1 : 0}–{Math.min(reviewPage * reviewPageSize, reviewDisplayed.length)} of {reviewDisplayed.length}</span>
+            <div>
+              <button type="button" disabled={reviewPage <= 1} onClick={() => setReviewPage((page) => Math.max(1, page - 1))}>‹ Previous</button>
+              <span>Page {reviewPage} of {reviewPageCount}</span>
+              <button type="button" disabled={reviewPage >= reviewPageCount} onClick={() => setReviewPage((page) => Math.min(reviewPageCount, page + 1))}>Next ›</button>
             </div>
-          ) : <div className="px-4 py-12 text-center"><p className="m-0 text-sm font-semibold">No {filter.toLocaleLowerCase()} requests</p><p className="mb-0 mt-1 text-xs text-muted">Matching requests will appear here.</p></div>}
+          </footer>
         </section>
         {approvalDialogRecord && <ApprovalReviewDialog
           key={approvalDialogRecord.id}
