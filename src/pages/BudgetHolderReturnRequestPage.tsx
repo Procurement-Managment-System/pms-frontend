@@ -21,7 +21,7 @@ const workflowTicks = Array.from({ length: 11 }, (_, index) => {
     complete: index < 7,
   };
 });
-const requestMoney = new Intl.NumberFormat('en-UG', { style: 'currency', currency: 'UGX', maximumFractionDigits: 0 });
+const requestMoney = new Intl.NumberFormat('en-UG', { style: 'currency', currency: 'UGX', currencyDisplay: 'code', maximumFractionDigits: 0 });
 
 function PendingStatusCard() {
   return (
@@ -161,22 +161,17 @@ function WorkflowRelatedItemsCard({ onViewBudget, record }: { onViewBudget: () =
 }
 
 function ReturnWithCommentsSection({
-  decision,
-  onDecisionChange,
   reason,
   onReasonChange,
   record,
 }: {
-  decision: 'approve' | 'return' | 'reject';
-  onDecisionChange: (value: 'approve' | 'return' | 'reject') => void;
   reason: string;
   onReasonChange: (value: string) => void;
   record: RequisitionRecord;
 }) {
   const [reasonTouched, setReasonTouched] = useState(false);
   const [attachments, setAttachments] = useState<string[]>([]);
-  const requiresReason = decision !== 'approve';
-  const reasonIsInvalid = requiresReason && reason.trim().length < 10;
+  const reasonIsInvalid = reason.trim().length < 10;
 
   return (
     <Card
@@ -208,27 +203,15 @@ function ReturnWithCommentsSection({
             <option value="unavailable">Approved budget • unavailable</option>
           </select>
         </label>
-        <label className="return-correction-field" htmlFor="return-decision">
-          <span>Decision</span>
-          <select
-            id="return-decision"
-            value={decision}
-            onChange={(event) => onDecisionChange(event.target.value as 'approve' | 'return' | 'reject')}
-          >
-            <option value="approve">Approve</option>
-            <option value="return">Return for correction</option>
-            <option value="reject">Reject</option>
-          </select>
-        </label>
         <label className="return-correction-field" htmlFor="return-reason">
-          <span>Mandatory comment / reason</span>
+          <span>Reason for return</span>
           <textarea
             id="return-reason"
             rows={1}
             value={reason}
             maxLength={1000}
-            required={requiresReason}
-            minLength={requiresReason ? 10 : undefined}
+            required
+            minLength={10}
             aria-invalid={reasonTouched && reasonIsInvalid}
             aria-describedby={reasonTouched && reasonIsInvalid ? 'return-reason-error' : undefined}
             placeholder="Enter decision note"
@@ -312,24 +295,23 @@ export function BudgetHolderReturnRequestPage({
 }: {
   onViewBudget: () => void;
   onBack: () => void;
-  onContinue: (decision: 'approve' | 'return' | 'reject', reason: string) => Promise<boolean>;
+  onContinue: (decision: 'return', reason: string) => Promise<boolean>;
   record: RequisitionRecord;
   error: string;
 }) {
-  const [decision, setDecision] = useState<'approve' | 'return' | 'reject'>('return');
   const [reason, setReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
 
   async function continueDecision() {
-    if (decision !== 'approve' && reason.trim().length < 10) {
-      setFormError('Enter a reason of at least 10 characters for this decision.');
+    if (reason.trim().length < 10) {
+      setFormError('Enter a reason of at least 10 characters before returning this request.');
       return;
     }
     setFormError('');
     setSubmitting(true);
     try {
-      await onContinue(decision, reason);
+      await onContinue('return', reason);
     } finally {
       setSubmitting(false);
     }
@@ -351,8 +333,6 @@ export function BudgetHolderReturnRequestPage({
       </div>
       <div className="return-correction-main-grid">
         <ReturnWithCommentsSection
-          decision={decision}
-          onDecisionChange={setDecision}
           reason={reason}
           onReasonChange={setReason}
           record={record}

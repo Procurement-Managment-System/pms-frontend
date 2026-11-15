@@ -101,6 +101,7 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
       'Create Requisition',
       ...budgetHolderNavigation.map((item) => item.label),
       ...requestPages,
+      'My Drafts',
       ...personalPages,
     ],
     landingPage: 'Dashboard',

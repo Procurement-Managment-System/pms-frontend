@@ -37,8 +37,10 @@ export function PurchaseOrderActionDialogs({
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
   const [validation, setValidation] = useState('');
+  const [reminderNotice, setReminderNotice] = useState('');
 
   useEffect(() => {
+    setReminderNotice('');
     if (dialog === 'message') {
       setSubject('');
       setMessage('');
@@ -112,8 +114,11 @@ export function PurchaseOrderActionDialogs({
           </section>
         </div>
         <footer className="bho-dialog-footer bho-dialog-footer-split">
-          <p>Reminders cannot be sent until Django provides a purchase order reminder action.</p>
-          <div><button className="bho-dialog-secondary" type="button" onClick={onClose}>Close</button><button className="bho-dialog-primary" type="button" disabled title="No purchase order reminder API is available">Send Reminder</button></div>
+          <div>
+            <p>Reminders cannot be sent until Django provides a purchase order reminder action.</p>
+            {reminderNotice && <p className="bho-dialog-validation" role="status">{reminderNotice}</p>}
+          </div>
+          <div><button className="bho-dialog-secondary" type="button" onClick={onClose}>Close</button><button className="bho-dialog-primary" type="button" onClick={() => setReminderNotice('No reminder was sent because the backend reminder action is unavailable.')}>Send Reminder</button></div>
         </footer>
       </> : <>
         <form onSubmit={submitMessage} noValidate>
@@ -139,11 +144,11 @@ export function PurchaseOrderActionDialogs({
               <label className="bho-dialog-field">Subject<input value={subject} onChange={(event) => { setSubject(event.target.value); setValidation(''); }} required maxLength={255} placeholder="Subject" /></label>
               <label className="bho-dialog-field">Message<textarea value={message} onChange={(event) => { setMessage(event.target.value); setValidation(''); }} required rows={5} placeholder="Write your message to the Procurement Officer..." /></label>
               {validation && <p className="bho-dialog-validation" role="alert">{validation}</p>}
-              <div className="bho-dialog-send-row"><span>Sending is unavailable until Django supports purchase order messaging.</span><button className="bho-dialog-primary" type="submit" disabled title="No purchase order messaging API is available">Send Message</button></div>
+              <div className="bho-dialog-send-row"><span>Sending is unavailable until Django supports purchase order messaging.</span><button className="bho-dialog-primary" type="submit">Send Message</button></div>
             </section>
           </div>
           <footer className="bho-dialog-footer bho-dialog-footer-split">
-            <p>Send is disabled until the backend supports order messaging. No message will be sent from this form.</p>
+            <p>The backend does not support order messaging yet. Submitting this form will not send a message.</p>
             <div><button className="bho-dialog-secondary" type="button" onClick={onClose}>Cancel</button></div>
           </footer>
         </form>

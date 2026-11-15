@@ -13,6 +13,7 @@ type ExceptionAuthorizationNoticeProps = Pick<
 const money = new Intl.NumberFormat('en-UG', {
   style: 'currency',
   currency: 'UGX',
+  currencyDisplay: 'code',
   maximumFractionDigits: 0,
 });
 
