@@ -7,10 +7,10 @@ export function FinanceCatalogueApprovalsPage() {
     <DashboardPageLayout
       eyebrow="Finance / Approvals"
       title="Catalogue approvals"
-      description="Review catalogue documents, categories and individual items before they become available in Item Categorization."
+      description="."
     >
-      <CatalogueManagement review />
-      <OrganisationApprovalRequests catalogueOnly />
+      <CatalogueManagement review financeVariant />
+      <OrganisationApprovalRequests catalogueOnly financeVariant />
     </DashboardPageLayout>
   );
 }

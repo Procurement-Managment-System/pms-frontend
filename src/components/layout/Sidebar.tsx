@@ -80,7 +80,7 @@ export function Sidebar({
     ({ label }) => !['Finance Dashboard', 'Approval queue', 'Purchase orders'].includes(label),
   );
   const financeBudgetNavigation = [{ label: 'Budgets', icon: LuWallet }];
-  const financeOperationalItems = financeBudgetItems.filter(({ label }) => !['Budget availability', 'Request review', 'Delegation'].includes(label));
+  const financeOperationalItems = financeBudgetItems.filter(({ label }) => !['Budget availability', 'Catalogue approvals', 'Request review'].includes(label));
   const defaultGroup: NavigationGroup = isRequestPage || page === 'Create Requisition'
     ? 'requests'
       : procurementStyle
@@ -317,7 +317,7 @@ export function Sidebar({
                     >
                       <NavIcon size={20} aria-hidden="true" />
                       <span className="whitespace-nowrap leading-5" title={label}>
-                        {label === 'Finance Dashboard' ? 'Overview' : label}
+                        {label === 'Finance Dashboard' ? 'Overview' : label === 'Approval queue' ? 'Approvals' : label}
                       </span>
                     </button>
                   ))}

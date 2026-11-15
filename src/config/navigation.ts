@@ -57,10 +57,9 @@ export const executiveNavigation: NavigationItem[] = [
 export const financeNavigation: NavigationItem[] = [
   { label: 'Finance Dashboard', icon: LuLayoutDashboard },
   { label: 'Budget availability', icon: LuWallet },
-  { label: 'Approval queue', icon: LuCircleCheck },
+  { label: 'Approval queue', displayLabel: 'Approvals', icon: LuCircleCheck },
   { label: 'Catalogue approvals', icon: LuClipboardList },
   { label: 'Request review', icon: LuClipboardList },
-  { label: 'Delegation', icon: LuWorkflow },
   { label: 'Financial coding', icon: LuSettings2 },
   { label: 'Payments', icon: LuWallet },
   { label: 'Reports', icon: LuChartColumn },
@@ -74,7 +73,6 @@ export const budgetHolderNavigation: NavigationItem[] = [
   { label: 'Approve request', icon: LuClipboardList },
   { label: 'Return request', icon: LuFileText },
   { label: 'Reject request', icon: LuTriangleAlert },
-  { label: 'Delegation', icon: LuWorkflow },
   { label: 'Purchase orders', icon: LuClipboardList },
   { label: 'Budget availability', icon: LuWallet },
   { label: 'Reports', icon: LuChartColumn },
@@ -89,7 +87,7 @@ export const budgetHolderSidebarNavigation: NavigationItem[] = [
 ];
 
 export const financeRequestNavigation: NavigationItem[] = [
-  { label: 'Approval queue', icon: LuCircleCheck },
+  { label: 'Approval queue', displayLabel: 'Approvals', icon: LuCircleCheck },
   { label: 'Request review', icon: LuClipboardList },
   { label: 'Payments', icon: LuWallet },
 ];
@@ -171,7 +169,10 @@ export function navigationForAccess(allowedPages?: readonly string[]): Navigatio
               : allowedPages.includes('Budget availability')
                 ? financeNavigation
                 : navigation;
-  return source.filter((item) => allowedPages.includes(item.label));
+  return source.filter((item) =>
+    allowedPages.includes(item.label) &&
+    !(allowedPages.includes('Finance Dashboard') && item.label === 'Catalogue approvals'),
+  );
 }
 
 export function requestNavigationForAccess(allowedPages?: readonly string[]): NavigationItem[] {

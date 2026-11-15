@@ -112,6 +112,20 @@ export interface SpecificationDelegationRecord {
   updated_at: string;
 }
 
+export interface FinanceBudgetValidationRecord {
+  id: number;
+  requisition: number;
+  financial_year: number | null;
+  financial_year_name: string | null;
+  requested_amount: string;
+  available_amount: string | null;
+  is_sufficient: boolean;
+  message: string;
+  validated_by: number | null;
+  validator_name: string | null;
+  validated_at: string;
+}
+
 export interface RequisitionDraftItem {
   id: number;
   catalogue_item: number | null;
@@ -159,6 +173,18 @@ export interface RequisitionRecord {
   reviews?: RequisitionTrackingReview[];
   approval_completes_workflow?: boolean;
   estimated_total?: number | string | null;
+  available_actions?: string[];
+  can_reject?: boolean;
+  finance_budget_validation?: {
+    id: number;
+    financial_year_name: string | null;
+    requested_amount: string;
+    available_amount: string | null;
+    is_sufficient: boolean;
+    message: string;
+    validator_name: string | null;
+    validated_at: string;
+  } | null;
   department_budget?: {
     financial_year: {
       id: number;
@@ -400,13 +426,37 @@ export const requisitionsApi = {
     return records.map(normalizeRequisition);
   },
 
-  listForReview: async (signal?: AbortSignal, withoutAuth = false) => {
-    // Finance does not have a dedicated queue endpoint in the current API.
-    // Use the shared requisition list and select requests at the Finance level.
-    return (await requisitionsApi.listAll(signal, withoutAuth)).filter(
-      (record) => record.status === 'SUBMITTED' && /finance/i.test(record.current_level_name ?? ''),
-    ).map((record) => ({ ...record, can_review: true }));
+  listForReview: async (signal?: AbortSignal, withoutAuth = false, search = '') => {
+    const query = new URLSearchParams({ page_size: '100' });
+    if (search.trim()) query.set('search', search.trim());
+    const records = await listRecords<RawRequisition>(`/api/finance/review/?${query}`, signal, withoutAuth);
+    return records.map(normalizeRequisition);
   },
+
+  getFinanceReview: async (id: number, signal?: AbortSignal, withoutAuth = false) => {
+    const apiRequest = withoutAuth ? requestWithoutAuth : request;
+    return normalizeRequisition(await apiRequest<RawRequisition>(`/api/finance/review/${id}/`, { signal }));
+  },
+
+  validateFinanceBudget: async (id: number, withoutAuth = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<FinanceBudgetValidationRecord>(
+      `/api/requisitions/${id}/finance-budget-validation/`, { method: 'POST' },
+    ),
+
+  financeReject: async (id: number, reason: string, withoutAuth = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<RawRequisition>(`/api/finance/review/${id}/reject/`, {
+      method: 'POST', body: JSON.stringify({ reason }),
+    }).then(normalizeRequisition),
+
+  financeReturn: async (id: number, reason: string, withoutAuth = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<RawRequisition>(`/api/finance/review/${id}/return/`, {
+      method: 'POST', body: JSON.stringify({ reason }),
+    }).then(normalizeRequisition),
+
+  escalateFinanceReviewToCfo: (id: number, reason: string, withoutAuth = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<{ notified: number; detail: string }>(`/api/finance/review/${id}/escalate/`, {
+      method: 'POST', body: JSON.stringify({ reason }),
+    }),
 
   listForBudgetHolderReview: async (signal?: AbortSignal, withoutAuth = false) => {
     // The Budget Holder queue shares the requisition list endpoint but only

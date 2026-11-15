@@ -4,6 +4,8 @@ import { listRecords } from '../../hooks/useApiCollection.ts';
 import { adminConfigurationApi } from '../../api/settings/systemSettings.ts';
 import { notifyNotificationsChanged } from '../../api/activity/notifications.ts';
 import { LuCheck, LuDownload, LuFileText, LuRefreshCw, LuSearch, LuX } from 'react-icons/lu';
+import { FinanceAlert } from '../finance/FinanceAlert.tsx';
+import { FinanceStatusBadge } from '../finance/FinanceStatusBadge.tsx';
 
 type Row = {
   item_id?: number;
@@ -91,10 +93,12 @@ function GroupedRows({ rows, onEdit }: { rows: Row[]; onEdit?: (row: Item) => vo
 
 export function CatalogueManagement({
   review = false,
+  financeVariant = false,
   onAddCategory,
   onEditCategory,
 }: {
   review?: boolean;
+  financeVariant?: boolean;
   onAddCategory?: () => void;
   onEditCategory?: (name: string) => void;
 }) {
@@ -299,7 +303,8 @@ export function CatalogueManagement({
             </button>
           ))}
         </div>
-        {error && (
+        {error && financeVariant && <FinanceAlert tone="error">{error}</FinanceAlert>}
+        {error && !financeVariant && (
           <p
             role="alert"
             className="rounded-lg border border-red-300 bg-panel p-3 text-sm text-red-600 dark:text-red-300"
@@ -307,7 +312,8 @@ export function CatalogueManagement({
             {error}
           </p>
         )}
-        {notice && (
+        {notice && financeVariant && <FinanceAlert tone="success">{notice}</FinanceAlert>}
+        {notice && !financeVariant && (
           <p role="status" className="rounded-lg border border-line bg-panel p-3 text-sm">
             {notice}
           </p>
@@ -372,7 +378,7 @@ export function CatalogueManagement({
                     <strong className="break-all text-sm">
                       {item.source_name || 'Manual entry'}
                     </strong>
-                    <span className="text-xs text-muted">{item.status}</span>
+                    {financeVariant ? <FinanceStatusBadge status={item.status}/> : <span className="text-xs text-muted">{item.status}</span>}
                   </div>
                   <p className="mb-1 mt-2 text-xs text-muted">
                     #{item.id} · {item.rows.filter((row) => row.name).length} items ·{' '}

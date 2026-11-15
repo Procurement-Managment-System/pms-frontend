@@ -10,21 +10,26 @@ export function OverviewStatusChart({
   caption,
   label,
   className = '',
+  neutral = false,
 }: {
   items: StatusItem[];
   value: ReactNode;
   caption?: string;
   label: string;
   className?: string;
+  neutral?: boolean;
 }) {
   const populated = items.some((item) => item.value > 0);
+  const chartItems = neutral
+    ? [{ name: 'Requests', value: 1, colour: 'var(--line)' }]
+    : populated ? items : [{ name: 'No records', value: 1, colour: 'var(--line)' }];
   return (
     <div className={`overview-status-chart ${className}`}>
       <div className="overview-status-ring" role="img" aria-label={label}>
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie
-              data={populated ? items : [{ name: 'No records', value: 1, colour: 'var(--line)' }]}
+              data={chartItems}
               dataKey="value"
               nameKey="name"
               innerRadius="64%"
@@ -34,14 +39,14 @@ export function OverviewStatusChart({
               stroke="none"
               isAnimationActive={false}
             >
-              {(populated ? items : [{ name: 'No records', colour: 'var(--line)' }]).map((item) => (
+              {chartItems.map((item) => (
                 <Cell key={item.name} fill={item.colour} />
               ))}
             </Pie>
-            {populated && <Tooltip />}
+            {populated && !neutral && <Tooltip />}
           </PieChart>
         </ResponsiveContainer>
-        <div className="overview-chart-centre">
+        <div className={`overview-chart-centre${neutral ? ' overview-chart-centre--neutral' : ''}`}>
           <strong>{value}</strong>
           {caption && <small>{caption}</small>}
         </div>

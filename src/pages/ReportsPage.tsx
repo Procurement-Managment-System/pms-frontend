@@ -21,7 +21,7 @@ import {
   type ReportType,
 } from '../api/reports/reports.ts';
 
-type ExportFormat = 'csv' | 'json' | 'pdf';
+type ExportFormat = 'excel' | 'pdf';
 type ModalState = 'details' | 'activity' | 'saved' | null;
 
 const timezone = 'Africa/Kampala';
@@ -80,7 +80,7 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
     }).catch(reason => { if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'Assigned departments could not be loaded.'); });
     return () => controller.abort();
   }, [budgetHolder]);
-  const [format, setFormat] = useState<ExportFormat>('csv');
+  const [format, setFormat] = useState<ExportFormat>('excel');
   const [report, setReport] = useState<ReportRun | null>(null);
   const [modal, setModal] = useState<ModalState>(null);
   const [busy, setBusy] = useState(false);
@@ -155,7 +155,7 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
     setSelectedType(item.report_type);
     setDateFrom(item.filters.date_from ?? '');
     setDateTo(item.filters.date_to ?? '');
-    setFormat('csv');
+    setFormat('excel');
     setActivityModule(item.filters.module ?? '');
     setActivityAction(item.filters.action ?? '');
     setRange(item.filters.date_from || item.filters.date_to ? 'custom' : 'all');
@@ -170,8 +170,8 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
       const filters: Record<string, string> = filtersOverride ?? { report_type: selectedType };
       if (!filtersOverride) {
         const supportedFilters = selected?.filters ?? [];
-        if (supportedFilters.includes('date_from') && dateFrom) filters.date_from = dateFrom;
-        if (supportedFilters.includes('date_to') && dateTo) filters.date_to = dateTo;
+        if (audience !== 'finance' && supportedFilters.includes('date_from') && dateFrom) filters.date_from = dateFrom;
+        if (audience !== 'finance' && supportedFilters.includes('date_to') && dateTo) filters.date_to = dateTo;
         if (selectedType === 'system_activity' && activityModule) filters.module = activityModule;
         if (selectedType === 'system_activity' && activityAction) filters.action = activityAction;
         if (supportedFilters.includes('department') && scopeIds.department) filters.department = scopeIds.department;
@@ -200,16 +200,18 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
   }
 
   return (
-    <div className="reports-page space-y-5">
+    <div className={`reports-page ${audience === 'finance' ? 'space-y-3' : 'space-y-5'}`}>
       <div className="flex flex-wrap items-start justify-between gap-4">
+        {audience !== 'finance' && <>
         <div>
-          <h2 className="flex items-center gap-2 text-xl font-bold"><LuChartNoAxesCombined aria-hidden="true" /> {audience === 'finance' ? 'Finance procurement reports' : 'Reports &amp; analytics'}</h2>
-          <p className="mt-1">{audience === 'finance' ? 'Generate and export financial procurement reports.' : 'Generate reports, review system activity and monitor report history.'}</p>
+          <h2 className="flex items-center gap-2 text-xl font-bold"><LuChartNoAxesCombined aria-hidden="true" /> Reports &amp; analytics</h2>
+          <p className="mt-1">Generate reports, review system activity and monitor report history.</p>
         </div>
         <div className="text-right text-xs text-muted">
           <div>{new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: timezone }).format(renderedAt)} EAT</div>
           <button type="button" className="report-link mt-1" onClick={() => { setError(''); setRefreshVersion((version) => version + 1); }} disabled={loading}><LuRefreshCw size={13} /> Refresh overview</button>
         </div>
+        </>}
       </div>
 
       {error && <div className="rounded-lg border border-rose-400/30 bg-rose-500/10 p-3 text-sm text-rose-200" role="alert">{error}</div>}
@@ -219,27 +221,27 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
           <h2 className="text-lg">Generate a report</h2>
           <button type="button" className="report-link" onClick={() => setModal('saved')}>Saved configurations <LuArrowRight size={14} /></button>
         </div>
-        <div className="mt-4 grid gap-3 xl:grid-cols-[1.1fr_1.2fr_1fr_.7fr_auto]">
+        <div className={`mt-4 grid gap-3 ${audience === 'finance' ? 'xl:grid-cols-[1fr_1fr_auto]' : 'xl:grid-cols-[1.1fr_1.2fr_1fr_.7fr_auto]'}`}>
           <label className="report-label">Report type
             <select aria-label="Report type" value={selectedType} disabled={!types.length} onChange={(event) => setSelectedType(event.target.value)}>
               {!types.length && <option value="">{loading ? 'Loading report types…' : 'No report types available'}</option>}
               {types.map((item) => <option key={item.report_type} value={item.report_type}>{item.name}</option>)}
             </select>
           </label>
-          <label className="report-label">Date range
+          {audience !== 'finance' && <label className="report-label">Date range
             <span className="report-input flex cursor-pointer items-center gap-2" onClick={(event) => { if (event.target !== dateRangeSelectRef.current) dateRangeSelectRef.current?.showPicker(); }}><LuCalendarDays size={16} /><select ref={dateRangeSelectRef} value={range} onChange={(event) => chooseRange(event.target.value)}>
               <option value="30">Last 30 days</option><option value="7">Last 7 days</option><option value="90">Last 90 days</option><option value="all">All available dates</option><option value="custom">Custom dates</option>
             </select><LuChevronDown size={14} /></span>
-          </label>
+          </label>}
           {audience !== 'finance' && <label className="report-label">Scope
             {budgetHolder ? <span className="report-input"><select aria-label="Report department" value={scopeIds.department} onChange={e => setScopeIds(current => ({ ...current, department: e.target.value }))}><option value="">Select assigned department</option>{assignedDepartments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select><LuChevronDown size={14} /></span> : <span className="report-input cursor-pointer" onClick={(event) => { if (event.target !== scopeSelectRef.current) scopeSelectRef.current?.showPicker(); }}><select ref={scopeSelectRef} value="all" aria-label="Report scope"><option value="all">All records</option><option value="campus" disabled>Campus scope · coming soon</option><option value="department" disabled>Department scope · coming soon</option></select><LuChevronDown size={14} /></span>}
           </label>}
           <label className="report-label">Format
-            <span className="report-input cursor-pointer" onClick={(event) => { if (event.target !== formatSelectRef.current) formatSelectRef.current?.showPicker(); }}><select ref={formatSelectRef} value={format} onChange={(event) => setFormat(event.target.value as ExportFormat)}><option value="pdf">PDF · print-ready</option><option value="csv">CSV · spreadsheet</option><option value="json">JSON · data</option><option value="xlsx" disabled>Excel · coming soon</option></select><LuChevronDown size={14} /></span>
+            <span className="report-input cursor-pointer" onClick={(event) => { if (event.target !== formatSelectRef.current) formatSelectRef.current?.showPicker(); }}><select ref={formatSelectRef} value={format} onChange={(event) => setFormat(event.target.value as ExportFormat)}><option value="pdf">PDF · print-ready</option><option value="excel">Excel workbook</option></select><LuChevronDown size={14} /></span>
           </label>
           <div className="flex items-end"><button type="button" className="primary-button w-full xl:w-auto" onClick={() => void generate()} disabled={busy || !selectedType || (audience === 'finance' && selected?.audience !== 'finance')}>{busy ? 'Generating…' : 'Generate report'}</button></div>
         </div>
-        {range === 'custom' && <div className="mt-3 flex flex-wrap gap-3">
+        {audience !== 'finance' && range === 'custom' && <div className="mt-3 flex flex-wrap gap-3">
           <label className="report-label">From <input className="report-input" type="date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} /></label>
           <label className="report-label">To <input className="report-input" type="date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} /></label>
         </div>}
@@ -249,7 +251,7 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
           <label className="report-label">Activity action (optional)<select className="report-input" value={activityAction} onChange={(event) => setActivityAction(event.target.value)}><option value="">All actions</option>{['create', 'update', 'delete', 'view', 'approve', 'reject', 'return', 'login', 'logout', 'configure', 'other'].map((value) => <option value={value} key={value}>{value}</option>)}</select></label>
         </div>}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-          <p>{selected?.description ?? (audience === 'finance' ? 'The backend report catalog has not published Finance report definitions. Report generation remains unavailable until Finance report types are added.' : 'Choose a report type to see its description.')} Times shown in EAT.</p>
+          <p className={audience === 'finance' ? 'w-full rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-800' : undefined} role={audience === 'finance' ? 'status' : undefined}>{selected?.description ?? (audience === 'finance' ? 'The backend report catalog has not published Finance report definitions. Report generation remains unavailable until Finance report types are added.' : 'Choose a report type to see its description.')}{audience !== 'finance' ? ' Times shown in EAT.' : ''}</p>
         </div>
       </section>
 
@@ -278,7 +280,7 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
           <h2 className="text-base">Report capabilities</h2>
           <div className="mt-4 space-y-3 text-sm">
             <div className="flex justify-between gap-3 text-muted"><span>Saved reports</span><strong className="text-content">{historyCount.toLocaleString()}</strong></div>
-            <div className="flex justify-between gap-3 text-muted"><span>Export formats</span><strong className="text-content">PDF, CSV, JSON</strong></div>
+            <div className="flex justify-between gap-3 text-muted"><span>Export formats</span><strong className="text-content">PDF, Excel</strong></div>
             <div className="flex justify-between gap-3 text-muted"><span>Snapshot limit</span><strong className="text-content">10,000 rows</strong></div>
           </div>
           <p className="mt-4 border-t border-line pt-3">Reports are generated from saved system records. Large reports can be narrowed by date.</p>
@@ -321,7 +323,7 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
         <section className="report-modal" role="dialog" aria-modal="true" aria-label={modal === 'details' ? 'Report details' : modal === 'activity' ? 'Recent system activity' : 'Saved configurations'}>
           <div className="flex items-start justify-between gap-4 border-b border-line pb-4"><div><h2 className="text-lg">{modal === 'details' ? report?.title ?? 'Report details' : modal === 'activity' ? 'Recent system activity' : 'Saved configurations'}</h2><p className="mt-1">{modal === 'details' && report ? `${report.record_count.toLocaleString()} records · ${reportDateRange(report.filters)}` : modal === 'activity' ? 'Latest 20 audit events.' : 'Persistent saved configurations need a backend endpoint before they can be stored for your account.'}</p></div><button type="button" className="report-icon-button" aria-label="Close dialog" onClick={() => setModal(null)}><LuX size={18} /></button></div>
           {modal === 'details' && report && <>
-            <div className="my-4 flex flex-wrap gap-2"><button className="primary-button" type="button" onClick={() => void download(report.id, format)}>Download {format.toUpperCase()}</button><button className="report-secondary-button" type="button" onClick={() => void download(report.id, format === 'pdf' ? 'csv' : format === 'csv' ? 'json' : 'pdf')}>Download {format === 'pdf' ? 'CSV' : format === 'csv' ? 'JSON' : 'PDF'}</button></div>
+            <div className="my-4 flex flex-wrap gap-2"><button className="primary-button" type="button" onClick={() => void download(report.id, 'pdf')}>Download PDF</button><button className="report-secondary-button" type="button" onClick={() => void download(report.id, 'excel')}>Download Excel</button></div>
             {report.is_truncated && <p className="mb-3 text-amber-300">This snapshot is limited to 10,000 rows. Narrow the date range for a more complete report.</p>}
             <div className="max-h-[60vh] overflow-auto rounded-lg border border-line"><table className="report-table"><thead><tr>{report.columns.map((column) => <th key={column}>{column.replaceAll('_', ' ')}</th>)}</tr></thead><tbody>{report.results.map((row, index) => <tr key={String(row.id ?? index)}>{report.columns.map((column) => <td key={column}>{display(row[column])}</td>)}</tr>)}{!report.results.length && <tr><td colSpan={report.columns.length || 1}>No records matched the selected filters.</td></tr>}</tbody></table></div>
           </>}

@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react';
 import { LuFileUp, LuX } from 'react-icons/lu';
+import { FinanceAlert } from './FinanceAlert.tsx';
+import { FinanceRequiredIndicator } from './FinanceRequiredIndicator.tsx';
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(['application/pdf', 'image/jpeg', 'image/png']);
@@ -36,7 +38,7 @@ export function PaymentEvidenceField({
   return (
     <div className="space-y-2">
       <label htmlFor="payment-evidence" className="block text-xs font-semibold text-muted">
-        Payment evidence <span className="text-rose-600">*</span>
+        Payment evidence<FinanceRequiredIndicator />
       </label>
       <div className="rounded-lg border border-dashed border-line bg-surface p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -84,9 +86,9 @@ export function PaymentEvidenceField({
           </div>
         )}
         {error && (
-          <p id="payment-evidence-error" role="alert" className="mb-0 mt-2 text-xs text-rose-700">
-            {error}
-          </p>
+          <FinanceAlert tone="error" className="mt-2">
+            <p id="payment-evidence-error" className="m-0">{error}</p>
+          </FinanceAlert>
         )}
       </div>
     </div>

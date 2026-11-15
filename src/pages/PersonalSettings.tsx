@@ -90,7 +90,7 @@ const translations: Record<Language, Copy> = {
     procurementDesc: 'Get updates on procurement activities.',
     security: 'Security alerts',
     securityDesc: 'Receive security and account alerts.',
-    administrator: 'Green Hill account',
+    administrator: 'GreenHill account',
     adminInfo: 'Your account and roles are managed in the Green Hill authentication portal.',
     assign: 'Assign role',
     warning: 'Roles are assigned by the super admin in the authentication system.',
@@ -310,7 +310,7 @@ export function PersonalSettingsPage({
       });
     return () => { active = false; };
   // Initial local profile is used until the server profile arrives.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+ 
   }, []);
 
   const pageBg = dark
