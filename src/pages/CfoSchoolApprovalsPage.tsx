@@ -8,7 +8,9 @@ import {
 } from '../api/settings/systemSettings.ts';
 import { notifyNotificationsChanged } from '../api/activity/notifications.ts';
 
-export function CfoSchoolApprovalsPage() {
+type Props = { onOpenSchools: () => void; onOpenConfigurations: () => void };
+
+export function CfoSchoolApprovalsPage({ onOpenSchools, onOpenConfigurations }: Props) {
   const api = useApiCollection<AdminConfigurationChange>(
     '/api/configuration/changes/?assigned=true&include_reviewed=true&kind=School',
   );
@@ -67,6 +69,10 @@ export function CfoSchoolApprovalsPage() {
         </button>
       }
     >
+      <div className="cfo-approval-tabs" aria-label="Approval type">
+        <button type="button" aria-current="page" className="cfo-approval-tab" onClick={onOpenSchools}>School approvals</button>
+        <button type="button" className="cfo-approval-tab" onClick={onOpenConfigurations}>Configuration approvals</button>
+      </div>
       <div className="grid gap-3 sm:grid-cols-3">
         {[
           { label: 'Awaiting review', value: 'Pending review', icon: LuClock },

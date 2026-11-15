@@ -56,6 +56,7 @@ import { ConfigurationWorkspace, ConfigurationProvider } from './components/syst
 import { isConfigurationPage, normalizeConfigurationPage } from './data/system-admin/navigation.ts';
 import { ExecutiveDashboardPage } from './pages/ExecutiveDashboardPage.tsx';
 import { CfoSchoolApprovalsPage } from './pages/CfoSchoolApprovalsPage.tsx';
+import { CfoConfigurationApprovalsPage } from './pages/CfoConfigurationApprovalsPage.tsx';
 import { FinanceDashboardPage } from './pages/FinanceDashboardPage.tsx';
 import { BudgetHolderDashboardPage } from './pages/BudgetHolderDashboardPage.tsx';
 import { FinanceAllocatedBudgetPage } from './pages/FinanceAllocatedBudgetPage.tsx';
@@ -273,6 +274,7 @@ export function AdminApp({
   const [reportIssueOpen, setReportIssueOpen] = useState(false);
   const [procurementCreateRequest, setProcurementCreateRequest] = useState(0);
   const [approvalRequestId, setApprovalRequestId] = useState<number | null>(null);
+  const [configurationChangeId, setConfigurationChangeId] = useState<string | null>(null);
   const [sourcingDraftId, setSourcingDraftId] = useState<number | null>(null);
   const [sourcingDraftRoute, setSourcingDraftRoute] = useState<SourcingDraftRoute | null>(null);
   const [procurementSection, setProcurementSection] = useState('Catalogue');
@@ -447,6 +449,11 @@ export function AdminApp({
     }
     setPage(destination);
     setSidebar(false);
+  }
+
+  function openConfigurationChange(id: string) {
+    setConfigurationChangeId(id);
+    navigate("Configuration approvals");
   }
 
   function navigateProcurementStage(stage: string) {
@@ -630,6 +637,7 @@ export function AdminApp({
           onOpenRequest: openRequest,
           onOpenApprovalRequest: openBudgetApprovalRequest,
           onOpenDelivery: openDelivery,
+          onOpenConfigurationChange: openConfigurationChange,
           openSidebar: () => setSidebar(true),
           previewAction: null,
           action: (
@@ -916,7 +924,9 @@ export function AdminApp({
           ) : access.id === 'finance' && page === 'Catalogue approvals' ? (
             <FinanceCatalogueApprovalsPage />
           ) : access.id === 'cfo' && page === 'School approvals' ? (
-            <CfoSchoolApprovalsPage />
+            <CfoSchoolApprovalsPage onOpenSchools={() => navigate('School approvals')} onOpenConfigurations={() => navigate('Configuration approvals')} />
+          ) : access.id === 'cfo' && page === 'Configuration approvals' ? (
+            <CfoConfigurationApprovalsPage focusChangeId={configurationChangeId} onOpenSchools={() => navigate('School approvals')} onOpenConfigurations={() => navigate('Configuration approvals')} />
           ) : page === 'Executive Dashboard' ? (
             <ExecutiveDashboardPage onViewAll={() => navigate('Reports')} />
           ) : access.id === 'finance' &&

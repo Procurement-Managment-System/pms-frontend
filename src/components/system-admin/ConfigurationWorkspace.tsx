@@ -191,6 +191,20 @@ function go(area: Area, navigate: Navigate, tab?: string) {
   }
   navigate(areaPages[area]);
 }
+function suggestedConfigurationCode(kind: string) {
+  const prefixes: Record<string, string> = {
+    school: 'SCH',
+    department: 'DEP',
+    costcenter: 'CC',
+    budgetline: 'BL',
+    procurement: 'PROC',
+    category: 'CAT',
+    route: 'ROUTE',
+  };
+  const prefix = prefixes[kind] || kind.slice(0, 4).toUpperCase();
+  const suffix = crypto.randomUUID().replaceAll('-', '').slice(0, 10).toUpperCase();
+  return `${prefix}-${suffix}`;
+}
 function Badge({ children }: { children: ReactNode }) {
   const value = String(children);
   return (
@@ -524,14 +538,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
             } as Record<string, string>
           )[targetTab];
     if (next.code !== undefined && !next.code && codeKind) {
-      try {
-        next.code = (await adminConfigurationApi.previewCode(codeKind)).code;
-      } catch (error) {
-        setNotice(
-          error instanceof Error ? error.message : 'Could not load the code. Please try again.',
-        );
-        return;
-      }
+      next.code = suggestedConfigurationCode(codeKind);
     }
     setTab(targetTab);
     setEditing(next);
@@ -611,9 +618,15 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
         }
         action={
           <button
+            type="button"
             className="sa-button"
-            disabled={!department}
-            onClick={() => addOrganisationRecord('Cost centres')}
+            onClick={() => {
+              if (!department) {
+                setNotice('Select a school and department in the organisation tree before adding a cost centre.');
+                return;
+              }
+              addOrganisationRecord('Cost centres');
+            }}
           >
             <LuPlus /> Add cost centre
           </button>
@@ -651,9 +664,19 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
         }
         action={
           <button
+            type="button"
             className="sa-button"
-            disabled={!centre?.details?.allocation_id}
-            onClick={() => addOrganisationRecord('Budget lines')}
+            onClick={() => {
+              if (!centre) {
+                setNotice('Select a cost centre before adding a budget line.');
+                return;
+              }
+              if (!centre.details?.allocation_id) {
+                setNotice('Set a budget allocation for this cost centre before adding a budget line.');
+                return;
+              }
+              addOrganisationRecord('Budget lines');
+            }}
           >
             <LuPlus /> Add budget line
           </button>
@@ -842,6 +865,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
             note="Organisation structure"
             action={
               <button
+                type="button"
                 className="sa-button"
                 onClick={() => addOrganisationRecord('Schools & departments', 'School')}
               >
@@ -859,6 +883,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               .map((school) => (
                 <div className="sa-tree" key={school}>
                   <button
+                    type="button"
                     aria-pressed={selected === school}
                     onClick={() => {
                       setSelected(school);
@@ -873,6 +898,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                   </button>
                   {(schools.find((s) => s.id === school)?.departments || []).map((department) => (
                     <button
+                      type="button"
                       key={department.id}
                       aria-pressed={selectedDepartment === department.id && selected === school}
                       onClick={() => {
@@ -896,6 +922,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 note="School profile and financial structure"
                 action={
                   <button
+                    type="button"
                     className="sa-button"
                     onClick={() => {
                       const row = organisationRows.find((item) => item.id === school?.record_id);
@@ -971,9 +998,15 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 note="Departments, their heads and funding."
                 action={
                   <button
+                    type="button"
                     className="sa-button"
-                    disabled={!school}
-                    onClick={() => addOrganisationRecord('Schools & departments', 'Department')}
+                    onClick={() => {
+                      if (!school) {
+                        setNotice('Add a school first, then select it before adding a department.');
+                        return;
+                      }
+                      addOrganisationRecord('Schools & departments', 'Department');
+                    }}
                   >
                     <LuPlus />
                     Add department
@@ -1148,22 +1181,26 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 owner: editing.owner.trim(),
               };
               if (!draft.name || !draft.owner || (draft.id.includes(':') && !reason.trim())) return;
-              const saved = await mutate(() =>
-                tab === 'Document templates'
-                  ? adminConfigurationApi.saveTemplate(
-                      { record: draft, reason: reason.trim(), effective },
-                      templateFile,
-                    )
-                  : adminConfigurationApi.saveChange(
-                      {
-                        tab,
-                        record: draft,
-                        reason: reason.trim(),
-                        effective,
-                      },
-                      editingChangeId,
-                    ),
-              );
+              const savedChangeId: { value: string | null } = { value: null };
+              const saved = await mutate(async () => {
+                if (tab === 'Document templates') {
+                  return adminConfigurationApi.saveTemplate(
+                    { record: draft, reason: reason.trim(), effective },
+                    templateFile,
+                  );
+                }
+                const change = await adminConfigurationApi.saveChange(
+                  {
+                    tab,
+                    record: draft,
+                    reason: reason.trim(),
+                    effective,
+                  },
+                  editingChangeId,
+                );
+                savedChangeId.value = change.id;
+                return change;
+              });
               if (!saved) {
                 if (!editing.id.includes(':') && editing.code) {
                   const selectedEffective = effective;
@@ -1171,6 +1208,11 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                   setEffective(selectedEffective);
                 }
                 return;
+              }
+              if (savedChangeId.value) {
+                const submittedId = savedChangeId.value;
+                const submitted = await mutate(() => adminConfigurationApi.reviewChange(submittedId, 'submit'));
+                if (!submitted) return;
               }
               closeEditor();
               setNotice('Sent for approval.');
@@ -2461,6 +2503,7 @@ function RecordTable({
                 <td data-label={nameHeading || 'Department'}>
                   {onOpen ? (
                     <button
+                      type="button"
                       className="text-button"
                       aria-expanded={expandedContent ? expandedId === row.id : undefined}
                       aria-pressed={expandedContent ? undefined : expandedId === row.id}
@@ -2497,7 +2540,7 @@ function RecordTable({
                 </td>
                 {!readOnly && (
                   <td>
-                    <button className="text-button" onClick={() => onEdit(row)}>
+                    <button type="button" className="text-button" onClick={() => onEdit(row)}>
                       {editLabel} <LuArrowUpRight />
                     </button>
                   </td>
