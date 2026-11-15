@@ -1,4 +1,3 @@
-import { useEffect, useState, type FormEvent } from 'react';
 import { LuX } from 'react-icons/lu';
 
 export interface PurchaseOrderRecord {
@@ -34,30 +33,7 @@ export function PurchaseOrderActionDialogs({
   dialog: PurchaseOrderDialog;
   onClose: () => void;
 }) {
-  const [subject, setSubject] = useState('');
-  const [message, setMessage] = useState('');
-  const [validation, setValidation] = useState('');
-  const [reminderNotice, setReminderNotice] = useState('');
-
-  useEffect(() => {
-    setReminderNotice('');
-    if (dialog === 'message') {
-      setSubject('');
-      setMessage('');
-      setValidation('');
-    }
-  }, [dialog, order?.id]);
-
   if (!order || !dialog) return null;
-
-  function submitMessage(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!subject.trim() || !message.trim()) {
-      setValidation('Enter both a subject and a message.');
-      return;
-    }
-    setValidation('Messaging is unavailable because the backend has no purchase order messaging endpoint. Nothing was sent.');
-  }
 
   const title = dialog === 'view' ? `Purchase order ${order.id}` : `Message about ${order.id}`;
 
@@ -114,14 +90,11 @@ export function PurchaseOrderActionDialogs({
           </section>
         </div>
         <footer className="bho-dialog-footer bho-dialog-footer-split">
-          <div>
-            <p>Reminders cannot be sent until Django provides a purchase order reminder action.</p>
-            {reminderNotice && <p className="bho-dialog-validation" role="status">{reminderNotice}</p>}
-          </div>
-          <div><button className="bho-dialog-secondary" type="button" onClick={onClose}>Close</button><button className="bho-dialog-primary" type="button" onClick={() => setReminderNotice('No reminder was sent because the backend reminder action is unavailable.')}>Send Reminder</button></div>
+          <p>Reminders cannot be sent until Django provides a purchase order reminder action.</p>
+          <div><button className="bho-dialog-secondary" type="button" onClick={onClose}>Close</button><button className="bho-dialog-primary" type="button" disabled>Send Reminder</button></div>
         </footer>
       </> : <>
-        <form onSubmit={submitMessage} noValidate>
+        <form>
           <div className="bho-dialog-scroll">
             <p className="bho-dialog-info" role="status">The recipient and message delivery service are not available from the current backend.</p>
             <section className="bho-dialog-section">
@@ -141,10 +114,9 @@ export function PurchaseOrderActionDialogs({
             </section>
             <section className="bho-dialog-section">
               <h3>Message</h3>
-              <label className="bho-dialog-field">Subject<input value={subject} onChange={(event) => { setSubject(event.target.value); setValidation(''); }} required maxLength={255} placeholder="Subject" /></label>
-              <label className="bho-dialog-field">Message<textarea value={message} onChange={(event) => { setMessage(event.target.value); setValidation(''); }} required rows={5} placeholder="Write your message to the Procurement Officer..." /></label>
-              {validation && <p className="bho-dialog-validation" role="alert">{validation}</p>}
-              <div className="bho-dialog-send-row"><span>Sending is unavailable until Django supports purchase order messaging.</span><button className="bho-dialog-primary" type="submit">Send Message</button></div>
+              <label className="bho-dialog-field">Subject<input required maxLength={255} placeholder="Subject" /></label>
+              <label className="bho-dialog-field">Message<textarea required rows={5} placeholder="Write your message to the Procurement Officer..." /></label>
+              <div className="bho-dialog-send-row"><span>Sending is unavailable until Django supports purchase order messaging.</span><button className="bho-dialog-primary" type="button" disabled>Send Message</button></div>
             </section>
           </div>
           <footer className="bho-dialog-footer bho-dialog-footer-split">

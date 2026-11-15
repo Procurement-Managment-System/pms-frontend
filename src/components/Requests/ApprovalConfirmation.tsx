@@ -37,7 +37,7 @@ export function ApprovalConfirmation({ busy, error, record, onConfirm, onCancel 
         <header className="flex items-start justify-between gap-3">
           <div>
             <h3 className="m-0 text-lg font-semibold" id="approval-confirmation-title">Approve requisition</h3>
-            <p className="mb-0 mt-1 text-xs text-muted">Confirm the approval of this requisition.</p>
+            <p className="mb-0 mt-1 text-xs text-muted">Confirm approval. This advances it to the next configured workflow step.</p>
           </div>
           <button type="button" aria-label="Close approval confirmation" disabled={busy} onClick={onCancel} className="rounded-md p-1 text-muted hover:bg-surface disabled:opacity-50"><span aria-hidden="true">×</span></button>
         </header>
