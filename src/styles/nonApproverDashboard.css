@@ -895,3 +895,126 @@
 .supplier-delivery-progress { display:flex; align-items:center; gap:5px; }.supplier-delivery-progress i { display:block; width:55px; height:5px; overflow:hidden; border-radius:99px; background:var(--surface); }.supplier-delivery-progress i b { display:block; height:100%; border-radius:inherit; background:#17a567; }.supplier-delivery-progress small { color:var(--muted); font-size:6px; }
 @media(max-width:700px) { .supplier-delivery-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); }.supplier-delivery-filters { flex-wrap:wrap; }.supplier-delivery-filters label { flex-basis:100%; }.supplier-delivery-tabs button { min-height:28px; } }
 .supplier-deliveries-page > header h1 { margin:0 0 3px; color:var(--content); font-size:14px; line-height:1.3; }
+.supplier-po-page-heading { margin:0; color:var(--content); font-size:14px; }
+.supplier-po-back { display:inline-flex; width:fit-content; align-items:center; gap:5px; padding:4px 0; color:var(--muted); font-size:8px; }
+.supplier-po-page-detail-open { gap:8px; }
+/* Dashboard filter selects use one native dropdown arrow, not a duplicate custom chevron. */
+.non-approver-dashboard .supplier-filter-field::after { display:none !important; }
+.non-approver-dashboard .supplier-filter-field select { appearance:auto !important; padding-right:9px; }
+/* Purchase order detail: use the full page width with readable spacing and type. */
+.supplier-po-page-detail-open { width:100%; max-width:none; gap:12px; }
+.supplier-po-page-detail-open .supplier-po-back { min-height:28px; padding:5px 8px; border:1px solid var(--line); border-radius:5px; background:var(--panel); color:var(--content); font-size:10px; }
+.supplier-po-page-detail-open .supplier-po-detail-title { align-items:flex-start; padding:2px 3px; }
+.supplier-po-page-detail-open .supplier-po-detail-title h2 { font-size:16px; }
+.supplier-po-page-detail-open .supplier-po-detail-title p { font-size:11px; }
+.supplier-po-page-detail-open .supplier-po-overview { grid-template-columns:repeat(6,minmax(0,1fr)); gap:12px; padding:13px; border-radius:7px; }
+.supplier-po-page-detail-open .supplier-po-overview small { font-size:9px; }
+.supplier-po-page-detail-open .supplier-po-overview strong { font-size:11px; white-space:normal; overflow-wrap:anywhere; }
+.supplier-po-page-detail-open .supplier-po-detail-grid { grid-template-columns:minmax(0,1.7fr) minmax(280px,.9fr); gap:14px; align-items:start; }
+.supplier-po-page-detail-open .supplier-po-main-column { gap:12px; }
+.supplier-po-page-detail-open .supplier-po-items-card h3,.supplier-po-page-detail-open .supplier-po-tracking h3,.supplier-po-page-detail-open .supplier-po-documents h3 { min-height:36px; padding:10px 12px; font-size:12px; }
+.supplier-po-page-detail-open .supplier-po-items-card .supplier-po-table-scroll table { min-width:0; }
+.supplier-po-page-detail-open .supplier-po-items-card .supplier-po-table-scroll th { padding:9px 10px; color:var(--muted); font-size:10px; }
+.supplier-po-page-detail-open .supplier-po-items-card .supplier-po-table-scroll td { padding:10px; font-size:11px; }
+.supplier-po-page-detail-open .supplier-po-tracking ol { gap:2px; padding:12px 13px 14px; }
+.supplier-po-page-detail-open .supplier-po-tracking li { min-height:41px; gap:9px; }
+.supplier-po-page-detail-open .supplier-po-tracking li strong { font-size:10px; }
+.supplier-po-page-detail-open .supplier-po-tracking li small { font-size:9px; line-height:1.4; }
+.supplier-po-page-detail-open .supplier-po-timeline-dot { width:7px; height:7px; }
+.supplier-po-page-detail-open .supplier-po-documents { padding-bottom:12px; }
+.supplier-po-page-detail-open .supplier-po-documents > div { gap:8px; padding:10px 12px 0; }
+.supplier-po-page-detail-open .supplier-po-documents button { min-height:31px; padding:0 10px; font-size:9px; }
+.supplier-po-page-detail-open .supplier-po-actions { gap:8px; }
+@media(max-width:900px) { .supplier-po-page-detail-open .supplier-po-overview { grid-template-columns:repeat(3,minmax(0,1fr)); }.supplier-po-page-detail-open .supplier-po-detail-grid { grid-template-columns:minmax(0,1fr); }.supplier-po-page-detail-open .supplier-po-tracking ol { grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:12px; } }
+@media(max-width:560px) { .supplier-po-page-detail-open .supplier-po-overview { grid-template-columns:repeat(2,minmax(0,1fr)); }.supplier-po-page-detail-open .supplier-po-tracking ol { grid-template-columns:minmax(0,1fr); }.supplier-po-page-detail-open .supplier-po-detail-grid { grid-template-columns:minmax(0,1fr); } }
+/* Fill the available workspace height in the dedicated PO detail view. */
+.supplier-po-page-detail-open { min-height:calc(100dvh - 190px); display:flex; flex-direction:column; }
+.supplier-po-page-detail-open .supplier-po-detail-grid { flex:1 1 auto; min-height:0; align-items:stretch; }
+.supplier-po-page-detail-open .supplier-po-main-column { grid-template-rows:minmax(0,1fr) auto; align-content:stretch; }
+.supplier-po-page-detail-open .supplier-po-items-card { display:flex; min-height:220px; flex-direction:column; }
+.supplier-po-page-detail-open .supplier-po-items-card .supplier-po-table-scroll { flex:1; }
+.supplier-po-page-detail-open .supplier-po-tracking { min-height:100%; }
+@media(max-width:900px) { .supplier-po-page-detail-open { min-height:0; }.supplier-po-page-detail-open .supplier-po-main-column { grid-template-rows:auto auto; }.supplier-po-page-detail-open .supplier-po-items-card { min-height:0; }.supplier-po-page-detail-open .supplier-po-tracking { min-height:0; } }
+/* Make purchase order delivery status flow easier to scan. */
+.supplier-po-page-detail-open .supplier-po-tracking h3 { min-height:42px; font-size:13px; }
+.supplier-po-page-detail-open .supplier-po-tracking ol { gap:0; padding:15px 16px 17px; }
+.supplier-po-page-detail-open .supplier-po-tracking li { min-height:48px; gap:11px; padding-bottom:8px; }
+.supplier-po-page-detail-open .supplier-po-tracking li:not(:last-child)::before { top:10px; bottom:-1px; left:4px; width:2px; background:color-mix(in srgb,var(--muted) 35%,var(--line)); }
+.supplier-po-page-detail-open .supplier-po-timeline-dot { position:relative; z-index:2; width:10px; height:10px; flex:0 0 10px; margin-top:2px; border:2px solid var(--panel); border-radius:50%; background:#8792a7; box-shadow:0 0 0 1px #8792a7; }
+.supplier-po-page-detail-open .supplier-po-tracking li.complete .supplier-po-timeline-dot { background:#16a36a; box-shadow:0 0 0 1px #16a36a,0 0 0 3px color-mix(in srgb,#16a36a 18%,transparent); }
+.supplier-po-page-detail-open .supplier-po-tracking li.current .supplier-po-timeline-dot { background:#258bd2; box-shadow:0 0 0 1px #258bd2,0 0 0 4px color-mix(in srgb,#258bd2 22%,transparent); }
+.supplier-po-page-detail-open .supplier-po-tracking li > div { gap:4px; }
+.supplier-po-page-detail-open .supplier-po-tracking li strong { color:var(--content); font-size:11px; font-weight:600; line-height:1.35; }
+.supplier-po-page-detail-open .supplier-po-tracking li.current strong { color:#258bd2; }
+.supplier-po-page-detail-open .supplier-po-tracking li small { color:var(--muted); font-size:10px; line-height:1.4; }
+
+.supplier-po-page-detail-open .supplier-po-detail-grid { grid-template-columns:minmax(0,1.7fr) minmax(280px,1.1fr); }
+.supplier-delivery-filters > label,.supplier-delivery-filters > select,.supplier-delivery-filters > button { box-sizing:border-box; height:30px !important; min-height:30px !important; align-self:center; }
+/* Supplier Deliveries: more legible summary, tabs, and aligned controls. */
+.supplier-delivery-kpis { gap:10px; }
+.supplier-delivery-kpis article { min-height:68px; grid-template-columns:27px 1fr; column-gap:9px; padding:11px 13px; border-radius:8px; }
+.supplier-delivery-kpis article svg { width:23px; height:23px; padding:5px; }
+.supplier-delivery-kpis article strong { font-size:16px; }
+.supplier-delivery-kpis article span { font-size:9px; }
+.supplier-delivery-tabs { gap:7px; }
+.supplier-delivery-tabs button { min-height:29px; padding:0 12px; font-size:8px; }
+.supplier-delivery-filters { align-items:center; gap:8px; }
+.supplier-delivery-filters > label,.supplier-delivery-filters > select,.supplier-delivery-filters > button { box-sizing:border-box; height:34px !important; min-height:34px !important; align-self:center; }
+.supplier-delivery-filters > label { padding:0 10px; }
+.supplier-delivery-filters input,.supplier-delivery-filters select,.supplier-delivery-filters > button { font-size:8px; }
+.supplier-delivery-filters select { padding-inline:10px; }
+.supplier-delivery-filters > button { padding-inline:11px; }
+/* Supplier Deliveries: second size increase. */
+.supplier-delivery-kpis article { min-height:78px; padding:13px 15px; }
+.supplier-delivery-kpis article svg { width:26px; height:26px; }
+.supplier-delivery-kpis article strong { font-size:18px; }
+.supplier-delivery-kpis article span { font-size:10px; }
+.supplier-delivery-tabs button { min-height:33px; padding-inline:15px; font-size:9px; }
+.supplier-delivery-filters > label,.supplier-delivery-filters > select,.supplier-delivery-filters > button { height:38px !important; min-height:38px !important; }
+.supplier-delivery-filters input,.supplier-delivery-filters select,.supplier-delivery-filters > button { font-size:9px; }
+/* Supplier Deliveries: larger dashboard controls and KPI cards. */
+.supplier-delivery-kpis { gap:12px; }
+.supplier-delivery-kpis article { min-height:90px; padding:15px 17px; }
+.supplier-delivery-kpis article svg { width:29px; height:29px; }
+.supplier-delivery-kpis article strong { font-size:20px; }
+.supplier-delivery-kpis article span { font-size:11px; }
+.supplier-delivery-tabs { gap:9px; }
+.supplier-delivery-tabs button { min-height:37px; padding-inline:17px; font-size:10px; }
+.supplier-delivery-filters { gap:10px; }
+.supplier-delivery-filters > label,.supplier-delivery-filters > select,.supplier-delivery-filters > button { height:42px !important; min-height:42px !important; }
+.supplier-delivery-filters input,.supplier-delivery-filters select,.supplier-delivery-filters > button { font-size:10px; }
+
+/* Carry the larger, clearer control sizing across supplier workspace pages. */
+.supplier-contracts-stats article { min-height:78px; padding:13px 15px; }
+.supplier-contracts-stats article > svg { width:25px; height:25px; }
+.supplier-contracts-stats article strong { font-size:18px; }
+.supplier-contracts-stats article span { font-size:10px; }
+.supplier-contracts-stats article small { font-size:8px; }
+.supplier-contracts-tabs button,.supplier-po-tabs button { min-height:37px; padding:0 15px; font-size:9px; }
+.supplier-contracts-toolbar > label,.supplier-contracts-filter { height:42px; min-height:42px; }
+.supplier-document-stats article { min-height:72px; padding:12px 14px; }
+.supplier-document-stats article > span > b { font-size:17px; }
+.supplier-document-controls > label,.supplier-document-controls select,.supplier-document-controls > button { height:38px; font-size:9px; }
+.supplier-quotations-toolbar :is(input,select,button) { min-height:38px; }
+.supplier-quotations-toolbar input { font-size:10px; }
+@media(max-width:700px) { .supplier-contracts-stats article { min-height:68px; }.supplier-contracts-toolbar > label,.supplier-contracts-filter { height:38px; min-height:38px; }.supplier-document-controls > label { flex-basis:100%; } }
+
+/* Supplier filter choices use the same selected state as primary action buttons. */
+.app.app-shell .supplier-quotations-page :is([role="tab"].active,[aria-pressed="true"],[aria-selected="true"]),
+.app.app-shell .supplier-po-page :is(.supplier-po-tabs button.active,[aria-pressed="true"],[aria-selected="true"]),
+.app.app-shell .supplier-chat-filters button.active,
+.app.app-shell .supplier-opportunity-subtabs button.selected,
+.app.app-shell .supplier-contracts-tabs button.active,
+.app.app-shell .supplier-delivery-tabs button.active {
+  border-color:#704cf3 !important;
+  background:#704cf3 !important;
+  color:#fff !important;
+}
+/* Give supplier quotation detail dialogs more room and readable content. */
+.supplier-quote-dialog { width:min(620px,calc(100vw - 40px)); padding:28px; border-radius:12px; }
+.supplier-quote-dialog h2 { margin-bottom:20px; font-size:19px; }
+.supplier-quote-dialog dl { grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 24px; font-size:14px; }
+.supplier-quote-dialog dt { margin-bottom:3px; }
+.supplier-quote-dialog dd { line-height:1.5; }
+.supplier-quote-dialog-close { top:12px; right:14px; font-size:24px; }
+@media(max-width:520px) { .supplier-quote-dialog { width:calc(100vw - 28px); padding:22px; }.supplier-quote-dialog dl { grid-template-columns:1fr; gap:12px; } }

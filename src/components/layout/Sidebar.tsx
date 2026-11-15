@@ -233,6 +233,7 @@ export function Sidebar({
                   <NavIcon size={20} aria-hidden="true" /><span>{label}</span>
                 </button>
               ))}
+              <p className="requester-workspace-heading supplier-manage-heading">MANAGE</p>
               {items.filter(({ label }) => ['Company Profile', 'Supporting Documents', 'Contracts / Awards', 'Purchase Orders', 'Deliveries'].includes(label)).map(({ label, icon: NavIcon }) => (
                 <button key={label} type="button" className={`nav-item ${page === label ? 'selected' : ''}`} onClick={() => navigate(label)}>
                   <NavIcon size={20} aria-hidden="true" /><span>{label}</span>

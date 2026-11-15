@@ -37,3 +37,29 @@
 .supplier-opportunity-filters label { border:1px solid #7b879c !important; box-shadow:0 0 0 1px color-mix(in srgb,#7b879c 35%,transparent) !important; }
 .app.light .supplier-opportunity-filters label { border-color:#aab5c5 !important; box-shadow:0 0 0 1px #aab5c533 !important; }
 .supplier-opportunity-filters .op-search:focus-within,.supplier-opportunity-filters label:focus-within { border-color:#704cf3 !important; box-shadow:0 0 0 2px #704cf355 !important; }
+/* Draw full input and select boxes for opportunity filters. */
+.supplier-opportunity-filters > label { box-sizing:border-box !important; min-height:32px !important; border:1px solid #66738b !important; border-radius:6px !important; background:var(--op-panel,#151a36) !important; box-shadow:inset 0 0 0 1px color-mix(in srgb,#66738b 22%,transparent) !important; }
+.supplier-opportunity-filters > label:focus-within { border-color:#8068ff !important; box-shadow:0 0 0 2px #8068ff66 !important; }
+.supplier-opportunity-filters > label.op-map-toggle { min-height:0 !important; border:0 !important; background:transparent !important; box-shadow:none !important; }
+.app.light .supplier-opportunity-filters > label:not(.op-map-toggle) { border-color:#98a5b8 !important; background:#fff !important; box-shadow:inset 0 0 0 1px #98a5b822 !important; }
+.app.light .supplier-opportunity-filters > label:not(.op-map-toggle):focus-within { border-color:#704cf3 !important; box-shadow:0 0 0 2px #704cf355 !important; }
+/* Clearly separated, aligned search and filter input boxes. */
+.supplier-opportunity-filters { grid-template-columns:minmax(220px,2fr) repeat(4,minmax(125px,1fr)) auto auto !important; gap:8px !important; }
+.supplier-opportunity-filters > label:not(.op-map-toggle) { height:36px !important; padding:0 8px !important; overflow:hidden; border:1.5px solid #8794aa !important; border-radius:7px !important; background:#151a34 !important; box-shadow:0 1px 3px #05081755,inset 0 0 0 1px #ffffff0a !important; }
+.supplier-opportunity-filters > label.op-search { padding-left:30px !important; }
+.supplier-opportunity-filters > label.op-search svg { left:10px !important; width:13px !important; height:13px !important; }
+.supplier-opportunity-filters > label select,.supplier-opportunity-filters > label input { height:34px !important; padding:0 22px 0 2px !important; color:#f0f2ff !important; font-size:9px !important; }
+.supplier-opportunity-filters > label.op-search input { padding-left:0 !important; }
+.app.light .supplier-opportunity-filters > label:not(.op-map-toggle) { border-color:#9aa7ba !important; background:#fff !important; box-shadow:0 1px 3px #27364b1a,inset 0 0 0 1px #25324b0a !important; }
+.app.light .supplier-opportunity-filters > label select,.app.light .supplier-opportunity-filters > label input { color:#29344c !important; }
+.supplier-opportunity-filters > label:not(.op-map-toggle):focus-within { border-color:#704cf3 !important; box-shadow:0 0 0 2px #704cf355,0 1px 3px #05081733 !important; }
+@media(max-width:1000px) { .supplier-opportunity-filters { grid-template-columns:repeat(3,minmax(0,1fr)) !important; } .supplier-opportunity-filters .op-search { grid-column:span 2; } }
+@media(max-width:600px) { .supplier-opportunity-filters { grid-template-columns:repeat(2,minmax(0,1fr)) !important; } .supplier-opportunity-filters .op-search { grid-column:1/-1; } }
+/* Larger, aligned controls across supplier opportunities and quotations. */
+.supplier-opportunity-stats .op-stat { min-height:72px; padding:12px 14px; }
+.supplier-opportunity-stats .op-stat small { font-size:9px; }
+.supplier-opportunity-stats .op-stat strong { font-size:18px; }
+.supplier-opportunity-subtabs button { min-height:37px; padding:0 14px; font-size:10px; }
+.supplier-opportunity-filters > label:not(.op-map-toggle),.supplier-opportunity-filters .op-reset { min-height:42px !important; height:42px !important; }
+.supplier-opportunity-filters select,.supplier-opportunity-filters input { font-size:10px !important; }
+@media(max-width:600px) { .supplier-opportunity-filters > label:not(.op-map-toggle),.supplier-opportunity-filters .op-reset { min-height:38px !important; height:38px !important; } }
