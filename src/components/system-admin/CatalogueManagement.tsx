@@ -291,8 +291,9 @@ export function CatalogueManagement({
               type="button"
               key={value}
               aria-pressed={reviewStatus === value}
+              aria-label={financeVariant ? `Show ${value === 'Pending' ? 'awaiting Finance' : value.toLowerCase()} catalogue submissions` : undefined}
               onClick={() => setReviewStatus(value)}
-              className={`rounded-xl border bg-panel p-4 text-left ${reviewStatus === value ? 'border-accent' : 'border-line'}`}
+              className={`rounded-xl border bg-panel p-4 text-left ${financeVariant ? 'finance-catalogue-kpi cursor-pointer transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent' : ''} ${reviewStatus === value ? 'border-accent' : 'border-line'}`}
             >
               <span className="block text-sm text-muted">
                 {value === 'Pending' ? 'Awaiting Finance' : value}

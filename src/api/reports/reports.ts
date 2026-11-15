@@ -1,6 +1,6 @@
 import { request, requestWithoutAuth } from '../client.ts';
 import { downloadReportPdf } from './reportPdf.ts';
-import { downloadExcel } from './tabularExport.ts';
+import { downloadCsv, downloadExcel } from './tabularExport.ts';
 
 export interface ReportType {
   report_type: string;
@@ -123,9 +123,10 @@ export const reportsApi = {
     }),
   get: (id: number, withoutAuth = false) =>
     (withoutAuth ? requestWithoutAuth : request)<ReportRun>(`/api/reports/${id}/`),
-  download: async (id: number, format: 'excel' | 'pdf', withoutAuth = false) => {
+  download: async (id: number, format: 'csv' | 'excel' | 'pdf', withoutAuth = false) => {
     const report = await (withoutAuth ? requestWithoutAuth : request)<ReportRun>(`/api/reports/${id}/`);
     if (format === 'pdf') downloadReportPdf(report);
+    else if (format === 'csv') downloadCsv(`${report.title}-${report.id}.csv`, report.columns, report.results.map((row) => report.columns.map((column) => row[column])));
     else downloadExcel(`${report.title}-${report.id}.xls`, report.columns, report.results.map((row) => report.columns.map((column) => row[column])));
   },
 };

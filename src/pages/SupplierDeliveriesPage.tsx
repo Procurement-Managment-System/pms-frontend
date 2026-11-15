@@ -13,8 +13,8 @@ const deliveries = [
 ];
 const states = ['All Deliveries','Pending','In Transit','Delivered','Delayed'] as const;
 export function SupplierDeliveriesPage() {
-  const [tab,setTab]=useState<string>('All Deliveries'); const [search,setSearch]=useState(''); const [status,setStatus]=useState('All Status'); const [queryStatus,setQueryStatus]=useState('');
-  const filtered=useMemo(()=>deliveries.filter(d=>(tab==='All Deliveries'||d.status===tab)&&(!search||`${d.id} ${d.po} ${d.item}`.toLowerCase().includes(search.toLowerCase()))&&(status==='All Status'||d.status===status)&&(queryStatus===''||d.status===queryStatus)),[tab,search,status,queryStatus]);
+  const [tab,setTab]=useState<string>('All Deliveries'); const [search,setSearch]=useState(''); const [status,setStatus]=useState('All Status');
+  const filtered=useMemo(()=>deliveries.filter(d=>(tab==='All Deliveries'||d.status===tab)&&(!search||`${d.id} ${d.po} ${d.item}`.toLowerCase().includes(search.toLowerCase()))&&(status==='All Status'||d.status===status)),[tab,search,status]);
   const count=(s:string)=>deliveries.filter(d=>d.status===s).length;
   return <section className="supplier-deliveries-page" aria-label="Supplier deliveries">
     <header><h1>Deliveries</h1><p>Track and manage delivery of goods and services for your purchase orders.</p></header>

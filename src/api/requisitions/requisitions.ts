@@ -540,9 +540,12 @@ export const requisitionsApi = {
     return apiRequest<RequisitionApprovalHistory>(`/api/requisitions/${id}/approval-history/`, { signal });
   },
 
-  approve: async (id: number, withoutAuth = false) => {
+  approve: async (id: number, withoutAuth = false, comment = '') => {
     const apiRequest = withoutAuth ? requestWithoutAuth : request;
-    return normalizeRequisition(await apiRequest<RawRequisition>(`/api/requisitions/${id}/approve/`, { method: 'POST' }));
+    return normalizeRequisition(await apiRequest<RawRequisition>(`/api/requisitions/${id}/approve/`, {
+      method: 'POST',
+      body: JSON.stringify({ comment }),
+    }));
   },
 
   returnForRevision: async (id: number, reason: string, withoutAuth = false) => {

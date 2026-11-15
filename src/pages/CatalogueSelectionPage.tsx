@@ -831,9 +831,8 @@ export function CatalogueSelectionPage({
         ) : (
           !catalogue.error && (
             <>
-              {filteredItems.length ? (
-                <div className="catalogue-results-table-wrap">
-                  <table className="catalogue-results-table">
+              <div className="catalogue-results-table-wrap">
+                <table className="catalogue-results-table">
                     <thead>
                       <tr>
                         <th scope="col">Code</th>
@@ -847,7 +846,17 @@ export function CatalogueSelectionPage({
                       </tr>
                     </thead>
                     <tbody>
-                      {pageItems.map((item, index) => {
+                      {filteredItems.length === 0 ? (
+                        <tr>
+                          <td colSpan={6}>
+                            <span role="status">
+                              {approvedItems.length === 0
+                                ? 'There are no approved catalogue items available yet.'
+                                : 'No items match your search and filters.'}
+                            </span>
+                          </td>
+                        </tr>
+                      ) : pageItems.map((item, index) => {
                         const basketItem = basket.find((entry) => entry.item.id === item.id);
                         const isSelected = Boolean(basketItem);
                         const itemRequests = demandCounts.get(item.id) ?? 0;
@@ -919,14 +928,7 @@ export function CatalogueSelectionPage({
                       })}
                     </tbody>
                   </table>
-                </div>
-              ) : (
-                <p className="catalogue-feedback" role="status">
-                  {approvedItems.length === 0
-                    ? 'There are no approved catalogue items available yet.'
-                    : 'No items match your search and filters.'}
-                </p>
-              )}
+              </div>
               <div className="catalogue-pagination">
                 <span>
                   Showing {filteredItems.length ? (page - 1) * PAGE_SIZE + 1 : 0}–

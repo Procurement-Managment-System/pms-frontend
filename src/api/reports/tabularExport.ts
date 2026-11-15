@@ -32,6 +32,20 @@ export function downloadExcel(name: string, columns: string[], rows: ExportCell[
   saveBlob(new Blob([xml], { type: 'application/vnd.ms-excel;charset=utf-8' }), `${name.replace(/\.(csv|xlsx?)$/i, '')}.xls`);
 }
 
+export function downloadCsv(name: string, columns: string[], rows: ExportCell[][]) {
+  const csv = [columns, ...rows]
+    .map((row) =>
+      row
+        .map((value) => `"${text(value).replaceAll('"', '""')}"`)
+        .join(','),
+    )
+    .join('\r\n');
+  saveBlob(
+    new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' }),
+    `${name.replace(/\.(csv|xlsx?)$/i, '')}.csv`,
+  );
+}
+
 export function downloadPdf(name: string, title: string, columns: string[], rows: ExportCell[][]) {
   const landscape = columns.length > 5;
   const doc = new jsPDF({ orientation: landscape ? 'landscape' : 'portrait', unit: 'pt', format: 'a4' });
