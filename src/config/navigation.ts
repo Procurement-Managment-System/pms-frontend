@@ -65,7 +65,6 @@ export const financeNavigation: NavigationItem[] = [
   { label: 'Financial coding', icon: LuSettings2 },
   { label: 'Payments', icon: LuWallet },
   { label: 'Reports', icon: LuChartColumn },
-  { label: 'Audit trail', icon: LuSettings2 },
 ];
 
 export const budgetHolderNavigation: NavigationItem[] = [
@@ -90,7 +89,7 @@ export const budgetHolderSidebarNavigation: NavigationItem[] = [
   { label: 'Approval queue', displayLabel: 'Approval', icon: LuCircleCheck },
   { label: 'Budget availability', displayLabel: 'Budget', icon: LuWallet },
   { label: 'Reports', icon: LuChartColumn },
-  { label: 'Audit Trail', icon: LuActivity },
+  { label: 'Audit Trail', icon: LuSettings2 },
 ];
 
 export const financeRequestNavigation: NavigationItem[] = [

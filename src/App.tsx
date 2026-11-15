@@ -685,6 +685,7 @@ export function AdminApp({
             !(access.id === 'finance' && page === 'Payments') &&
             !(access.id === 'finance' && page === 'Audit trail') &&
             !(access.id === 'budget-holder' && page === 'Audit Trail') &&
+            !(access.id === 'budget-holder' && page === 'Reports') &&
             page !== 'Requests' &&
             page !== 'Bid Evaluation' &&
             page !== 'Dashboard' &&

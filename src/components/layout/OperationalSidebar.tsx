@@ -50,7 +50,11 @@ export function OperationalSidebar({
   if (props.showDashboard && !items.some((item) => /dashboard|overview/i.test(item.label))) {
     items.unshift({ label: 'Dashboard', displayLabel: 'Overview', icon: LuLayoutDashboard });
   }
-  const finance = items.filter((item) => /budget|report|financial/i.test(item.label));
+  const finance = items.filter(
+    (item) =>
+      /budget|report|financial/i.test(item.label) ||
+      (props.budgetHolderStyle && item.label === 'Audit Trail'),
+  );
   const vendors = items.filter((item) => /supplier|vendor|comparison/i.test(item.label));
   const main = items.filter((item) => !finance.includes(item) && !vendors.includes(item));
   const requestItems = (props.requestItems ?? []).map((item) =>

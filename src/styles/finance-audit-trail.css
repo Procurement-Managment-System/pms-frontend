@@ -11,3 +11,7 @@
 .finance-audit-detail{animation:audit-detail-in 160ms ease-out}
 @keyframes audit-detail-in{from{transform:translateX(12px);opacity:.6}to{transform:translateX(0);opacity:1}}
 @media(prefers-reduced-motion:reduce){.finance-audit-detail{animation:none}}
+/* Match Budget Holder metric cards: icon beside the figures. */
+.budget-holder-audit [aria-label="Audit activity summary"] > article > div{display:flex;align-items:center;gap:12px}
+.budget-holder-audit [aria-label="Audit activity summary"] > article > div > div{min-width:0;flex:1}
+.budget-holder-audit [aria-label="Audit activity summary"] > article > div > span{order:-1;flex:none}

@@ -17,14 +17,30 @@ test('Budget Holder sidebar uses existing overview, approval and finance destina
       displayLabel || label,
     ]),
     [
-      ['Approval queue', 'Approval queue'],
+      ['Review Requests', 'Request Review'],
+      ['Approval queue', 'Approval'],
       ['Budget availability', 'Budget'],
       ['Reports', 'Reports'],
+      ['Audit Trail', 'Audit Trail'],
     ],
   );
   for (const page of ['Review request', 'Approve request', 'Return request', 'Reject request']) {
     assert.ok(profile.pages.includes(page), `${page} remains available inside the workspace`);
   }
+});
+
+test('Audit Trail appears below Reports only in the Budget Holder sidebar', () => {
+  const budgetHolderProfile = accessProfileForRoles(['Budget Holder']);
+  assert.ok(budgetHolderProfile);
+  const budgetHolderLabels = navigationForAccess(budgetHolderProfile.pages).map(({ label }) => label);
+  const reportsIndex = budgetHolderLabels.indexOf('Reports');
+
+  assert.ok(reportsIndex >= 0);
+  assert.equal(budgetHolderLabels[reportsIndex + 1], 'Audit Trail');
+
+  const profile = accessProfileForRoles(['Finance']);
+  assert.ok(profile);
+  assert.ok(!navigationForAccess(profile.pages).some(({ label }) => label === 'Audit trail'));
 });
 
 test('internal requester roles can open the shared create-request flow', () => {

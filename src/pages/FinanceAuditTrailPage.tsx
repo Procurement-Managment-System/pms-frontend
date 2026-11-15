@@ -135,7 +135,7 @@ export function FinanceAuditTrailPage({ audience = 'Finance' }: { audience?: str
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Audit export could not be loaded.'); }
   }
 
-  return <DashboardPageLayout eyebrow={`${audience} / Audit Trail`} title="Audit Trail" description="Track and review activities, approvals and changes across the procurement process." className="finance-audit-page" controls={<button type="button" onClick={() => { clearFilters(); closeDetails(); }} className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-content"><LuRefreshCw size={14}/>Reset filters</button>}>
+  return <DashboardPageLayout eyebrow={`${audience} / Audit Trail`} title="Audit Trail" description="Track and review activities, approvals and changes across the procurement process." className={`finance-audit-page ${audience === 'Budget Holder' ? 'budget-holder-audit' : ''}`} controls={<button type="button" onClick={() => { clearFilters(); closeDetails(); }} className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-content"><LuRefreshCw size={14}/>Reset filters</button>}>
     {error && <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-900">{error}</div>}
     <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Audit activity summary">
       <SummaryCard label="Total Activities" value={count.toLocaleString()} note="Matching audit records" icon={<LuActivity size={18}/>} tone="accent"/>

@@ -8,7 +8,6 @@ import {
   LuCalendarDays,
   LuChartNoAxesCombined,
   LuFileChartColumn,
-  LuPencil,
   LuRefreshCw,
   LuX,
 } from 'react-icons/lu';
@@ -60,10 +59,10 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
   const [history, setHistory] = useState<ReportHistoryItem[]>([]);
   const [historyCount, setHistoryCount] = useState(0);
   const [page, setPage] = useState(1);
-  const [selectedType, setSelectedType] = useState('system_activity');
-  const [range, setRange] = useState('30');
-  const [dateFrom, setDateFrom] = useState(() => localDate(new Date(Date.now() - 29 * 86400000)));
-  const [dateTo, setDateTo] = useState(() => localDate(new Date()));
+  const [selectedType, setSelectedType] = useState(budgetHolder ? 'department_spending' : 'system_activity');
+  const [range, setRange] = useState(budgetHolder ? 'all' : '30');
+  const [dateFrom, setDateFrom] = useState(() => budgetHolder ? '' : localDate(new Date(Date.now() - 29 * 86400000)));
+  const [dateTo, setDateTo] = useState(() => budgetHolder ? '' : localDate(new Date()));
   const [activityModule, setActivityModule] = useState('');
   const [activityAction, setActivityAction] = useState('');
   const [scopeIds, setScopeIds] = useState({ department: '', campus: '' });
@@ -80,12 +79,14 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
     return () => controller.abort();
   }, [budgetHolder]);
   const [format, setFormat] = useState<ExportFormat>('csv');
+  const [showBudgetAdvanced, setShowBudgetAdvanced] = useState(false);
   const [report, setReport] = useState<ReportRun | null>(null);
   const [modal, setModal] = useState<ModalState>(null);
   const [busy, setBusy] = useState(false);
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [reportGenerated, setReportGenerated] = useState('');
 
   const selected = types.find((item) => item.report_type === selectedType);
   const pageCount = Math.max(1, Math.ceil(historyCount / historyPageSize));
@@ -152,19 +153,25 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
 
   function editHistory(item: ReportHistoryItem) {
     setSelectedType(item.report_type);
+    if (budgetHolder && item.filters.department) {
+      setScopeIds((current) => ({ ...current, department: item.filters.department }));
+    }
     setDateFrom(item.filters.date_from ?? '');
     setDateTo(item.filters.date_to ?? '');
     setFormat('csv');
     setActivityModule(item.filters.module ?? '');
-    setActivityAction(item.filters.action ?? '');
+    setActivityAction(budgetHolder ? item.filters.status ?? '' : item.filters.action ?? '');
     setRange(item.filters.date_from || item.filters.date_to ? 'custom' : 'all');
     setModal(null);
+    setReportGenerated('');
+    if (budgetHolder) setShowBudgetAdvanced(true);
     document.querySelector('main')?.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   async function generate(filtersOverride?: Record<string, string>) {
     setBusy(true);
     setError('');
+    if (budgetHolder) setReportGenerated('');
     try {
       const filters: Record<string, string> = filtersOverride ?? { report_type: selectedType };
       if (!filtersOverride) {
@@ -173,13 +180,23 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
         if (supportedFilters.includes('date_to') && dateTo) filters.date_to = dateTo;
         if (selectedType === 'system_activity' && activityModule) filters.module = activityModule;
         if (selectedType === 'system_activity' && activityAction) filters.action = activityAction;
+        if (budgetHolder && supportedFilters.includes('status') && activityAction) filters.status = activityAction;
         if (supportedFilters.includes('department') && scopeIds.department) filters.department = scopeIds.department;
         if (supportedFilters.includes('campus') && scopeIds.campus) filters.campus = scopeIds.campus;
       }
       const created = await reportsApi.generate(filters);
       setReport(created);
-      setModal('details');
-      await refresh();
+      if (budgetHolder) {
+        setModal(null);
+        setReportGenerated(`${created.title} is ready to download.`);
+        setPage(1);
+        const latest = await reportsApi.history(1);
+        setHistory(latest.results);
+        setHistoryCount(latest.count);
+      } else {
+        setModal('details');
+        await refresh();
+      }
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Unable to generate this report.');
     } finally { setBusy(false); }
@@ -196,6 +213,123 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
   async function download(id: number, exportFormat: ExportFormat = format) {
     try { await reportsApi.download(id, exportFormat); }
     catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to download this report.'); }
+  }
+
+  function budgetHolderReportLabel(reportType: string) {
+    if (reportType === 'department_spending') return 'Budget utilization';
+    if (reportType === 'department_requests') return 'Approval history';
+    if (reportType === 'department_procurement') return 'Procurement activity';
+    return types.find((type) => type.report_type === reportType)?.name ?? reportType;
+  }
+
+  async function rerunReport(item: ReportHistoryItem) {
+    if (!budgetHolder) {
+      await generate(item.filters);
+      return;
+    }
+    const supported = types.find((type) => type.report_type === item.report_type)?.filters ?? [];
+    const filters: Record<string, string> = { report_type: item.report_type };
+    for (const key of ['department', 'date_from', 'date_to', 'financial_year', 'status']) {
+      const value = item.filters[key];
+      if (supported.includes(key) && value) filters[key] = value;
+    }
+    await generate(filters);
+  }
+
+  if (budgetHolder) {
+    const budgetDate = new Intl.DateTimeFormat('en-GB', {
+      day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: timezone,
+    }).format(new Date());
+
+    return (
+      <div className="reports-page budget-holder-reports-page space-y-4">
+        <div className="budget-report-heading">
+          <div>
+            <h2>Reports</h2>
+            <p>Generate and export budget and approval reports for your departments.</p>
+          </div>
+          <div className="budget-report-clock">
+            <span>{budgetDate} EAT</span>
+            <button type="button" onClick={() => { setError(''); setReportGenerated(''); setRefreshVersion((version) => version + 1); }} disabled={loading}>
+              <LuRefreshCw size={12} /> Refresh
+            </button>
+          </div>
+        </div>
+
+        {error && <div className="budget-report-message is-error" role="alert">{error}</div>}
+        {reportGenerated && <div className="budget-report-message is-success" role="status">{reportGenerated}</div>}
+
+        <section className="card budget-report-builder">
+          <div className="budget-report-section-heading">
+            <h2>Generate a report</h2>
+            <button type="button" className="report-link" onClick={() => setModal('saved')}>Saved configurations <LuArrowRight size={13} /></button>
+          </div>
+          <div className="budget-report-form">
+            <label className="report-label">Report type
+              <select aria-label="Report type" value={selectedType} disabled={!types.length} onChange={(event) => setSelectedType(event.target.value)}>
+                {!types.length && <option value="">{loading ? 'Loading report types…' : 'No report types available'}</option>}
+                {types.map((item) => <option key={item.report_type} value={item.report_type}>{budgetHolderReportLabel(item.report_type)}</option>)}
+              </select>
+            </label>
+            {assignedDepartments.length > 0 && <label className="report-label">Department
+              <select aria-label="Report department" value={scopeIds.department} onChange={(event) => setScopeIds((current) => ({ ...current, department: event.target.value }))}>
+                {assignedDepartments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}
+              </select>
+            </label>}
+            <label className="report-label">Format
+              <select aria-label="Report format" value={format} onChange={(event) => setFormat(event.target.value as ExportFormat)}>
+                <option value="csv">Excel-compatible CSV</option>
+                <option value="pdf">PDF document</option>
+              </select>
+            </label>
+            <button type="button" className="primary-button budget-report-generate" onClick={() => void generate()} disabled={busy || !selectedType || (selected?.filters.includes('department') && !scopeIds.department)}>
+              {busy ? 'Generating…' : 'Generate report'}
+            </button>
+          </div>
+          <details className="budget-report-advanced" open={showBudgetAdvanced} onToggle={(event) => setShowBudgetAdvanced(event.currentTarget.open)}>
+            <summary>Edit filters</summary>
+            <div className="budget-report-advanced-fields">
+              {selected?.filters.includes('date_from') && <label className="report-label">From<input className="report-input" type="date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} /></label>}
+              {selected?.filters.includes('date_to') && <label className="report-label">To<input className="report-input" type="date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} /></label>}
+              {selected?.filters.includes('status') && <label className="report-label">Status<select className="report-input" value={activityAction} onChange={(event) => setActivityAction(event.target.value)}><option value="">All statuses</option>{['DRAFT', 'RETURNED_FOR_REVISION', 'SUBMITTED', 'APPROVED', 'REJECTED', 'RECEIVED', 'DELIVERED', 'VERIFIED', 'DISPUTED'].map((status) => <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>)}</select></label>}
+            </div>
+          </details>
+          <p className="budget-report-description">{selected?.description ?? 'Choose a report type to see its description.'}{assignedDepartments.length > 0 ? ` For departments assigned to you${scopeIds.department ? `, including ${assignedDepartments.find((department) => String(department.id) === scopeIds.department)?.name ?? ''}` : ''}.` : ''}</p>
+        </section>
+
+        <section className="card budget-report-history">
+          <div className="budget-report-section-heading"><h2>Report history</h2><p>Newest reports appear first.</p></div>
+          <div className="overflow-x-auto">
+            <table className="report-table"><thead><tr><th>Report</th><th>Date range</th><th>Generated</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody>{history.map((item) => <tr key={item.id}>
+                <td><strong>{budgetHolderReportLabel(item.report_type)}</strong><small>RPT-{String(item.id).padStart(3, '0')} · {item.record_count.toLocaleString()} records</small></td>
+                <td>{reportDateRange(item.filters)}</td>
+                <td>{new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: timezone }).format(new Date(item.generated_at))}<small>{item.generated_by_username ?? 'System'}</small></td>
+                <td><span className="budget-report-ready">{item.status}</span><small>{item.is_truncated ? 'Partial · row limit reached' : 'Ready to download'}</small></td>
+                <td><div className="budget-report-row-actions"><button type="button" disabled={busy} onClick={() => void viewReport(item)}>View</button><button type="button" disabled={busy} onClick={() => void download(item.id)}><LuArrowDownToLine size={12} /> Download</button><button type="button" onClick={() => editHistory(item)}>Edit filters</button><button type="button" disabled={busy} onClick={() => void rerunReport(item)}>Rerun <LuRefreshCw size={11} /></button></div></td>
+              </tr>)}
+              {!history.length && <tr><td colSpan={5} className="py-8 text-center text-muted">{loading ? 'Loading report history…' : 'No reports have been generated yet.'}</td></tr>}
+              </tbody>
+            </table>
+          </div>
+          <div className="budget-report-pagination">
+            <span>Showing {historyCount ? (page - 1) * historyPageSize + 1 : 0}–{Math.min(page * historyPageSize, historyCount)} of {historyCount} · Generated report snapshots are saved in the system.</span>
+            <div><button type="button" aria-label="Previous page" disabled={page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>‹</button><span>{page} / {pageCount}</span><button type="button" aria-label="Next page" disabled={page >= pageCount} onClick={() => setPage((current) => Math.min(pageCount, current + 1))}>›</button></div>
+          </div>
+        </section>
+
+        {modal && <div className="report-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setModal(null); }}>
+          <section className="report-modal" role="dialog" aria-modal="true" aria-label={modal === 'details' ? 'Report details' : modal === 'activity' ? 'Recent system activity' : 'Saved configurations'}>
+            <div className="flex items-start justify-between gap-4 border-b border-line pb-4"><div><h2 className="text-lg">{modal === 'details' ? report?.title ?? 'Report details' : modal === 'activity' ? 'Recent system activity' : 'Saved configurations'}</h2><p className="mt-1">{modal === 'details' && report ? `${report.record_count.toLocaleString()} records · ${reportDateRange(report.filters)}` : 'Saved configurations are not available yet.'}</p></div><button type="button" className="report-icon-button" aria-label="Close dialog" onClick={() => setModal(null)}><LuX size={18} /></button></div>
+            {modal === 'details' && report && <>
+              <div className="my-4 flex flex-wrap gap-2"><button className="primary-button" type="button" onClick={() => void download(report.id, format)}>Download {format === 'csv' ? 'CSV' : 'PDF'}</button></div>
+              {report.is_truncated && <p className="mb-3 text-amber-300">This snapshot is limited to 10,000 rows. Narrow the date range for a more complete report.</p>}
+              <div className="max-h-[60vh] overflow-auto rounded-lg border border-line"><table className="report-table"><thead><tr>{report.columns.map((column) => <th key={column}>{column.replaceAll('_', ' ')}</th>)}</tr></thead><tbody>{report.results.map((row, index) => <tr key={String(row.id ?? index)}>{report.columns.map((column) => <td key={column}>{display(row[column])}</td>)}</tr>)}{!report.results.length && <tr><td colSpan={report.columns.length || 1}>No records matched the selected filters.</td></tr>}</tbody></table></div>
+            </>}
+          </section>
+        </div>}
+      </div>
+    );
   }
 
   return (
@@ -304,7 +438,7 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
               <td>{reportDateRange(item.filters)}</td>
               <td>{new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: timezone }).format(new Date(item.generated_at))}<small>{item.generated_by_username ?? 'System admin'}</small></td>
               <td><span className="font-semibold text-emerald-400">{item.status}</span><small>{item.is_truncated ? 'Partial · row limit reached' : 'Ready to download'}</small></td>
-              <td><div className="flex flex-wrap items-center gap-x-3 gap-y-1"><button type="button" className="report-link" disabled={busy} onClick={() => void viewReport(item)}>View</button><button type="button" className="report-link" onClick={() => void download(item.id)}><LuArrowDownToLine size={13} /> Download</button><button type="button" className="report-link" onClick={() => editHistory(item)}><LuPencil size={13} /> Edit filters</button><button type="button" className="report-link" disabled={busy} onClick={() => void generate(item.filters)}>Rerun <LuRefreshCw size={12} /></button></div></td>
+              <td><div className="flex flex-wrap items-center gap-x-3 gap-y-1"><button type="button" className="report-link" disabled={busy} onClick={() => void viewReport(item)}>View</button><button type="button" className="report-link" onClick={() => void download(item.id)}><LuArrowDownToLine size={13} /> Download</button><button type="button" className="report-link" onClick={() => editHistory(item)}>Edit filters</button><button type="button" className="report-link" disabled={busy} onClick={() => void generate(item.filters)}>Rerun <LuRefreshCw size={12} /></button></div></td>
             </tr>)}
             {!history.length && <tr><td colSpan={5} className="py-8 text-center text-muted">{loading ? 'Loading report history…' : 'No reports match these filters.'}</td></tr>}
             </tbody>
