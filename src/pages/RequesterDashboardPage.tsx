@@ -2,6 +2,7 @@ import { DashboardDetailRow } from '../components/admin-dashboard/DashboardDetai
 import { DashboardFeedback } from '../components/admin-dashboard/DashboardFeedback.tsx';
 import { DashboardEmptyState } from '../components/admin-dashboard/DashboardEmptyState.tsx';
 import type { Navigate } from '../types';
+import { summarizeCategoryChart } from '../utils/categoryChart.ts';
 import { Card } from '../components/ui/Card.tsx';
 import { DashboardFilters } from '../components/admin-dashboard/DashboardFilters.tsx';
 import { DashboardStats } from '../components/admin-dashboard/DashboardStats.tsx';
@@ -26,11 +27,6 @@ import {
   Cell,
   Pie,
   PieChart,
-  PolarAngleAxis,
-  PolarGrid,
-  PolarRadiusAxis,
-  Radar,
-  RadarChart,
   ResponsiveContainer,
   Tooltip,
 } from 'recharts';
@@ -426,10 +422,8 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
     return () => controller.abort();
   }, [processRequestsKey, periodSummary.processRequests]);
   const maxItem = Math.max(1, ...periodSummary.items.map((item) => item.quantity));
-  const categoryTotal = periodSummary.categories.reduce(
-    (sum, category) => sum + category.quantity,
-    0,
-  );
+  const categoryChart = summarizeCategoryChart(periodSummary.categories);
+  const categoryTotal = categoryChart.reduce((sum, category) => sum + category.quantity, 0);
 
   function updateFilters(next: RequesterDashboardFilters) {
     setFilterValues(next);
@@ -534,72 +528,25 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
             <Card title="Requests by category" className="dashboard-radar-card">
               {loading ? (
                 <LoadingRows />
-              ) : periodSummary.categories.length ? (
-                <div
-                  className="requester-radar-chart"
-                  role="img"
-                  aria-label={`Requests by category: ${periodSummary.categories
-                    .map(({ name, quantity }) => `${name}: ${quantity} items`)
-                    .join(', ')}`}
-                >
-                  <ResponsiveContainer width="100%" height="100%">
-                    <RadarChart
-                      data={periodSummary.categories.map(({ name, quantity }) => ({
-                        name,
-                        requests: quantity,
-                      }))}
-                      outerRadius="68%"
-                    >
-                      <PolarGrid stroke="#566076" />
-                      <PolarAngleAxis
-                        dataKey="name"
-                        tick={{
-                          fill: '#c3c8d5',
-                          fontSize: periodSummary.categories.length > 10 ? 6 : 8,
-                        }}
-                        tickLine={false}
-                      />
-                      <PolarRadiusAxis
-                        angle={90}
-                        domain={[0, 'auto']}
-                        tick={false}
-                        tickLine={false}
-                        axisLine={false}
-                      />
-                      <Tooltip
-                        contentStyle={{
-                          background: '#171d2c',
-                          border: '1px solid #3b4358',
-                          borderRadius: 8,
-                          color: '#f5f6fb',
-                          fontSize: 10,
-                        }}
-                        formatter={(value) => [`${value ?? 0} items`, 'Requested']}
-                      />
-                      <Radar
-                        dataKey="requests"
-                        stroke="#8b70ff"
-                        fill="#7654f6"
-                        fillOpacity={0.48}
-                      />
-                    </RadarChart>
-                  </ResponsiveContainer>
-                </div>
-              ) : (
-                <EmptyInsight text="No category totals to show yet." />
-              )}
-              {!loading && periodSummary.categories.length > 0 && (
-                <ul className="requester-radar-quantities" aria-label="Category quantities">
-                  {periodSummary.categories.map(({ name, quantity }, index) => (
+              ) : categoryChart.length ? (
+                <ul className="requester-category-bars" aria-label="Requested item quantities by category">
+                  {categoryChart.map(({ name, quantity }, index) => (
                     <li key={name}>
-                      <i
-                        style={{ backgroundColor: categoryColors[index % categoryColors.length] }}
-                      />
-                      <span title={name}>{name}</span>
-                      <strong>{quantity}</strong>
+                      <div>
+                        <span title={name}>{name}</span>
+                        <strong>{quantity.toLocaleString()}</strong>
+                      </div>
+                      <div className="requester-category-track" aria-hidden="true">
+                        <span style={{
+                          width: `${quantity / Math.max(...categoryChart.map((category) => category.quantity)) * 100}%`,
+                          backgroundColor: categoryColors[index % categoryColors.length],
+                        }} />
+                      </div>
                     </li>
                   ))}
                 </ul>
+              ) : (
+                <EmptyInsight text="No requested items in this period." />
               )}
             </Card>
           ),
@@ -681,16 +628,16 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
             </Card>
           ),
           accounts: (
-            <Card title="Most requested by category">
+            <Card title="Most requested by category" className="requester-category-card">
               {loading ? (
                 <LoadingRows />
-              ) : periodSummary.categories.length ? (
+              ) : categoryChart.length ? (
                 <>
                   <div className="requester-donut-wrap">
                     <ResponsiveContainer width="100%" height="100%">
                       <PieChart>
                         <Pie
-                          data={periodSummary.categories}
+                          data={categoryChart}
                           dataKey="quantity"
                           nameKey="name"
                           cx="50%"
@@ -700,7 +647,7 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
                           paddingAngle={2}
                           stroke="none"
                         >
-                          {periodSummary.categories.map((category, index) => (
+                          {categoryChart.map((category, index) => (
                             <Cell
                               key={category.name}
                               fill={categoryColors[index % categoryColors.length]}
@@ -725,21 +672,21 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
                     </div>
                   </div>
                   <ul className="requester-category-legend">
-                    {periodSummary.categories.map((category, index) => (
+                    {categoryChart.map((category, index) => (
                       <li key={category.name}>
                         <span className="requester-legend-name">
                           <i
                             style={{ background: categoryColors[index % categoryColors.length] }}
                           />
-                          {category.name}
+                          <span title={category.name}>{category.name}</span>
                         </span>
-                        <strong>{category.quantity}</strong>
+                        <strong>{category.quantity.toLocaleString()}</strong>
                       </li>
                     ))}
                   </ul>
                 </>
               ) : (
-                <EmptyInsight text="No category totals to show yet." />
+                <EmptyInsight text="No requested items in this period." />
               )}
             </Card>
           ),

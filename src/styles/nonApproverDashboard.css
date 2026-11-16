@@ -415,10 +415,77 @@
 .non-approver-dashboard .requester-radar-chart {
   min-height: 140px;
 }
-.non-approver-dashboard .requester-radar-quantities {
-  max-height: 64px;
-  overflow: auto;
+.non-approver-dashboard .requester-category-bars {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
+.requester-category-bars li > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 12px;
+}
+.requester-category-bars li span[title] {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.requester-category-bars strong { flex-shrink: 0; color: var(--content); }
+.requester-category-track {
+  height: 5px;
+  margin-top: 4px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--subtle);
+}
+.requester-category-track span { display: block; height: 100%; border-radius: inherit; }
+.non-approver-dashboard .dashboard-slot > .requester-category-card {
+  display: grid;
+  grid-template-columns: minmax(80px, 0.85fr) minmax(0, 1.15fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: center;
+}
+.requester-category-card > .card-heading { grid-column: 1 / -1; }
+.requester-category-card > .dashboard-empty-state,
+.requester-category-card > .loading-rows { grid-column: 1 / -1; }
+.non-approver-dashboard .requester-category-card .requester-donut-wrap {
+  height: 130px;
+  min-height: 130px;
+}
+.non-approver-dashboard .requester-category-card .requester-category-legend {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  overflow: visible;
+}
+.non-approver-dashboard .requester-category-card .requester-category-legend li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.requester-category-card .requester-legend-name > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.requester-category-card .requester-donut-total strong,
+.requester-category-card .requester-category-legend strong { color: var(--content); }
+.requester-category-card .requester-donut-total span { color: var(--muted); }
 .non-approver-dashboard .calendar-card .calendar-grid {
   flex: 1;
   min-height: 0;
