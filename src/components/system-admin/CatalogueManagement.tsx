@@ -637,8 +637,8 @@ export function CatalogueManagement({
                 {file ? `Review upload: ${file.name}` : 'New catalogue entries'}
               </h3>
               <p className="text-sm text-muted">
-                Check category assignments before sending. Codes omitted here are generated when you
-                send.
+                Check category assignments before sending. Available item codes are filled in for
+                uploaded items and reserved when you send to Finance.
               </p>
               {file && importReport.length > 0 && (
                 <details className="rounded-lg border border-line p-3 text-sm" open>
