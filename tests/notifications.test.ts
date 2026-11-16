@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   notificationRequisitionId,
+  notificationIsCatalogue,
   type NotificationRecord,
 } from '../src/api/activity/notificationsModel.ts';
 
@@ -15,6 +16,30 @@ const notification: NotificationRecord = {
   is_read: false,
   created_at: '2026-10-18T08:00:00Z',
 };
+
+test('catalogue and category alerts open the catalogue review flow without treating requests as catalogues', () => {
+  assert.equal(
+    notificationIsCatalogue({ ...notification, related_type: 'catalogue.CatalogueSubmission' }),
+    true,
+  );
+  assert.equal(
+    notificationIsCatalogue({
+      ...notification,
+      related_type: 'configuration.ConfigurationChange',
+      title: 'Category approval required',
+    }),
+    true,
+  );
+  assert.equal(notificationIsCatalogue(notification), false);
+  assert.equal(
+    notificationIsCatalogue({
+      ...notification,
+      related_type: 'configuration.ConfigurationChange',
+      title: 'School approval required',
+    }),
+    false,
+  );
+});
 
 test('extracts the requisition ID from a delivered requisition notification', () => {
   assert.equal(notificationRequisitionId(notification), 48);

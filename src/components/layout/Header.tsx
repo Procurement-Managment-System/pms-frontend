@@ -23,6 +23,7 @@ import { request } from '../../api/client.ts';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
 import {
   notificationIsApprovalRequest,
+  notificationIsCatalogue,
   notificationIsDelivery,
   notificationRelatedRequisitionId,
   notifyNotificationsChanged,
@@ -127,6 +128,8 @@ export function Header({
     else if (requisitionId !== null && notificationIsApprovalRequest(item))
       onOpenApprovalRequest(requisitionId);
     else if (requisitionId !== null) onOpenRequest(requisitionId);
+    else if (notificationIsCatalogue(item) && accessProfile.id === 'finance')
+      navigate('Catalogue approvals');
     else navigate('Notifications');
   }
 

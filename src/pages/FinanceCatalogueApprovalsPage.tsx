@@ -8,7 +8,7 @@ export function FinanceCatalogueApprovalsPage() {
     <DashboardPageLayout
       eyebrow="Finance / Approvals"
       title="Catalogue approvals"
-      description="."
+      description="Review submitted catalogues and categories, then approve, reject or return them for correction."
     >
       <CatalogueManagement review financeVariant />
       <OrganisationApprovalRequests catalogueOnly financeVariant />

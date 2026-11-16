@@ -20,6 +20,7 @@ type Submission = {
   review_note: string;
   can_review: boolean;
   has_file: boolean;
+  revision_of?: number | null;
   created_at?: string;
   reviewed_at?: string | null;
 };
@@ -53,7 +54,12 @@ function GroupedRows({
                     <span className="min-w-0 break-words">
                       {row.name || 'New category'}
                       {row.description && (
-                        <small className="block text-muted">{row.description}</small>
+                        <details className="mt-1 text-muted">
+                          <summary className="cursor-pointer">Source & description</summary>
+                          <p className="max-h-40 overflow-auto whitespace-pre-wrap break-words text-xs">
+                            {row.description}
+                          </p>
+                        </details>
                       )}
                       {row.baseline && (
                         <small className="mt-1 block text-muted">
@@ -112,6 +118,7 @@ export function CatalogueManagement({
   const [loading, setLoading] = useState(true);
   const [notes, setNotes] = useState<Record<number, string>>({});
   const [revision, setRevision] = useState(0);
+  const [revisionOf, setRevisionOf] = useState<number>();
   const [reviewId, setReviewId] = useState<number>();
   const [reviewStatus, setReviewStatus] = useState('Pending');
   const [reviewSearch, setReviewSearch] = useState('');
@@ -139,6 +146,12 @@ export function CatalogueManagement({
   useEffect(() => {
     void load();
   }, [load, revision]);
+  useEffect(() => {
+    if (!review) return;
+    const refresh = () => { if (!busy) void load(); };
+    window.addEventListener('focus', refresh);
+    return () => window.removeEventListener('focus', refresh);
+  }, [review, busy, load]);
 
   const previewPages = Math.max(1, Math.ceil(rows.length / 20));
   useEffect(() => {
@@ -146,6 +159,7 @@ export function CatalogueManagement({
   }, [previewPage, previewPages]);
 
   async function preview(upload: File) {
+    setRevisionOf(undefined);
     setImportReport([]);
     setPreviewPage(1);
     setBusy(true);
@@ -171,6 +185,7 @@ export function CatalogueManagement({
     }
   }
   async function startItem() {
+    setRevisionOf(undefined);
     setPreviewPage(1);
     setBusy(true);
     setError('');
@@ -199,9 +214,11 @@ export function CatalogueManagement({
       const body = new FormData();
       body.set('rows', JSON.stringify(rows));
       if (file) body.set('file', file);
+      if (revisionOf) body.set('revision_of', String(revisionOf));
       await request<Submission>(endpoint, { method: 'POST', body });
       setRows([]);
       setFile(null);
+      setRevisionOf(undefined);
       setNotice('Sent to Finance. Items become available after approval.');
       setRevision((value) => value + 1);
     } catch (reason) {
@@ -210,7 +227,7 @@ export function CatalogueManagement({
       setBusy(false);
     }
   }
-  async function decide(id: number, decision: 'approve' | 'reject') {
+  async function decide(id: number, decision: 'approve' | 'reject' | 'return') {
     setBusy(true);
     setError('');
     try {
@@ -221,7 +238,9 @@ export function CatalogueManagement({
       setNotice(
         decision === 'approve'
           ? 'Approved. Categories and items are now available for requests.'
-          : 'Rejected. Nothing from this submission was published.',
+          : decision === 'return'
+            ? 'Returned to the administrator for correction. Nothing was published.'
+            : 'Rejected. Nothing from this submission was published.',
       );
       window.dispatchEvent(
         new CustomEvent('greenhill:records-changed', { detail: { path: '/api/catalogue/items/' } }),
@@ -232,6 +251,7 @@ export function CatalogueManagement({
         }),
       );
       notifyNotificationsChanged();
+      setReviewPage(1);
       setRevision((value) => value + 1);
     } catch (reason) {
       setError(errorText(reason));
@@ -266,7 +286,7 @@ export function CatalogueManagement({
           .toLowerCase()
           .includes(reviewSearch.toLowerCase()),
     );
-    const current = submissions.find((item) => item.id === reviewId);
+    const current = visible.find((item) => item.id === reviewId) ?? visible[0];
     const pages = Math.max(1, Math.ceil((current?.rows.length || 0) / 20));
     return (
       <section aria-label="Catalogue Finance approvals" className="grid min-w-0 gap-5">
@@ -287,8 +307,8 @@ export function CatalogueManagement({
             Refresh
           </button>
         </header>
-        <div className="grid gap-3 sm:grid-cols-3">
-          {['Pending', 'Approved', 'Rejected'].map((value) => (
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {['Pending', 'Approved', 'Rejected', 'Returned'].map((value) => (
             <button
               type="button"
               key={value}
@@ -352,6 +372,7 @@ export function CatalogueManagement({
                 <option>Pending</option>
                 <option>Approved</option>
                 <option>Rejected</option>
+                <option>Returned</option>
               </select>
             </label>
             {loading && (
@@ -452,6 +473,62 @@ export function CatalogueManagement({
                     Download submitted document
                   </button>
                 )}
+                {current.can_review ? (
+                  <div className="mb-5 rounded-xl border border-accent bg-accent/5 p-4">
+                    <label className="grid gap-2 text-sm">
+                      Review note
+                      <textarea
+                        maxLength={5000}
+                        rows={4}
+                        disabled={busy}
+                        value={notes[current.id] || ''}
+                        onChange={(event) =>
+                          setNotes((value) => ({ ...value, [current.id]: event.target.value }))
+                        }
+                        placeholder="Required for rejection or return. Explain what should be corrected."
+                        className="w-full min-w-0 rounded-lg border border-line bg-surface p-3"
+                      />
+                    </label>
+                    <p className="text-xs text-muted">
+                      Approval publishes all items and categories together. Return requests
+                      corrections; rejection closes the submission.
+                    </p>
+                    <div className="mt-4 flex flex-wrap gap-3">
+                      <button
+                        type="button"
+                        disabled={busy}
+                        className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm text-white disabled:opacity-50"
+                        onClick={() => void decide(current.id, 'approve')}
+                      >
+                        <LuCheck aria-hidden="true" />
+                        {busy ? 'Saving…' : 'Approve and publish'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy || !notes[current.id]?.trim()}
+                        className="inline-flex items-center gap-2 rounded-lg border border-line px-4 py-2 text-sm text-red-600 disabled:opacity-50 dark:text-red-300"
+                        onClick={() => void decide(current.id, 'reject')}
+                      >
+                        <LuX aria-hidden="true" />
+                        Reject submission
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy || !notes[current.id]?.trim()}
+                        className="inline-flex items-center gap-2 rounded-lg border border-line px-4 py-2 text-sm text-accent disabled:opacity-50"
+                        onClick={() => void decide(current.id, 'return')}
+                      >
+                        Return for correction
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="mt-4 text-sm text-muted">
+                    {current.status === 'Pending'
+                      ? 'An independent Finance reviewer must decide this submission.'
+                      : 'This decision has been recorded.'}
+                  </p>
+                )}
                 <GroupedRows rows={current.rows.slice((reviewPage - 1) * 20, reviewPage * 20)} />
                 {pages > 1 && (
                   <nav
@@ -480,54 +557,6 @@ export function CatalogueManagement({
                 {current.review_note && (
                   <p className="mt-4 whitespace-pre-wrap rounded-lg border border-line bg-surface p-3 text-sm">
                     Decision note: {current.review_note}
-                  </p>
-                )}
-                {current.can_review ? (
-                  <div className="mt-5 border-t border-line pt-5">
-                    <label className="grid gap-2 text-sm">
-                      Review note
-                      <textarea
-                        maxLength={5000}
-                        rows={4}
-                        disabled={busy}
-                        value={notes[current.id] || ''}
-                        onChange={(event) =>
-                          setNotes((value) => ({ ...value, [current.id]: event.target.value }))
-                        }
-                        placeholder="Required when rejecting. Explain what should be corrected."
-                        className="w-full min-w-0 rounded-lg border border-line bg-surface p-3"
-                      />
-                    </label>
-                    <p className="text-xs text-muted">
-                      Approval publishes the complete submission together. Rejection keeps it out of
-                      the shared catalogue.
-                    </p>
-                    <div className="mt-4 flex flex-wrap gap-3">
-                      <button
-                        type="button"
-                        disabled={busy}
-                        className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm text-white disabled:opacity-50"
-                        onClick={() => void decide(current.id, 'approve')}
-                      >
-                        <LuCheck aria-hidden="true" />
-                        {busy ? 'Saving…' : 'Approve and publish'}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={busy || !notes[current.id]?.trim()}
-                        className="inline-flex items-center gap-2 rounded-lg border border-line px-4 py-2 text-sm text-red-600 disabled:opacity-50 dark:text-red-300"
-                        onClick={() => void decide(current.id, 'reject')}
-                      >
-                        <LuX aria-hidden="true" />
-                        Reject submission
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <p className="mt-4 text-sm text-muted">
-                    {current.status === 'Pending'
-                      ? 'An independent Finance reviewer must decide this submission.'
-                      : 'This decision has been recorded.'}
                   </p>
                 )}
               </>
@@ -741,6 +770,7 @@ export function CatalogueManagement({
                   type="button"
                   onClick={() => {
                     setRows([]);
+                    setRevisionOf(undefined);
                     setFile(null);
                   }}
                 >
@@ -818,6 +848,43 @@ export function CatalogueManagement({
                 Added by {submission.submitted_by} · {submission.rows.length} rows
               </small>
             </summary>
+            {submission.status === 'Returned' && (
+              <button
+                type="button"
+                disabled={busy}
+                className="mt-3 rounded-lg bg-accent px-3 py-2 text-sm text-white"
+                onClick={async () => {
+                  setBusy(true);
+                  setError('');
+                  try {
+                    const response = await request<{ rows: Row[] }>(endpoint, {
+                      method: 'POST',
+                      body: JSON.stringify({
+                        action: 'preview',
+                        rows: submission.rows.map((row) => ({
+                          ...row,
+                          code: row.item_id ? row.code : '',
+                        })),
+                      }),
+                    });
+                    setRows(response.rows);
+                    setFile(null);
+                    setImportReport([]);
+                    setPreviewPage(1);
+                    setRevisionOf(submission.id);
+                    setNotice(
+                      `Correct submission #${submission.id}, then send it back to Finance. Original document will be retained.`,
+                    );
+                  } catch (reason) {
+                    setError(errorText(reason));
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                Correct and resend
+              </button>
+            )}
             <div className="mt-4 grid gap-3">
               <GroupedRows rows={submission.rows} />
               {submission.has_file && (
