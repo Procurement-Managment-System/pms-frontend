@@ -23,13 +23,7 @@ import {
 import { deliveriesApi } from '../api/requests/deliveries.ts';
 import { DashboardLayout } from '../components/admin-dashboard/DashboardLayout.tsx';
 import { listRecords } from '../hooks/useApiCollection.ts';
-import {
-  Cell,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-} from 'recharts';
+
 
 const categoryColors = ['#7660f5', '#68d0df', '#64ed88', '#ef6c83', '#f3d36a', '#b08cf5'];
 const dashboardDateFormatter = new Intl.DateTimeFormat('en-CA', {
@@ -414,7 +408,12 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
   }, [processRequestsKey, periodSummary.processRequests]);
   const maxItem = Math.max(1, ...periodSummary.items.map((item) => item.quantity));
   const categoryChart = summarizeCategoryChart(periodSummary.categories);
-  const categoryTotal = categoryChart.reduce((sum, category) => sum + category.quantity, 0);
+  const attentionRequests = requests
+    .filter((request) => returnedStatuses.has(request.status) || request.status === 'DRAFT')
+    .sort((a, b) =>
+      Number(returnedStatuses.has(b.status)) - Number(returnedStatuses.has(a.status)) ||
+      Date.parse(b.updated_at || b.created_at) - Date.parse(a.updated_at || a.created_at),
+    );
 
   function updateFilters(next: RequesterDashboardFilters) {
     setFilterValues(next);
@@ -619,65 +618,34 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
             </Card>
           ),
           accounts: (
-            <Card title="Most requested by category" className="requester-category-card" action={<button className="text-button" type="button" onClick={() => navigate('Requests')}>See all</button>}>
+            <Card title="Requests needing attention" action={<button className="text-button" type="button" onClick={() => navigate('Requests')}>See all</button>}>
               {loading ? (
                 <LoadingRows />
-              ) : categoryChart.length ? (
+              ) : attentionRequests.length ? (
                 <>
-                  <div className="requester-donut-wrap">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie
-                          data={categoryChart}
-                          dataKey="quantity"
-                          nameKey="name"
-                          cx="50%"
-                          cy="50%"
-                          innerRadius="57%"
-                          outerRadius="88%"
-                          paddingAngle={2}
-                          stroke="none"
-                        >
-                          {categoryChart.map((category, index) => (
-                            <Cell
-                              key={category.name}
-                              fill={categoryColors[index % categoryColors.length]}
-                            />
-                          ))}
-                        </Pie>
-                        <Tooltip
-                          contentStyle={{
-                            background: '#171d2c',
-                            border: '1px solid #3b4358',
-                            borderRadius: 8,
-                            color: '#f5f6fb',
-                            fontSize: 10,
-                          }}
-                          formatter={(value) => [`${value ?? 0} items`, 'Requested']}
-                        />
-                      </PieChart>
-                    </ResponsiveContainer>
-                    <div className="requester-donut-total">
-                      <strong>{categoryTotal.toLocaleString()}</strong>
-                      <span>items</span>
-                    </div>
-                  </div>
-                  <ul className="requester-category-legend">
-                    {categoryChart.map((category, index) => (
-                      <li key={category.name}>
-                        <span className="requester-legend-name">
-                          <i
-                            style={{ background: categoryColors[index % categoryColors.length] }}
-                          />
-                          <span title={category.name}>{category.name}</span>
-                        </span>
-                        <strong>{category.quantity.toLocaleString()}</strong>
-                      </li>
-                    ))}
+                  <p className="dashboard-panel-note">Outstanding across all dates</p>
+                  <ul className="requester-attention-list">
+                    {attentionRequests.slice(0, 3).map((request) => {
+                      const isDraft = request.status === 'DRAFT';
+                      return (
+                        <li key={request.id}>
+                          <button type="button" onClick={() => navigate(isDraft ? 'My Drafts' : 'Requests')}>
+                            <span className={`requester-attention-icon ${isDraft ? 'is-draft' : 'is-returned'}`} aria-hidden="true">
+                              {isDraft ? <LuClock3 size={18} /> : <LuTriangleAlert size={18} />}
+                            </span>
+                            <span className="requester-attention-text">
+                              <strong title={request.title}>{request.title || 'Untitled request'}</strong>
+                              <span>{isDraft ? 'Draft - finish your request' : 'Returned - correction needed'}</span>
+                            </span>
+                            <LuArrowRight size={16} aria-hidden="true" />
+                          </button>
+                        </li>
+                      );
+                    })}
                   </ul>
                 </>
               ) : (
-                <EmptyInsight text="No requested items in this period." />
+                <EmptyInsight text="You're all caught up. No returned requests or unfinished drafts." />
               )}
             </Card>
           ),
