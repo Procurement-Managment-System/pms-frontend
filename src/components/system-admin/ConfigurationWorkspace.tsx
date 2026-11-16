@@ -1200,12 +1200,15 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 name: editing.name.trim(),
                 owner: editing.owner.trim(),
               };
+              const isExistingEntry = draft.id.includes(':');
+              const changeReason =
+                reason.trim() || (isExistingEntry ? '' : `New ${draft.name} proposal`);
               if (!draft.name || !draft.owner) {
                 setEditorError('Enter the required configuration details.');
                 return;
               }
-              if (!reason.trim()) {
-                setEditorError('Enter a reason for this proposal before sending it for approval.');
+              if (isExistingEntry && !changeReason) {
+                setEditorError('Enter a reason for this change before sending it for approval.');
                 return;
               }
               setEditorError('');
@@ -1213,7 +1216,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               const saved = await mutate(async () => {
                 if (tab === 'Document templates') {
                   return adminConfigurationApi.saveTemplate(
-                    { record: draft, reason: reason.trim(), effective },
+                    { record: draft, reason: changeReason, effective },
                     templateFile,
                   );
                 }
@@ -1221,7 +1224,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                   {
                     tab,
                     record: draft,
-                    reason: reason.trim(),
+                    reason: changeReason,
                     effective,
                   },
                   editingChangeId,
@@ -1467,18 +1470,20 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                   />
                 </label>
               )}
-              <label className="sa-wide">
-                {editing.id.includes(':') ? 'Reason for change' : 'Reason for proposal'}
-                <textarea
-                  required
-                  value={reason}
-                  onChange={(e) => {
-                    setReason(e.target.value);
-                    if (e.target.value.trim()) setEditorError('');
-                  }}
-                  placeholder="Explain why this change is needed and its expected impact."
-                />
-              </label>
+              {editing.id.includes(':') && (
+                <label className="sa-wide">
+                  Reason for change
+                  <textarea
+                    required
+                    value={reason}
+                    onChange={(e) => {
+                      setReason(e.target.value);
+                      if (e.target.value.trim()) setEditorError('');
+                    }}
+                    placeholder="Explain why this change is needed and its expected impact."
+                  />
+                </label>
+              )}
             </div>
             <div className="sa-actions justify-end">
               <button type="button" className="sa-button" onClick={() => closeEditor()}>
