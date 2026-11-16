@@ -11,6 +11,7 @@ import {
 } from '../api/requisitions/requisitions.ts';
 import { useApiCollection } from '../hooks/useApiCollection.ts';
 import { catalogueCategories } from '../utils/catalogueCategories.ts';
+import { useCatalogueCart } from '../components/procurement/CatalogueCart.tsx';
 import '../styles/procurement/catalogueSelection.css';
 
 interface CatalogueApiItem {
@@ -66,11 +67,6 @@ interface SelectedItem extends Omit<CatalogueItem, 'id'> {
   departmentName: string;
 }
 
-interface BasketItem {
-  item: CatalogueItem;
-  quantity: number;
-}
-
 type SortOption = 'Most requested first' | 'Name A-Z' | 'Name Z-A';
 
 interface CatalogueSelectionPageProps {
@@ -120,7 +116,7 @@ export function CatalogueSelectionPage({
   const [draftsError, setDraftsError] = useState('');
   const [draftRevision, setDraftRevision] = useState(0);
   const [savingItemKey, setSavingItemKey] = useState('');
-  const [basket, setBasket] = useState<BasketItem[]>([]);
+  const {basket, setBasket, setOpen: openCart} = useCatalogueCart();
   const [showSaveDialog, setShowSaveDialog] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [pendingDepartment, setPendingDepartment] = useState('');
@@ -478,9 +474,7 @@ export function CatalogueSelectionPage({
     }
   }
 
-  function reviewRequest() {
-    requestPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
+  function reviewRequest() { openCart(true); }
 
   return (
     <section className="catalogue-selection-page" aria-labelledby="catalogue-heading">
@@ -767,7 +761,8 @@ export function CatalogueSelectionPage({
           setPage(1);
         }}
         onRequest={selectItem}
-        onReview={reviewRequest}
+        onReview={() => openCart(true)}
+        onRemove={(item) => setBasket((current) => current.filter((entry) => entry.item.id !== item.id))}
         onMore={() => setPage((current) => current + 1)}
         onRetry={catalogue.reload}
         onDelete={

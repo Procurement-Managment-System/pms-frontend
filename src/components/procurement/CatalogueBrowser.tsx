@@ -42,6 +42,7 @@ export function CatalogueBrowser({
   onType,
   onSort,
   onRequest,
+  onRemove,
   onDelete,
   onMore,
   onRetry,
@@ -65,6 +66,7 @@ export function CatalogueBrowser({
   onType: (value: string) => void;
   onSort: (value: string) => void;
   onRequest: (item: CatalogueBrowserItem) => void;
+  onRemove?: (item: CatalogueBrowserItem) => void;
   onDelete?: (item: CatalogueBrowserItem) => void;
   onMore: () => void;
   onRetry: () => void;
@@ -270,6 +272,7 @@ export function CatalogueBrowser({
                           ? `${quantity} in requisition`
                           : `${demand.get(item.id) ?? 0} requests`}
                       </span>
+                      {quantity > 0 && onRemove && <button type="button" className="catalogue-browser-remove" aria-label={`Remove ${item.name} from cart`} onClick={() => onRemove(item)}><LuTrash2 size={14} aria-hidden="true" />Remove</button>}
                       <button
                         type="button"
                         className="catalogue-browser-request"

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { CatalogueCartButton } from '../procurement/CatalogueCart.tsx';
 import { CreateRequestButton } from './CreateRequestButton.tsx';
 import { LuMenu, LuSearch, LuSettings } from 'react-icons/lu';
 import { PurchaseRequestsNotifications } from '../department-head/PurchaseRequestsNotifications.tsx';
@@ -66,6 +67,7 @@ export function DepartmentHeadHeader({
           className={`department-head-header-actions flex shrink-0 items-center gap-3 ${alignControlsRight ? 'ml-auto' : ''}`}
         >
           <div className="relative flex shrink-0 items-center gap-3">
+            <CatalogueCartButton onCheckout={() => window.location.assign('/department-head/create-request')} />
             <PurchaseRequestsNotifications onNotice={onNotice} enabled={!demoMode} />
             <button
               type="button"

@@ -84,9 +84,11 @@ test('selected items and admin deletion controls survive the catalogue redesign'
     quantities: new Map([[7, 2]]),
     selectedCount: 2,
     onDelete: () => {},
+    onRemove: () => {},
   });
   assert.match(html, /2 in requisition/);
   assert.match(html, /Add another Shared pens/);
   assert.match(html, /Review requisition \(2\)/);
   assert.match(html, /aria-label="Delete Shared pens"/);
+  assert.match(html, /aria-label="Remove Shared pens from cart"/);
 });

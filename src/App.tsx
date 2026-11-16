@@ -35,6 +35,7 @@ import { useDashboard } from './hooks/admin-dashboard/useDashboard.ts';
 import { useToast } from './hooks/useToast.ts';
 import type { User } from './types';
 import { CatalogueSelectionPage } from './pages/CatalogueSelectionPage.tsx';
+import { CatalogueCartProvider } from './components/procurement/CatalogueCart.tsx';
 import { NonCatalogueRequestForm } from './components/department-head/NonCatalogueRequestForm.tsx';
 import { RequestsPage } from './pages/RequestsPage.tsx';
 import { ProcurementRequisitionsPage } from './pages/ProcurementRequisitionsPage.tsx';
@@ -192,14 +193,14 @@ export default function App() {
 
   if (access.id === 'department-head') {
     return (
-      <>
+      <CatalogueCartProvider key={String(sessionUser.id)} owner={String(sessionUser.id)}>
         <DepartmentHeadWorkspace sessionUser={sessionUser} />
         <ToastViewport />
-      </>
+      </CatalogueCartProvider>
     );
   }
 
-  return <AdminApp authenticatedAccess={access} sessionUser={sessionUser} />;
+  return <CatalogueCartProvider key={String(sessionUser.id)} owner={String(sessionUser.id)}><AdminApp authenticatedAccess={access} sessionUser={sessionUser} /></CatalogueCartProvider>;
 }
 
 type Language = 'en' | 'lg' | 'sw';
@@ -627,6 +628,7 @@ export function AdminApp({
           onNeedHelp: () => setReportIssueOpen(true),
         }}
         header={{
+          onCheckoutCart: openNewRequisition,
           data,
           navigate,
           onOpenRequest: openRequest,
