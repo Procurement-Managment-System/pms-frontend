@@ -638,7 +638,8 @@ export function CatalogueManagement({
               </h3>
               <p className="text-sm text-muted">
                 Check category assignments before sending. Available item codes are filled in for
-                uploaded items and reserved when you send to Finance.
+                uploaded items and held when you send to Finance. New codes become permanent only
+                after Finance approves; rejected new codes are released for the next items.
               </p>
               {file && importReport.length > 0 && (
                 <details className="rounded-lg border border-line p-3 text-sm" open>
@@ -668,7 +669,7 @@ export function CatalogueManagement({
                       {row.item_id ? 'Edit item' : 'Row'} {index + 1}
                     </legend>
                     <div className="grid min-w-0 content-start gap-1 text-sm">
-                      <span>Item code</span>
+                      <span>{row.item_id ? 'Item code' : 'Item code · pending Finance approval'}</span>
                       <output aria-label="Item code" className="break-all rounded bg-accent/5 px-3 py-2 font-mono font-semibold text-muted">
                         {row.code || '—'}
                       </output>
