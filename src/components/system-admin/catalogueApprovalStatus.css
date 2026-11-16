@@ -1,13 +1,12 @@
 #root .app.app-shell button.catalogue-approval-status-card[data-status] {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 104px;
-  padding: 18px;
+  gap: 16px;
+  min-height: 126px;
+  padding: 16px;
   border: 1px solid var(--line);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--status-tone) 7%, var(--panel)) !important;
+  border-radius: 12px;
+  background: var(--panel) !important;
   color: var(--content) !important;
   text-align: left;
   transition:
@@ -15,12 +14,12 @@
     box-shadow 150ms;
 }
 #root .app.app-shell button.catalogue-approval-status-card[data-status][aria-pressed='true'] {
-  border-color: var(--status-tone) !important;
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--status-tone) 18%, transparent);
+  border-color: var(--muted) !important;
+  box-shadow: none;
 }
 #root .app.app-shell .catalogue-approval-status-card:hover,
 #root .app.app-shell .catalogue-approval-status-card:focus-visible {
-  outline: 2px solid var(--status-tone);
+  outline: 2px solid var(--muted);
   outline-offset: 3px;
 }
 .catalogue-approval-status-card[data-status='Pending'] {
@@ -38,9 +37,24 @@
 .catalogue-approval-status-icon {
   display: grid;
   place-items: center;
-  flex: 0 0 42px;
-  height: 42px;
+  order: -1;
+  flex: 0 0 48px;
+  height: 48px;
   border-radius: 12px;
   background: color-mix(in srgb, var(--status-tone) 14%, var(--panel));
   color: var(--status-tone);
+}
+.catalogue-approval-status-card > span:first-child {
+  flex: 1;
+}
+.catalogue-approval-status-card > span:first-child > span {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.catalogue-approval-status-card strong {
+  font-size: clamp(23px, 2vw, 30px);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.035em;
 }

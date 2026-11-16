@@ -319,7 +319,7 @@ export function CatalogueManagement({
             Refresh
           </button>
         </header>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
           {['Pending', 'Approved', 'Rejected', 'Returned'].map((value) => (
             <button
               type="button"
