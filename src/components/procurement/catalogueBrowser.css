@@ -252,7 +252,7 @@
   overflow-wrap: anywhere;
   line-height: 1.6;
 }
-.catalogue-browser-item footer {
+.catalogue-browser .catalogue-browser-item footer {
   display: flex;
   align-items: center;
   justify-content: space-between;

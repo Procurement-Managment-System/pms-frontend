@@ -135,7 +135,7 @@
 .catalogue-cart-panel .catalogue-cart-remove {
   color: var(--muted);
 }
-.catalogue-cart-panel > footer {
+.catalogue-cart-overlay .catalogue-cart-panel > footer {
   display: grid;
   gap: 12px;
   padding: 18px 22px max(18px, env(safe-area-inset-bottom));
