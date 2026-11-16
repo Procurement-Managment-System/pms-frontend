@@ -721,6 +721,7 @@ export function AdminApp({
             page !== 'Personal settings' &&
             page !== 'Item Categorization' &&
             page !== 'Notifications' &&
+            !(access.id === 'system-admin' && page === 'Archive & retention') &&
             !(access.id === 'procurement-officer' && page === 'My Drafts') &&
             page !== 'Create Requisition' &&
             page !== 'Create Purchase Order' &&
@@ -1040,7 +1041,10 @@ export function AdminApp({
                 }}
               />
             ) : (
-              <DraftsPage onEditDraft={openDraft} />
+              <DraftsPage
+                onEditDraft={openDraft}
+                alignFiltersForRole={access.id === 'system-admin' || access.id === 'general-user'}
+              />
             )
           ) : page === 'Personal settings' ? (
             <PersonalSettingsPage

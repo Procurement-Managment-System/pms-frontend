@@ -583,6 +583,7 @@ export function SystemSettingsPage({ onSaved }: { onSaved: (message: string) => 
               />
             </label>
             <select
+              className="system-settings-year-filter"
               aria-label="Filter by year"
               value={yearFilter}
               onChange={(event) => { setYearFilter(event.target.value); setPeriodPage(1); }}

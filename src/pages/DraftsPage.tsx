@@ -9,9 +9,10 @@ import { requisitionService } from '../api/requisitions/RequisitionService.ts';
 
 interface DraftsPageProps {
   onEditDraft: (draftId: number) => void;
+  alignFiltersForRole?: boolean;
 }
 
-export default function DraftsPage({ onEditDraft }: DraftsPageProps) {
+export default function DraftsPage({ onEditDraft, alignFiltersForRole = false }: DraftsPageProps) {
   const [drafts, setDrafts] = useState<RequisitionRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -120,7 +121,7 @@ export default function DraftsPage({ onEditDraft }: DraftsPageProps) {
   };
 
   return (
-    <div className="dashboard-page drafts-page">
+    <div className={`dashboard-page drafts-page ${alignFiltersForRole ? 'role-filter-aligned' : ''}`}>
       {error && (
         <p
           role="alert"

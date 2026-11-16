@@ -6,11 +6,13 @@ export function DashboardFilters({
   error,
   notice,
   onReset,
+  fitWithinCard = false,
 }: {
   children: ReactNode;
   error?: string;
   notice?: ReactNode;
   onReset?: () => void;
+  fitWithinCard?: boolean;
 }) {
   const content = (
     <>
@@ -27,7 +29,7 @@ export function DashboardFilters({
     </>
   );
   return (
-    <section className="dashboard-filters" aria-label="Dashboard filters">
+    <section className={`dashboard-filters ${fitWithinCard ? 'dashboard-filters--fit' : ''}`} aria-label="Dashboard filters">
       {content}
     </section>
   );

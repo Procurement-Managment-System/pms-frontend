@@ -1278,6 +1278,12 @@
   .system-settings-filters select {
     @apply w-full;
   }
+  .system-settings-filters .system-settings-year-filter {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    align-self: stretch;
+  }
   .settings-panel {
     @apply min-w-0 rounded-xl bg-shell p-4;
   }
