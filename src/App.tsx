@@ -87,15 +87,13 @@ import { SupplierSolicitationPage } from './pages/SupplierSolicitationPage.tsx';
 import { logout } from './services/logout.ts';
 import { ProcurementDeliveriesPage } from './pages/ProcurementDeliveriesPage.tsx';
 import { ProcurementContractsPage } from './pages/ProcurementContractsPage.tsx';
-import { CommitteeEvaluationPage } from './pages/CommitteeEvaluationPage.tsx';
 
 export default function App() {
   const supplierInvitationToken = new URLSearchParams(window.location.search).get('supplierInvitation');
   const supplierOnboarding = new URLSearchParams(window.location.search).has('supplierOnboarding');
   const externalApprovalToken = window.location.pathname.match(/^\/external-approval\/([^/]+)\/?$/)?.[1];
-  const committeeEvaluationToken = new URLSearchParams(window.location.hash.replace(/^#/, '')).get('committeeEvaluation');
 
-  const isPublicRoute = supplierOnboarding || Boolean(externalApprovalToken) || Boolean(supplierInvitationToken) || Boolean(committeeEvaluationToken);
+  const isPublicRoute = supplierOnboarding || Boolean(externalApprovalToken) || Boolean(supplierInvitationToken);
 
   const [sessionChecked, setSessionChecked] = useState(false);
   const [sessionUser, setSessionUser] = useState<CurrentSessionUser | null>(null);
@@ -140,10 +138,6 @@ export default function App() {
         token={decodeURIComponent(externalApprovalToken)}
       />
     );
-  }
-
-  if (committeeEvaluationToken) {
-    return <CommitteeEvaluationPage token={committeeEvaluationToken} />;
   }
 
   if (!sessionChecked) {

@@ -1,4 +1,5 @@
 import { useApiCollection } from '../hooks/useApiCollection.ts';
+import { catalogueCategories } from '../utils/catalogueCategories.ts';
 import { ApiFeedback } from '../components/ui/ApiFeedback.tsx';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { LuArrowRight, LuSearch, LuTrash2, LuX } from 'react-icons/lu';
@@ -9,6 +10,7 @@ type ItemType = 'Goods' | 'Service';
 type ItemStatus = 'Approved' | 'Submitted to Finance' | 'Under review' | 'Rejected';
 
 interface CatalogueItem {
+  categories?: string[];
   id: string;
   name: string;
   description: string;
@@ -71,7 +73,7 @@ export function ProcurementConfigurationPage({
     return items.filter(
       (item) =>
         (!term || `${item.name} ${item.code} ${item.description}`.toLowerCase().includes(term)) &&
-        (category === 'All categories' || item.category === category) &&
+        (category === 'All categories' || catalogueCategories(item).includes(category)) &&
         (type === 'Goods & services' || item.type === type) &&
         (status === 'All statuses' || item.status === status),
     );
@@ -270,7 +272,8 @@ export function ProcurementConfigurationPage({
               <div>
                 <h2>{selected.name}</h2>
                 <p>
-                  {selected.status} catalogue specification · {selected.category}
+                  {selected.status} catalogue specification ·{' '}
+                  {catalogueCategories(selected).join(', ')}
                 </p>
                 <span>Edit the item name, category, specification and status.</span>
               </div>
