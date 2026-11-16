@@ -667,14 +667,19 @@ export function CatalogueManagement({
                     <legend className="px-1 text-sm">
                       {row.item_id ? 'Edit item' : 'Row'} {index + 1}
                     </legend>
-                    {(['category', 'name', 'description', 'code'] as const).map((key) => (
+                    <div className="grid min-w-0 content-start gap-1 text-sm">
+                      <span>Item code</span>
+                      <output aria-label="Item code" className="break-all rounded bg-accent/5 px-3 py-2 font-mono font-semibold text-muted">
+                        {row.code || '—'}
+                      </output>
+                    </div>
+                    {(['category', 'name', 'description'] as const).map((key) => (
                       <label className="grid min-w-0 gap-1 text-sm" key={key}>
                         {
                           {
                             category: 'Category',
                             name: 'Item name (blank for category only)',
                             description: 'Description',
-                            code: 'Item code (optional)',
                           }[key]
                         }
                         <input
