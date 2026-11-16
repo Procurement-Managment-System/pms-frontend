@@ -1,3 +1,4 @@
+import { CataloguePreviewItem, type CataloguePreviewRow } from './CataloguePreviewItem.tsx';
 import { useCallback, useEffect, useState } from 'react';
 import { catalogueCategories } from '../../utils/catalogueCategories.ts';
 import { request } from '../../api/client.ts';
@@ -8,25 +9,7 @@ import { LuCheck, LuDownload, LuFileText, LuRefreshCw, LuSearch, LuX } from 'rea
 import { FinanceAlert } from '../finance/FinanceAlert.tsx';
 import { FinanceStatusBadge } from '../finance/FinanceStatusBadge.tsx';
 
-type Row = {
-  categories?: string[];
-  additionalCategories?: string;
-  item_id?: number;
-  is_active?: boolean;
-  category: string;
-  name: string;
-  type: string;
-  description: string;
-  code: string;
-  baseline?: {
-    name: string;
-    category: string;
-    type: string;
-    code: string;
-    description: string;
-    is_active: boolean;
-  };
-};
+type Row = CataloguePreviewRow;
 type Submission = {
   id: number;
   status: string;
@@ -310,7 +293,11 @@ export function CatalogueManagement({
               type="button"
               key={value}
               aria-pressed={reviewStatus === value}
-              aria-label={financeVariant ? `Show ${value === 'Pending' ? 'awaiting Finance' : value.toLowerCase()} catalogue submissions` : undefined}
+              aria-label={
+                financeVariant
+                  ? `Show ${value === 'Pending' ? 'awaiting Finance' : value.toLowerCase()} catalogue submissions`
+                  : undefined
+              }
               onClick={() => setReviewStatus(value)}
               className={`rounded-xl border bg-panel p-4 text-left ${financeVariant ? 'finance-catalogue-kpi cursor-pointer transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent' : ''} ${reviewStatus === value ? 'border-accent' : 'border-line'}`}
             >
@@ -398,7 +385,11 @@ export function CatalogueManagement({
                     <strong className="break-all text-sm">
                       {item.source_name || 'Manual entry'}
                     </strong>
-                    {financeVariant ? <FinanceStatusBadge status={item.status}/> : <span className="text-xs text-muted">{item.status}</span>}
+                    {financeVariant ? (
+                      <FinanceStatusBadge status={item.status} />
+                    ) : (
+                      <span className="text-xs text-muted">{item.status}</span>
+                    )}
                   </div>
                   <p className="mb-1 mt-2 text-xs text-muted">
                     #{item.id} · {item.rows.filter((row) => row.name).length} items ·{' '}
@@ -472,7 +463,7 @@ export function CatalogueManagement({
                       disabled={reviewPage === 1}
                       onClick={() => setReviewPage((value) => value - 1)}
                     >
-                      Previous rows
+                      Previous items
                     </button>
                     <span>
                       Page {reviewPage} of {pages} · {current.rows.length} rows
@@ -482,7 +473,7 @@ export function CatalogueManagement({
                       disabled={reviewPage === pages}
                       onClick={() => setReviewPage((value) => value + 1)}
                     >
-                      Next rows
+                      Next items
                     </button>
                   </nav>
                 )}
@@ -632,17 +623,40 @@ export function CatalogueManagement({
             headings and items in column B. Scanned PDFs are not supported.
           </p>
           {rows.length > 0 && (
-            <section className="grid gap-3 rounded-xl border border-accent p-4">
+            <section className="grid min-w-0 gap-4 rounded-xl border border-line bg-surface p-4">
               <h3 className="font-semibold">
                 {file ? `Review upload: ${file.name}` : 'New catalogue entries'}
               </h3>
               <p className="text-sm text-muted">
-                Check category assignments before sending. Available item codes are filled in for
-                uploaded items and held when you send to Finance. New codes become permanent only
-                after Finance approves; rejected new codes are released for the next items.
+                Review categories and item types, then send to Finance.
               </p>
+              <div className="grid grid-cols-3 gap-2 sm:gap-4">
+                {[
+                  { label: 'Entries', value: rows.length },
+                  { label: 'Categories', value: new Set(rows.flatMap(catalogueCategories)).size },
+                  {
+                    label: 'Shared items',
+                    value: rows.filter((row) => row.name && catalogueCategories(row).length > 1)
+                      .length,
+                  },
+                ].map(({ label, value }) => (
+                  <div key={label} className="min-w-0 rounded-xl bg-accent/5 px-3 py-3 sm:px-4">
+                    <strong className="block text-xl font-semibold text-accent">
+                      {value.toLocaleString()}
+                    </strong>
+                    <span className="text-xs text-muted">{label}</span>
+                  </div>
+                ))}
+              </div>
+              <details className="text-sm text-muted">
+                <summary className="w-fit cursor-pointer">How item codes work</summary>
+                <p className="mt-2">
+                  New codes are held when sent to Finance, confirmed on approval and released on
+                  rejection. Shared items use the same code in every category.
+                </p>
+              </details>
               {file && importReport.length > 0 && (
-                <details className="rounded-lg border border-line p-3 text-sm" open>
+                <details className="rounded-lg border border-line bg-accent/5 p-3 text-sm">
                   <summary className="cursor-pointer font-semibold">
                     Import summary · {rows.length} entries to review
                   </summary>
@@ -658,139 +672,28 @@ export function CatalogueManagement({
                   <option key={category} value={category} />
                 ))}
               </datalist>
-              {rows.slice((previewPage - 1) * 20, previewPage * 20).map((row, offset) => {
-                const index = (previewPage - 1) * 20 + offset;
-                return (
-                  <fieldset
-                    key={index}
-                    className="grid min-w-0 gap-3 rounded-lg border border-line p-3 sm:grid-cols-2 lg:grid-cols-3"
-                  >
-                    <legend className="px-1 text-sm">
-                      {row.item_id ? 'Edit item' : 'Row'} {index + 1}
-                    </legend>
-                    <div className="grid min-w-0 content-start gap-1 text-sm">
-                      <span>{row.item_id ? 'Item code' : 'Item code · pending Finance approval'}</span>
-                      <output aria-label="Item code" className="break-all rounded bg-accent/5 px-3 py-2 font-mono font-semibold text-muted">
-                        {row.code || '—'}
-                      </output>
-                    </div>
-                    {(['category', 'name', 'description'] as const).map((key) => (
-                      <label className="grid min-w-0 gap-1 text-sm" key={key}>
-                        {
-                          {
-                            category: 'Category',
-                            name: 'Item name (blank for category only)',
-                            description: 'Description',
-                          }[key]
-                        }
-                        <input
-                          className="w-full rounded border border-line bg-surface px-3 py-2"
-                          list={key === 'category' ? 'catalogue-category-options' : undefined}
-                          value={row[key]}
-                          maxLength={key === 'name' ? 200 : key === 'description' ? 10000 : 100}
-                          onChange={(event) =>
-                            setRows((current) =>
-                              current.map((entry, position) =>
-                                position === index
-                                  ? {
-                                      ...entry,
-                                      [key]: event.target.value,
-                                      ...(key === 'category'
-                                        ? {
-                                            categories: [
-                                              event.target.value,
-                                              ...catalogueCategories(entry).filter(
-                                                (name) => name !== entry.category,
-                                              ),
-                                            ],
-                                          }
-                                        : {}),
-                                    }
-                                  : entry,
-                              ),
-                            )
-                          }
-                        />
-                      </label>
-                    ))}
-                    <label className="grid min-w-0 gap-1 text-sm">
-                      Additional categories (one per line)
-                      <textarea
-                        className="w-full rounded border border-line bg-surface px-3 py-2"
-                        rows={3}
-                        value={
-                          row.additionalCategories ??
-                          catalogueCategories(row)
-                            .filter((name) => name !== row.category)
-                            .join('\n')
-                        }
-                        onChange={(event) => {
-                          const additionalCategories = event.target.value;
-                          const additional = event.target.value
-                            .split('\n')
-                            .map((name) => name.trim())
-                            .filter(Boolean);
-                          setRows((current) =>
-                            current.map((entry, position) =>
-                              position === index
-                                ? {
-                                    ...entry,
-                                    additionalCategories,
-                                    categories: [entry.category, ...additional],
-                                  }
-                                : entry,
-                            ),
-                          );
-                        }}
-                      />
-                    </label>
-                    <label className="grid gap-1 text-sm">
-                      Type
-                      <select
-                        className="rounded border border-line bg-surface px-3 py-2"
-                        value={row.type}
-                        onChange={(event) =>
-                          setRows((current) =>
-                            current.map((entry, position) =>
-                              position === index ? { ...entry, type: event.target.value } : entry,
-                            ),
-                          )
-                        }
-                      >
-                        <option value="goods">Goods</option>
-                        <option value="services">Services</option>
-                      </select>
-                    </label>
-                    {row.item_id && (
-                      <label className="flex items-center gap-2 text-sm">
-                        <input
-                          type="checkbox"
-                          checked={row.is_active === false}
-                          onChange={(event) =>
-                            setRows((current) =>
-                              current.map((entry, position) =>
-                                position === index
-                                  ? { ...entry, is_active: !event.target.checked }
-                                  : entry,
-                              ),
-                            )
-                          }
-                        />
-                        Make this item inactive after approval
-                      </label>
-                    )}
-                    <button
-                      type="button"
-                      className="self-end rounded-lg border border-line px-3 py-2"
-                      onClick={() =>
+              <div className="grid min-w-0 gap-4 xl:grid-cols-2">
+                {rows.slice((previewPage - 1) * 20, previewPage * 20).map((row, offset) => {
+                  const index = (previewPage - 1) * 20 + offset;
+                  return (
+                    <CataloguePreviewItem
+                      key={index}
+                      row={row}
+                      number={index + 1}
+                      onChange={(patch) =>
+                        setRows((current) =>
+                          current.map((entry, position) =>
+                            position === index ? { ...entry, ...patch } : entry,
+                          ),
+                        )
+                      }
+                      onRemove={() =>
                         setRows((current) => current.filter((_, position) => position !== index))
                       }
-                    >
-                      Remove row
-                    </button>
-                  </fieldset>
-                );
-              })}
+                    />
+                  );
+                })}
+              </div>
               {previewPages > 1 && (
                 <nav
                   className="flex flex-wrap items-center gap-3"
@@ -801,7 +704,7 @@ export function CatalogueManagement({
                     disabled={previewPage === 1}
                     onClick={() => setPreviewPage((page) => page - 1)}
                   >
-                    Previous rows
+                    Previous items
                   </button>
                   <span>
                     Page {previewPage} of {previewPages} - {rows.length} rows
@@ -811,7 +714,7 @@ export function CatalogueManagement({
                     disabled={previewPage === previewPages}
                     onClick={() => setPreviewPage((page) => page + 1)}
                   >
-                    Next rows
+                    Next items
                   </button>
                 </nav>
               )}
