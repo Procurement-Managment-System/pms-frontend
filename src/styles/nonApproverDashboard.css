@@ -500,6 +500,11 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.app.app-shell .non-approver-dashboard .requester-attention-card .card-heading h2 {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .non-approver-dashboard .calendar-card .calendar-grid {
   flex: 1;
   min-height: 0;

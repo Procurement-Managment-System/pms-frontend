@@ -618,7 +618,7 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
             </Card>
           ),
           accounts: (
-            <Card title="Requests needing attention" action={<button className="text-button" type="button" onClick={() => navigate('Requests')}>See all</button>}>
+            <Card title="Needs your attention" className="requester-attention-card" action={<button className="text-button" type="button" onClick={() => navigate('Requests')}>See all</button>}>
               {loading ? (
                 <LoadingRows />
               ) : attentionRequests.length ? (
