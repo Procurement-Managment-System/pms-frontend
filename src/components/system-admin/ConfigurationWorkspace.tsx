@@ -137,6 +137,20 @@ export function ConfigurationProvider({
       });
     return () => controller.abort();
   }, [enabled, financialYear, revision]);
+  useEffect(() => {
+    if (!enabled) return;
+    const refreshAfterExternalChange = (event: Event) => {
+      const detail = (event as CustomEvent<{ path?: string; source?: string }>).detail;
+      if (
+        detail?.path === '/api/configuration/workspace/' &&
+        detail.source !== 'configuration-provider'
+      ) {
+        reload();
+      }
+    };
+    window.addEventListener('greenhill:records-changed', refreshAfterExternalChange);
+    return () => window.removeEventListener('greenhill:records-changed', refreshAfterExternalChange);
+  }, [enabled, reload]);
   async function mutate(action: () => Promise<unknown>) {
     if (busy) return false;
     setBusy(true);
@@ -147,7 +161,10 @@ export function ConfigurationProvider({
       setData({ ...workspace, records: { ...emptyWorkspace.records, ...workspace.records } });
       window.dispatchEvent(
         new CustomEvent('greenhill:records-changed', {
-          detail: { path: '/api/configuration/workspace/' },
+          detail: {
+            path: '/api/configuration/workspace/',
+            source: 'configuration-provider',
+          },
         }),
       );
       notifyNotificationsChanged();
@@ -176,7 +193,7 @@ function ConfigurationStatus() {
   ) : error ? (
     <div role="alert" className="sa-callout">
       <span>{error}</span>
-      <button className="sa-button" onClick={reload}>
+      <button type="button" className="sa-button" onClick={reload}>
         Retry
       </button>
     </div>
@@ -410,6 +427,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
   const [editing, setEditing] = useState<RecordItem | null>(null);
   const [templateFile, setTemplateFile] = useState<File | null>(null);
   const [reason, setReason] = useState('');
+  const [editorError, setEditorError] = useState('');
   const [effective, setEffective] = useState('');
   const [notice, setNotice] = useState('');
   const [selectedSchool, setSelected] = useState('');
@@ -484,11 +502,13 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
   const editorReturnTab = useRef<string | null>(null);
   function closeEditor() {
     setEditing(null);
+    setEditorError('');
     if (editorReturnTab.current) setTab(editorReturnTab.current);
     editorReturnTab.current = null;
   }
   async function edit(record?: RecordItem, preferDraft = true, targetTab = tab) {
     setTemplateFile(null);
+    setEditorError('');
     if (!editing) editorReturnTab.current = tab;
     const existing = changes.find(
       (change) =>
@@ -1180,7 +1200,15 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 name: editing.name.trim(),
                 owner: editing.owner.trim(),
               };
-              if (!draft.name || !draft.owner || (draft.id.includes(':') && !reason.trim())) return;
+              if (!draft.name || !draft.owner) {
+                setEditorError('Enter the required configuration details.');
+                return;
+              }
+              if (!reason.trim()) {
+                setEditorError('Enter a reason for this proposal before sending it for approval.');
+                return;
+              }
+              setEditorError('');
               const savedChangeId: { value: string | null } = { value: null };
               const saved = await mutate(async () => {
                 if (tab === 'Document templates') {
@@ -1235,6 +1263,11 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
             </div>
             <p>{tab} · Changes require approval.</p>
             <ConfigurationStatus />
+            {editorError && (
+              <p role="alert" className="sa-callout sa-callout-error">
+                {editorError}
+              </p>
+            )}
             {tab === 'Document templates' && (
               <label>
                 Word or PDF template
@@ -1255,16 +1288,18 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
             <fieldset className="sa-form-grid sa-automatic-fields">
               <label>
                 {editing.id.includes(':') ? 'Edited by' : 'Added by'}
-                <input readOnly value={data.current_user_name || 'Not signed in'} />
+                <output className="sa-readonly-value">
+                  {data.current_user_name || 'Not signed in'}
+                </output>
               </label>
               <label>
                 Approval status
-                <input readOnly value="Awaiting approval" />
+                <output className="sa-readonly-value">Awaiting approval</output>
               </label>
               {editing.code !== undefined && (
                 <label>
                   Code
-                  <input readOnly value={editing.code || ''} />
+                  <output className="sa-readonly-value">{editing.code || ''}</output>
                 </label>
               )}
               {tab === 'Schools & departments' && editing.kind === 'Department' && (
@@ -1432,17 +1467,18 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                   />
                 </label>
               )}
-              {editing.id.includes(':') && (
-                <label className="sa-wide">
-                  Reason for change
-                  <textarea
-                    required
-                    value={reason}
-                    onChange={(e) => setReason(e.target.value)}
-                    placeholder="Explain why this change is needed and its expected impact."
-                  />
-                </label>
-              )}
+              <label className="sa-wide">
+                {editing.id.includes(':') ? 'Reason for change' : 'Reason for proposal'}
+                <textarea
+                  required
+                  value={reason}
+                  onChange={(e) => {
+                    setReason(e.target.value);
+                    if (e.target.value.trim()) setEditorError('');
+                  }}
+                  placeholder="Explain why this change is needed and its expected impact."
+                />
+              </label>
             </div>
             <div className="sa-actions justify-end">
               <button type="button" className="sa-button" onClick={() => closeEditor()}>

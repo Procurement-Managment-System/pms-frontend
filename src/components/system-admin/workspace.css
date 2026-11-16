@@ -465,6 +465,14 @@
 .sa-field input {
   @apply w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-xs text-content;
 }
+.sa-form-grid .sa-readonly-value {
+  display: block;
+  min-height: 2.5rem;
+  border-bottom: 1px solid var(--line);
+  padding: 0.65rem 0;
+  color: var(--muted);
+  user-select: text;
+}
 .sa-form-grid textarea {
   @apply min-h-20 resize-y;
 }
