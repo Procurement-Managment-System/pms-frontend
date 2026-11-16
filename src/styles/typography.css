@@ -220,3 +220,5 @@ body, button, input, select, textarea {
     width: min(var(--workspace-sidebar-width), calc(100vw - 24px)) !important;
   }
 }
+
+

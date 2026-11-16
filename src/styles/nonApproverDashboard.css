@@ -769,3 +769,252 @@
 /* Keep the supplier overview filters on one line while preserving every supplier filter. */
 .supplier-dashboard .dashboard-filter-controls { grid-template-columns: repeat(6, minmax(0, 1fr)) 22px; gap: 12px; }
 @media (max-width: 760px) { .supplier-dashboard .dashboard-filter-controls { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* Company profile layout based on the supplier portal reference. */
+.supplier-company-profile { gap: 12px; padding: 12px; border: 1px solid #cbdcff; border-radius: 9px; background: var(--panel); }
+.supplier-company-profile-heading { display:flex; align-items:center; justify-content:space-between; padding: 2px 4px 9px; border-bottom:1px solid var(--line); }
+.supplier-company-profile-heading h1 { font-size:14px; }
+.supplier-company-profile-heading p { font-size:7px; }
+.supplier-verification-banner { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px 9px; border-radius:6px; }
+.supplier-verification-banner div { gap:8px; }
+.supplier-profile-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap:9px; }
+.supplier-profile-card { min-height:0; padding:10px; border-radius:7px; }
+.supplier-profile-card h2 { margin-bottom:7px; font-size:8px; }
+.supplier-profile-card dl { gap:0; }
+.supplier-profile-field { grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; gap:8px; min-height:23px; padding:4px 0; border-top:1px solid var(--line); }
+.supplier-profile-field dt { font-size:6px; letter-spacing:0; text-transform:none; }
+.supplier-profile-field dd { text-align:right; font-size:7px; }
+.supplier-category-tags span { font-size:7px; }
+@media (max-width:600px) { .supplier-profile-grid { grid-template-columns:minmax(0,1fr); } .supplier-profile-card dl { grid-template-columns:minmax(0,1fr); } }
+.supplier-company-profile { gap: 9px; padding: 8px; border: 1px solid #91b5ff; border-radius: 7px; background: var(--panel); }
+.supplier-company-profile-heading { min-height: 42px; padding: 0 4px 7px; }
+.supplier-profile-brand { display:flex; min-width:0; align-items:center; gap:8px; }
+.supplier-profile-logo { display:grid; width:28px; height:28px; flex:0 0 auto; place-items:center; border-radius:7px; background:#5549e8; color:#fff; font-size:14px; font-weight:700; }
+.supplier-profile-brand h1 { margin:0; color:var(--content); font-size:10px; line-height:1.3; }
+.supplier-profile-brand p { margin:2px 0 0; color:var(--muted); font-size:6px; }
+.supplier-profile-heading-actions { display:flex; gap:5px; }
+.supplier-profile-heading-actions button { display:inline-flex; min-height:22px; align-items:center; gap:4px; padding:0 7px; border:1px solid var(--line); border-radius:4px; background:var(--panel); color:var(--content); font-size:6px; }
+.supplier-profile-heading-actions .supplier-profile-edit { border-color:#5648eb; background:#5648eb; color:white; }
+.supplier-verification-banner { display:block; padding:0 0 2px; border:0; background:transparent; color:#3abf8b; font-size:6px; }
+.supplier-verification-banner strong { font-size:6px; }
+.supplier-profile-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.supplier-profile-card { min-height:0; padding:8px; border-radius:6px; }
+.supplier-profile-card h2 { margin-bottom:2px; font-size:7px; }
+.supplier-profile-card h2 svg { display:none; }
+.supplier-profile-card h2::after { display:block; }
+.supplier-profile-card dl { gap:0; }
+.supplier-profile-field { grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; gap:6px; min-height:18px; padding:3px 0; border-top:1px solid var(--line); }
+.supplier-profile-field dt { font-size:5px; letter-spacing:0; text-transform:none; }
+.supplier-profile-field dd { text-align:right; font-size:6px; }
+.supplier-category-tags span { padding:3px 5px; font-size:6px; }
+.supplier-profile-heading-actions .supplier-profile-upload { order:0; }
+@media(max-width:600px) { .supplier-company-profile-heading { align-items:flex-start; } .supplier-profile-brand p { max-width:180px; } .supplier-profile-grid { grid-template-columns:1fr; } }
+/* Improve breathing room in the company profile cards. */
+.supplier-company-profile { gap: 14px; padding: 12px; }
+.supplier-company-profile-heading { min-height: 48px; padding-bottom: 10px; }
+.supplier-profile-grid { gap: 12px; }
+.supplier-profile-card { padding: 12px; }
+.supplier-profile-card h2 { margin-bottom: 7px; }
+.supplier-profile-field { min-height: 23px; padding: 5px 0; }
+.supplier-category-tags { gap: 8px; }
+/* Refine the company profile frame and spacing. */
+.supplier-company-profile { border-color: transparent; border-radius: 0; gap: 18px; padding: 16px; }
+.supplier-company-profile-heading { padding-bottom: 13px; }
+.supplier-profile-grid { gap: 16px; }
+.supplier-profile-card { padding: 15px; }
+.supplier-profile-card h2 { margin-bottom: 10px; }
+.supplier-profile-field { min-height: 27px; padding: 7px 0; }
+.supplier-category-tags { gap: 10px; }
+
+
+
+/* Supplier Contracts & Awards page, using shared theme tokens for light/dark mode. */
+.supplier-contracts-heading { display:flex; align-items:center; gap:9px; min-width:0; padding:2px 2px 5px; }
+.supplier-contracts-mark { display:grid; width:30px; height:30px; flex:0 0 auto; place-items:center; border:1px solid color-mix(in srgb,var(--accent,#704cf3) 55%,var(--line)); border-radius:7px; background:color-mix(in srgb,var(--accent,#704cf3) 18%,var(--panel)); color:var(--accent,#8b7aff); }
+.supplier-contracts-heading h1 { margin:0; color:var(--content); font-size:13px; }.supplier-contracts-heading p { margin:2px 0 0; color:var(--muted); font-size:7px; }
+.supplier-contracts-heading > button { display:flex; min-height:23px; align-items:center; gap:5px; margin-left:auto; padding:0 9px; border:1px solid var(--accent,#704cf3); border-radius:5px; background:var(--accent,#704cf3); color:white; font-size:7px; white-space:nowrap; }.supplier-contracts-heading button svg { width:11px; }
+.supplier-contracts-stats { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:7px; }
+.supplier-contracts-stats article { display:grid; min-height:53px; grid-template-columns:20px 1fr; align-content:center; column-gap:7px; padding:7px; border:1px solid var(--line); border-radius:6px; background:var(--panel); color:var(--content); }
+.supplier-contracts-stats article > svg { grid-row:span 3; align-self:center; width:18px; height:18px; padding:4px; border-radius:5px; background:color-mix(in srgb,currentColor 13%,var(--panel)); }
+.supplier-contracts-stats article strong { font-size:11px; line-height:1.1; }.supplier-contracts-stats article span { font-size:7px; font-weight:600; }.supplier-contracts-stats article small { color:var(--muted); font-size:6px; }
+.supplier-contracts-stats .total { color:#8876ff; }.supplier-contracts-stats .awards { color:#24c987; }.supplier-contracts-stats .contracts { color:#35a9ef; }.supplier-contracts-stats .soon { color:#e5a92e; }.supplier-contracts-stats .completed { color:#ed6583; }
+.supplier-contracts-toolbar { display:flex; min-width:0; align-items:center; gap:7px; padding:5px; border:1px solid var(--line); border-radius:6px; background:var(--panel); }
+.supplier-contracts-tabs { display:flex; gap:4px; }.supplier-contracts-tabs button,.supplier-contracts-filter { display:flex; min-height:22px; flex:0 0 auto; align-items:center; gap:4px; padding:0 7px; border:1px solid transparent; border-radius:4px; background:transparent; color:var(--muted); font-size:6px; }.supplier-contracts-tabs button svg,.supplier-contracts-filter svg { width:10px; height:10px; }.supplier-contracts-tabs button.active { background:var(--accent,#704cf3); color:#fff; }
+.supplier-contracts-toolbar > label { display:flex; min-width:80px; height:22px; flex:1; align-items:center; gap:5px; margin-left:auto; padding:0 7px; border:1px solid var(--line); border-radius:4px; background:var(--surface); color:var(--muted); }.supplier-contracts-toolbar > label svg { width:10px; flex:0 0 auto; }.supplier-contracts-toolbar input { width:100%; min-width:0; border:0; outline:0; background:transparent; color:var(--content); font:inherit; font-size:6px; }.supplier-contracts-filter { border-color:var(--line); background:var(--surface); color:var(--content); }
+.supplier-contracts-table-card { min-width:0; overflow:hidden; border:1px solid var(--line); border-radius:6px; background:var(--panel); }.supplier-contracts-table-card .supplier-po-table-scroll table { min-width:700px; font-size:6px; }.supplier-contracts-table-card .supplier-po-table-scroll th { padding:6px; background:var(--surface); font-size:5px; text-transform:uppercase; }.supplier-contracts-table-card .supplier-po-table-scroll td { padding:6px; font-size:6px; }.supplier-contracts-table-card .supplier-po-table-scroll td.supplier-contract-title { color:var(--content); }.supplier-contracts-table-card .supplier-po-table-scroll td:last-child button { padding:3px 7px; }
+.supplier-contract-type,.supplier-contract-status { display:inline-flex; align-items:center; gap:3px; padding:3px 6px; border-radius:999px; background:color-mix(in srgb,var(--accent,#704cf3) 15%,var(--panel)); color:var(--content); font-size:5px; white-space:nowrap; }.supplier-contract-type.award { color:#a18dff; }.supplier-contract-type.contract { color:#43b8f1; }.supplier-contract-status.awarded,.supplier-contract-status.active { background:color-mix(in srgb,#13a96b 17%,var(--panel)); color:#15945f; }.supplier-contract-status.pending { background:color-mix(in srgb,#378ce1 17%,var(--panel)); color:#357bc1; }.supplier-contract-status.expiring-soon { background:color-mix(in srgb,#e4a626 20%,var(--panel)); color:#b37b09; }.supplier-contract-status.completed { background:color-mix(in srgb,var(--muted) 16%,var(--panel)); color:var(--muted); }
+/* The old PO detail view remains in the component for its existing actions, but the supplier menu presents the contracts register. */
+.supplier-contracts-page > .supplier-po-tabs,.supplier-contracts-page > .supplier-po-list-card,.supplier-contracts-page > .supplier-po-detail-title,.supplier-contracts-page > .supplier-po-overview,.supplier-contracts-page > .supplier-po-detail-grid,.supplier-contracts-page > .supplier-po-actions { display:none; }
+@media(max-width:700px) { .supplier-contracts-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }.supplier-contracts-toolbar { flex-wrap:wrap; }.supplier-contracts-toolbar > label { order:2; flex-basis:calc(100% - 60px); }.supplier-contracts-filter { order:3; }.supplier-contracts-tabs { flex:1; }.supplier-contracts-heading p { max-width:230px; } }
+
+/* Contracts and awards register alignment. */
+.supplier-contracts-page { gap:10px; }
+.supplier-contracts-heading { padding:3px 2px 4px; }
+.supplier-contracts-stats { grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px; }
+.supplier-contracts-stats article { min-height:60px; grid-template-columns:24px 1fr; column-gap:8px; padding:9px 11px; border-radius:7px; }
+.supplier-contracts-stats article > svg { width:20px; height:20px; }
+.supplier-contracts-stats article strong { font-size:13px; }
+.supplier-contracts-stats article span { font-size:8px; }
+.supplier-contracts-stats article small { font-size:7px; }
+.supplier-contracts-toolbar { gap:8px; padding:5px 7px; }
+.supplier-contracts-tabs button,.supplier-contracts-filter { min-height:25px; padding-inline:8px; font-size:7px; }
+.supplier-contracts-toolbar > label { height:25px; }
+.supplier-contracts-toolbar input { font-size:7px; }
+.supplier-contracts-table-card .supplier-po-table-scroll table { min-width:760px; font-size:7px; }
+.supplier-contracts-table-card .supplier-po-table-scroll th { padding:8px 9px; font-size:6px; }
+.supplier-contracts-table-card .supplier-po-table-scroll td { padding:8px 9px; font-size:7px; }
+.supplier-contract-type,.supplier-contract-status { padding:4px 7px; font-size:6px; }
+@media(max-width:700px) { .supplier-contracts-stats { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+/* Contracts & Awards page header, search-first toolbar, and visible pill tabs. */
+.supplier-contracts-heading { gap:0; }
+.supplier-contracts-mark { display:none; }
+.supplier-contracts-toolbar { display:flex; flex-wrap:nowrap; padding:0; border:0; background:transparent; }
+.supplier-contracts-toolbar > label { height:31px; flex-basis:auto; margin:0; background:var(--panel); }
+.supplier-contracts-toolbar input { font-size:8px; }
+.supplier-contracts-filter { min-height:31px; }
+.supplier-contracts-page > .supplier-contracts-tabs { display:flex; flex-wrap:wrap; gap:7px; padding:1px 0; }
+.supplier-contracts-page > .supplier-contracts-tabs button { min-height:29px; padding:0 13px; border:1px solid var(--line); border-radius:999px; background:var(--panel); color:var(--content); font-size:8px; }
+.supplier-contracts-page > .supplier-contracts-tabs button.active { border-color:var(--accent,#704cf3); background:var(--accent,#704cf3); color:#fff; box-shadow:0 1px 3px color-mix(in srgb,var(--accent,#704cf3) 28%,transparent); }
+.supplier-contracts-page > .supplier-contracts-tabs button svg { width:11px; height:11px; }
+
+.supplier-deliveries-page { display:grid; min-width:0; align-content:start; gap:10px; color:var(--content); }
+.supplier-deliveries-page > header p { margin:0; color:var(--muted); font-size:8px; }
+.supplier-delivery-kpis { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; }
+.supplier-delivery-kpis article { display:grid; min-width:0; min-height:52px; grid-template-columns:22px 1fr; align-content:center; column-gap:7px; padding:8px 10px; border:1px solid var(--line); border-radius:7px; background:var(--panel); }
+.supplier-delivery-kpis article svg { grid-row:span 2; align-self:center; width:20px; height:20px; padding:4px; border-radius:5px; background:color-mix(in srgb,currentColor 15%,var(--panel)); }
+.supplier-delivery-kpis article strong { font-size:13px; line-height:1.1; }.supplier-delivery-kpis article span { color:var(--content); font-size:7px; }
+.supplier-delivery-kpis .all { color:#8b73f5; }.supplier-delivery-kpis .done { color:#18bb70; }.supplier-delivery-kpis .transit { color:#238fd1; }.supplier-delivery-kpis .pending { color:#d79812; }.supplier-delivery-kpis .delayed { color:#dd4660; }
+.supplier-delivery-tabs { display:flex; gap:5px; overflow-x:auto; padding:1px 0; scrollbar-width:thin; }
+.supplier-delivery-tabs button { display:flex; flex:0 0 auto; align-items:center; gap:3px; min-height:24px; padding:0 10px; border:1px solid var(--line); border-radius:999px; background:var(--panel); color:var(--muted); font-size:7px; white-space:nowrap; }
+.supplier-delivery-tabs button.active { border-color:var(--accent,#704cf3); background:var(--accent,#704cf3); color:#fff; }
+.supplier-delivery-filters { display:flex; min-width:0; gap:7px; }
+.supplier-delivery-filters label { display:flex; height:29px; min-width:100px; flex:1; align-items:center; gap:6px; padding:0 8px; border:1px solid var(--line); border-radius:5px; background:var(--panel); color:var(--muted); }.supplier-delivery-filters label svg { width:12px; flex:0 0 auto; }.supplier-delivery-filters input { width:100%; min-width:0; border:0; outline:0; background:transparent; color:var(--content); font:inherit; font-size:7px; }
+.supplier-delivery-filters select,.supplier-delivery-filters > button { min-height:29px; padding:0 9px; border:1px solid var(--line); border-radius:5px; background:var(--panel); color:var(--content); font:inherit; font-size:7px; }.supplier-delivery-filters > button { display:flex; align-items:center; gap:4px; }.supplier-delivery-filters > button svg { width:11px; }
+.supplier-delivery-table { min-width:0; overflow:hidden; border:1px solid var(--line); border-radius:7px; background:var(--panel); }.supplier-delivery-table table { width:100%; min-width:700px; border-collapse:collapse; text-align:left; }.supplier-delivery-table th { padding:8px 9px; background:var(--surface); color:var(--muted); font-size:6px; font-weight:600; text-transform:uppercase; white-space:nowrap; }.supplier-delivery-table td { padding:8px 9px; border-top:1px solid var(--line); color:var(--content); font-size:7px; white-space:nowrap; }.supplier-delivery-table tbody tr:hover { background:var(--surface); }.supplier-delivery-table td:first-child { color:#238fd1; font-weight:600; }.supplier-delivery-table td:last-child button { padding:3px 8px; border:1px solid var(--line); border-radius:999px; background:var(--surface); color:var(--content); font-size:6px; }
+.supplier-delivery-status { display:inline-flex; padding:3px 7px; border-radius:999px; background:color-mix(in srgb,var(--muted) 15%,var(--panel)); color:var(--muted); font-size:6px; }.supplier-delivery-status.delivered { background:color-mix(in srgb,#17a567 16%,var(--panel)); color:#138857; }.supplier-delivery-status.in-transit { background:color-mix(in srgb,#268fd2 17%,var(--panel)); color:#217eb8; }.supplier-delivery-status.pending { background:color-mix(in srgb,#e1a21b 18%,var(--panel)); color:#a97100; }.supplier-delivery-status.delayed { background:color-mix(in srgb,#dc445c 17%,var(--panel)); color:#be3047; }
+.supplier-delivery-progress { display:flex; align-items:center; gap:5px; }.supplier-delivery-progress i { display:block; width:55px; height:5px; overflow:hidden; border-radius:99px; background:var(--surface); }.supplier-delivery-progress i b { display:block; height:100%; border-radius:inherit; background:#17a567; }.supplier-delivery-progress small { color:var(--muted); font-size:6px; }
+@media(max-width:700px) { .supplier-delivery-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); }.supplier-delivery-filters { flex-wrap:wrap; }.supplier-delivery-filters label { flex-basis:100%; }.supplier-delivery-tabs button { min-height:28px; } }
+.supplier-deliveries-page > header h1 { margin:0 0 3px; color:var(--content); font-size:14px; line-height:1.3; }
+.supplier-po-page-heading { margin:0; color:var(--content); font-size:14px; }
+.supplier-po-back { display:inline-flex; width:fit-content; align-items:center; gap:5px; padding:4px 0; color:var(--muted); font-size:8px; }
+.supplier-po-page-detail-open { gap:8px; }
+/* Dashboard filter selects use one native dropdown arrow, not a duplicate custom chevron. */
+.non-approver-dashboard .supplier-filter-field::after { display:none !important; }
+.non-approver-dashboard .supplier-filter-field select { appearance:auto !important; padding-right:9px; }
+/* Purchase order detail: use the full page width with readable spacing and type. */
+.supplier-po-page-detail-open { width:100%; max-width:none; gap:12px; }
+.supplier-po-page-detail-open .supplier-po-back { min-height:28px; padding:5px 8px; border:1px solid var(--line); border-radius:5px; background:var(--panel); color:var(--content); font-size:10px; }
+.supplier-po-page-detail-open .supplier-po-detail-title { align-items:flex-start; padding:2px 3px; }
+.supplier-po-page-detail-open .supplier-po-detail-title h2 { font-size:16px; }
+.supplier-po-page-detail-open .supplier-po-detail-title p { font-size:11px; }
+.supplier-po-page-detail-open .supplier-po-overview { grid-template-columns:repeat(6,minmax(0,1fr)); gap:12px; padding:13px; border-radius:7px; }
+.supplier-po-page-detail-open .supplier-po-overview small { font-size:9px; }
+.supplier-po-page-detail-open .supplier-po-overview strong { font-size:11px; white-space:normal; overflow-wrap:anywhere; }
+.supplier-po-page-detail-open .supplier-po-detail-grid { grid-template-columns:minmax(0,1.7fr) minmax(280px,.9fr); gap:14px; align-items:start; }
+.supplier-po-page-detail-open .supplier-po-main-column { gap:12px; }
+.supplier-po-page-detail-open .supplier-po-items-card h3,.supplier-po-page-detail-open .supplier-po-tracking h3,.supplier-po-page-detail-open .supplier-po-documents h3 { min-height:36px; padding:10px 12px; font-size:12px; }
+.supplier-po-page-detail-open .supplier-po-items-card .supplier-po-table-scroll table { min-width:0; }
+.supplier-po-page-detail-open .supplier-po-items-card .supplier-po-table-scroll th { padding:9px 10px; color:var(--muted); font-size:10px; }
+.supplier-po-page-detail-open .supplier-po-items-card .supplier-po-table-scroll td { padding:10px; font-size:11px; }
+.supplier-po-page-detail-open .supplier-po-tracking ol { gap:2px; padding:12px 13px 14px; }
+.supplier-po-page-detail-open .supplier-po-tracking li { min-height:41px; gap:9px; }
+.supplier-po-page-detail-open .supplier-po-tracking li strong { font-size:10px; }
+.supplier-po-page-detail-open .supplier-po-tracking li small { font-size:9px; line-height:1.4; }
+.supplier-po-page-detail-open .supplier-po-timeline-dot { width:7px; height:7px; }
+.supplier-po-page-detail-open .supplier-po-documents { padding-bottom:12px; }
+.supplier-po-page-detail-open .supplier-po-documents > div { gap:8px; padding:10px 12px 0; }
+.supplier-po-page-detail-open .supplier-po-documents button { min-height:31px; padding:0 10px; font-size:9px; }
+.supplier-po-page-detail-open .supplier-po-actions { gap:8px; }
+@media(max-width:900px) { .supplier-po-page-detail-open .supplier-po-overview { grid-template-columns:repeat(3,minmax(0,1fr)); }.supplier-po-page-detail-open .supplier-po-detail-grid { grid-template-columns:minmax(0,1fr); }.supplier-po-page-detail-open .supplier-po-tracking ol { grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:12px; } }
+@media(max-width:560px) { .supplier-po-page-detail-open .supplier-po-overview { grid-template-columns:repeat(2,minmax(0,1fr)); }.supplier-po-page-detail-open .supplier-po-tracking ol { grid-template-columns:minmax(0,1fr); }.supplier-po-page-detail-open .supplier-po-detail-grid { grid-template-columns:minmax(0,1fr); } }
+/* Fill the available workspace height in the dedicated PO detail view. */
+.supplier-po-page-detail-open { min-height:calc(100dvh - 190px); display:flex; flex-direction:column; }
+.supplier-po-page-detail-open .supplier-po-detail-grid { flex:1 1 auto; min-height:0; align-items:stretch; }
+.supplier-po-page-detail-open .supplier-po-main-column { grid-template-rows:minmax(0,1fr) auto; align-content:stretch; }
+.supplier-po-page-detail-open .supplier-po-items-card { display:flex; min-height:220px; flex-direction:column; }
+.supplier-po-page-detail-open .supplier-po-items-card .supplier-po-table-scroll { flex:1; }
+.supplier-po-page-detail-open .supplier-po-tracking { min-height:100%; }
+@media(max-width:900px) { .supplier-po-page-detail-open { min-height:0; }.supplier-po-page-detail-open .supplier-po-main-column { grid-template-rows:auto auto; }.supplier-po-page-detail-open .supplier-po-items-card { min-height:0; }.supplier-po-page-detail-open .supplier-po-tracking { min-height:0; } }
+/* Make purchase order delivery status flow easier to scan. */
+.supplier-po-page-detail-open .supplier-po-tracking h3 { min-height:42px; font-size:13px; }
+.supplier-po-page-detail-open .supplier-po-tracking ol { gap:0; padding:15px 16px 17px; }
+.supplier-po-page-detail-open .supplier-po-tracking li { min-height:48px; gap:11px; padding-bottom:8px; }
+.supplier-po-page-detail-open .supplier-po-tracking li:not(:last-child)::before { top:10px; bottom:-1px; left:4px; width:2px; background:color-mix(in srgb,var(--muted) 35%,var(--line)); }
+.supplier-po-page-detail-open .supplier-po-timeline-dot { position:relative; z-index:2; width:10px; height:10px; flex:0 0 10px; margin-top:2px; border:2px solid var(--panel); border-radius:50%; background:#8792a7; box-shadow:0 0 0 1px #8792a7; }
+.supplier-po-page-detail-open .supplier-po-tracking li.complete .supplier-po-timeline-dot { background:#16a36a; box-shadow:0 0 0 1px #16a36a,0 0 0 3px color-mix(in srgb,#16a36a 18%,transparent); }
+.supplier-po-page-detail-open .supplier-po-tracking li.current .supplier-po-timeline-dot { background:#258bd2; box-shadow:0 0 0 1px #258bd2,0 0 0 4px color-mix(in srgb,#258bd2 22%,transparent); }
+.supplier-po-page-detail-open .supplier-po-tracking li > div { gap:4px; }
+.supplier-po-page-detail-open .supplier-po-tracking li strong { color:var(--content); font-size:11px; font-weight:600; line-height:1.35; }
+.supplier-po-page-detail-open .supplier-po-tracking li.current strong { color:#258bd2; }
+.supplier-po-page-detail-open .supplier-po-tracking li small { color:var(--muted); font-size:10px; line-height:1.4; }
+
+.supplier-po-page-detail-open .supplier-po-detail-grid { grid-template-columns:minmax(0,1.7fr) minmax(280px,1.1fr); }
+.supplier-delivery-filters > label,.supplier-delivery-filters > select,.supplier-delivery-filters > button { box-sizing:border-box; height:30px !important; min-height:30px !important; align-self:center; }
+/* Supplier Deliveries: more legible summary, tabs, and aligned controls. */
+.supplier-delivery-kpis { gap:10px; }
+.supplier-delivery-kpis article { min-height:68px; grid-template-columns:27px 1fr; column-gap:9px; padding:11px 13px; border-radius:8px; }
+.supplier-delivery-kpis article svg { width:23px; height:23px; padding:5px; }
+.supplier-delivery-kpis article strong { font-size:16px; }
+.supplier-delivery-kpis article span { font-size:9px; }
+.supplier-delivery-tabs { gap:7px; }
+.supplier-delivery-tabs button { min-height:29px; padding:0 12px; font-size:8px; }
+.supplier-delivery-filters { align-items:center; gap:8px; }
+.supplier-delivery-filters > label,.supplier-delivery-filters > select,.supplier-delivery-filters > button { box-sizing:border-box; height:34px !important; min-height:34px !important; align-self:center; }
+.supplier-delivery-filters > label { padding:0 10px; }
+.supplier-delivery-filters input,.supplier-delivery-filters select,.supplier-delivery-filters > button { font-size:8px; }
+.supplier-delivery-filters select { padding-inline:10px; }
+.supplier-delivery-filters > button { padding-inline:11px; }
+/* Supplier Deliveries: second size increase. */
+.supplier-delivery-kpis article { min-height:78px; padding:13px 15px; }
+.supplier-delivery-kpis article svg { width:26px; height:26px; }
+.supplier-delivery-kpis article strong { font-size:18px; }
+.supplier-delivery-kpis article span { font-size:10px; }
+.supplier-delivery-tabs button { min-height:33px; padding-inline:15px; font-size:9px; }
+.supplier-delivery-filters > label,.supplier-delivery-filters > select,.supplier-delivery-filters > button { height:38px !important; min-height:38px !important; }
+.supplier-delivery-filters input,.supplier-delivery-filters select,.supplier-delivery-filters > button { font-size:9px; }
+/* Supplier Deliveries: larger dashboard controls and KPI cards. */
+.supplier-delivery-kpis { gap:12px; }
+.supplier-delivery-kpis article { min-height:90px; padding:15px 17px; }
+.supplier-delivery-kpis article svg { width:29px; height:29px; }
+.supplier-delivery-kpis article strong { font-size:20px; }
+.supplier-delivery-kpis article span { font-size:11px; }
+.supplier-delivery-tabs { gap:9px; }
+.supplier-delivery-tabs button { min-height:37px; padding-inline:17px; font-size:10px; }
+.supplier-delivery-filters { gap:10px; }
+.supplier-delivery-filters > label,.supplier-delivery-filters > select,.supplier-delivery-filters > button { height:42px !important; min-height:42px !important; }
+.supplier-delivery-filters input,.supplier-delivery-filters select,.supplier-delivery-filters > button { font-size:10px; }
+
+/* Carry the larger, clearer control sizing across supplier workspace pages. */
+.supplier-contracts-stats article { min-height:78px; padding:13px 15px; }
+.supplier-contracts-stats article > svg { width:25px; height:25px; }
+.supplier-contracts-stats article strong { font-size:18px; }
+.supplier-contracts-stats article span { font-size:10px; }
+.supplier-contracts-stats article small { font-size:8px; }
+.supplier-contracts-tabs button,.supplier-po-tabs button { min-height:37px; padding:0 15px; font-size:9px; }
+.supplier-contracts-toolbar > label,.supplier-contracts-filter { height:42px; min-height:42px; }
+.supplier-document-stats article { min-height:72px; padding:12px 14px; }
+.supplier-document-stats article > span > b { font-size:17px; }
+.supplier-document-controls > label,.supplier-document-controls select,.supplier-document-controls > button { height:38px; font-size:9px; }
+.supplier-quotations-toolbar :is(input,select,button) { min-height:38px; }
+.supplier-quotations-toolbar input { font-size:10px; }
+@media(max-width:700px) { .supplier-contracts-stats article { min-height:68px; }.supplier-contracts-toolbar > label,.supplier-contracts-filter { height:38px; min-height:38px; }.supplier-document-controls > label { flex-basis:100%; } }
+
+/* Supplier filter choices use the same selected state as primary action buttons. */
+.app.app-shell .supplier-quotations-page :is([role="tab"].active,[aria-pressed="true"],[aria-selected="true"]),
+.app.app-shell .supplier-po-page :is(.supplier-po-tabs button.active,[aria-pressed="true"],[aria-selected="true"]),
+.app.app-shell .supplier-chat-filters button.active,
+.app.app-shell .supplier-opportunity-subtabs button.selected,
+.app.app-shell .supplier-contracts-tabs button.active,
+.app.app-shell .supplier-delivery-tabs button.active {
+  border-color:#704cf3 !important;
+  background:#704cf3 !important;
+  color:#fff !important;
+}
+/* Give supplier quotation detail dialogs more room and readable content. */
+.supplier-quote-dialog { width:min(620px,calc(100vw - 40px)); padding:28px; border-radius:12px; }
+.supplier-quote-dialog h2 { margin-bottom:20px; font-size:19px; }
+.supplier-quote-dialog dl { grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 24px; font-size:14px; }
+.supplier-quote-dialog dt { margin-bottom:3px; }
+.supplier-quote-dialog dd { line-height:1.5; }
+.supplier-quote-dialog-close { top:12px; right:14px; font-size:24px; }
+@media(max-width:520px) { .supplier-quote-dialog { width:calc(100vw - 28px); padding:22px; }.supplier-quote-dialog dl { grid-template-columns:1fr; gap:12px; } }

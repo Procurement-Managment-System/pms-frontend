@@ -10,6 +10,7 @@ import {
 } from 'react-icons/lu';
 import { requisitionsApi, resolveRequesterVisibleStatuses, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import '../styles/requests/requests.css';
+import { formatUGX } from '../utils/currency.ts';
 
 interface RequestsPageProps {
   onViewRequest: (id: number) => void;
@@ -60,7 +61,6 @@ function RequestStatus({ request }: { request: RequisitionRecord }) {
   );
 }
 
-const currency = new Intl.NumberFormat('en-UG', { style: 'currency', currency: 'UGX', maximumFractionDigits: 0 });
 
 function requestAmount(request: RequisitionRecord): number | null {
   if (request.estimated_total != null) {
@@ -79,6 +79,7 @@ export function RequestsPage({ onViewRequest, requestTitle = 'Requests', finance
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('All statuses');
   const [requestType, setRequestType] = useState('All categories');
+  const [department, setDepartment] = useState('All Departments');
   const [revision, setRevision] = useState(0);
   const [monthWindow] = useState(() => new Date());
 
@@ -131,16 +132,22 @@ export function RequestsPage({ onViewRequest, requestTitle = 'Requests', finance
       const matchesStatus =
         status === 'All statuses' ||
         (status === 'Draft' && item.status === 'DRAFT') ||
-        (status === 'Under review' && item.status === 'SUBMITTED') ||
+        (status === 'Under review' && ['SUBMITTED', 'RECEIVED'].includes(item.status)) ||
         (status === 'Approved' && item.status === 'APPROVED') ||
         (status === 'Returned' && ['RETURNED', 'RETURNED_FOR_REVISION'].includes(item.status)) ||
         (status === 'Rejected' && item.status === 'REJECTED') ||
         (status === 'Delivered' && ['DELIVERED', 'VERIFIED', 'DISPUTED'].includes(item.status));
       const matchesType =
         requestType === 'All categories' || item.request_type_display === requestType;
-      return matchesSearch && matchesStatus && matchesType;
+      const matchesDepartment = department === 'All Departments' || item.department_name === department;
+      return matchesSearch && matchesStatus && matchesType && matchesDepartment;
     });
-  }, [requests, requestType, search, status]);
+  }, [requests, requestType, search, status, department]);
+
+  const departments = [...new Set(requests.map((item) => item.department_name).filter(Boolean))].sort();
+  const pendingCount = requests.filter((item) => ['SUBMITTED', 'RECEIVED'].includes(item.status)).length;
+  const approvedCount = requests.filter((item) => item.status === 'APPROVED').length;
+  const declinedCount = requests.filter((item) => item.status === 'REJECTED').length;
 
   const inProgress = requests.filter((item) => ![
     'DRAFT', 'RETURNED', 'RETURNED_FOR_REVISION', 'REJECTED', 'DELIVERED', 'VERIFIED', 'DISPUTED',
@@ -191,7 +198,7 @@ export function RequestsPage({ onViewRequest, requestTitle = 'Requests', finance
 
   return (
     <section className="requests-page" aria-labelledby="requests-page-title">
-      <header className="requests-heading">
+      {!financeView && <header className="requests-heading">
         <div>
           <h1 id="requests-page-title">{requestTitle}</h1>
           <p>Explore submitted requests, review their status and track progress.</p>
@@ -199,9 +206,15 @@ export function RequestsPage({ onViewRequest, requestTitle = 'Requests', finance
         <span className="requests-date-range">
           {requests.length ? `${requests.length} total requests` : 'Request overview'}
         </span>
-      </header>
+      </header>}
 
-      <section className="requests-filter-panel" aria-label="Filter requests">
+      {financeView ? <section className="requests-finance-filters" aria-label="Filter requests">
+        <div className="requests-finance-tabs" role="tablist" aria-label="Request status">
+          {[['All', 'All statuses', requests.length], ['Pending', 'Under review', pendingCount], ['Approved', 'Approved', approvedCount], ['Declined', 'Rejected', declinedCount]].map(([label, value, count]) => <button type="button" key={label} className={status === value ? 'is-active' : ''} onClick={() => setStatus(String(value))}>{label} ({count})</button>)}
+        </div>
+        <label className="requests-search"><LuSearch size={16} aria-hidden="true" /><span className="sr-only">Search requisitions</span><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search requisitions…" /></label>
+        <label className="requests-finance-department"><span className="sr-only">Filter by department</span><select value={department} onChange={(event) => setDepartment(event.target.value)}><option>All Departments</option>{departments.map((name) => <option key={name}>{name}</option>)}</select></label>
+      </section> : <section className="requests-filter-panel" aria-label="Filter requests">
         <div className="requests-filter-heading">
           <h2>Filter requests</h2>
           <button
@@ -246,7 +259,7 @@ export function RequestsPage({ onViewRequest, requestTitle = 'Requests', finance
             <option>Services</option>
           </select>
         </label>
-      </section>
+      </section>}
 
       {error && (
         <div className="requests-message requests-message--error" role="alert">
@@ -265,7 +278,7 @@ export function RequestsPage({ onViewRequest, requestTitle = 'Requests', finance
         </div>
       )}
 
-      <section className="requests-stat-grid" aria-label="Request summary">
+      {!financeView && <section className="requests-stat-grid" aria-label="Request summary">
         <article className="requests-stat-card">
           <span>Total requests</span>
           <strong>{loading ? '—' : requests.length}</strong>
@@ -290,9 +303,9 @@ export function RequestsPage({ onViewRequest, requestTitle = 'Requests', finance
           <small>Returned for changes or rejected</small>
           <LuRotateCcw aria-hidden="true" />
         </article>
-      </section>
+      </section>}
 
-      <section className="requests-insight-grid" aria-label="Request analytics">
+      {!financeView && <section className="requests-insight-grid" aria-label="Request analytics">
         <article className="requests-panel requests-trend-panel">
           <div className="requests-panel-heading">
             <div>
@@ -398,7 +411,7 @@ export function RequestsPage({ onViewRequest, requestTitle = 'Requests', finance
             );
           })()}
         </article>
-      </section>
+      </section>}
 
       <section
         className="requests-panel requests-table-panel"
@@ -407,40 +420,39 @@ export function RequestsPage({ onViewRequest, requestTitle = 'Requests', finance
         <div className="requests-panel-heading">
           <div>
             <h2 id="requests-list-title">Request list</h2>
-            <p>{loading ? 'Loading requests…' : `${visibleRequests.length} results`}</p>
+            {!financeView && <p>{loading ? 'Loading requests…' : `${visibleRequests.length} results`}</p>}
           </div>
         </div>
         <div className="requests-table-scroll">
           <table className="requests-table">
             <thead>
               <tr>
-                <th>Request ID</th>
-                <th>Request</th>
-                <th>Department</th>
-                <th>Category</th>
-                <th>Items</th>
-                {financeView && <th>Amount</th>}
-                <th>Updated</th>
-                <th>Status</th>
+                {financeView && <th><input type="checkbox" aria-label="Select all requests" /></th>}
+                <th>{financeView ? 'Requisition #' : 'Request ID'}</th>
+                <th>{financeView ? 'Title / Description' : 'Request'}</th>
+                {!financeView && <><th>Department</th><th>Category</th><th>Items</th></>}
+                {financeView && <><th>Estimated Cost</th><th>Department</th></>}
+                <th>{financeView ? 'Status' : 'Updated'}</th>
+                {financeView && <th>Date</th>}
                 <th>Action</th>
               </tr>
             </thead>
             <tbody>
               {visibleRequests.map((item) => (
                 <tr key={item.id}>
+                  {financeView && <td><input type="checkbox" aria-label={`Select ${requestCode(item.id)}`} /></td>}
                   <td>{requestCode(item.id)}</td>
                   <td>
                     <strong>{item.title}</strong>
                   </td>
-                  <td>{item.department_name}</td>
-                  <td>{item.request_type_display}</td>
-                  <td>{item.items.reduce((total, line) => total + line.quantity, 0)}</td>
-                  {financeView && <td>{requestAmount(item) == null ? 'Pricing incomplete' : currency.format(requestAmount(item)!)}</td>}
-                  <td>{formatDate(item.updated_at)}</td>
+                  {!financeView && <><td>{item.department_name}</td><td>{item.request_type_display}</td><td>{item.items.reduce((total, line) => total + line.quantity, 0)}</td></>}
+                  {financeView && <><td>{requestAmount(item) == null ? 'Pricing incomplete' : formatUGX(requestAmount(item)!)}</td><td>{item.department_name}</td></>}
+                  {!financeView && <td>{formatDate(item.updated_at)}</td>}
                   <td>
                     <RequestStatus request={item} />
                     {financeView && item.current_level_name && <small className="block text-muted">Stage: {item.current_level_name}</small>}
                   </td>
+                  {financeView && <td>{formatDate(item.created_at)}</td>}
                   <td>
                     <button
                       type="button"
@@ -454,7 +466,7 @@ export function RequestsPage({ onViewRequest, requestTitle = 'Requests', finance
               ))}
               {!loading && visibleRequests.length === 0 && (
                 <tr>
-                  <td colSpan={financeView ? 9 : 8} className="requests-empty">
+                  <td colSpan={financeView ? 7 : 8} className="requests-empty">
                     {error ? 'Requests could not be loaded.' : 'No requests match these filters.'}
                   </td>
                 </tr>
@@ -463,9 +475,9 @@ export function RequestsPage({ onViewRequest, requestTitle = 'Requests', finance
           </table>
         </div>
       </section>
-      <p className="requests-footnote">
+      {!financeView && <p className="requests-footnote">
         Request progress is based on the latest approval stage recorded by the workflow.
-      </p>
+      </p>}
     </section>
   );
 }

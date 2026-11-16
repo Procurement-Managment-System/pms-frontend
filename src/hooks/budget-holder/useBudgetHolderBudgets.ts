@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { budgetsApi, type DepartmentBudgetSnapshot } from '../../api/budgets/budgets.ts';
 
 export function useBudgetHolderBudgets(financialYear?: number, budgetPeriod?: string) {
@@ -34,5 +34,7 @@ export function useBudgetHolderBudgets(financialYear?: number, budgetPeriod?: st
     return () => window.removeEventListener('greenhill:records-changed', changed);
   }, []);
 
-  return { budgets, loading, error, retry: () => setRevision((value) => value + 1) };
+  const retry = useCallback(() => setRevision((value) => value + 1), []);
+
+  return { budgets, loading, error, retry };
 }

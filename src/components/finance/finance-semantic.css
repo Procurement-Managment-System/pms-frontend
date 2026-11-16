@@ -1,0 +1,16 @@
+.finance-status-badge{display:inline-flex;min-height:20px;align-items:center;justify-content:center;border:1px solid transparent;border-radius:999px;padding:2px 8px;font-size:10px;font-weight:650;line-height:1.25;white-space:nowrap;vertical-align:middle}
+.finance-status-badge--success{border-color:#bbf7d0;background:#dcfce7;color:#15803d}
+.finance-status-badge--warning{border-color:#fde68a;background:#fef3c7;color:#b45309}
+.finance-status-badge--error{border-color:#fecaca;background:#fee2e2;color:#dc2626}
+.finance-status-badge--progress{border-color:#e9d5ff;background:#f3e8ff;color:#733089}
+.finance-status-badge--draft,.finance-status-badge--neutral{border-color:#e2e8f0;background:#f1f5f9;color:#64748b}
+.finance-status-badge--info{border-color:#c7d5ed;background:#eaf0fa;color:#203468}
+.finance-alert{display:flex;align-items:flex-start;gap:9px;border:1px solid;border-radius:8px;padding:10px 12px;font-size:12px;line-height:1.45}
+.finance-alert>svg{flex:none;margin-top:1px}
+.finance-alert__content{min-width:0;flex:1}
+.finance-alert--info{border-color:#c7d5ed;background:#eaf0fa;color:#203468}
+.finance-alert--success{border-color:#bbf7d0;background:#dcfce7;color:#15803d}
+.finance-alert--error{border-color:#fecaca;background:#fee2e2;color:#dc2626}
+.finance-alert--warning{border-color:#fde68a;background:#fef3c7;color:#b45309}
+.finance-alert--progress{border-color:#e9d5ff;background:#f3e8ff;color:#733089}
+.finance-required-indicator{margin-left:2px;color:#15803d;font-weight:700}

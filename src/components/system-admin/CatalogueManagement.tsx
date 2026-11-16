@@ -5,6 +5,8 @@ import { listRecords } from '../../hooks/useApiCollection.ts';
 import { adminConfigurationApi } from '../../api/settings/systemSettings.ts';
 import { notifyNotificationsChanged } from '../../api/activity/notifications.ts';
 import { LuCheck, LuDownload, LuFileText, LuRefreshCw, LuSearch, LuX } from 'react-icons/lu';
+import { FinanceAlert } from '../finance/FinanceAlert.tsx';
+import { FinanceStatusBadge } from '../finance/FinanceStatusBadge.tsx';
 
 type Row = {
   categories?: string[];
@@ -104,10 +106,12 @@ function GroupedRows({
 
 export function CatalogueManagement({
   review = false,
+  financeVariant = false,
   onAddCategory,
   onEditCategory,
 }: {
   review?: boolean;
+  financeVariant?: boolean;
   onAddCategory?: () => void;
   onEditCategory?: (name: string) => void;
 }) {
@@ -306,8 +310,9 @@ export function CatalogueManagement({
               type="button"
               key={value}
               aria-pressed={reviewStatus === value}
+              aria-label={financeVariant ? `Show ${value === 'Pending' ? 'awaiting Finance' : value.toLowerCase()} catalogue submissions` : undefined}
               onClick={() => setReviewStatus(value)}
-              className={`rounded-xl border bg-panel p-4 text-left ${reviewStatus === value ? 'border-accent' : 'border-line'}`}
+              className={`rounded-xl border bg-panel p-4 text-left ${financeVariant ? 'finance-catalogue-kpi cursor-pointer transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent' : ''} ${reviewStatus === value ? 'border-accent' : 'border-line'}`}
             >
               <span className="block text-sm text-muted">
                 {value === 'Pending' ? 'Awaiting Finance' : value}
@@ -318,7 +323,8 @@ export function CatalogueManagement({
             </button>
           ))}
         </div>
-        {error && (
+        {error && financeVariant && <FinanceAlert tone="error">{error}</FinanceAlert>}
+        {error && !financeVariant && (
           <p
             role="alert"
             className="rounded-lg border border-red-300 bg-panel p-3 text-sm text-red-600 dark:text-red-300"
@@ -326,7 +332,8 @@ export function CatalogueManagement({
             {error}
           </p>
         )}
-        {notice && (
+        {notice && financeVariant && <FinanceAlert tone="success">{notice}</FinanceAlert>}
+        {notice && !financeVariant && (
           <p role="status" className="rounded-lg border border-line bg-panel p-3 text-sm">
             {notice}
           </p>
@@ -391,7 +398,7 @@ export function CatalogueManagement({
                     <strong className="break-all text-sm">
                       {item.source_name || 'Manual entry'}
                     </strong>
-                    <span className="text-xs text-muted">{item.status}</span>
+                    {financeVariant ? <FinanceStatusBadge status={item.status}/> : <span className="text-xs text-muted">{item.status}</span>}
                   </div>
                   <p className="mb-1 mt-2 text-xs text-muted">
                     #{item.id} · {item.rows.filter((row) => row.name).length} items ·{' '}

@@ -63,7 +63,9 @@ test('approval confirmation disables both decisions while the API request is sav
     onCancel: () => {},
   }));
 
-  assert.equal((markup.match(/disabled=""/g) ?? []).length, 2);
+  assert.match(markup, /aria-label="Close approval confirmation" disabled=""/);
+  assert.match(markup, /<button[^>]*disabled=""[^>]*>Cancel<\/button>/);
+  assert.match(markup, /<button[^>]*disabled=""[^>]*>Approving…<\/button>/);
   assert.match(markup, />Approving…<\/button>/);
 });
 

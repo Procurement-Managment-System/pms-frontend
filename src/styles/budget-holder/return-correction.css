@@ -412,18 +412,21 @@
 }
 
 .return-correction-save-button {
+  border-color: #704cf3;
   background: var(--panel);
-  color: var(--content);
+  color: #704cf3;
 }
 
 .return-correction-continue-button {
-  border-color: #173b63 !important;
-  background: #173b63;
+  border-color: #704cf3 !important;
+  background: #704cf3;
   color: #fff;
 }
+.return-correction-save-button:hover:not(:disabled) { background: #f2edff; }
+.return-correction-continue-button:hover:not(:disabled) { border-color: #603de6 !important; background: #603de6; }
 
 .return-correction-actions button:focus-visible {
-  outline: 2px solid #4a84af;
+  outline: 2px solid #704cf3;
   outline-offset: 2px;
 }
 

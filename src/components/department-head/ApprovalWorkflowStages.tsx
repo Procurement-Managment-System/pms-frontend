@@ -7,7 +7,7 @@ export function ApprovalWorkflowStages({
   tracking: RequisitionTracking | null | undefined;
   loading: boolean;
 }) {
-  if (loading) return <div className="approval-steps" role="status">Loading workflow details…</div>;
+  if (loading) return <div className="approval-steps" role="status">Loading.…</div>;
   if (!tracking) return <div className="approval-steps">Workflow details unavailable.</div>;
 
   const stage = tracking.current_level_name || tracking.workflow_route_name;

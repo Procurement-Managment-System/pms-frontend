@@ -3693,7 +3693,7 @@
   gap: 7px;
   margin-top: 8px;
   padding: 6px;
-  font: 400 9px/14px Inter, Arial, sans-serif;
+  font: 400 9px/14px Montserrat, Arial, sans-serif;
 }
 
 .department-head-screen .purchase-mode-switch {
@@ -3890,11 +3890,13 @@
 .dh-reports-page-heading > div:first-child > p:last-child { margin:5px 0 0; color:var(--purchase-muted); font-size:14px; }
 .dh-reports-export-actions { display:flex; flex:none; gap:8px; padding-top:20px; }
 .dh-reports-placeholder-button,.dh-reports-filter-button { display:inline-flex; min-height:32px; align-items:center; justify-content:center; gap:6px; border:1px solid var(--purchase-line); border-radius:7px; background:var(--purchase-panel,#fff); color:var(--purchase-ink); padding:0 10px; font-size:13px; font-weight:600; white-space:nowrap; }
-.dh-reports-placeholder-button { border-color:#704cf3; background:#704cf3; color:#fff !important; }
-.dh-reports-placeholder-button:hover { background:#6240e3; border-color:#6240e3; }
+.dh-reports-placeholder-button { border-color:#111827; background:#fff; color:#111827 !important; }
+.dh-reports-placeholder-button:hover { background:#f8fafc; border-color:#111827; }
 .dh-reports-placeholder-button[aria-disabled="true"],.dh-reports-filter-button[aria-disabled="true"] { cursor:default; }
-.dh-reports-toolbar { display:grid; grid-template-columns:minmax(180px,1fr) minmax(130px,160px) minmax(120px,145px) minmax(115px,135px) auto; align-items:center; gap:8px; }
+.dh-reports-toolbar { display:grid; grid-template-columns:minmax(180px,1.5fr) minmax(140px,1fr) minmax(150px,1fr) minmax(145px,1fr) auto; align-items:center; gap:8px; }
 .dh-reports-search,.dh-reports-select-wrap,.dh-reports-select { display:flex; min-width:0; height:34px; align-items:center; gap:7px; border:1px solid var(--purchase-line); border-radius:7px; background:var(--purchase-panel,#fff); color:var(--purchase-muted); padding:0 9px; }
+.dh-reports-search,.dh-reports-select-wrap,.dh-reports-select { border-color:#94a3b8; box-shadow:inset 0 0 0 1px #94a3b833; }
+.dh-reports-search:focus-within,.dh-reports-select-wrap:focus-within,.dh-reports-select:focus-visible { border-color:#203468; box-shadow:0 0 0 2px #2034682b; }
 .dh-reports-search input,.dh-reports-select-wrap select,.dh-reports-select { width:100%; min-width:0; border:0; outline:none; background:transparent; color:var(--purchase-ink); font-size:13px; }
 .dh-reports-search input::placeholder { color:var(--purchase-subtle); }
 .dh-reports-filter-button { min-width:64px; }
@@ -3904,8 +3906,7 @@
 .dh-reports-empty-state p { margin:4px 0 0; color:var(--purchase-muted); font-size:13px; }
 .department-head-screen.theme-dark .dh-reports-page-heading h1,.department-head-screen.theme-dark .dh-reports-search input,.department-head-screen.theme-dark .dh-reports-select-wrap select,.department-head-screen.theme-dark .dh-reports-select { color:var(--purchase-ink); }
 @media(max-width:900px) {
-  .dh-reports-toolbar { grid-template-columns:minmax(0,1fr) repeat(2,minmax(130px,1fr)); }
-  .dh-reports-search { grid-column:1/-1; }
+  .dh-reports-toolbar { grid-template-columns:minmax(180px,1.4fr) repeat(2,minmax(130px,1fr)); }
   .dh-reports-filter-button { min-height:34px; }
 }
 @media(max-width:560px) {
@@ -3965,6 +3966,8 @@
 .dh-report-field label { color:var(--purchase-ink); font-size:12px; font-weight:600; }
 .dh-report-field label span { color:#c2413b; }
 .dh-report-field input,.dh-report-field select { min-width:0; height:34px; border:1px solid var(--purchase-line); border-radius:6px; background:var(--purchase-panel); color:var(--purchase-ink); padding:0 8px; font-size:13px; }
+.dh-report-field input,.dh-report-field select { border-color:#94a3b8; }
+.dh-report-field input:focus,.dh-report-field select:focus { outline:2px solid #20346844; border-color:#203468; }
 .dh-report-field small { color:#b42318; font-size:12px; }
 .dh-report-field small:not([role="alert"]) { color:var(--purchase-muted); }
 .dh-reports-generate-submit { align-self:start; margin-top:17px; }
@@ -3976,6 +3979,14 @@
 .dh-report-dialog-body { min-height:0; overflow:auto; padding:12px 16px; }
 .dh-report-dialog-actions { display:flex; justify-content:flex-end; gap:8px; border-top:1px solid var(--purchase-line); padding:10px 16px; }
 .dh-report-dialog-actions button { border:1px solid var(--purchase-line); border-radius:6px; background:var(--purchase-panel); color:var(--purchase-ink); padding:6px 10px; font-size:13px; }
+.dh-export-options-dialog { width:min(420px,100%); }
+.dh-export-options-list { display:grid; gap:8px; padding:16px; }
+.dh-export-options-list button { display:flex; align-items:center; gap:10px; border:1px solid var(--purchase-line); border-radius:8px; background:var(--purchase-panel); color:var(--purchase-ink); padding:12px; text-align:left; }
+.dh-export-options-list button:hover { background:var(--purchase-table); }
+.dh-export-options-list button span { display:grid; gap:2px; }
+.dh-export-options-list button small { color:var(--purchase-muted); font-size:11px; }
+.dh-export-options-note { margin:14px 16px 0; border-radius:6px; background:#edf5ff; color:#33516f; padding:9px 10px; font-size:12px; line-height:1.45; }
+.department-head-screen.theme-dark .dh-export-options-note { background:var(--table); color:var(--content); }
 .dh-reports-truncated-note { margin:0 0 10px; border:1px solid #e6c98d; border-radius:6px; background:#fff8e7; color:#78551b; padding:8px; font-size:12px; }
 .department-head-screen.theme-dark .purchase-main .dh-reports-page-heading > div > p,.department-head-screen.theme-dark .purchase-main .dh-reports-card-heading p,.department-head-screen.theme-dark .purchase-main .dh-reports-table-heading p,.department-head-screen.theme-dark .purchase-main .dh-report-generator-heading p,.department-head-screen.theme-dark .purchase-main .dh-reports-card-copy,.department-head-screen.theme-dark .purchase-main .dh-reports-table td,.department-head-screen.theme-dark .purchase-main .dh-reports-table td small,.department-head-screen.theme-dark .purchase-main .dh-reports-pagination { color:var(--purchase-muted); }
 .department-head-screen.theme-dark .purchase-main .dh-reports-card-heading h2,.department-head-screen.theme-dark .purchase-main .dh-reports-table-heading h2,.department-head-screen.theme-dark .purchase-main .dh-report-generator-heading h2,.department-head-screen.theme-dark .purchase-main .dh-reports-table td strong { color:var(--purchase-ink); }
@@ -4024,7 +4035,7 @@
   width: 162px;
   border-right: 1px solid var(--line);
   background: var(--shell);
-  font-family: Inter, Arial, sans-serif;
+  font-family: Montserrat, Arial, sans-serif;
 }
 
 .department-head-screen .department-head-sidebar .purchase-brand strong {
@@ -4127,3 +4138,6 @@
     height: 34px;
   }
 }
+
+
+

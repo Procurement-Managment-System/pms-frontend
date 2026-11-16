@@ -348,3 +348,5 @@
   .overview-workload-list > li { grid-template-columns: 75px minmax(0, 1fr) 20px; gap: 8px; }
   .department-head-screen .department-overview .overview-followup-badge { white-space: normal; text-align: center; }
 }
+
+

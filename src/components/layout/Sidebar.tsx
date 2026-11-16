@@ -80,7 +80,7 @@ export function Sidebar({
     ({ label }) => !['Finance Dashboard', 'Approval queue', 'Purchase orders'].includes(label),
   );
   const financeBudgetNavigation = [{ label: 'Budgets', icon: LuWallet }];
-  const financeOperationalItems = financeBudgetItems.filter(({ label }) => !['Budget availability', 'Request review', 'Delegation'].includes(label));
+  const financeOperationalItems = financeBudgetItems.filter(({ label }) => !['Budget availability', 'Catalogue approvals', 'Request review'].includes(label));
   const defaultGroup: NavigationGroup = isRequestPage || page === 'Create Requisition'
     ? 'requests'
       : procurementStyle
@@ -251,20 +251,22 @@ export function Sidebar({
                     <span>Overview</span>
                   </button>
                 )}
-                {items.filter(({ label }) => label === 'Approval queue').map(({ label, icon: NavIcon }) => (
+                {items.filter(({ label }) => ['Review Requests', 'Approval queue'].includes(label)).map(({ label, displayLabel, icon: NavIcon }) => (
                   <button type="button" key={label} className={`nav-item ${page === label ? 'selected' : ''}`} onClick={() => navigate(label)}>
                     <NavIcon size={20} aria-hidden="true" />
+                    <span>{displayLabel ?? label}</span>
+                  </button>
+                ))}
+                <button type="button" className={`nav-item budget-holder-reference-nav-item ${page === 'Budget availability' ? 'selected' : ''}`} onClick={() => { onOpenBudget?.(); if (!onOpenBudget) navigate('Budget availability'); }}>
+                  <span>Budget</span>
+                </button>
+                {items.filter(({ label }) => label === 'Reports').map(({ label }) => (
+                  <button type="button" key={label} className={`nav-item budget-holder-reference-nav-item ${page === label ? 'selected' : ''}`} onClick={() => navigate(label)}>
                     <span>{label}</span>
                   </button>
                 ))}
-                <p className="requester-workspace-heading">FINANCE</p>
-                <button type="button" className={`nav-item ${page === 'Budget availability' ? 'selected' : ''}`} onClick={() => { onOpenBudget?.(); if (!onOpenBudget) navigate('Budget availability'); }}>
-                  <LuWallet size={14} aria-hidden="true" />
-                  <span>Budget</span>
-                </button>
-                {items.filter(({ label }) => label === 'Reports').map(({ label, icon: NavIcon }) => (
-                  <button type="button" key={label} className={`nav-item ${page === label ? 'selected' : ''}`} onClick={() => navigate(label)}>
-                    <NavIcon size={14} aria-hidden="true" />
+                {items.filter(({ label }) => label === 'Audit Trail').map(({ label }) => (
+                  <button type="button" key={label} className={`nav-item budget-holder-reference-nav-item ${page === label ? 'selected' : ''}`} onClick={() => navigate(label)}>
                     <span>{label}</span>
                   </button>
                 ))}
@@ -317,11 +319,10 @@ export function Sidebar({
                     >
                       <NavIcon size={20} aria-hidden="true" />
                       <span className="whitespace-nowrap leading-5" title={label}>
-                        {label === 'Finance Dashboard' ? 'Overview' : label}
+                        {label === 'Finance Dashboard' ? 'Overview' : label === 'Approval queue' ? 'Approvals' : label}
                       </span>
                     </button>
                   ))}
-                  <p className="requester-workspace-heading">FINANCE</p>
                   {financeBudgetNavigation.map(({ label, icon: NavIcon }) => (
                     <button
                       key={label}

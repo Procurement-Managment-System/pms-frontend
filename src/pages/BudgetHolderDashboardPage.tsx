@@ -3,10 +3,9 @@ import {
   LuArrowRight,
   LuCheck,
   LuClock3,
-  LuClipboardList,
+  LuCoins,
+  LuPlus,
   LuRefreshCw,
-  LuSearch,
-  LuSlidersHorizontal,
   LuWallet,
 } from 'react-icons/lu';
 import { budgetsApi, type DepartmentBudgetSnapshot } from '../api/budgets/budgets.ts';
@@ -20,14 +19,13 @@ type DashboardProps = {
   onOpenBudgets: (tab: 'Allocated Budget' | 'Committed Budget') => void;
   onOpenRequests: () => void;
   onOpenRequest: (id: number) => void;
+  onCreateRequest: () => void;
+  onOpenReports: () => void;
 };
 
-type RequestFilter = 'All' | 'Open' | 'Pending' | 'Approved' | 'Rejected';
-
 const money = (value: number | null) =>
-  value == null
-    ? '—'
-    : `UGX ${new Intl.NumberFormat('en-UG', { maximumFractionDigits: 0 }).format(value)}`;
+  `UGX ${new Intl.NumberFormat('en-UG', { maximumFractionDigits: 0 }).format(value ?? 0)}`;
+const moneyOrZero = (value: number | null) => money(value ?? 0);
 const numeric = (value: number | string | null | undefined) => {
   if (value == null || value === '') return null;
   const parsed = Number(value);
@@ -65,6 +63,8 @@ export function BudgetHolderDashboardPage({
   onOpenBudgets,
   onOpenRequests,
   onOpenRequest,
+  onCreateRequest,
+  onOpenReports,
 }: DashboardProps) {
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
   const [budgets, setBudgets] = useState<DepartmentBudgetSnapshot[]>([]);
@@ -73,9 +73,6 @@ export function BudgetHolderDashboardPage({
   const [error, setError] = useState('');
   const [requestsError, setRequestsError] = useState('');
   const [revision, setRevision] = useState(0);
-  const [search, setSearch] = useState('');
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const [requestFilter, setRequestFilter] = useState<RequestFilter>('All');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -144,13 +141,6 @@ export function BudgetHolderDashboardPage({
   const pendingStatus = pending.length + returned;
   const statusTotal = pendingStatus + approved + rejected;
   const approvedPercent = statusTotal ? Math.round((approved / statusTotal) * 100) : 0;
-  const openRequests = records.filter(
-    (record) =>
-      !['DRAFT', 'APPROVED', 'REJECTED', 'RECEIVED', 'DELIVERED', 'VERIFIED'].includes(
-        record.status,
-      ),
-  ).length;
-
   const allocated = totalIfComplete(budgets.map((budget) => budget.allocation));
   const committed = totalIfComplete(budgets.map((budget) => budget.committed));
   const spent = totalIfComplete(budgets.map((budget) => budget.spent));
@@ -170,49 +160,30 @@ export function BudgetHolderDashboardPage({
         : null;
 
   const departmentChart = [...budgets]
-    .sort((a, b) => (b.allocation ?? 0) - (a.allocation ?? 0))
+    .filter(
+      (budget) =>
+        budget.allocation != null && budget.allocation > 0 &&
+        budget.spent != null && budget.available != null,
+    )
+    .sort((a, b) => (b.spent ?? 0) - (a.spent ?? 0))
     .slice(0, 3);
-  const maxAllocation = Math.max(
+  const stackedBudgetTotal = (budget: DepartmentBudgetSnapshot) =>
+    Math.max(0, budget.spent ?? 0) + Math.max(0, budget.committed) + Math.max(0, budget.available ?? 0);
+  const maxStackedBudget = Math.max(
     25_000_000,
-    ...departmentChart.map((budget) => budget.allocation ?? 0),
+    ...departmentChart.map(stackedBudgetTotal),
   );
-  const axisMaximum = Math.ceil(maxAllocation / 25_000_000) * 25_000_000;
+  const axisMaximum = Math.ceil(maxStackedBudget / 25_000_000) * 25_000_000;
   const recentRequests = useMemo(
     () =>
       records
-        .filter(
-          (record) =>
-            !search.trim() ||
-            [
-              record.title,
-              record.requester_name,
-              record.department_name,
-              record.status_display,
-              `REQ-${record.id}`,
-            ]
-              .filter(Boolean)
-              .join(' ')
-              .toLowerCase()
-              .includes(search.trim().toLowerCase()),
-        )
-        .filter((record) => {
-          if (requestFilter === 'Open')
-            return !['DRAFT', 'APPROVED', 'REJECTED', 'RECEIVED', 'DELIVERED', 'VERIFIED'].includes(
-              record.status,
-            );
-          if (requestFilter === 'Pending')
-            return ['SUBMITTED', 'RETURNED', 'RETURNED_FOR_REVISION'].includes(record.status);
-          if (requestFilter === 'Approved') return record.status === 'APPROVED';
-          if (requestFilter === 'Rejected') return record.status === 'REJECTED';
-          return true;
-        })
         .sort(
           (a, b) =>
             new Date(b.updated_at || b.created_at).getTime() -
             new Date(a.updated_at || a.created_at).getTime(),
         )
         .slice(0, 4),
-    [records, search, requestFilter],
+    [records],
   );
 
   return (
@@ -224,53 +195,39 @@ export function BudgetHolderDashboardPage({
       metrics={[
         {
           label: 'Budget allocated',
-          value: loading ? '\u2014' : money(allocated),
+          value: moneyOrZero(allocated),
+          detail: 'For assigned departments',
           icon: LuWallet,
           tone: 'blue',
           onClick: () => onOpenBudgets('Allocated Budget'),
         },
         {
-          label: 'Committed budget',
-          value: loading ? '\u2014' : money(committed),
-          icon: LuWallet,
+          label: 'Total spend',
+          value: moneyOrZero(spent),
+          detail: 'Paid to date',
+          icon: LuCoins,
           tone: 'violet',
+          onClick: onOpenReports,
+        },
+        {
+          label: 'Committed budget',
+          value: moneyOrZero(committed),
+          detail: 'Approved requests and orders',
+          icon: LuWallet,
+          tone: 'green',
           onClick: () => onOpenBudgets('Committed Budget'),
         },
         {
-          label: 'Pending approvals',
+          label: 'Approvals',
           value: requestsLoading || requestsError ? '\u2014' : String(pending.length),
+          detail: 'Awaiting your review',
           icon: LuClock3,
           tone: 'amber',
           onClick: onOpenApprovals,
         },
-        {
-          label: 'Open requests',
-          value: requestsLoading || requestsError ? '\u2014' : String(openRequests),
-          icon: LuClipboardList,
-          tone: 'green',
-          onClick: onOpenRequests,
-        },
       ]}
       actions={
         <>
-          <label className="executive-search bho-search">
-            <LuSearch size={15} aria-hidden="true" />
-            <input
-              aria-label="Search anything in requests"
-              placeholder="Search anything"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          </label>
-          <button
-            type="button"
-            className="bho-filter-button"
-            aria-expanded={filtersOpen}
-            aria-controls="budget-holder-request-filters"
-            onClick={() => setFiltersOpen((open) => !open)}
-          >
-            <LuSlidersHorizontal size={14} aria-hidden="true" /> Filters
-          </button>
           <button
             type="button"
             className="bho-refresh"
@@ -284,6 +241,9 @@ export function BudgetHolderDashboardPage({
             />{' '}
             Refresh
           </button>
+          <button type="button" className="bho-new-request" onClick={onCreateRequest}>
+            <LuPlus size={15} aria-hidden="true" /> New Request
+          </button>
         </>
       }
     >
@@ -295,27 +255,7 @@ export function BudgetHolderDashboardPage({
           </button>
         </div>
       )}
-      {filtersOpen && (
-        <div
-          id="budget-holder-request-filters"
-          className="bho-filter-panel"
-          role="group"
-          aria-label="Filter recent requests"
-        >
-          {(['All', 'Open', 'Pending', 'Approved', 'Rejected'] as const).map((filter) => (
-            <button
-              key={filter}
-              type="button"
-              aria-pressed={requestFilter === filter}
-              className={requestFilter === filter ? 'selected' : ''}
-              onClick={() => setRequestFilter(filter)}
-            >
-              {filter}
-            </button>
-          ))}
-        </div>
-      )}
-      <section className="overview-charts bho-charts" aria-label="Budget and request charts">
+      <section className="overview-charts bho-charts" aria-label="Spend and request charts">
         <article className="bho-panel bho-status-panel">
           <div className="bho-panel-heading">
             <h2>Request status</h2>
@@ -334,8 +274,10 @@ export function BudgetHolderDashboardPage({
         <article className="bho-panel bho-department-panel">
           <div className="bho-panel-heading">
             <div>
-              <h2>Budget by department</h2>
+              <h2>Spend by department</h2>
+              <p>Top 3 departments by spend, with share of budget used.</p>
             </div>
+            <span className="bho-top-three">TOP<br />3</span>
           </div>
           {departmentChart.length ? (
             <div className="bho-column-chart">
@@ -349,25 +291,30 @@ export function BudgetHolderDashboardPage({
               <div className="bho-chart-plot">
                 {departmentChart.map((budget) => {
                   const allocation = budget.allocation ?? 0;
-                  const barHeight = axisMaximum ? (allocation / axisMaximum) * 100 : 0;
+                  const spent = Math.max(0, budget.spent ?? 0);
+                  const committed = Math.max(0, budget.committed);
+                  const remaining = Math.max(0, budget.available ?? 0);
+                  const total = spent + committed + remaining;
+                  const barHeight = axisMaximum ? (total / axisMaximum) * 100 : 0;
+                  const usedPercent = allocation
+                    ? Math.round(((spent + committed) / allocation) * 100)
+                    : 0;
+                  const segmentHeight = (value: number) =>
+                    total ? `${(value / total) * 100}%` : '0%';
 
                   return (
                     <div className="bho-bar-column" key={budget.department.id}>
                       <div
                         className="bho-stack"
                         style={{ height: `${barHeight}%` }}
-                        title={`${budget.department.name}: spent ${money(budget.spent ?? null)}, committed ${money(budget.committed)}, remaining ${money(budget.available ?? null)}`}
+                        title={`${budget.department.name}: spent ${money(spent)}, committed ${money(committed)}, remaining ${money(remaining)}, ${usedPercent}% of budget used`}
                       >
-                        <i
-                          style={{
-                            height: '100%',
-                            backgroundColor: ['#d9cfb3', '#405b42', '#a56bad'][
-                              departmentChart.indexOf(budget)
-                            ],
-                          }}
-                        />
+                        <i className="bho-remaining" style={{ height: segmentHeight(remaining) }} />
+                        <i className="bho-committed" style={{ height: segmentHeight(committed) }} />
+                        <i className="bho-spent" style={{ height: segmentHeight(spent) }} />
                       </div>
                       <small>{budget.department.name}</small>
+                      <strong className="bho-used-percent">{usedPercent}% used</strong>
                     </div>
                   );
                 })}
@@ -376,9 +323,16 @@ export function BudgetHolderDashboardPage({
           ) : (
             <p className="bho-empty-chart">
               {loading
-                ? 'Loading department budgets…'
-                : 'Department budget comparisons are unavailable.'}
+                ? 'Loading department spend…'
+                : 'Department spend data is unavailable.'}
             </p>
+          )}
+          {departmentChart.length > 0 && (
+            <div className="bho-chart-legend" aria-label="Chart legend">
+              <span><i className="bho-spent" />Spent</span>
+              <span><i className="bho-committed" />Committed</span>
+              <span><i className="bho-remaining" />Remaining</span>
+            </div>
           )}
         </article>
 

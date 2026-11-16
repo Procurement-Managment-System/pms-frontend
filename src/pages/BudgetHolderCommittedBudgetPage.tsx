@@ -1,6 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
-import { LuDownload, LuRefreshCw, LuSearch } from 'react-icons/lu';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { LuChartColumn, LuClock3, LuSearch, LuWallet } from 'react-icons/lu';
+import { BudgetMetricCard } from '../components/budget-holder/BudgetMetricCard.tsx';
+import { newestFinancialYearsFirst } from '../components/budget-holder/financialYearOptions.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
+import type { BudgetToolbarActions } from '../components/budget-holder/BudgetToolbarActions.ts';
 import { useBudgetHolderBudgets } from '../hooks/budget-holder/useBudgetHolderBudgets.ts';
 import { systemSettingsApi, type FinancialPeriodRecord } from '../api/settings/systemSettings.ts';
 import '../styles/budget-holder/allocated-budget.css';
@@ -27,22 +30,25 @@ const amountTotal = (items: { amount: number | null }[]) => items.some((item) =>
   ? null
   : items.reduce((sum, item) => sum + (item.amount ?? 0), 0);
 
-export function BudgetHolderCommittedBudgetPage() {
+export function BudgetHolderCommittedBudgetPage({ onToolbarActionsChange }: {
+  onToolbarActionsChange?: (actions: BudgetToolbarActions | null) => void;
+}) {
   const [yearId, setYearId] = useState<number>();
   const [periodId, setPeriodId] = useState('');
   const [periodInitializedFor, setPeriodInitializedFor] = useState<number>();
   const [departmentId, setDepartmentId] = useState('');
-  const [tableDepartmentId, setTableDepartmentId] = useState('');
   const [search, setSearch] = useState('');
   const [periods, setPeriods] = useState<FinancialPeriodRecord[]>([]);
   const [periodsLoading, setPeriodsLoading] = useState(true);
   const [periodError, setPeriodError] = useState('');
   const { budgets, loading, error, retry } = useBudgetHolderBudgets(yearId, periodId || undefined);
 
-  const years = [...new Map(budgets.flatMap((budget) => budget.availableYears ?? []).map((year) => [year.id, year])).values()];
-  const departments = [...new Map(budgets.map((budget) => [budget.department.id, budget.department])).values()];
+  const years = newestFinancialYearsFirst([...new Map(budgets.flatMap((budget) => budget.availableYears ?? []).map((year) => [year.id, year])).values()]);
+  const departments = [...new Map(budgets.map((budget) => [budget.department.id, budget.department])).values()]
+    .sort((left, right) => left.name.localeCompare(right.name));
   const activeYearId = yearId ?? budgets.find((budget) => budget.financialYear)?.financialYear?.id;
-  const yearPeriods = periods.filter((period) => period.kind === 'budget_period' && (activeYearId == null || period.parentId === String(activeYearId)));
+  const yearPeriods = periods.filter((period) => period.kind === 'budget_period' && (activeYearId == null || period.parentId === String(activeYearId)))
+    .sort((left, right) => right.startDate.localeCompare(left.startDate));
   const scopedBudgets = useMemo(() => budgets.filter((budget) => !departmentId || String(budget.department.id) === departmentId), [budgets, departmentId]);
 
   useEffect(() => {
@@ -66,7 +72,8 @@ export function BudgetHolderCommittedBudgetPage() {
 
   useEffect(() => {
     if (activeYearId == null || periodsLoading || periodInitializedFor === activeYearId) return;
-    const available = periods.filter((period) => period.parentId === String(activeYearId));
+    const available = periods.filter((period) => period.parentId === String(activeYearId))
+      .sort((left, right) => right.startDate.localeCompare(left.startDate));
     const current = available.find((period) => period.status === 'active') ?? available[0];
     setPeriodId(current?.id ?? '');
     setPeriodInitializedFor(activeYearId);
@@ -99,8 +106,7 @@ export function BudgetHolderCommittedBudgetPage() {
   ), [scopedBudgets]);
 
   const rows = useMemo(() => allRows.filter((row) =>
-    (!tableDepartmentId || String(row.departmentId) === tableDepartmentId) &&
-    `${row.costCentreCode} ${row.costCentreName} ${row.department} ${row.budgetLine}`.toLowerCase().includes(search.trim().toLowerCase())), [allRows, search, tableDepartmentId]);
+    `${row.costCentreCode} ${row.costCentreName} ${row.department} ${row.budgetLine}`.toLowerCase().includes(search.trim().toLowerCase())), [allRows, search]);
 
   const committed = scopedBudgets.reduce((sum, budget) => sum + budget.committed, 0);
   const pendingApproval = scopedBudgets.reduce((sum, budget) => sum + (budget.pending ?? 0), 0);
@@ -109,7 +115,7 @@ export function BudgetHolderCommittedBudgetPage() {
     ? scopedBudgets.reduce((sum, budget) => sum + (budget.utilizationPercent ?? 0) * (budget.allocation ?? 0), 0) / allocated
     : null;
 
-  function exportCsv() {
+  const exportCsv = useCallback(() => {
     const content = [
       ['Cost Centre', 'Department', 'Budget Line', 'Allocated (UGX)', 'Pending Approval (UGX)', 'Committed (UGX)', 'Spent (UGX)', 'Purchase Orders'],
       ...rows.map((row) => [row.costCentreCode, row.department, row.budgetLine, row.allocated, row.pending ?? '', row.committed ?? '', row.spent ?? '', row.purchaseOrders ?? '']),
@@ -120,28 +126,29 @@ export function BudgetHolderCommittedBudgetPage() {
     link.download = 'budget-holder-committed-budget.csv';
     link.click();
     URL.revokeObjectURL(url);
-  }
+  }, [rows]);
 
-  const displayedDepartment = departments.find((item) => String(item.id) === tableDepartmentId)?.name;
+  useEffect(() => {
+    onToolbarActionsChange?.({ refresh: retry, exportCsv, refreshing: loading, exportDisabled: false });
+    return () => onToolbarActionsChange?.(null);
+  }, [exportCsv, loading, onToolbarActionsChange, retry, rows.length]);
+
+  const displayedDepartment = departments.find((item) => String(item.id) === departmentId)?.name;
 
   return <DashboardPageLayout eyebrow="Budget / Committed Budget" title="Committed Budget" description="Amounts already committed by approved requests and purchase orders, plus requests still awaiting approval." controls={<div className="bha-controls">
     <label>Financial Year<select value={yearId ?? ''} onChange={(event) => { setYearId(event.target.value ? Number(event.target.value) : undefined); setPeriodInitializedFor(undefined); }}><option value="">Current financial year</option>{years.map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}</select></label>
     <label>Budget Period<select value={periodId} onChange={(event) => setPeriodId(event.target.value)} disabled={periodsLoading}><option value="">All periods</option>{yearPeriods.map((period) => <option key={period.id} value={period.id}>{period.name}</option>)}</select></label>
-    <label>Department<select value={departmentId} onChange={(event) => { setDepartmentId(event.target.value); setTableDepartmentId(''); }}><option value="">All departments</option>{departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}</select></label>
-    <button type="button" onClick={retry} disabled={loading}><LuRefreshCw size={14}/> Refresh</button>
-    <button type="button" onClick={exportCsv} disabled={!rows.length}><LuDownload size={14}/> Export</button>
+    <label>Department<select value={departmentId} onChange={(event) => { setDepartmentId(event.target.value); }}><option value="">All departments</option>{departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}</select></label>
   </div>}>
     {(error || periodError) && <p role="alert" className="bha-empty">{error || periodError}</p>}
     <section className="bha-summary bhc-summary" aria-label="Committed budget summary">
-      <article><div><p>Committed Budget</p><strong>{loading ? 'Loading…' : scopedBudgets.length ? money(committed) : '—'}</strong><small>Approved requests and purchase orders</small></div></article>
-      <article><div><p>Pending approval</p><strong>{loading ? 'Loading…' : money(pendingApproval)}</strong><small>Requests not yet committed</small></div></article>
-      <article><div><p>Utilisation</p><strong>{loading ? 'Loading…' : utilization == null ? '—' : `${utilization.toFixed(0)}%`}</strong><small>Committed plus spent against allocated</small></div></article>
+      <BudgetMetricCard label="Committed budget" value={loading ? 'Loading…' : money(committed)} detail="Approved requests and purchase orders" icon={LuWallet} tone="green" />
+      <BudgetMetricCard label="Pending approval" value={loading ? 'Loading…' : money(pendingApproval)} detail="Requests not yet committed" icon={LuClock3} tone="amber" />
+      <BudgetMetricCard label="Utilisation" value={loading ? 'Loading…' : utilization == null ? '—' : `${utilization.toFixed(0)}%`} detail="Committed plus spent against allocated" icon={LuChartColumn} tone="violet" />
     </section>
     <section className="bha-table-panel" aria-label="Committed budget by cost centre">
       <div className="bha-filters">
         <label className="bha-search"><LuSearch size={15}/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search cost centre or budget line…" aria-label="Search cost centre or budget line"/></label>
-        <label className="sr-only" htmlFor="bhc-department-filter">Filter table by department</label>
-        <select id="bhc-department-filter" value={tableDepartmentId} onChange={(event) => setTableDepartmentId(event.target.value)}><option value="">All departments</option>{departments.filter((department) => !departmentId || String(department.id) === departmentId).map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}</select>
       </div>
       <div className="overflow-x-auto"><table className="bha-table bhc-table"><thead><tr><th>Cost Centre</th><th>Department</th><th>Budget Line</th><th>Allocated</th><th>Pending Approval</th><th>Committed</th><th>Spent</th><th>Purchase Orders</th></tr></thead><tbody>
         {rows.map((row) => <tr key={row.id}>

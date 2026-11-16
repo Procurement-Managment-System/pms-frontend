@@ -50,7 +50,11 @@ export function OperationalSidebar({
   if (props.showDashboard && !items.some((item) => /dashboard|overview/i.test(item.label))) {
     items.unshift({ label: 'Dashboard', displayLabel: 'Overview', icon: LuLayoutDashboard });
   }
-  const finance = items.filter((item) => /budget|report|financial/i.test(item.label));
+  const finance = items.filter(
+    (item) =>
+      /budget|report|financial/i.test(item.label) ||
+      (props.budgetHolderStyle && item.label === 'Audit Trail'),
+  );
   const vendors = items.filter((item) => /supplier|vendor|comparison/i.test(item.label));
   const main = items.filter((item) => !finance.includes(item) && !vendors.includes(item));
   const requestItems = (props.requestItems ?? []).map((item) =>
@@ -96,9 +100,9 @@ export function OperationalSidebar({
                     key={label}
                     type="button"
                     title={displayLabel || label}
-                    className={`nav-item ${props.page === label || (label === 'Contract Register' && props.page.startsWith('Contract ') && props.page !== 'Contract Overview') ? 'selected' : ''}`}
+                    className={`nav-item ${props.page === (label === 'Drafts' ? 'My Drafts' : label) || (label === 'Contract Register' && props.page.startsWith('Contract ') && props.page !== 'Contract Overview') ? 'selected' : ''}`}
                     aria-current={
-                      props.page === label ||
+                      props.page === (label === 'Drafts' ? 'My Drafts' : label) ||
                       (label === 'Contract Register' &&
                         props.page.startsWith('Contract ') &&
                         props.page !== 'Contract Overview')
@@ -107,7 +111,7 @@ export function OperationalSidebar({
                     }
                     onClick={() => {
                       if (label === 'Create Requisition') props.onCreateRequisition();
-                      else props.navigate(label);
+                      else props.navigate(label === 'Drafts' ? 'My Drafts' : label);
                       props.setSidebar(false);
                     }}
                   >

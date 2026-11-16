@@ -6,6 +6,8 @@ import { useMemo, useState } from 'react';
 import { useApiCollection } from '../hooks/useApiCollection.ts';
 import { request } from '../api/client.ts';
 import { ApiFeedback } from '../components/ui/ApiFeedback.tsx';
+import { FinanceAlert } from '../components/finance/FinanceAlert.tsx';
+import { FinanceStatusBadge } from '../components/finance/FinanceStatusBadge.tsx';
 import { EventAlertsPanel } from '../components/activity/EventAlertsPanel.tsx';
 import type { PreviewRoleId } from '../access/roleProfiles.ts';
 import {
@@ -31,7 +33,7 @@ import {
   LuX,
 } from 'react-icons/lu';
 
-export function OrganisationApprovalRequests({ catalogueOnly = false }: { catalogueOnly?: boolean } = {}) {
+export function OrganisationApprovalRequests({ catalogueOnly = false, financeVariant = false }: { catalogueOnly?: boolean; financeVariant?: boolean } = {}) {
   const api = useApiCollection<AdminConfigurationChange>(
     catalogueOnly ? '/api/configuration/changes/?assigned=true&include_reviewed=true' : '/api/configuration/changes/?assigned=true&status=Pending%20review',
   );
@@ -54,11 +56,14 @@ export function OrganisationApprovalRequests({ catalogueOnly = false }: { catalo
   if (!catalogueOnly && !api.loading && !api.error && !records.length) return null;
   return (
     <section
-      className="mb-6 rounded-xl border border-line bg-panel p-4"
+      className={`mb-6 rounded-xl border border-line bg-panel p-4 ${financeVariant ? 'finance-organisation-approvals' : ''}`}
       aria-label="Configuration approvals"
     >
       <h2>{catalogueOnly ? 'Category approvals and decisions' : 'School and configuration approvals'}</h2>
-      <ApiFeedback {...api} />
+      {financeVariant ? <>
+        {(api.loading || api.busy) && <FinanceAlert tone="info">{api.loading ? 'Loading approval records…' : 'Saving approval…'}</FinanceAlert>}
+        {api.error && <FinanceAlert tone="error">{api.error} <button type="button" className="ml-2 underline" onClick={api.reload}>Retry loading</button></FinanceAlert>}
+      </> : <ApiFeedback {...api} />}
       {catalogueOnly && !api.loading && !records.length && <p className="text-sm text-muted">No category changes have been sent for Finance review.</p>}
       {records.map((change) => (
         <article key={change.id} className="mt-4 rounded-lg border border-line p-4">
@@ -79,7 +84,7 @@ export function OrganisationApprovalRequests({ catalogueOnly = false }: { catalo
                 change.record.value,
               'Phone number': change.record.details?.phone,
               'Reason for change': change.reason,
-              ...(catalogueOnly ? {Status: change.status, 'Reviewed by': change.reviewed_by_name, 'Decision note': change.review_note} : {}),
+              ...(catalogueOnly ? {'Reviewed by': change.reviewed_by_name, 'Decision note': change.review_note} : {}),
             })
               .filter(([, value]) => value)
               .map(([label, value]) => (
@@ -89,6 +94,7 @@ export function OrganisationApprovalRequests({ catalogueOnly = false }: { catalo
                 </div>
               ))}
           </dl>
+          {financeVariant && catalogueOnly && <p className="mb-0 mt-3"><FinanceStatusBadge status={change.status}/></p>}
           {change.can_review && (
             <div className="mt-4 grid gap-3">
               <label className="grid gap-2">

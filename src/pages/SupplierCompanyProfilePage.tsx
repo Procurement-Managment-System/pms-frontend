@@ -50,8 +50,8 @@ export function SupplierCompanyProfilePage() {
   }
 
   return <section className="supplier-company-profile" aria-label="Supplier company profile">
-    <header className="supplier-company-profile-heading"><h1>Company Profile</h1><p>Manage your company information and compliance details.</p></header>
-    <div className="supplier-verification-banner"><strong><LuCheck size={12}/> {profile.companyName} is fully verified for the 2026 school cycle.</strong><div><span>✓ Company Verified</span><span>✓ Registration Verified</span><span>✓ Tax Documents Verified</span></div></div>
+    <header className="supplier-company-profile-heading"><div className="supplier-profile-brand"><span className="supplier-profile-logo">{profile.companyName.charAt(0)}</span><div><h1>{profile.companyName}</h1><p>IT Equipment &amp; Office Supplies · Private Limited Company · Kampala, Uganda</p></div></div><div className="supplier-profile-heading-actions"><button type="button" className="supplier-profile-upload" onClick={() => fileInput.current?.click()}><LuFileUp size={11}/>Upload document</button><button type="button" className="supplier-profile-edit" onClick={() => { setForm(profile); setEditing(true); }}><LuPencil size={11}/>Edit profile</button></div></header>
+    <div className="supplier-verification-banner"><strong><LuCheck size={12}/> Verified for 2026 school cycle</strong></div>
     {notice && <p className="supplier-profile-notice" role="status">{notice}</p>}
     <div className="supplier-profile-grid">
       <InfoCard title="Company Information" icon={<LuBuilding2/>}>
@@ -63,16 +63,11 @@ export function SupplierCompanyProfilePage() {
       <InfoCard title="Tax & Compliance Details" icon={<LuShieldCheck/>}>
         <dl><ProfileField label="Tax Identification Number (TIN)" value="TIN-1234567890"/><ProfileField label="VAT Registration Number" value="VAT-2026-001"/><ProfileField label="Tax Clearance Certificate Validity" value="Valid until 30 Jun 2026" tone="good"/><ProfileField label="NSSF Compliance Status" value="Compliant (Active)" tone="good"/><ProfileField label="Trade License Status" value="Valid" tone="good"/></dl>
       </InfoCard>
-      <InfoCard title="Registered Sourcing Categories" icon={<LuTag/>}>
-        <div className="supplier-category-tags">{['IT Equipment', 'Office Supplies', 'Furniture', 'Laboratory Equipment'].map((category) => <span key={category}>{category}</span>)}</div>
-      </InfoCard>
       <InfoCard title="Settlement Bank Details" icon={<LuCreditCard/>}>
-        <dl><ProfileField label="Nominated Settlement Bank" value="Stanbic Bank Uganda"/><ProfileField label="Registered Account Name" value="ABC Supplies Ltd"/><ProfileField label="Account Number" value="900031482910"/><ProfileField label="Bank Branch Office" value="Kampala Main Branch"/></dl>
+        <dl><ProfileField label="Bank" value="Stanbic Bank Uganda"/><ProfileField label="Branch" value="Kampala Main Branch"/><ProfileField label="Account name" value="ABC Supplies Ltd"/><ProfileField label="Account no." value="••••••2910"/></dl>
       </InfoCard>
-      <InfoCard title="Actions & Updates" icon={<LuShieldCheck/>} className="supplier-profile-actions">
-        <p>Keep your company details and compliance documents up to date to participate in procurement.</p>
-        <button type="button" className="supplier-profile-edit" onClick={() => { setForm(profile); setEditing(true); }}><LuPencil size={11}/>Edit Company Profile</button>
-        <button type="button" className="supplier-profile-upload" onClick={() => fileInput.current?.click()}><LuFileUp size={11}/>Upload New Compliance Doc</button>
+      <InfoCard title="Sourcing Categories" icon={<LuTag/>}>
+        <div className="supplier-category-tags">{['IT Equipment', 'Office Supplies', 'Furniture', 'Laboratory Equipment'].map((category) => <span key={category}>{category}</span>)}</div>
         <input ref={fileInput} type="file" accept=".pdf,.png,.jpg,.jpeg" hidden onChange={(event) => { const file = event.target.files?.[0]; if (file) setNotice(`${file.name} selected. Document upload will be available when connected.`); event.target.value = ''; }}/>
       </InfoCard>
     </div>

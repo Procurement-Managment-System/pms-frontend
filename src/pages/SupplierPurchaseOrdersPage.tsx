@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { LuCheck, LuDownload, LuFileText, LuMessageSquare, LuTruck } from 'react-icons/lu';
+import { LuCheck, LuDownload, LuFileText, LuMessageSquare, LuTruck, LuArrowLeft } from 'react-icons/lu';
 
 type OrderStatus = 'In Progress' | 'Delivered';
 type OrderItem = { description: string; quantity: number; unitPrice: number; delivery: 'Delivered' | 'Pending' };
@@ -29,6 +29,7 @@ export function SupplierPurchaseOrdersPage() {
   const [filter, setFilter] = useState<'All Purchase Orders' | 'In Progress' | 'Delivered'>('All Purchase Orders');
   const [notice, setNotice] = useState('');
   const [documentOpen, setDocumentOpen] = useState(false);
+  const [detailOpen, setDetailOpen] = useState(false);
   const selected = orders.find((order) => order.number === selectedNumber) ?? orders[0];
   const visibleOrders = useMemo(() => orders.filter((order) => filter === 'All Purchase Orders' || order.status === filter), [orders, filter]);
   const confirmCount = orders.filter((order) => order.status === 'In Progress').length;
@@ -60,19 +61,20 @@ export function SupplierPurchaseOrdersPage() {
     URL.revokeObjectURL(url);
   }
 
-  return <section className="supplier-po-page" aria-label="Supplier purchase orders">
-    <div className="supplier-po-tabs" role="tablist" aria-label="Filter purchase orders">
+  return <section className={`supplier-po-page ${detailOpen ? 'supplier-po-page-detail-open' : ''}`} aria-label="Supplier purchase orders">
+    {!detailOpen && <><h1 className="supplier-po-page-heading">Purchase Orders</h1><div className="supplier-po-tabs" role="tablist" aria-label="Filter purchase orders">
       {(['All Purchase Orders', 'In Progress', 'Delivered'] as const).map((tab) => <button key={tab} type="button" role="tab" aria-selected={filter === tab} className={filter === tab ? 'active' : ''} onClick={() => { setFilter(tab); const firstVisible = orders.find((order) => tab === 'All Purchase Orders' || order.status === tab); if (firstVisible) setSelectedNumber(firstVisible.number); }}>{tab}</button>)}
     </div>
     {notice && <div className="supplier-po-notice" role="status">{notice}<button type="button" onClick={() => setNotice('')} aria-label="Dismiss">×</button></div>}
     <section className="supplier-po-list-card" aria-label="Issued purchase orders">
       <header><h2>Issued Purchase Orders (PO)</h2><span>{confirmCount} Pending Delivery Confirms</span></header>
       <div className="supplier-po-table-scroll"><table><thead><tr>{['PO Number','RFQ Number','PO Contract Value','Issue Date','Expected Delivery','Status','Action'].map((heading) => <th key={heading}>{heading}</th>)}</tr></thead><tbody>
-        {visibleOrders.map((order) => <tr key={order.number} className={selectedNumber === order.number ? 'selected' : ''} onClick={() => setSelectedNumber(order.number)}><td className="supplier-po-number">{order.number}</td><td>{order.rfq}</td><td>{currency(order.value)}</td><td>{order.issued}</td><td>{order.expected}</td><td><span className={`supplier-po-status ${order.status === 'Delivered' ? 'delivered' : 'in-progress'}`}>{order.status}</span></td><td><button type="button" onClick={(event) => { event.stopPropagation(); setSelectedNumber(order.number); }}>View PO</button></td></tr>)}
+        {visibleOrders.map((order) => <tr key={order.number} className={selectedNumber === order.number ? 'selected' : ''} onClick={() => setSelectedNumber(order.number)}><td className="supplier-po-number">{order.number}</td><td>{order.rfq}</td><td>{currency(order.value)}</td><td>{order.issued}</td><td>{order.expected}</td><td><span className={`supplier-po-status ${order.status === 'Delivered' ? 'delivered' : 'in-progress'}`}>{order.status}</span></td><td><button type="button" onClick={(event) => { event.stopPropagation(); setSelectedNumber(order.number); setDetailOpen(true); }}>View PO</button></td></tr>)}
         {!visibleOrders.length && <tr><td colSpan={7} className="supplier-po-empty">No purchase orders in this category.</td></tr>}
       </tbody></table></div>
-    </section>
-    {selected && <>
+    </section></>}
+    {selected && detailOpen && <>
+      <button type="button" className="supplier-po-back" onClick={() => setDetailOpen(false)}><LuArrowLeft size={12}/>Back to purchase orders</button>
       <div className="supplier-po-detail-title"><div><h2>{selected.number}</h2><p>Purchase Order Detail</p></div><span className={`supplier-po-status ${selected.status === 'Delivered' ? 'delivered' : 'in-progress'}`}>{selected.status}</span></div>
       <section className="supplier-po-overview" aria-label="Purchase order summary">{[['Supplier', selected.supplier], ['Award Ref', selected.award], ['Issue Date', selected.issued], ['Delivery Location', selected.location], ['Required Date', selected.requested], ['PO Value', currency(selected.value)]].map(([label, value]) => <div key={label}><small>{label}</small><strong>{value}</strong></div>)}</section>
       <div className="supplier-po-detail-grid">
@@ -89,3 +91,4 @@ export function SupplierPurchaseOrdersPage() {
     {documentOpen && <div className="supplier-po-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setDocumentOpen(false); }}><section className="supplier-po-modal" role="dialog" aria-modal="true" aria-labelledby="supplier-po-document-title"><button type="button" aria-label="Close" onClick={() => setDocumentOpen(false)}>×</button><h2 id="supplier-po-document-title">Purchase order document</h2><p>{selected.number} · {selected.rfq}</p><p>Supplier: {selected.supplier}</p><p>PO value: {currency(selected.value)}</p><p className="supplier-po-preview-note">System document preview · sample data</p></section></div>}
   </section>;
 }
+

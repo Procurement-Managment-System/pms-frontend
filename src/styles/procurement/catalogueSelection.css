@@ -18,7 +18,7 @@
 
 .catalogue-selection-heading h1 {
   margin: 0;
-  font-size: 24px;
+  font-size: 27px;
   font-weight: 700;
 }
 
@@ -39,7 +39,7 @@
   gap: 6px;
   border: 0;
   border-radius: 6px;
-  background: #817dff;
+  background: #704cf3;
   color: white;
   font-weight: 600;
   cursor: pointer;
@@ -62,7 +62,6 @@
 
 .catalogue-create-request:disabled {
   cursor: not-allowed;
-  opacity: 0.55;
 }
 
 .catalogue-dashboard-filters {
@@ -86,7 +85,7 @@
 .catalogue-dashboard-filters select {
   width: 100%;
   min-width: 0;
-  height: 36px;
+  height: 38px;
   padding: 0 10px;
   border: 1px solid var(--line);
   border-radius: 5px;
@@ -101,7 +100,7 @@
 
 .catalogue-dashboard-filters .catalogue-search-control {
   display: flex;
-  height: 36px;
+  height: 38px;
   align-items: center;
   gap: 8px;
   padding: 0 10px;
@@ -134,13 +133,13 @@
 .catalogue-request-card {
   min-width: 0;
   padding: 14px;
-  border: 1px solid color-mix(in srgb, var(--line) 25%, transparent);
+  border: 1px solid transparent;
   border-radius: 9px;
   background: var(--panel);
 }
 
 .catalogue-analytics-card {
-  min-height: 176px;
+  min-height: 206px;
 }
 
 .catalogue-analytics-heading h2,
@@ -339,6 +338,14 @@
   font-size: 14px;
 }
 
+.catalogue-results-table thead {
+  background: var(--table);
+}
+
+.catalogue-results-table thead tr {
+  border-bottom: 1px solid var(--line);
+}
+
 .catalogue-results-table th,
 .catalogue-results-table td {
   padding: 9px 8px;
@@ -356,12 +363,23 @@
   color: var(--muted);
 }
 
+.catalogue-results-table td[colspan] {
+  height: 64px;
+}
+
 .catalogue-results-table td strong {
   color: var(--content);
 }
 
 .catalogue-results-table td:nth-child(2) {
   min-width: 170px;
+}
+
+.catalogue-results-table th[colspan] {
+  background: var(--table);
+  color: var(--muted);
+  font-weight: 600;
+  text-align: left;
 }
 
 .catalogue-item-code {
@@ -403,8 +421,8 @@
 }
 
 .catalogue-select-button.is-selected {
-  background: color-mix(in srgb, #817dff 18%, var(--panel));
-  color: #aaa7ff;
+  background: #704cf3;
+  color: white;
 }
 
 .catalogue-pagination {
@@ -437,7 +455,6 @@
 .catalogue-select-button:disabled,
 .catalogue-remove-button:disabled {
   cursor: not-allowed;
-  opacity: 0.55;
 }
 
 .catalogue-pagination button:disabled {
@@ -607,8 +624,8 @@
 }
 
 .catalogue-dialog-primary {
-  border-color: #817dff;
-  background: #817dff;
+  border-color: #704cf3;
+  background: #704cf3;
   color: white;
 }
 
@@ -619,7 +636,6 @@
 
 .catalogue-dialog-primary:disabled {
   cursor: not-allowed;
-  opacity: 0.5;
 }
 
 .catalogue-feedback {
@@ -639,6 +655,36 @@
   margin: 0;
   color: var(--muted);
   font-size: 14px;
+}
+
+/* Keep the catalogue workspace and its three analytics segments distinct in light mode. */
+#root .app.light .catalogue-selection-page {
+  background: #f2f4fa;
+}
+
+#root .app.light .catalogue-selection-page :is(
+  .catalogue-dashboard-filters,
+  .catalogue-analytics-card,
+  .catalogue-results-card,
+  .catalogue-request-card
+) {
+  border-color: #e5e9f2;
+  background: #fff;
+}
+
+.catalogue-selection-page .catalogue-feedback.catalogue-feedback-error {
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #f1d2d8;
+  border-radius: 8px;
+  background: #fff7f8;
+  color: #a32f42;
+}
+
+.catalogue-selection-page .catalogue-feedback.catalogue-feedback-error .text-button {
+  color: #704cf3;
+  font-weight: 600;
 }
 
 @media (max-width: 950px) {

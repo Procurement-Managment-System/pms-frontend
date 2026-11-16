@@ -5,11 +5,12 @@ import type { BidEvaluationRecord, ConflictDeclarationRecord } from '../api/proc
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import { downloadReportPdf } from '../api/reports/reportPdf.ts';
+import { downloadExcel } from '../api/reports/tabularExport.ts';
 import type { ReportRun } from '../api/reports/reports.ts';
 
 type View = 'overview' | 'audit';
 type ReportKind = 'requisitions' | 'evaluations' | 'declarations';
-type ExportFormat = 'pdf' | 'csv' | 'json';
+type ExportFormat = 'pdf' | 'excel';
 type Props = { onOpenRequest: (id: number) => void };
 const PAGE_SIZE = 20;
 const today = () => new Date().toISOString().slice(0, 10);
@@ -17,16 +18,6 @@ const dateText = (value: string) => {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? '—' : new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Kampala' }).format(date);
 };
-const csvCell = (value: unknown) => `"${String(value ?? '').replaceAll('"', '""')}"`;
-
-function downloadCsv(name: string, headings: string[], rows: unknown[][]) {
-  const content = [headings, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n');
-  const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' }));
-  const anchor = document.createElement('a');
-  anchor.href = url; anchor.download = name; anchor.click();
-  URL.revokeObjectURL(url);
-}
-
 export function ProcurementReportsPage({ onOpenRequest }: Props) {
   const [view, setView] = useState<View>('overview');
   const [reportKind, setReportKind] = useState<ReportKind>('requisitions');
@@ -122,13 +113,8 @@ export function ProcurementReportsPage({ onOpenRequest }: Props) {
             : reportKind === 'evaluations'
               ? ['requisition_id', 'requisition', 'evaluator', 'date', 'criteria', 'score', 'recommendation', 'notes']
               : ['requisition_id', 'requisition', 'declarer', 'date', 'status', 'details'];
-      if (format === 'csv') {
-        downloadCsv(`${title.toLowerCase().replaceAll(' ', '-')}.csv`, columns, rows.map((row) => columns.map((column) => row[column])));
-      } else if (format === 'json') {
-        const payload = { title, generated_at: new Date().toISOString(), filters: { search, status, action, date_from: dateFrom, date_to: dateTo }, record_count: rows.length, results: rows };
-        const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
-        const anchor = document.createElement('a'); anchor.href = url; anchor.download = `${title.toLowerCase().replaceAll(' ', '-')}.json`; anchor.click(); URL.revokeObjectURL(url);
-      } else {
+      if (format === 'excel') downloadExcel(title.toLowerCase().replaceAll(' ', '-'), columns, rows.map((row) => columns.map((column) => row[column])));
+      else {
         const report: ReportRun = { id: 0, report_type: `procurement_${view}`, report_type_label: title, title, status: 'ready', filters: { search, status, action, date_from: dateFrom, date_to: dateTo }, columns, results: rows, record_count: rows.length, is_truncated: false, generated_by: null, generated_at: new Date().toISOString() };
         downloadReportPdf(report);
       }
@@ -165,7 +151,7 @@ export function ProcurementReportsPage({ onOpenRequest }: Props) {
         <div className="grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-3">
           <label className="report-label min-w-0">From<input className="report-input min-w-0 w-full" type="date" value={dateFrom} onChange={(event) => { setDateFrom(event.target.value); setPage(1); }} /></label>
           <label className="report-label min-w-0">To<input className="report-input min-w-0 w-full" type="date" value={dateTo} onChange={(event) => { setDateTo(event.target.value); setPage(1); }} /></label>
-          <label className="report-label min-w-0">Format<select value={format} onChange={(event) => setFormat(event.target.value as ExportFormat)}><option value="pdf">PDF · print-ready</option><option value="csv">CSV · spreadsheet</option><option value="json">JSON · data</option></select></label>
+          <label className="report-label min-w-0">Format<select value={format} onChange={(event) => setFormat(event.target.value as ExportFormat)}><option value="pdf">PDF · print-ready</option><option value="excel">Excel workbook</option></select></label>
         </div>
       </div>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3"><p className="text-xs text-muted">{view === 'audit' ? 'Read-only audit events for procurement requisitions and evaluations.' : 'Results reflect the current data returned by the procurement APIs.'} No saved report snapshot is created.</p><button type="button" className="primary-button inline-flex items-center gap-2" disabled={exporting || loading} onClick={() => void exportCurrent()}>{exporting ? <><LuRefreshCw className="animate-spin" size={14}/>Preparing…</> : <><LuDownload size={14}/>Export {format.toUpperCase()}</>}</button></div>
