@@ -87,13 +87,15 @@ import { SupplierSolicitationPage } from './pages/SupplierSolicitationPage.tsx';
 import { logout } from './services/logout.ts';
 import { ProcurementDeliveriesPage } from './pages/ProcurementDeliveriesPage.tsx';
 import { ProcurementContractsPage } from './pages/ProcurementContractsPage.tsx';
+import { CommitteeEvaluationPage } from './pages/CommitteeEvaluationPage.tsx';
 
 export default function App() {
   const supplierInvitationToken = new URLSearchParams(window.location.search).get('supplierInvitation');
   const supplierOnboarding = new URLSearchParams(window.location.search).has('supplierOnboarding');
   const externalApprovalToken = window.location.pathname.match(/^\/external-approval\/([^/]+)\/?$/)?.[1];
+  const committeeEvaluationToken = new URLSearchParams(window.location.hash.replace(/^#/, '')).get('committeeEvaluation');
 
-  const isPublicRoute = supplierOnboarding || Boolean(externalApprovalToken) || Boolean(supplierInvitationToken);
+  const isPublicRoute = supplierOnboarding || Boolean(externalApprovalToken) || Boolean(supplierInvitationToken) || Boolean(committeeEvaluationToken);
 
   const [sessionChecked, setSessionChecked] = useState(false);
   const [sessionUser, setSessionUser] = useState<CurrentSessionUser | null>(null);
@@ -138,6 +140,10 @@ export default function App() {
         token={decodeURIComponent(externalApprovalToken)}
       />
     );
+  }
+
+  if (committeeEvaluationToken) {
+    return <CommitteeEvaluationPage token={committeeEvaluationToken} />;
   }
 
   if (!sessionChecked) {
@@ -683,6 +689,9 @@ export function AdminApp({
           className={`w-full px-4 pt-7 pb-6 ${page === 'Create Requisition' ? 'create-requisition-workspace !flex !min-h-0 !flex-col !overflow-hidden' : ''} ${access.id === 'finance' ? 'role-spacing-finance' : access.id === 'budget-holder' ? 'role-spacing-budget-holder' : ''} ${access.id === 'procurement-officer' || access.id === 'supplier' ? 'compact-workspace-gutter' : ''} ${page === 'Dashboard' || page === 'My Drafts' || page === 'Return request' ? '' : 'uniform-page'}`}
         >
           {page === 'Approval queue' && access.id === 'cfo' && <OrganisationApprovalRequests />}
+          {page === 'Approval queue' && access.id === 'budget-holder' && (
+            <OrganisationApprovalRequests departmentOnly />
+          )}
           {access.id === 'cfo' && page === 'Approval queue' && <BudgetSubmissions />}
           {access.id === 'budget-holder' && page === 'Budget availability' && <BudgetSubmissions author />}
           {access.id !== 'contract-officer' && !selectedRequestId &&
