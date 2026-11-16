@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { catalogueCategories } from '../../utils/catalogueCategories.ts';
 import { request } from '../../api/client.ts';
 import { listRecords } from '../../hooks/useApiCollection.ts';
 import { adminConfigurationApi } from '../../api/settings/systemSettings.ts';
@@ -8,6 +9,8 @@ import { FinanceAlert } from '../finance/FinanceAlert.tsx';
 import { FinanceStatusBadge } from '../finance/FinanceStatusBadge.tsx';
 
 type Row = {
+  categories?: string[];
+  additionalCategories?: string;
   item_id?: number;
   is_active?: boolean;
   category: string;
@@ -43,50 +46,60 @@ const endpoint = '/api/catalogue/submissions/';
 const errorText = (error: unknown) =>
   error instanceof Error ? error.message : 'The catalogue could not be updated.';
 
-function GroupedRows({ rows, onEdit }: { rows: Row[]; onEdit?: (row: Item) => void }) {
+function GroupedRows({
+  rows,
+  onEdit,
+  selectedCategory,
+}: {
+  rows: Row[];
+  onEdit?: (row: Item) => void;
+  selectedCategory?: string;
+}) {
   return (
     <div className="grid gap-3">
-      {[...new Set(rows.map((row) => row.category))].map((category) => (
-        <section key={category} className="min-w-0 rounded-lg border border-line p-3">
-          <h4 className="break-words font-semibold">{category}</h4>
-          <ul className="mt-2 grid gap-2">
-            {rows
-              .filter((row) => row.category === category)
-              .map((row, index) => (
-                <li key={index} className="flex min-w-0 flex-wrap justify-between gap-2 text-sm">
-                  <span className="min-w-0 break-words">
-                    {row.name || 'New category'}
-                    {row.description && (
-                      <small className="block text-muted">{row.description}</small>
+      {[...new Set(rows.flatMap(catalogueCategories))]
+        .filter((name) => !selectedCategory || name === selectedCategory)
+        .map((category) => (
+          <section key={category} className="min-w-0 rounded-lg border border-line p-3">
+            <h4 className="break-words font-semibold">{category}</h4>
+            <ul className="mt-2 grid gap-2">
+              {rows
+                .filter((row) => catalogueCategories(row).includes(category))
+                .map((row, index) => (
+                  <li key={index} className="flex min-w-0 flex-wrap justify-between gap-2 text-sm">
+                    <span className="min-w-0 break-words">
+                      {row.name || 'New category'}
+                      {row.description && (
+                        <small className="block text-muted">{row.description}</small>
+                      )}
+                      {row.baseline && (
+                        <small className="mt-1 block text-muted">
+                          Current saved item: {row.baseline.name} · {row.baseline.category} ·{' '}
+                          {row.baseline.type} · {row.baseline.code} ·{' '}
+                          {row.baseline.is_active ? 'Active' : 'Inactive'}
+                          {row.baseline.description ? ` · ${row.baseline.description}` : ''}
+                        </small>
+                      )}
+                    </span>
+                    <span className="min-w-0 break-all text-muted">
+                      {row.code} · {row.type}
+                      {row.item_id ? ' · Edit' : ''}
+                      {row.is_active === false ? ' · Make inactive' : ''}
+                    </span>
+                    {onEdit && (
+                      <button
+                        type="button"
+                        className="text-accent"
+                        onClick={() => onEdit(row as Item)}
+                      >
+                        Edit item
+                      </button>
                     )}
-                    {row.baseline && (
-                      <small className="mt-1 block text-muted">
-                        Current saved item: {row.baseline.name} · {row.baseline.category} ·{' '}
-                        {row.baseline.type} · {row.baseline.code} ·{' '}
-                        {row.baseline.is_active ? 'Active' : 'Inactive'}
-                        {row.baseline.description ? ` · ${row.baseline.description}` : ''}
-                      </small>
-                    )}
-                  </span>
-                  <span className="min-w-0 break-all text-muted">
-                    {row.code} · {row.type}
-                    {row.item_id ? ' · Edit' : ''}
-                    {row.is_active === false ? ' · Make inactive' : ''}
-                  </span>
-                  {onEdit && (
-                    <button
-                      type="button"
-                      className="text-accent"
-                      onClick={() => onEdit(row as Item)}
-                    >
-                      Edit item
-                    </button>
-                  )}
-                </li>
-              ))}
-          </ul>
-        </section>
-      ))}
+                  </li>
+                ))}
+            </ul>
+          </section>
+        ))}
     </div>
   );
 }
@@ -109,6 +122,7 @@ export function CatalogueManagement({
   const [rows, setRows] = useState<Row[]>([]);
   const [previewPage, setPreviewPage] = useState(1);
   const [file, setFile] = useState<File | null>(null);
+  const [importReport, setImportReport] = useState<string[]>([]);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
@@ -149,6 +163,7 @@ export function CatalogueManagement({
   }, [previewPage, previewPages]);
 
   async function preview(upload: File) {
+    setImportReport([]);
     setPreviewPage(1);
     setBusy(true);
     setError('');
@@ -159,8 +174,12 @@ export function CatalogueManagement({
       const body = new FormData();
       body.set('file', upload);
       body.set('action', 'preview');
-      const response = await request<{ rows: Row[] }>(endpoint, { method: 'POST', body });
+      const response = await request<{ rows: Row[]; import_report?: string[] }>(endpoint, {
+        method: 'POST',
+        body,
+      });
       setRows(response.rows);
+      setImportReport(response.import_report ?? []);
       setFile(upload);
     } catch (reason) {
       setError(errorText(reason));
@@ -253,14 +272,14 @@ export function CatalogueManagement({
   const categoryNames = [
     ...new Set([
       ...categories.map((category) => category.name),
-      ...items.map((item) => item.category),
+      ...items.flatMap(catalogueCategories),
     ]),
   ].sort();
   if (review) {
     const visible = submissions.filter(
       (item) =>
         (!reviewStatus || item.status === reviewStatus) &&
-        `${item.id} ${item.source_name} ${item.submitted_by} ${item.rows.map((row) => `${row.category} ${row.name}`).join(' ')}`
+        `${item.id} ${item.source_name} ${item.submitted_by} ${item.rows.map((row) => `${catalogueCategories(row).join(' ')} ${row.name}`).join(' ')}`
           .toLowerCase()
           .includes(reviewSearch.toLowerCase()),
     );
@@ -383,7 +402,7 @@ export function CatalogueManagement({
                   </div>
                   <p className="mb-1 mt-2 text-xs text-muted">
                     #{item.id} · {item.rows.filter((row) => row.name).length} items ·{' '}
-                    {new Set(item.rows.map((row) => row.category)).size} categories
+                    {new Set(item.rows.flatMap(catalogueCategories)).size} categories
                   </p>
                   <p className="m-0 break-words text-xs">Added by {item.submitted_by}</p>
                 </button>
@@ -634,8 +653,8 @@ export function CatalogueManagement({
           <p className="text-sm text-muted">
             Excel/CSV, Word tables or selectable-text PDF tables · 10 MB maximum · 2,000 rows.
             Columns: Category, Item, Type (goods/services), Description and optional Code. Leave
-            Item blank to add only a category. Excel uses the first sheet. Scanned PDFs are not
-            supported.
+            Item blank to add only a category. Excel also supports multiple sheets with section
+            headings and items in column B. Scanned PDFs are not supported.
           </p>
           {rows.length > 0 && (
             <section className="grid gap-3 rounded-xl border border-accent p-4">
@@ -646,6 +665,18 @@ export function CatalogueManagement({
                 Check category assignments before sending. Codes omitted here are generated when you
                 send.
               </p>
+              {file && importReport.length > 0 && (
+                <details className="rounded-lg border border-line p-3 text-sm" open>
+                  <summary className="cursor-pointer font-semibold">
+                    Import summary · {rows.length} entries to review
+                  </summary>
+                  <ul className="mt-2 list-disc space-y-1 pl-5">
+                    {importReport.map((message, index) => (
+                      <li key={index}>{message}</li>
+                    ))}
+                  </ul>
+                </details>
+              )}
               <datalist id="catalogue-category-options">
                 {categoryNames.map((category) => (
                   <option key={category} value={category} />
@@ -680,7 +711,20 @@ export function CatalogueManagement({
                             setRows((current) =>
                               current.map((entry, position) =>
                                 position === index
-                                  ? { ...entry, [key]: event.target.value }
+                                  ? {
+                                      ...entry,
+                                      [key]: event.target.value,
+                                      ...(key === 'category'
+                                        ? {
+                                            categories: [
+                                              event.target.value,
+                                              ...catalogueCategories(entry).filter(
+                                                (name) => name !== entry.category,
+                                              ),
+                                            ],
+                                          }
+                                        : {}),
+                                    }
                                   : entry,
                               ),
                             )
@@ -688,6 +732,37 @@ export function CatalogueManagement({
                         />
                       </label>
                     ))}
+                    <label className="grid min-w-0 gap-1 text-sm">
+                      Additional categories (one per line)
+                      <textarea
+                        className="w-full rounded border border-line bg-surface px-3 py-2"
+                        rows={3}
+                        value={
+                          row.additionalCategories ??
+                          catalogueCategories(row)
+                            .filter((name) => name !== row.category)
+                            .join('\n')
+                        }
+                        onChange={(event) => {
+                          const additionalCategories = event.target.value;
+                          const additional = event.target.value
+                            .split('\n')
+                            .map((name) => name.trim())
+                            .filter(Boolean);
+                          setRows((current) =>
+                            current.map((entry, position) =>
+                              position === index
+                                ? {
+                                    ...entry,
+                                    additionalCategories,
+                                    categories: [entry.category, ...additional],
+                                  }
+                                : entry,
+                            ),
+                          );
+                        }}
+                      />
+                    </label>
                     <label className="grid gap-1 text-sm">
                       Type
                       <select
@@ -811,7 +886,10 @@ export function CatalogueManagement({
                     onClick={() => setSelected(category)}
                   >
                     {category}{' '}
-                    <small>({items.filter((item) => item.category === category).length})</small>
+                    <small>
+                      ({items.filter((item) => catalogueCategories(item).includes(category)).length}
+                      )
+                    </small>
                   </button>
                   {onEditCategory && (
                     <button
@@ -827,7 +905,10 @@ export function CatalogueManagement({
             </nav>
             <div className="min-w-0">
               <GroupedRows
-                rows={items.filter((item) => !selected || item.category === selected)}
+                selectedCategory={selected}
+                rows={items.filter(
+                  (item) => !selected || catalogueCategories(item).includes(selected),
+                )}
                 onEdit={(item) => {
                   setRows([{ ...item, item_id: item.id }]);
                   setFile(null);

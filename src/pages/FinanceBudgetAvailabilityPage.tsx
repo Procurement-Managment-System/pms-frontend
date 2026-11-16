@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { LuCirclePlus, LuFileText, LuSearch } from 'react-icons/lu';
-import { listRecords } from '../hooks/useApiCollection.ts';
-import { organisationsApi } from '../api/organisations/organisations.ts';
 import type { CostCenterApiRecord } from '../api/organisations/costCenters.ts';
+import { request } from '../api/client.ts';
 import { systemSettingsApi, type FinancialPeriodRecord } from '../api/settings/systemSettings.ts';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
@@ -12,7 +11,6 @@ import { FinanceStatusBadge } from '../components/finance/FinanceStatusBadge.tsx
 import { saveFinanceBudgetDraft } from '../utils/financeBudgetDrafts.ts';
 
 const money = { format: formatUGX };
-const departments = ['Clinical services', 'Administration', 'Teaching & learning', 'Facilities'];
 const linesByDepartment: Record<string, string[]> = {
   'Clinical services': ['Clinical supplies / UGX 41.2', 'Medical equipment / UGX 42.1', 'Laboratory supplies / UGX 41.5'],
   Administration: ['Office supplies / UGX 22.1', 'Professional services / UGX 22.4'],
@@ -91,7 +89,7 @@ export function FinanceBudgetAvailabilityPage({ queueRole = 'finance', onDraftSa
   const [requestLoadError, setRequestLoadError] = useState('');
   const [financialYears, setFinancialYears] = useState<FinancialPeriodRecord[]>([]);
   const [budgetPeriods, setBudgetPeriods] = useState<FinancialPeriodRecord[]>([]);
-  const [departmentOptions, setDepartmentOptions] = useState<string[]>(departments);
+  const [departmentOptions, setDepartmentOptions] = useState<string[]>([]);
   const [costCenters, setCostCenters] = useState<CostCenterApiRecord[]>([]);
   const [costCentersLoaded, setCostCentersLoaded] = useState(false);
   const [department, setDepartment] = useState('');
@@ -146,8 +144,14 @@ export function FinanceBudgetAvailabilityPage({ queueRole = 'finance', onDraftSa
     };
     void Promise.allSettled([
       queueRole === 'budget-holder' ? requisitionsApi.listReview('', 100, signal) : requisitionsApi.listAll(signal),
-      organisationsApi.loadDepartments(signal),
-      listRecords<CostCenterApiRecord>('/api/cost-centers/', signal),
+      request<Array<{ id: number; name: string; is_active: boolean }>>(
+        '/api/requisition-lookups/departments/',
+        { signal },
+      ),
+      request<Array<{ id: number; name: string; code: string; campus: string; department_id: number; is_active: boolean }>>(
+        '/api/requisition-lookups/cost-centers/',
+        { signal },
+      ),
       systemSettingsApi.loadFinancialYears(signal),
       loadBudgetPeriods(),
     ]).then(async ([requestResult, departmentResult, costCenterResult, yearsResult, periodsResult]) => {
@@ -192,11 +196,26 @@ export function FinanceBudgetAvailabilityPage({ queueRole = 'finance', onDraftSa
         setRequestLoadError(requestResult.reason instanceof Error ? requestResult.reason.message : 'Submitted requests could not be loaded.');
       }
       if (departmentResult.status === 'fulfilled') {
-        const names = departmentResult.value.filter((item) => item.status === 'Active').map((item) => item.name);
-        if (names.length) setDepartmentOptions(names);
+        const names = departmentResult.value.filter((item) => item.is_active).map((item) => item.name);
+        setDepartmentOptions(names);
       }
       if (costCenterResult.status === 'fulfilled') {
-        setCostCenters(costCenterResult.value.filter((item) => item.is_active));
+        const namesById = new Map(
+          departmentResult.status === 'fulfilled'
+            ? departmentResult.value.map((item) => [item.id, item.name])
+            : [],
+        );
+        setCostCenters(costCenterResult.value.filter((item) => item.is_active).map((item) => ({
+          id: item.id,
+          name: item.name,
+          code: item.code,
+          department_id: item.department_id,
+          department_name: namesById.get(item.department_id) ?? '',
+          campus: item.campus,
+          owner_id: null,
+          owner_name: '',
+          is_active: item.is_active,
+        })));
         setCostCentersLoaded(true);
       }
       if (yearsResult.status === 'fulfilled') {

@@ -33,7 +33,15 @@ import {
   LuX,
 } from 'react-icons/lu';
 
-export function OrganisationApprovalRequests({ catalogueOnly = false, financeVariant = false }: { catalogueOnly?: boolean; financeVariant?: boolean } = {}) {
+export function OrganisationApprovalRequests({
+  catalogueOnly = false,
+  financeVariant = false,
+  departmentOnly = false,
+}: {
+  catalogueOnly?: boolean;
+  financeVariant?: boolean;
+  departmentOnly?: boolean;
+} = {}) {
   const api = useApiCollection<AdminConfigurationChange>(
     catalogueOnly ? '/api/configuration/changes/?assigned=true&include_reviewed=true' : '/api/configuration/changes/?assigned=true&status=Pending%20review',
   );
@@ -50,21 +58,44 @@ export function OrganisationApprovalRequests({ catalogueOnly = false, financeVar
           window.dispatchEvent(new CustomEvent('greenhill:records-changed', { detail: { path } }));
         }
       }
+      if (departmentOnly) {
+        for (const path of [
+          '/api/requisition-lookups/departments/',
+          '/api/requisition-lookups/cost-centers/',
+        ]) {
+          window.dispatchEvent(new CustomEvent('greenhill:records-changed', { detail: { path } }));
+        }
+      }
     }
   }
-  const records = catalogueOnly ? api.records.filter(change => change.tab === 'Catalogue & categories') : api.records;
-  if (!catalogueOnly && !api.loading && !api.error && !records.length) return null;
+  const records = catalogueOnly
+    ? api.records.filter((change) => change.tab === 'Catalogue & categories')
+    : departmentOnly
+      ? api.records.filter(
+          (change) => change.tab === 'Schools & departments' && change.record.kind === 'Department',
+        )
+      : api.records;
+  if (!catalogueOnly && !departmentOnly && !api.loading && !api.error && !records.length) return null;
   return (
     <section
       className={`mb-6 rounded-xl border border-line bg-panel p-4 ${financeVariant ? 'finance-organisation-approvals' : ''}`}
-      aria-label="Configuration approvals"
+      aria-label={departmentOnly ? 'Department approvals' : 'Configuration approvals'}
     >
-      <h2>{catalogueOnly ? 'Category approvals and decisions' : 'School and configuration approvals'}</h2>
+      <h2>
+        {catalogueOnly
+          ? 'Category approvals and decisions'
+          : departmentOnly
+            ? 'Department approvals'
+            : 'School and configuration approvals'}
+      </h2>
       {financeVariant ? <>
         {(api.loading || api.busy) && <FinanceAlert tone="info">{api.loading ? 'Loading approval records…' : 'Saving approval…'}</FinanceAlert>}
         {api.error && <FinanceAlert tone="error">{api.error} <button type="button" className="ml-2 underline" onClick={api.reload}>Retry loading</button></FinanceAlert>}
       </> : <ApiFeedback {...api} />}
       {catalogueOnly && !api.loading && !records.length && <p className="text-sm text-muted">No category changes have been sent for Finance review.</p>}
+      {departmentOnly && !api.loading && !api.error && !records.length && (
+        <p className="text-sm text-muted">No department proposals are currently assigned to you.</p>
+      )}
       {records.map((change) => (
         <article key={change.id} className="mt-4 rounded-lg border border-line p-4">
           <h3>{change.record.name}</h3>

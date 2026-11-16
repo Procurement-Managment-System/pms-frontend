@@ -1,4 +1,5 @@
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
+import { catalogueCategories } from '../../utils/catalogueCategories.ts';
 import { ApiFeedback } from '../ui/ApiFeedback.tsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -35,6 +36,7 @@ const emptyCategory: ProcurementCategory = {
 };
 
 interface CategoryCatalogueItem {
+  categories?: string[];
   id: string;
   name: string;
   code: string;
@@ -87,7 +89,7 @@ export function ProcurementCategoriesSection({
   const pageItems = filtered.slice((page - 1) * pageSize, page * pageSize);
   const selected = categories.find((entry) => entry.id === selectedId) ?? null;
   const selectedItems = selected
-    ? catalogueItems.filter((item) => item.category === selected.name)
+    ? catalogueItems.filter((item) => catalogueCategories(item).includes(selected.name))
     : [];
 
   function openEditor(category?: ProcurementCategory) {

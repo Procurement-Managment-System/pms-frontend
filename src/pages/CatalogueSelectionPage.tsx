@@ -13,9 +13,11 @@ import {
   type RequisitionRecord,
 } from '../api/requisitions/requisitions.ts';
 import { useApiCollection } from '../hooks/useApiCollection.ts';
+import { catalogueCategories } from '../utils/catalogueCategories.ts';
 import '../styles/procurement/catalogueSelection.css';
 
 interface CatalogueApiItem {
+  categories?: string[];
   id: number;
   name: string;
   description: string;
@@ -56,6 +58,7 @@ interface DemandResponse {
 }
 
 interface CatalogueItem {
+  categories?: string[];
   id: number;
   name: string;
   description: string;
@@ -158,6 +161,7 @@ export function CatalogueSelectionPage({
           name: item.name,
           description: item.description,
           category: item.category,
+          categories: catalogueCategories(item),
           type: item.type === 'services' ? 'Service' : 'Goods',
           code: item.code ?? '',
           unit: item.unit ?? '',
@@ -165,7 +169,7 @@ export function CatalogueSelectionPage({
     [catalogue.records],
   );
   const categories = useMemo(
-    () => [...new Set(approvedItems.map((item) => item.category).filter(Boolean))].sort(),
+    () => [...new Set(approvedItems.flatMap(catalogueCategories))].sort(),
     [approvedItems],
   );
   const activeCampuses = campuses.records.filter((entry) => entry.is_active);
@@ -262,10 +266,11 @@ export function CatalogueSelectionPage({
       .filter((item) => {
         const matchesSearch =
           !term ||
-          `${item.name} ${item.code} ${item.description} ${item.category}`
+          `${item.name} ${item.code} ${item.description} ${catalogueCategories(item).join(' ')}`
             .toLocaleLowerCase()
             .includes(term);
-        const matchesCategory = category === 'All categories' || item.category === category;
+        const matchesCategory =
+          category === 'All categories' || catalogueCategories(item).includes(category);
         const matchesType = type === 'Goods & services' || item.type === type;
         return matchesSearch && matchesCategory && matchesType;
       })
@@ -862,10 +867,14 @@ export function CatalogueSelectionPage({
                         const itemRequests = demandCounts.get(item.id) ?? 0;
                         return (
                           <Fragment key={item.id}>
-                            {(index === 0 || pageItems[index - 1].category !== item.category) && (
+                            {(index === 0 ||
+                              (category === 'All categories' &&
+                                pageItems[index - 1].category !== item.category)) && (
                               <tr>
                                 <th colSpan={6} scope="colgroup">
-                                  {item.category || 'Uncategorised'}
+                                  {category !== 'All categories'
+                                    ? category
+                                    : item.category || 'Uncategorised'}
                                 </th>
                               </tr>
                             )}
@@ -877,7 +886,7 @@ export function CatalogueSelectionPage({
                                   {item.description}
                                 </span>
                               </td>
-                              <td>{item.category || 'Uncategorised'}</td>
+                              <td>{catalogueCategories(item).join(', ') || 'Uncategorised'}</td>
                               <td>{item.type}</td>
                               <td>
                                 <span className="catalogue-request-count">
