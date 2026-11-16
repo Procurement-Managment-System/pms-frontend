@@ -197,7 +197,7 @@ function useRequesterDashboardData() {
   const [categories, setCategories] = useState<DashboardCategory[]>([]);
   const [revision, setRevision] = useState(0);
   const [loadedRevision, setLoadedRevision] = useState<number | null>(null);
-  const loading = loadedRevision !== revision;
+  const loading = loadedRevision === null;
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -252,18 +252,9 @@ function useRequesterDashboardData() {
       if ((event as CustomEvent<{ path?: string }>).detail?.path === '/api/requisitions/')
         refresh();
     };
-    const refreshWhenVisible = () => {
-      if (!document.hidden) refresh();
-    };
-    const timer = window.setInterval(() => {
-      if (!document.hidden) refresh();
-    }, 30_000);
     window.addEventListener('greenhill:records-changed', refreshForChangedRequests);
-    document.addEventListener('visibilitychange', refreshWhenVisible);
     return () => {
-      window.clearInterval(timer);
       window.removeEventListener('greenhill:records-changed', refreshForChangedRequests);
-      document.removeEventListener('visibilitychange', refreshWhenVisible);
     };
   }, []);
 
@@ -525,7 +516,7 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
             />
           ),
           modules: (
-            <Card title="Requests by category" className="dashboard-radar-card">
+            <Card title="Requests by category" className="dashboard-radar-card" action={<button className="text-button" type="button" onClick={() => navigate('Requests')}>See all</button>}>
               {loading ? (
                 <LoadingRows />
               ) : categoryChart.length ? (
@@ -566,8 +557,8 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
               {loading ? (
                 <LoadingRows />
               ) : periodSummary.items.length ? (
-                <ul className="space-y-4">
-                  {periodSummary.items.slice(0, 5).map((item) => (
+                <ul className="requester-preview-list">
+                  {periodSummary.items.slice(0, 4).map((item) => (
                     <li key={`${item.name}-${item.category}`}>
                       <div className="mb-1 flex items-start justify-between gap-3">
                         <div className="min-w-0">
@@ -598,8 +589,8 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
               {loading ? (
                 <LoadingRows />
               ) : periodSummary.recentRequests.length ? (
-                <ul className="space-y-4">
-                  {periodSummary.recentRequests.map((request) => (
+                <ul className="requester-preview-list">
+                  {periodSummary.recentRequests.slice(0, 3).map((request) => (
                     <li key={request.id} className="requester-recent-request">
                       <div className="min-w-0">
                         <p className="truncate font-medium text-content">
@@ -628,7 +619,7 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
             </Card>
           ),
           accounts: (
-            <Card title="Most requested by category" className="requester-category-card">
+            <Card title="Most requested by category" className="requester-category-card" action={<button className="text-button" type="button" onClick={() => navigate('Requests')}>See all</button>}>
               {loading ? (
                 <LoadingRows />
               ) : categoryChart.length ? (
@@ -723,11 +714,7 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
 }
 
 function LoadingRows() {
-  return (
-    <p className="py-8 text-center text-sm text-muted" role="status">
-      Loading analytics…
-    </p>
-  );
+  return <DashboardEmptyState text="Loading analytics..." loading />;
 }
 
 function EmptyInsight({ text }: { text: string }) {

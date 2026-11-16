@@ -11,9 +11,9 @@ test('a large unused catalogue produces an empty activity chart', () => {
 test('chart keeps the leading categories and all remaining quantities in Other', () => {
   const source = Array.from({ length: 20 }, (_, index) => ({ name: `Category ${index}`, quantity: index }));
   const chart = summarizeCategoryChart(source);
-  assert.equal(chart.length, 6);
+  assert.equal(chart.length, 5);
   assert.equal(chart[0].quantity, 19);
-  assert.equal(chart[5].name, 'Other categories');
+  assert.equal(chart[4].name, 'Other categories');
   assert.equal(chart.reduce((sum, row) => sum + row.quantity, 0), 190);
   assert.equal(source[0].quantity, 0);
 });

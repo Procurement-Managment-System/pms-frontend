@@ -5,12 +5,12 @@ export function summarizeCategoryChart(categories: CategoryQuantity[]): Category
   const requested = categories
     .filter(({ quantity }) => Number.isFinite(quantity) && quantity > 0)
     .sort((a, b) => b.quantity - a.quantity || a.name.localeCompare(b.name));
-  if (requested.length <= 6) return requested;
+  if (requested.length <= 5) return requested;
   return [
-    ...requested.slice(0, 5),
+    ...requested.slice(0, 4),
     {
       name: 'Other categories',
-      quantity: requested.slice(5).reduce((total, category) => total + category.quantity, 0),
+      quantity: requested.slice(4).reduce((total, category) => total + category.quantity, 0),
     },
   ];
 }
