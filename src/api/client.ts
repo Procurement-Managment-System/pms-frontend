@@ -96,6 +96,8 @@ export async function request<T>(
   // Authentication endpoints must always use the real Django browser session.
   // Local role preview must never replace or bypass authentication.
   const isAuthRequest = apiPath.startsWith('/api/auth/');
+  const isLoginRequest =
+    method === 'POST' && apiPath.split('?')[0]?.replace(/\/$/, '') === '/api/auth/login';
   const isSessionRequest =
     apiPath.split('?')[0]?.replace(/\/$/, '') === '/api/auth/session';
 
@@ -184,16 +186,18 @@ export async function request<T>(
       (response.status === 403 &&
         /authentication (failed|credentials were not provided)/i.test(detail));
 
-    if (authenticationError && !withoutAuth && typeof window !== 'undefined') {
+    if (
+      authenticationError &&
+      !isLoginRequest &&
+      !withoutAuth &&
+      typeof window !== 'undefined'
+    ) {
       window.dispatchEvent(new Event('greenhill:session-expired'));
     }
 
-    const message = humanizeApiError(
-      response.status,
-      detail,
-      authenticationError,
-      withoutAuth,
-    );
+    const message = isLoginRequest
+      ? detail || 'Invalid username/email or password.'
+      : humanizeApiError(response.status, detail, authenticationError, withoutAuth);
 
     throw new ApiError(message, response.status, errorBody);
   }
