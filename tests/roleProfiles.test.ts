@@ -61,9 +61,13 @@ test('department head is available as a ready preview role', () => {
 
 test('Finance role opens the finance workspace while CFO roles keep their existing workspace', () => {
   assert.equal(accessProfileForRoles(['Finance'])?.id, 'finance');
+  assert.equal(accessProfileForRoles(['Finance Officer'])?.id, 'finance');
+  assert.equal(accessProfileForRoles(['finance-officer'])?.id, 'finance');
   assert.equal(accessProfileForRoles(['  FINANCE  '])?.landingPage, 'Finance Dashboard');
   assert.equal(accessProfileForRoles(['CFO'])?.id, 'cfo');
-  assert.equal(accessProfileForRoles(['Finance Officer'])?.id, 'cfo');
+  assert.equal(accessProfileForRoles(['Chief Financial Officer'])?.id, 'cfo');
+  assert.equal(accessProfileForRoles(['chief financial officer'])?.id, 'cfo');
+  assert.equal(accessProfileForRoles(['Finance', 'CFO'])?.id, 'cfo');
 });
 
 test('the original frame is reserved for System Admin, General User and Supplier', () => {
