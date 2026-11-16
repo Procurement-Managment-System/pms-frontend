@@ -491,6 +491,15 @@
 .non-approver-dashboard .requester-preview-list .requester-bar-track { height: 4px; }
 .non-approver-dashboard .requester-preview-list .requester-recent-request { padding-bottom: 6px; }
 .non-approver-dashboard .card-heading .text-button { flex-shrink: 0; white-space: nowrap; }
+.app.app-shell .non-approver-dashboard .card-heading:has(> .text-button) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+}
+.app.app-shell .non-approver-dashboard .card-heading:has(> .text-button) h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .non-approver-dashboard .calendar-card .calendar-grid {
   flex: 1;
   min-height: 0;
