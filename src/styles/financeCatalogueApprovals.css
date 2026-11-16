@@ -1,4 +1,0 @@
-#root .app.app-shell .finance-catalogue-kpi[aria-pressed='true'] {
-  background: var(--panel) !important;
-  color: var(--content) !important;
-}

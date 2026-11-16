@@ -395,12 +395,12 @@ export function CatalogueManagement({
                   type="button"
                   key={item.id}
                   disabled={busy}
-                  aria-pressed={reviewId === item.id}
+                  aria-pressed={current?.id === item.id}
                   onClick={() => {
                     setReviewId(item.id);
                     setReviewPage(1);
                   }}
-                  className={`min-w-0 rounded-lg border p-4 text-left ${reviewId === item.id ? 'border-accent bg-surface' : 'border-line bg-panel'}`}
+                  className={`min-w-0 rounded-lg border p-4 text-left ${current?.id === item.id ? 'border-accent bg-surface' : 'border-line bg-panel'}`}
                 >
                   <div className="flex flex-wrap justify-between gap-2">
                     <strong className="break-all text-sm">
