@@ -3727,13 +3727,6 @@
   color:#fff !important;
 }
 
-/* Selected controls must carry their foreground through muted labels as well. */
-#root :is(.app.app-shell,.department-head-screen)
-  :is([role="tab"][aria-selected="true"],[aria-pressed="true"])
-  :is(.text-muted,.text-content,.text-subtle) {
-  color:inherit !important;
-}
-
 /* Larger, easier-to-see close controls in dialogs and modal popups. */
 #root :is(.app.app-shell,.department-head-screen,.auth-page) :is([role="dialog"],[class*="modal"],[class*="dialog"]) button[aria-label*="close" i],
 #root :is(.app.app-shell,.department-head-screen,.auth-page) :is([role="dialog"],[class*="modal"],[class*="dialog"]) button[title*="close" i] {

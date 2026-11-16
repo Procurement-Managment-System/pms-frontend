@@ -319,12 +319,12 @@ export function CatalogueManagement({
                   : undefined
               }
               onClick={() => setReviewStatus(value)}
-              className={`rounded-xl border bg-panel p-4 text-left ${financeVariant ? 'finance-catalogue-kpi cursor-pointer transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent' : ''} ${reviewStatus === value ? 'border-accent' : 'border-line'}`}
+              className={`rounded-xl border bg-accent/5 p-4 text-left text-accent ${financeVariant ? 'finance-catalogue-kpi cursor-pointer transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent' : ''} ${reviewStatus === value ? 'border-accent' : 'border-line'}`}
             >
-              <span className="block text-sm text-muted">
+              <span className="block text-sm text-current">
                 {value === 'Pending' ? 'Awaiting Finance' : value}
               </span>
-              <strong className="mt-2 block text-2xl">
+              <strong className="mt-2 block text-2xl text-current">
                 {loading ? '—' : submissions.filter((item) => item.status === value).length}
               </strong>
             </button>
@@ -395,7 +395,7 @@ export function CatalogueManagement({
                   type="button"
                   key={item.id}
                   disabled={busy}
-                  aria-pressed={current?.id === item.id}
+                  aria-current={current?.id === item.id ? 'true' : undefined}
                   onClick={() => {
                     setReviewId(item.id);
                     setReviewPage(1);
