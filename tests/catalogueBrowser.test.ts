@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict';
+import { createServer as createHttpServer } from 'node:http';
+import { join } from 'node:path';
+import { createElement, type ComponentType, type ComponentProps } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import test, { after } from 'node:test';
+import { createServer, type ViteDevServer } from 'vite';
+import type {
+  CatalogueBrowser,
+  CatalogueBrowserItem,
+} from '../src/components/procurement/CatalogueBrowser.tsx';
+
+type Props = ComponentProps<typeof CatalogueBrowser>;
+let server: ViteDevServer | undefined;
+const httpServer = createHttpServer();
+async function render(patch: Partial<Props> = {}) {
+  server ??= await createServer({
+    configFile: 'vite.config.ts',
+    cacheDir: join(process.env.TEMP ?? '.', `greenhill-catalogue-browser-${process.pid}`),
+    optimizeDeps: { noDiscovery: true, include: [] },
+    server: { middlewareMode: true, hmr: false, ws: { server: httpServer } },
+    appType: 'custom',
+  });
+  const module = await server.ssrLoadModule('/src/components/procurement/CatalogueBrowser.tsx');
+  const noop = () => {};
+  const items: CatalogueBrowserItem[] = [
+    {
+      id: 7,
+      name: 'Shared pens',
+      category: 'Office',
+      categories: ['Office', 'Classroom'],
+      type: 'Goods',
+      code: 'ITM-0007',
+      description: 'Original document context',
+      unit: 'Box',
+    },
+  ];
+  const props: Props = {
+    allItems: items,
+    items,
+    total: 1,
+    category: 'All categories',
+    query: '',
+    type: 'Goods & services',
+    sort: 'Name A-Z',
+    quantities: new Map(),
+    demand: new Map(),
+    loading: false,
+    error: '',
+    busy: false,
+    selectedCount: 0,
+    onCategory: noop,
+    onQuery: noop,
+    onType: noop,
+    onSort: noop,
+    onRequest: noop,
+    onMore: noop,
+    onRetry: noop,
+    onReview: noop,
+    ...patch,
+  };
+  return renderToStaticMarkup(
+    createElement(module.CatalogueBrowser as ComponentType<Props>, props),
+  );
+}
+after(async () => {
+  await server?.close();
+  httpServer.removeAllListeners();
+});
+
+test('shared catalogue item keeps one identity while both categories remain navigable', async () => {
+  const html = await render();
+  assert.equal((html.match(/<article /g) ?? []).length, 1);
+  assert.equal((html.match(/ITM-0007/g) ?? []).length, 1);
+  assert.match(html, /Classroom/);
+  assert.match(html, /Office/);
+  assert.match(html, /Find a catalogue category/);
+  assert.doesNotMatch(html, /<table|Next page|Previous page/);
+  assert.doesNotMatch(html, /aria-label="Delete Shared pens"/);
+});
+
+test('selected items and admin deletion controls survive the catalogue redesign', async () => {
+  const html = await render({
+    quantities: new Map([[7, 2]]),
+    selectedCount: 2,
+    onDelete: () => {},
+  });
+  assert.match(html, /2 in requisition/);
+  assert.match(html, /Add another Shared pens/);
+  assert.match(html, /Review requisition \(2\)/);
+  assert.match(html, /aria-label="Delete Shared pens"/);
+});

@@ -1,12 +1,9 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  LuCheck,
-  LuChevronLeft,
-  LuChevronRight,
-  LuSearch,
-  LuShoppingCart,
-  LuTrash2,
-} from 'react-icons/lu';
+  CatalogueBrowser,
+  type CatalogueBrowserItem,
+} from '../components/procurement/CatalogueBrowser.tsx';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { LuShoppingCart, LuTrash2 } from 'react-icons/lu';
 import {
   requisitionsApi,
   type RequisitionDraft,
@@ -57,16 +54,7 @@ interface DemandResponse {
   item_demand: { catalogue_item_id: number; request_count: number }[];
 }
 
-interface CatalogueItem {
-  categories?: string[];
-  id: number;
-  name: string;
-  description: string;
-  category: string;
-  type: 'Goods' | 'Service';
-  code: string;
-  unit: string;
-}
+type CatalogueItem = CatalogueBrowserItem;
 
 interface SelectedItem extends Omit<CatalogueItem, 'id'> {
   id: string;
@@ -91,7 +79,7 @@ interface CatalogueSelectionPageProps {
   onEditDraft: (draftId: number) => void;
 }
 
-const PAGE_SIZE = 5;
+const PAGE_SIZE = 24;
 const PIE_COLORS = ['#817dff', '#d5a526'];
 
 function initialDateRange() {
@@ -275,8 +263,6 @@ export function CatalogueSelectionPage({
         return matchesSearch && matchesCategory && matchesType;
       })
       .sort((left, right) => {
-        const groupOrder = left.category.localeCompare(right.category);
-        if (groupOrder) return groupOrder;
         if (sort === 'Name A-Z') return left.name.localeCompare(right.name);
         if (sort === 'Name Z-A') return right.name.localeCompare(left.name);
         return (
@@ -285,8 +271,7 @@ export function CatalogueSelectionPage({
         );
       });
   }, [approvedItems, category, demandCounts, query, sort, type]);
-  const pageCount = Math.max(1, Math.ceil(filteredItems.length / PAGE_SIZE));
-  const pageItems = filteredItems.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const pageItems = filteredItems.slice(0, page * PAGE_SIZE);
   const mostRequested = useMemo(
     () =>
       approvedItems
@@ -365,9 +350,6 @@ export function CatalogueSelectionPage({
         : [...current, { item, quantity: 1 }];
     });
     setNotice(`${item.name} added to the requisition. Save it as a draft when you're ready.`);
-    requestAnimationFrame(() =>
-      requestPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
-    );
   }
 
   async function saveRequisitionDraft() {
@@ -524,51 +506,6 @@ export function CatalogueSelectionPage({
       </header>
 
       <div className="catalogue-dashboard-filters">
-        <label className="catalogue-search-field">
-          <span>Search catalogue</span>
-          <span className="catalogue-search-control">
-            <LuSearch size={17} aria-hidden="true" />
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => {
-                setQuery(event.target.value);
-                setPage(1);
-              }}
-              placeholder="Search item name or code"
-              aria-label="Search catalogue items"
-            />
-          </span>
-        </label>
-        <label>
-          <span>Type</span>
-          <select
-            value={type}
-            onChange={(event) => {
-              setType(event.target.value);
-              setPage(1);
-            }}
-          >
-            <option>Goods &amp; services</option>
-            <option>Goods</option>
-            <option>Service</option>
-          </select>
-        </label>
-        <label>
-          <span>Category</span>
-          <select
-            value={category}
-            onChange={(event) => {
-              setCategory(event.target.value);
-              setPage(1);
-            }}
-          >
-            <option>All categories</option>
-            {categories.map((value) => (
-              <option key={value}>{value}</option>
-            ))}
-          </select>
-        </label>
         <label>
           <span>School / campus</span>
           <select
@@ -619,20 +556,6 @@ export function CatalogueSelectionPage({
               setDateRange((current) => ({ ...current, to: event.target.value }))
             }
           />
-        </label>
-        <label>
-          <span>Sort by</span>
-          <select
-            value={sort}
-            onChange={(event) => {
-              setSort(event.target.value as SortOption);
-              setPage(1);
-            }}
-          >
-            <option>Most requested first</option>
-            <option>Name A-Z</option>
-            <option>Name Z-A</option>
-          </select>
         </label>
       </div>
 
@@ -813,163 +736,57 @@ export function CatalogueSelectionPage({
         </article>
       </section>
 
-      <section className="catalogue-results-card catalogue-table-card" aria-label="Catalogue">
-        <div className="catalogue-results-heading">
-          <div>
-            <h2>Catalogue</h2>
-            <p>{filteredItems.length} entries</p>
-          </div>
-          <span>Sorted by {sort.toLocaleLowerCase()}</span>
-        </div>
-        {catalogue.error && (
-          <div className="catalogue-feedback catalogue-feedback-error" role="alert">
-            Catalogue items could not be loaded. {catalogue.error}
-            <button type="button" className="text-button" onClick={catalogue.reload}>
-              Try again
-            </button>
-          </div>
-        )}
-        {catalogue.loading && !catalogue.error ? (
-          <div className="catalogue-feedback" role="status">
-            Loading approved catalogue items…
-          </div>
-        ) : (
-          !catalogue.error && (
-            <>
-              <div className="catalogue-results-table-wrap">
-                <table className="catalogue-results-table">
-                    <thead>
-                      <tr>
-                        <th scope="col">Code</th>
-                        <th scope="col">Goods / Service</th>
-                        <th scope="col">Category</th>
-                        <th scope="col">Type</th>
-                        <th scope="col">Requests</th>
-                        <th scope="col">
-                          <span className="sr-only">Action</span>
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {filteredItems.length === 0 ? (
-                        <tr>
-                          <td colSpan={6}>
-                            <span role="status">
-                              {approvedItems.length === 0
-                                ? 'There are no approved catalogue items available yet.'
-                                : 'No items match your search and filters.'}
-                            </span>
-                          </td>
-                        </tr>
-                      ) : pageItems.map((item, index) => {
-                        const basketItem = basket.find((entry) => entry.item.id === item.id);
-                        const isSelected = Boolean(basketItem);
-                        const itemRequests = demandCounts.get(item.id) ?? 0;
-                        return (
-                          <Fragment key={item.id}>
-                            {(index === 0 ||
-                              (category === 'All categories' &&
-                                pageItems[index - 1].category !== item.category)) && (
-                              <tr>
-                                <th colSpan={6} scope="colgroup">
-                                  {category !== 'All categories'
-                                    ? category
-                                    : item.category || 'Uncategorised'}
-                                </th>
-                              </tr>
-                            )}
-                            <tr>
-                              <td className="catalogue-item-code">{item.code || '—'}</td>
-                              <td>
-                                <strong>{item.name}</strong>
-                                <span className="catalogue-standard-description">
-                                  {item.description}
-                                </span>
-                              </td>
-                              <td>{catalogueCategories(item).join(', ') || 'Uncategorised'}</td>
-                              <td>{item.type}</td>
-                              <td>
-                                <span className="catalogue-request-count">
-                                  <i
-                                    style={{
-                                      width: `${Math.min(100, (itemRequests / maximumDemand) * 100)}%`,
-                                    }}
-                                  />
-                                </span>
-                                <strong className="catalogue-request-count-value">
-                                  {itemRequests}
-                                </strong>
-                              </td>
-                              <td>
-                                {canDelete && <button
-                                  type="button"
-                                  className="catalogue-remove-button"
-                                  aria-label={`Delete ${item.name}`}
-                                  title={`Delete ${item.name}`}
-                                  disabled={catalogue.busy}
-                                  onClick={async () => {
-                                    if (!window.confirm(`Delete "${item.name}" from the catalogue? Existing requests will be kept.`)) return;
-                                    if (await catalogue.remove(item.id)) {
-                                      setBasket(current => current.filter(entry => entry.item.id !== item.id));
-                                      setPage(current => Math.min(current, Math.max(1, Math.ceil((filteredItems.length - 1) / PAGE_SIZE))));
-                                      setNotice(`${item.name} was deleted from the catalogue.`);
-                                    }
-                                  }}
-                                ><LuTrash2 size={16} aria-hidden="true" /></button>}
-                                <button
-                                  type="button"
-                                  className={`catalogue-select-button${isSelected ? ' is-selected' : ''}`}
-                                  aria-label={`${isSelected ? 'Add another' : 'Request'} ${item.name}`}
-                                  disabled={Boolean(savingItemKey) || departments.loading}
-                                  onClick={() => selectItem(item)}
-                                >
-                                  {isSelected && <LuCheck size={14} aria-hidden="true" />}
-                                  {savingItemKey && isSelected
-                                    ? 'Saving…'
-                                    : isSelected
-                                      ? `Add another (${basketItem?.quantity ?? 0})`
-                                      : 'Request'}
-                                </button>
-                              </td>
-                            </tr>
-                          </Fragment>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-              </div>
-              <div className="catalogue-pagination">
-                <span>
-                  Showing {filteredItems.length ? (page - 1) * PAGE_SIZE + 1 : 0}–
-                  {Math.min(page * PAGE_SIZE, filteredItems.length)} of {filteredItems.length}
-                  {' · '}Rows per page: {PAGE_SIZE}
-                </span>
-                <div>
-                  <button
-                    type="button"
-                    aria-label="Previous page"
-                    disabled={page <= 1}
-                    onClick={() => setPage((current) => Math.max(1, current - 1))}
-                  >
-                    <LuChevronLeft size={16} />
-                  </button>
-                  <span>
-                    Page {page} of {pageCount}
-                  </span>
-                  <button
-                    type="button"
-                    aria-label="Next page"
-                    disabled={page >= pageCount}
-                    onClick={() => setPage((current) => Math.min(pageCount, current + 1))}
-                  >
-                    <LuChevronRight size={16} />
-                  </button>
-                </div>
-              </div>
-            </>
-          )
-        )}
-      </section>
+      <CatalogueBrowser
+        allItems={approvedItems}
+        items={pageItems}
+        total={filteredItems.length}
+        category={category}
+        query={query}
+        type={type}
+        sort={sort}
+        quantities={new Map(basket.map((entry) => [entry.item.id, entry.quantity]))}
+        demand={demandCounts}
+        loading={catalogue.loading}
+        error={catalogue.error}
+        busy={Boolean(savingItemKey) || departments.loading || catalogue.busy}
+        selectedCount={totalSelectedQuantity}
+        onCategory={(value) => {
+          setCategory(value);
+          setPage(1);
+        }}
+        onQuery={(value) => {
+          setQuery(value);
+          setPage(1);
+        }}
+        onType={(value) => {
+          setType(value);
+          setPage(1);
+        }}
+        onSort={(value) => {
+          setSort(value as SortOption);
+          setPage(1);
+        }}
+        onRequest={selectItem}
+        onReview={reviewRequest}
+        onMore={() => setPage((current) => current + 1)}
+        onRetry={catalogue.reload}
+        onDelete={
+          canDelete
+            ? async (item) => {
+                if (
+                  !window.confirm(
+                    `Delete "${item.name}" from the catalogue? Existing requests will be kept.`,
+                  )
+                )
+                  return;
+                if (await catalogue.remove(item.id)) {
+                  setBasket((current) => current.filter((entry) => entry.item.id !== item.id));
+                  setNotice(`${item.name} was deleted from the catalogue.`);
+                }
+              }
+            : undefined
+        }
+      />
 
       <section
         className="catalogue-request-card"
