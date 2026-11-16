@@ -69,7 +69,7 @@ export class LookupService {
     if (category && category !== 'Other') query.set('category', category);
     const options: LookupOption[] = [];
     for (let page = 1; ; page += 1) {
-      const result = await this.client.getPublic<Listing<LookupOption>>(
+      const result = await this.client.get<Listing<LookupOption>>(
         `/api/catalogue/items/?${query}&page=${page}`,
       );
       if (Array.isArray(result)) return [...options, ...result];
