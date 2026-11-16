@@ -33,7 +33,7 @@ import {
   LuX,
 } from 'react-icons/lu';
 
-export function OrganisationApprovalRequests({ catalogueOnly = false, financeVariant = false }: { catalogueOnly?: boolean; financeVariant?: boolean } = {}) {
+export function OrganisationApprovalRequests({ catalogueOnly = false, financeVariant = false, excludeCatalogue = false }: { catalogueOnly?: boolean; financeVariant?: boolean; excludeCatalogue?: boolean } = {}) {
   const api = useApiCollection<AdminConfigurationChange>(
     catalogueOnly ? '/api/configuration/changes/?assigned=true&include_reviewed=true' : '/api/configuration/changes/?assigned=true&status=Pending%20review',
   );
@@ -52,7 +52,7 @@ export function OrganisationApprovalRequests({ catalogueOnly = false, financeVar
       }
     }
   }
-  const records = catalogueOnly ? api.records.filter(change => change.tab === 'Catalogue & categories') : api.records;
+  const records = api.records.filter(change => catalogueOnly ? change.tab === 'Catalogue & categories' : !excludeCatalogue || change.tab !== 'Catalogue & categories');
   if (!catalogueOnly && !api.loading && !api.error && !records.length) return null;
   return (
     <section
