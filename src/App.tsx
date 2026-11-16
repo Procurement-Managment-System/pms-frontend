@@ -638,7 +638,10 @@ export function AdminApp({
             <>
               {access.id !== 'procurement-officer' &&
                 !(access.id === 'budget-holder' && page === 'Budget availability' && ['Available Budget', 'Exceptional Budget'].includes(budgetTab)) && (
-                  <CreateRequestButton onClick={openNewRequisition} />
+                  <CreateRequestButton
+                    label={access.id === 'supplier' ? '+New Quotation' : '+New Request'}
+                    onClick={access.id === 'supplier' ? () => navigate('Opportunities / RFQs') : openNewRequisition}
+                  />
                 )}
             </>
           ),

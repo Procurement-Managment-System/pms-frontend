@@ -19,6 +19,9 @@ export default function DraftsPage({ onEditDraft }: DraftsPageProps) {
   const [submittingId, setSubmittingId] = useState<number | null>(null);
   const [revision, setRevision] = useState(0);
   const [refreshSuccess, setRefreshSuccess] = useState('');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'All' | 'Draft'>('All');
 
   useEffect(() => {
     let active = true;
@@ -101,8 +104,16 @@ export default function DraftsPage({ onEditDraft }: DraftsPageProps) {
     }
   };
 
-  const itemCount = drafts.reduce((total, draft) => total + draft.items.length, 0);
-  const recentDraft = drafts[0];
+  const filteredDrafts = drafts.filter((draft) => {
+    const updatedDate = draft.updated_at.slice(0, 10);
+    return (
+      (statusFilter === 'All' || draft.status === statusFilter.toUpperCase()) &&
+      (!fromDate || updatedDate >= fromDate) &&
+      (!toDate || updatedDate <= toDate)
+    );
+  });
+  const itemCount = filteredDrafts.reduce((total, draft) => total + draft.items.length, 0);
+  const recentDraft = filteredDrafts[0];
   const refreshDrafts = () => {
     setRefreshSuccess('');
     setRevision((current) => current + 1);
@@ -128,11 +139,23 @@ export default function DraftsPage({ onEditDraft }: DraftsPageProps) {
       )}
       <div className="drafts-dashboard-layout">
         <div className="drafts-primary">
-          <FilterCard />
+          <FilterCard
+            fromDate={fromDate}
+            toDate={toDate}
+            status={statusFilter}
+            onFromDateChange={setFromDate}
+            onToDateChange={setToDate}
+            onStatusChange={setStatusFilter}
+            onReset={() => {
+              setFromDate('');
+              setToDate('');
+              setStatusFilter('All');
+            }}
+          />
           <div className="drafts-stats">
             <StatCard
               title="Total drafts"
-              value={drafts.length}
+              value={filteredDrafts.length}
               icon={LuClipboardList}
               tone="purple"
             />
@@ -157,7 +180,7 @@ export default function DraftsPage({ onEditDraft }: DraftsPageProps) {
           <Calendar />
         </div>
         <DraftsTable
-          drafts={drafts}
+          drafts={filteredDrafts}
           loading={loading}
           error={error}
           deletingId={deletingId}

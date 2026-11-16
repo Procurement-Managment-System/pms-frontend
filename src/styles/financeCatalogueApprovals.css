@@ -1,4 +1,8 @@
-#root .app.app-shell .finance-catalogue-kpi[aria-pressed='true'] {
+#root .finance-catalogue-kpi {
   background: var(--panel) !important;
   color: var(--content) !important;
+}
+
+#root .finance-catalogue-kpi[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
