@@ -5,7 +5,17 @@ import { request } from '../../api/client.ts';
 import { listRecords } from '../../hooks/useApiCollection.ts';
 import { adminConfigurationApi } from '../../api/settings/systemSettings.ts';
 import { notifyNotificationsChanged } from '../../api/activity/notifications.ts';
-import { LuCheck, LuDownload, LuFileText, LuRefreshCw, LuSearch, LuX } from 'react-icons/lu';
+import {
+  LuCheck,
+  LuClock3,
+  LuCornerUpLeft,
+  LuDownload,
+  LuFileText,
+  LuRefreshCw,
+  LuSearch,
+  LuX,
+} from 'react-icons/lu';
+import './catalogueApprovalStatus.css';
 import { FinanceAlert } from '../finance/FinanceAlert.tsx';
 import { FinanceStatusBadge } from '../finance/FinanceStatusBadge.tsx';
 
@@ -148,7 +158,9 @@ export function CatalogueManagement({
   }, [load, revision]);
   useEffect(() => {
     if (!review) return;
-    const refresh = () => { if (!busy) void load(); };
+    const refresh = () => {
+      if (!busy) void load();
+    };
     window.addEventListener('focus', refresh);
     return () => window.removeEventListener('focus', refresh);
   }, [review, busy, load]);
@@ -312,6 +324,7 @@ export function CatalogueManagement({
             <button
               type="button"
               key={value}
+              data-status={value}
               aria-pressed={reviewStatus === value}
               aria-label={
                 financeVariant
@@ -319,14 +332,27 @@ export function CatalogueManagement({
                   : undefined
               }
               onClick={() => setReviewStatus(value)}
-              className={`rounded-xl border bg-accent/5 p-4 text-left text-accent ${financeVariant ? 'finance-catalogue-kpi cursor-pointer transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent' : ''} ${reviewStatus === value ? 'border-accent' : 'border-line'}`}
+              className="catalogue-approval-status-card"
             >
-              <span className="block text-sm text-current">
-                {value === 'Pending' ? 'Awaiting Finance' : value}
+              <span className="min-w-0">
+                <span className="block text-sm">
+                  {value === 'Pending' ? 'Awaiting Finance' : value}
+                </span>
+                <strong className="mt-2 block text-2xl font-semibold">
+                  {loading ? '—' : submissions.filter((item) => item.status === value).length}
+                </strong>
               </span>
-              <strong className="mt-2 block text-2xl text-current">
-                {loading ? '—' : submissions.filter((item) => item.status === value).length}
-              </strong>
+              <span className="catalogue-approval-status-icon" aria-hidden="true">
+                {value === 'Pending' ? (
+                  <LuClock3 size={21} />
+                ) : value === 'Approved' ? (
+                  <LuCheck size={21} />
+                ) : value === 'Rejected' ? (
+                  <LuX size={21} />
+                ) : (
+                  <LuCornerUpLeft size={21} />
+                )}
+              </span>
             </button>
           ))}
         </div>

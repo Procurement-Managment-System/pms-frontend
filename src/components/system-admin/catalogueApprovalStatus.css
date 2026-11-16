@@ -1,0 +1,46 @@
+#root .app.app-shell button.catalogue-approval-status-card[data-status] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 104px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--status-tone) 7%, var(--panel)) !important;
+  color: var(--content) !important;
+  text-align: left;
+  transition:
+    border-color 150ms,
+    box-shadow 150ms;
+}
+#root .app.app-shell button.catalogue-approval-status-card[data-status][aria-pressed='true'] {
+  border-color: var(--status-tone) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--status-tone) 18%, transparent);
+}
+#root .app.app-shell .catalogue-approval-status-card:hover,
+#root .app.app-shell .catalogue-approval-status-card:focus-visible {
+  outline: 2px solid var(--status-tone);
+  outline-offset: 3px;
+}
+.catalogue-approval-status-card[data-status='Pending'] {
+  --status-tone: #d79a16;
+}
+.catalogue-approval-status-card[data-status='Approved'] {
+  --status-tone: #269b6d;
+}
+.catalogue-approval-status-card[data-status='Rejected'] {
+  --status-tone: #df526b;
+}
+.catalogue-approval-status-card[data-status='Returned'] {
+  --status-tone: #438dcc;
+}
+.catalogue-approval-status-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--status-tone) 14%, var(--panel));
+  color: var(--status-tone);
+}
