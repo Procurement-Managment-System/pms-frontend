@@ -5,6 +5,7 @@ export interface LookupOption {
   id: number;
   name: string;
   category?: string;
+  categories?: string[];
   description?: string;
   code?: string;
   campus?: string;

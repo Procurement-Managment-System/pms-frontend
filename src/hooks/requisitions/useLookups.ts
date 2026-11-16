@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { catalogueCategories } from '../../utils/catalogueCategories.ts';
 import type { RequestKind } from '../../types';
 import {
   lookupService,
@@ -88,7 +89,7 @@ export function useLookups(
     categories: categories.filter((item) => item.status === 'Active'),
     catalogue:
       kind && category !== 'Other'
-        ? catalogue.filter((item) => !category || item.category === category)
+        ? catalogue.filter((item) => !category || catalogueCategories(item).includes(category))
         : [],
     error,
     loading,
