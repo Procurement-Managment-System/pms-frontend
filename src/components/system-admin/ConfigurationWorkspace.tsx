@@ -2051,6 +2051,7 @@ function WorkspaceFields({
                   Approval authority
                   <select
                     required
+                    disabled={!data.approval_levels.length}
                     value={stage.approval_level || ''}
                     onChange={(event) =>
                       setDetail(
@@ -2063,13 +2064,16 @@ function WorkspaceFields({
                       )
                     }
                   >
-                    <option value="">Select an approval level</option>
+                    <option value="">{data.approval_levels.length ? 'Select an approval level' : 'No approval levels set up yet'}</option>
                     {data.approval_levels.map((level) => (
                       <option key={level.id} value={level.id}>
                         {level.name} · {level.role}
                       </option>
                     ))}
                   </select>
+                  {!data.approval_levels.length && (
+                    <small>Create approval levels under Purchase rules → Approval workflow → Approval levels, then return here to build your route.</small>
+                  )}
                 </label>
                 <label className="sa-checkbox">
                   <input
