@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LuChevronLeft, LuChevronRight, LuDownload, LuEllipsis, LuEye, LuFilter, LuPlus, LuRotateCcw, LuSearch } from 'react-icons/lu';
+import { LuChevronLeft, LuChevronRight, LuDownload, LuEye, LuFilter, LuPlus, LuRotateCcw, LuSearch } from 'react-icons/lu';
 import type { ProcurementRuleRecord } from '../api/configuration/procurementRules.ts';
 import type { RequisitionApprovalHistory, RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
@@ -82,7 +82,6 @@ export function ProcurementRequisitionsPage({ onNavigate, initialWorkflowStage }
   const [detailRecordData, setDetailRecordData] = useState<RequisitionRecord | null>(null);
   const [approvalHistory, setApprovalHistory] = useState<RequisitionApprovalHistory | null>(null);
   const [methodMessage, setMethodMessage] = useState('');
-  const [actionMenuId, setActionMenuId] = useState<number | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -284,7 +283,7 @@ export function ProcurementRequisitionsPage({ onNavigate, initialWorkflowStage }
     </DashboardPageLayout>;
   }
 
-  return <DashboardPageLayout eyebrow="Home / Procurement / Requisitions" title="Purchase Requests" description="Create and manage purchase requests." className="procurement-requisitions" controls={<div className="flex flex-wrap items-center gap-2">{onNavigate && <button type="button" onClick={() => onNavigate('Create Requisition')} className="inline-flex items-center gap-2 rounded-lg bg-emerald-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-800"><LuPlus size={14}/>New Request</button>}<button type="button" onClick={exportRecords} className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-content hover:bg-surface"><LuDownload size={14}/>Export</button></div>}>
+  return <DashboardPageLayout eyebrow="Home / Procurement / Requisitions" title="Requisitions" description="Create and manage purchase requests." className="procurement-requisitions" controls={<div className="flex flex-wrap items-center gap-2">{onNavigate && <button type="button" onClick={() => onNavigate('Create Requisition')} className="inline-flex items-center gap-2 rounded-lg bg-emerald-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-800"><LuPlus size={14}/>New Request</button>}<button type="button" onClick={exportRecords} className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-content hover:bg-surface"><LuDownload size={14}/>Export</button></div>}>
     {error ? <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[10px] text-rose-800 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200">{error}<button type="button" className="ml-3 underline" onClick={() => setRevision((value) => value + 1)}>Retry</button></div> : <div role="note" className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-[10px] text-sky-800 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-200">{loading ? 'Loading requisitions…' : `${records.length} purchase request${records.length === 1 ? '' : 's'} loaded.`}</div>}
     {rulesError && <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[10px] text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">Procurement rules unavailable: {rulesError}<button type="button" className="ml-3 underline" onClick={() => setRevision((value) => value + 1)}>Retry</button></div>}
     {methodMessage && <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[10px] text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">{methodMessage}</div>}
@@ -309,7 +308,6 @@ export function ProcurementRequisitionsPage({ onNavigate, initialWorkflowStage }
             {visible.map((record) => {
               const amount = amountFor(record);
               const rule = rules.find((candidate) => matchesRule(amount, candidate));
-              const awaitingAssignment = record.status === 'APPROVED' && !hasMethod(record);
               return <tr key={record.id} className="transition-colors hover:bg-surface/60">
                 <td className="px-3 py-3"><input type="checkbox" aria-label={`Select ${requestCode(record.id)}`} disabled className="size-4 accent-accent"/></td>
                 <td className="whitespace-nowrap px-3 py-3"><button type="button" className="font-semibold text-content hover:text-accent" onClick={() => setDetailRecordId(record.id)}>{requestCode(record.id)}</button></td>
@@ -318,7 +316,7 @@ export function ProcurementRequisitionsPage({ onNavigate, initialWorkflowStage }
                 <td className="px-3 py-3 text-content">{record.department_name || '—'}</td>
                 <td className="px-3 py-3"><span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-semibold ${['APPROVED','RECEIVED','DELIVERED','VERIFIED'].includes(record.status) ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200' : ['REJECTED','RETURNED_FOR_REVISION'].includes(record.status) ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200' : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200'}`}>{statusLabel(record.status)}</span></td>
                 <td className="whitespace-nowrap px-3 py-3 text-content">{amountDate(record.created_at)}</td>
-                <td className="whitespace-nowrap px-3 py-3"><div className="relative flex items-center gap-1"><button type="button" aria-label={`View ${requestCode(record.id)}`} title="View details" className="grid size-8 place-items-center rounded-md border border-line text-content hover:bg-surface" onClick={() => setDetailRecordId(record.id)}><LuEye size={14}/></button><button type="button" aria-label={`More actions for ${requestCode(record.id)}`} aria-expanded={actionMenuId === record.id} className="grid size-8 place-items-center rounded-md border border-line text-content hover:bg-surface" onClick={() => setActionMenuId((current) => current === record.id ? null : record.id)}><LuEllipsis size={15}/></button>{actionMenuId === record.id && <div className="absolute right-0 top-9 z-20 min-w-44 rounded-lg border border-line bg-panel p-1 shadow-lg"><button type="button" className="w-full rounded-md px-3 py-2 text-left text-xs hover:bg-surface" onClick={() => { setActionMenuId(null); setDetailRecordId(record.id); }}>View details</button>{awaitingAssignment && <button type="button" className="w-full rounded-md px-3 py-2 text-left text-xs hover:bg-surface" onClick={() => { setActionMenuId(null); openMethodDialog(record); }}>Choose method &amp; source</button>}</div>}{rule && <span className="sr-only">Suggested rule: {rule.name}</span>}</div></td>
+                <td className="whitespace-nowrap px-3 py-3"><button type="button" aria-label={`View ${requestCode(record.id)}`} title="View details" className="grid size-8 place-items-center rounded-md border border-line text-content hover:bg-surface" onClick={() => setDetailRecordId(record.id)}><LuEye size={14}/></button>{rule && <span className="sr-only">Suggested rule: {rule.name}</span>}</td>
               </tr>;
             })}
             {!visible.length && <tr><td colSpan={8} className="px-4 py-12 text-center text-sm text-muted">{loading ? 'Loading requisitions…' : 'No requests match this view.'}</td></tr>}
