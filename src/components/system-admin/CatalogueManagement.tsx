@@ -195,6 +195,9 @@ export function CatalogueManagement({
       setRows(response.rows);
       setImportReport(response.import_report ?? []);
       setFile(upload);
+      if (!response.rows.length) {
+        setNotice((response.import_report ?? ['No new items to send for approval.']).join(' '));
+      }
     } catch (reason) {
       setError(errorText(reason));
     } finally {
@@ -253,11 +256,14 @@ export function CatalogueManagement({
       body.set('rows', JSON.stringify(rows));
       if (file) body.set('file', file);
       if (revisionOf) body.set('revision_of', String(revisionOf));
-      await request<Submission>(endpoint, { method: 'POST', body });
+      const saved = await request<{ status: string; import_report?: string[] }>(endpoint, { method: 'POST', body });
+      setImportReport(saved.import_report ?? []);
       setRows([]);
       setFile(null);
       setRevisionOf(undefined);
-      setNotice('Sent to Finance. Items become available after approval.');
+      setNotice(saved.status === 'No new items'
+        ? (saved.import_report ?? ['No new items to send for approval.']).join(' ')
+        : 'Sent to Finance. Items become available after approval.');
       setRevision((value) => value + 1);
     } catch (reason) {
       setError(errorText(reason));
@@ -661,6 +667,9 @@ export function CatalogueManagement({
               <strong className="block text-xs font-semibold">Sent to Finance successfully</strong>
               <small className="block text-[10px] text-emerald-800 dark:text-emerald-200">
                 Items have been sent to Finance and will be available after approval.
+                {importReport.filter((message) => message.startsWith('Skipped ')).map((message) => (
+                  <span className="mt-1 block" key={message}>{message}</span>
+                ))}
               </small>
             </span>
             <button
