@@ -7,7 +7,6 @@ import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/req
 import { suppliersApi, type ProcurementSupplier } from '../api/suppliers.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import { ProcurementMetricCard } from '../components/procurement/ProcurementMetricCard.tsx';
-import { ProcurementWorkflowStages } from '../components/procurement/ProcurementWorkflowStages.tsx';
 import { OpenTenderWorkspace, RestrictedTenderWorkspace } from './RestrictedTenderWorkspace.tsx';
 import type { SourcingDraftRoute } from './SourcingDraftsPage.tsx';
 import type { Navigate } from '../types';
@@ -980,7 +979,7 @@ export function SingleSourceProcurementPage({
     return (
       <DashboardPageLayout
         eyebrow="Home / Sourcing / Sourcing Overview"
-        title="Sourcing Overview"
+        title="Sourcing & RFQs"
         description="Track sourcing from method assignment through supplier quotations and award."
         controls={(
           <div className="flex items-center gap-2">
@@ -1020,14 +1019,6 @@ export function SingleSourceProcurementPage({
         )}
         className="procurement-sourcing-overview"
       >
-        <ProcurementWorkflowStages
-          activeLabel="Sourcing"
-          navigate={navigate}
-          onStageClick={(label, page) => {
-            if (label === 'Sourcing') setPageView('overview');
-            else navigate(page);
-          }}
-        />
         <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Sourcing summary">
           <ProcurementMetricCard icon={<LuClipboardList size={18} />} label="Active sourcing" value={overviewLoading ? '…' : sourcingRecords.length} detail="Approved requisitions with a method" />
           <ProcurementMetricCard icon={<LuFileText size={18} />} label="RFQ / RFP routes" value={overviewLoading ? '…' : rfqRecords.length} detail="Using an RFQ or RFP method" />
