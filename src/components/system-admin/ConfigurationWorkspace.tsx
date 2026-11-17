@@ -2215,6 +2215,13 @@ function WorkspaceFields({
           )}
           {select('Approval level', 'approval_level_id', data.approval_levels, false)}
           <label>
+            When overdue
+            <select value={details.transfer_approval !== false ? 'transfer' : 'notify'} onChange={(event) => setDetail('transfer_approval', event.target.value === 'transfer')}>
+              <option value="notify">Notify the selected role</option>
+              <option value="transfer">Transfer this stage to the selected role</option>
+            </select>
+          </label>
+          <label>
             Response deadline (hours)
             <input
               required
@@ -2231,7 +2238,7 @@ function WorkspaceFields({
               checked={details.notify_delegator !== false}
               onChange={(event) => setDetail('notify_delegator', event.target.checked)}
             />
-            Notify delegator
+            Also notify the current approver
           </label>
         </>
       )}
