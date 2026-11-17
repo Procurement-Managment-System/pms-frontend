@@ -141,7 +141,7 @@ export function CfoConfigurationApprovalsPage({ focusChangeId, onOpenSchools, on
                   <pre className="mt-3 max-h-72 overflow-auto whitespace-pre-wrap break-words text-[10px]">{JSON.stringify(selected.record, null, 2)}</pre>
                 </details>
               </div>
-              {selected.can_review ? (
+              {selected.status === 'Pending review' ? (
                 <div className="mt-5 border-t border-line pt-5">
                   <label className="grid gap-2 text-sm">Review note<textarea rows={3} disabled={api.busy} className="w-full min-w-0 rounded-lg border border-line bg-surface p-3" value={note} onChange={(event) => setNote(event.target.value)} placeholder="Required when rejecting. Explain what needs to change." /></label>
                   <p className="text-xs text-muted">Approving applies this configuration. Rejecting returns it to the system administrator with your note.</p>
@@ -150,8 +150,6 @@ export function CfoConfigurationApprovalsPage({ focusChangeId, onOpenSchools, on
                     <button type="button" className="secondary-button !inline-flex items-center gap-2 !text-red-600 disabled:opacity-50" disabled={api.busy || !note.trim() || selected.status !== 'Pending review'} onClick={() => void decide('reject')}><LuX aria-hidden="true" />Reject</button>
                   </div>
                 </div>
-              ) : selected.status === 'Pending review' ? (
-                <p className="mt-5 rounded-lg border border-line bg-surface p-3 text-sm text-muted">Only the CFO can approve or reject this configuration.</p>
               ) : (
                 <p className="mt-5 rounded-lg border border-line bg-surface p-3 text-sm text-muted">Decision recorded by {selected.reviewed_by_name || 'the approver'}.</p>
               )}

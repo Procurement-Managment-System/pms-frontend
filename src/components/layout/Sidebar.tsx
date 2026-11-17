@@ -388,7 +388,7 @@ export function Sidebar({
                     <span>{displayLabel ?? label}</span>
                   </button>
                 ))}
-                <p className="requester-workspace-heading">OVERSIGHT</p>
+                <p className="requester-workspace-heading">FINANCE</p>
                 {items.filter(({ label }) => ['Budget utilization', 'Reports', 'Audit trail'].includes(label)).map(({ label, displayLabel }) => (
                   <button
                     key={label}

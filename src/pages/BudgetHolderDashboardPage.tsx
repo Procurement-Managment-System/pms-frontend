@@ -212,7 +212,7 @@ export function BudgetHolderDashboardPage({
         {
           label: 'Committed budget',
           value: moneyOrZero(committed),
-          detail: 'Approved requests and orders',
+          detail: 'Confirmed purchase orders only',
           icon: LuWallet,
           tone: 'green',
           onClick: () => onOpenBudgets('Committed Budget'),

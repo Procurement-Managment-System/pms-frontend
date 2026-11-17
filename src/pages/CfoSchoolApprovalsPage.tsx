@@ -227,7 +227,7 @@ export function CfoSchoolApprovalsPage({ onOpenSchools, onOpenConfigurations }: 
                     </div>
                   ))}
               </dl>
-              {selected.can_review ? (
+              {selected.status === 'Pending review' ? (
                 <div className="border-t border-line pt-5">
                   <label className="grid gap-2 text-sm">
                     Review note
@@ -265,9 +265,7 @@ export function CfoSchoolApprovalsPage({ onOpenSchools, onOpenConfigurations }: 
                 </div>
               ) : (
                 <p className="rounded-lg border border-line bg-surface p-3 text-sm text-muted">
-                  {selected.status === 'Pending review'
-                    ? 'This submission is not available for you to decide.'
-                    : `Decision recorded by ${selected.reviewed_by_name || 'the assigned approver'}.`}
+                  {`Decision recorded by ${selected.reviewed_by_name || 'the assigned approver'}.`}
                 </p>
               )}
             </>
