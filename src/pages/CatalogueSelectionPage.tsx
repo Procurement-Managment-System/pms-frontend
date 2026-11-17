@@ -10,6 +10,7 @@ import {
   type RequisitionRecord,
 } from '../api/requisitions/requisitions.ts';
 import { useApiCollection } from '../hooks/useApiCollection.ts';
+import { request } from '../api/client.ts';
 import { catalogueCategories } from '../utils/catalogueCategories.ts';
 import { useCatalogueCart } from '../components/procurement/CatalogueCart.tsx';
 import '../styles/procurement/catalogueSelection.css';
@@ -104,6 +105,7 @@ export function CatalogueSelectionPage({
   const costCentres = useApiCollection<CostCentre>('/api/requisition-lookups/cost-centers/');
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All categories');
+  const categoryApi = useApiCollection<{ id: string; name: string; status: string }>('/api/frontend/categories/', canDelete);
   const [type, setType] = useState('Goods & services');
   const [campus, setCampus] = useState('');
   const [department, setDepartment] = useState('');
@@ -741,8 +743,8 @@ export function CatalogueSelectionPage({
         quantities={new Map(basket.map((entry) => [entry.item.id, entry.quantity]))}
         demand={demandCounts}
         loading={catalogue.loading}
-        error={catalogue.error}
-        busy={Boolean(savingItemKey) || departments.loading || catalogue.busy}
+        error={catalogue.error || categoryApi.error}
+        busy={Boolean(savingItemKey) || departments.loading || catalogue.busy || categoryApi.busy}
         selectedCount={totalSelectedQuantity}
         onCategory={(value) => {
           setCategory(value);
@@ -765,6 +767,24 @@ export function CatalogueSelectionPage({
         onRemove={(item) => setBasket((current) => current.filter((entry) => entry.item.id !== item.id))}
         onMore={() => setPage((current) => current + 1)}
         onRetry={catalogue.reload}
+        onDeleteCategory={canDelete ? async (name) => {
+          const entry = categoryApi.records.find((entry) => entry.name === name && entry.status === 'Active');
+          if (!entry || categoryApi.busy) return;
+          if (!window.confirm(`Delete "${name}"? Items only in this category will be removed. Shared items stay in their other categories. Past requests will be kept.`)) return;
+          const deleted = await categoryApi.run(async () => {
+            await request(`/api/frontend/categories/${encodeURIComponent(entry.id)}/`, { method: 'DELETE' });
+            return true;
+          });
+          if (!deleted) return;
+          const removedIds = new Set(approvedItems.filter((item) => catalogueCategories(item).includes(name) && catalogueCategories(item).length === 1).map((item) => item.id));
+          setBasket((current) => current.filter((entry) => !removedIds.has(entry.item.id)));
+          setCategory('All categories');
+          setPage(1);
+          setNotice(`Category "${name}" deleted. Shared items remain in their other categories.`);
+          for (const path of ['/api/catalogue/items/', '/api/frontend/catalogue/', '/api/frontend/categories/']) {
+            window.dispatchEvent(new CustomEvent('greenhill:records-changed', { detail: { path } }));
+          }
+        } : undefined}
         onDelete={
           canDelete
             ? async (item) => {
