@@ -448,7 +448,7 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
         title="Requester dashboard"
         panels={{
           filters: (
-            <DashboardFilters error={filterError} onReset={resetFilters}
+            <DashboardFilters fitWithinCard error={filterError} onReset={resetFilters}
               notice={error ? <DashboardFeedback message={error} onRetry={retry} /> : undefined}>
               <label>
                 <span>From date</span>

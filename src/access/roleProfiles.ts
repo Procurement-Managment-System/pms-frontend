@@ -238,9 +238,12 @@ export function accessProfileForRoles(roles: readonly string[]): AccessProfile |
     return roleProfiles.supplier;
   if (['contract officer', 'contracts officer', 'contract manager'].some((name) => names.has(name)))
     return roleProfiles['contract-officer'];
-  if (names.has('finance')) return roleProfiles.finance;
-  if (['cfo', 'chief financial officer', 'finance officer'].some((name) => names.has(name)))
+  if (['cfo', 'chief financial officer'].some((name) => names.has(name)))
     return roleProfiles.cfo;
+  if (['finance', 'finance officer', 'finance-officer', 'finance_officer'].some((name) =>
+    names.has(name),
+  ))
+    return roleProfiles.finance;
   if (['store manager', 'storekeeper', 'stores officer'].some((name) => names.has(name)))
     return roleProfiles['store-manager'];
   return null;

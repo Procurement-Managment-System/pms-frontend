@@ -22,6 +22,7 @@ import {
 } from '../../services/profileStore.ts';
 import { request } from '../../api/client.ts';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
+import { playNotificationSound, prepareNotificationSound } from '../../services/notificationSound.ts';
 import {
   notificationIsApprovalRequest,
   notificationIsCatalogue,
@@ -110,6 +111,25 @@ export function Header({
     : data?.profile.initials || 'U';
   const notifications = useApiCollection<NotificationRecord>('/api/notifications/');
   const unreadCount = notifications.records.filter((item) => !item.is_read).length;
+  const seenNotificationIds = useRef<Set<number> | null>(null);
+  useEffect(() => {
+    prepareNotificationSound();
+    const timer = window.setInterval(() => notifications.reload(), 30_000);
+    return () => window.clearInterval(timer);
+  }, [notifications.reload]);
+  useEffect(() => {
+    if (notifications.loading || notifications.error) return;
+    const ids = new Set(notifications.records.map((item) => item.id));
+    if (seenNotificationIds.current === null) {
+      seenNotificationIds.current = ids;
+      return;
+    }
+    const receivedUnreadNotification = notifications.records.some(
+      (item) => !item.is_read && !seenNotificationIds.current?.has(item.id),
+    );
+    seenNotificationIds.current = new Set([...(seenNotificationIds.current ?? []), ...ids]);
+    if (receivedUnreadNotification) playNotificationSound();
+  }, [notifications.error, notifications.loading, notifications.records]);
 
   async function openNotification(item: NotificationRecord) {
     setNotificationsOpen(false);

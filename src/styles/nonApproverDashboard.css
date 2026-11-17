@@ -152,6 +152,9 @@
   border-radius: var(--card-radius);
   background: var(--panel);
 }
+.non-approver-dashboard .dashboard-filters--fit {
+  box-sizing: border-box;
+}
 .non-approver-dashboard .dashboard-filters h2 {
   margin: 0 0 8px;
   line-height: 1.4;

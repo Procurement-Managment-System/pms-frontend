@@ -640,7 +640,10 @@ export function AdminApp({
             <>
               {access.id !== 'procurement-officer' &&
                 !(access.id === 'budget-holder' && page === 'Budget availability' && ['Available Budget', 'Exceptional Budget'].includes(budgetTab)) && (
-                  <CreateRequestButton onClick={openNewRequisition} />
+                  <CreateRequestButton
+                    label={access.id === 'supplier' ? '+New Quotation' : '+New Request'}
+                    onClick={access.id === 'supplier' ? () => navigate('Opportunities / RFQs') : openNewRequisition}
+                  />
                 )}
             </>
           ),
@@ -685,6 +688,9 @@ export function AdminApp({
           className={`w-full px-4 pt-7 pb-6 ${page === 'Create Requisition' ? 'create-requisition-workspace !flex !min-h-0 !flex-col !overflow-hidden' : ''} ${access.id === 'finance' ? 'role-spacing-finance' : access.id === 'budget-holder' ? 'role-spacing-budget-holder' : ''} ${access.id === 'procurement-officer' || access.id === 'supplier' ? 'compact-workspace-gutter' : ''} ${page === 'Dashboard' || page === 'My Drafts' || page === 'Return request' ? '' : 'uniform-page'}`}
         >
           {page === 'Approval queue' && access.id === 'cfo' && <OrganisationApprovalRequests />}
+          {page === 'Approval queue' && access.id === 'budget-holder' && (
+            <OrganisationApprovalRequests departmentOnly />
+          )}
           {access.id === 'cfo' && page === 'Approval queue' && <BudgetSubmissions />}
           {access.id === 'budget-holder' && page === 'Budget availability' && <BudgetSubmissions author />}
           {access.id !== 'contract-officer' && !selectedRequestId &&
@@ -717,6 +723,7 @@ export function AdminApp({
             page !== 'Personal settings' &&
             page !== 'Item Categorization' &&
             page !== 'Notifications' &&
+            !(access.id === 'system-admin' && page === 'Archive & retention') &&
             !(access.id === 'procurement-officer' && page === 'My Drafts') &&
             page !== 'Create Requisition' &&
             page !== 'Create Purchase Order' &&
@@ -1036,7 +1043,10 @@ export function AdminApp({
                 }}
               />
             ) : (
-              <DraftsPage onEditDraft={openDraft} />
+              <DraftsPage
+                onEditDraft={openDraft}
+                alignFiltersForRole={access.id === 'system-admin' || access.id === 'general-user'}
+              />
             )
           ) : page === 'Personal settings' ? (
             <PersonalSettingsPage

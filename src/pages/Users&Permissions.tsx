@@ -718,7 +718,7 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
             <SectionHeading
               icon={ShieldCheck}
               title="Role overview"
-              description="Review the main role definitions. Detailed group permissions are managed in Django administration."
+              description="Review the main role definitions. Assigning a role grants the screens and backend access configured for that role."
             />
           </div>
 
@@ -762,7 +762,7 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
               <button
                 onClick={() =>
                   setNotice(
-                    'Group permissions can be managed in Django administration. Staff roles and account access are saved here.',
+                    'A user receives the screens and backend access configured for their assigned role. Access takes effect when the user next signs in.',
                   )
                 }
                 className="inline-flex items-center justify-center gap-2 self-start rounded-lg border border-line px-3.5 py-2 text-sm font-medium text-content hover:bg-table"

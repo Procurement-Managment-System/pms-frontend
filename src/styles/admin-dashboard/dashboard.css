@@ -25,6 +25,9 @@
   gap: 12px;
   margin: 8px 0 0;
 }
+.role-filter-aligned .drafts-filter-controls {
+  transform: translateY(-4px);
+}
 .drafts-filter-controls input {
   box-sizing: border-box;
 }

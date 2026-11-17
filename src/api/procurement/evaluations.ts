@@ -28,6 +28,8 @@ export interface ConflictDeclarationRecord {
 
 export interface ProcurementSolicitationRecord {
   id: number;
+  reference: string;
+  title: string;
   requisition: number;
   requisition_title: string;
   kind: 'RFQ' | 'RFP';

@@ -1,12 +1,33 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { LuBell } from 'react-icons/lu';
 import { notificationsApi, notificationRelatedRequisitionId, notifyNotificationsChanged, type NotificationRecord } from '../../api/activity/notifications.ts';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
+import { playNotificationSound, prepareNotificationSound } from '../../services/notificationSound.ts';
 
 export function PurchaseRequestsNotifications({ onNotice, enabled = true }: { onNotice: (message: string) => void; enabled?: boolean }) {
   const [open, setOpen] = useState(false);
   const notifications = useApiCollection<NotificationRecord>('/api/notifications/', enabled);
   const unreadCount = notifications.records.filter((item) => !item.is_read).length;
+  const seenNotificationIds = useRef<Set<number> | null>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    prepareNotificationSound();
+    const timer = window.setInterval(() => notifications.reload(), 30_000);
+    return () => window.clearInterval(timer);
+  }, [enabled, notifications.reload]);
+  useEffect(() => {
+    if (!enabled || notifications.loading || notifications.error) return;
+    const ids = new Set(notifications.records.map((item) => item.id));
+    if (seenNotificationIds.current === null) {
+      seenNotificationIds.current = ids;
+      return;
+    }
+    const receivedUnreadNotification = notifications.records.some(
+      (item) => !item.is_read && !seenNotificationIds.current?.has(item.id),
+    );
+    seenNotificationIds.current = new Set([...(seenNotificationIds.current ?? []), ...ids]);
+    if (receivedUnreadNotification) playNotificationSound();
+  }, [enabled, notifications.error, notifications.loading, notifications.records]);
 
   async function openNotification(item: NotificationRecord) {
     setOpen(false);

@@ -623,9 +623,34 @@ export function CatalogueManagement({
         </p>
       )}
       {notice && (
-        <p role="status" className="rounded-lg border border-emerald-400 p-3 text-sm">
-          {notice}
-        </p>
+        notice === 'Sent to Finance. Items become available after approval.' ? (
+          <div
+            role="status"
+            className="flex items-center gap-3 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-emerald-950 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-100"
+          >
+            <span className="grid size-6 shrink-0 place-items-center rounded-full bg-emerald-600 text-white">
+              <LuCheck size={15} aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <strong className="block text-xs font-semibold">Sent to Finance successfully</strong>
+              <small className="block text-[10px] text-emerald-800 dark:text-emerald-200">
+                Items have been sent to Finance and will be available after approval.
+              </small>
+            </span>
+            <button
+              type="button"
+              aria-label="Dismiss success message"
+              onClick={() => setNotice('')}
+              className="grid size-7 shrink-0 place-items-center rounded-md text-emerald-800 hover:bg-emerald-100 dark:text-emerald-200 dark:hover:bg-emerald-900/50"
+            >
+              <LuX size={15} aria-hidden="true" />
+            </button>
+          </div>
+        ) : (
+          <p role="status" className="rounded-lg border border-emerald-400 p-3 text-sm">
+            {notice}
+          </p>
+        )
       )}
       {loading && <p role="status">Loading catalogue…</p>}
       {!review && (

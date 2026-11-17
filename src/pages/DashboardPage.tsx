@@ -152,7 +152,7 @@ export function DashboardPage({
         title="Administrator dashboard"
         panels={{
           filters: (
-            <DashboardFilters error={filterError} notice={notice} onReset={() => {
+            <DashboardFilters fitWithinCard error={filterError} notice={notice} onReset={() => {
               setFrom(dates.from);
               setTo(dates.to);
               setDateFilter(false);

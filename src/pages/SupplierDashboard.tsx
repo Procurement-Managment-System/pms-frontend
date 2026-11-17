@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from 'react';
-import { LuCheck, LuCircleDollarSign, LuClock3, LuFileText, LuPackageCheck, LuShoppingCart, LuTruck } from 'react-icons/lu';
+import { LuAward, LuFileText, LuPackageCheck, LuSearch, LuShoppingCart, LuTruck } from 'react-icons/lu';
 import { DashboardLayout } from '../components/admin-dashboard/DashboardLayout.tsx';
 import { DashboardFilters } from '../components/admin-dashboard/DashboardFilters.tsx';
 import { DashboardStats } from '../components/admin-dashboard/DashboardStats.tsx';
@@ -25,10 +25,10 @@ export function SupplierDashboard() {
   const [category, setCategory] = useState('All');
   const [status, setStatus] = useState('All');
   const stats = [
-    { label: 'Total Quote Submissions', value: '12', icon: LuFileText },
-    { label: 'Approved Quotes', value: '9', icon: LuCheck },
-    { label: 'Pending Quotes', value: '2', icon: LuClock3 },
-    { label: 'Rejected Quotes', value: '1', icon: LuCircleDollarSign },
+    { label: 'Total Quotes', value: '—', icon: LuFileText, note: 'Live supplier data unavailable' },
+    { label: 'RFQs / Opportunities', value: '—', icon: LuSearch, note: 'Live supplier data unavailable' },
+    { label: 'Active Purchase Orders', value: '—', icon: LuShoppingCart, note: 'Live supplier data unavailable' },
+    { label: 'Awards', value: '—', icon: LuAward, note: 'Live supplier data unavailable' },
   ];
   return <DashboardLayout title="Supplier dashboard" className="supplier-dashboard" panels={{
     filters: <DashboardFilters onReset={() => { setCategory('All'); setStatus('All'); }}>
