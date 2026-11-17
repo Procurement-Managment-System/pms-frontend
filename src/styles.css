@@ -3733,6 +3733,42 @@
   color:#fff !important;
 }
 
+/* Procurement PO queue uses an underline to mark the selected view. */
+#root .app.app-shell .procurement-purchase-orders [role="tab"][aria-selected="true"] {
+  border-color:transparent transparent #704cf3 !important;
+  background:transparent !important;
+  color:#a78bfa !important;
+}
+
+/* Sourcing pipeline views also mark the selected tab with an underline only. */
+#root .app.app-shell [role="tablist"][aria-label="Sourcing record views"] [role="tab"][aria-selected="true"] {
+  border-color:transparent transparent #704cf3 !important;
+  background:transparent !important;
+  color:#a78bfa !important;
+}
+
+/* Bid Evaluation keeps its own selected styles: underlined section tabs and
+ * tinted (not filled) requisition and bid cards, so their text stays readable. */
+#root .app.app-shell .bid-evaluation-page [role="tab"][aria-selected="true"] {
+  border-color:transparent transparent #704cf3 !important;
+  background:transparent !important;
+  color:#a78bfa !important;
+}
+#root .app.app-shell .bid-evaluation-page [aria-pressed="true"] {
+  border-color:#704cf3 !important;
+  background:color-mix(in srgb,#704cf3 10%,var(--panel)) !important;
+  color:var(--content) !important;
+}
+/* Amber warnings use amber text, not the red reserved for errors. */
+#root .app.app-shell .bid-evaluation-page [role="alert"][class*="bg-amber"],
+#root .app.app-shell .bid-evaluation-page [role="alert"][class*="bg-amber"] :is(strong, span, p, small, button) {
+  color:#92400e !important;
+}
+#root .app.app-shell:not(.light) .bid-evaluation-page [role="alert"][class*="bg-amber"],
+#root .app.app-shell:not(.light) .bid-evaluation-page [role="alert"][class*="bg-amber"] :is(strong, span, p, small, button) {
+  color:#fcd34d !important;
+}
+
 /* Larger, easier-to-see close controls in dialogs and modal popups. */
 #root :is(.app.app-shell,.department-head-screen,.auth-page) :is([role="dialog"],[class*="modal"],[class*="dialog"]) button[aria-label*="close" i],
 #root :is(.app.app-shell,.department-head-screen,.auth-page) :is([role="dialog"],[class*="modal"],[class*="dialog"]) button[title*="close" i] {
