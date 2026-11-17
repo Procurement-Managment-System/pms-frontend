@@ -63,7 +63,7 @@ export function CfoConfigurationApprovalsPage({ focusChangeId, onOpenSchools, on
       title="Configuration approvals"
       description="Review system administrator changes and approve them before they become active."
       controls={
-        <button type="button" onClick={api.reload} disabled={api.busy} className="secondary-button !inline-flex items-center gap-2 disabled:opacity-50">
+        <button type="button" onClick={api.reload} disabled={api.busy} className="cfo-refresh-button secondary-button !inline-flex items-center gap-2 disabled:opacity-50">
           <LuRefreshCw aria-hidden="true" /> Refresh
         </button>
       }

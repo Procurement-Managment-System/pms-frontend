@@ -56,6 +56,7 @@ import { isConfigurationPage, normalizeConfigurationPage } from './data/system-a
 import { ExecutiveDashboardPage } from './pages/ExecutiveDashboardPage.tsx';
 import { CfoSchoolApprovalsPage } from './pages/CfoSchoolApprovalsPage.tsx';
 import { CfoConfigurationApprovalsPage } from './pages/CfoConfigurationApprovalsPage.tsx';
+import { CfoBudgetOversightPage } from './pages/CfoBudgetOversightPage.tsx';
 import { FinanceDashboardPage } from './pages/FinanceDashboardPage.tsx';
 import { BudgetHolderDashboardPage } from './pages/BudgetHolderDashboardPage.tsx';
 import { FinanceAllocatedBudgetPage } from './pages/FinanceAllocatedBudgetPage.tsx';
@@ -708,6 +709,7 @@ export function AdminApp({
             page !== 'Review Requests' &&
             !(access.id === 'finance' && page === 'Budget availability') &&
             !(access.id === 'budget-holder' && page === 'Budget availability') &&
+            !(access.id === 'cfo' && (page === 'Configuration approvals' || page === 'Budget utilization')) &&
             !(access.id === 'budget-holder' && ['Approve request', 'Approval queue', 'Review Requests', 'Incoming requests', 'Review request'].includes(page)) &&
             !(access.id === 'budget-holder' && page === 'Purchase orders') &&
             !(access.id === 'procurement-officer' && page === 'Requisitions') &&
@@ -924,6 +926,8 @@ export function AdminApp({
             <CfoSchoolApprovalsPage onOpenSchools={() => navigate('School approvals')} onOpenConfigurations={() => navigate('Configuration approvals')} />
           ) : access.id === 'cfo' && page === 'Configuration approvals' ? (
             <CfoConfigurationApprovalsPage focusChangeId={configurationChangeId} onOpenSchools={() => navigate('School approvals')} onOpenConfigurations={() => navigate('Configuration approvals')} />
+          ) : access.id === 'cfo' && page === 'Budget utilization' ? (
+            <CfoBudgetOversightPage />
           ) : page === 'Executive Dashboard' ? (
             <ExecutiveDashboardPage
               onOpenApprovals={() => navigate('Approval queue')}

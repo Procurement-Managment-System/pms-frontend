@@ -61,7 +61,7 @@ export function CfoSchoolApprovalsPage({ onOpenSchools, onOpenConfigurations }: 
       controls={
         <button
           type="button"
-          className="secondary-button !inline-flex items-center gap-2 disabled:opacity-50"
+          className="cfo-refresh-button secondary-button !inline-flex items-center gap-2 disabled:opacity-50"
           disabled={api.busy || api.loading}
           onClick={api.reload}
         >

@@ -3704,3 +3704,20 @@
   outline: 2px solid #704cf3;
   outline-offset: 2px;
 }
+
+/* Keep refresh actions neutral on CFO pages; selected state belongs to the active page tab. */
+#root .app.app-shell .cfo-approvals-page .cfo-refresh-button,
+#root .app.app-shell .cfo-budget-oversight .cfo-refresh-button {
+  border-color: var(--line) !important;
+  background: var(--panel) !important;
+  color: var(--content) !important;
+}
+#root .app.app-shell .cfo-approvals-page .cfo-refresh-button:hover,
+#root .app.app-shell .cfo-budget-oversight .cfo-refresh-button:hover {
+  border-color: #704cf3 !important;
+  background: var(--surface) !important;
+}
+.cfo-budget-oversight .cfo-budget-icon { background: #eef3ff; color: #1558a6; }
+.cfo-budget-oversight .cfo-budget-icon--green { background: #e6f6ec; color: #28784c; }
+.cfo-budget-oversight .cfo-budget-icon--violet { background: #efebff; color: #704cf3; }
+.cfo-budget-oversight .cfo-budget-icon--amber { background: #fff2da; color: #9a6712; }
