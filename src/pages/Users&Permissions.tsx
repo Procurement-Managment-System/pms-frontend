@@ -23,6 +23,7 @@ import {
   LuX as X,
 } from 'react-icons/lu';
 import UserFormDialog from '../components/users/UserFormDialog.tsx';
+import { UserOrganisationAssignments } from '../components/users/UserOrganisationAssignments.tsx';
 import type { UserFormData } from '../types/user.ts';
 import type { CampusApiRecord } from '../api/organisations/campuses.ts';
 type AccessStatus = 'Active' | 'Pending' | 'Suspended';
@@ -336,6 +337,7 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
           Create User
         </button>
       </div>
+      <UserOrganisationAssignments key={staff.map((user) => user.id).join(',')} />
       {/* Page tabs */}
       <div className="flex gap-6 border-b border-line">
         <button
