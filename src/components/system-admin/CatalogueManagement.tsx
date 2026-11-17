@@ -910,7 +910,7 @@ export function CatalogueManagement({
                   )}
                   {canDeleteCategory && categories.some((entry) => entry.name === category) && (
                     <button type="button" disabled={busy || loading}
-                      className="inline-flex items-center gap-2 justify-self-start rounded-lg border border-red-500 px-3 py-2 text-sm font-semibold !text-red-500 hover:bg-red-500/10 disabled:opacity-50"
+                      className="catalogue-delete-button justify-self-start"
                       onClick={() => void deleteCategory(category)} aria-label={`Delete category ${category}`}>
                       <LuTrash2 aria-hidden="true" /> Delete category
                     </button>

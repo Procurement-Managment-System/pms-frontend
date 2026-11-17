@@ -272,7 +272,7 @@ export function ProcurementCategoriesSection({
             <button className="catalogue-edit-button" onClick={() => setViewingItems(true)}>
               View catalogue items <LuArrowRight size={14} />
             </button>
-            {canDeleteCategory && <button className="danger-button" onClick={() => setDeleting(selected)}>
+            {canDeleteCategory && <button className="catalogue-delete-button" onClick={() => setDeleting(selected)}>
               <span>Delete category</span>
               <LuTrash2 size={14} />
             </button>}

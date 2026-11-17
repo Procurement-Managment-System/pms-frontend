@@ -9,6 +9,7 @@ import './styles/responsiveShell.css';
 import './styles/operations.css';
 import './styles/overview.css';
 import './styles/lightShell.css';
+import './styles/catalogueActions.css';
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <App />
