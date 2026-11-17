@@ -40,6 +40,7 @@ type Submission = {
 type Item = Row & { id: number };
 const emptyRow = (): Row => ({ category: '', name: '', type: 'goods', description: '', code: '' });
 const endpoint = '/api/catalogue/submissions/';
+const sentNotice = 'Sent to Finance.';
 const errorText = (error: unknown) =>
   error instanceof Error ? error.message : 'The catalogue could not be updated.';
 
@@ -207,14 +208,14 @@ export function CatalogueManagement({
   async function deleteCategory(name: string) {
     const category = categories.find((entry) => entry.name === name);
     if (!category || !canDeleteCategory || busy) return;
-    if (!window.confirm(`Delete "${name}"? Items only in this category will be removed. Shared items will stay in their other categories. Past requests will be kept.`)) return;
+    if (!window.confirm(`Delete "${name}" and its items? Shared items stay in their other categories.`)) return;
     setBusy(true);
     setError('');
     setNotice('');
     try {
       await request(`/api/frontend/categories/${encodeURIComponent(category.id)}/`, { method: 'DELETE' });
       if (selected === name) setSelected('');
-      setNotice(`Category "${name}" deleted. Shared items remain in their other categories.`);
+      setNotice(`"${name}" deleted.`);
       for (const path of ['/api/catalogue/items/', '/api/frontend/catalogue/', '/api/frontend/categories/']) {
         window.dispatchEvent(new CustomEvent('greenhill:records-changed', { detail: { path } }));
       }
@@ -263,7 +264,7 @@ export function CatalogueManagement({
       setRevisionOf(undefined);
       setNotice(saved.status === 'No new items'
         ? (saved.import_report ?? ['No new items to send for approval.']).join(' ')
-        : 'Sent to Finance. Items become available after approval.');
+        : sentNotice);
       setRevision((value) => value + 1);
     } catch (reason) {
       setError(errorText(reason));
@@ -281,10 +282,10 @@ export function CatalogueManagement({
       });
       setNotice(
         decision === 'approve'
-          ? 'Approved. Categories and items are now available for requests.'
+          ? 'Approved.'
           : decision === 'return'
-            ? 'Returned to the administrator for correction. Nothing was published.'
-            : 'Rejected. Nothing from this submission was published.',
+            ? 'Returned for changes.'
+            : 'Rejected.',
       );
       window.dispatchEvent(
         new CustomEvent('greenhill:records-changed', { detail: { path: '/api/catalogue/items/' } }),
@@ -338,7 +339,7 @@ export function CatalogueManagement({
           <div>
             <h2 className="m-0 text-lg font-semibold">Catalogue and item approvals</h2>
             <p className="mt-1 text-sm text-muted">
-              Review uploads, new items and edits before publishing them for every user.
+              Review catalogue changes.
             </p>
           </div>
           <button
@@ -636,8 +637,8 @@ export function CatalogueManagement({
           </h2>
           <p className="mt-1 text-sm text-muted">
             {review
-              ? 'Review the complete submission before publishing it for every user.'
-              : 'Organise items by category. New entries and uploads go to Finance before publication.'}
+              ? 'Review catalogue changes.'
+              : 'New items need Finance approval.'}
           </p>
         </div>
         <button
@@ -655,7 +656,7 @@ export function CatalogueManagement({
         </p>
       )}
       {notice && (
-        notice === 'Sent to Finance. Items become available after approval.' ? (
+        notice === sentNotice ? (
           <div
             role="status"
             className="flex items-center gap-3 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-emerald-950 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-100"
@@ -664,9 +665,9 @@ export function CatalogueManagement({
               <LuCheck size={15} aria-hidden="true" />
             </span>
             <span className="min-w-0 flex-1">
-              <strong className="block text-xs font-semibold">Sent to Finance successfully</strong>
+              <strong className="block text-xs font-semibold">Sent to Finance</strong>
               <small className="block text-[10px] text-emerald-800 dark:text-emerald-200">
-                Items have been sent to Finance and will be available after approval.
+                Awaiting approval.
                 {importReport.filter((message) => message.startsWith('Skipped ')).map((message) => (
                   <span className="mt-1 block" key={message}>{message}</span>
                 ))}
@@ -728,22 +729,30 @@ export function CatalogueManagement({
               download="catalogue-headers.csv"
               href="data:text/csv;charset=utf-8,Category%2CItem%2CType%2CDescription%2CCode%0A"
             >
-              Download column headings
+              Download template
             </a>
           </div>
-          <p className="text-sm text-muted">
-            Excel/CSV, Word tables or selectable-text PDF tables · 10 MB maximum · 2,000 rows.
-            Columns: Category, Item, Type (goods/services), Description and optional Code. Leave
-            Item blank to add only a category. Excel also supports multiple sheets with section
-            headings and items in column B. Scanned PDFs are not supported.
-          </p>
+          <div className="flex min-w-0 flex-wrap items-start gap-x-5 gap-y-2 text-xs text-muted">
+            <p className="m-0">Excel, CSV, Word or PDF · Up to 10 MB</p>
+            <details className="min-w-0">
+              <summary className="w-fit cursor-pointer font-semibold text-accent">Upload help</summary>
+              <ul className="mt-2 list-disc space-y-1 pl-4">
+                <li>Up to 2,000 rows.</li>
+                <li>Required columns: Category, Item.</li>
+                <li>Optional: Type, Description, Code.</li>
+                <li>Leave Item blank to add a category only.</li>
+                <li>Excel can include several sheets, section headings and items in column B.</li>
+                <li>Word and PDF must contain readable tables. Scanned PDFs cannot be read.</li>
+              </ul>
+            </details>
+          </div>
           {rows.length > 0 && (
             <section className="grid min-w-0 gap-4 rounded-xl border border-line bg-surface p-4">
               <h3 className="font-semibold">
-                {file ? `Review upload: ${file.name}` : 'New catalogue entries'}
+                {file ? file.name : 'New items'}
               </h3>
               <p className="text-sm text-muted">
-                Review categories and item types, then send to Finance.
+                Check items before sending.
               </p>
               <div className="grid grid-cols-3 gap-2 sm:gap-4">
                 {[
@@ -764,16 +773,15 @@ export function CatalogueManagement({
                 ))}
               </div>
               <details className="text-sm text-muted">
-                <summary className="w-fit cursor-pointer">How item codes work</summary>
+                <summary className="w-fit cursor-pointer">Item codes</summary>
                 <p className="mt-2">
-                  New codes are held when sent to Finance, confirmed on approval and released on
-                  rejection. Shared items use the same code in every category.
+                  Codes are confirmed on approval and released on rejection. Shared items keep one code.
                 </p>
               </details>
               {file && importReport.length > 0 && (
                 <details className="rounded-lg border border-line bg-accent/5 p-3 text-sm">
                   <summary className="cursor-pointer font-semibold">
-                    Import summary · {rows.length} entries to review
+                    Upload summary · {rows.length} items
                   </summary>
                   <ul className="mt-2 list-disc space-y-1 pl-5">
                     {importReport.map((message, index) => (
@@ -850,7 +858,7 @@ export function CatalogueManagement({
                   disabled={busy || rows.some((row) => !row.category.trim())}
                   onClick={() => void send()}
                 >
-                  {busy ? 'Sending…' : 'Send to Finance for approval'}
+                  {busy ? 'Sending…' : 'Send to Finance'}
                 </button>
                 <button
                   type="button"
