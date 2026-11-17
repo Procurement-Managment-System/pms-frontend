@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { DashboardData, ActivityRecord } from '../../types';
 import { Card } from '../ui/Card.tsx';
 import { useState } from 'react';
@@ -15,8 +16,10 @@ interface Props {
   groupsOverride?: { label: string; value: number }[];
   barsOverride?: { label: string; value: number; tooltipLabel: string }[];
   unavailableMessage?: string;
+  compactLabels?: boolean;
+  action?: ReactNode;
 }
-export function AdminActivityCharts({ records, points, total, variant = 'both', dataUnavailable = false, title, metricLabel, groupsOverride, barsOverride, unavailableMessage }: Props) {
+export function AdminActivityCharts({ records, points, total, variant = 'both', dataUnavailable = false, title, metricLabel, groupsOverride, barsOverride, unavailableMessage, compactLabels = false, action }: Props) {
   const [hoveredModule, setHoveredModule] = useState<number | null>(null);
   const [hoveredBar, setHoveredBar] = useState<number | null>(null);
   const procurementView = variant.startsWith('procurement-');
@@ -39,7 +42,7 @@ export function AdminActivityCharts({ records, points, total, variant = 'both', 
     label,
     value: records.filter((record) => aliases.includes(record.module.toLowerCase().trim())).length,
   }));
-  const count = 6;
+  const count = Math.max(compactLabels ? 5 : 6, groups.length);
   const position = (index: number, radius: number) => ({
     x: 120 + Math.sin((index / count) * Math.PI * 2) * radius,
     y: 94 - Math.cos((index / count) * Math.PI * 2) * radius,
@@ -63,8 +66,8 @@ export function AdminActivityCharts({ records, points, total, variant = 'both', 
   return (
     <>
       {variant !== 'overview' && variant !== 'procurement-overview' && (
-        <Card title={title ?? (procurementView ? 'Procurement Activity by Module' : 'Activity by module')} className="dashboard-radar-card">
-          {dataUnavailable ? <p className="dashboard-chart-empty">{unavailableMessage ?? 'Procurement activity is not available yet.'}</p> : groups.length >= 3 ? (
+        <Card title={title ?? (procurementView ? 'Procurement Activity by Module' : 'Activity by module')} className={`dashboard-radar-card ${compactLabels ? 'dashboard-radar-card--compact' : ''}`} action={action}>
+          {dataUnavailable ? <p className="dashboard-chart-empty">{unavailableMessage ?? 'Procurement activity is not available yet.'}</p> : (groups.length >= 3 || compactLabels && groups.length > 0) ? (
             <div
               className="dashboard-chart-interactive"
               onPointerLeave={() => setHoveredModule(null)}
@@ -123,7 +126,7 @@ export function AdminActivityCharts({ records, points, total, variant = 'both', 
                 {groups.map((group, index) => {
                   const point = position(index, 78);
                   const words = group.label.split(' ');
-                  const lines =
+                  const lines = compactLabels ? [`${index + 1}`] :
                     group.label.length > 16
                       ? [
                           words.slice(0, Math.ceil(words.length / 2)).join(' '),
@@ -187,6 +190,11 @@ export function AdminActivityCharts({ records, points, total, variant = 'both', 
                 <p>No module activity recorded.</p>
               )}
             </div>
+          )}
+          {compactLabels && !dataUnavailable && groups.length > 0 && (
+            <ol className="dashboard-radar-category-legend" aria-label="Category totals">
+              {groups.map((group, index) => <li key={group.label}><span className="dashboard-radar-category-key">{index + 1}</span><span title={group.label}>{group.label}</span><strong>{group.value.toLocaleString()}</strong></li>)}
+            </ol>
           )}
         </Card>
       )}
