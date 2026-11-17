@@ -18,6 +18,7 @@ import { NonCatalogueRequestForm } from '../department-head/NonCatalogueRequestF
 import { ClarificationPanel } from './ClarificationPanel.tsx';
 import { FormField, SectionCard } from './formPrimitives.tsx';
 import { ItemRow } from './ItemRow.tsx';
+import { CatalogueItemPicker } from './CatalogueItemPicker.tsx';
 import { RequestKindSelector } from './RequestKindSelector.tsx';
 import {
   PRIORITIES,
@@ -128,6 +129,12 @@ export function CreateRequisitionForm({
     loading: lookupsLoading,
   } = useLookups(form.requestKind, form.campus, form.department, form.category);
   const [showClarification, setShowClarification] = useState(false);
+  const [showCataloguePicker, setShowCataloguePicker] = useState(false);
+  const addItemButton = useRef<HTMLButtonElement>(null);
+  const closeCataloguePicker = () => {
+    setShowCataloguePicker(false);
+    addItemButton.current?.focus();
+  };
   const [showOtherRequestForm, setShowOtherRequestForm] = useState(false);
   const [submittedRequestId, setSubmittedRequestId] = useState<number | null>(null);
   const [step, setStep] = useState(1);
@@ -536,7 +543,7 @@ export function CreateRequisitionForm({
                       : 'Select Goods or Services to enter the relevant item details.'
                   }
                   action={
-                    <button type="button" onClick={addItem} className={primaryButtonClass}>
+                    <button ref={addItemButton} type="button" onClick={() => setShowCataloguePicker((open) => !open)} aria-expanded={showCataloguePicker} aria-controls="requisition-catalogue-picker" className={primaryButtonClass}>
                       <LuPlus size={17} />
                       Add {kind === 'services' ? 'service' : 'item'}
                     </button>
@@ -551,6 +558,26 @@ export function CreateRequisitionForm({
                     <p className="rounded-lg border border-dashed border-slate-300 px-4 py-5 text-center text-sm text-slate-500 dark:border-[#454D68] dark:text-slate-400">
                       Choose Goods or Services above to add the appropriate details.
                     </p>
+                  )}
+
+                  {kind && showCataloguePicker && (
+                    <CatalogueItemPicker
+                      items={catalogue}
+                      selectedIds={new Set(form.items.flatMap((item) => item.catalogueItemId === null ? [] : [item.catalogueItemId]))}
+                      loading={lookupsLoading}
+                      error={lookupError}
+                      onClose={closeCataloguePicker}
+                      onSelect={(item) => {
+                        addItem({ catalogueItemId: item.id, name: item.name, isCustom: false });
+                        closeCataloguePicker();
+                        requestAnimationFrame(() => stepPanel.current?.querySelector<HTMLTextAreaElement>(`[data-catalogue-item="${item.id}"] textarea`)?.focus());
+                      }}
+                      onCustom={() => {
+                        addItem({ catalogueItemId: null, name: '', isCustom: true });
+                        closeCataloguePicker();
+                        setShowOtherRequestForm(true);
+                      }}
+                    />
                   )}
 
                   {kind && (

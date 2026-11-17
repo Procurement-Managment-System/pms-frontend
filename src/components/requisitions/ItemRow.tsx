@@ -66,7 +66,7 @@ export function ItemRow({
   };
 
   return (
-    <div className="requisition-line">
+    <div className="requisition-line" data-catalogue-item={item.catalogueItemId ?? undefined}>
       <div className="requisition-line-heading">
         <div className="requisition-line-title">
           <span className="requisition-line-icon" aria-hidden="true">
