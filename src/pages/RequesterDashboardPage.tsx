@@ -2,6 +2,7 @@ import { DashboardDetailRow } from '../components/admin-dashboard/DashboardDetai
 import { DashboardFeedback } from '../components/admin-dashboard/DashboardFeedback.tsx';
 import { DashboardEmptyState } from '../components/admin-dashboard/DashboardEmptyState.tsx';
 import type { Navigate } from '../types';
+import { summarizeCategoryChart } from '../utils/categoryChart.ts';
 import { Card } from '../components/ui/Card.tsx';
 import { DashboardFilters } from '../components/admin-dashboard/DashboardFilters.tsx';
 import { DashboardStats } from '../components/admin-dashboard/DashboardStats.tsx';
@@ -22,18 +23,7 @@ import {
 import { deliveriesApi } from '../api/requests/deliveries.ts';
 import { DashboardLayout } from '../components/admin-dashboard/DashboardLayout.tsx';
 import { listRecords } from '../hooks/useApiCollection.ts';
-import {
-  Cell,
-  Pie,
-  PieChart,
-  PolarAngleAxis,
-  PolarGrid,
-  PolarRadiusAxis,
-  Radar,
-  RadarChart,
-  ResponsiveContainer,
-  Tooltip,
-} from 'recharts';
+
 
 const categoryColors = ['#7660f5', '#68d0df', '#64ed88', '#ef6c83', '#f3d36a', '#b08cf5'];
 const dashboardDateFormatter = new Intl.DateTimeFormat('en-CA', {
@@ -201,7 +191,7 @@ function useRequesterDashboardData() {
   const [categories, setCategories] = useState<DashboardCategory[]>([]);
   const [revision, setRevision] = useState(0);
   const [loadedRevision, setLoadedRevision] = useState<number | null>(null);
-  const loading = loadedRevision !== revision;
+  const loading = loadedRevision === null;
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -256,18 +246,9 @@ function useRequesterDashboardData() {
       if ((event as CustomEvent<{ path?: string }>).detail?.path === '/api/requisitions/')
         refresh();
     };
-    const refreshWhenVisible = () => {
-      if (!document.hidden) refresh();
-    };
-    const timer = window.setInterval(() => {
-      if (!document.hidden) refresh();
-    }, 30_000);
     window.addEventListener('greenhill:records-changed', refreshForChangedRequests);
-    document.addEventListener('visibilitychange', refreshWhenVisible);
     return () => {
-      window.clearInterval(timer);
       window.removeEventListener('greenhill:records-changed', refreshForChangedRequests);
-      document.removeEventListener('visibilitychange', refreshWhenVisible);
     };
   }, []);
 
@@ -426,10 +407,13 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
     return () => controller.abort();
   }, [processRequestsKey, periodSummary.processRequests]);
   const maxItem = Math.max(1, ...periodSummary.items.map((item) => item.quantity));
-  const categoryTotal = periodSummary.categories.reduce(
-    (sum, category) => sum + category.quantity,
-    0,
-  );
+  const categoryChart = summarizeCategoryChart(periodSummary.categories);
+  const attentionRequests = requests
+    .filter((request) => returnedStatuses.has(request.status) || request.status === 'DRAFT')
+    .sort((a, b) =>
+      Number(returnedStatuses.has(b.status)) - Number(returnedStatuses.has(a.status)) ||
+      Date.parse(b.updated_at || b.created_at) - Date.parse(a.updated_at || a.created_at),
+    );
 
   function updateFilters(next: RequesterDashboardFilters) {
     setFilterValues(next);
@@ -531,75 +515,28 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
             />
           ),
           modules: (
-            <Card title="Requests by category" className="dashboard-radar-card">
+            <Card title="Requests by category" className="dashboard-radar-card" action={<button className="text-button" type="button" onClick={() => navigate('Requests')}>See all</button>}>
               {loading ? (
                 <LoadingRows />
-              ) : periodSummary.categories.length ? (
-                <div
-                  className="requester-radar-chart"
-                  role="img"
-                  aria-label={`Requests by category: ${periodSummary.categories
-                    .map(({ name, quantity }) => `${name}: ${quantity} items`)
-                    .join(', ')}`}
-                >
-                  <ResponsiveContainer width="100%" height="100%">
-                    <RadarChart
-                      data={periodSummary.categories.map(({ name, quantity }) => ({
-                        name,
-                        requests: quantity,
-                      }))}
-                      outerRadius="68%"
-                    >
-                      <PolarGrid stroke="#566076" />
-                      <PolarAngleAxis
-                        dataKey="name"
-                        tick={{
-                          fill: '#c3c8d5',
-                          fontSize: periodSummary.categories.length > 10 ? 6 : 8,
-                        }}
-                        tickLine={false}
-                      />
-                      <PolarRadiusAxis
-                        angle={90}
-                        domain={[0, 'auto']}
-                        tick={false}
-                        tickLine={false}
-                        axisLine={false}
-                      />
-                      <Tooltip
-                        contentStyle={{
-                          background: '#171d2c',
-                          border: '1px solid #3b4358',
-                          borderRadius: 8,
-                          color: '#f5f6fb',
-                          fontSize: 10,
-                        }}
-                        formatter={(value) => [`${value ?? 0} items`, 'Requested']}
-                      />
-                      <Radar
-                        dataKey="requests"
-                        stroke="#8b70ff"
-                        fill="#7654f6"
-                        fillOpacity={0.48}
-                      />
-                    </RadarChart>
-                  </ResponsiveContainer>
-                </div>
-              ) : (
-                <EmptyInsight text="No category totals to show yet." />
-              )}
-              {!loading && periodSummary.categories.length > 0 && (
-                <ul className="requester-radar-quantities" aria-label="Category quantities">
-                  {periodSummary.categories.map(({ name, quantity }, index) => (
+              ) : categoryChart.length ? (
+                <ul className="requester-category-bars" aria-label="Requested item quantities by category">
+                  {categoryChart.map(({ name, quantity }, index) => (
                     <li key={name}>
-                      <i
-                        style={{ backgroundColor: categoryColors[index % categoryColors.length] }}
-                      />
-                      <span title={name}>{name}</span>
-                      <strong>{quantity}</strong>
+                      <div>
+                        <span title={name}>{name}</span>
+                        <strong>{quantity.toLocaleString()}</strong>
+                      </div>
+                      <div className="requester-category-track" aria-hidden="true">
+                        <span style={{
+                          width: `${quantity / Math.max(...categoryChart.map((category) => category.quantity)) * 100}%`,
+                          backgroundColor: categoryColors[index % categoryColors.length],
+                        }} />
+                      </div>
                     </li>
                   ))}
                 </ul>
+              ) : (
+                <EmptyInsight text="No requested items in this period." />
               )}
             </Card>
           ),
@@ -619,8 +556,8 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
               {loading ? (
                 <LoadingRows />
               ) : periodSummary.items.length ? (
-                <ul className="space-y-4">
-                  {periodSummary.items.slice(0, 5).map((item) => (
+                <ul className="requester-preview-list">
+                  {periodSummary.items.slice(0, 4).map((item) => (
                     <li key={`${item.name}-${item.category}`}>
                       <div className="mb-1 flex items-start justify-between gap-3">
                         <div className="min-w-0">
@@ -651,8 +588,8 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
               {loading ? (
                 <LoadingRows />
               ) : periodSummary.recentRequests.length ? (
-                <ul className="space-y-4">
-                  {periodSummary.recentRequests.map((request) => (
+                <ul className="requester-preview-list">
+                  {periodSummary.recentRequests.slice(0, 3).map((request) => (
                     <li key={request.id} className="requester-recent-request">
                       <div className="min-w-0">
                         <p className="truncate font-medium text-content">
@@ -681,65 +618,34 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
             </Card>
           ),
           accounts: (
-            <Card title="Most requested by category">
+            <Card title="Needs your attention" className="requester-attention-card" action={<button className="text-button" type="button" onClick={() => navigate('Requests')}>See all</button>}>
               {loading ? (
                 <LoadingRows />
-              ) : periodSummary.categories.length ? (
+              ) : attentionRequests.length ? (
                 <>
-                  <div className="requester-donut-wrap">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie
-                          data={periodSummary.categories}
-                          dataKey="quantity"
-                          nameKey="name"
-                          cx="50%"
-                          cy="50%"
-                          innerRadius="57%"
-                          outerRadius="88%"
-                          paddingAngle={2}
-                          stroke="none"
-                        >
-                          {periodSummary.categories.map((category, index) => (
-                            <Cell
-                              key={category.name}
-                              fill={categoryColors[index % categoryColors.length]}
-                            />
-                          ))}
-                        </Pie>
-                        <Tooltip
-                          contentStyle={{
-                            background: '#171d2c',
-                            border: '1px solid #3b4358',
-                            borderRadius: 8,
-                            color: '#f5f6fb',
-                            fontSize: 10,
-                          }}
-                          formatter={(value) => [`${value ?? 0} items`, 'Requested']}
-                        />
-                      </PieChart>
-                    </ResponsiveContainer>
-                    <div className="requester-donut-total">
-                      <strong>{categoryTotal.toLocaleString()}</strong>
-                      <span>items</span>
-                    </div>
-                  </div>
-                  <ul className="requester-category-legend">
-                    {periodSummary.categories.map((category, index) => (
-                      <li key={category.name}>
-                        <span className="requester-legend-name">
-                          <i
-                            style={{ background: categoryColors[index % categoryColors.length] }}
-                          />
-                          {category.name}
-                        </span>
-                        <strong>{category.quantity}</strong>
-                      </li>
-                    ))}
+                  <p className="dashboard-panel-note">Outstanding across all dates</p>
+                  <ul className="requester-attention-list">
+                    {attentionRequests.slice(0, 3).map((request) => {
+                      const isDraft = request.status === 'DRAFT';
+                      return (
+                        <li key={request.id}>
+                          <button type="button" onClick={() => navigate(isDraft ? 'My Drafts' : 'Requests')}>
+                            <span className={`requester-attention-icon ${isDraft ? 'is-draft' : 'is-returned'}`} aria-hidden="true">
+                              {isDraft ? <LuClock3 size={18} /> : <LuTriangleAlert size={18} />}
+                            </span>
+                            <span className="requester-attention-text">
+                              <strong title={request.title}>{request.title || 'Untitled request'}</strong>
+                              <span>{isDraft ? 'Draft - finish your request' : 'Returned - correction needed'}</span>
+                            </span>
+                            <LuArrowRight size={16} aria-hidden="true" />
+                          </button>
+                        </li>
+                      );
+                    })}
                   </ul>
                 </>
               ) : (
-                <EmptyInsight text="No category totals to show yet." />
+                <EmptyInsight text="You're all caught up. No returned requests or unfinished drafts." />
               )}
             </Card>
           ),
@@ -776,11 +682,7 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
 }
 
 function LoadingRows() {
-  return (
-    <p className="py-8 text-center text-sm text-muted" role="status">
-      Loading analytics…
-    </p>
-  );
+  return <DashboardEmptyState text="Loading analytics..." loading />;
 }
 
 function EmptyInsight({ text }: { text: string }) {

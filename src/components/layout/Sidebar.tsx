@@ -518,7 +518,7 @@ export function Sidebar({
         </nav>
         <div className="sidebar-footer">
           <div className="sidebar-bottom">
-            <button onClick={() => toggleTheme()} aria-pressed={dark}>
+            <button className="sidebar-theme-toggle" onClick={() => toggleTheme()} aria-pressed={dark}>
               <span className="flex items-center gap-3">
                 <LuMoon size={20} aria-hidden="true" />
                 Dark Mode

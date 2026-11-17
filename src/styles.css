@@ -3726,8 +3726,8 @@
 }
 
 /* Primary button color for selected filters and option tabs in finance and department-head workspaces. */
-#root .app.app-shell :is([role="tab"][aria-selected="true"],[aria-pressed="true"]),
-#root .department-head-screen :is([role="tab"][aria-selected="true"],[aria-pressed="true"]) {
+#root .app.app-shell :is([role="tab"][aria-selected="true"],[aria-pressed="true"]):not(.sidebar-theme-toggle),
+#root .department-head-screen :is([role="tab"][aria-selected="true"],[aria-pressed="true"]):not(.sidebar-theme-toggle) {
   border-color:#704cf3 !important;
   background:#704cf3 !important;
   color:#fff !important;

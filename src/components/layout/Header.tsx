@@ -1,4 +1,5 @@
 import { useAccess } from '../../access/useAccess.ts';
+import { CatalogueCartButton } from '../procurement/CatalogueCart.tsx';
 import { usesNonApproverLayout } from '../../access/roleProfiles.ts';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
@@ -25,6 +26,7 @@ import { playNotificationSound, prepareNotificationSound } from '../../services/
 import { notificationRelatedConfigurationChangeId } from '../../api/activity/notificationsModel.ts';
 import {
   notificationIsApprovalRequest,
+  notificationIsCatalogue,
   notificationIsDelivery,
   notificationRelatedRequisitionId,
   notifyNotificationsChanged,
@@ -33,6 +35,7 @@ import {
 } from '../../api/activity/notifications.ts';
 
 interface HeaderProps {
+  onCheckoutCart?: () => void;
   data: DashboardData | null;
   navigate: Navigate;
   openSidebar: () => void;
@@ -45,6 +48,7 @@ interface HeaderProps {
 }
 
 export function Header({
+  onCheckoutCart,
   data,
   navigate,
   openSidebar,
@@ -152,6 +156,8 @@ export function Header({
     else if (requisitionId !== null && notificationIsApprovalRequest(item))
       onOpenApprovalRequest(requisitionId);
     else if (requisitionId !== null) onOpenRequest(requisitionId);
+    else if (notificationIsCatalogue(item) && accessProfile.id === 'finance')
+      navigate('Catalogue approvals');
     else navigate('Notifications');
   }
 
@@ -218,6 +224,7 @@ export function Header({
         </div>
       )}
       <div className="top-actions">
+        {accessProfile.capabilities.includes('createRequisition') && <CatalogueCartButton onCheckout={onCheckoutCart ?? (() => navigate('Create Requisition'))} />}
         {!operational && (
           <>
             {previewAction}

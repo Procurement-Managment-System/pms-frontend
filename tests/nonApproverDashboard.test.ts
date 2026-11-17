@@ -167,7 +167,9 @@ test('activity charts keep six reference dots and labels without showing every i
 });
 
 test('the shared shell ignores role-specific presentation flags for non-approvers and preserves their links', async () => {
-  const { AppShell } = await load('/src/components/layout/AppShell.tsx');
+  const { AppShell: BaseAppShell } = await load('/src/components/layout/AppShell.tsx');
+  const { CatalogueCartProvider } = await load('/src/components/procurement/CatalogueCart.tsx');
+  const AppShell = (props: Record<string, unknown>) => createElement(CatalogueCartProvider, {owner: 'shell-fixture'}, createElement(BaseAppShell, props));
   const { AccessProvider } = await load('/src/access/AccessContext.tsx');
   const { navigationForAccess, requestNavigationForAccess } = await load(
     '/src/config/navigation.ts',
@@ -233,7 +235,9 @@ test('the shared shell ignores role-specific presentation flags for non-approver
 });
 
 test('procurement uses the operational frame with grouped links and a bottom account menu', async () => {
-  const { AppShell } = await load('/src/components/layout/AppShell.tsx');
+  const { AppShell: BaseAppShell } = await load('/src/components/layout/AppShell.tsx');
+  const { CatalogueCartProvider } = await load('/src/components/procurement/CatalogueCart.tsx');
+  const AppShell = (props: Record<string, unknown>) => createElement(CatalogueCartProvider, {owner: 'shell-fixture'}, createElement(BaseAppShell, props));
   const { AccessProvider } = await load('/src/access/AccessContext.tsx');
   const { navigationForAccess, requestNavigationForAccess } = await load(
     '/src/config/navigation.ts',
