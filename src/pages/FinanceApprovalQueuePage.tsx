@@ -1,6 +1,6 @@
 import { CatalogueManagement } from '../components/system-admin/CatalogueManagement.tsx';
 import { OrganisationApprovalRequests } from './NotificationsPage.tsx';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { LuCheck, LuChevronDown, LuChevronRight, LuFileText, LuRefreshCw, LuSearch, LuSlidersHorizontal } from 'react-icons/lu';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
@@ -29,6 +29,9 @@ function dateLabel(value: string | null) {
 
 export function FinanceApprovalQueuePage({ includeSupplementalApprovals = true }: { includeSupplementalApprovals?: boolean } = {}) {
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
+  const [reviewDetails, setReviewDetails] = useState<Record<number, RequisitionRecord>>({});
+  const [budgetDetailErrors, setBudgetDetailErrors] = useState<Record<number, string>>({});
+  const requestedBudgetDetails = useRef(new Set<number>());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
@@ -49,11 +52,51 @@ export function FinanceApprovalQueuePage({ includeSupplementalApprovals = true }
     setLoading(true);
     setError('');
     void requisitionsApi.listForReview(controller.signal)
-      .then((items) => { if (!controller.signal.aborted) setRecords(items); })
+      .then((items) => {
+        if (!controller.signal.aborted) {
+          requestedBudgetDetails.current.clear();
+          setReviewDetails({});
+          setBudgetDetailErrors({});
+          setRecords(items);
+        }
+      })
       .catch((cause: unknown) => { if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : 'Finance approvals could not be loaded.'); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [revision]);
+
+  useEffect(() => {
+    const missing = records.filter((record) =>
+      record.status === 'SUBMITTED'
+      && !reviewDetails[record.id]
+      && !requestedBudgetDetails.current.has(record.id),
+    );
+    if (!missing.length) return;
+
+    const controller = new AbortController();
+    missing.forEach((record) => requestedBudgetDetails.current.add(record.id));
+    void Promise.all(missing.map(async (record) => {
+      try {
+        return { id: record.id, detail: await requisitionsApi.getFinanceReview(record.id, controller.signal) };
+      } catch (cause: unknown) {
+        return {
+          id: record.id,
+          error: cause instanceof Error ? cause.message : 'Department budget details could not be loaded.',
+        };
+      }
+    })).then((results) => {
+      if (controller.signal.aborted) return;
+      const nextDetails: Record<number, RequisitionRecord> = {};
+      const nextErrors: Record<number, string> = {};
+      results.forEach((result) => {
+        if (result.detail) nextDetails[result.id] = result.detail;
+        else nextErrors[result.id] = result.error ?? 'Department budget details could not be loaded.';
+      });
+      setReviewDetails((current) => ({ ...current, ...nextDetails }));
+      setBudgetDetailErrors((current) => ({ ...current, ...nextErrors }));
+    });
+    return () => controller.abort();
+  }, [records, reviewDetails]);
 
   const pending = useMemo(() => records.filter((record) => record.status === 'SUBMITTED' && record.can_review && !outcomes[record.id] && !votedIds.includes(record.id)), [records, outcomes, votedIds]);
   const inProgressCount = records.filter((record) => !outcomes[record.id] && record.status === 'SUBMITTED' && (!record.can_review || votedIds.includes(record.id))).length;
@@ -95,11 +138,25 @@ export function FinanceApprovalQueuePage({ includeSupplementalApprovals = true }
     setActionError('');
     setNotice('');
     try {
-      const updated = decision === 'approve'
-        ? await requisitionsApi.approve(record.id)
-        : decision === 'reject'
-          ? await requisitionsApi.reject(record.id, note)
-          : await requisitionsApi.returnForRevision(record.id, note);
+      let updated: RequisitionRecord;
+      if (decision === 'approve') {
+        const validation = await requisitionsApi.validateFinanceBudget(record.id);
+        setReviewDetails((current) => {
+          const detail = current[record.id];
+          return detail
+            ? { ...current, [record.id]: { ...detail, finance_budget_validation: validation } }
+            : current;
+        });
+        if (!validation.is_sufficient) {
+          setActionError(validation.message || 'Available department funds are insufficient for this request.');
+          return;
+        }
+        updated = await requisitionsApi.approve(record.id);
+      } else if (decision === 'reject') {
+        updated = await requisitionsApi.reject(record.id, note);
+      } else {
+        updated = await requisitionsApi.returnForRevision(record.id, note);
+      }
       const outcome: FinanceOutcome = decision === 'approve' ? 'Approved' : decision === 'reject' ? 'Rejected' : 'Returned';
       setRecords((current) => current.map((item) => item.id === record.id ? updated : item));
       const stageCompleted = decision !== 'approve' || updated.status !== 'SUBMITTED' || updated.current_level !== record.current_level;
@@ -175,18 +232,26 @@ export function FinanceApprovalQueuePage({ includeSupplementalApprovals = true }
       <div className="divide-y divide-line">
         {displayed.map((record) => {
           const total = amountFor(record);
-          const budget = record.department_budget;
+          const budgetRecord = reviewDetails[record.id] ?? record;
+          const budget = budgetRecord.department_budget;
           const outcome = outcomes[record.id];
           const available = budget?.available == null ? null : Number(budget.available);
+          const availableAfterRequest = budget?.available_after_request == null ? available : Number(budget.available_after_request);
+          const allocated = budget?.allocated == null ? null : Number(budget.allocated);
           const utilization = budget?.allocated && available != null ? Math.max(0, Math.min(100, Math.round(((Number(budget.allocated) - available) / Number(budget.allocated)) * 100))) : null;
+          const budgetStatus = !budget
+            ? budgetDetailErrors[record.id] ? 'Budget details unavailable' : 'Loading department budget'
+            : !budget.has_budget ? 'No department allocation'
+              : budget.exceeds_available ? 'Over Budget' : 'Within Budget';
           return <article key={record.id} className="finance-approval-item p-4">
             <div className="finance-approval-item-header flex flex-wrap items-start justify-between gap-3">
               <div className="flex min-w-0 items-start gap-3"><span className="rounded-lg bg-surface p-2 text-muted"><LuFileText size={17}/></span><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="m-0 text-sm font-bold">{record.title || 'Purchase request'}</h3><FinanceStatusBadge status={outcome || 'Pending'} /></div><p className="mb-0 mt-1 text-[11px] text-muted">{requestCode(record.id)} · {record.department_name || 'Department not set'} · Requested by {record.requester_name || `User ${record.requester}`} · {dateLabel(record.submitted_at)}</p></div></div>
               <strong className="text-sm">{total == null ? 'Amount incomplete' : formatUGX(total)}</strong>
             </div>
             <div className="mt-3 rounded-lg border border-line bg-surface/50 p-3">
-              <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[10px]"><strong className="text-content">Budget line · {record.cost_centre || 'Not available'}</strong><span className="text-muted">{available == null ? 'Budget figures are not available' : `${formatUGX(available)} available`}</span></div>
-              <div className="flex flex-wrap gap-2"><FinanceStatusBadge status={!budget?.has_budget ? 'Budget unavailable' : budget.exceeds_available ? 'Over Budget' : 'Within Budget'}>{!budget?.has_budget ? 'Budget data unavailable' : budget.exceeds_available ? 'Over Budget' : 'Budget assigned'}</FinanceStatusBadge><FinanceStatusBadge status={record.current_level_name || 'Finance approval stage'} /> <FinanceStatusBadge status={total == null ? 'Pending' : 'Priced'}>{total == null ? 'Item pricing incomplete' : `${record.items.length} priced item${record.items.length === 1 ? '' : 's'}`}</FinanceStatusBadge></div>
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[10px]"><strong className="text-content">Department budget · {record.department_name || 'Department not provided'}</strong><span className="text-muted">{availableAfterRequest == null ? budgetDetailErrors[record.id] ? 'Budget details could not be loaded' : 'Loading department budget…' : `${formatUGX(availableAfterRequest)} available after request`}</span></div>
+              {allocated != null && <p className="mb-2 text-[10px] text-muted">Allocated {formatUGX(allocated)}</p>}
+              <div className="flex flex-wrap gap-2"><FinanceStatusBadge status={budgetStatus}>{budgetStatus}</FinanceStatusBadge><FinanceStatusBadge status={record.current_level_name || 'Finance approval stage'} /> <FinanceStatusBadge status={total == null ? 'Pending' : 'Priced'}>{total == null ? 'Item pricing incomplete' : `${record.items.length} priced item${record.items.length === 1 ? '' : 's'}`}</FinanceStatusBadge></div>
               {utilization != null && <><div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"><div className="h-full rounded-full bg-emerald-600" style={{ width: `${utilization}%` }}/></div><p className="mb-0 mt-1 text-right text-[9px] text-muted">{utilization}% budget committed or spent</p></>}
             </div>
             {reasonFor === record.id && <div className="mt-3 grid gap-2">{actionError && <FinanceAlert tone="error">{actionError}</FinanceAlert>}<label className="text-[10px] font-semibold text-muted">Reason for rejection<textarea className="mt-1 min-h-20 w-full rounded-lg border border-line bg-panel p-2 text-xs text-content" value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Explain why the request is being returned or rejected."/></label></div>}
