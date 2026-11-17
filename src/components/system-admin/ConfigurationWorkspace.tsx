@@ -1216,7 +1216,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 return;
               }
               setEditorError('');
-              const savedChangeId: { value: string | null } = { value: null };
               const saved = await mutate(async () => {
                 if (tab === 'Document templates') {
                   return adminConfigurationApi.saveTemplate(
@@ -1224,7 +1223,8 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                     templateFile,
                   );
                 }
-                const change = await adminConfigurationApi.saveChange(
+                // Saving also submits approval-required changes on the server.
+                return adminConfigurationApi.saveChange(
                   {
                     tab,
                     record: draft,
@@ -1233,8 +1233,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                   },
                   editingChangeId,
                 );
-                savedChangeId.value = change.id;
-                return change;
               });
               if (!saved) {
                 if (!editing.id.includes(':') && editing.code) {
@@ -1243,11 +1241,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                   setEffective(selectedEffective);
                 }
                 return;
-              }
-              if (savedChangeId.value && data.approval_required_tabs?.includes(tab)) {
-                const submittedId = savedChangeId.value;
-                const submitted = await mutate(() => adminConfigurationApi.reviewChange(submittedId, 'submit'));
-                if (!submitted) return;
               }
               closeEditor();
               setNotice(data.approval_required_tabs?.includes(tab) ? 'Sent for approval.' : 'Changes saved.');
