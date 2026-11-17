@@ -5,6 +5,8 @@ import { request } from '../../api/client.ts';
 import { listRecords } from '../../hooks/useApiCollection.ts';
 import { adminConfigurationApi } from '../../api/settings/systemSettings.ts';
 import { notifyNotificationsChanged } from '../../api/activity/notifications.ts';
+import { useCurrentSessionUser } from '../../access/CurrentSessionContext.ts';
+import { accessProfileForRoles } from '../../access/roleProfiles.ts';
 import {
   LuCheck,
   LuClock3,
@@ -13,6 +15,7 @@ import {
   LuFileText,
   LuRefreshCw,
   LuSearch,
+  LuTrash2,
   LuX,
 } from 'react-icons/lu';
 import './catalogueApprovalStatus.css';
@@ -114,9 +117,11 @@ export function CatalogueManagement({
   onAddCategory?: () => void;
   onEditCategory?: (name: string) => void;
 }) {
+  const session = useCurrentSessionUser();
+  const canDeleteCategory = accessProfileForRoles(session?.roles ?? [])?.id === 'system-admin';
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [items, setItems] = useState<Item[]>([]);
-  const [categories, setCategories] = useState<{ name: string; type: string }[]>([]);
+  const [categories, setCategories] = useState<{ id: string; name: string; type: string }[]>([]);
   const [selected, setSelected] = useState('');
   const [rows, setRows] = useState<Row[]>([]);
   const [previewPage, setPreviewPage] = useState(1);
@@ -142,7 +147,7 @@ export function CatalogueManagement({
       if (!review) {
         const [loaded, approvedCategories] = await Promise.all([
           listRecords<Item>('/api/catalogue/items/'),
-          listRecords<{ name: string; type: string; status: string }>('/api/frontend/categories/'),
+          listRecords<{ id: string; name: string; type: string; status: string }>('/api/frontend/categories/'),
         ]);
         setItems(loaded);
         setCategories(approvedCategories.filter((category) => category.status === 'Active'));
@@ -190,6 +195,27 @@ export function CatalogueManagement({
       setRows(response.rows);
       setImportReport(response.import_report ?? []);
       setFile(upload);
+    } catch (reason) {
+      setError(errorText(reason));
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function deleteCategory(name: string) {
+    const category = categories.find((entry) => entry.name === name);
+    if (!category || !canDeleteCategory || busy) return;
+    if (!window.confirm(`Delete "${name}"? Items only in this category will be removed. Shared items will stay in their other categories. Past requests will be kept.`)) return;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      await request(`/api/frontend/categories/${encodeURIComponent(category.id)}/`, { method: 'DELETE' });
+      if (selected === name) setSelected('');
+      setNotice(`Category "${name}" deleted. Shared items remain in their other categories.`);
+      for (const path of ['/api/catalogue/items/', '/api/frontend/catalogue/', '/api/frontend/categories/']) {
+        window.dispatchEvent(new CustomEvent('greenhill:records-changed', { detail: { path } }));
+      }
+      setRevision((value) => value + 1);
     } catch (reason) {
       setError(errorText(reason));
     } finally {
@@ -863,6 +889,13 @@ export function CatalogueManagement({
                       onClick={() => onEditCategory(category)}
                     >
                       Edit category
+                    </button>
+                  )}
+                  {canDeleteCategory && categories.some((entry) => entry.name === category) && (
+                    <button type="button" disabled={busy || loading}
+                      className="inline-flex items-center gap-2 justify-self-start rounded-lg border border-red-500 px-3 py-2 text-sm font-semibold !text-red-500 hover:bg-red-500/10 disabled:opacity-50"
+                      onClick={() => void deleteCategory(category)} aria-label={`Delete category ${category}`}>
+                      <LuTrash2 aria-hidden="true" /> Delete category
                     </button>
                   )}
                 </div>
