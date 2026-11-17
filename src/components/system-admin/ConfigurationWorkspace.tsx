@@ -677,6 +677,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
           }
         />
       </Surface>
+      {area === 'organisation' && <OrganisationUpload onSubmitted={reload} />}
       <Surface
         title="Budget lines"
         note={
@@ -795,7 +796,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
         </small>
       </div>
       {area === 'access' && <UserOrganisationAssignments />}
-      {area === 'organisation' && <OrganisationUpload onSubmitted={reload} />}
       <div role="tablist" aria-label={section.label} className="sa-tabs">
         {section.tabs
           .filter((t) => area !== 'organisation' || !['Cost centres', 'Budget lines'].includes(t))
