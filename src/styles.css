@@ -3738,3 +3738,7 @@
 .cfo-purchase-orders .cfo-po-icon--blue { background: #e8f2ff; color: #1764ba; }
 .cfo-purchase-orders .cfo-po-icon--violet { background: #efebff; color: #704cf3; }
 .cfo-purchase-orders .cfo-po-icon--green { background: #e6f6ec; color: #28784c; }
+
+.cfo-verification-reviews .cfo-vr-icon { background: #efebff; color: #704cf3; }
+.cfo-verification-reviews .cfo-vr-icon--amber { background: #fff2da; color: #9a6712; }
+.cfo-verification-reviews .cfo-vr-icon--red { background: #fff0f0; color: #c53a48; }
