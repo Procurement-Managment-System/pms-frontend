@@ -28,6 +28,7 @@ import {
 } from '../../config/requisitions/formConfig.ts';
 import { useLookups } from '../../hooks/requisitions/useLookups.ts';
 import { useRequisitionForm } from '../../hooks/requisitions/useRequisitionForm.ts';
+import { useRequesterOrganisation } from '../../hooks/requisitions/useRequesterOrganisation.ts';
 import { requestCode } from '../../utils/recordCodes.ts';
 import type { SavedRequisition } from '../../api/requisitions/RequisitionService.ts';
 
@@ -128,6 +129,15 @@ export function CreateRequisitionForm({
     error: lookupError,
     loading: lookupsLoading,
   } = useLookups(form.requestKind, form.campus, form.department, form.category);
+  const { organisation, error: organisationError } = useRequesterOrganisation();
+  useEffect(() => {
+    if (!organisation || formLoading || draftLoadError) return;
+    if (form.campus !== organisation.campus) setField('campus', organisation.campus);
+    if (form.department !== organisation.department) {
+      setField('department', organisation.department);
+      setField('costCentre', '');
+    }
+  }, [organisation, formLoading, draftLoadError, form.campus, form.department, setField]);
   const [showClarification, setShowClarification] = useState(false);
   const [showCataloguePicker, setShowCataloguePicker] = useState(false);
   const addItemButton = useRef<HTMLButtonElement>(null);
@@ -384,27 +394,14 @@ export function CreateRequisitionForm({
                       )}
                     </FormField>
 
-                    <FormField id="campus" label="Campus" error={getFieldError('campus')}>
+                    <FormField id="campus" label="School" error={getFieldError('campus') || organisationError}>
                       {(control) => (
-                        <select
+                        <input
                           {...control}
                           value={form.campus}
-                          disabled={lookupsLoading}
-                          onChange={(e) => {
-                            setField('campus', e.target.value);
-                            setField('department', '');
-                            setField('costCentre', '');
-                          }}
-                        >
-                          <option value="">
-                            {lookupsLoading ? 'Loading campuses…' : 'Select campus'}
-                          </option>
-                          {campuses.map((campus) => (
-                            <option key={campus.id} value={campus.name}>
-                              {campus.name}
-                            </option>
-                          ))}
-                        </select>
+                          readOnly
+                          placeholder={organisation ? 'Not assigned' : 'Loading your school…'}
+                        />
                       )}
                     </FormField>
 
@@ -414,22 +411,12 @@ export function CreateRequisitionForm({
                       error={getFieldError('department')}
                     >
                       {(control) => (
-                        <select
+                        <input
                           {...control}
-                          value={form.department}
-                          disabled={lookupsLoading}
-                          onChange={(e) => {
-                            setField('department', e.target.value);
-                            setField('costCentre', '');
-                          }}
-                        >
-                          <option value="">Select department</option>
-                          {departments.map((department) => (
-                            <option key={department.id} value={department.id}>
-                              {department.name}
-                            </option>
-                          ))}
-                        </select>
+                          value={organisation?.department_name || ''}
+                          readOnly
+                          placeholder={organisation ? 'Not assigned' : 'Loading your department…'}
+                        />
                       )}
                     </FormField>
 
@@ -454,7 +441,7 @@ export function CreateRequisitionForm({
                       {(control) => (
                         <select
                           {...control}
-                          value={isEmergency ? 'normal' : form.priority}
+                          value={form.priority}
                           onChange={(e) =>
                             setField('priority', e.target.value as RequisitionPayload['priority'])
                           }
@@ -940,7 +927,7 @@ export function CreateRequisitionForm({
             <button
               type="button"
               onClick={saveDraft}
-              disabled={submitting || formLoading || Boolean(draftLoadError)}
+              disabled={submitting || formLoading || Boolean(draftLoadError) || !organisation?.department || Boolean(organisationError)}
               className={secondaryButtonClass}
             >
               <LuSave size={17} />
@@ -961,7 +948,7 @@ export function CreateRequisitionForm({
             )}
             <button
               type="submit"
-              disabled={submitting || formLoading || Boolean(draftLoadError)}
+              disabled={submitting || formLoading || Boolean(draftLoadError) || !organisation?.department || Boolean(organisationError)}
               className={primaryButtonClass}
             >
               {step === steps.length && <LuZap size={16} />}

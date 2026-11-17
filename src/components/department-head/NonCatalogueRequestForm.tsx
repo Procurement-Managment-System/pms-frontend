@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { LuCalendarDays, LuFileText, LuPaperclip, LuSend, LuX } from 'react-icons/lu';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
+import { useRequesterOrganisation } from '../../hooks/requisitions/useRequesterOrganisation.ts';
 import { requisitionsApi, type DraftPayload } from '../../api/requisitions/requisitions.ts';
 import '../../styles/department-head/createPurchaseRequest.css';
 import '../../styles/department-head/nonCatalogueRequest.css';
@@ -13,7 +14,7 @@ type FormValues = {
   department: string;
   costCentre: string;
   category: string;
-  priority: 'Normal' | 'High' | 'Emergency';
+  priority: 'Normal' | 'Emergency';
   itemType: ItemType | '';
   itemName: string;
   details: string;
@@ -71,13 +72,8 @@ export function NonCatalogueRequestForm({ open, dark, onClose, onSubmitted, init
   const [clarificationSent, setClarificationSent] = useState(false);
   const [clarificationNotice, setClarificationNotice] = useState('');
   const [delegateError, setDelegateError] = useState('');
-  const campuses = useApiCollection<{ id: number; name: string; is_active: boolean }>('/api/requisition-lookups/schools/', open);
-  const departments = useApiCollection<{ id: number; name: string; campus: string; is_active: boolean }>('/api/requisition-lookups/departments/', open);
+  const { organisation, error: organisationError } = useRequesterOrganisation(open);
   const users = useApiCollection<UserOption>('/api/requisition-lookups/people/', open);
-  const campusOptions = campuses.records.filter((campus) => campus.is_active);
-  const departmentOptions = departments.records.filter(
-    (department) => department.is_active && (!values.campus || department.campus === values.campus),
-  );
   const userOptions = users.records.filter((user) => user.is_active);
   const customItemIndex = requestItems.findIndex((item) => item.source === 'Other (not in catalogue)');
   const hasUnsavedChanges = JSON.stringify(values) !== JSON.stringify({ ...emptyForm, ...initialValues }) || files.length > 0;
@@ -97,6 +93,12 @@ export function NonCatalogueRequestForm({ open, dark, onClose, onSubmitted, init
       setFiles([]);
     }
   }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    if (!organisation) return;
+    setValues((current) => ({ ...current, campus: organisation.campus, department: organisation.department }));
+  }, [open, organisation]);
 
   useEffect(() => {
     if (!open) return;
@@ -151,14 +153,11 @@ export function NonCatalogueRequestForm({ open, dark, onClose, onSubmitted, init
             notes: values.comments,
           }]
         : [];
-    const department = departmentOptions.find(
-      (entry) => entry.name === values.department || String(entry.id) === values.department,
-    );
     const requestType = values.itemType === 'Services' ? 'services' : 'goods';
     return {
       title: values.title.trim(),
       campus: values.campus,
-      department: department?.id ?? null,
+      department: Number(organisation?.department) || null,
       cost_centre: values.costCentre,
       category: 'Other',
       justification: values.businessNeed,
@@ -269,11 +268,11 @@ export function NonCatalogueRequestForm({ open, dark, onClose, onSubmitted, init
               <div className="non-catalogue-step-heading"><span>1</span><div><h2>Basic information</h2><p>Tell us about your request.</p></div></div>
               <div className="non-catalogue-fields">
                 <label className="purchase-field non-catalogue-field-wide"><span>Requisition title <b>*</b></span><input required value={values.title} onChange={(e) => update('title', e.target.value)} placeholder="e.g. ICT equipment for the new term" /></label>
-                <label className="purchase-field"><span>Campus <b>*</b></span><select required value={values.campus} onChange={(e) => { update('campus', e.target.value); update('department', ''); }} disabled={campuses.loading}><option value="">{campuses.loading ? 'Loading campuses…' : 'Select campus'}</option>{campusOptions.map((campus) => <option key={campus.id} value={campus.name}>{campus.name}</option>)}</select>{campuses.error && <small className="non-catalogue-error" role="alert">Couldn't load campuses: {campuses.error}</small>}</label>
-                <label className="purchase-field"><span>Department <b>*</b></span><select required value={departmentOptions.find((entry) => entry.name === values.department || String(entry.id) === values.department)?.name ?? ''} onChange={(e) => update('department', e.target.value)} disabled={!values.campus || departments.loading}><option value="">{!values.campus ? 'Select a campus first' : 'Select department'}</option>{departmentOptions.map((department) => <option key={department.id} value={department.name}>{department.name}</option>)}</select>{departments.error && <small className="non-catalogue-error" role="alert">Couldn't load departments: {departments.error}</small>}</label>
+                <label className="purchase-field"><span>School <b>*</b></span><input required readOnly value={values.campus} placeholder={organisation ? 'Not assigned' : 'Loading your school…'} />{organisationError && <small className="non-catalogue-error" role="alert">{organisationError}</small>}</label>
+                <label className="purchase-field"><span>Department <b>*</b></span><input required readOnly value={organisation?.department_name || ''} placeholder={organisation ? 'Not assigned' : 'Loading your department…'} /></label>
                 <label className="purchase-field"><span>Cost centre</span><input value={values.costCentre} onChange={(e) => update('costCentre', e.target.value)} placeholder="Enter cost centre code or name" /></label>
                 <label className="purchase-field"><span>Category <b>*</b></span><input required value={values.category} onChange={(e) => update('category', e.target.value)} /></label>
-                <label className="purchase-field"><span>Priority</span><select value={values.priority} onChange={(e) => update('priority', e.target.value as FormValues['priority'])}><option>Normal</option><option>High</option><option>Emergency</option></select></label>
+                <label className="purchase-field"><span>Priority</span><select value={values.priority} onChange={(e) => update('priority', e.target.value as FormValues['priority'])}><option>Normal</option><option>Emergency</option></select></label>
                 <label className="non-catalogue-emergency"><input type="checkbox" checked={values.priority === 'Emergency'} onChange={(e) => update('priority', e.target.checked ? 'Emergency' : 'Normal')} /><span><strong>Emergency request</strong><small>Requires urgent review</small></span></label>
               </div>
             </section>
@@ -348,11 +347,11 @@ export function NonCatalogueRequestForm({ open, dark, onClose, onSubmitted, init
           </div>
           <footer className="non-catalogue-dialog-actions">
             <button className="purchase-button purchase-button-outline" type="button" onClick={requestClose}>Cancel</button>
-            <button className="purchase-button purchase-button-outline" type="button" onClick={saveDraft}>Save as Draft</button>
+            <button className="purchase-button purchase-button-outline" type="button" onClick={saveDraft} disabled={!organisation?.department || Boolean(organisationError)}>Save as Draft</button>
             {submissionState === 'submitted' ? (
               <button className="purchase-button purchase-button-primary" type="button" onClick={() => onSubmitted?.(savedDraftId ?? undefined)}>View Request</button>
             ) : (
-              <button className="purchase-button purchase-button-primary" type="submit" disabled={submissionState === 'submitting'}>
+              <button className="purchase-button purchase-button-primary" type="submit" disabled={submissionState === 'submitting' || !organisation?.department || Boolean(organisationError)}>
                 <LuSend size={14} /> {submissionState === 'submitting' ? 'Submitting' : submissionState === 'error' ? 'Try again' : 'Submit for Finance approval'}
               </button>
             )}
