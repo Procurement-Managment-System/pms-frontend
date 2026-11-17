@@ -306,16 +306,19 @@
 }
 
 .requests-breakdown {
-  display: grid;
-  min-height: 115px;
-  grid-template-columns: minmax(64px, 0.8fr) minmax(0, 1.2fr);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  min-height: 148px;
   align-items: center;
-  gap: clamp(8px, 1.2vw, 16px);
+  gap: 20px 24px;
+  padding: 10px 0;
 }
 
 .requests-donut {
   display: grid;
-  width: min(100%, 84px);
+  width: 148px;
+  flex: 0 0 148px;
   aspect-ratio: 1;
   justify-self: center;
   place-items: center;
@@ -325,21 +328,25 @@
 
 .requests-donut > div {
   display: grid;
-  width: 68%;
+  width: 75%;
   aspect-ratio: 1;
   align-content: center;
   justify-items: center;
+  gap: 5px;
   border-radius: 50%;
   background: var(--panel);
 }
 
-.requests-donut strong {
-  font-size: 17px;
+#root .requests-donut strong {
+  font-size: 24px !important;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
 }
 
-.requests-donut small {
+#root .requests-donut small {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 11px !important;
+  line-height: 1.2;
 }
 
 .requests-breakdown ul,
@@ -352,8 +359,9 @@
 }
 
 .requests-breakdown ul {
-  width: 100%;
+  flex: 1 0 130px;
   min-width: 0;
+  max-width: 260px;
 }
 
 .requests-breakdown li {
@@ -361,7 +369,7 @@
   min-width: 0;
   grid-template-columns: 8px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 5px;
+  gap: 10px;
   color: var(--muted);
   font-size: 12px;
 }
@@ -1215,8 +1223,7 @@
   }
 
   .requests-breakdown {
-    grid-template-columns: minmax(64px, 0.65fr) minmax(0, 1.35fr);
-    gap: 12px;
+    gap: 20px;
   }
 }
 
