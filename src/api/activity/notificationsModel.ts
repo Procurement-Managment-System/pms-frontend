@@ -33,3 +33,11 @@ export function notificationRequisitionId(notification: NotificationRecord): num
     ? notificationRelatedRequisitionId(notification)
     : null;
 }
+
+export function notificationRelatedConfigurationChangeId(
+  notification: NotificationRecord,
+): string | null {
+  if (notification.related_type.trim().toLowerCase() !== 'configuration.configurationchange') return null;
+  const id = String(notification.related_id).trim();
+  return /^\d+$/.test(id) ? id : null;
+}
