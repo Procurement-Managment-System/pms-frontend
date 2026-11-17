@@ -628,7 +628,7 @@ export default function RequestDetailsPage({
       {isInProgress && (
         <section className="request-progress-notice" aria-live="polite">
           <h2>Your request is being reviewed</h2>
-          <p>{trackerCurrentLabel.replace(/^Currently in\s*/i, '')} is underway. Progress will update as each stage is completed.</p>
+          <p>Review is underway. Progress will update as each stage is completed.</p>
         </section>
       )}
 

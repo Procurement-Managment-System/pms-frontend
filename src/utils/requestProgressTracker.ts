@@ -7,9 +7,36 @@ import type {
 import type { WorkflowStage } from '../types/requests.ts';
 
 type TrackerTone = 'good' | 'warn' | 'bad' | 'neutral';
-type TrackerStatus = 'completed' | 'in_progress' | 'returned' | 'rejected' | 'pending';
+type TrackerStatus =
+  'completed' | 'in_progress' | 'returned' | 'rejected' | 'pending' | 'not_required';
 
 const APPROVED_STATUSES = ['APPROVED', 'RECEIVED', 'DELIVERED', 'VERIFIED', 'DISPUTED'];
+
+function summarise(stages: WorkflowStage[], approvalDone: boolean) {
+  const stopped = stages.find(
+    (stage) => stage.status === 'returned' || stage.status === 'rejected',
+  );
+  if (stopped)
+    return {
+      stages,
+      currentLabel: `${stopped.status === 'returned' ? 'Returned' : 'Rejected'} at ${stopped.name}`,
+      tone: 'bad' as const,
+    };
+  const current = stages.filter((stage) => stage.status === 'in_progress');
+  if (current.length)
+    return {
+      stages,
+      currentLabel: `In progress: ${current.map((stage) => stage.name).join(' and ')}`,
+      tone: 'warn' as const,
+    };
+  if (
+    approvalDone &&
+    stages.length > 1 &&
+    stages.every((stage) => stage.status === 'completed' || stage.status === 'not_required')
+  )
+    return { stages, currentLabel: 'Approval complete', tone: 'good' as const };
+  return { stages, currentLabel: 'Awaiting approval', tone: 'neutral' as const };
+}
 
 export function buildTrackerStages({
   request,
@@ -25,11 +52,56 @@ export function buildTrackerStages({
   const lastReview = tracking?.latest_review ?? reviews.at(-1) ?? null;
   const status = request.status;
   const approvalDone = APPROVED_STATUSES.includes(status);
-  const rejected = status === 'REJECTED' || (status === 'DRAFT' && lastReview?.decision === 'rejected');
-  const returned = !rejected && (
-    status === 'RETURNED_FOR_REVISION' || (status === 'DRAFT' && Boolean(tracking?.needs_changes))
-  );
+  const rejected =
+    status === 'REJECTED' || (status === 'DRAFT' && lastReview?.decision === 'rejected');
+  const returned =
+    !rejected &&
+    (status === 'RETURNED' ||
+      status === 'RETURNED_FOR_REVISION' ||
+      (status === 'DRAFT' && Boolean(tracking?.needs_changes)));
   const underReview = status === 'SUBMITTED';
+
+  // Tracking includes the full assigned chain, even for legacy requests without a route.
+  if (tracking?.approval_stages?.length) {
+    const definitions = [...tracking.approval_stages].sort((a, b) => a.order - b.order);
+    const currentLevel = tracking.current_level ?? request.current_level ?? lastReview?.level;
+    const returnedIndex = Math.max(
+      0,
+      definitions.findIndex((stage) => stage.id === currentLevel),
+    );
+    const stages: WorkflowStage[] = [
+      {
+        name: 'Requisition',
+        role: 'Requester',
+        date: formatStageDate(request.submitted_at),
+        status: request.submitted_at
+          ? 'completed'
+          : status === 'DRAFT' && !returned
+            ? 'in_progress'
+            : 'pending',
+      },
+      ...definitions.map((stage, index): WorkflowStage => ({
+        name: stage.name,
+        role: stage.is_parallel
+          ? `${stage.role || 'Review'} · Parallel review`
+          : stage.role || 'Approval',
+        date: formatStageDate(stage.acted_at),
+        status:
+          returned && index === returnedIndex
+            ? 'returned'
+            : stage.state === 'current'
+              ? 'in_progress'
+              : stage.state === 'completed'
+                ? 'completed'
+                : stage.state === 'rejected'
+                  ? 'rejected'
+                  : stage.state === 'not_required'
+                    ? 'not_required'
+                    : 'pending',
+      })),
+    ];
+    return summarise(stages, approvalDone);
+  }
 
   const definitions = route?.stages?.length
     ? [...route.stages]
@@ -47,12 +119,16 @@ export function buildTrackerStages({
     const matchingIndex = definitions.findIndex((definition) => {
       const level = definition.levelName.trim().toLowerCase();
       const name = definition.name.trim().toLowerCase();
-      return level === target
-        || name === target
-        || (target.includes('budget') && (level.includes('budget') || name.includes('budget')))
-        || (target.includes('department') && (level.includes('department') || name.includes('department')))
-        || (target.includes('finance') && (level.includes('finance') || name.includes('finance')))
-        || (target.includes('procurement') && (level.includes('procurement') || name.includes('procurement')));
+      return (
+        level === target ||
+        name === target ||
+        (target.includes('budget') && (level.includes('budget') || name.includes('budget'))) ||
+        (target.includes('department') &&
+          (level.includes('department') || name.includes('department'))) ||
+        (target.includes('finance') && (level.includes('finance') || name.includes('finance'))) ||
+        (target.includes('procurement') &&
+          (level.includes('procurement') || name.includes('procurement')))
+      );
     });
     if (matchingIndex >= 0) activeIndex = matchingIndex;
   }
@@ -61,7 +137,9 @@ export function buildTrackerStages({
     {
       name: 'Requisition',
       role: 'submitted',
-      date: formatStageDate(request.submitted_at || ((rejected || returned) ? request.created_at : null)),
+      date: formatStageDate(
+        request.submitted_at || (rejected || returned ? request.created_at : null),
+      ),
       status: request.submitted_at || rejected || returned ? 'completed' : 'pending',
     },
   ];
@@ -86,24 +164,19 @@ export function buildTrackerStages({
     rows.push({ name: definition.name, role: definition.role, date, status: stageStatus });
   });
 
-  const stages = rows as unknown as WorkflowStage[];
-  const stopped = rows.find((row) => row.status === 'rejected' || row.status === 'returned');
-  const current = rows.find((row) => row.status === 'in_progress');
-  if (stopped) {
-    return {
-      stages,
-      currentLabel: `${stopped.status === 'rejected' ? 'Rejected' : 'Returned'} at ${stopped.name}`,
-      tone: stopped.status === 'rejected' ? 'bad' : 'warn',
-    };
-  }
-  if (rows.every((row) => row.status === 'completed')) {
-    return { stages, currentLabel: 'Completed', tone: 'good' };
-  }
-  if (current) {
-    const activity = current.role === 'review'
-      ? `${current.name} review`
-      : `${current.name} ${current.role}`.trim();
-    return { stages, currentLabel: `Currently in ${activity}`, tone: 'neutral' };
-  }
-  return { stages, currentLabel: '', tone: 'neutral' };
+  if (!definitions.length)
+    rows.push({
+      name: tracking?.current_level_name || request.current_level_name || 'Approval review',
+      role: 'Approval',
+      date: '',
+      status: rejected
+        ? 'rejected'
+        : returned
+          ? 'returned'
+          : underReview
+            ? 'in_progress'
+            : 'pending',
+    });
+
+  return summarise(rows, approvalDone);
 }

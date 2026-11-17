@@ -64,6 +64,7 @@ export interface RequisitionTracking {
   latest_review: RequisitionTrackingReview | null;
   reviews?: RequisitionTrackingReview[];
   pending_approvers?: { id: number; name: string }[];
+  approval_stages?: RequisitionApprovalStage[];
 }
 
 export interface RequisitionApprovalHistoryEntry {
@@ -90,6 +91,7 @@ export interface RequisitionApprovalStage {
   id: number;
   name: string;
   order: number;
+  is_parallel?: boolean;
   role: string;
   state: 'completed' | 'current' | 'rejected' | 'upcoming' | 'not_required' | 'not_reached';
   approver: string | null;
