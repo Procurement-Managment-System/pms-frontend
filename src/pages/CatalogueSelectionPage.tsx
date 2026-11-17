@@ -99,13 +99,13 @@ export function CatalogueSelectionPage({
   onOtherRequest,
   onEditDraft,
 }: CatalogueSelectionPageProps) {
-  const catalogue = useApiCollection<CatalogueApiItem>('/api/catalogue/items/');
+  const catalogue = useApiCollection<CatalogueApiItem>('/api/catalogue/items/', true, false, { pageSize: 500, progressive: true });
   const campuses = useApiCollection<Campus>('/api/requisition-lookups/schools/');
   const departments = useApiCollection<Department>('/api/requisition-lookups/departments/');
   const costCentres = useApiCollection<CostCentre>('/api/requisition-lookups/cost-centers/');
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All categories');
-  const categoryApi = useApiCollection<{ id: string; name: string; status: string }>('/api/frontend/categories/', canDelete);
+  const categoryApi = useApiCollection<{ id: string; name: string; status: string }>('/api/frontend/categories/', canDelete, false, { pageSize: 500, progressive: true });
   const [type, setType] = useState('Goods & services');
   const [campus, setCampus] = useState('');
   const [department, setDepartment] = useState('');

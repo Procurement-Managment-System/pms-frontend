@@ -201,13 +201,14 @@ export function CatalogueBrowser({
               Try again
             </button>
           </div>
-        ) : loading ? (
+        ) : loading && !allItems.length ? (
           <p role="status" className="catalogue-browser-empty">
             Loading approved items…
           </p>
         ) : (
           <>
-            {!items.length && (
+            {loading && <p role="status">Loading more items…</p>}
+            {!items.length && !loading && (
               <div className="catalogue-browser-empty">
                 <LuPackage size={28} aria-hidden="true" />
                 <h3>{allItems.length ? 'No matching items' : 'No approved items yet'}</h3>
