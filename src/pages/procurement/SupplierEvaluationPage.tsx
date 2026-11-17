@@ -64,7 +64,7 @@ export function SupplierEvaluationPage({ onBack, onNavigateStage }: { onBack: ()
 
   return <DashboardPageLayout
     eyebrow="Home / Sourcing / Comparative Evaluation"
-    title="Comparative Quotation Analysis"
+    title="Bid Evaluation"
     description="Review supplier responses and quoted prices for closed RFQs and RFPs."
     className="procurement-requisitions"
     controls={<><button type="button" onClick={exportComparison} disabled={!quotes.length} className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-content transition-colors hover:border-accent hover:bg-accent hover:text-white disabled:cursor-not-allowed disabled:opacity-50"><LuDownload size={13}/>Export</button><button type="button" onClick={() => onNavigateStage('Committee')} className="rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white hover:opacity-90">Open Bid Evaluation</button></>}
