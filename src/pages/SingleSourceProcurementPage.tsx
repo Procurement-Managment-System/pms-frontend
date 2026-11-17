@@ -7,7 +7,6 @@ import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/req
 import { suppliersApi, type ProcurementSupplier } from '../api/suppliers.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import { ProcurementMetricCard } from '../components/procurement/ProcurementMetricCard.tsx';
-import { ProcurementWorkflowStages } from '../components/procurement/ProcurementWorkflowStages.tsx';
 import { OpenTenderWorkspace, RestrictedTenderWorkspace } from './RestrictedTenderWorkspace.tsx';
 import type { SourcingDraftRoute } from './SourcingDraftsPage.tsx';
 import type { Navigate } from '../types';
@@ -528,7 +527,7 @@ export function SingleSourceProcurementPage({
 
   useEffect(() => {
     const controller = new AbortController();
-    void requisitionsApi.listAll(controller.signal)
+    void requisitionsApi.listApproved(controller.signal)
       .then(setOverviewRecords)
       .catch((reason: unknown) => {
         if (!controller.signal.aborted) setOverviewError(reason instanceof Error ? reason.message : 'Sourcing records could not be loaded.');
@@ -706,7 +705,7 @@ export function SingleSourceProcurementPage({
       }
       const rule = matchingMethodRule(record, rules, ['rfq']);
       if (!rule) {
-        setErrors({ rfqRequisition: 'No active RFQ rule matches this requisition amount.' });
+        setErrors({ rfqRequisition: hasRfqRule ? 'No active RFQ rule matches this requisition amount.' : noRfqRuleMessage });
         return;
       }
       const activeSupplierIds = new Set(suppliers.map((supplier) => supplier.id));
@@ -785,6 +784,13 @@ export function SingleSourceProcurementPage({
             : 'Review the required documents and response deadlines.';
   const budgetSummary = linkedRequisition?.department_budget;
   const sourcingRecords = overviewRecords.filter((record) => record.status === 'APPROVED' && (record.procurement_method || record.procurement_rule || record.sourcing_status !== 'NOT_ASSIGNED'));
+  // Approved requests with no sourcing document yet still belong in the pipeline,
+  // so the Procurement Officer can see them and start sourcing.
+  const awaitingSourcingRecords = overviewRecords.filter((record) => record.status === 'APPROVED' && !sourcingRecords.includes(record));
+  const awaitingSourcingIds = new Set(awaitingSourcingRecords.map((record) => record.id));
+  const pipelineRecords = [...awaitingSourcingRecords, ...sourcingRecords];
+  const hasRfqRule = rules.some((rule) => rule.procurement_method === 'rfq');
+  const noRfqRuleMessage = 'No active RFQ procurement rule is configured. A System Admin must add an RFQ rule whose value range covers this requisition.';
   const rfqRecords = sourcingRecords.filter((record) => /rfq|quotation|rfp|proposal/i.test(`${record.procurement_method ?? ''} ${record.procurement_method_display ?? ''}`));
   const proposalRecords = rfqRecords.filter((record) => /rfp|proposal/i.test(`${record.procurement_method ?? ''} ${record.procurement_method_display ?? ''}`));
   const tenderRecords = sourcingRecords.filter((record) => /tender/i.test(`${record.procurement_method ?? ''} ${record.procurement_method_display ?? ''}`));
@@ -799,7 +805,7 @@ export function SingleSourceProcurementPage({
   const selectedConversionRecords = readyToConvertRecords.filter((record) => selectedConversionIds.includes(record.id));
   const visibleRfqRecords = rfqRecords
     .filter((record) => !overviewSearch.trim() || [requestCode(record.id), record.title, record.procurement_method_display ?? '', record.proposed_supplier ?? ''].some((value) => value.toLowerCase().includes(overviewSearch.trim().toLowerCase())));
-  const visibleSourcingRecords = (overviewTab === 'RFQs / RFPs' ? rfqRecords : overviewTab === 'Tenders' ? tenderRecords : overviewTab === 'Direct Procurement' ? directRecords : sourcingRecords)
+  const visibleSourcingRecords = (overviewTab === 'RFQs / RFPs' ? rfqRecords : overviewTab === 'Tenders' ? tenderRecords : overviewTab === 'Direct Procurement' ? directRecords : pipelineRecords)
     .filter((record) => !overviewSearch.trim() || [requestCode(record.id), record.title, record.procurement_method_display ?? '', record.proposed_supplier ?? ''].some((value) => value.toLowerCase().includes(overviewSearch.trim().toLowerCase())));
   const selectedRfqRecords = rfqRecords.filter((record) => selectedRfqIds.includes(record.id));
   const visibleSelectedRfqIds = selectedRfqRecords.map((record) => record.id);
@@ -928,7 +934,7 @@ export function SingleSourceProcurementPage({
       }
       if (!matchingMethodRule(record, rules, ['rfq'])) {
         setLinkedRequisition(null);
-        setErrors((current) => ({ ...current, rfqRequisition: 'No active RFQ rule matches this requisition amount.' }));
+        setErrors((current) => ({ ...current, rfqRequisition: hasRfqRule ? 'No active RFQ rule matches this requisition amount.' : noRfqRuleMessage }));
         return;
       }
       setLinkedRequisition(record);
@@ -980,7 +986,7 @@ export function SingleSourceProcurementPage({
     return (
       <DashboardPageLayout
         eyebrow="Home / Sourcing / Sourcing Overview"
-        title="Sourcing Overview"
+        title="Sourcing & RFQs"
         description="Track sourcing from method assignment through supplier quotations and award."
         controls={(
           <div className="flex items-center gap-2">
@@ -1020,14 +1026,6 @@ export function SingleSourceProcurementPage({
         )}
         className="procurement-sourcing-overview"
       >
-        <ProcurementWorkflowStages
-          activeLabel="Sourcing"
-          navigate={navigate}
-          onStageClick={(label, page) => {
-            if (label === 'Sourcing') setPageView('overview');
-            else navigate(page);
-          }}
-        />
         <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Sourcing summary">
           <ProcurementMetricCard icon={<LuClipboardList size={18} />} label="Active sourcing" value={overviewLoading ? '…' : sourcingRecords.length} detail="Approved requisitions with a method" />
           <ProcurementMetricCard icon={<LuFileText size={18} />} label="RFQ / RFP routes" value={overviewLoading ? '…' : rfqRecords.length} detail="Using an RFQ or RFP method" />
@@ -1045,6 +1043,11 @@ export function SingleSourceProcurementPage({
             onSeparateRfqs={() => startSeparateRfqDrafts(selectedConversionRecords.map((record) => record.id))}
             onConvert={openRfqRoute}
           />
+        )}
+        {!overviewLoading && !rulesLoading && !rulesError && !hasRfqRule && awaitingSourcingRecords.length > 0 && (
+          <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+            {awaitingSourcingRecords.length} approved {awaitingSourcingRecords.length === 1 ? 'requisition is' : 'requisitions are'} awaiting sourcing, but no active RFQ procurement rule is configured, so RFQs cannot be created yet. Ask a System Admin to add RFQ rules covering the request values.
+          </div>
         )}
         <section className="overflow-hidden rounded-xl border border-line bg-panel">
           <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -1075,7 +1078,7 @@ export function SingleSourceProcurementPage({
                 className={`shrink-0 border-b-2 px-1 py-3 text-xs font-semibold transition-colors ${overviewTab === tab ? 'border-[#704cf3] text-[#704cf3]' : 'border-transparent text-muted hover:text-[#704cf3]'}`}
               >
                 {tab}
-                {tab === 'Sourcing Pipeline' ? ` (${sourcingRecords.length})` : tab === 'RFQs / RFPs' ? ` (${rfqRecords.length})` : tab === 'Tenders' ? ` (${tenderRecords.length})` : ` (${directRecords.length})`}
+                {tab === 'Sourcing Pipeline' ? ` (${pipelineRecords.length})` : tab === 'RFQs / RFPs' ? ` (${rfqRecords.length})` : tab === 'Tenders' ? ` (${tenderRecords.length})` : ` (${directRecords.length})`}
               </button>
             ))}
           </div>
@@ -1118,10 +1121,10 @@ export function SingleSourceProcurementPage({
                     <tr key={record.id} className="border-t border-line text-content hover:bg-surface/70">
                       <td className="whitespace-nowrap px-4 py-3 font-semibold">{requestCode(record.id)}</td>
                       <td className="max-w-56 truncate px-4 py-3" title={record.title}>{record.title}</td>
-                      <td className="px-4 py-3">{record.procurement_method_display || 'Method not specified'}</td>
+                      <td className="px-4 py-3">{record.procurement_method_display || (awaitingSourcingIds.has(record.id) ? 'Not assigned yet' : 'Method not specified')}</td>
                       <td className="px-4 py-3">{record.proposed_supplier || 'Supplier not selected'}</td>
-                      <td className="px-4 py-3"><span className="rounded-full bg-blue-100 px-2.5 py-1 text-[10px] font-semibold text-blue-800 dark:bg-blue-950/60 dark:text-blue-200">{(record.sourcing_status || record.status_display).replace(/_/g, ' ')}</span></td>
-                      <td className="px-4 py-3"><button type="button" onClick={() => { setRouteChoice(''); setPageView('route-select'); }} className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-2 text-[11px] font-semibold text-white hover:bg-blue-700">Open route <LuArrowRight size={13} /></button></td>
+                      <td className="px-4 py-3"><span className="rounded-full bg-blue-100 px-2.5 py-1 text-[10px] font-semibold text-blue-800 dark:bg-blue-950/60 dark:text-blue-200">{awaitingSourcingIds.has(record.id) ? 'Awaiting sourcing' : (record.sourcing_status || record.status_display).replace(/_/g, ' ')}</span></td>
+                      <td className="px-4 py-3"><button type="button" onClick={() => { setRouteChoice(''); setPageView('route-select'); }} className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-2 text-[11px] font-semibold text-white hover:bg-blue-700">{awaitingSourcingIds.has(record.id) ? 'Start sourcing' : 'Open route'} <LuArrowRight size={13} /></button></td>
                     </tr>
                   ))}
                 </tbody>
@@ -1398,7 +1401,7 @@ export function SingleSourceProcurementPage({
                     <td className="whitespace-nowrap px-3 py-2.5 text-content">{requisitionValue(record) == null ? 'Not priced' : `USh ${batchValueFormatter.format(requisitionValue(record)!)}`}</td>
                     <td className="px-3 py-2.5 text-content">{record.items.length}</td>
                   </tr>)}
-                  {!overviewLoading && !rulesLoading && visibleBatchRequisitions.length === 0 && <tr><td colSpan={7} className="px-4 py-10 text-center text-sm text-muted">{batchRequisitionRecords.length ? 'No requisitions match these filters.' : 'No approved requisitions are currently eligible for an RFQ batch.'}</td></tr>}
+                  {!overviewLoading && !rulesLoading && visibleBatchRequisitions.length === 0 && <tr><td colSpan={7} className="px-4 py-10 text-center text-sm text-muted">{batchRequisitionRecords.length ? 'No requisitions match these filters.' : (hasRfqRule ? 'No approved requisitions are currently eligible for an RFQ batch.' : noRfqRuleMessage)}</td></tr>}
                   {(overviewLoading || rulesLoading) && <tr><td colSpan={7} className="px-4 py-10 text-center text-sm text-muted">Loading approved requisitions and RFQ rules…</td></tr>}
                 </tbody>
               </table>

@@ -406,6 +406,9 @@ export const requisitionsApi = {
   listAll: async (signal?: AbortSignal, withoutAuth = false) =>
     (await listRecords<RawRequisition>('/api/requisitions/?page_size=100', signal, withoutAuth)).map(normalizeRequisition),
 
+  listApproved: async (signal?: AbortSignal, withoutAuth = false) =>
+    (await listRecords<RawRequisition>('/api/requisitions/?status=APPROVED&page_size=100', signal, withoutAuth)).map(normalizeRequisition),
+
   listDepartmentRequests: async (signal?: AbortSignal): Promise<RequisitionRecord[]> => {
     const dashboard = await getDepartmentDashboard(10, signal);
     const query = new URLSearchParams({ department: String(dashboard.department.id), page_size: '100' });

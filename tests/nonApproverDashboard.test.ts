@@ -101,12 +101,12 @@ test('procurement officers render the dedicated role dashboard', async () => {
   const html = await renderDashboard('procurement-officer');
   assert.match(html, /role-dashboard procurement-officer-dashboard/);
   for (const label of [
-    'Purchase Requisitions',
+    'Approved Requisitions',
     'Purchase Orders',
     'Ready to Source',
     'Active Suppliers',
     'Budget Utilization',
-    'Recent Requisitions',
+    'Recent Approved Requisitions',
     'My Tasks',
   ]) {
     assert.ok(html.includes(label), label);

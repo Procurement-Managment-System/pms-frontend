@@ -100,7 +100,7 @@ export function ProcurementDeliveriesPage() {
     { label: 'Overdue', count: counts.overdue }, { label: 'All Deliveries' },
   ];
 
-  return <DashboardPageLayout eyebrow="Procurement / Deliveries" title="Deliveries & Fulfilment" description="Track expected, ongoing and completed deliveries for approved purchase orders."
+  return <DashboardPageLayout eyebrow="Procurement / Deliveries" title="Deliveries" description="Track expected, ongoing and completed deliveries for approved purchase orders."
     controls={<button type="button" onClick={exportRows} className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-3.5 py-2.5 text-xs font-semibold text-content"><LuDownload size={14} />Export</button>}>
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
       {[['Expected Deliveries', counts.expected, 'Within next 30 days', 'text-violet-400'], ['In Transit', counts.transit, 'Items on the way', 'text-sky-400'], ['Partially Delivered', counts.partial, 'Pending balance', 'text-amber-400'], ['Delivered', counts.delivered, 'Receipt recorded', 'text-emerald-400'], ['Overdue', counts.overdue, 'Past expected date', 'text-rose-400']].map(([label, value, note, tone]) => <article key={String(label)} className="rounded-xl border border-line bg-panel p-3"><div className={`text-[11px] font-semibold ${tone}`}>{label}</div><div className="mt-1 text-2xl font-bold text-content">{value}</div><div className="mt-1 text-[10px] text-muted">{note}</div></article>)}

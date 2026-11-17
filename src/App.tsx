@@ -72,6 +72,7 @@ import { PaymentConfirmationPage } from './pages/PaymentConfirmationPage.tsx';
 import { ToastViewport } from './components/layout/ToastViewport.tsx';
 import { SingleSourceProcurementPage } from './pages/SingleSourceProcurementPage.tsx';
 import { BidEvaluationPage } from './pages/BidEvaluationPage.tsx';
+import { EvaluationCommitteeMemberPage } from './pages/EvaluationCommitteePages.tsx';
 import { ExternalApprovalReviewPage, ExternalApprovalsPage } from './pages/ExternalApprovalsPage.tsx';
 import { ProcurementReportsPage } from './pages/ProcurementReportsPage.tsx';
 import { ArchiveManagementPage } from './pages/ArchiveManagementPage.tsx';
@@ -94,8 +95,9 @@ export default function App() {
   const supplierInvitationToken = new URLSearchParams(window.location.search).get('supplierInvitation');
   const supplierOnboarding = new URLSearchParams(window.location.search).has('supplierOnboarding');
   const externalApprovalToken = window.location.pathname.match(/^\/external-approval\/([^/]+)\/?$/)?.[1];
+  const committeeEvaluationToken = window.location.pathname.match(/^\/committee-evaluation\/([^/]+)\/?$/)?.[1];
 
-  const isPublicRoute = supplierOnboarding || Boolean(externalApprovalToken) || Boolean(supplierInvitationToken);
+  const isPublicRoute = supplierOnboarding || Boolean(externalApprovalToken) || Boolean(committeeEvaluationToken) || Boolean(supplierInvitationToken);
 
   const [sessionChecked, setSessionChecked] = useState(false);
   const [sessionUser, setSessionUser] = useState<CurrentSessionUser | null>(null);
@@ -140,6 +142,10 @@ export default function App() {
         token={decodeURIComponent(externalApprovalToken)}
       />
     );
+  }
+
+  if (committeeEvaluationToken) {
+    return <EvaluationCommitteeMemberPage token={decodeURIComponent(committeeEvaluationToken)} />;
   }
 
   if (!sessionChecked) {
@@ -752,7 +758,7 @@ export function AdminApp({
               page !== 'Supplier Management' &&
               <div className={`${page === 'Reports' && access.id === 'finance' ? 'mb-2' : 'mb-5'} flex flex-wrap items-center justify-between gap-4`}>
                 <div>
-                  <h1 className={page === 'My Drafts' ? 'text-[12px]' : undefined}>{page === 'Supplier Management' || page === 'Procurement configuration' && procurementSection === 'Supplier management & registry' ? 'Supplier Directory' : page}</h1>
+                  <h1 className={page === 'My Drafts' ? 'text-[12px]' : undefined}>{page === 'Supplier Management' || page === 'Procurement configuration' && procurementSection === 'Supplier management & registry' ? 'Supplier Management' : page}</h1>
                   <p className={page === 'My Drafts' ? 'text-[9px]' : undefined}>
                     {page === 'Supplier Management' || page === 'Procurement configuration' && procurementSection === 'Supplier management & registry'
                       ? 'Registered suppliers and compliance status.'

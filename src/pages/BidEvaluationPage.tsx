@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { LuBookOpen, LuCheck, LuCircleAlert, LuClipboardCheck, LuFileText, LuPlus, LuRefreshCw, LuShieldCheck, LuTrash2 } from 'react-icons/lu';
+import { LuBookOpen, LuCheck, LuCircleAlert, LuClipboardCheck, LuFileText, LuPlus, LuRefreshCw, LuShieldCheck, LuTrash2, LuUsers } from 'react-icons/lu';
 import { evaluationsApi, type BidEvaluationRecord, type ConflictDeclarationRecord, type ProcurementSolicitationRecord, type SupplierQuoteRecord } from '../api/procurement/evaluations.ts';
 import { request } from '../api/client.ts';
 import { requisitionsApi, type RequisitionAttachment, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import { requestCode } from '../utils/recordCodes.ts';
+import { EvaluationCommitteeAssignmentPage } from './EvaluationCommitteePages.tsx';
 
 type WorkspaceTab = 'quotes' | 'matrix' | 'technical' | 'financial' | 'documents' | 'history' | 'declaration';
 type SessionResponse = { user: { id: string } | null };
@@ -56,6 +57,7 @@ export function BidEvaluationPage() {
   const [evaluationNotes, setEvaluationNotes] = useState('');
   const [declarationStatus, setDeclarationStatus] = useState<'none' | 'declared' | 'recused'>('none');
   const [declarationDetails, setDeclarationDetails] = useState('');
+  const [showCommitteeDemo, setShowCommitteeDemo] = useState(false);
 
   async function load(signal?: AbortSignal) {
     setLoading(true); setError('');
@@ -190,7 +192,12 @@ export function BidEvaluationPage() {
 
   const tabs: [WorkspaceTab, string][] = [['quotes', 'Supplier Bids'], ['matrix', 'Evaluation Matrix'], ['technical', 'Technical Evaluation'], ['financial', 'Financial Evaluation'], ['documents', 'Documents'], ['history', 'Evaluation History'], ['declaration', 'Conflict Declaration']];
 
-  return <DashboardPageLayout eyebrow="Procurement · Evaluation" title="Bid evaluation" description="Score bids against the technical and financial criteria published in the solicitation, record your conflict declaration, and review the evaluation history." controls={<button type="button" className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-3 py-2 text-sm font-semibold text-content hover:bg-surface disabled:opacity-60" onClick={() => void load()} disabled={loading}><LuRefreshCw size={16} aria-hidden="true"/>Refresh</button>}>
+  if (showCommitteeDemo) return <EvaluationCommitteeAssignmentPage
+    onBack={() => setShowCommitteeDemo(false)}
+    requisition={selected ? { code: requestCode(selected.id), title: selected.title } : null}
+  />;
+
+  return <DashboardPageLayout className="bid-evaluation-page" eyebrow="Procurement · Evaluation" title="Bid Evaluation" description="Score bids against the technical and financial criteria published in the solicitation, record your conflict declaration, and review the evaluation history." controls={<div className="flex flex-wrap gap-2"><button type="button" className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-3 py-2 text-sm font-semibold text-content hover:border-accent" onClick={() => setShowCommitteeDemo(true)}><LuUsers size={16} aria-hidden="true"/>Committee assignments</button><button type="button" className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-3 py-2 text-sm font-semibold text-content hover:bg-surface disabled:opacity-60" onClick={() => void load()} disabled={loading}><LuRefreshCw size={16} aria-hidden="true"/>Refresh</button></div>}>
     {error && <div role="alert" className="flex items-start gap-2 rounded-xl border border-rose-300 bg-rose-50 p-3 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200"><LuCircleAlert className="mt-0.5 shrink-0" size={17}/>{error}</div>}
     {notice && <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200"><LuCheck size={17}/>{notice}</div>}
 
