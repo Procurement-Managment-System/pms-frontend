@@ -575,7 +575,7 @@ export function CreateRequisitionForm({
                     </div>
                   )}
 
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-100 p-4 dark:bg-[#282E43]">
+                  <div className="requisition-estimate-summary">
                     <span className="text-sm font-semibold text-slate-600 dark:text-slate-300">
                       Estimated total
                     </span>
