@@ -10,7 +10,7 @@ import { PmsLoginPage } from './pages/PmsLoginPage.tsx';
 import { emptyDashboard } from './data/admin-dashboard/emptyDashboard.ts';
 import { request } from './api/client.ts';
 import { accessProfileForRoles } from './access/roleProfiles.ts';
-import type { CurrentSessionUser } from './access/CurrentSessionContext.ts';
+import { CurrentSessionContext, type CurrentSessionUser } from './access/CurrentSessionContext.ts';
 import type { CampusApiRecord } from './api/organisations/campuses.ts';
 import { useApiCollection } from './hooks/useApiCollection.ts';
 import { useEffect, useRef, useState } from 'react';
@@ -590,6 +590,7 @@ export function AdminApp({
 
   return (
     <AccessProvider value={{ profile: access, isDevelopmentPreview: false }}>
+      <CurrentSessionContext.Provider value={sessionUser ?? null}>
       <ConfigurationProvider enabled={access.id === 'system-admin'}>
       <AppShell
         dark={dark}
@@ -1122,6 +1123,7 @@ export function AdminApp({
         )}
       </AppShell>
       </ConfigurationProvider>
+      </CurrentSessionContext.Provider>
     </AccessProvider>
   );
 }
