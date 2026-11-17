@@ -162,6 +162,7 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
     screenStatus: 'ready',
     pages: [
       ...executiveNavigation.map((item) => item.label),
+      'Configuration approvals',
       'Reports',
       'Create Requisition',
       ...personalPages,

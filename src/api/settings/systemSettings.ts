@@ -283,6 +283,7 @@ export interface AdminConfigurationChange {
   id: string;
   tab: string;
   record: AdminWorkspaceRecord;
+  before?: Record<string, unknown>;
   reason: string;
   effective: string;
   status: 'Draft' | 'Pending review' | 'Approved' | 'Rejected';

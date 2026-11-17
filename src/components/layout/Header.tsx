@@ -23,6 +23,7 @@ import {
 import { request } from '../../api/client.ts';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
 import { playNotificationSound, prepareNotificationSound } from '../../services/notificationSound.ts';
+import { notificationRelatedConfigurationChangeId } from '../../api/activity/notificationsModel.ts';
 import {
   notificationIsApprovalRequest,
   notificationIsCatalogue,
@@ -41,6 +42,7 @@ interface HeaderProps {
   onOpenRequest: (id: number) => void;
   onOpenApprovalRequest: (id: number) => void;
   onOpenDelivery: (id: number) => void;
+  onOpenConfigurationChange: (id: string) => void;
   action?: ReactNode;
   previewAction?: ReactNode;
 }
@@ -53,6 +55,7 @@ export function Header({
   onOpenRequest,
   onOpenApprovalRequest,
   onOpenDelivery,
+  onOpenConfigurationChange,
   action,
   previewAction,
 }: HeaderProps) {
@@ -147,7 +150,9 @@ export function Header({
         });
     }
     const requisitionId = notificationRelatedRequisitionId(item);
-    if (requisitionId !== null && notificationIsDelivery(item)) onOpenDelivery(requisitionId);
+    const configurationChangeId = notificationRelatedConfigurationChangeId(item);
+    if (configurationChangeId !== null) onOpenConfigurationChange(configurationChangeId);
+    else if (requisitionId !== null && notificationIsDelivery(item)) onOpenDelivery(requisitionId);
     else if (requisitionId !== null && notificationIsApprovalRequest(item))
       onOpenApprovalRequest(requisitionId);
     else if (requisitionId !== null) onOpenRequest(requisitionId);
@@ -242,6 +247,7 @@ export function Header({
           aria-label="Notifications"
           aria-expanded={notificationsOpen}
           onClick={() => {
+            if (!notificationsOpen) notifications.reload();
             setNotificationsOpen((open) => !open);
             setProfileOpen(false);
           }}

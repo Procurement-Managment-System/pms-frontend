@@ -139,6 +139,20 @@ export function ConfigurationProvider({
       });
     return () => controller.abort();
   }, [enabled, financialYear, revision]);
+  useEffect(() => {
+    if (!enabled) return;
+    const refreshAfterExternalChange = (event: Event) => {
+      const detail = (event as CustomEvent<{ path?: string; source?: string }>).detail;
+      if (
+        detail?.path === '/api/configuration/workspace/' &&
+        detail.source !== 'configuration-provider'
+      ) {
+        reload();
+      }
+    };
+    window.addEventListener('greenhill:records-changed', refreshAfterExternalChange);
+    return () => window.removeEventListener('greenhill:records-changed', refreshAfterExternalChange);
+  }, [enabled, reload]);
   async function mutate(action: () => Promise<unknown>) {
     if (busy) return false;
     setBusy(true);
@@ -149,7 +163,10 @@ export function ConfigurationProvider({
       setData({ ...workspace, records: { ...emptyWorkspace.records, ...workspace.records } });
       window.dispatchEvent(
         new CustomEvent('greenhill:records-changed', {
-          detail: { path: '/api/configuration/workspace/' },
+          detail: {
+            path: '/api/configuration/workspace/',
+            source: 'configuration-provider',
+          },
         }),
       );
       notifyNotificationsChanged();
@@ -178,7 +195,7 @@ function ConfigurationStatus() {
   ) : error ? (
     <div role="alert" className="sa-callout">
       <span>{error}</span>
-      <button className="sa-button" onClick={reload}>
+      <button type="button" className="sa-button" onClick={reload}>
         Retry
       </button>
     </div>
@@ -192,6 +209,20 @@ function go(area: Area, navigate: Navigate, tab?: string) {
     /* Navigation remains available without browser storage. */
   }
   navigate(areaPages[area]);
+}
+function suggestedConfigurationCode(kind: string) {
+  const prefixes: Record<string, string> = {
+    school: 'SCH',
+    department: 'DEP',
+    costcenter: 'CC',
+    budgetline: 'BL',
+    procurement: 'PROC',
+    category: 'CAT',
+    route: 'ROUTE',
+  };
+  const prefix = prefixes[kind] || kind.slice(0, 4).toUpperCase();
+  const suffix = crypto.randomUUID().replaceAll('-', '').slice(0, 10).toUpperCase();
+  return `${prefix}-${suffix}`;
 }
 function Badge({ children }: { children: ReactNode }) {
   const value = String(children);
@@ -398,6 +429,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
   const [editing, setEditing] = useState<RecordItem | null>(null);
   const [templateFile, setTemplateFile] = useState<File | null>(null);
   const [reason, setReason] = useState('');
+  const [editorError, setEditorError] = useState('');
   const [effective, setEffective] = useState('');
   const [notice, setNotice] = useState('');
   const [selectedSchool, setSelected] = useState('');
@@ -472,11 +504,13 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
   const editorReturnTab = useRef<string | null>(null);
   function closeEditor() {
     setEditing(null);
+    setEditorError('');
     if (editorReturnTab.current) setTab(editorReturnTab.current);
     editorReturnTab.current = null;
   }
   async function edit(record?: RecordItem, preferDraft = true, targetTab = tab) {
     setTemplateFile(null);
+    setEditorError('');
     if (!editing) editorReturnTab.current = tab;
     const existing = changes.find(
       (change) =>
@@ -526,14 +560,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
             } as Record<string, string>
           )[targetTab];
     if (next.code !== undefined && !next.code && codeKind) {
-      try {
-        next.code = (await adminConfigurationApi.previewCode(codeKind)).code;
-      } catch (error) {
-        setNotice(
-          error instanceof Error ? error.message : 'Could not load the code. Please try again.',
-        );
-        return;
-      }
+      next.code = suggestedConfigurationCode(codeKind);
     }
     setTab(targetTab);
     setEditing(next);
@@ -613,9 +640,15 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
         }
         action={
           <button
+            type="button"
             className="sa-button"
-            disabled={!department}
-            onClick={() => addOrganisationRecord('Cost centres')}
+            onClick={() => {
+              if (!department) {
+                setNotice('Select a school and department in the organisation tree before adding a cost centre.');
+                return;
+              }
+              addOrganisationRecord('Cost centres');
+            }}
           >
             <LuPlus /> Add cost centre
           </button>
@@ -653,9 +686,19 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
         }
         action={
           <button
+            type="button"
             className="sa-button"
-            disabled={!centre?.details?.allocation_id}
-            onClick={() => addOrganisationRecord('Budget lines')}
+            onClick={() => {
+              if (!centre) {
+                setNotice('Select a cost centre before adding a budget line.');
+                return;
+              }
+              if (!centre.details?.allocation_id) {
+                setNotice('Set a budget allocation for this cost centre before adding a budget line.');
+                return;
+              }
+              addOrganisationRecord('Budget lines');
+            }}
           >
             <LuPlus /> Add budget line
           </button>
@@ -846,6 +889,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
             note="Organisation structure"
             action={
               <button
+                type="button"
                 className="sa-button"
                 onClick={() => addOrganisationRecord('Schools & departments', 'School')}
               >
@@ -863,6 +907,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               .map((school) => (
                 <div className="sa-tree" key={school}>
                   <button
+                    type="button"
                     aria-pressed={selected === school}
                     onClick={() => {
                       setSelected(school);
@@ -877,6 +922,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                   </button>
                   {(schools.find((s) => s.id === school)?.departments || []).map((department) => (
                     <button
+                      type="button"
                       key={department.id}
                       aria-pressed={selectedDepartment === department.id && selected === school}
                       onClick={() => {
@@ -900,6 +946,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 note="School profile and financial structure"
                 action={
                   <button
+                    type="button"
                     className="sa-button"
                     onClick={() => {
                       const row = organisationRows.find((item) => item.id === school?.record_id);
@@ -975,9 +1022,15 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 note="Departments, their heads and funding."
                 action={
                   <button
+                    type="button"
                     className="sa-button"
-                    disabled={!school}
-                    onClick={() => addOrganisationRecord('Schools & departments', 'Department')}
+                    onClick={() => {
+                      if (!school) {
+                        setNotice('Add a school first, then select it before adding a department.');
+                        return;
+                      }
+                      addOrganisationRecord('Schools & departments', 'Department');
+                    }}
                   >
                     <LuPlus />
                     Add department
@@ -1151,23 +1204,38 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 name: editing.name.trim(),
                 owner: editing.owner.trim(),
               };
-              if (!draft.name || !draft.owner || (draft.id.includes(':') && !reason.trim())) return;
-              const saved = await mutate(() =>
-                tab === 'Document templates'
-                  ? adminConfigurationApi.saveTemplate(
-                      { record: draft, reason: reason.trim(), effective },
-                      templateFile,
-                    )
-                  : adminConfigurationApi.saveChange(
-                      {
-                        tab,
-                        record: draft,
-                        reason: reason.trim(),
-                        effective,
-                      },
-                      editingChangeId,
-                    ),
-              );
+              const isExistingEntry = draft.id.includes(':');
+              const changeReason =
+                reason.trim() || (isExistingEntry ? '' : `New ${draft.name} proposal`);
+              if (!draft.name || !draft.owner) {
+                setEditorError('Enter the required configuration details.');
+                return;
+              }
+              if (isExistingEntry && !changeReason) {
+                setEditorError('Enter a reason for this change before sending it for approval.');
+                return;
+              }
+              setEditorError('');
+              const savedChangeId: { value: string | null } = { value: null };
+              const saved = await mutate(async () => {
+                if (tab === 'Document templates') {
+                  return adminConfigurationApi.saveTemplate(
+                    { record: draft, reason: changeReason, effective },
+                    templateFile,
+                  );
+                }
+                const change = await adminConfigurationApi.saveChange(
+                  {
+                    tab,
+                    record: draft,
+                    reason: changeReason,
+                    effective,
+                  },
+                  editingChangeId,
+                );
+                savedChangeId.value = change.id;
+                return change;
+              });
               if (!saved) {
                 if (!editing.id.includes(':') && editing.code) {
                   const selectedEffective = effective;
@@ -1175,6 +1243,11 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                   setEffective(selectedEffective);
                 }
                 return;
+              }
+              if (savedChangeId.value && data.approval_required_tabs?.includes(tab)) {
+                const submittedId = savedChangeId.value;
+                const submitted = await mutate(() => adminConfigurationApi.reviewChange(submittedId, 'submit'));
+                if (!submitted) return;
               }
               closeEditor();
               setNotice(data.approval_required_tabs?.includes(tab) ? 'Sent for approval.' : 'Changes saved.');
@@ -1197,6 +1270,11 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
             </div>
             <p>{tab} · {data.approval_required_tabs?.includes(tab) ? 'Changes require approval.' : 'Changes apply when saved and are recorded in the audit trail.'}</p>
             <ConfigurationStatus />
+            {editorError && (
+              <p role="alert" className="sa-callout sa-callout-error">
+                {editorError}
+              </p>
+            )}
             {tab === 'Document templates' && (
               <label>
                 Word or PDF template
@@ -1217,16 +1295,20 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
             <fieldset className="sa-form-grid sa-automatic-fields">
               <label>
                 {editing.id.includes(':') ? 'Edited by' : 'Added by'}
-                <input readOnly value={data.current_user_name || 'Not signed in'} />
+                <output className="sa-readonly-value">
+                  {data.current_user_name || 'Not signed in'}
+                </output>
               </label>
               <label>
                 {data.approval_required_tabs?.includes(tab) ? 'Approval status' : 'Save status'}
-                <input readOnly value={data.approval_required_tabs?.includes(tab) ? 'Awaiting approval' : 'Ready to save'} />
+                <output className="sa-readonly-value">
+                  {data.approval_required_tabs?.includes(tab) ? 'Awaiting approval' : 'Ready to save'}
+                </output>
               </label>
               {editing.code !== undefined && (
                 <label>
                   Code
-                  <input readOnly value={editing.code || ''} />
+                  <output className="sa-readonly-value">{editing.code || ''}</output>
                 </label>
               )}
               {tab === 'Schools & departments' && editing.kind === 'Department' && (
@@ -1400,7 +1482,10 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                   <textarea
                     required
                     value={reason}
-                    onChange={(e) => setReason(e.target.value)}
+                    onChange={(e) => {
+                      setReason(e.target.value);
+                      if (e.target.value.trim()) setEditorError('');
+                    }}
                     placeholder="Explain why this change is needed and its expected impact."
                   />
                 </label>
@@ -2479,6 +2564,7 @@ function RecordTable({
                 <td data-label={nameHeading || 'Department'}>
                   {onOpen ? (
                     <button
+                      type="button"
                       className="text-button"
                       aria-expanded={expandedContent ? expandedId === row.id : undefined}
                       aria-pressed={expandedContent ? undefined : expandedId === row.id}
@@ -2515,7 +2601,7 @@ function RecordTable({
                 </td>
                 {!readOnly && (
                   <td>
-                    <button className="text-button" onClick={() => onEdit(row)}>
+                    <button type="button" className="text-button" onClick={() => onEdit(row)}>
                       {editLabel} <LuArrowUpRight />
                     </button>
                   </td>
