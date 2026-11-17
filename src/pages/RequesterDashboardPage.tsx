@@ -523,7 +523,6 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
               title="Requests by category"
               metricLabel="items"
               groupsOverride={categoryChart.map(({ name, quantity }) => ({ label: name, value: quantity }))}
-              compactLabels
               dataUnavailable={loading || !categoryChart.length}
               unavailableMessage={loading ? 'Loading analytics...' : 'No requested items in this period.'}
               action={<button className="text-button" type="button" onClick={() => navigate('Requests')}>See all</button>}

@@ -418,43 +418,6 @@
 .non-approver-dashboard .requester-radar-chart {
   min-height: 140px;
 }
-/* Compact labels keep long category names out of the shared radar plot. */
-.non-approver-dashboard .dashboard-radar-card--compact .dashboard-chart-interactive {
-  min-height: 110px;
-}
-.non-approver-dashboard .dashboard-radar-card--compact .dashboard-radar {
-  max-height: 165px;
-}
-.dashboard-radar-category-legend {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 5px 12px;
-  flex-shrink: 0;
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.dashboard-radar-category-legend li {
-  display: grid;
-  grid-template-columns: 16px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 5px;
-  min-width: 0;
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.3;
-}
-.dashboard-radar-category-key {
-  display: grid;
-  place-items: center;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--color-accent, #704cf3) 12%, var(--panel));
-  color: var(--color-accent, #704cf3);
-}
-.dashboard-radar-category-legend span[title] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dashboard-radar-category-legend strong { color: var(--content); }
 .non-approver-dashboard .requester-preview-list {
   display: grid;
   gap: 8px;
