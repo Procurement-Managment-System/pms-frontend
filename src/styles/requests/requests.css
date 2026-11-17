@@ -261,22 +261,29 @@
   background: #9085ff;
 }
 
+.requests-trend-panel {
+  display: flex;
+  flex-direction: column;
+}
+
 .requests-trend-chart {
   display: grid;
-  height: 115px;
+  flex: 1;
+  min-height: 170px;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   align-items: end;
-  gap: 9px;
-  padding-top: 7px;
+  gap: clamp(8px, 1.2vw, 18px);
+  margin-top: 18px;
+  padding: 0 4px 4px;
 }
 
 .requests-trend-column {
   display: grid;
   height: 100%;
-  grid-template-rows: 12px minmax(0, 1fr) 14px;
+  grid-template-rows: 22px minmax(0, 1fr) 22px;
   align-items: end;
   justify-items: center;
-  gap: 3px;
+  gap: 7px;
 }
 
 .requests-trend-column strong {
@@ -294,7 +301,8 @@
 }
 
 .requests-trend-column > div span {
-  width: 100%;
+  width: min(100%, 54px);
+  margin-inline: auto;
   min-height: 4px;
   border-radius: 3px 3px 0 0;
   background: #8378ff;
