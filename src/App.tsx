@@ -70,6 +70,7 @@ import { PaymentConfirmationPage } from './pages/PaymentConfirmationPage.tsx';
 import { ToastViewport } from './components/layout/ToastViewport.tsx';
 import { SingleSourceProcurementPage } from './pages/SingleSourceProcurementPage.tsx';
 import { BidEvaluationPage } from './pages/BidEvaluationPage.tsx';
+import { EvaluationCommitteeMemberPage } from './pages/EvaluationCommitteePages.tsx';
 import { ExternalApprovalReviewPage, ExternalApprovalsPage } from './pages/ExternalApprovalsPage.tsx';
 import { ProcurementReportsPage } from './pages/ProcurementReportsPage.tsx';
 import { ArchiveManagementPage } from './pages/ArchiveManagementPage.tsx';
@@ -92,8 +93,9 @@ export default function App() {
   const supplierInvitationToken = new URLSearchParams(window.location.search).get('supplierInvitation');
   const supplierOnboarding = new URLSearchParams(window.location.search).has('supplierOnboarding');
   const externalApprovalToken = window.location.pathname.match(/^\/external-approval\/([^/]+)\/?$/)?.[1];
+  const committeeEvaluationToken = window.location.pathname.match(/^\/committee-evaluation\/([^/]+)\/?$/)?.[1];
 
-  const isPublicRoute = supplierOnboarding || Boolean(externalApprovalToken) || Boolean(supplierInvitationToken);
+  const isPublicRoute = supplierOnboarding || Boolean(externalApprovalToken) || Boolean(committeeEvaluationToken) || Boolean(supplierInvitationToken);
 
   const [sessionChecked, setSessionChecked] = useState(false);
   const [sessionUser, setSessionUser] = useState<CurrentSessionUser | null>(null);
@@ -138,6 +140,10 @@ export default function App() {
         token={decodeURIComponent(externalApprovalToken)}
       />
     );
+  }
+
+  if (committeeEvaluationToken) {
+    return <EvaluationCommitteeMemberPage token={decodeURIComponent(committeeEvaluationToken)} />;
   }
 
   if (!sessionChecked) {
