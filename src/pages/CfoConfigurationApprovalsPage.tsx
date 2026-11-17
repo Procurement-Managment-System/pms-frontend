@@ -19,6 +19,7 @@ export function CfoConfigurationApprovalsPage({ focusChangeId, onOpenSchools, on
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string>();
   const [note, setNote] = useState('');
+  const [clickedAction, setClickedAction] = useState<'approve' | 'reject' | null>(null);
 
   useEffect(() => {
     if (focusChangeId && api.records.some((change) => change.id === focusChangeId)) {
@@ -49,7 +50,14 @@ export function CfoConfigurationApprovalsPage({ focusChangeId, onOpenSchools, on
 
   async function decide(action: 'approve' | 'reject') {
     if (!selected) return;
+    setClickedAction(action);
+    if (action === 'reject' && !note.trim()) {
+      api.setError('Enter a review note before rejecting this configuration.');
+      setClickedAction(null);
+      return;
+    }
     const saved = await api.run(() => adminConfigurationApi.reviewChange(selected.id, action, note.trim()));
+    setClickedAction(null);
     if (!saved) return;
     api.reload();
     notifyNotificationsChanged();
@@ -62,6 +70,7 @@ export function CfoConfigurationApprovalsPage({ focusChangeId, onOpenSchools, on
       eyebrow="Chief Financial Officer / Oversight"
       title="Configuration approvals"
       description="Review system administrator changes and approve them before they become active."
+      className="cfo-approvals-page"
       controls={
         <button type="button" onClick={api.reload} disabled={api.busy} className="secondary-button !inline-flex items-center gap-2 disabled:opacity-50">
           <LuRefreshCw aria-hidden="true" /> Refresh
@@ -99,7 +108,7 @@ export function CfoConfigurationApprovalsPage({ focusChangeId, onOpenSchools, on
           {!api.loading && !visible.length && <div className="py-10 text-center"><h3 className="text-sm font-semibold">No changes in this view</h3><p className="text-sm text-muted">Submitted system administrator configurations will appear here.</p></div>}
           <div className="grid gap-3">
             {visible.map((change) => (
-              <button key={change.id} type="button" aria-pressed={selectedId === change.id} onClick={() => { setSelectedId(change.id); setNote(''); }} className={`w-full rounded-lg border p-4 text-left ${selectedId === change.id ? 'border-accent bg-surface' : 'border-line bg-panel'}`}>
+              <button key={change.id} type="button" aria-pressed={selectedId === change.id} onClick={() => { setSelectedId(change.id); setNote(''); setClickedAction(null); }} className={`w-full rounded-lg border p-4 text-left ${selectedId === change.id ? 'border-accent bg-surface' : 'border-line bg-panel'}`}>
                 <div className="flex flex-wrap justify-between gap-2"><strong className="break-words text-sm">{change.record.name || change.record.code || change.tab}</strong><span className="text-xs text-muted">{change.status}</span></div>
                 <p className="mb-1 mt-1 text-xs text-accent">{change.tab}{change.record.kind ? ` · ${change.record.kind}` : ''}</p>
                 <p className="mb-1 mt-1 text-xs text-muted">Submitted by {change.proposed_by_name || 'System administrator'} · Effective {change.effective}</p>
@@ -131,23 +140,13 @@ export function CfoConfigurationApprovalsPage({ focusChangeId, onOpenSchools, on
                   </div>
                 ))}
               </dl>
-              <div className="grid gap-3 lg:grid-cols-2">
-                <details open className="min-w-0 rounded-lg border border-line bg-surface p-3">
-                  <summary className="cursor-pointer text-xs font-semibold">Current configuration</summary>
-                  <pre className="mt-3 max-h-72 overflow-auto whitespace-pre-wrap break-words text-[10px]">{JSON.stringify(selected.before ?? {}, null, 2)}</pre>
-                </details>
-                <details open className="min-w-0 rounded-lg border border-line bg-surface p-3">
-                  <summary className="cursor-pointer text-xs font-semibold">Proposed configuration</summary>
-                  <pre className="mt-3 max-h-72 overflow-auto whitespace-pre-wrap break-words text-[10px]">{JSON.stringify(selected.record, null, 2)}</pre>
-                </details>
-              </div>
               {selected.status === 'Pending review' ? (
                 <div className="mt-5 border-t border-line pt-5">
                   <label className="grid gap-2 text-sm">Review note<textarea rows={3} disabled={api.busy} className="w-full min-w-0 rounded-lg border border-line bg-surface p-3" value={note} onChange={(event) => setNote(event.target.value)} placeholder="Required when rejecting. Explain what needs to change." /></label>
                   <p className="text-xs text-muted">Approving applies this configuration. Rejecting returns it to the system administrator with your note.</p>
                   <div className="mt-4 flex flex-wrap gap-3">
-                    <button type="button" className="primary-button !inline-flex items-center gap-2 disabled:opacity-50" disabled={api.busy || selected.status !== 'Pending review'} onClick={() => void decide('approve')}><LuCheck aria-hidden="true" />{api.busy ? 'Saving…' : 'Approve and apply'}</button>
-                    <button type="button" className="secondary-button !inline-flex items-center gap-2 !text-red-600 disabled:opacity-50" disabled={api.busy || !note.trim() || selected.status !== 'Pending review'} onClick={() => void decide('reject')}><LuX aria-hidden="true" />Reject</button>
+                    <button type="button" className={`cfo-review-action ${clickedAction === 'approve' ? 'is-clicked' : ''}`} disabled={api.busy || selected.status !== 'Pending review'} onClick={() => void decide('approve')}><LuCheck aria-hidden="true" />{api.busy && clickedAction === 'approve' ? 'Saving…' : 'Approve and apply'}</button>
+                    <button type="button" className={`cfo-review-action cfo-review-action--reject ${clickedAction === 'reject' ? 'is-clicked' : ''}`} disabled={api.busy || selected.status !== 'Pending review'} onClick={() => void decide('reject')}><LuX aria-hidden="true" />{api.busy && clickedAction === 'reject' ? 'Saving…' : 'Reject'}</button>
                   </div>
                 </div>
               ) : (

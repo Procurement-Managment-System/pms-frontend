@@ -695,11 +695,9 @@ export function AdminApp({
           ref={mainRef}
           className={`w-full px-4 pt-7 pb-6 ${page === 'Create Requisition' ? 'create-requisition-workspace !flex !min-h-0 !flex-col !overflow-hidden' : ''} ${access.id === 'finance' ? 'role-spacing-finance' : access.id === 'budget-holder' ? 'role-spacing-budget-holder' : ''} ${access.id === 'procurement-officer' || access.id === 'supplier' ? 'compact-workspace-gutter' : ''} ${page === 'Dashboard' || page === 'My Drafts' || page === 'Return request' ? '' : 'uniform-page'}`}
         >
-          {page === 'Approval queue' && access.id === 'cfo' && <OrganisationApprovalRequests />}
           {page === 'Approval queue' && access.id === 'budget-holder' && (
             <OrganisationApprovalRequests departmentOnly />
           )}
-          {access.id === 'cfo' && page === 'Approval queue' && <BudgetSubmissions />}
           {access.id === 'budget-holder' && page === 'Budget availability' && <BudgetSubmissions author />}
           {access.id !== 'contract-officer' && !selectedRequestId &&
             !(access.id === 'system-admin' && isConfigurationPage(page)) &&

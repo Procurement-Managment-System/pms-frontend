@@ -19,6 +19,7 @@ export function CfoSchoolApprovalsPage({ onOpenSchools, onOpenConfigurations }: 
   const [selectedId, setSelectedId] = useState<string>();
   const [note, setNote] = useState('');
   const [notice, setNotice] = useState('');
+  const [clickedAction, setClickedAction] = useState<'approve' | 'reject' | null>(null);
   const visible = useMemo(
     () =>
       api.records.filter(
@@ -33,10 +34,17 @@ export function CfoSchoolApprovalsPage({ onOpenSchools, onOpenConfigurations }: 
   const selected = api.records.find((change) => change.id === selectedId);
   async function decide(action: 'approve' | 'reject') {
     if (!selected) return;
+    setClickedAction(action);
+    if (action === 'reject' && !note.trim()) {
+      api.setError('Enter a review note before rejecting this school.');
+      setClickedAction(null);
+      return;
+    }
     setNotice('');
     const saved = await api.run(() =>
       adminConfigurationApi.reviewChange(selected.id, action, note.trim()),
     );
+    setClickedAction(null);
     if (!saved) return;
     setNotice(
       action === 'approve'
@@ -58,6 +66,7 @@ export function CfoSchoolApprovalsPage({ onOpenSchools, onOpenConfigurations }: 
       eyebrow="Chief Financial Officer / Approvals"
       title="School approvals"
       description="Review schools submitted by the system administrator. Approved schools become available throughout GreenHill."
+      className="cfo-approvals-page"
       controls={
         <button
           type="button"
@@ -164,6 +173,7 @@ export function CfoSchoolApprovalsPage({ onOpenSchools, onOpenConfigurations }: 
                 onClick={() => {
                   setSelectedId(change.id);
                   setNote('');
+                  setClickedAction(null);
                 }}
                 aria-pressed={selectedId === change.id}
                 className={`w-full rounded-lg border p-4 text-left ${selectedId === change.id ? 'border-accent bg-surface' : 'border-line bg-panel'}`}
@@ -247,7 +257,7 @@ export function CfoSchoolApprovalsPage({ onOpenSchools, onOpenConfigurations }: 
                   <div className="mt-4 flex flex-wrap gap-3">
                     <button
                       type="button"
-                      className="primary-button !inline-flex items-center gap-2 disabled:opacity-50"
+                      className={`cfo-review-action ${clickedAction === 'approve' ? 'is-clicked' : ''}`}
                       disabled={api.busy}
                       onClick={() => void decide('approve')}
                     >
@@ -255,8 +265,8 @@ export function CfoSchoolApprovalsPage({ onOpenSchools, onOpenConfigurations }: 
                     </button>
                     <button
                       type="button"
-                      className="secondary-button !inline-flex items-center gap-2 !bg-transparent !text-red-600 dark:!text-red-300 disabled:opacity-50"
-                      disabled={api.busy || !note.trim()}
+                      className={`cfo-review-action cfo-review-action--reject ${clickedAction === 'reject' ? 'is-clicked' : ''}`}
+                      disabled={api.busy}
                       onClick={() => void decide('reject')}
                     >
                       <LuX aria-hidden="true" /> Reject school

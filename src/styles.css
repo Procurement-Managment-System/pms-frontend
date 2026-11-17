@@ -3830,3 +3830,49 @@
   outline: 2px solid #704cf3;
   outline-offset: 2px;
 }
+
+/* Keep selected CFO approval filters and proposal rows readable. Only an
+   in-flight review action receives the solid purple fill. */
+#root .app.app-shell .cfo-approvals-page :is(
+  button[role='tab'][aria-selected='true'],
+  button[aria-pressed='true'],
+  button[aria-current='page']
+) {
+  border-color: #704cf3 !important;
+  background: var(--panel) !important;
+  color: var(--content) !important;
+}
+
+#root .app.app-shell .cfo-approvals-page .cfo-review-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.25rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--panel);
+  color: var(--content);
+  font-size: 0.75rem;
+  font-weight: 600;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+#root .app.app-shell .cfo-approvals-page .cfo-review-action--reject:not(.is-clicked) {
+  color: #b42318;
+}
+
+#root .app.app-shell .cfo-approvals-page .cfo-review-action:hover:not(:disabled) {
+  border-color: #704cf3;
+}
+
+#root .app.app-shell .cfo-approvals-page .cfo-review-action.is-clicked {
+  border-color: #704cf3;
+  background: #704cf3;
+  color: #fff;
+}
+
+#root .app.app-shell .cfo-approvals-page .cfo-review-action:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
