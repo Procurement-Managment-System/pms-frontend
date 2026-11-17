@@ -58,10 +58,11 @@ export function CfoSchoolApprovalsPage({ onOpenSchools, onOpenConfigurations }: 
       eyebrow="Chief Financial Officer / Approvals"
       title="School approvals"
       description="Review schools submitted by the system administrator. Approved schools become available throughout GreenHill."
+      className="cfo-approvals-page"
       controls={
         <button
           type="button"
-          className="cfo-refresh-button secondary-button !inline-flex items-center gap-2 disabled:opacity-50"
+          className="cfo-school-refresh-button cfo-refresh-button secondary-button !inline-flex items-center gap-2 disabled:opacity-50"
           disabled={api.busy || api.loading}
           onClick={api.reload}
         >

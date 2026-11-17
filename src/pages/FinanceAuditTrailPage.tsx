@@ -213,9 +213,8 @@ export function FinanceAuditTrailPage({ audience = 'Finance' }: { audience?: str
 }
 
 function SummaryCard({label,value,note,icon,tone}:{label:string;value:string;note:string;icon:ReactNode;tone:'accent'|'success'|'warning'}){
-  return <article className="rounded-xl border border-line bg-panel p-3"><div className="flex items-start justify-between gap-3"><div><p className="m-0 text-[9px] font-semibold uppercase tracking-wide text-muted">{label}</p><strong className="mt-2 block text-xl font-bold text-content">{value}</strong><small className="mt-1 block text-[9px] text-muted">{note}</small></div><span className={`rounded-lg p-2 ${tone==='success'?'bg-emerald-500/10 text-emerald-600 dark:text-emerald-300':tone==='warning'?'bg-amber-500/10 text-amber-700 dark:text-amber-300':'bg-accent/10 text-accent'}`}>{icon}</span></div></article>;
+  return <article className="rounded-xl border border-line bg-panel p-3"><div className="flex items-center gap-3"><span className={`grid size-10 shrink-0 place-items-center rounded-lg ${tone==='success'?'bg-emerald-500/10 text-emerald-600 dark:text-emerald-300':tone==='warning'?'bg-amber-500/10 text-amber-700 dark:text-amber-300':'bg-accent/10 text-accent'}`}>{icon}</span><div className="min-w-0"><p className="m-0 text-[9px] font-semibold uppercase tracking-wide text-muted">{label}</p><strong className="mt-1 block text-xl font-bold text-content">{value}</strong><small className="mt-1 block text-[9px] text-muted">{note}</small></div></div></article>;
 }
-
 function TextFilter({label,value,onChange}:{label:string;value:string;onChange:(value:string)=>void}){
   return <label className="grid min-w-0 gap-1 text-[8px] font-semibold text-muted"><span>{label}</span><input className="h-9 min-w-0 rounded-lg border border-line bg-surface px-2 text-[10px] font-normal text-content" value={value} onChange={(event)=>onChange(event.target.value)} placeholder={`All ${label.toLocaleLowerCase()}s`}/></label>;
 }
