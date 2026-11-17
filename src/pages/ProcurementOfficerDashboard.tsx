@@ -77,7 +77,7 @@ export function ProcurementOfficerDashboard({ navigate }: { navigate: Navigate }
     setBudgetError('');
     setSupplierUnavailable(false);
     Promise.allSettled([
-      requisitionsApi.listAll(controller.signal),
+      requisitionsApi.listApproved(controller.signal),
       suppliersApi.listActive(controller.signal),
       procurementBudgetSummaryApi.get(controller.signal),
     ]).then(([requisitionResult, supplierResult, budgetResult]) => {
@@ -113,13 +113,11 @@ export function ProcurementOfficerDashboard({ navigate }: { navigate: Navigate }
     return () => window.removeEventListener('greenhill:records-changed', changed);
   }, []);
 
-  const submitted = countStatuses(records, ['SUBMITTED']);
   const methodApprovals = records.filter((record) => record.sourcing_status === 'PENDING_APPROVAL').length;
   const readyToSource = records.filter((record) => record.status === 'APPROVED' && (!record.sourcing_status || ['NOT_ASSIGNED', 'DRAFT'].includes(record.sourcing_status))).length;
   const readyForPurchaseOrder = records.filter((record) => record.status === 'APPROVED' && Boolean(record.procurement_rule) && record.sourcing_status === 'APPROVED').length;
-  const deliveryIssues = countStatuses(records, ['DISPUTED']);
   const statusData = [
-    { name: 'Pending review', value: submitted },
+    { name: 'Pending review', value: methodApprovals },
     { name: 'Approved', value: countStatuses(records, ['APPROVED']) },
     { name: 'Rejected', value: countStatuses(records, ['REJECTED']) },
     { name: 'In delivery', value: countStatuses(records, ['RECEIVED', 'DELIVERED', 'VERIFIED']) },
@@ -143,32 +141,33 @@ export function ProcurementOfficerDashboard({ navigate }: { navigate: Navigate }
       eyebrow="Procurement workspace"
       title="Overview"
       description="A quick look at requisitions, purchase orders, sourcing activity and supplier readiness."
-      className="procurement-officer-dashboard"
+      className="procurement-role-dashboard procurement-officer-dashboard"
       actions={<button type="button" onClick={() => navigate('Create Requisition')} className="inline-flex items-center gap-2 rounded-lg bg-emerald-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-800"><LuPlus size={15} />New Request</button>}
       metrics={[
-        { label: 'Purchase Requisitions', value: loading ? '…' : records.length, detail: 'All requisition records', icon: LuClipboardList, tone: 'green' },
+        { label: 'Approved Requisitions', value: loading ? '…' : records.length, detail: 'Completed approval workflow', icon: LuClipboardList, tone: 'green' },
         { label: 'Purchase Orders', value: '—', detail: 'Count is not available from the current API', icon: LuShoppingCart, tone: 'violet' },
         { label: 'Ready to Source', value: loading ? '…' : readyToSource, detail: 'Approved requisitions needing a method', icon: LuChartNoAxesColumn, tone: 'amber' },
         { label: 'Active Suppliers', value: loading ? '…' : supplierUnavailable ? '—' : suppliers.length, detail: supplierUnavailable ? 'Supplier records are unavailable' : 'Available supplier records', icon: LuBuilding2, tone: 'blue' },
       ]}
     >
+      <div className="proc-dashboard-content">
       {error && <div role="alert" className="flex items-center justify-between gap-3 rounded-lg border border-rose-300 bg-rose-50 px-4 py-3 text-xs text-rose-800"><span>{error}</span><button type="button" className="underline" onClick={retry}>Retry</button></div>}
 
       <div className="overview-charts grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <Card title="Requisition Status" className="min-h-[250px]">
-          {loading ? <p className="text-xs text-muted">Loading requisition status…</p> : statusData.length === 0 ? <p className="text-xs text-muted">No requisitions are available for the chart.</p> : (
-            <OverviewStatusChart label="Requisition status distribution" value={records.length} caption="requisitions" items={statusData.map((item) => ({ ...item, colour: statusColors[item.name] }))} />
+        <Card title="Approved Requisitions">
+          {loading ? <p className="text-xs text-muted">Loading approved requisitions…</p> : statusData.length === 0 ? <p className="text-xs text-muted">No approved requisitions have reached Procurement.</p> : (
+            <OverviewStatusChart label="Approved requisitions ready for Procurement" value={records.length} caption="approved" items={statusData.map((item) => ({ ...item, colour: statusColors[item.name] }))} />
           )}
         </Card>
 
-        <Card title="Requests by Department" className="min-h-[250px]" action={<label className="flex items-center gap-2 text-[10px] text-muted"><span className="sr-only">Graph period</span><select aria-label="Requests by department period" value={periodDays} onChange={(event) => setPeriodDays(Number(event.target.value))} className="rounded-md border border-line bg-panel px-2 py-1.5 text-content"><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option><option value={365}>Last 12 months</option></select></label>}>
+        <Card title="Requests by Department" action={<label className="flex items-center gap-2 text-[10px] text-muted"><span className="sr-only">Graph period</span><select aria-label="Requests by department period" value={periodDays} onChange={(event) => setPeriodDays(Number(event.target.value))} className="rounded-md border border-line bg-panel px-2 py-1.5 text-content"><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option><option value={365}>Last 12 months</option></select></label>}>
           <p className="mb-2 mt-0 text-[10px] text-muted">Requisition counts by department, based on creation date.</p>
           {loading ? <p className="text-xs text-muted">Loading department requests…</p> : departmentData.length === 0 ? <p className="py-10 text-center text-xs text-muted">No department requests in this period.</p> : (
             <div className="h-[190px] w-full"><ResponsiveContainer width="100%" height="100%"><BarChart data={departmentData} margin={{ top: 8, right: 8, left: -18, bottom: 4 }}><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--line)" /><XAxis dataKey="department" tick={{ fontSize: 10, fill: 'var(--muted)' }} axisLine={{ stroke: 'var(--line)' }} tickLine={false} interval={0} angle={departmentData.length > 4 ? -15 : 0} textAnchor={departmentData.length > 4 ? 'end' : 'middle'} height={departmentData.length > 4 ? 45 : 30} /><YAxis allowDecimals={false} tick={{ fontSize: 10, fill: 'var(--muted)' }} axisLine={false} tickLine={false} /><Tooltip formatter={(value) => [value, 'Requests']} /><Bar dataKey="requests" name="Requests" radius={[5, 5, 0, 0]} maxBarSize={48}>{departmentData.map((item, index) => <Cell key={item.department} fill={dashboardColors[index % dashboardColors.length]} />)}</Bar></BarChart></ResponsiveContainer></div>
           )}
         </Card>
 
-        <Card title="Budget Utilization" className="min-h-[250px]">
+        <Card title="Budget Utilization">
           {budgetLoading ? <p className="text-xs text-muted">Loading budget utilization…</p> : budgetError ? <p role="alert" className="text-xs text-rose-700">{budgetError}</p> : budgetSummary ? (
             budgetSummary.utilization_percent == null ? <p className="py-8 text-center text-xs text-muted">No budget allocation is configured{budgetSummary.financial_year ? ` for ${budgetSummary.financial_year}` : ' for a financial year'}.</p> : (
               <>
@@ -181,7 +180,7 @@ export function ProcurementOfficerDashboard({ navigate }: { navigate: Navigate }
       </div>
 
       <div className="overview-bottom grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]">
-        <Card title="Recent Requisitions" action={<button type="button" onClick={() => navigate('Requisitions')} className="text-xs font-semibold text-emerald-800 hover:underline">View all <LuArrowUpRight className="inline" size={13} /></button>}>
+        <Card title="Recent Approved Requisitions" action={<button type="button" onClick={() => navigate('Requisitions')} className="text-xs font-semibold text-emerald-800 hover:underline">View all <LuArrowUpRight className="inline" size={13} /></button>}>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[540px] text-left text-xs">
               <thead>
@@ -220,14 +219,13 @@ export function ProcurementOfficerDashboard({ navigate }: { navigate: Navigate }
         <Card title="My Tasks" action={<button type="button" onClick={() => navigate('Requisitions')} className="text-xs font-semibold text-emerald-800 hover:underline">View all <LuArrowUpRight className="inline" size={13} /></button>}>
           <div className="divide-y divide-line">
             {[
-              { title: 'Review submitted requisitions', count: submitted, page: 'Requisitions', detail: 'In approval workflow' },
               { title: 'Review sourcing method approvals', count: methodApprovals, page: 'Requisitions', detail: 'Awaiting method decision' },
               { title: 'Assign sourcing methods', count: readyToSource, page: 'Requisitions', detail: 'Approved and ready to source' },
               { title: 'Prepare purchase orders', count: readyForPurchaseOrder, page: 'Purchase Orders', detail: 'Ready for PO preparation' },
-              { title: 'Resolve delivery disputes', count: deliveryIssues, page: 'Deliveries', detail: 'Disputed deliveries' },
             ].map((task) => <button type="button" key={task.title} onClick={() => navigate(task.page)} className="flex w-full items-start gap-3 py-3 text-left first:pt-1 last:pb-1 hover:bg-surface/70"><span className="mt-0.5 grid size-4 shrink-0 place-items-center rounded border border-line bg-panel" aria-hidden="true" /> <span className="min-w-0 flex-1"><strong className="block text-[11px] font-medium text-content">{task.title}</strong><span className="mt-1 block text-[10px] text-muted">{loading ? 'Loading…' : `${task.count} · ${task.detail}`}</span></span><span className="sr-only">Open {task.page}</span></button>)}
           </div>
         </Card>
+      </div>
       </div>
     </RoleDashboardLayout>
   );

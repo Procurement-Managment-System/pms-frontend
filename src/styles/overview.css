@@ -564,6 +564,73 @@
 .shared-overview .proc-dashboard-content {
   gap: 28px;
 }
+#root .app.operations-shell .workspace-dashboard.procurement-role-dashboard {
+  display: grid;
+  gap: 14px;
+  padding-block: 14px;
+}
+#root .app.operations-shell .workspace-dashboard.procurement-role-dashboard > :not(:last-child) {
+  margin-block: 0;
+}
+#root .app.operations-shell .workspace-dashboard.procurement-role-dashboard .proc-dashboard-content {
+  display: grid;
+  min-width: 0;
+  gap: 14px;
+}
+
+/* Keep chart cards content-sized so gauges and longer loading/error states fit. */
+#root
+  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  .shared-overview
+  :is(.overview-charts, .operations-chart-grid)
+  > :is(.card, .operations-panel, .bho-panel, .executive-panel) {
+  box-sizing: border-box;
+  height: auto;
+  min-height: 240px;
+  overflow: visible;
+}
+.shared-overview :is(.overview-charts, .operations-chart-grid) > :is(.card, .operations-panel, .bho-panel, .executive-panel) > :not(.card-heading, .operations-panel-heading, .bho-panel-heading) {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+.shared-overview :is(.overview-charts, .operations-chart-grid) [role="alert"] {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.shared-overview .overview-gauge-chart {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  overflow: visible;
+}
+.shared-overview .overview-gauge-arc {
+  box-sizing: border-box;
+  width: min(100%, 220px);
+  height: auto;
+  max-height: 128px;
+  aspect-ratio: 200 / 112;
+}
+.shared-overview .overview-gauge-arc svg {
+  max-width: 100%;
+  overflow: hidden;
+}
+.shared-overview .overview-gauge-values > div,
+.shared-overview .overview-gauge-values :is(strong, span) {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+}
+#root
+  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  .shared-overview
+  .overview-gauge-values
+  :is(strong, span) {
+  overflow-wrap: anywhere;
+}
 @container (min-width: 951px) {
   #root
     :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
