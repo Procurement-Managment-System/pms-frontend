@@ -746,7 +746,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
         </select>
         <small>
           <i />
-          Database configuration · Changes require approval
+          Procurement rules · Changes require approval
         </small>
       </div>
       <div role="tablist" aria-label={section.label} className="sa-tabs">
@@ -1047,7 +1047,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               !readOnly && (
                 <button className="primary-button" onClick={() => edit()}>
                   <LuPlus />
-                  Add {tab === 'Cost centres' ? 'cost centre' : 'configuration'}
+                  Add {tab === 'Cost centres' ? 'cost centre' : 'rule'}
                 </button>
               )
             }
@@ -1178,13 +1178,13 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
           >
             <div className="sa-section-heading">
               <div>
-                <small className="sa-eyebrow">Configuration proposal</small>
+                <small className="sa-eyebrow">Proposed change</small>
                 <h2>
                   {['Schools & departments', 'Cost centres', 'Budget lines'].includes(tab)
                     ? `${editing.id.includes(':') ? 'Edit' : 'Add'} ${editing.kind?.toLowerCase() || (tab === 'Cost centres' ? 'cost centre' : 'budget line')}`
                     : editing.name
-                      ? 'Edit configuration'
-                      : 'New configuration'}
+                      ? 'Edit rule'
+                      : 'Add rule'}
                 </h2>
               </div>
               <button type="button" aria-label="Close editor" onClick={() => closeEditor()}>
@@ -3515,7 +3515,7 @@ function RouteSimulator({ scope = 'All schools' }: { scope?: string } = {}) {
           </button>
         </form>
       </Surface>
-      <Surface title="Simulation result" note="Database decision trace">
+      <Surface title="Simulation result" note="How the route was chosen">
         <div aria-live="polite">
           {result ? (
             <>

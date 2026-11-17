@@ -242,10 +242,10 @@ export function DashboardPage({
           ),
           statistics: procurementView ? (
             <DashboardStats cards={[
-              { label: 'Purchase Orders', value: '—', note: 'Purchase order records are not available from the backend.', icon: LuClipboardList },
-              { label: 'Active RFQs', value: '—', note: 'RFQ records are not available from the backend.', icon: LuLayers },
-              { label: 'Supplier Quotations', value: '—', note: 'Quotation records are not available from the backend.', icon: LuUsers },
-              { label: 'Deliveries', value: procurementLoading || procurementError ? '—' : procurementRecords.filter((record) => ['RECEIVED', 'DELIVERED', 'VERIFIED', 'DISPUTED'].includes(record.status)).length, note: procurementLoading ? 'Loading requisition delivery records…' : procurementError || 'Delivery-stage requisitions from the backend.', icon: LuTruck },
+              { label: 'Purchase Orders', value: '—', note: 'Purchase order records are not available yet.', icon: LuClipboardList },
+              { label: 'Active RFQs', value: '—', note: 'RFQ records are not available yet.', icon: LuLayers },
+              { label: 'Supplier Quotations', value: '—', note: 'Quotations are not available yet.', icon: LuUsers },
+              { label: 'Deliveries', value: procurementLoading || procurementError ? '—' : procurementRecords.filter((record) => ['RECEIVED', 'DELIVERED', 'VERIFIED', 'DISPUTED'].includes(record.status)).length, note: procurementLoading ? 'Loading requisition delivery records…' : procurementError || 'Requests at the delivery stage.', icon: LuTruck },
             ]} />
           ) : <ConfigurationStats />,
           activity: (
@@ -290,7 +290,7 @@ export function DashboardPage({
             >
               {procurementView ? (
                 <div className="space-y-2">
-                  <p className="text-[9px] text-muted">Pending procurement action count is unavailable because method-assignment status is not returned by the backend.</p>
+                  <p className="text-[9px] text-muted">Pending action totals are not available yet.</p>
                   {procurementLoading ? <p role="status" className="text-[10px] text-muted">Loading approved requisitions…</p> : procurementError ? <p role="alert" className="text-[10px] text-rose-600">{procurementError}<button type="button" className="ml-2 underline" onClick={() => setProcurementRevision((value) => value + 1)}>Retry</button></p> : procurementRecentRequisitions.length ? procurementRecentRequisitions.map((item) => (
                     <div key={item.id} className="flex items-center justify-between gap-2 border-b border-line pb-2 last:border-0 last:pb-0">
                       <div className="min-w-0"><strong className="block text-[10px] font-semibold">{item.title}</strong><span className="text-[9px] text-muted">{requestCode(item.id)}</span></div>
@@ -313,7 +313,7 @@ export function DashboardPage({
             >
               {procurementView ? (
                 <div className="space-y-2">
-                  <p className="text-[10px] text-muted">RFQ closing dates and sourcing activity are not available from the backend.</p>
+                  <p className="text-[10px] text-muted">RFQ closing dates and sourcing activity are not available yet.</p>
                 </div>
               ) : <div className="dashboard-admin-feed">
                 {records.length ? (

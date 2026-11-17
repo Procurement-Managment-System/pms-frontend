@@ -120,9 +120,6 @@ export function validateRequisition(data: RequisitionPayload): RequisitionValida
       );
     }
 
-    if (data.requestKind && (!Number.isFinite(item.unitPrice) || item.unitPrice <= 0)) {
-      addIssue(`${prefix}.unitPrice`, 'Enter an estimated cost greater than zero.');
-    }
   });
 
   data.supportingDocuments.forEach((file) => {

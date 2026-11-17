@@ -64,7 +64,7 @@ export function AdminActivityCharts({ records, points, total, variant = 'both', 
     <>
       {variant !== 'overview' && variant !== 'procurement-overview' && (
         <Card title={title ?? (procurementView ? 'Procurement Activity by Module' : 'Activity by module')} className="dashboard-radar-card">
-          {dataUnavailable ? <p className="dashboard-chart-empty">{unavailableMessage ?? 'Procurement activity data is not available from the backend.'}</p> : groups.length >= 3 ? (
+          {dataUnavailable ? <p className="dashboard-chart-empty">{unavailableMessage ?? 'Procurement activity is not available yet.'}</p> : groups.length >= 3 ? (
             <div
               className="dashboard-chart-interactive"
               onPointerLeave={() => setHoveredModule(null)}

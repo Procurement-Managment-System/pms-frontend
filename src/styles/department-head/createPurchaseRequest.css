@@ -4141,3 +4141,13 @@
 
 
 
+
+/* Requisition entry collects item details; pricing belongs to later stages. */
+.purchase-main .purchase-items-header.is-unpriced,
+.purchase-main .purchase-item-row.is-unpriced {
+  grid-template-columns: minmax(130px, .8fr) minmax(0, 2fr) minmax(70px, .45fr) 36px;
+}
+@media (max-width: 700px) {
+  .purchase-main .purchase-items-header.is-unpriced { display: none; }
+  .purchase-main .purchase-item-row.is-unpriced { grid-template-columns: minmax(0, 1fr); }
+}

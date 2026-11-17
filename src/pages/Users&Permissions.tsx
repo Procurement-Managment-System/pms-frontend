@@ -689,7 +689,7 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
                         );
                         setNotice(
                           result.delivery === 'console'
-                            ? 'Access instructions are written to the backend console until SMTP is configured.'
+                            ? 'Email delivery is not set up. Ask an administrator for sign-in instructions.'
                             : 'Access instructions sent.',
                         );
                       } catch (reason) {
@@ -704,7 +704,7 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
                     Resend access instructions
                   </button>
                   <p className="mt-1 text-xs leading-5 text-muted">
-                    Account credentials, roles and scope are saved in the GreenHill backend.
+                    Account details, roles and access are saved in GreenHill.
                   </p>
                 </div>
               </div>
@@ -718,7 +718,7 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
             <SectionHeading
               icon={ShieldCheck}
               title="Role overview"
-              description="Review the main role definitions. Assigning a role grants the screens and backend access configured for that role."
+              description="Review the main role definitions. Assigning a role grants the pages and permissions assigned to that role."
             />
           </div>
 
@@ -762,7 +762,7 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
               <button
                 onClick={() =>
                   setNotice(
-                    'A user receives the screens and backend access configured for their assigned role. Access takes effect when the user next signs in.',
+                    'A user receives the pages and permissions assigned to their role. Access takes effect when the user next signs in.',
                   )
                 }
                 className="inline-flex items-center justify-center gap-2 self-start rounded-lg border border-line px-3.5 py-2 text-sm font-medium text-content hover:bg-table"

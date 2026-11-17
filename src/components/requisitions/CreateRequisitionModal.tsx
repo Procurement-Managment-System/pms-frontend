@@ -21,7 +21,6 @@ import { ItemRow } from './ItemRow.tsx';
 import { RequestKindSelector } from './RequestKindSelector.tsx';
 import {
   PRIORITIES,
-  formatUGX,
   inputClass,
   primaryButtonClass,
   secondaryButtonClass,
@@ -87,9 +86,7 @@ export function CreateRequisitionForm({
     formLoading,
     isReturned,
     submitting,
-    grandTotal,
     getFieldError,
-    getItemTotal,
     setField,
     chooseCategory,
     chooseKind,
@@ -209,8 +206,8 @@ export function CreateRequisitionForm({
               <span className="block text-xs">{form.title || 'Purchase request'}</span>
             </div>
             <div>
-              <small className="block text-slate-500">Total Amount</small>
-              <strong>{formatUGX(grandTotal)}</strong>
+              <small className="block text-slate-500">Items</small>
+              <strong>{form.items.length}</strong>
             </div>
             <div>
               <small className="block text-slate-500">Category</small>
@@ -565,7 +562,6 @@ export function CreateRequisitionForm({
                           index={index}
                           kind={kind}
                           catalogue={[...catalogue, ...form.items.filter((entry) => entry.catalogueItemId !== null && !catalogue.some((option) => option.id === entry.catalogueItemId)).map((entry) => ({id: entry.catalogueItemId!, name: entry.name}))]}
-                          lineTotal={getItemTotal(item)}
                           canRemove={form.items.length > 1}
                           getError={getFieldError}
                           onChange={handleItemChange}
@@ -575,18 +571,7 @@ export function CreateRequisitionForm({
                     </div>
                   )}
 
-                  <div className="requisition-estimate-summary">
-                    <span className="text-sm font-semibold text-slate-600 dark:text-slate-300">
-                      Estimated total
-                    </span>
-                    <span className="text-xl font-bold text-indigo-700 dark:text-indigo-300">
-                      {formatUGX(grandTotal)}
-                    </span>
-                  </div>
-                  <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-                    Estimates are calculated from the entered quantities or durations and rates.
-                    Final budget validation is performed by the backend.
-                  </p>
+
                 </SectionCard>
               )}
 
@@ -817,8 +802,6 @@ export function CreateRequisitionForm({
                                   kind === 'services' ? 'Duration' : 'Quantity',
                                   `${kind === 'services' ? item.duration : item.quantity} ${item.unit}`,
                                 ],
-                                ['Unit price', formatUGX(item.unitPrice)],
-                                ['Line total', formatUGX(getItemTotal(item))],
                                 ['Source', item.isCustom ? 'Not in catalogue' : 'Catalogue'],
                               ].map(([label, value]) => (
                                 <div key={label}>
@@ -830,10 +813,7 @@ export function CreateRequisitionForm({
                           </li>
                         ))}
                       </ul>
-                      <p className="mt-4 flex flex-wrap justify-between gap-3 font-semibold">
-                        <span>Estimated total</span>
-                        <span>{formatUGX(grandTotal)}</span>
-                      </p>
+
                     </section>
                     <section className="rounded-xl border border-line p-4">
                       <div className="mb-4 flex items-center justify-between gap-3">

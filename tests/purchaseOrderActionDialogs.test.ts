@@ -51,7 +51,8 @@ test('View Order dialog presents available details and does not enable an unsupp
   assert.match(markup, /PO-1042/);
   assert.match(markup, /Linked Requisition/);
   assert.match(markup, /Order Items/);
-  assert.match(markup, /backend/);
+  assert.match(markup, /Preview only. This is not a saved purchase order/);
+  assert.doesNotMatch(markup, /backend|Django|endpoint/);
   assert.match(markup, /disabled[^>]*>Send Reminder/);
   assert.match(markup, />Close<\/button>/);
 });

@@ -664,7 +664,7 @@ export function SingleSourceProcurementPage({
   const handleSaveDraft = async () => {
     const assignment = await prepareAssignment(false);
     if (assignment) {
-      setStatus('The procurement-method API is not available. Nothing was saved.');
+      setStatus('Saving this sourcing route is not available yet. Nothing was saved.');
     }
   };
 
@@ -672,7 +672,7 @@ export function SingleSourceProcurementPage({
     event.preventDefault();
     const assignment = await prepareAssignment(true);
     if (!assignment) return;
-    setStatus('The procurement-method submission API is not available. Nothing was submitted.');
+    setStatus('Submitting this sourcing route is not available yet. Nothing was submitted.');
   };
 
   const handlePublishSolicitation = async (event: FormEvent<HTMLFormElement>) => {
@@ -717,7 +717,7 @@ export function SingleSourceProcurementPage({
       }
 
       setRfqPreviewReady(true);
-      setStatus(`${publishedSolicitationType} details are validated. Review the preview below; publishing and supplier invitations are unavailable until the RFQ endpoint is connected.`);
+      setStatus(`${publishedSolicitationType} details are ready to review below. Publishing and supplier invitations are not available here yet.`);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'The RFQ/RFP details could not be validated.');
     } finally {
@@ -781,7 +781,7 @@ export function SingleSourceProcurementPage({
         : sourcingRoute === 'single_source'
           ? 'Complete the justification and attach supporting evidence.'
           : sourcingRoute === 'rfq_rfp' || sourcingRoute === 'rfp'
-            ? 'Validate the details. Publishing awaits the RFQ/RFP backend endpoint.'
+            ? 'Check the details. Publishing is not available here yet.'
             : 'Review the required documents and response deadlines.';
   const budgetSummary = linkedRequisition?.department_budget;
   const sourcingRecords = overviewRecords.filter((record) => record.status === 'APPROVED' && (record.procurement_method || record.procurement_rule || record.sourcing_status !== 'NOT_ASSIGNED'));
@@ -1553,7 +1553,7 @@ export function SingleSourceProcurementPage({
               </table>
             </div>
             {status && <p className="mb-0 mt-3 text-sm text-amber-800" role="status" aria-live="polite">{status}</p>}
-            <div className="mt-4 flex flex-wrap justify-between gap-3"><button type="button" onClick={() => { setStatus(''); setMultipleRfqStep(2); }} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-sm font-semibold text-content hover:bg-surface">Back to shared settings</button><button type="button" onClick={() => setStatus(!reviewedRows.length ? 'Select at least two eligible requisitions in Step 1 before sending.' : !allRowsReady ? 'Resolve the readiness issues shown for each RFQ before sending.' : 'RFQ publishing and supplier invitations are not connected to the backend yet. No RFQs have been sent.')} className="rounded-lg bg-[#704cf3] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#5d3de0]">Send ready RFQs</button></div>
+            <div className="mt-4 flex flex-wrap justify-between gap-3"><button type="button" onClick={() => { setStatus(''); setMultipleRfqStep(2); }} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-sm font-semibold text-content hover:bg-surface">Back to shared settings</button><button type="button" onClick={() => setStatus(!reviewedRows.length ? 'Select at least two eligible requisitions in Step 1 before sending.' : !allRowsReady ? 'Resolve the readiness issues shown for each RFQ before sending.' : 'Sending RFQs and supplier invitations is not available here yet. Nothing was sent.')} className="rounded-lg bg-[#704cf3] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#5d3de0]">Send ready RFQs</button></div>
           </section>;
         })()}
       </DashboardPageLayout>
@@ -1927,7 +1927,7 @@ export function SingleSourceProcurementPage({
                   >
                     {busy ? 'Checking…' : 'Validate details & preview'}
                   </button>
-                  <button type="button" disabled={!rfqPreviewReady || !linkedRequisition || busy} title={!rfqPreviewReady ? 'Validate the RFQ/RFP details first' : 'Publishing requires the RFQ backend endpoint'} onClick={() => setStatus(`Publishing ${solicitationType} and sending supplier invitations are unavailable until the RFQ publishing endpoint is connected.`)} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-45"><LuSend size={14} />Publish {solicitationType} &amp; invite suppliers</button>
+                  <button type="button" disabled={!rfqPreviewReady || !linkedRequisition || busy} title={!rfqPreviewReady ? 'Validate the RFQ/RFP details first' : 'Publishing is not available here yet'} onClick={() => setStatus(`Publishing ${solicitationType} and sending supplier invitations are not available here yet.`)} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-45"><LuSend size={14} />Publish {solicitationType} &amp; invite suppliers</button>
                 </div>
                 {status && <p className="text-sm text-content" role="status" aria-live="polite">{status}</p>}
                 {rfqPreviewReady && linkedRequisition && <section className="rounded-xl border border-blue-500/60 bg-blue-500/5 p-4" aria-label="RFQ preview"><div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="m-0 text-sm font-bold text-content">{publishedSolicitationType} preview</h3><p className="mb-0 mt-1 text-xs text-muted">Draft preview · not published or sent</p></div><span className="rounded-full bg-blue-100 px-2.5 py-1 text-[10px] font-semibold text-blue-800 dark:bg-blue-950/60 dark:text-blue-200">Ready for review</span></div><dl className="mt-4 grid gap-3 text-xs sm:grid-cols-2"><div><dt className="text-muted">Title</dt><dd className="mb-0 mt-1 font-semibold text-content">{rfqTitle}</dd></div><div><dt className="text-muted">Requisition</dt><dd className="mb-0 mt-1 font-semibold text-content">{requestCode(linkedRequisition.id)}</dd></div><div><dt className="text-muted">Closing date</dt><dd className="mb-0 mt-1 font-semibold text-content">{new Date(closingAt).toLocaleString()}</dd></div><div><dt className="text-muted">Selected suppliers</dt><dd className="mb-0 mt-1 font-semibold text-content">{selectedSuppliers.map((id) => suppliers.find((item) => item.id === id)?.name).filter(Boolean).join(', ')}</dd></div></dl><div className="mt-3 border-t border-line pt-3 text-xs"><p className="m-0 font-semibold text-content">Scope</p><p className="mb-0 mt-1 whitespace-pre-wrap text-muted">{rfqDescription}</p>{rfqSpecifications.trim() && <><p className="mb-0 mt-3 font-semibold text-content">Technical specifications</p><p className="mb-0 mt-1 whitespace-pre-wrap text-muted">{rfqSpecifications}</p></>}</div></section>}

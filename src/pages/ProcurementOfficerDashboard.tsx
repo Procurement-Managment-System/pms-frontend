@@ -147,7 +147,7 @@ export function ProcurementOfficerDashboard({ navigate }: { navigate: Navigate }
       actions={<button type="button" onClick={() => navigate('Create Requisition')} className="inline-flex items-center gap-2 rounded-lg bg-emerald-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-800"><LuPlus size={15} />New Request</button>}
       metrics={[
         { label: 'Purchase Requisitions', value: loading ? '…' : records.length, detail: 'All requisition records', icon: LuClipboardList, tone: 'green' },
-        { label: 'Purchase Orders', value: '—', detail: 'Count is not available from the current API', icon: LuShoppingCart, tone: 'violet' },
+        { label: 'Purchase Orders', value: '—', detail: 'Count is not available', icon: LuShoppingCart, tone: 'violet' },
         { label: 'Ready to Source', value: loading ? '…' : readyToSource, detail: 'Approved requisitions needing a method', icon: LuChartNoAxesColumn, tone: 'amber' },
         { label: 'Active Suppliers', value: loading ? '…' : supplierUnavailable ? '—' : suppliers.length, detail: supplierUnavailable ? 'Supplier records are unavailable' : 'Available supplier records', icon: LuBuilding2, tone: 'blue' },
       ]}

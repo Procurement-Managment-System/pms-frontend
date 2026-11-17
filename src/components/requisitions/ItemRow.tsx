@@ -3,7 +3,6 @@ import { LuPackage, LuWrench, LuTrash2 } from 'react-icons/lu';
 import type { RequestKind, RequisitionItem } from '../../types';
 import type { LookupOption } from '../../api/requisitions/LookupService.ts';
 import { amountKeyFor } from '../../types/requisition.ts';
-import { formatUGX, labelClass } from '../../config/requisitions/formConfig.ts';
 import { FormField } from './formPrimitives.tsx';
 
 const COPY = {
@@ -15,7 +14,6 @@ const COPY = {
     amountLabel: 'Quantity ',
     unitLabel: 'Unit of measure ',
     unitPlaceholder: 'e.g. each, box',
-    priceLabel: 'Estimated unit price (UGX) ',
   },
   services: {
     title: 'Service',
@@ -25,7 +23,6 @@ const COPY = {
     amountLabel: 'Duration ',
     unitLabel: 'Duration unit ',
     unitPlaceholder: 'e.g. days, months',
-    priceLabel: 'Estimated cost per unit (UGX) ',
   },
 } as const;
 
@@ -34,7 +31,6 @@ interface ItemRowProps {
   index: number;
   kind: RequestKind;
   catalogue: LookupOption[];
-  lineTotal: number;
   canRemove: boolean;
   getError: (field: string) => string | undefined;
   onChange: (id: string, patch: Partial<RequisitionItem>) => void;
@@ -46,7 +42,6 @@ export function ItemRow({
   index,
   kind,
   catalogue,
-  lineTotal,
   canRemove,
   getError,
   onChange,
@@ -184,28 +179,6 @@ export function ItemRow({
               />
             )}
           </FormField>
-
-          <FormField id={idFor('unitPrice')} label={copy.priceLabel} error={errorFor('unitPrice')}>
-            {(control) => (
-              <input
-                {...control}
-                type="number"
-                min={0}
-                step={1}
-                value={item.unitPrice || ''}
-                onChange={(e) =>
-                  onChange(item.id, { unitPrice: Math.max(0, Number(e.target.value) || 0) })
-                }
-              />
-            )}
-          </FormField>
-
-          <div className="requisition-line-total">
-            <div className={labelClass}>Total</div>
-            <div className="mt-1.5 min-h-10 rounded-lg bg-slate-100 px-3 py-2.5 text-sm font-semibold text-slate-900 dark:bg-[#282E43] dark:text-white">
-              {formatUGX(lineTotal)}
-            </div>
-          </div>
         </div>
       </div>
     </div>

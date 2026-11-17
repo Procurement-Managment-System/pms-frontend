@@ -109,7 +109,7 @@ export function FinanceApprovalQueuePage({ includeSupplementalApprovals = true }
       setReason('');
       setNotice(stageCompleted
         ? `${requestCode(record.id)} ${outcome.toLowerCase()} successfully.`
-        : `${requestCode(record.id)} approval recorded. The backend has kept it at the Finance stage.`);
+        : `${requestCode(record.id)} approval recorded. Further Finance review is still needed.`);
       window.dispatchEvent(new CustomEvent('greenhill:records-changed', { detail: { path: '/api/requisitions/' } }));
     } catch (cause: unknown) {
       setActionError(cause instanceof Error ? cause.message : 'The decision could not be saved.');
@@ -185,7 +185,7 @@ export function FinanceApprovalQueuePage({ includeSupplementalApprovals = true }
               <strong className="text-sm">{total == null ? 'Amount incomplete' : formatUGX(total)}</strong>
             </div>
             <div className="mt-3 rounded-lg border border-line bg-surface/50 p-3">
-              <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[10px]"><strong className="text-content">Budget line · {record.cost_centre || 'Not provided by the current API'}</strong><span className="text-muted">{available == null ? 'Budget figures unavailable from the current API' : `${formatUGX(available)} available`}</span></div>
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[10px]"><strong className="text-content">Budget line · {record.cost_centre || 'Not available'}</strong><span className="text-muted">{available == null ? 'Budget figures are not available' : `${formatUGX(available)} available`}</span></div>
               <div className="flex flex-wrap gap-2"><FinanceStatusBadge status={!budget?.has_budget ? 'Budget unavailable' : budget.exceeds_available ? 'Over Budget' : 'Within Budget'}>{!budget?.has_budget ? 'Budget data unavailable' : budget.exceeds_available ? 'Over Budget' : 'Budget assigned'}</FinanceStatusBadge><FinanceStatusBadge status={record.current_level_name || 'Finance approval stage'} /> <FinanceStatusBadge status={total == null ? 'Pending' : 'Priced'}>{total == null ? 'Item pricing incomplete' : `${record.items.length} priced item${record.items.length === 1 ? '' : 's'}`}</FinanceStatusBadge></div>
               {utilization != null && <><div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"><div className="h-full rounded-full bg-emerald-600" style={{ width: `${utilization}%` }}/></div><p className="mb-0 mt-1 text-right text-[9px] text-muted">{utilization}% budget committed or spent</p></>}
             </div>

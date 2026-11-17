@@ -1,4 +1,5 @@
 import { getPreviewUserId } from '../access/previewIdentity.ts';
+import { readableErrorDetail } from './errorMessages.ts';
 
 const configuredBaseUrl =
   (import.meta.env?.VITE_API_BASE_URL ?? import.meta.env?.VITE_API_URL)?.trim() || '/backend';
@@ -151,7 +152,7 @@ export async function request<T>(
     }
 
     throw new ApiError(
-      "We couldn't connect because of a network connection issue or CORS restriction. Check your internet connection and try again.",
+      "Couldn't connect. Check your connection and try again.",
     );
   }
 
@@ -167,16 +168,7 @@ export async function request<T>(
           ? (errorBody as { detail?: string; [key: string]: unknown })
           : undefined;
 
-      detail =
-        body?.detail ??
-        (body
-          ? Object.entries(body)
-              .map(
-                ([field, value]) =>
-                  `${field}: ${Array.isArray(value) ? value.join(', ') : String(value)}`,
-              )
-              .join(' ')
-          : '');
+      detail = readableErrorDetail(body?.detail ?? body);
     } catch {
       // Use the standard status-specific message when the server response is not JSON.
     }

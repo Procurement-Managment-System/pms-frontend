@@ -501,11 +501,11 @@ export default function RequestDetailsPage({
             <div className="finance-review-lower">
               <section className="finance-review-card">
                 <h2><LuCircleDollarSign size={15}/>Budget Information</h2>
-                {budget ? <dl className="finance-review-budget"><div><dt>Cost Centre</dt><dd>{request.cost_centre || '—'}</dd></div><div><dt>Allocated Budget</dt><dd>{money(budget.allocated)}</dd></div><div><dt>Committed</dt><dd>{money(budget.committed)}</dd></div><div><dt>Available Balance</dt><dd>{money(budget.available)}</dd></div><div><dt>After This Request</dt><dd>{money(budget.available_after_request)}</dd></div></dl> : <p className="finance-review-empty">Budget figures are not included by the current request detail API.</p>}
+                {budget ? <dl className="finance-review-budget"><div><dt>Cost Centre</dt><dd>{request.cost_centre || '—'}</dd></div><div><dt>Allocated Budget</dt><dd>{money(budget.allocated)}</dd></div><div><dt>Committed</dt><dd>{money(budget.committed)}</dd></div><div><dt>Available Balance</dt><dd>{money(budget.available)}</dd></div><div><dt>After This Request</dt><dd>{money(budget.available_after_request)}</dd></div></dl> : <p className="finance-review-empty">Budget figures are not available on this page.</p>}
               </section>
               <section className="finance-review-card">
                 <h2><LuPaperclip size={15}/>Supporting Documents ({request.attachments?.length ?? 0})</h2>
-                {request.attachments === undefined ? <p className="finance-review-empty">Supporting documents are not included by the current request detail API.</p> : request.attachments.length ? <ul className="finance-review-files">{request.attachments.map((file) => <li key={file.id}><a href={file.file} target="_blank" rel="noreferrer"><LuFileText size={14}/><span>{file.original_name}</span><LuDownload size={13}/></a></li>)}</ul> : <p className="finance-review-empty">No supporting documents attached.</p>}
+                {request.attachments === undefined ? <p className="finance-review-empty">Supporting documents are not available on this page.</p> : request.attachments.length ? <ul className="finance-review-files">{request.attachments.map((file) => <li key={file.id}><a href={file.file} target="_blank" rel="noreferrer"><LuFileText size={14}/><span>{file.original_name}</span><LuDownload size={13}/></a></li>)}</ul> : <p className="finance-review-empty">No supporting documents attached.</p>}
               </section>
             </div>
           </div>
@@ -518,7 +518,7 @@ export default function RequestDetailsPage({
             <section className="finance-review-card">
               <h2><LuLayers3 size={15}/>Budget Holder Decision</h2>
               {budgetHolderReview ? <><strong>{budgetHolderReview.decision_display}</strong><p className="finance-review-empty">{budgetHolderReview.reviewer_name || 'Budget Holder'} · {formatDateTime(budgetHolderReview.created_at)}</p>{budgetHolderReview.comment && <p>{budgetHolderReview.comment}</p>}</> : <p className="finance-review-empty">No Budget Holder decision is recorded in the current workflow history.</p>}
-              <p className="finance-review-empty">This status is read from the existing approval history; the backend does not expose a parallel decision record.</p>
+              <p className="finance-review-empty">This status reflects the recorded approval history.</p>
             </section>
             <section className="finance-review-card finance-review-comments">
               <h2><LuMessageSquare size={15}/>Comments &amp; Clarifications</h2>

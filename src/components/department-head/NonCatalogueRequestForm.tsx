@@ -127,13 +127,13 @@ export function NonCatalogueRequestForm({ open, dark, onClose, onSubmitted, init
                 custom_details: index === customItemIndex ? values.details : item.customDetails,
                 quantity: index === customItemIndex ? Number(values.quantity) || item.quantity : item.quantity,
                 unit: index === customItemIndex ? values.unit : '',
-                unit_price: index === customItemIndex ? Number(values.unitCost) || item.unitCost : item.unitCost,
+                unit_price: (index === customItemIndex ? Number(values.unitCost) || item.unitCost : item.unitCost) || null,
                 notes: values.comments,
               }
             : {
                 catalogue_item: item.catalogueItemId,
                 quantity: item.quantity,
-                unit_price: item.unitCost,
+                unit_price: item.unitCost || null,
                 notes: item.customDetails,
               };
         }).filter((item) =>
@@ -288,7 +288,6 @@ export function NonCatalogueRequestForm({ open, dark, onClose, onSubmitted, init
                 <label className="purchase-field"><span>Quantity <b>*</b></span><input required type="number" min="1" step="1" value={values.quantity} onChange={(e) => update('quantity', e.target.value)} /></label>
                 <label className="purchase-field non-catalogue-field-wide"><span>Custom details / specifications <b>*</b></span><textarea required rows={3} value={values.details} onChange={(e) => update('details', e.target.value)} placeholder="Describe the item, required specifications, or service scope" /></label>
                 <label className="purchase-field"><span>Unit of measure <b>*</b></span><input required value={values.unit} onChange={(e) => update('unit', e.target.value)} placeholder="e.g. pieces, boxes, hours" /></label>
-                <label className="purchase-field"><span>Estimated unit cost (UGX) <b>*</b></span><input required type="number" min="1" step="1" value={values.unitCost} onChange={(e) => update('unitCost', e.target.value)} placeholder="Enter estimated cost" /></label>
               </div>
               {requestItems.length > 0 && <div className="non-catalogue-request-items" aria-label="All items included in this request">
                 <strong>Items included in this request</strong>
@@ -296,12 +295,9 @@ export function NonCatalogueRequestForm({ open, dark, onClose, onSubmitted, init
                   const isCustomItem = item.source === 'Other (not in catalogue)' && index === customItemIndex;
                   const name = isCustomItem ? values.itemName : item.description;
                   const quantity = isCustomItem ? Number(values.quantity) : item.quantity;
-                  const cost = isCustomItem ? Number(values.unitCost) : item.unitCost;
-                  return <li key={`${item.source}-${index}`}><span>{name || (isCustomItem ? 'Custom item' : 'Catalogue item')} {isCustomItem && <small>Non-catalogue</small>}</span><span>Qty {quantity} · UGX {(cost * quantity).toLocaleString('en-UG')}</span></li>;
+                  return <li key={`${item.source}-${index}`}><span>{name || (isCustomItem ? 'Custom item' : 'Catalogue item')} {isCustomItem && <small>Non-catalogue</small>}</span><span>Qty {quantity}</span></li>;
                 })}</ul>
               </div>}
-              <div className="non-catalogue-estimated-total"><strong>Estimated total</strong><strong>UGX {(Number(values.quantity || 0) * Number(values.unitCost || 0)).toLocaleString('en-UG')}</strong></div>
-              <small className="non-catalogue-muted">The final budget validation is completed during the approval workflow.</small>
             </section>
 
             <section className="non-catalogue-step-card">
@@ -321,7 +317,7 @@ export function NonCatalogueRequestForm({ open, dark, onClose, onSubmitted, init
                       return;
                     }
                     setClarificationSent(false);
-                    setClarificationNotice('Clarification requests cannot be sent because the backend endpoint is unavailable.');
+                    setClarificationNotice('Clarification requests are not available here yet. No message was sent.');
                   }}><LuSend size={15} /> {clarificationSent ? 'Clarification sent' : 'Send clarification'}</button>
                   {clarificationNotice && <small className={`non-catalogue-clarification-status${clarificationSent ? ' is-success' : ''}`} role="status">{clarificationNotice}</small>}
                 </div>

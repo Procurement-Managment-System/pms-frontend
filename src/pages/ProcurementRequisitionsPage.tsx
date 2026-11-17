@@ -262,7 +262,7 @@ export function ProcurementRequisitionsPage({ onNavigate, initialWorkflowStage }
   if (workflowStagePreview) return <DashboardPageLayout eyebrow={`Home / Procurement / ${workflowStagePreview}`} title={`${workflowStagePreview} workspace`} description={`Review procurement records at the ${workflowStagePreview} stage.`} className="procurement-requisitions">
     <section className="rounded-xl border border-line bg-panel p-5 shadow-sm">
       <h2 className="m-0 text-base font-bold text-content">{workflowStagePreview}</h2>
-      <p className="mb-4 mt-2 text-sm text-muted">Records and actions for this stage are not available from the current backend APIs.</p>
+      <p className="mb-4 mt-2 text-sm text-muted">Records and actions for this stage are not available yet.</p>
       <button type="button" onClick={() => selectWorkflowStage('Requisition')} className="rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent/85">Back to requisitions</button>
     </section>
   </DashboardPageLayout>;

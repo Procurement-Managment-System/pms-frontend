@@ -77,7 +77,6 @@ test('reports all required request and goods item details without mutating input
       'items.line-1.name',
       'items.line-1.quantity',
       'items.line-1.unit',
-      'items.line-1.unitPrice',
     ],
   );
   assert.equal(incomplete.items[0].name, '');
@@ -220,4 +219,11 @@ test('wizard keeps emergency justification in basics and delivery date in additi
 
 test('purchase requests can continue without a cost centre', () => {
   assert.deepEqual(validateRequisition({ ...requisition, costCentre: '' }), []);
+});
+
+
+test('requesters can submit goods and services without entering prices', () => {
+  for (const requestKind of ['goods', 'services'] as const) {
+    assert.deepEqual(validateRequisition({ ...requisition, requestKind, items: [{ ...item, unitPrice: 0 }] }), []);
+  }
 });
