@@ -40,6 +40,7 @@ import {
   type RouteSimulationResult,
 } from '../../api/settings/systemSettings.ts';
 import { CatalogueManagement } from './CatalogueManagement.tsx';
+import { UserOrganisationAssignments } from '../users/UserOrganisationAssignments.tsx';
 import { SupplierPerformancePanel } from './SupplierPerformancePanel.tsx';
 import { configurationPageAreas as pageAreas } from '../../data/system-admin/navigation.ts';
 import { notifyNotificationsChanged } from '../../api/activity/notifications.ts';
@@ -749,6 +750,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
           Procurement rules · All changes are recorded
         </small>
       </div>
+      {area === 'access' && <UserOrganisationAssignments />}
       <div role="tablist" aria-label={section.label} className="sa-tabs">
         {section.tabs
           .filter((t) => area !== 'organisation' || !['Cost centres', 'Budget lines'].includes(t))
