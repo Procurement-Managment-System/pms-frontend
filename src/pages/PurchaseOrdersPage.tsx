@@ -72,7 +72,7 @@ export function PurchaseOrdersPage({
     setSupplierLoading(true);
     setError('');
     setSupplierError('');
-    void requisitionsApi.listAll(controller.signal)
+    void requisitionsApi.listApproved(controller.signal)
       .then(setRecords)
       .catch((reason: unknown) => { if (!controller.signal.aborted) setError(apiErrorMessage(reason, 'Approved requisitions could not be loaded.')); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
@@ -164,19 +164,19 @@ export function PurchaseOrdersPage({
 
       {!createMode && <>
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Purchase order summary">
-        <SummaryCard icon={<LuFileText size={18} />} label="POs issued" value="Not connected" detail="PO listing endpoint required" />
+        <SummaryCard icon={<LuFileText size={18} />} label="POs issued" value="—" detail="PO listing endpoint required" />
         <SummaryCard icon={<LuClipboardList size={18} />} label="Awaiting PO" value={ready.length} detail="Approved and ready" />
         <SummaryCard icon={<LuPackageCheck size={18} />} label="Total value" value={money.format(readyTotal)} detail="Ready requisitions" />
-        <SummaryCard icon={<LuPackageCheck size={18} />} label="Fully delivered" value="Not connected" detail="Delivery status unavailable" />
+        <SummaryCard icon={<LuPackageCheck size={18} />} label="Fully delivered" value="—" detail="Delivery status unavailable" />
       </section>
 
       <section className="overflow-hidden rounded-xl border border-line bg-panel" aria-labelledby="po-management-heading">
-        <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div><h2 id="po-management-heading" className="m-0 text-base font-bold text-content">Purchase order queue</h2><p className="mb-0 mt-1 text-xs text-muted">Approved requisitions with an approved sourcing decision are ready for order preparation.</p></div>
           <label className="relative block w-full sm:max-w-[300px]" htmlFor="po-search"><span className="sr-only">Search purchase order queue</span><LuSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" size={15} aria-hidden="true" /><input id="po-search" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Search by reference, supplier…" className="h-10 w-full rounded-lg border border-line bg-surface pl-9 pr-3 text-xs text-content placeholder:text-muted" /></label>
         </div>
         <div className="flex gap-5 overflow-x-auto border-b border-line px-4" role="tablist" aria-label="Purchase order views">
-          {(['Ready for PO', 'Issued POs'] as const).map((tab) => <button key={tab} type="button" role="tab" aria-selected={activeTab === tab} onClick={() => setActiveTab(tab)} className={`shrink-0 border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors ${activeTab === tab ? 'rounded-t-md border-[#2aa4dd] bg-[#2aa4dd] text-[#171b2b]' : 'border-transparent text-muted hover:border-line hover:text-content'}`}>{tab}{tab === 'Ready for PO' ? ` (${ready.length})` : ''}</button>)}
+          {(['Ready for PO', 'Issued POs'] as const).map((tab) => <button key={tab} type="button" role="tab" aria-selected={activeTab === tab} onClick={() => setActiveTab(tab)} className={`shrink-0 border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors ${activeTab === tab ? 'border-accent text-accent' : 'border-transparent text-muted hover:border-accent/40 hover:text-content'}`}>{tab}{tab === 'Ready for PO' ? ` (${ready.length})` : ''}</button>)}
         </div>
         {activeTab === 'Issued POs' ? (
           <div className="p-10 text-center"><LuSend className="mx-auto text-muted" size={24} aria-hidden="true" /><h3 className="mb-0 mt-3 text-sm font-semibold text-content">Issued orders are not connected</h3><p className="mb-0 mt-1 text-xs text-muted">Issued PO records will appear when the PO listing endpoint is available.</p></div>
