@@ -746,7 +746,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
         </select>
         <small>
           <i />
-          Procurement rules · Changes require approval
+          Procurement rules · All changes are recorded
         </small>
       </div>
       <div role="tablist" aria-label={section.label} className="sa-tabs">
@@ -1102,7 +1102,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               <p>
                 {readOnly
                   ? 'Identity provisioning and permission assignment remain with the shared authentication system.'
-                  : 'Keep every control linked to its school and approval authority. Send changes for approval with a reason and effective date.'}
+                  : 'Keep each rule linked to its school and effective date. Changes are recorded in the audit trail.'}
               </p>
               <div className="sa-divider" />
               <h3>Release checklist</h3>
@@ -1110,7 +1110,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 <li>Confirm the scope and configuration details</li>
                 <li>Review financial and workflow impact</li>
                 <li>Record a reason and effective date</li>
-                <li>Obtain independent approval</li>
+                <li>Obtain approval where required</li>
               </ul>
             </Surface>
             {tab === 'Cost centres' && (
@@ -1173,12 +1173,12 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 return;
               }
               closeEditor();
-              setNotice('Sent for approval.');
+              setNotice(data.approval_required_tabs?.includes(tab) ? 'Sent for approval.' : 'Changes saved.');
             }}
           >
             <div className="sa-section-heading">
               <div>
-                <small className="sa-eyebrow">Proposed change</small>
+                <small className="sa-eyebrow">{data.approval_required_tabs?.includes(tab) ? 'Proposed change' : 'Rule details'}</small>
                 <h2>
                   {['Schools & departments', 'Cost centres', 'Budget lines'].includes(tab)
                     ? `${editing.id.includes(':') ? 'Edit' : 'Add'} ${editing.kind?.toLowerCase() || (tab === 'Cost centres' ? 'cost centre' : 'budget line')}`
@@ -1191,7 +1191,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 <LuX />
               </button>
             </div>
-            <p>{tab} · Changes require approval.</p>
+            <p>{tab} · {data.approval_required_tabs?.includes(tab) ? 'Changes require approval.' : 'Changes apply when saved and are recorded in the audit trail.'}</p>
             <ConfigurationStatus />
             {tab === 'Document templates' && (
               <label>
@@ -1216,8 +1216,8 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 <input readOnly value={data.current_user_name || 'Not signed in'} />
               </label>
               <label>
-                Approval status
-                <input readOnly value="Awaiting approval" />
+                {data.approval_required_tabs?.includes(tab) ? 'Approval status' : 'Save status'}
+                <input readOnly value={data.approval_required_tabs?.includes(tab) ? 'Awaiting approval' : 'Ready to save'} />
               </label>
               {editing.code !== undefined && (
                 <label>
@@ -1407,7 +1407,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 Cancel
               </button>
               <button type="submit" className="primary-button" disabled={busy}>
-                Send for approval <LuArrowRight />
+                {data.approval_required_tabs?.includes(tab) ? 'Send for approval' : 'Save changes'} <LuArrowRight />
               </button>
             </div>
           </form>
@@ -2300,9 +2300,7 @@ function ChangeReview({ audit }: { audit: boolean; onEdit: (change: Change) => v
       note={
         audit
           ? 'Recorded actions from the configuration audit log.'
-          : data.open_access
-            ? 'Temporary access mode: proposals and approvals use the current PMS user.'
-            : 'Proposals are sent directly to the assigned approver. Records become active after approval.'
+          : 'Changes that need approval go to the assigned reviewer. Other settings are saved directly. All changes are recorded.'
       }
     >
       {audit ? (
@@ -2353,7 +2351,12 @@ function ChangeReview({ audit }: { audit: boolean; onEdit: (change: Change) => v
                     </pre>
                   </details>
                 </div>
-                <Badge>{change.status}</Badge>
+                <Badge>{change.status === 'Approved' && !data.approval_required_tabs?.includes(change.tab) ? 'Saved' : change.status}</Badge>
+                {change.status === 'Pending review' && !data.approval_required_tabs?.includes(change.tab) && (
+                  <button className="primary-button" disabled={busy} onClick={() => void mutate(() => adminConfigurationApi.reviewChange(change.id, 'apply'))}>
+                    Apply change
+                  </button>
+                )}
                 {change.status === 'Pending review' && change.can_review && (
                   <div className="sa-rail">
                     <label className="sa-field">

@@ -689,7 +689,7 @@ export function AdminApp({
         >
           {page === 'Approval queue' && access.id === 'cfo' && <OrganisationApprovalRequests />}
           {page === 'Approval queue' && access.id === 'budget-holder' && (
-            <OrganisationApprovalRequests departmentOnly />
+            <OrganisationApprovalRequests />
           )}
           {access.id === 'cfo' && page === 'Approval queue' && <BudgetSubmissions />}
           {access.id === 'budget-holder' && page === 'Budget availability' && <BudgetSubmissions author />}
