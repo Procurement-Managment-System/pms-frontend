@@ -1,4 +1,4 @@
-import { LuCheck, LuClock3, LuMinus, LuX } from 'react-icons/lu';
+import { LuCheck, LuMinus, LuX } from 'react-icons/lu';
 import type { WorkflowStage } from '../../types/requests.ts';
 import './progressTracker.css';
 
@@ -38,7 +38,7 @@ export default function ProgressTracker({
         )}
       </header>
       {items.length ? (
-        <ol className="request-progress-stages">
+        <ol className="request-progress-stages" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(110px, 1fr))` }}>
           {items.map((stage, index) => (
             <li
               key={`${stage.name}-${index}`}
@@ -48,8 +48,6 @@ export default function ProgressTracker({
               <span className="request-progress-marker" aria-hidden="true">
                 {stage.status === 'completed' ? (
                   <LuCheck size={18} />
-                ) : stage.status === 'in_progress' ? (
-                  <LuClock3 size={18} />
                 ) : stage.status === 'rejected' ? (
                   <LuX size={18} />
                 ) : stage.status === 'returned' ? (
@@ -60,12 +58,9 @@ export default function ProgressTracker({
                   index + 1
                 )}
               </span>
-              <strong>{stage.name}</strong>
+              <strong title={stage.name}>{stage.name}</strong>
               {stage.role && <span className="request-progress-role">{stage.role}</span>}
-              <span className="request-progress-status">{labels[stage.status]}</span>
-              {stage.date && stage.date !== '\u2014' && (
-                <span className="request-progress-date">{stage.date}</span>
-              )}
+              <span className="request-progress-status">{stage.status === 'completed' && stage.date && stage.date !== '\u2014' ? stage.date : labels[stage.status]}</span>
             </li>
           ))}
         </ol>
@@ -76,7 +71,7 @@ export default function ProgressTracker({
         {legend.map((status) => (
           <li key={status} data-status={status}>
             <i aria-hidden="true" />
-            {labels[status]}
+            {status === 'in_progress' ? 'Current stage' : status === 'pending' ? 'Upcoming' : labels[status]}
           </li>
         ))}
       </ul>

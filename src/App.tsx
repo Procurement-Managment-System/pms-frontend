@@ -862,6 +862,7 @@ export function AdminApp({
               requestId={String(selectedRequestId)}
               onBack={returnToRequests}
               onEditReturned={openReturnedRequisition}
+              onNewRequest={can(access, 'createRequisition') ? () => { setSelectedRequestId(null); openNewRequisition(); } : undefined}
               canReview={can(access, 'reviewRequests')}
               canReturn={false}
               sharedRequestAccess={access.id === 'finance'}

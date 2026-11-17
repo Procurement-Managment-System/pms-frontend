@@ -4,6 +4,7 @@
   border-radius: 12px;
   background: var(--panel);
   color: var(--content);
+  overflow-x: auto;
 }
 .request-progress-tracker > header {
   display: flex;
@@ -57,8 +58,7 @@
 }
 .request-progress-stages {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-  gap: 18px 8px;
+  gap: 0;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -71,17 +71,24 @@
   min-width: 0;
   padding: 10px 8px;
   text-align: center;
-  border-top: 3px solid var(--progress-fill);
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--progress-fill) 5%, var(--panel));
+  position: relative;
+}
+.request-progress-stages > li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 25px;
+  left: calc(50% + 22px);
+  width: calc(100% - 44px);
+  height: 1px;
+  background: var(--line);
 }
 .request-progress-marker {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 30px;
+  height: 30px;
   flex-shrink: 0;
-  margin-bottom: 5px;
+  margin-bottom: 9px;
   border-radius: 50%;
   background: var(--progress-fill);
   color: white;
@@ -89,18 +96,18 @@
   font-weight: 700;
 }
 .request-progress-stages > li[data-status='in_progress'] .request-progress-marker {
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--progress-fill) 20%, transparent);
+  background: #c69b30;
 }
 .request-progress-stages
   > li:is([data-status='pending'], [data-status='not_required'])
   .request-progress-marker {
-  border: 1px dashed var(--progress-fill);
   background: var(--table);
-  color: var(--muted);
+  color: var(--content);
 }
 .request-progress-stages strong {
-  font-size: 13px;
+  font-size: 11px;
   line-height: 1.4;
+  min-height: 32px;
   overflow-wrap: anywhere;
 }
 .request-progress-role,
@@ -113,8 +120,8 @@
 .request-progress-status {
   margin-top: 3px;
   color: var(--progress-color);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 11px;
+  font-weight: 400;
 }
 .request-progress-legend {
   display: flex;
@@ -124,7 +131,7 @@
   padding: 0;
   list-style: none;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 11px;
 }
 .request-progress-legend li {
   display: inline-flex;
@@ -158,9 +165,5 @@
 @media (max-width: 420px) {
   .request-progress-tracker {
     padding: 14px;
-  }
-  .request-progress-stages {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px 8px;
   }
 }

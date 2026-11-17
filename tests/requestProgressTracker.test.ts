@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildTrackerStages } from '../src/utils/requestProgressTracker.ts';
+import { buildTrackerStages, buildRequestProgress, requestProgressNotice } from '../src/utils/requestProgressTracker.ts';
 import type {
   RequisitionRecord,
   RequisitionTracking,
@@ -98,4 +98,35 @@ test('approval limits show later stages as not required rather than falsely comp
   });
   assert.equal(result.stages[3].status, 'not_required');
   assert.equal(result.currentLabel, 'Approval complete');
+});
+
+test('full progress shows future milestones while a department review is in progress', () => {
+  const result = buildRequestProgress({ request, route: null, tracking: tracking([stage(1, 'Department', 'current')]) });
+  assert.equal(result.stages.length, 8);
+  assert.equal(result.stages.at(-1)?.name, 'Delivery / Service');
+  assert.equal(result.stages.at(-1)?.status, 'pending');
+  assert.equal(result.stages.find((item) => item.name === 'Order / Contract')?.status, 'pending');
+  assert.match(result.currentLabel, /Department review/);
+});
+
+test('approval completion alone does not mark orders or delivery completed', () => {
+  const result = buildRequestProgress({ request: { ...request, status: 'APPROVED' }, route: null, tracking: tracking([stage(1, 'Department', 'completed')]) });
+  assert.equal(result.stages.find((item) => item.name === 'Procurement')?.status, 'in_progress');
+  assert.equal(result.stages.at(-1)?.status, 'pending');
+  assert.notEqual(result.currentLabel, 'Request completed');
+});
+
+test('actual order and acceptance records advance the operational milestones', () => {
+  const result = buildRequestProgress({ request: { ...request, status: 'VERIFIED' }, route: null, tracking: { ...tracking([stage(1, 'Department', 'completed')]), fulfilment: { sourcing_started: true, order_issued_at: '2026-11-17T10:00:00Z', delivered_at: '2026-11-17T11:00:00Z', verified_at: '2026-11-17T12:00:00Z' } } });
+  assert.equal(result.stages.at(-1)?.status, 'completed');
+  assert.equal(result.currentLabel, 'Request completed');
+});
+
+test('notice follows the current stage and uses the actual return or rejection reason', () => {
+  const stages = [ { name: 'Finance', status: 'in_progress' as const } ];
+  assert.match(requestProgressNotice('SUBMITTED', stages).text, /Finance review/);
+  assert.equal(requestProgressNotice('RETURNED_FOR_REVISION', stages, 'Please correct the quantity.').text, 'Please correct the quantity.');
+  assert.equal(requestProgressNotice('REJECTED', stages, 'The item is not needed.').text, 'The item is not needed.');
+  assert.match(requestProgressNotice('VERIFIED', stages).title, /complete/);
+  assert.doesNotMatch(requestProgressNotice('SUBMITTED', stages, 'Old return reason').text, /Old return/);
 });

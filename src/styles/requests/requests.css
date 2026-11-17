@@ -1087,14 +1087,15 @@
   white-space: pre-wrap;
 }
 .request-progress-notice {
-  border-left: 3px solid #d7a128;
+  --notice-color: #b58519;
+  border-left: 3px solid var(--notice-color);
   border-radius: 7px;
   background: var(--panel);
   padding: 12px 14px;
 }
 .request-progress-notice h2 {
   margin: 0;
-  color: #d7a128;
+  color: var(--notice-color);
   font-size: 12px;
   font-weight: 700;
 }
@@ -1104,6 +1105,16 @@
   font-size: 12px;
   line-height: 1.55;
 }
+.request-progress-notice.notice-returned { --notice-color: #d97706; }
+.request-progress-notice.notice-rejected { --notice-color: #e45171; }
+.request-progress-notice.notice-completed { --notice-color: #22a46a; }
+.request-progress-notice.notice-neutral { --notice-color: var(--muted); }
+.request-progress-notice small { display: block; color: var(--muted); margin-top: 5px; }
+.request-notice-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.request-notice-actions:has(button) { margin-top: 12px; }
+.request-message-form { display: grid; gap: 8px; margin-top: 14px; }
+.request-message-form textarea { width: 100%; min-width: 0; padding: 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--content); resize: vertical; }
+.request-message-form button { justify-self: start; }
 .request-detail-columns {
   display: grid;
   min-width: 0;

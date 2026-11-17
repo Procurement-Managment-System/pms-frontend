@@ -180,3 +180,56 @@ export function buildTrackerStages({
 
   return summarise(rows, approvalDone);
 }
+
+/** Add the operational milestones to the real, configured approval chain. */
+export function buildRequestProgress(input: Parameters<typeof buildTrackerStages>[0]) {
+  const approval = buildTrackerStages(input);
+  const { request, tracking } = input;
+  const stages = approval.stages.map((stage) => ({ ...stage }));
+  const done = APPROVED_STATUSES.includes(request.status);
+  const stopped = stages.some((stage) => ['returned', 'rejected'].includes(stage.status));
+  const draft = request.status === 'DRAFT' && !stopped;
+  const facts = tracking?.fulfilment;
+  stages[0].role = draft ? 'not submitted' : 'submitted';
+  if (draft) stages[0].status = 'in_progress';
+  else if (done || stopped) stages[0].status = 'completed';
+  if (done && !tracking?.approval_stages?.length && !input.route?.stages?.length)
+    for (const stage of stages) if (stage.name === 'Approval review') stage.status = 'completed';
+  const has = (pattern: RegExp) => stages.some((stage) => pattern.test(`${stage.name} ${stage.role}`));
+  if (!has(/department|\bhead\b/i)) stages.splice(1, 0, { name: 'Department', role: '(if required)', status: done ? 'not_required' : 'pending' });
+  if (!has(/budget|finance/i)) stages.splice(2, 0, { name: 'Budget / Finance', role: '(if required)', status: done ? 'not_required' : 'pending' });
+  if (!has(/sourcing/i)) stages.push({
+    name: 'Procurement', role: 'sourcing',
+    status: facts?.order_issued_at || facts?.delivered_at ? 'completed' : done && !stopped ? 'in_progress' : 'pending',
+  });
+  if (!has(/\bcfo\b|chief financial/i)) stages.push({ name: 'CFO decision', role: '(if required)', status: done ? 'not_required' : 'pending' });
+  const delivered = Boolean(facts?.delivered_at) || ['DELIVERED', 'VERIFIED', 'DISPUTED'].includes(request.status);
+  const verified = Boolean(facts?.verified_at) || request.status === 'VERIFIED';
+  stages.push(
+    { name: 'Order / Contract', role: 'issued', date: formatStageDate(facts?.order_issued_at), status: facts?.order_issued_at ? 'completed' : delivered ? 'not_required' : 'pending' },
+    { name: 'Goods / Service', role: 'fulfilled', date: formatStageDate(facts?.delivered_at), status: delivered ? 'completed' : facts?.order_issued_at ? 'in_progress' : 'pending' },
+    { name: 'Delivery / Service', role: 'accepted', date: formatStageDate(facts?.verified_at), status: verified ? 'completed' : request.status === 'DISPUTED' ? 'returned' : delivered ? 'in_progress' : 'pending' },
+  );
+  // Historical statuses remain authoritative even when older records lack milestone dates.
+  if (delivered) for (const stage of stages) if (stage.name === 'Procurement' && stage.role === 'sourcing') stage.status = 'completed';
+  if (draft) return { stages, currentLabel: 'Draft — not submitted', tone: 'neutral' as const };
+  if (request.status === 'DISPUTED') return { stages, currentLabel: 'Delivery issue reported', tone: 'bad' as const };
+  if (verified) return { stages, currentLabel: 'Request completed', tone: 'good' as const };
+  if (stopped) return { ...approval, stages };
+  const current = stages.filter((stage) => stage.status === 'in_progress');
+  return { stages, currentLabel: current.length ? `Currently in ${current.map((stage) => `${stage.name} ${stage.role === 'sourcing' ? 'sourcing' : 'review'}`).join(' and ')}` : approval.currentLabel, tone: current.length ? 'warn' as const : approval.tone };
+}
+
+export function requestProgressNotice(status: string, stages: WorkflowStage[], reason = '') {
+  if (status === 'RETURNED' || status === 'RETURNED_FOR_REVISION') return { title: 'Your request needs changes', text: reason || 'Review the feedback, make the changes and resubmit your request.', tone: 'returned' };
+  if (status === 'REJECTED') return { title: 'Your request was rejected', text: reason || 'You can send a message for clarification or make a new request.', tone: 'rejected' };
+  if (status === 'DRAFT') return { title: 'Your request is a draft', text: 'Complete your request and submit it when you are ready.', tone: 'neutral' };
+  if (status === 'VERIFIED') return { title: 'Your request is complete', text: 'Delivery or service acceptance has been confirmed.', tone: 'completed' };
+  if (status === 'DISPUTED') return { title: 'A delivery issue was reported', text: 'The reported issue needs to be resolved before acceptance.', tone: 'returned' };
+  if (status === 'DELIVERED') return { title: 'Your delivery is ready to confirm', text: 'Check the goods or service and confirm acceptance on the delivery page.', tone: 'review' };
+  const current = stages.filter((stage) => stage.status === 'in_progress');
+  if (current.some((stage) => stage.role === 'fulfilled')) return { title: 'Your order has been issued', text: 'The goods or service are awaiting fulfilment.', tone: 'review' };
+  if (['APPROVED', 'RECEIVED'].includes(status)) return { title: 'Your request is with Procurement', text: 'Approval is complete. Procurement is arranging sourcing and the order.', tone: 'review' };
+  const names = current.map((stage) => stage.name).join(' and ');
+  return { title: 'Your request is being reviewed', text: `${names || 'Approval'} review is underway. Progress will update as each stage is completed.`, tone: 'review' };
+}

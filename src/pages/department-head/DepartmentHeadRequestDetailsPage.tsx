@@ -11,6 +11,7 @@ export function DepartmentHeadRequestDetailsPage({
   toggleTheme = () => window.dispatchEvent(new CustomEvent('greenhill:toggle-theme')),
   onBack,
   onEditReturned = () => {},
+  onNewRequest,
   onNavigate = () => {},
   canReview = false,
   canReturn = false,
@@ -23,6 +24,7 @@ export function DepartmentHeadRequestDetailsPage({
   toggleTheme?: () => void;
   onBack: () => void;
   onEditReturned?: (id: number) => void;
+  onNewRequest?: () => void;
   onNavigate?: (page: DepartmentHeadNavPage) => void;
   canReview?: boolean;
   canReturn?: boolean;
@@ -63,6 +65,7 @@ export function DepartmentHeadRequestDetailsPage({
             requestId={String(id)}
             onBack={onBack}
             onEditReturned={onEditReturned}
+            onNewRequest={onNewRequest}
             canReview={canReview}
             canReturn={canReturn}
             showApprovalHistory
