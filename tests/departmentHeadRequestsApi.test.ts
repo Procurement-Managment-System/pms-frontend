@@ -75,7 +75,8 @@ test('department request errors distinguish authentication, permission, and netw
   globalThis.fetch = (async () => { throw new TypeError('Failed to fetch'); }) as typeof fetch;
   await assert.rejects(request('/api/requisitions/'), (error: unknown) => {
     assert.ok(error instanceof ApiError);
-    assert.match(error.message, /network connection.*CORS/i);
+    assert.match(error.message, /check your connection and try again/i);
+    assert.doesNotMatch(error.message, /CORS|backend|endpoint/i);
     return true;
   });
   context.after(() => { globalThis.fetch = originalFetch; });

@@ -402,6 +402,7 @@ function DepartmentHeadWorkspaceContent() {
           dark={dark}
           onBack={() => navigateTo('approvals')}
           onEditReturned={(id) => openCreateRequest(id)}
+          onNewRequest={() => openCreateRequest()}
           onNavigate={(page) =>
             navigateTo(
               page === 'overview'
@@ -538,6 +539,7 @@ function DepartmentHeadWorkspaceContent() {
           backLabel="Purchase requests"
           onBack={closeRequestDetails}
           onEditReturned={(id) => openCreateRequest(id)}
+          onNewRequest={() => openCreateRequest()}
           onNavigate={(page) =>
             navigateTo(
               page === 'overview'

@@ -614,7 +614,7 @@ export function CatalogueSelectionPage({
           <div className="catalogue-analytics-heading">
             <div>
               <h2>Goods &amp; services demand</h2>
-              <p>Share of {demand?.total_requests ?? 0} requests</p>
+              <p>Share of {demand?.total_requests ?? 0} {demand?.total_requests === 1 ? 'request' : 'requests'}</p>
             </div>
           </div>
           {demandLoading ? (
@@ -667,7 +667,7 @@ export function CatalogueSelectionPage({
                 </svg>
                 <div className="catalogue-donut-total">
                   <strong>{demand?.total_requests ?? 0}</strong>
-                  <span>requests</span>
+                  <span>{demand?.total_requests === 1 ? 'request' : 'requests'}</span>
                 </div>
               </div>
               <ul className="catalogue-type-legend">
@@ -791,7 +791,7 @@ export function CatalogueSelectionPage({
         <div className="catalogue-results-heading">
           <div>
             <h2 id="catalogue-request-heading">Current requisition</h2>
-            <p>Add items here, then save the complete requisition as a backend draft.</p>
+            <p>Add items, then save your request as a draft.</p>
           </div>
           <div className="flex items-center gap-3">
             <strong>{totalSelectedQuantity}</strong>

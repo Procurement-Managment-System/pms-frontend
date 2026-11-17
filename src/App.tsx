@@ -703,7 +703,7 @@ export function AdminApp({
         >
           {page === 'Approval queue' && access.id === 'cfo' && <OrganisationApprovalRequests />}
           {page === 'Approval queue' && access.id === 'budget-holder' && (
-            <OrganisationApprovalRequests departmentOnly />
+            <OrganisationApprovalRequests />
           )}
           {access.id === 'cfo' && page === 'Approval queue' && <BudgetSubmissions />}
           {access.id === 'budget-holder' && page === 'Budget availability' && <BudgetSubmissions author />}
@@ -876,6 +876,7 @@ export function AdminApp({
               requestId={String(selectedRequestId)}
               onBack={returnToRequests}
               onEditReturned={openReturnedRequisition}
+              onNewRequest={can(access, 'createRequisition') ? () => { setSelectedRequestId(null); openNewRequisition(); } : undefined}
               canReview={can(access, 'reviewRequests')}
               canReturn={false}
               sharedRequestAccess={access.id === 'finance'}

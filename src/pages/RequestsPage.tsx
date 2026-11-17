@@ -347,7 +347,7 @@ export function RequestsPage({ onViewRequest, requestTitle = 'Requests', finance
             >
               <div>
                 <strong>{requests.length}</strong>
-                <small>requests</small>
+                <small>{requests.length === 1 ? 'request' : 'requests'}</small>
               </div>
             </div>
             <ul>

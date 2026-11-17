@@ -166,7 +166,7 @@ export function FinanceApprovalQueuePage({ includeSupplementalApprovals = true }
       setReason('');
       setNotice(stageCompleted
         ? `${requestCode(record.id)} ${outcome.toLowerCase()} successfully.`
-        : `${requestCode(record.id)} approval recorded. The backend has kept it at the Finance stage.`);
+        : `${requestCode(record.id)} approval recorded. Further Finance review is still needed.`);
       window.dispatchEvent(new CustomEvent('greenhill:records-changed', { detail: { path: '/api/requisitions/' } }));
     } catch (cause: unknown) {
       setActionError(cause instanceof Error ? cause.message : 'The decision could not be saved.');

@@ -165,7 +165,7 @@ export function DepartmentManagement({
     <div className="department-management">
       {apiLoading && (
         <p role="status" className="mb-3">
-          Loading departments from the API...
+          Loading departments...
         </p>
       )}
       {apiError && (

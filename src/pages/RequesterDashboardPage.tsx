@@ -1,3 +1,4 @@
+import { AdminActivityCharts } from '../components/admin-dashboard/AdminActivityCharts.tsx';
 import { DashboardDetailRow } from '../components/admin-dashboard/DashboardDetailRow.tsx';
 import { DashboardFeedback } from '../components/admin-dashboard/DashboardFeedback.tsx';
 import { DashboardEmptyState } from '../components/admin-dashboard/DashboardEmptyState.tsx';
@@ -25,7 +26,6 @@ import { DashboardLayout } from '../components/admin-dashboard/DashboardLayout.t
 import { listRecords } from '../hooks/useApiCollection.ts';
 
 
-const categoryColors = ['#7660f5', '#68d0df', '#64ed88', '#ef6c83', '#f3d36a', '#b08cf5'];
 const dashboardDateFormatter = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Africa/Kampala',
   year: 'numeric',
@@ -515,30 +515,18 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
             />
           ),
           modules: (
-            <Card title="Requests by category" className="dashboard-radar-card" action={<button className="text-button" type="button" onClick={() => navigate('Requests')}>See all</button>}>
-              {loading ? (
-                <LoadingRows />
-              ) : categoryChart.length ? (
-                <ul className="requester-category-bars" aria-label="Requested item quantities by category">
-                  {categoryChart.map(({ name, quantity }, index) => (
-                    <li key={name}>
-                      <div>
-                        <span title={name}>{name}</span>
-                        <strong>{quantity.toLocaleString()}</strong>
-                      </div>
-                      <div className="requester-category-track" aria-hidden="true">
-                        <span style={{
-                          width: `${quantity / Math.max(...categoryChart.map((category) => category.quantity)) * 100}%`,
-                          backgroundColor: categoryColors[index % categoryColors.length],
-                        }} />
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <EmptyInsight text="No requested items in this period." />
-              )}
-            </Card>
+            <AdminActivityCharts
+              records={[]}
+              points={[]}
+              total={categoryChart.reduce((total, category) => total + category.quantity, 0)}
+              variant="module"
+              title="Requests by category"
+              metricLabel="items"
+              groupsOverride={categoryChart.map(({ name, quantity }) => ({ label: name, value: quantity }))}
+              dataUnavailable={loading || !categoryChart.length}
+              unavailableMessage={loading ? 'Loading analytics...' : 'No requested items in this period.'}
+              action={<button className="text-button" type="button" onClick={() => navigate('Requests')}>See all</button>}
+            />
           ),
           overview: (
             <Card title="Activity overview" className="dashboard-bars-card">

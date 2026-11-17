@@ -161,7 +161,7 @@ export function DepartmentHeadHelpSupportPage({
     if (Object.keys(nextErrors).length) return;
     if (submitting) return;
     if (!supportEndpointAvailable) {
-      showNotice('The backend does not currently provide a support-ticket API.', 'error');
+      showNotice('Support requests are not available yet. Your message was not sent.', 'error');
       return;
     }
 

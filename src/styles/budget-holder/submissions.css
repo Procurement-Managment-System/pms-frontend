@@ -170,6 +170,11 @@
   max-width: 100%;
   overflow-x: auto;
 }
+.budget-upload-drop > label:not(.budget-upload-file) { width: min(100%, 540px); text-align: left; }
+.budget-upload-table details { margin-top: 8px; }
+.budget-upload-table details dl { display: grid; gap: 4px; min-width: 180px; }
+.budget-upload-table details dl > div { display: flex; justify-content: space-between; gap: 12px; }
+.budget-upload-table details dd { margin: 0; }
 .budget-upload-table table {
   width: 100%;
   border-collapse: collapse;

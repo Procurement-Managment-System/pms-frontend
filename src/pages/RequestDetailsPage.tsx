@@ -13,7 +13,8 @@ import {
   type WorkflowRoute,
 } from '../api/requisitions/requisitions.ts';
 import ProgressTracker from '../components/Requests/ProgressTracker.tsx';
-import { buildTrackerStages } from '../utils/requestProgressTracker.ts';
+import { buildRequestProgress, requestProgressNotice } from '../utils/requestProgressTracker.ts';
+import { RequestMessages } from '../components/Requests/RequestMessages.tsx';
 import { sampleDepartmentHeadRequests } from '../utils/departmentHeadRequisition.ts';
 import '../styles/requests/requests.css';
 import '../styles/finance-review-request.css';
@@ -22,6 +23,7 @@ interface Props {
   requestId: string;
   onBack: () => void;
   onEditReturned: (requisitionId: number) => void;
+  onNewRequest?: () => void;
   canReview?: boolean;
   canReturn?: boolean;
   headerAddon?: ReactNode;
@@ -118,6 +120,7 @@ export default function RequestDetailsPage({
   requestId,
   onBack,
   onEditReturned,
+  onNewRequest,
   canReview = false,
   canReturn = false,
   headerAddon,
@@ -285,7 +288,7 @@ export default function RequestDetailsPage({
 
   /* ---------- request progress tracker stages ---------- */
   const { stages: trackerStages, currentLabel: trackerCurrentLabel, tone: trackerTone } = request
-    ? buildTrackerStages({ request, tracking: tracking ?? null, route: workflowRoute })
+    ? buildRequestProgress({ request, tracking: tracking ?? null, route: workflowRoute })
     : { stages: [], currentLabel: '', tone: 'neutral' as const };
 
   /* ---------- reviewer decision ---------- */
@@ -426,23 +429,23 @@ export default function RequestDetailsPage({
   const isRejected =
     request.status === 'REJECTED' ||
     (request.status === 'DRAFT' && latestReview?.decision === 'rejected');
-  const isReturned =
+  const isReturned = !isRejected && (
+    request.status === 'RETURNED' ||
     request.status === 'RETURNED_FOR_REVISION' ||
-    (request.status === 'DRAFT' && Boolean(tracking?.needs_changes));
-  const isInProgress = request.status === 'SUBMITTED' && !isRejected && !isReturned;
+    (request.status === 'DRAFT' && Boolean(tracking?.needs_changes)));
   const statusKey = isRejected ? 'REJECTED' : isReturned ? 'RETURNED_FOR_REVISION' : request.status;
   const statusText = statusLabels[statusKey] ?? request.status_display;
 
   const rejectionEvent =
-    [...history].reverse().find((e) => e.action === 'RETURNED' || e.action === 'REJECTED') ??
-    (request.return_reason
+    [...history].reverse().find((e) => e.action === (isRejected ? 'REJECTED' : 'RETURNED')) ??
+    ((isRejected ? request.rejection_reason : request.return_reason)
       ? {
-          actor_name: 'Department Head',
-          created_at: request.returned_at || request.updated_at,
-          comment: request.return_reason,
+          actor_name: 'Reviewer',
+          created_at: (isRejected ? request.rejected_at : request.returned_at) || request.updated_at,
+          comment: isRejected ? request.rejection_reason : request.return_reason,
         }
       : null);
-  const showRejection = (isRejected || isReturned || Boolean(request.return_reason)) && rejectionEvent;
+  const notice = requestProgressNotice(statusKey, trackerStages, rejectionEvent?.comment || '');
 
   const items = request.items ?? [];
   const total = request.estimated_total == null ? items.reduce(
@@ -501,11 +504,11 @@ export default function RequestDetailsPage({
             <div className="finance-review-lower">
               <section className="finance-review-card">
                 <h2><LuCircleDollarSign size={15}/>Budget Information</h2>
-                {budget ? <dl className="finance-review-budget"><div><dt>Cost Centre</dt><dd>{request.cost_centre || '—'}</dd></div><div><dt>Allocated Budget</dt><dd>{money(budget.allocated)}</dd></div><div><dt>Committed</dt><dd>{money(budget.committed)}</dd></div><div><dt>Available Balance</dt><dd>{money(budget.available)}</dd></div><div><dt>After This Request</dt><dd>{money(budget.available_after_request)}</dd></div></dl> : <p className="finance-review-empty">Budget figures are not included by the current request detail API.</p>}
+                {budget ? <dl className="finance-review-budget"><div><dt>Cost Centre</dt><dd>{request.cost_centre || '—'}</dd></div><div><dt>Allocated Budget</dt><dd>{money(budget.allocated)}</dd></div><div><dt>Committed</dt><dd>{money(budget.committed)}</dd></div><div><dt>Available Balance</dt><dd>{money(budget.available)}</dd></div><div><dt>After This Request</dt><dd>{money(budget.available_after_request)}</dd></div></dl> : <p className="finance-review-empty">Budget figures are not available on this page.</p>}
               </section>
               <section className="finance-review-card">
                 <h2><LuPaperclip size={15}/>Supporting Documents ({request.attachments?.length ?? 0})</h2>
-                {request.attachments === undefined ? <p className="finance-review-empty">Supporting documents are not included by the current request detail API.</p> : request.attachments.length ? <ul className="finance-review-files">{request.attachments.map((file) => <li key={file.id}><a href={file.file} target="_blank" rel="noreferrer"><LuFileText size={14}/><span>{file.original_name}</span><LuDownload size={13}/></a></li>)}</ul> : <p className="finance-review-empty">No supporting documents attached.</p>}
+                {request.attachments === undefined ? <p className="finance-review-empty">Supporting documents are not available on this page.</p> : request.attachments.length ? <ul className="finance-review-files">{request.attachments.map((file) => <li key={file.id}><a href={file.file} target="_blank" rel="noreferrer"><LuFileText size={14}/><span>{file.original_name}</span><LuDownload size={13}/></a></li>)}</ul> : <p className="finance-review-empty">No supporting documents attached.</p>}
               </section>
             </div>
           </div>
@@ -518,13 +521,14 @@ export default function RequestDetailsPage({
             <section className="finance-review-card">
               <h2><LuLayers3 size={15}/>Budget Holder Decision</h2>
               {budgetHolderReview ? <><strong>{budgetHolderReview.decision_display}</strong><p className="finance-review-empty">{budgetHolderReview.reviewer_name || 'Budget Holder'} · {formatDateTime(budgetHolderReview.created_at)}</p>{budgetHolderReview.comment && <p>{budgetHolderReview.comment}</p>}</> : <p className="finance-review-empty">No Budget Holder decision is recorded in the current workflow history.</p>}
-              <p className="finance-review-empty">This status is read from the existing approval history; the backend does not expose a parallel decision record.</p>
+              <p className="finance-review-empty">This status reflects the recorded approval history.</p>
             </section>
             <section className="finance-review-card finance-review-comments">
               <h2><LuMessageSquare size={15}/>Comments &amp; Clarifications</h2>
               {request.comments && <article className="finance-review-comment"><strong>{submittedBy} (Requester)</strong><small>{formatDateTime(request.submitted_at)}</small><p>{request.comments}</p></article>}
               {history.filter((event) => event.comment).map((event) => <article className="finance-review-comment" key={event.id}><strong>{event.actor_name || 'Reviewer'}</strong><small>{formatDateTime(event.created_at)}</small><p>{event.comment}</p></article>)}
               {!request.comments && !history.some((event) => event.comment) && <p className="finance-review-empty">No comments have been added.</p>}
+              <RequestMessages key={request.id} requestId={request.id} demoMode={demoMode} />
               {canReviewRequest && request.can_review === true && request.status === 'SUBMITTED' && <label className="finance-review-comment-input"><span>Comment or clarification (required to reject)</span><textarea value={comment} maxLength={500} onChange={(event) => setComment(event.target.value)} placeholder="Add a comment or clarification…"/><small>{comment.length} / 500</small></label>}
             </section>
             {canReviewRequest && request.can_review === true && request.status === 'SUBMITTED' && <section className="finance-review-actions">
@@ -592,7 +596,7 @@ export default function RequestDetailsPage({
                 Non-catalogue · Finance review
               </span>
             )}
-            {request.status === 'DRAFT' && request.can_edit && (
+            {request.status === 'DRAFT' && !isRejected && !isReturned && request.can_edit && (
               <button
                 type="button"
                 onClick={() => onEditReturned(request.id)}
@@ -605,15 +609,6 @@ export default function RequestDetailsPage({
               {request.request_type_display || 'Goods & services'} · UGX{' '}
               {total.toLocaleString('en-UG')}
             </p>
-            {isReturned && request.can_edit && (
-              <button
-                type="button"
-                onClick={() => onEditReturned(request.id)}
-                className="rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-white"
-              >
-                Edit and resubmit
-              </button>
-            )}
           </div>
         </div>
       </section>
@@ -625,42 +620,20 @@ export default function RequestDetailsPage({
         tone={trackerTone}
       />
 
-      {isInProgress && (
-        <section className="request-progress-notice" aria-live="polite">
-          <h2>Your request is being reviewed</h2>
-          <p>{trackerCurrentLabel.replace(/^Currently in\s*/i, '')} is underway. Progress will update as each stage is completed.</p>
-        </section>
-      )}
-
-      {/* 3. Reason for rejection / return */}
-      {showRejection && rejectionEvent && (
-        <section className="request-rejection-card">
-          <div>
-            <h2>{isRejected ? 'Reason for rejection' : 'Reason for return'}</h2>
-            <p>
-              {rejectionEvent.actor_name || 'A reviewer'} · {formatDateTime(rejectionEvent.created_at)}
-            </p>
-            {rejectionEvent.comment && <blockquote>{rejectionEvent.comment}</blockquote>}
-            {isRejected && (
-              <p className="request-detail-muted">This request is closed. Contact the approver if you need clarification.</p>
-            )}
-          </div>
-          {isRejected ? (
-            <button type="button" onClick={onBack} className="request-primary-action">
-              Back to Requests
-            </button>
-          ) : request.can_edit ? (
-            <button
-              type="button"
-              onClick={() => onEditReturned(request.id)}
-              className="request-primary-action"
-            >
-              Edit and resubmit
-            </button>
-          ) : null}
-        </section>
-      )}
-
+      <section className={`request-progress-notice notice-${notice.tone}`} aria-live="polite">
+        <h2>{notice.title}</h2>
+        <p>{notice.text}</p>
+        {(isReturned || isRejected) && rejectionEvent && <small>{rejectionEvent.actor_name || 'Reviewer'} · {formatDateTime(rejectionEvent.created_at)}</small>}
+        {!isReturned && !isRejected && <small>You can add a comment or message below.</small>}
+        <div className="request-notice-actions">
+          {isReturned && request.can_edit && <button type="button" onClick={() => onEditReturned(request.id)} className="request-primary-action">Make changes and resubmit</button>}
+          {isRejected && onNewRequest && <button type="button" onClick={onNewRequest} className="request-primary-action">Make another request</button>}
+          {isRejected && <button type="button" className="secondary-button" onClick={() => {
+            document.getElementById('request-messages')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            document.getElementById('request-message-input')?.focus({ preventScroll: true });
+          }}>Send a message</button>}
+        </div>
+      </section>
       {/* 4. Summary + documents/comments */}
       <div className="request-detail-columns">
         <section className="request-detail-card">
@@ -769,18 +742,7 @@ export default function RequestDetailsPage({
           {!request.comments && !history.some((event) => event.comment) && (
             <p className="request-detail-muted">No comments were added to this request.</p>
           )}
-          {/* TODO: enable once a "post comment" endpoint exists on the backend */}
-          <div className="mt-3 flex gap-2">
-            <input
-              disabled
-              placeholder="Commenting is not available yet"
-              className="w-full rounded-lg border border-line bg-surface p-2 text-content disabled:opacity-60"
-              aria-label="Add a comment"
-            />
-            <button type="button" disabled className="secondary-button disabled:opacity-60">
-              Send
-            </button>
-          </div>
+          <RequestMessages key={request.id} requestId={request.id} demoMode={demoMode} />
         </section>
       </div>
 

@@ -259,7 +259,7 @@ export function DelegateSpecificationsPage({
                   <>
                     <div className="purchase-card-heading">
                       <h2>{selected.requestTitle || 'Untitled request'}</h2>
-                      <p>REQ-{String(selected.id).padStart(4, '0')} · {selected.department || 'Department not provided by the delegation API'}</p>
+                      <p>REQ-{String(selected.id).padStart(4, '0')} · {selected.department || 'Department not available'}</p>
                     </div>
                     <div className="purchase-card-body">
                       <dl className="delegate-request-summary">
@@ -273,7 +273,7 @@ export function DelegateSpecificationsPage({
                         </div>
                         <div>
                           <dt>Estimated total</dt>
-                          <dd>Not provided by the delegation API</dd>
+                          <dd>Not available</dd>
                         </div>
                         <div>
                           <dt>Status</dt>

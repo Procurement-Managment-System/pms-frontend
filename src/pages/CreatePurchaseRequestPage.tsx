@@ -108,14 +108,6 @@ function loadSavedDraft(): RequestDraft {
   }
 }
 
-function money(value: number) {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'UGX',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(value);
-}
 
 function fileSize(bytes: number) {
   return bytes >= 1024 * 1024
@@ -223,7 +215,7 @@ export function CreatePurchaseRequestPage({
   function saveDraft() {
     try {
       window.localStorage.setItem(draftStorageKey, JSON.stringify(draft));
-      setNotice('Draft saved in this browser. It has not been sent to the backend.');
+      setNotice('Draft saved on this device. It has not been submitted.');
       setNoticeKind('success');
     } catch {
       setNotice('Could not save this draft in the browser.');
@@ -344,7 +336,7 @@ export function CreatePurchaseRequestPage({
     setNotice(
       draft.delegateTechnicalSpecifications
         ? 'The request is ready for workflow submission. Delegate assignment is awaiting specifications.'
-        : 'The form is valid. Backend submission is not connected yet, so this request was not sent.',
+        : 'Submitting requests is not available here yet. Your request was not sent.',
     );
     setNoticeKind('info');
   }
@@ -605,17 +597,15 @@ export function CreatePurchaseRequestPage({
                       and enter a custom item.
                     </p>
                   )}
-                  <div className="purchase-items-header" aria-hidden="true">
+                  <div className="purchase-items-header is-unpriced" aria-hidden="true">
                     <span>Item type</span>
                     <span>Description</span>
                     <span>Qty</span>
-                    <span>Unit cost</span>
-                    <span>Total</span>
                     <span />
                   </div>
                   {draft.items.map((item) => (
                     <div
-                      className={`purchase-item-row${item.source === 'Other (not in catalogue)' ? ' is-non-catalogue' : ''}`}
+                      className={`purchase-item-row is-unpriced${item.source === 'Other (not in catalogue)' ? ' is-non-catalogue' : ''}`}
                       key={item.id}
                     >
                       <label>
@@ -708,20 +698,6 @@ export function CreatePurchaseRequestPage({
                           required
                         />
                       </label>
-                      <label>
-                        <span className="sr-only">Unit cost</span>
-                        <input
-                          type="number"
-                          min="0.01"
-                          step="1"
-                          value={item.unitCost > 0 ? item.unitCost : ''}
-                          onChange={(event) => updateItem(item.id, 'unitCost', event.target.value)}
-                          required
-                        />
-                      </label>
-                      <strong className="purchase-line-total">
-                        {money(item.quantity * item.unitCost)}
-                      </strong>
                       <button
                         className="purchase-remove-item"
                         type="button"
@@ -766,10 +742,6 @@ export function CreatePurchaseRequestPage({
                       )}
                     </div>
                   ))}
-                  <div className="purchase-total-row">
-                    <span>Request total</span>
-                    <strong>{money(total)}</strong>
-                  </div>
                 </div>
               </section>
 
@@ -809,8 +781,8 @@ export function CreatePurchaseRequestPage({
                     </span>
                     <span>
                       {budgetCheckAttempted
-                        ? 'Budget check requires a connected backend.'
-                        : 'Budget availability will be checked after the backend is connected.'}
+                        ? 'Budget checks are not available here yet.'
+                        : 'Your budget will be checked during approval.'}
                     </span>
                     <button type="button" onClick={() => setBudgetCheckAttempted(true)}>
                       Check budget
@@ -930,8 +902,6 @@ export function CreatePurchaseRequestPage({
                   </dd>
                 </div>
                 <div>
-                  <dt>Total</dt>
-                  <dd>{money(total)}</dd>
                 </div>
                 <div>
                   <dt>Budget available</dt>
