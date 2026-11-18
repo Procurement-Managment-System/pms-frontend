@@ -479,3 +479,115 @@ Each PR ends with all checks green and this log updated.
 - **No existing screen changed** apart from the hint-grey readability fix.
 
 **Next:** Phase 3, the router and app shell. The plan will be written here for approval first.
+
+---
+
+## Phase 3 — Router and app shell
+
+**Status:** IN PROGRESS — plan approved 18 Nov 2026. Working on PR 3a.
+**Starts from:** the latest `dev` (pull first: `App.tsx` is the file most often edited by the team).
+
+### What exists today (measured 18 Nov 2026)
+
+**Navigation**
+
+- **Most pages have no web address of their own.** In the main app (`AdminApp` in `App.tsx`), clicking a sidebar link sets a `page` value (for example `"Approval queue"`) and saves it in browser history, but the address bar stays at `/`. Refreshing goes back to the role's landing page, and you can't bookmark or share a link to a page. 51 page names are switched on with 94 `page === '…'` checks.
+- **Exceptions with real addresses** (all must keep working):
+  - main app: `/drafts`, `/requisitions/new`, `/requisitions/:id/edit`, `/external-approval/:token`, `/committee-evaluation/:token`;
+  - query parameters: `?requestId=`, `?deliveryRequisitionId=`, `?contractId=`, `?contractPreview=`, `?supplierInvitation=`, `?supplierOnboarding`, `?previewRole=`, `?view=`;
+  - **the Department Head workspace already uses real addresses**: `/department-head/approvals`, `/department-head/purchase-requests`, `/department-head/new-request`, `/department-head/create-request`, `/department-head/drafts`, `/department-head/notifications`, `/department-head/reports`, `/department-head/profile`, `/department-head/help-support`, `/department-head/item-categorization`, `/department-head/technical-specifications`, `/department-head/requests/:id`, `/budgets`, `/budgets/:id`, `?request=`, `?draft=`, `?budgetMetric=`, `?demo=1`.
+- 12 files read or write `window.location` / `history` directly.
+
+**Layouts**
+
+- `AppShell` picks one of two sidebars: `Sidebar` (591 lines) for the non-approver roles, `OperationalSidebar` (199) for the others. `Header` is 490 lines.
+- **The Department Head has a separate workspace** (`DepartmentHeadWorkspace.tsx`, 592 lines) with its own `DepartmentHeadSidebar`, `DepartmentHeadHeader`, page switching and `createPurchaseRequest.css` (4,153 lines).
+- `App.tsx` (1,155 lines) holds session checking, theme, language, role preview, navigation, 20+ pieces of page state and the page switch.
+
+### Approach
+
+Four PRs, safest first. Each has screenshots of every role before and after.
+
+**PR 3a: screenshot safety net (no app change).** `e2e/roles.spec.ts` signs in as each role by standing in for the backend's session and data responses inside Playwright (no real backend needed), opens the landing page and the main sidebar pages, and saves screenshots. Saved once from today's `dev` as the **baseline**, these screenshots are what later PRs are compared against, in CI and locally. Covers both themes and widths 1440 / 1024 / 390.
+
+**PR 3b: real addresses for every page (behaviour improvement, question 1).**
+
+- Add `react-router` (data router) with one route table, `src/app/routes.ts`, mapping each of the 51 page names to a path (`Approval queue` → `/approvals`, `Purchase orders` → `/purchase-orders`, …). Same names and permission checks as `navigation.ts`.
+- `navigate('Approval queue')` keeps working for every caller but now changes the URL. Refresh keeps you on the page; links can be shared; Back/Forward work as before.
+- **Every existing address and query parameter keeps working** (list above). The Department Head's existing paths become routes unchanged.
+- A role that opens a page it can't see is sent to its landing page, as today.
+- Tests: every page name ↔ path round trip, every legacy address, the permission redirect, and Back/Forward.
+
+**PR 3c: split `App.tsx` (no visible change).**
+
+- Session check, theme, language, role preview and notifications move to `src/app/providers/`.
+- Each area's pages become lazy-loaded route modules under `src/app/routes/`.
+- The 20+ page state values (`selectedRequestId`, `sourcingDraftId`, …) move into the URL or into the page that owns them.
+- Goal: `App.tsx` under 150 lines and no merge-conflict hotspot. The import-boundary check becomes strict.
+
+**PR 3d: one app shell (question 2).**
+
+- One `Sidebar` component with two looks, `workspace` (today's non-approver sidebar) and `operations` (today's operational sidebar), chosen by role config. Same items, order, icons, counts and collapse behaviour as today, built from the Phase 2 primitives.
+- One `Topbar` replacing `Header` and `DepartmentHeadHeader`: search, notifications, theme, language, profile and role preview.
+- `PageHeader` (eyebrow, title, subtitle, actions, back link) for use on pages from Phase 4 on.
+- The Department Head workspace renders inside the shared `AppShell`, keeping its addresses and the operations look.
+- Tests: each role sees exactly the same navigation items as before (extends the existing `sidebar`, `navigation`, `operationalSidebar` and `roleProfiles` tests); screenshots compared with the 3a baseline.
+
+**Also in 3d, with screenshots (question 3):** fix the two legacy CSS problems found in Phase 2.
+
+- Bold text ignored on `p`/`td`/`li`/`dd` across the app.
+- Every `<footer>` faded to 65%.
+
+### Risks
+
+- **Behaviour change (3b):** the URL changes as people navigate. Old links and bookmarks still work; the route tests cover each one.
+- **Hidden coupling:** pages that read `window.location` themselves (12 files). Each one is listed in 3b and either moved to router hooks or covered by a test.
+- **Conflicts:** 3b and 3c touch `App.tsx`. Each is merged quickly, and the team is told before 3c starts, so nobody else edits `App.tsx` that day.
+- **Department Head move (3d):** that workspace has its own large CSS file. Its look is kept and checked against the baseline screenshots; only the shared frame changes.
+- **Session stand-in for screenshots:** the stand-in responses must match the real API's shape. They are built from the existing types in `src/api` and `src/types`, and a backend change that breaks them shows up as a failing screenshot test, not as a silent difference.
+
+### Answers (18 Nov 2026)
+
+1. **Real web addresses:** yes, every page gets its own path; every existing address keeps working.
+2. **Department Head:** moves into the shared app shell in PR 3d, keeping its look and addresses.
+3. **Legacy CSS fixes** (ignored bold text, faded footers): yes, in PR 3d with before/after screenshots.
+4. **Latest `dev`:** pulled at `1793094` (PR 2c merge). It includes Ishimwe's `866609d`, which stands in for `/api/auth/session/` in the Playwright login test; PR 3a builds on the same approach.
+
+**Backend impact (checked):** none. API calls don't change. Production's `Caddyfile` already serves `index.html` for any path (`try_files {path} /index.html`). The only frontend links the backend builds, `FRONTEND_URL?supplierInvitation=<token>` (`requisitions/sourcing.py`) and the post-login redirect to `FRONTEND_URL` (`shared_auth/views.py`), keep working.
+
+### PR 3a — screenshot safety net: result
+
+**Status:** DONE — 18 Nov 2026, branch `refactor/phase-3a-screenshots`, waiting for review and merge into `dev`. **No app code changed.**
+
+**Commits:**
+
+1. `test:` `e2e/support/mockApi.ts`, a backend stand-in for browser tests:
+   - signs in with given role names;
+   - gives known endpoints valid empty data (for example the built-in empty admin dashboard);
+   - answers single-object endpoints whose empty shape isn't known as unavailable (503), so pages use their own fallback;
+   - answers everything else with an empty list, or an empty page for `?page=` requests;
+   - refuses all writes.
+
+   Also starts the clock at a fixed date (18 Nov 2026, 09:00) and sets the theme. Adds `tsconfig.e2e.json` (checked by `tsc -b`) and `PLAYWRIGHT_CHROME_PATH` for using an installed Chrome.
+2. `test:` `e2e/roles.spec.ts`. For each of the 10 roles: the landing screen at 1440, 1024 and 390px, the landing screen in dark theme, and every sidebar page (including fold-out groups) at 1440px. **50 tests, 141 screenshots**; fails on script errors or sideways scrolling. CI uploads the screenshots as the **`ui-screenshots`** artifact on every PR.
+
+**Run:** 50/50 pass (Chrome, in the agent's workspace). Lint 0 errors (124 warnings, unchanged); `tsc -b` passes; `npm test` 169/169.
+
+**How to compare UI changes:** download the `ui-screenshots` artifact from the PR's CI run and from `dev`'s, and compare screens with the same name (for example `procurement-officer--landing--desktop-light.png`). Automatic pixel comparison needs reference images made on GitHub's own runners (fonts differ elsewhere). That is a follow-up: run once with `--update-snapshots` in CI and commit the images.
+
+### Bugs found while building 3a (existing, not caused by the refactor)
+
+**The app has no error boundary, so one unexpected backend answer blanks the whole screen.** With empty or unavailable data, these crash the entire app to a white page:
+
+| Where | Endpoint | Error |
+|---|---|---|
+| System Admin (every screen) | `/api/configuration/workspace/` (non-object answer) | `reading 'organisational_units'` |
+| System Admin → Organisations | `/api/configuration/organisation-import/preview/` | `reading 'find'` (`OrganisationUpload.tsx`) |
+| Department Head (every screen) | `/api/department/dashboard/` | `reading 'name'` |
+| Finance (every screen) | `/api/finance/budget-dashboard/` | `reading 'allocated'` |
+| Budget Holder → Budget | a list endpoint answered with a page object | `items.map is not a function` |
+
+The real backend sends the right shapes today, so users don't normally see this. But a backend error, a timeout returning an HTML page, or an API change would turn into a white screen with no message. **Suggested for PR 3c:**
+
+- an app-level error boundary ("Something went wrong — reload"), plus one per page, so a broken page leaves the sidebar working;
+- the response checks the admin dashboard already has (`api/admin-dashboard/schema.ts`), for the endpoints above.
