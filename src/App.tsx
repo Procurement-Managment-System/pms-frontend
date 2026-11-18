@@ -56,6 +56,7 @@ import { AccessProvider } from './access/AccessContext.tsx';
 import { ConfigurationWorkspace, ConfigurationProvider } from './components/system-admin/ConfigurationWorkspace.tsx';
 import { isConfigurationPage, normalizeConfigurationPage } from './data/system-admin/navigation.ts';
 import { pageForPath, pathForPage } from './app/routes/pagePaths.ts';
+import { ErrorBoundary, PageErrorFallback } from './app/errors/index.ts';
 import { ExecutiveDashboardPage } from './pages/ExecutiveDashboardPage.tsx';
 import { CfoSchoolApprovalsPage } from './pages/CfoSchoolApprovalsPage.tsx';
 import { CfoVerificationReviewsPage } from './pages/CfoVerificationReviewsPage.tsx';
@@ -730,6 +731,13 @@ export function AdminApp({
           ref={mainRef}
           className={`w-full px-4 pt-7 pb-6 ${page === 'Create Requisition' ? 'create-requisition-workspace !flex !min-h-0 !flex-col !overflow-hidden' : ''} ${access.id === 'finance' ? 'role-spacing-finance' : access.id === 'budget-holder' ? 'role-spacing-budget-holder' : ''} ${access.id === 'procurement-officer' || access.id === 'supplier' ? 'compact-workspace-gutter' : ''} ${page === 'Dashboard' || page === 'My Drafts' || page === 'Return request' ? '' : 'uniform-page'}`}
         >
+          {/* Phase 3c-1: a page that crashes shows a message here; the sidebar and header keep working. */}
+          <ErrorBoundary
+            resetKeys={[page, selectedRequestId, selectedDeliveryRequisitionId]}
+            fallback={({ reset }) => (
+              <PageErrorFallback reset={reset} onGoHome={() => navigate(access.landingPage)} />
+            )}
+          >
           {page === 'Approval queue' && access.id === 'budget-holder' && (
             <OrganisationApprovalRequests />
           )}
@@ -1155,6 +1163,7 @@ export function AdminApp({
               }}
             />
           )}
+          </ErrorBoundary>
           <footer>
             Greenhill Schools <span>Procurement Management System</span>
           </footer>
