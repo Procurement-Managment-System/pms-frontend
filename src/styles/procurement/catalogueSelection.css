@@ -39,7 +39,7 @@
   gap: 6px;
   border: 0;
   border-radius: 6px;
-  background: #704cf3;
+  background: var(--color-brand-500);
   color: white;
   font-weight: 600;
   cursor: pointer;
@@ -429,7 +429,7 @@
 }
 
 .catalogue-select-button.is-selected {
-  background: #704cf3;
+  background: var(--color-brand-500);
   color: white;
 }
 
@@ -632,8 +632,8 @@
 }
 
 .catalogue-dialog-primary {
-  border-color: #704cf3;
-  background: #704cf3;
+  border-color: var(--color-brand-500);
+  background: var(--color-brand-500);
   color: white;
 }
 
@@ -667,7 +667,7 @@
 
 /* Keep the catalogue workspace and its three analytics segments distinct in light mode. */
 #root .app.light .catalogue-selection-page {
-  background: #f2f4fa;
+  background: var(--gh-light-surface);
 }
 
 #root .app.light .catalogue-selection-page :is(
@@ -691,7 +691,7 @@
 }
 
 .catalogue-selection-page .catalogue-feedback.catalogue-feedback-error .text-button {
-  color: #704cf3;
+  color: var(--color-brand-500);
   font-weight: 600;
 }
 

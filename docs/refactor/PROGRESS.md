@@ -1,0 +1,422 @@
+# UI Refactor — Progress Log
+
+This file records each refactor phase: the plan, what changed, metrics before → after, and open questions.
+Anyone picking up the work (person or agent) starts here.
+
+---
+
+## Phase 0 — Baseline and guardrails
+
+**Status:** DONE — 18 Nov 2026, waiting for review and merge into `dev`.
+**Planned branch:** `refactor/phase-0-guardrails`, from `dev`.
+
+### Repository state checked (18 Nov 2026)
+
+- Current branch `dev`, working tree clean, level with `origin/dev` (latest commit `188f082`, a merge into `dev`).
+- Other local branches: `eval`, `main`, `proc`, `supplier`. On the remote: `dev`, `dev-clean`, `main`.
+- Node 22 (the same as CI). `node_modules` was installed on Windows (for example `@tailwindcss/oxide-win32-x64-msvc`), so lint and build can't run in a Linux environment without a fresh install. See question 4.
+
+### Baseline confirmed
+
+All figures were re-measured from `src/`.
+
+| Metric | Baseline | Notes |
+|---|---|---|
+| Distinct hex colours in CSS | 1,336 (6-digit) / 1,337 (incl. 3-digit) | |
+| Hex colour occurrences (CSS + TSX) | 3,047 | plus 12 in `.ts` files |
+| Distinct px values in padding/margin/gap (CSS) | 52 | |
+| Tailwind arbitrary values (`x-[...]`) in TSX | 1,359 | |
+| Inline `style={{}}` blocks | 90 | |
+| Components in `src/components/ui` | 3 | `ApiFeedback`, `Card`, `MetricCard` |
+| Status badge / status colour implementations | ~20 | |
+| Money formatter implementations | 7 | |
+| Files with hand-written `<table>` | 72 | |
+| Files with dialogs/modals | 48 | |
+| Files with pagination code | 14 | |
+| Exact duplicated lines (jscpd, min 8 lines) | 1.66% | 68 clones |
+| CSS files / lines | 56 / 23,538 | |
+| TS/TSX files over 400 lines | 36 | |
+
+**New findings that affect the plan:**
+
+1. **Icon library:** `react-icons` is imported in **144 files**; `lucide-react` is installed but used in **0 files**. The brief says to standardise on `lucide-react`, which would mean changing 144 files for no visual gain. See question 1.
+2. **Dark mode exists:** 72 files use `dark:` classes, theme attributes or `prefers-color-scheme`. Phase 1 tokens must include dark values.
+
+### Planned work, one commit per step
+
+1. `docs:` add this file and `docs/decisions/`:
+   - `0001-purple-primary.md`: purple `#704CF3` is primary; the designs supply structure only; green is for success status only.
+   - `0002-two-dashboard-templates.md`: Template A (Workspace panels) and Template B (Role overview), with the role list for each.
+   - `0003-no-behaviour-change.md`: API calls, permissions, role access and URLs stay the same.
+   - `0004-icon-library.md`: filled in once question 1 is answered.
+2. `chore:` `scripts/check-ui-metrics.mjs` + `docs/refactor/ui-metrics-baseline.json`.
+   - Counts the metrics above. It exits with an error if any count is **higher** than the baseline.
+   - `--update` rewrites the baseline when counts have fallen, so improvements are locked in by the PR that makes them.
+   - Plain Node with no bash, so it works on Windows and in CI.
+   - npm script: `check:ui`.
+3. `chore:` `scripts/check-boundaries.mjs`.
+   - Reports imports that break the rules (`features → components → design-system`, no feature-to-feature imports).
+   - Warning only until Phase 3. It finds nothing today because those folders don't exist yet.
+   - npm script: `check:boundaries`.
+4. `test:` component testing.
+   - Add Vitest, jsdom, React Testing Library, user-event, jest-dom and an axe matcher.
+   - `vitest.config.ts` only picks up `src/**/*.test.tsx`, so the existing `tests/*.test.ts` (`node:test`) suite is untouched and `npm test` works as before.
+   - One example test for `components/ui/Card`.
+   - npm script: `test:ui`.
+5. `test:` Playwright.
+   - `playwright.config.ts` starts the Vite dev server; one smoke test checks the login page renders.
+   - npm script: `test:e2e`. Browsers are installed in CI; locally with `npx playwright install`.
+6. `chore:` Storybook (`@storybook/react-vite`).
+   - The preview loads the existing global styles so the current purple theme shows, with a light/dark toggle.
+   - One story for `Card`.
+   - npm scripts: `storybook`, `build-storybook`.
+7. `ci:` update `.github/workflows/ci.yml`.
+   - Add `check:ui`, `check:boundaries` (warning only) and `test:ui` to the build job.
+   - Add a separate `e2e` job.
+   - The existing `deploy` job is **not** touched.
+8. `chore:` `.github/pull_request_template.md` with the definition-of-done checklist, and `.github/CODEOWNERS` with placeholders.
+
+**Files touched:** new files under `docs/`, `scripts/` and `.github/`; new config files at the root; `package.json` and `package-lock.json` (devDependencies and scripts only); one new test file and one story file next to `components/ui/Card.tsx`. **No page, component, style or behaviour change.**
+
+### Risks
+
+- **`package-lock.json` conflicts:** adding devDependencies changes the lockfile, and the other 5 developers will conflict with it. Merge Phase 0 quickly and tell the team to pull `dev` straight after.
+- **Tool versions:** this repo uses Vite 8 and TypeScript 6. Vitest and Storybook must be versions that support Vite 8. I will check before installing. If Storybook doesn't support it yet, I will leave Storybook for later and tell you, not downgrade Vite.
+- **Open branches may start failing:** once `check:ui` runs in CI, open PRs that add hex colours or arbitrary values will fail. See question 2.
+- **CI time:** the e2e job adds a few minutes. It runs separately and uses caching.
+- **Windows machines:** all scripts are Node scripts, so they work for everyone.
+
+### Answers (18 Nov 2026)
+
+1. **Icon library:** keep `react-icons`; remove the unused `lucide-react`. See `docs/decisions/0004-icon-library.md`.
+2. **Metrics check:** report only (warning) for one week, until **25 Nov 2026**, then it blocks PRs.
+3. **CODEOWNERS:** the project lead owns everything for now; area owners will be added later.
+4. **Checks:** run by the agent in a separate clone with a fresh Linux `npm ci`. The developer's folder is not touched.
+5. **Merging:** the project lead reviews and merges the Phase 0 PR into `dev`.
+
+### Checks before any change (clean `dev` at `188f082`)
+
+- `npm run lint`: 0 errors, 124 warnings
+- `npm run build` (includes `tsc -b`): passes
+- `npm test`: 160 tests, 160 pass
+
+### Result
+
+**Commits on `refactor/phase-0-guardrails`:**
+
+1. `docs:` progress log and decision records `0001`–`0004`
+2. `chore:` remove unused `lucide-react`
+3. `chore:` UI metrics ratchet (`npm run check:ui`), baseline in `docs/refactor/ui-metrics-baseline.json`, enforced from 25 Nov 2026
+4. `chore:` import boundary check (`npm run check:boundaries`), warning only until Phase 3
+5. `test:` Vitest + React Testing Library + axe-core (`npm run test:ui`), first tests for `ui/Card`
+6. `test:` Playwright with a login smoke test (`npm run test:e2e`)
+7. `chore:` Storybook 10 with the app's styles and a light/dark toolbar (`npm run storybook`), first stories for `ui/Card`
+8. `ci:` the new checks, component tests and a Storybook build in the build job, plus a separate `e2e` job; `deploy` unchanged
+9. `chore:` PR template and `CODEOWNERS` (placeholder owner)
+
+**Official baseline (from `check-ui-metrics.mjs`)**, replacing the hand-counted audit figures:
+
+| Metric | Audit | Script baseline | Why it differs |
+|---|---|---|---|
+| Distinct hex colours in CSS | 1,336 | 1,337 | the script also counts 3-digit hex |
+| Hex colour occurrences | 3,047 | 3,060 | the script also counts `.ts` files |
+| Distinct px values in padding/margin/gap | 52 | 39 | the audit regex ran across rule boundaries in minified CSS; 39 is correct |
+| Tailwind arbitrary values | 1,359 | 1,359 | |
+| Inline style blocks | 90 | 90 | |
+| TS/TSX files over 400 lines | 36 | 36 | |
+
+**Checks on the finished branch:**
+
+- `npm run lint`: 0 errors, 124 warnings (same as before)
+- `npm test`: 160 / 160 pass (same as before)
+- `npm run test:ui`: 4 / 4 pass
+- `npm run build`: passes
+- `npm run build-storybook`: passes (3 `UI/Card` stories)
+- `npm run check:ui`: passes
+- `npm run check:boundaries`: passes
+- `npm run test:e2e`: **not run locally**. The agent environment can't download Playwright's browser. It runs in the new CI `e2e` job; check that job on the first PR.
+
+**For the team after merging:**
+
+- Run `npm install` (new devDependencies).
+- Run `npx playwright install chromium` once before using `npm run test:e2e`.
+- From 25 Nov 2026, PRs fail if they add raw hex colours, new px spacing values, arbitrary Tailwind values, inline styles or new files over 400 lines.
+
+**Open items:**
+
+- Replace `@OWNER` in `.github/CODEOWNERS` with real GitHub usernames. Until then GitHub shows the file as having unknown owners and requests no reviewers.
+- The existing tests create `greenhill-*` cache folders in the repo root when `TEMP`/`TMP` is unset (Linux/macOS). Add them to `.gitignore` or fix the tests in a later PR.
+
+**Next:** Phase 1, design tokens. The plan will be written here for approval first.
+
+---
+
+## Phase 1 — Design tokens
+
+**Status:** IN PROGRESS — plan approved 18 Nov 2026.
+**Branch:** `refactor/phase-1-tokens`, from `dev` at `dfadd91` (Phase 0 merge, PR #7).
+
+### What exists today (measured 18 Nov 2026)
+
+- **A partial token system already exists.** `src/styles.css` has a Tailwind `@theme inline` block with semantic colours (`surface`, `panel`, `shell`, `content`, `muted`, `subtle`, `line`, `table`, `accent`, `success`, `warning`) and a type scale (`text-xs` … `text-3xl`). Code already uses them as `bg-surface`, `text-muted` and so on. **Phase 1 keeps these names** so existing classes keep working.
+- **The semantic values are defined in 7 places with different values.** For example, light `--surface` is `#f2f4fa` (`styles.css`, `shell.css`), `#f6f7f9` (`operations.css`), `rgb(234, 243, 249)` (`nonApproverDashboard.css`), `#f2f5fb` (`uniformity.css`) and `#f5f6fa` (`competitiveSourcing.css`). This is one reason areas look slightly different.
+- **Dark theme values exist** as `--gh-dark-*` variables in `styles.css`, and the theme is switched by a `light`/`dark` class on `.app.app-shell` (plus `.department-head-screen.theme-*`).
+- **Colours:** 1,462 distinct hex values, 3,060 uses. Purple/violet has 295 shades (973 uses), blue/navy 431, green 208, red 180 and amber 171. Most are used once or twice.
+- **Font sizes:** 32 distinct sizes. About 960 uses are **below 12px**: 10px ×522, 9px ×219, 8px ×112, 7px ×60, 6px ×48.
+- **Radius:** 47 distinct values. Tailwind's `rounded-lg` (8px, 604 uses), `rounded-xl` (12px, 312) and `rounded-md` (6px, 165) dominate.
+- **Shadows:** 74 distinct `box-shadow` values.
+- **Control heights:** at least 8 common sizes, 28–42px; the `uniformity.css` token is 30px.
+- **Spacing:** Tailwind 4's default 4px scale is already in use (`p-4`, `gap-6` and so on). Its steps 1, 2, 3, 4, 6, 8, 12 are exactly the planned 4, 8, 12, 16, 24, 32, 48px scale, so no Tailwind override is needed.
+
+### Approach: define now, change visuals area by area later
+
+Phase 1 creates the single source of tokens and moves code onto it **without changing how any screen looks**. Visible refinements (unifying the 5 light surface shades, bigger minimum text, taller controls, fewer shades) happen screen by screen in Phases 5–8, each with before/after screenshots. Phase 1 stays safe to merge while the rest of the team keeps shipping.
+
+### Planned tokens (`src/design-system/tokens.css`)
+
+**Brand purple** (the existing values; only the gaps are new):
+
+| Token | Value | Source |
+|---|---|---|
+| `brand-50` | `#efeaff` | existing (23 uses) |
+| `brand-100` | `#e2dbff` | new, fills the gap |
+| `brand-200` | `#cbc2ff` | new, fills the gap |
+| `brand-300` | `#afa9ff` | existing (14) |
+| `brand-400` | `#8980ff` | existing (31) |
+| `brand-500` | `#704cf3` | existing (240): **primary** |
+| `brand-600` | `#603de6` | existing (17): hover |
+| `brand-700` | `#4b2ac7` | existing (38): pressed / strong text |
+| `brand-800` | `#3a1fa0` | new, for dark-mode text on tints |
+| `brand-900` | `#26156b` | new |
+
+`--color-accent` stays as an alias of `brand-500`, so existing `text-accent`/`bg-accent` keep working.
+
+**Semantic surfaces and text** (same names as today; one definition for each theme):
+
+| Token | Light | Dark |
+|---|---|---|
+| `surface` (page background) | `#f2f4fa` | `#1d2132` |
+| `shell` (sidebar/top bar) | `#edf2f8` | `#32374e` |
+| `panel` (cards) | `#ffffff` | `#252a41` |
+| `table` (table header / zebra) | `#edf0f8` | `#32374e` |
+| `content` (main text) | `#222a40` | `#f1f3f8` |
+| `muted` (secondary text) | `#616b82` | `#aab2c5` |
+| `subtle` (hints, placeholders) | `#737e94` | `#7f8aa3` |
+| `line` (borders) | `#dce1ec` | `#3a4058` |
+
+These are today's main app-shell values. The other area-specific definitions (operations, non-approver dashboard, uniformity, competitive sourcing) **stay as they are in Phase 1** and are removed when each area is refined.
+
+**Status colours** (text / background / border for each, light and dark): `success` (green, from today's `#46c77d` / `#15803d` family), `warning` (amber, `#f1c744` / `#896400`), `danger` (red, `#dc2626` / `#b42318`), `info` (see question 3). Status colours are never used as brand colours.
+
+**Type:** keep today's Tailwind scale (`text-xs` 12px … `text-3xl` 27px) and add semantic roles: `page-title`, `section-title`, `card-title`, `body`, `label`, `caption`, plus the font families (Montserrat, Poppins). **Minimum size token: 12px** (see question 1).
+
+**Radius:** `sm` 6px, `md` 8px, `lg` 12px, `xl` 16px, `pill`. These are Tailwind's `rounded-md`/`lg`/`xl`/`2xl`/`full`, the sizes already used most.
+
+**Shadows:** `shadow-card`, `shadow-popover`, `shadow-modal`, chosen from the most-used existing values.
+
+**Spacing:** CSS variables `--space-1` … `--space-12` that equal Tailwind's steps, for use in plain CSS files. Allowed steps: 1, 2, 3, 4, 6, 8, 12 (4–48px).
+
+**Control heights:** `--control-sm` and `--control-md` (see question 2).
+
+### Planned work, one commit per step
+
+1. `feat:` create `src/design-system/tokens.css` with the tokens above, and import it first in `styles.css`. Move the existing `@theme inline` block and the `--gh-dark-*` variables into it **without changing any value**.
+2. `test:` token checks in `tests/designTokens.test.ts`:
+   - every token is defined for both light and dark;
+   - **WCAG contrast:** `content`, `muted` and status text pass 4.5:1 on `surface` and `panel` in both themes (a failure is reported to you, not silently changed).
+3. `chore:` add `scripts/codemods/hex-to-tokens.mjs`. It replaces only hex values that **exactly** equal a token value: 405 uses in 38 files, including `#704cf3` ×240. Tailwind arbitrary values like `bg-[#704cf3]` become `bg-brand-500` (164 of them). Colours that are only *close* to a token are left alone.
+4. `refactor:` run the codemod and commit its output **on its own**, so it can be re-run instead of hand-merged.
+5. `docs:` add a Storybook "Foundations / Tokens" page: colour swatches in light and dark, the type scale, radius, shadows and spacing.
+6. `chore:` lower the metrics baseline (`npm run check:ui -- --update`). Expected: about −400 hex uses, −164 arbitrary values, a few fewer distinct colours.
+7. `docs:` update `README.md` and `docs/layouts.md` with how to use tokens, and record results here.
+
+**Visual change: none.** An exact hex value replaced by a variable holding the same value renders identically. Checked with the Storybook build and before/after screenshots of the main dashboards.
+
+### Risks
+
+- **Merge conflicts from the codemod:** it touches 38 files other people may be editing. To limit this: the codemod is a separate commit, merge it fast, and anyone with an open branch runs `node scripts/codemods/hex-to-tokens.mjs` after pulling `dev` and gets the same result.
+- **Cascade differences:** a variable must be defined wherever it is used. Brand and status tokens go on `:root` through `@theme`, so they are defined everywhere, including the Department Head screens and supplier invitation pages that sit outside `.app-shell`.
+- **Dark mode:** semantic tokens switch on the existing `.dark` / `.theme-dark` classes; no new mechanism is added.
+
+### Answers (18 Nov 2026)
+
+1. **Minimum text size:** 12px (`--text-min`). Smaller sizes are raised screen by screen in Phases 5–8.
+2. **Control height:** 40px standard (`--control-height-md`), 32px compact (`--control-height-sm`).
+3. **Info status colour:** blue. Purple always means brand / action.
+
+Note: `dev` at `dfadd91` also contains 3 catalogue commits from a teammate. They added 1 Tailwind arbitrary value (1,359 → 1,360); the ratchet reported it as a warning.
+
+### Result
+
+**Status:** DONE — 18 Nov 2026, waiting for review and merge into `dev`.
+
+**Commits on `refactor/phase-1-tokens`:**
+
+1. `feat:` `src/design-system/tokens.css`: brand scale, status colours (light and dark), radius, shadows, type roles, spacing steps and control heights. The existing `@theme` block and dark palette moved in unchanged; the app shell and Department Head light themes now share one light palette.
+2. `test:` `tests/designTokens.test.ts`, 8 tests for completeness and WCAG contrast.
+3. `chore:` `scripts/codemods/hex-to-tokens.mjs`.
+4. `refactor:` codemod output: 380 values in 35 files.
+5. `docs:` Storybook **Foundations / Tokens** page.
+6. `chore:` metrics baseline lowered.
+7. `docs:` README, `docs/layouts.md` and this log.
+
+**Metrics** (from `dev` at `dfadd91`):
+
+| Metric | Before | After |
+|---|---|---|
+| Hex colour occurrences | 3,060 | **2,654** (−406) |
+| Distinct hex colours in CSS | 1,337 | **1,319** (−18) |
+| Tailwind arbitrary values | 1,360 | **1,207** (−153) |
+| Distinct spacing px values | 39 | 39 |
+| Inline style blocks | 90 | 90 |
+| Files over 400 lines | 36 | 36 |
+
+**Visual change: none.** The token file only moved existing values. Each codemod replacement points at a fixed token with the same value. Building before and after showed the compiled CSS differs only in referencing those values through variables. All 19 new class names compile: 17 as utilities and 2 inside `@apply`, with no unknown-utility errors.
+
+**Checks:** lint 0 errors (124 warnings, unchanged); `npm test` 168/168 (160 existing + 8 token tests); `npm run test:ui` 4/4; build, Storybook build, `check:ui` and `check:boundaries` all pass. Playwright again runs in CI only.
+
+**Found during this phase, for later phases:**
+
+- **Subtle grey contrast:** `--gh-light-subtle` (`#737e94`, hints and placeholders) is 3.7:1 on the page background and 4.1:1 on cards, below the 4.5:1 guideline for normal text. A test holds it at its current level. Darkening it to about `#5f6a80` would pass, but that is a visible change, so it needs your go-ahead (suggested for Phase 2, with the form controls).
+- **Near-duplicate purples** remain: for example `#5d3de0` used as a hover next to `brand-600` (`#603de6`), and `#e3dbff` next to `brand-100` (`#e2dbff`). These are unified screen by screen in Phases 5–8, with screenshots.
+- **The semantic colours are still redefined per area** in `operations.css`, `nonApproverDashboard.css`, `uniformity.css` and `competitiveSourcing.css` (different light surface shades). These definitions are removed when each area is refined.
+- **The codemod left hex values inside JavaScript strings** (chart colours, inline styles): about 25 uses. Phase 4's `ChartCard` will read token colours instead.
+- 30 of the touched files were already not Prettier-formatted; they were left that way to keep the diff small. CI does not run `format:check`.
+
+**For the team after merging:** nothing to install. On a branch that conflicts, take your version of the file and run `node scripts/codemods/hex-to-tokens.mjs`.
+
+**Next:** Phase 2, primitives (`Button`, `Input`, `Select`, `Dialog` …). The plan will be written here for approval first.
+
+---
+
+## Phase 2 — Primitives
+
+**Status:** IN PROGRESS — plan approved 18 Nov 2026. Working on PR 2a.
+**Planned branches:** three small PRs, see "Split" below, each from `dev`.
+
+### What exists today (measured 18 Nov 2026)
+
+| Element | Today | Notes |
+|---|---|---|
+| Buttons | 1,172 `<button>` in 150 files | 55 purple primary buttons styled with Tailwind alone use **31 different size/shape combinations**; many more are styled in CSS files |
+| Text inputs | 409 `<input>` in 100 files | 49 native date inputs, 51 checkboxes, 9 radios |
+| Selects | 260 `<select>` in 82 files | One shared chevron style is forced on all of them by a global rule in `styles.css` |
+| Text areas | 89 | |
+| Dialogs | 50 `role="dialog"` in 37 files, 8 native `<dialog>`, 26 hand-made overlays | **None traps keyboard focus**; only 8 files close on Escape |
+| Tabs | 33 `role="tablist"` | each built by hand |
+| Tooltips | 1 `role="tooltip"`, 256 `title=` attributes | `title` tooltips don't work with keyboard or touch |
+| Switches | 3 `role="switch"` | |
+| Loading | 9 spinners, 13 pulse placeholders | all one-off |
+| Shared pieces | `FormField` + `SectionCard` (`components/requisitions/formPrimitives.tsx`, used in 3 files), `DashboardEmptyState`, `BudgetEmptyState`, `ToastViewport` + `useToast`, `ApiFeedback`, `Card`, `MetricCard` | starting points, not yet general |
+
+### Approach
+
+- **Build the primitives; don't adopt them across pages yet.** Phase 2 adds new components with stories and tests. Existing screens keep their current markup, so **nothing on screen changes** except the hint-grey fix (question 1). Pages move onto the primitives area by area in Phases 3–8, each with screenshots. That keeps every PR in this phase small and conflict-free.
+- **Native elements first.** `Select`, `DatePicker`, `Checkbox`, `Radio` and `NumberInput` wrap the browser's own controls, styled with tokens. They work with keyboards, screen readers and phones for free, and the app already uses native controls. `Dialog` uses the native `<dialog>` element with `showModal()`, which gives a real modal: background blocked, focus kept inside, Escape closes, focus returns to the opening button.
+- **No new runtime dependencies.** Variants use a small `cx()` class helper in `src/lib/cx.ts` and plain variant maps.
+- **Tokens only:** colours from `brand-*`, semantic and status tokens; heights `--control-height-md` (40px) and `--control-height-sm` (32px); `rounded-control` / `rounded-card`; text no smaller than 12px. Light and dark both work through the semantic tokens.
+- **Icons** come from `react-icons` (decision 0004).
+
+### Folder layout
+
+```text
+src/design-system/ui/
+  Button/
+    Button.tsx
+    Button.test.tsx
+    Button.stories.tsx
+    index.ts
+  …one folder per component…
+  index.ts            # re-exports every primitive
+src/lib/cx.ts         # joins class names, drops falsy values
+```
+
+Pages import from `src/design-system/ui` only. The existing `components/ui/Card`, `MetricCard` and `ApiFeedback` stay where they are for now. They are replaced by `Panel`, `StatCard` and `EmptyState` / `Spinner` in Phases 4–5, where their dashboards are refined with screenshots.
+
+### Components and what each must do
+
+**PR 2a — actions and feedback**
+
+| Component | Variants and states | Accessibility |
+|---|---|---|
+| `Button` | `primary`, `secondary`, `outline`, `danger`, `ghost`; `md` 40px / `sm` 32px; icon left/right; `loading` (spinner, keeps width, blocks clicks); `disabled`; `fullWidth` | `type="button"` by default (no accidental form submits); `aria-busy` while loading; visible purple focus ring |
+| `IconButton` | same variants and sizes, square | `aria-label` **required** by the types |
+| `Spinner` | `sm` / `md` | `role="status"` with a hidden label |
+| `Skeleton` | line, block, circle | `aria-hidden`; respects reduced motion |
+| `Badge` | `neutral`, `brand`, `success`, `warning`, `danger`, `info`; optional dot | text always present (colour is never the only signal) |
+| `Avatar` | image or initials; `sm` / `md` | `alt` / `aria-label` with the person's name |
+| `EmptyState` | icon, title, description, optional action | heading level configurable |
+| `Toast` | `success`, `error`, `info`; auto-dismiss + close button | `role="status"` (`alert` for errors); pauses on hover |
+
+**PR 2b — form controls**
+
+| Component | Variants and states | Accessibility |
+|---|---|---|
+| `FormField` | label, required marker, hint, error; wraps any control | label linked with `htmlFor`; hint and error linked with `aria-describedby`; `aria-invalid` on error |
+| `Input`, `SearchInput` | `md` / `sm`; leading/trailing icon; error; disabled; read-only | works inside `FormField`; search has a clear button with a label |
+| `Textarea` | resizable; optional character count | count announced politely |
+| `Select` | native, token-styled chevron; error; disabled | native keyboard behaviour |
+| `Checkbox`, `Radio` (+ `RadioGroup`) | checked, indeterminate (checkbox), disabled, error | group uses `fieldset` / `legend` |
+| `Switch` | on/off, disabled | `role="switch"`, `aria-checked` |
+| `DatePicker` | native date input, token-styled; min/max | native date keyboard behaviour |
+| `NumberInput` | min/max/step; right-aligned; optional currency prefix (`UGX`) | `inputMode="decimal"` |
+
+**PR 2c — overlays and navigation**
+
+| Component | Variants and states | Accessibility |
+|---|---|---|
+| `Dialog` | header (title, description, close), body, footer slot; `sm` 400px / `md` 560px / `lg` 720px; `danger` tone | native `<dialog>` modal; Escape closes; focus returns to the trigger; title is the accessible name |
+| `Drawer` | right-side panel; `md` / `lg` | same as `Dialog` |
+| `Tooltip` | top / bottom / start / end | shows on hover **and** keyboard focus; `role="tooltip"` + `aria-describedby`; never the only place information lives |
+| `Tabs` | underline style; optional count per tab | `tablist`/`tab`/`tabpanel` roles; arrow keys move between tabs |
+| `FilterPills` | the "All (12) / Pending (6) / Approved (4)" pill row from the designs; single select | radio-group semantics; counts read out with labels |
+| `Card` (new, in `design-system/ui`) | padding `md` 24px / `sm` 16px; optional border/shadow | plain container; `Panel` (with title and actions) comes in Phase 4 |
+
+Every component gets:
+
+- **Storybook stories** for every variant and state, including long text, plus one "Primitives overview" story.
+- **Component tests:** rendering, keyboard behaviour, disabled/loading blocking clicks, the label wiring, and an axe accessibility check.
+
+### Split into three PRs
+
+Each PR is small enough to review in one sitting, and they never touch the same files:
+
+1. `refactor/phase-2a-actions`: `cx()`, `Button`, `IconButton`, `Spinner`, `Skeleton`, `Badge`, `Avatar`, `EmptyState`, `Toast`, plus the hint-grey fix if approved
+2. `refactor/phase-2b-forms`: form controls
+3. `refactor/phase-2c-overlays`: `Dialog`, `Drawer`, `Tooltip`, `Tabs`, `FilterPills`, `Card`
+
+Each PR ends with all checks green and this log updated.
+
+### Risks
+
+- **jsdom doesn't implement `<dialog>`'s `showModal()`.** The test setup adds a small polyfill. Real focus and Escape behaviour are then checked in Playwright (CI).
+- **Global CSS overrides:** some rules in `styles.css` target every `select`, `input` or `button` inside the app shell (for example, the forced chevron and `!important` padding on selects). They could restyle the new primitives once adopted. The primitives carry their own class names, and each override is listed and scoped to "legacy" markup when its area is migrated, not in this phase.
+- **Unused components for a while:** the primitives aren't used by pages until Phase 3+. Storybook and tests keep them honest meanwhile.
+
+### Answers (18 Nov 2026)
+
+1. **Hint grey:** change `--gh-light-subtle` from `#737e94` to `#667085` (PR 2a).
+2. **Three PRs:** 2a actions and feedback → 2b form controls → 2c overlays and navigation.
+3. **Date picker:** native browser date input, styled with tokens.
+
+### PR 2a — actions and feedback: result
+
+**Status:** DONE — 18 Nov 2026, branch `refactor/phase-2a-actions`, waiting for review and merge into `dev`.
+
+**Commits:**
+
+1. `fix:` hint/placeholder grey `#737e94` → `#667085` (4.5:1 on the page background, 5.0:1 on cards). The token test now requires 4.5:1. **The only visible change in this PR.**
+2. `fix:` Storybook frame: stories keep their natural height (`.app.app-shell` is a full-height grid that was stretching them).
+3. `feat:` `Button`, `IconButton`, `Spinner`, the `cx()` helper and a `--color-danger-hover` token.
+4. `feat:` `Skeleton`, `Badge`, `Avatar`, `EmptyState`, `Toast` / `ToastRegion`, the `ui/index.ts` barrel and a `UI/Overview` story.
+
+**Checked in a real browser:** Storybook screenshots in Chrome, light and dark, for the overview, button examples, toasts, empty state and loading skeletons. The components render with token colours in both themes.
+
+**Checks:** lint 0 errors (124 warnings, unchanged); `npm test` 169/169; `npm run test:ui` 58/58 in 10 files (axe check on every interactive component); build, Storybook build, `check:ui` and `check:boundaries` pass.
+
+**Notes for later phases:**
+
+- The app already turns off animations inside `.app.app-shell` when the user's device asks for reduced motion. That's correct; `Spinner` and `Skeleton` follow it as well.
+- No page uses the new primitives yet. The first adoption is the app shell in Phase 3.
+
+**Next:** PR 2b, form controls (`FormField`, `Input`, `SearchInput`, `Textarea`, `Select`, `Checkbox`, `Radio`, `Switch`, `DatePicker`, `NumberInput`).

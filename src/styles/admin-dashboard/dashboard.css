@@ -203,7 +203,7 @@
   height: 62px;
   padding: 10px 14px;
   border-radius: var(--card-radius);
-  background: #704cf3;
+  background: var(--color-brand-500);
   color: white;
 }
 .dashboard-page .stat::before {
@@ -679,7 +679,7 @@
   }
 
   .dashboard-page .text-button {
-    @apply inline-flex items-center gap-1 py-0.5 text-xs font-semibold text-[#afa9ff] hover:underline;
+    @apply inline-flex items-center gap-1 py-0.5 text-xs font-semibold text-brand-300 hover:underline;
   }
 
   .dashboard-page .user-row {

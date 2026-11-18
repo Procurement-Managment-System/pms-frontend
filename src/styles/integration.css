@@ -50,7 +50,7 @@
   gap: 12px;
   padding: 14px;
   background: var(--panel, #fff);
-  color: var(--content, #222a40);
-  border: 1px solid var(--line, #dce1ec);
+  color: var(--content, var(--gh-light-content));
+  border: 1px solid var(--line, var(--gh-light-border));
   border-radius: 8px;
 }

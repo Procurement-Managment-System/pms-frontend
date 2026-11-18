@@ -44,7 +44,7 @@ function RequisitionTypeSelection({
           onClick={() => onChange('Goods')}
           className={optionClass('Goods')}
         >
-          <LuPackage className="mb-3 text-[#8980ff]" size={24} />
+          <LuPackage className="mb-3 text-brand-400" size={24} />
           <span className="block font-semibold">Goods</span>
           <span className={`mt-1 block text-sm ${dark ? 'text-slate-300' : 'text-gray-500'}`}>
             Request physical items, equipment, or supplies.
@@ -56,7 +56,7 @@ function RequisitionTypeSelection({
           onClick={() => onChange('Services')}
           className={optionClass('Services')}
         >
-          <LuBriefcaseBusiness className="mb-3 text-[#8980ff]" size={24} />
+          <LuBriefcaseBusiness className="mb-3 text-brand-400" size={24} />
           <span className="block font-semibold">Services</span>
           <span className={`mt-1 block text-sm ${dark ? 'text-slate-300' : 'text-gray-500'}`}>
             Request professional services or contract work.
@@ -153,7 +153,7 @@ export function RequisitionWorkflowRouting({
     >
       <div className="mx-auto max-w-4xl">
         <div className="mb-6">
-          <p className="text-sm text-[#8980ff]">
+          <p className="text-sm text-brand-400">
             Requisition Management
           </p>
 
@@ -177,7 +177,7 @@ export function RequisitionWorkflowRouting({
               : 'border-gray-200 bg-white'
           }`}
         >
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#6B51F2]/15 text-[#8980ff]">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#6B51F2]/15 text-brand-400">
             {step === 1 ? (
               <LuPackage size={21} />
             ) : (
@@ -200,7 +200,7 @@ export function RequisitionWorkflowRouting({
             </p>
           </div>
 
-          <div className="text-sm font-medium text-[#8980ff]">
+          <div className="text-sm font-medium text-brand-400">
             {step === 1 ? '50%' : '100%'}
           </div>
         </div>
@@ -239,7 +239,7 @@ export function RequisitionWorkflowRouting({
                   </p>
                 </div>
 
-                <span className="rounded-full bg-[#6B51F2]/15 px-3 py-1 text-sm font-medium text-[#8980ff]">
+                <span className="rounded-full bg-[#6B51F2]/15 px-3 py-1 text-sm font-medium text-brand-400">
                   {requestType}
                 </span>
               </div>
@@ -306,7 +306,7 @@ export function RequisitionWorkflowRouting({
                   {requestType === 'Goods' &&
                     Number(quantity) > 0 &&
                     Number(estimatedCost) > 0 && (
-                      <p className="mt-2 text-sm text-[#8980ff]">
+                      <p className="mt-2 text-sm text-brand-400">
                         Estimated total: UGX{' '}
                         {(
                           Number(quantity) *

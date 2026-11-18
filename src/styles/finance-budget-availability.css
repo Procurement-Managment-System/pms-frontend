@@ -1,5 +1,5 @@
 .app.app-shell .finance-budget-availability .finance-budget-availability__approve-button {
-  background-color: #704cf3 !important;
+  background-color: var(--color-brand-500) !important;
   color: #fff !important;
 }
 

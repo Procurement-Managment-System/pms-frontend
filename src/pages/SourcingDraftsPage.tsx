@@ -118,7 +118,7 @@ export default function SourcingDraftsPage({
             <LuArrowLeft size={14} aria-hidden="true" />
             Back to Sourcing Overview
           </button>
-          <button type="button" onClick={onCreate} className="rounded-lg bg-[#704cf3] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#5d3de0]">
+          <button type="button" onClick={onCreate} className="rounded-lg bg-brand-500 px-4 py-2.5 text-xs font-bold text-white hover:bg-[#5d3de0]">
             + Create Sourcing
           </button>
         </div>
@@ -152,7 +152,7 @@ export default function SourcingDraftsPage({
                   role="tab"
                   aria-selected={active}
                   onClick={() => setRouteFilter(tab.route ?? null)}
-                  className={`shrink-0 border-b-2 px-1 py-2 text-xs font-semibold ${active ? 'border-[#704cf3] text-[#704cf3]' : 'border-transparent text-muted hover:text-content'}`}
+                  className={`shrink-0 border-b-2 px-1 py-2 text-xs font-semibold ${active ? 'border-brand-500 text-brand-500' : 'border-transparent text-muted hover:text-content'}`}
                 >
                   {tab.label} ({count})
                 </button>
@@ -205,7 +205,7 @@ export default function SourcingDraftsPage({
                     </td>
                     <td className="px-4 py-3">{savedLabel(record.updated_at, now)}</td>
                     <td className="px-4 py-3">
-                      <button type="button" onClick={() => onContinue(record.id)} className="rounded-lg bg-[#704cf3] px-4 py-2 text-xs font-semibold text-white hover:bg-[#5d3de0]">
+                      <button type="button" onClick={() => onContinue(record.id)} className="rounded-lg bg-brand-500 px-4 py-2 text-xs font-semibold text-white hover:bg-[#5d3de0]">
                         Continue
                       </button>
                     </td>
