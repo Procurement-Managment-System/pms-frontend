@@ -591,3 +591,27 @@ The real backend sends the right shapes today, so users don't normally see this.
 
 - an app-level error boundary ("Something went wrong — reload"), plus one per page, so a broken page leaves the sidebar working;
 - the response checks the admin dashboard already has (`api/admin-dashboard/schema.ts`), for the endpoints above.
+
+### PR 3b — a web address for every page: result
+
+**Status:** DONE — 18 Nov 2026, branch `refactor/phase-3b-addresses`, waiting for review and merge into `dev`.
+
+**Change in a short sentence:** clicking a sidebar link now puts that page's address in the address bar (`/approval-queue`, `/purchase-orders`, …), so **refresh keeps you on the page, links can be shared, and Back/Forward follow the pages**. Every address that worked before still works.
+
+**Commits:**
+
+1. `feat:` `src/app/routes/pagePaths.ts`: an explicit address for all 68 page names plus "Other request", and `tests/pagePaths.test.ts` (11 tests).
+2. `feat:` `App.tsx`: four small changes. The starting page comes from the address; Back/Forward read the address; navigation pushes the page's address; switching the previewed role starts at `/`. One more: an address the role can't open shows the landing page, as before, and the address is corrected.
+3. `test:` `e2e/addresses.spec.ts`, 20 browser tests: new behaviour plus every old address.
+
+**Design choice:** this PR does **not** add `react-router` yet. Today the page is held in `App.tsx`, and several pages also change the address themselves. Putting a router in front of that now would mean two sources of truth. PR 3b makes the address reflect the page with the smallest possible change. PR 3c, which splits `App.tsx` into route modules, is where `react-router` comes in, using this same address table.
+
+**Checked:**
+
+- 20/20 address tests and 50/50 role tests pass in Chrome.
+- **Screenshots compared with the 3a baseline:** 131 of 141 are pixel-identical. The other 10 differ only by sub-pixel rendering (a blinking text cursor, the hover state of the last button clicked). Checked by eye: no visible difference.
+- `npm test` 180/180; lint 0 errors (124 warnings, unchanged); `tsc -b`, `check:ui` and `check:boundaries` pass.
+
+**Also found:** the supplier invitation page (`?supplierInvitation=`) crashes on an empty answer from `/api/requisitions/supplier-invitations/<token>/` (`reading 'flatMap'`). Same no-error-boundary problem as the 3a list.
+
+**Small data quirk (harmless, not changed):** the Budget Holder's page list contains "My Drafts" twice.
