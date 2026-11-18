@@ -26,7 +26,7 @@
 
   /* Status colours: `-text` on `-bg`, outlined with `-border`; the bare name is the solid fill.
      Never use status colours as brand colours. Dark values are set further down. */
-  --color-success-text: #15803d;
+  --color-success-text: #147a3a;
   --color-success-bg: #e7f6ec;
   --color-success-border: #a6dfbe;
   --color-warning-text: #896400;
