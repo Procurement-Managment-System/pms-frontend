@@ -131,6 +131,7 @@ export function CatalogueManagement({
   const [rows, setRows] = useState<Row[]>([]);
   const [previewPage, setPreviewPage] = useState(1);
   const [file, setFile] = useState<File | null>(null);
+  const [updateExisting, setUpdateExisting] = useState(false);
   const [importReport, setImportReport] = useState<string[]>([]);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -193,6 +194,7 @@ export function CatalogueManagement({
       const body = new FormData();
       body.set('file', upload);
       body.set('action', 'preview');
+      body.set('update_existing', String(updateExisting));
       const response = await request<{ rows: Row[]; import_report?: string[] }>(endpoint, {
         method: 'POST',
         body,
@@ -259,7 +261,10 @@ export function CatalogueManagement({
     try {
       const body = new FormData();
       body.set('rows', JSON.stringify(rows));
-      if (file) body.set('file', file);
+      if (file) {
+        body.set('file', file);
+        body.set('update_existing', String(updateExisting));
+      }
       if (revisionOf) body.set('revision_of', String(revisionOf));
       const saved = await request<{ status: string; import_report?: string[] }>(endpoint, { method: 'POST', body });
       setImportReport(saved.import_report ?? []);
@@ -714,6 +719,11 @@ export function CatalogueManagement({
                 Add category
               </button>
             )}
+            <label className="inline-flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={updateExisting} disabled={busy || rows.length > 0}
+                onChange={(event) => setUpdateExisting(event.target.checked)} />
+              Update matching items
+            </label>
             <label className="cursor-pointer rounded-lg border border-line px-4 py-2">
               Upload catalogue
               <input
@@ -731,7 +741,7 @@ export function CatalogueManagement({
             <a
               className="rounded-lg border border-line px-4 py-2"
               download="catalogue-headers.csv"
-              href="data:text/csv;charset=utf-8,Category%2CItem%2CUnit%2CType%2CDescription%2CSchool%2CDepartment%0A"
+              href="data:text/csv;charset=utf-8,Category%2CItem%2CUnit%2CType%2CCategories%2CSchool%20types%2CDescription%2CSchool%2CDepartment%0A"
             >
               Download template
             </a>
