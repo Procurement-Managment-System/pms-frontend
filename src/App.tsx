@@ -57,12 +57,15 @@ import { ConfigurationWorkspace, ConfigurationProvider } from './components/syst
 import { isConfigurationPage, normalizeConfigurationPage } from './data/system-admin/navigation.ts';
 import { ExecutiveDashboardPage } from './pages/ExecutiveDashboardPage.tsx';
 import { CfoSchoolApprovalsPage } from './pages/CfoSchoolApprovalsPage.tsx';
+import { CfoVerificationReviewsPage } from './pages/CfoVerificationReviewsPage.tsx';
+import { CfoApprovalQueuePage } from './pages/CfoApprovalQueuePage.tsx';
 import { CfoConfigurationApprovalsPage } from './pages/CfoConfigurationApprovalsPage.tsx';
+import { CfoPurchaseOrdersPage } from './pages/CfoPurchaseOrdersPage.tsx';
+import { CfoBudgetOversightPage } from './pages/CfoBudgetOversightPage.tsx';
 import { FinanceDashboardPage } from './pages/FinanceDashboardPage.tsx';
 import { BudgetHolderDashboardPage } from './pages/BudgetHolderDashboardPage.tsx';
 import { FinanceAllocatedBudgetPage } from './pages/FinanceAllocatedBudgetPage.tsx';
 import { FinanceBudgetAvailabilityPage } from './pages/FinanceBudgetAvailabilityPage.tsx';
-import { FinanceApprovalQueuePage } from './pages/FinanceApprovalQueuePage.tsx';
 import { FinanceApprovalsPage } from './pages/FinanceApprovalsPage.tsx';
 import { FinanceRequestReviewPage } from './pages/FinanceRequestReviewPage.tsx';
 import { FinanceAuditTrailPage } from './pages/FinanceAuditTrailPage.tsx';
@@ -726,6 +729,7 @@ export function AdminApp({
             page !== 'Review Requests' &&
             !(access.id === 'finance' && page === 'Budget availability') &&
             !(access.id === 'budget-holder' && page === 'Budget availability') &&
+            !(access.id === 'cfo' && (page === 'Configuration approvals' || page === 'Budget utilization' || page === 'Audit trail' || page === 'Purchase orders' || page === 'Verification reviews')) &&
             !(access.id === 'budget-holder' && ['Approve request', 'Approval queue', 'Review Requests', 'Incoming requests', 'Review request'].includes(page)) &&
             !(access.id === 'budget-holder' && page === 'Purchase orders') &&
             !(access.id === 'procurement-officer' && page === 'Requisitions') &&
@@ -755,7 +759,7 @@ export function AdminApp({
               access.id !== 'procurement-officer' || page !== 'Reports'
             ) && (
               page !== 'Supplier Management' &&
-              <div className={`${page === 'Reports' && access.id === 'finance' ? 'mb-2' : 'mb-5'} flex flex-wrap items-center justify-between gap-4`}>
+              <div className={`${page === 'Reports' && (access.id === 'finance' || access.id === 'cfo') ? 'mb-2' : 'mb-5'} flex flex-wrap items-center justify-between gap-4`}>
                 <div>
                   <h1 className={page === 'My Drafts' ? 'text-[12px]' : undefined}>{page === 'Supplier Management' || page === 'Procurement configuration' && procurementSection === 'Supplier management & registry' ? 'Supplier Management' : page}</h1>
                   <p className={page === 'My Drafts' ? 'text-[9px]' : undefined}>
@@ -765,12 +769,12 @@ export function AdminApp({
                       ? 'Maintain catalogue records, categories and registered suppliers.'
                       : page === 'Organisations'
                         ? 'Manage campuses, departments, cost centre codes and accountable owners.'
-                        : page === 'Reports' && access.id === 'finance'
+                        : page === 'Reports' && (access.id === 'finance' || access.id === 'cfo')
                           ? 'Generate and export financial procurement reports.'
                         : 'Manage your school administration workspace.'}
                   </p>
                 </div>
-                {page === 'Reports' && access.id === 'finance' ? <div className="flex flex-col items-end gap-1 text-xs text-muted">
+                {page === 'Reports' && (access.id === 'finance' || access.id === 'cfo') ? <div className="flex flex-col items-end gap-1 text-xs text-muted">
                   <span>{new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Kampala' }).format(new Date())} EAT</span>
                   <button type="button" className="report-link inline-flex items-center gap-1" onClick={() => setFinanceReportsRefresh((value) => value + 1)}><LuRefreshCw size={13} /> Refresh</button>
                 </div> : access.id !== 'supplier' &&
@@ -948,8 +952,14 @@ export function AdminApp({
             <FinanceCatalogueApprovalsPage />
           ) : access.id === 'cfo' && page === 'School approvals' ? (
             <CfoSchoolApprovalsPage onOpenSchools={() => navigate('School approvals')} onOpenConfigurations={() => navigate('Configuration approvals')} />
+          ) : access.id === 'cfo' && page === 'Verification reviews' ? (
+            <CfoVerificationReviewsPage />
           ) : access.id === 'cfo' && page === 'Configuration approvals' ? (
             <CfoConfigurationApprovalsPage focusChangeId={configurationChangeId} onOpenSchools={() => navigate('School approvals')} onOpenConfigurations={() => navigate('Configuration approvals')} />
+          ) : access.id === 'cfo' && page === 'Purchase orders' ? (
+            <CfoPurchaseOrdersPage />
+          ) : access.id === 'cfo' && page === 'Budget utilization' ? (
+            <CfoBudgetOversightPage />
           ) : page === 'Executive Dashboard' ? (
             <ExecutiveDashboardPage
               onOpenApprovals={() => navigate('Approval queue')}
@@ -977,7 +987,7 @@ export function AdminApp({
           ) : access.id === 'budget-holder' && page === 'Audit Trail' ? (
             <FinanceAuditTrailPage audience="Budget Holder" />
           ) : access.id === 'cfo' && page === 'Approval queue' ? (
-            <FinanceApprovalQueuePage includeSupplementalApprovals={false} />
+            <CfoApprovalQueuePage />
           ) : access.id === 'budget-holder' && page === 'Review Requests' ? (
             <BudgetApprovalPage title="Review Requests" focusRequestId={approvalRequestId} onViewBudget={() => navigate('Budget availability')} />
           ) : access.id === 'budget-holder' && page === 'Approval queue' ? (
@@ -1000,8 +1010,8 @@ export function AdminApp({
             <ProcurementRequisitionsPage onNavigate={navigate} initialWorkflowStage={procurementWorkflowStage ?? undefined} />
           ) : access.id === 'procurement-officer' && page === 'Reports' ? (
             <ProcurementReportsPage onOpenRequest={openRequest} />
-          ) : page === 'Reports' && access.id === 'cfo' ? null : page === 'Reports' ? (
-            <ReportsPage key={access.id === 'finance' ? financeReportsRefresh : 'reports'} audience={access.id === 'finance' ? 'finance' : access.id === 'budget-holder' ? 'department_head' : undefined} budgetHolder={access.id === 'budget-holder'} />
+          ) : page === 'Reports' ? (
+            <ReportsPage key={access.id === 'finance' || access.id === 'cfo' ? financeReportsRefresh : 'reports'} audience={access.id === 'finance' || access.id === 'cfo' ? 'finance' : access.id === 'budget-holder' ? 'department_head' : undefined} budgetHolder={access.id === 'budget-holder'} />
           ) : page === 'Item Categorization' ? (
             <CatalogueSelectionPage canDelete={access.id === 'system-admin'} onOtherRequest={() => setNonCatalogueRequestOpen(true)} onEditDraft={openDraft} />
           ) : page === 'Dashboard' ? (

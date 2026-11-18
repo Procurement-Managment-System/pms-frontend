@@ -3867,6 +3867,7 @@
   outline-offset: 2px;
 }
 
+
 /* Keep selected CFO approval filters and proposal rows readable. Only an
    in-flight review action receives the solid purple fill. */
 #root .app.app-shell .cfo-approvals-page :is(
@@ -3912,3 +3913,41 @@
   cursor: not-allowed;
   opacity: 0.55;
 }
+
+/* Keep refresh actions neutral on CFO pages; selected state belongs to the active page tab. */
+#root .app.app-shell .cfo-approvals-page .cfo-refresh-button,
+#root .app.app-shell .cfo-budget-oversight .cfo-refresh-button {
+  border-color: var(--line) !important;
+  background: var(--panel) !important;
+  color: var(--content) !important;
+}
+#root .app.app-shell .cfo-approvals-page .cfo-refresh-button:hover,
+#root .app.app-shell .cfo-budget-oversight .cfo-refresh-button:hover {
+  border-color: #704cf3 !important;
+  background: var(--surface) !important;
+}
+.cfo-budget-oversight .cfo-budget-icon { background: #eef3ff; color: #1558a6; }
+.cfo-budget-oversight .cfo-budget-icon--green { background: #e6f6ec; color: #28784c; }
+.cfo-budget-oversight .cfo-budget-icon--violet { background: #efebff; color: #704cf3; }
+.cfo-budget-oversight .cfo-budget-icon--amber { background: #fff2da; color: #9a6712; }
+
+/* The CFO School approvals refresh action follows its selected purple tab. */
+#root .app.app-shell .cfo-approvals-page .cfo-school-refresh-button {
+  border-color: #704cf3 !important;
+  background: #704cf3 !important;
+  color: #fff !important;
+}
+#root .app.app-shell .cfo-approvals-page .cfo-school-refresh-button:hover {
+  border-color: #5d3be0 !important;
+  background: #5d3be0 !important;
+  color: #fff !important;
+}
+
+.cfo-purchase-orders .cfo-po-icon { background: #fff2da; color: #9a6712; }
+.cfo-purchase-orders .cfo-po-icon--blue { background: #e8f2ff; color: #1764ba; }
+.cfo-purchase-orders .cfo-po-icon--violet { background: #efebff; color: #704cf3; }
+.cfo-purchase-orders .cfo-po-icon--green { background: #e6f6ec; color: #28784c; }
+
+.cfo-verification-reviews .cfo-vr-icon { background: #efebff; color: #704cf3; }
+.cfo-verification-reviews .cfo-vr-icon--amber { background: #fff2da; color: #9a6712; }
+.cfo-verification-reviews .cfo-vr-icon--red { background: #fff0f0; color: #c53a48; }

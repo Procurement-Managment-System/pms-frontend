@@ -58,6 +58,7 @@ export function OperationalSidebar({
   const finance = items.filter(
     (item) =>
       /budget|report|financial/i.test(item.label) ||
+      (props.executiveStyle && item.label === 'Audit trail') ||
       (props.budgetHolderStyle && item.label === 'Audit Trail'),
   );
   const vendors = items.filter((item) => /supplier|vendor|comparison/i.test(item.label));
