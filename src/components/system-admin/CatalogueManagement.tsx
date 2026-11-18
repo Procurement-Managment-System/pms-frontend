@@ -67,6 +67,9 @@ function GroupedRows({
                   <li key={index} className="flex min-w-0 flex-wrap justify-between gap-2 text-sm">
                     <span className="min-w-0 break-words">
                       {row.name || 'New category'}
+                      {row.unit && <small className="block text-muted">Unit: {row.unit}</small>}
+                      {row.availability?.length ? <small className="block text-muted">{row.availability.map((scope) =>
+                        `${scope.school_name || 'School-specific'}${scope.department_name ? ` · ${scope.department_name}` : ''}`).join('; ')}</small> : null}
                       {row.description && (
                         <details className="mt-1 text-muted">
                           <summary className="cursor-pointer">Source & description</summary>
@@ -727,7 +730,7 @@ export function CatalogueManagement({
             <a
               className="rounded-lg border border-line px-4 py-2"
               download="catalogue-headers.csv"
-              href="data:text/csv;charset=utf-8,Category%2CItem%2CType%2CDescription%2CCode%0A"
+              href="data:text/csv;charset=utf-8,Category%2CItem%2CUnit%2CType%2CDescription%2CSchool%2CDepartment%0A"
             >
               Download template
             </a>
@@ -739,7 +742,7 @@ export function CatalogueManagement({
               <ul className="mt-2 list-disc space-y-1 pl-4">
                 <li>Up to 2,000 rows.</li>
                 <li>Required columns: Category, Item.</li>
-                <li>Optional: Type, Description, Code.</li>
+                <li>Optional: Unit, Type, Description, School, Department.</li>
                 <li>Leave Item blank to add a category only.</li>
                 <li>Excel can include several sheets, section headings and items in column B.</li>
                 <li>Word and PDF must contain readable tables. Scanned PDFs cannot be read.</li>

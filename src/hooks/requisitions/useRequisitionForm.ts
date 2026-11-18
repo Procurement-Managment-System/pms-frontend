@@ -152,7 +152,7 @@ export function useRequisitionForm({
     clearIssue('requestKind');
   };
 
-  const addItem = (selection?: Pick<RequisitionItem, 'catalogueItemId' | 'name' | 'isCustom'>) => {
+  const addItem = (selection?: Pick<RequisitionItem, 'catalogueItemId' | 'name' | 'isCustom'> & { unit?: string }) => {
     if (!form.requestKind) {
       setIssues((current) =>
         uniqueByField([...current, { field: 'requestKind', message: KIND_REQUIRED }]),

@@ -555,7 +555,7 @@ export function CreateRequisitionForm({
                       error={lookupError}
                       onClose={closeCataloguePicker}
                       onSelect={(item) => {
-                        addItem({ catalogueItemId: item.id, name: item.name, isCustom: false });
+                        addItem({ catalogueItemId: item.id, name: item.name, unit: item.unit ?? '', isCustom: false });
                         closeCataloguePicker();
                         requestAnimationFrame(() => stepPanel.current?.querySelector<HTMLTextAreaElement>(`[data-catalogue-item="${item.id}"] textarea`)?.focus());
                       }}

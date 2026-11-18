@@ -1,4 +1,5 @@
 import { DashboardStats } from '../admin-dashboard/DashboardStats.tsx';
+import { CatalogueAvailabilityEditor, type CatalogueAssignment } from './CatalogueAvailabilityEditor.tsx';
 import {
   createContext,
   Fragment,
@@ -2078,6 +2079,9 @@ function WorkspaceFields({
         </>
       )}
       {tab === 'Catalogue & categories' && (
+        <>
+        <CatalogueAvailabilityEditor value={(details.availability ?? []) as CatalogueAssignment[]}
+          onChange={(availability) => setDetail('availability', availability)} />
         <label>
           Category type
           <select
@@ -2088,6 +2092,7 @@ function WorkspaceFields({
             <option value="services">Services</option>
           </select>
         </label>
+        </>
       )}
       {tab === 'Approval matrix' && (
         <>

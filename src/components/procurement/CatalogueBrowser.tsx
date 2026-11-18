@@ -21,6 +21,9 @@ export interface CatalogueBrowserItem {
   type: 'Goods' | 'Service';
   code: string;
   unit: string;
+  usage?: 'Low' | 'High';
+  requestCount?: number;
+  requestedQuantity?: number;
 }
 
 export function CatalogueBrowser({
@@ -275,6 +278,10 @@ export function CatalogueBrowser({
                         <p>{item.description}</p>
                       </details>
                     )}
+                    <div className="flex flex-wrap gap-3 text-sm text-muted">
+                      <span>Unit: {item.unit || 'Not set'}</span>
+                      {item.usage && <span title={`${item.requestCount ?? 0} requests in 90 days`}>{item.usage} usage</span>}
+                    </div>
                     <footer>
                       <span>
                         {quantity

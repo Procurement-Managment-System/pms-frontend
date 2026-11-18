@@ -25,6 +25,9 @@ interface CatalogueApiItem {
   is_active: boolean;
   code?: string;
   unit?: string;
+  usage?: 'Low' | 'High';
+  request_count?: number;
+  requested_quantity?: number;
 }
 
 interface Campus {
@@ -99,7 +102,7 @@ export function CatalogueSelectionPage({
   onOtherRequest,
   onEditDraft,
 }: CatalogueSelectionPageProps) {
-  const catalogue = useApiCollection<CatalogueApiItem>('/api/catalogue/items/', true, false, { pageSize: 500, progressive: true });
+  const catalogue = useApiCollection<CatalogueApiItem>('/api/catalogue/items/?for_request=true', true, false, { pageSize: 500, progressive: true });
   const campuses = useApiCollection<Campus>('/api/requisition-lookups/schools/');
   const departments = useApiCollection<Department>('/api/requisition-lookups/departments/');
   const costCentres = useApiCollection<CostCentre>('/api/requisition-lookups/cost-centers/');
@@ -151,6 +154,9 @@ export function CatalogueSelectionPage({
           type: item.type === 'services' ? 'Service' : 'Goods',
           code: item.code ?? '',
           unit: item.unit ?? '',
+          usage: item.usage,
+          requestCount: item.request_count,
+          requestedQuantity: item.requested_quantity,
         })),
     [catalogue.records],
   );

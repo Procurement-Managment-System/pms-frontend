@@ -7,6 +7,7 @@ export interface LookupOption {
   category?: string;
   categories?: string[];
   description?: string;
+  unit?: string;
   code?: string;
   campus?: string;
   department_id?: number;
@@ -76,6 +77,7 @@ export class LookupService {
     const query = new URLSearchParams({
       type: kind,
       is_active: 'true',
+      for_request: 'true',
       page_size: '100',
     });
     if (category && category !== 'Other') query.set('category', category);
