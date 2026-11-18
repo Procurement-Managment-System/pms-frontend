@@ -230,23 +230,7 @@ export function AdminApp({
           items: navigationItems,
           requestItems,
           showDashboard: access.pages.includes('Dashboard'),
-          primaryGroupLabel:
-            access.id === 'finance'
-              ? 'FINANCE'
-              : access.id === 'budget-holder'
-                ? 'MY WORKSPACE'
-                  : access.id === 'general-user'
-                    ? 'MY WORKSPACE'
-                    : access.id === 'procurement-officer'
-                      ? 'MY WORKSPACE'
-                      : access.id === 'contract-officer' ? 'CONTRACT MANAGEMENT' : 'ADMINISTRATION',
-            budgetHolderStyle: access.id === 'budget-holder',
-          executiveStyle: access.id === 'cfo',
-          financeStyle: access.id === 'finance',
-          supplierStyle: access.id === 'supplier',
-          storeManagerStyle: access.id === 'store-manager',
-          procurementStyle: access.id === 'procurement-officer',
-          activeModuleStyle: access.id === 'cfo',
+          role: access.id,
           profileName:
             access.id === 'finance'
               ? 'Suzan'
@@ -255,11 +239,9 @@ export function AdminApp({
                 : access.id === 'budget-holder'
                   ? 'Precious'
                   : data.profile.name,
-          profileInitials: data.profile.initials,
           profileRole: access.label,
           showCreateRequisition: can(access, 'createRequisition'),
           onCreateRequisition: openNewRequisition,
-          onOpenBudget: access.id === 'budget-holder' ? () => { setBudgetTab('Allocated Budget'); navigate('Budget availability'); } : undefined,
           onNeedHelp: () => setReportIssueOpen(true),
         }}
         header={{
