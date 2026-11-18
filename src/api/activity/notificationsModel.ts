@@ -9,9 +9,15 @@ export interface NotificationRecord {
   created_at: string;
 }
 
-export function notificationRelatedRequisitionId(
-  notification: NotificationRecord,
-): number | null {
+export function notificationIsCatalogue(notification: NotificationRecord): boolean {
+  const kind = notification.related_type.trim().toLowerCase();
+  return (
+    kind === 'catalogue.cataloguesubmission' ||
+    (kind === 'configuration.configurationchange' && /^category\b/i.test(notification.title))
+  );
+}
+
+export function notificationRelatedRequisitionId(notification: NotificationRecord): number | null {
   const relatedType = notification.related_type.trim().toLowerCase();
   const id = Number(notification.related_id);
   return relatedType === 'requisitions.requisition' && Number.isSafeInteger(id) && id > 0
@@ -32,4 +38,12 @@ export function notificationRequisitionId(notification: NotificationRecord): num
   return notificationIsDelivery(notification)
     ? notificationRelatedRequisitionId(notification)
     : null;
+}
+
+export function notificationRelatedConfigurationChangeId(
+  notification: NotificationRecord,
+): string | null {
+  if (notification.related_type.trim().toLowerCase() !== 'configuration.configurationchange') return null;
+  const id = String(notification.related_id).trim();
+  return /^\d+$/.test(id) ? id : null;
 }

@@ -35,6 +35,7 @@ import { useDashboard } from './hooks/admin-dashboard/useDashboard.ts';
 import { useToast } from './hooks/useToast.ts';
 import type { User } from './types';
 import { CatalogueSelectionPage } from './pages/CatalogueSelectionPage.tsx';
+import { CatalogueCartProvider } from './components/procurement/CatalogueCart.tsx';
 import { NonCatalogueRequestForm } from './components/department-head/NonCatalogueRequestForm.tsx';
 import { RequestsPage } from './pages/RequestsPage.tsx';
 import { ProcurementRequisitionsPage } from './pages/ProcurementRequisitionsPage.tsx';
@@ -56,6 +57,7 @@ import { ConfigurationWorkspace, ConfigurationProvider } from './components/syst
 import { isConfigurationPage, normalizeConfigurationPage } from './data/system-admin/navigation.ts';
 import { ExecutiveDashboardPage } from './pages/ExecutiveDashboardPage.tsx';
 import { CfoSchoolApprovalsPage } from './pages/CfoSchoolApprovalsPage.tsx';
+import { CfoConfigurationApprovalsPage } from './pages/CfoConfigurationApprovalsPage.tsx';
 import { FinanceDashboardPage } from './pages/FinanceDashboardPage.tsx';
 import { BudgetHolderDashboardPage } from './pages/BudgetHolderDashboardPage.tsx';
 import { FinanceAllocatedBudgetPage } from './pages/FinanceAllocatedBudgetPage.tsx';
@@ -87,6 +89,8 @@ import { SupplierSolicitationPage } from './pages/SupplierSolicitationPage.tsx';
 import { logout } from './services/logout.ts';
 import { ProcurementDeliveriesPage } from './pages/ProcurementDeliveriesPage.tsx';
 import { ProcurementContractsPage } from './pages/ProcurementContractsPage.tsx';
+import { StoreManagerDashboard } from './pages/StoreManagerDashboard.tsx';
+import { StoreManagerModulePage } from './pages/StoreManagerModulePage.tsx';
 
 export default function App() {
   const supplierInvitationToken = new URLSearchParams(window.location.search).get('supplierInvitation');
@@ -192,14 +196,14 @@ export default function App() {
 
   if (access.id === 'department-head') {
     return (
-      <>
+      <CatalogueCartProvider key={String(sessionUser.id)} owner={String(sessionUser.id)}>
         <DepartmentHeadWorkspace sessionUser={sessionUser} />
         <ToastViewport />
-      </>
+      </CatalogueCartProvider>
     );
   }
 
-  return <AdminApp authenticatedAccess={access} sessionUser={sessionUser} />;
+  return <CatalogueCartProvider key={String(sessionUser.id)} owner={String(sessionUser.id)}><AdminApp authenticatedAccess={access} sessionUser={sessionUser} /></CatalogueCartProvider>;
 }
 
 type Language = 'en' | 'lg' | 'sw';
@@ -275,6 +279,7 @@ export function AdminApp({
   const [reportIssueOpen, setReportIssueOpen] = useState(false);
   const [procurementCreateRequest, setProcurementCreateRequest] = useState(0);
   const [approvalRequestId, setApprovalRequestId] = useState<number | null>(null);
+  const [configurationChangeId, setConfigurationChangeId] = useState<string | null>(null);
   const [sourcingDraftId, setSourcingDraftId] = useState<number | null>(null);
   const [sourcingDraftRoute, setSourcingDraftRoute] = useState<SourcingDraftRoute | null>(null);
   const [procurementSection, setProcurementSection] = useState('Catalogue');
@@ -451,6 +456,11 @@ export function AdminApp({
     setSidebar(false);
   }
 
+  function openConfigurationChange(id: string) {
+    setConfigurationChangeId(id);
+    navigate("Configuration approvals");
+  }
+
   function navigateProcurementStage(stage: string) {
     const destinations: Record<string, string> = {
       Requisition: 'Requisitions',
@@ -609,6 +619,7 @@ export function AdminApp({
           executiveStyle: access.id === 'cfo',
           financeStyle: access.id === 'finance',
           supplierStyle: access.id === 'supplier',
+          storeManagerStyle: access.id === 'store-manager',
           procurementStyle: access.id === 'procurement-officer',
           activeModuleStyle: access.id === 'cfo',
           profileName:
@@ -627,11 +638,13 @@ export function AdminApp({
           onNeedHelp: () => setReportIssueOpen(true),
         }}
         header={{
+          onCheckoutCart: openNewRequisition,
           data,
           navigate,
           onOpenRequest: openRequest,
           onOpenApprovalRequest: openBudgetApprovalRequest,
           onOpenDelivery: openDelivery,
+          onOpenConfigurationChange: openConfigurationChange,
           openSidebar: () => setSidebar(true),
           previewAction: null,
           action: (
@@ -931,9 +944,16 @@ export function AdminApp({
           ) : access.id === 'finance' && page === 'Catalogue approvals' ? (
             <FinanceCatalogueApprovalsPage />
           ) : access.id === 'cfo' && page === 'School approvals' ? (
-            <CfoSchoolApprovalsPage />
+            <CfoSchoolApprovalsPage onOpenSchools={() => navigate('School approvals')} onOpenConfigurations={() => navigate('Configuration approvals')} />
+          ) : access.id === 'cfo' && page === 'Configuration approvals' ? (
+            <CfoConfigurationApprovalsPage focusChangeId={configurationChangeId} onOpenSchools={() => navigate('School approvals')} onOpenConfigurations={() => navigate('Configuration approvals')} />
           ) : page === 'Executive Dashboard' ? (
-            <ExecutiveDashboardPage onViewAll={() => navigate('Reports')} />
+            <ExecutiveDashboardPage
+              onOpenApprovals={() => navigate('Approval queue')}
+              onOpenAuditTrail={() => navigate('Audit trail')}
+              onOpenBudget={() => navigate('Budget utilization')}
+              onOpenPurchaseOrders={() => navigate('Purchase orders')}
+            />
           ) : access.id === 'finance' &&
             page === 'Finance Dashboard' ? (
             <FinanceDashboardPage onOpenApprovals={() => navigate('Approval queue')} onOpenPayments={() => navigate('Payments')} />
@@ -945,6 +965,8 @@ export function AdminApp({
             <FinanceFinancialCodingPage />
           ) : access.id === 'finance' && page === 'Audit trail' ? (
             <FinanceAuditTrailPage />
+          ) : access.id === 'cfo' && page === 'Audit trail' ? (
+            <FinanceAuditTrailPage audience="CFO" />
           ) : access.id === 'finance' && page === 'Request review' ? (
             <FinanceRequestReviewPage />
           ) : access.id === 'finance' && page === 'Approval queue' ? (
@@ -952,7 +974,7 @@ export function AdminApp({
           ) : access.id === 'budget-holder' && page === 'Audit Trail' ? (
             <FinanceAuditTrailPage audience="Budget Holder" />
           ) : access.id === 'cfo' && page === 'Approval queue' ? (
-            <FinanceApprovalQueuePage />
+            <FinanceApprovalQueuePage includeSupplementalApprovals={false} />
           ) : access.id === 'budget-holder' && page === 'Review Requests' ? (
             <BudgetApprovalPage title="Review Requests" focusRequestId={approvalRequestId} onViewBudget={() => navigate('Budget availability')} />
           ) : access.id === 'budget-holder' && page === 'Approval queue' ? (
@@ -975,6 +997,15 @@ export function AdminApp({
             <ProcurementRequisitionsPage onNavigate={navigate} initialWorkflowStage={procurementWorkflowStage ?? undefined} />
           ) : access.id === 'procurement-officer' && page === 'Reports' ? (
             <ProcurementReportsPage onOpenRequest={openRequest} />
+          ) : access.id === 'store-manager' && [
+            'Inventory & Stock',
+            'Delivery & Inspection',
+            'Goods Receipts',
+            'Supplier Performance',
+            'Returns & Damages',
+            'Reports & Analytics',
+          ].includes(page) ? (
+            <StoreManagerModulePage page={page} />
           ) : page === 'Reports' && access.id === 'cfo' ? null : page === 'Reports' ? (
             <ReportsPage key={access.id === 'finance' ? financeReportsRefresh : 'reports'} audience={access.id === 'finance' ? 'finance' : access.id === 'budget-holder' ? 'department_head' : undefined} budgetHolder={access.id === 'budget-holder'} />
           ) : page === 'Item Categorization' ? (
@@ -992,7 +1023,7 @@ export function AdminApp({
             ) : access.id === 'procurement-officer' ? (
               <ProcurementOfficerDashboard navigate={navigate} />
             ) : access.id === 'store-manager' ? (
-              <section className="workspace-dashboard"><h1>Store Manager</h1><p>Screens are coming soon.</p></section>
+              <StoreManagerDashboard navigate={navigate} />
             ) : usesNonApproverLayout(access) ? (
               <NonApproverDashboardPage
                 notice={access.id === 'system-admin' && (loading || error) ? <DashboardFeedback retryLabel="Retry connection" loading={loading} message={loading ? 'Loading live workspace data...' : 'Live data unavailable: ' + error + ' The workspace is showing its empty state until the connection is restored.'} onRetry={error ? reload : undefined} /> : undefined}

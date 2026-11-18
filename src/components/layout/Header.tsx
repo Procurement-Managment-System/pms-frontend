@@ -1,4 +1,5 @@
 import { useAccess } from '../../access/useAccess.ts';
+import { CatalogueCartButton } from '../procurement/CatalogueCart.tsx';
 import { usesNonApproverLayout } from '../../access/roleProfiles.ts';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
@@ -22,8 +23,10 @@ import {
 import { request } from '../../api/client.ts';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
 import { playNotificationSound, prepareNotificationSound } from '../../services/notificationSound.ts';
+import { notificationRelatedConfigurationChangeId } from '../../api/activity/notificationsModel.ts';
 import {
   notificationIsApprovalRequest,
+  notificationIsCatalogue,
   notificationIsDelivery,
   notificationRelatedRequisitionId,
   notifyNotificationsChanged,
@@ -32,23 +35,27 @@ import {
 } from '../../api/activity/notifications.ts';
 
 interface HeaderProps {
+  onCheckoutCart?: () => void;
   data: DashboardData | null;
   navigate: Navigate;
   openSidebar: () => void;
   onOpenRequest: (id: number) => void;
   onOpenApprovalRequest: (id: number) => void;
   onOpenDelivery: (id: number) => void;
+  onOpenConfigurationChange: (id: string) => void;
   action?: ReactNode;
   previewAction?: ReactNode;
 }
 
 export function Header({
+  onCheckoutCart,
   data,
   navigate,
   openSidebar,
   onOpenRequest,
   onOpenApprovalRequest,
   onOpenDelivery,
+  onOpenConfigurationChange,
   action,
   previewAction,
 }: HeaderProps) {
@@ -143,10 +150,14 @@ export function Header({
         });
     }
     const requisitionId = notificationRelatedRequisitionId(item);
-    if (requisitionId !== null && notificationIsDelivery(item)) onOpenDelivery(requisitionId);
+    const configurationChangeId = notificationRelatedConfigurationChangeId(item);
+    if (configurationChangeId !== null) onOpenConfigurationChange(configurationChangeId);
+    else if (requisitionId !== null && notificationIsDelivery(item)) onOpenDelivery(requisitionId);
     else if (requisitionId !== null && notificationIsApprovalRequest(item))
       onOpenApprovalRequest(requisitionId);
     else if (requisitionId !== null) onOpenRequest(requisitionId);
+    else if (notificationIsCatalogue(item) && accessProfile.id === 'finance')
+      navigate('Catalogue approvals');
     else navigate('Notifications');
   }
 
@@ -213,6 +224,7 @@ export function Header({
         </div>
       )}
       <div className="top-actions">
+        {accessProfile.capabilities.includes('createRequisition') && <CatalogueCartButton onCheckout={onCheckoutCart ?? (() => navigate('Create Requisition'))} />}
         {!operational && (
           <>
             {previewAction}
@@ -235,6 +247,7 @@ export function Header({
           aria-label="Notifications"
           aria-expanded={notificationsOpen}
           onClick={() => {
+            if (!notificationsOpen) notifications.reload();
             setNotificationsOpen((open) => !open);
             setProfileOpen(false);
           }}

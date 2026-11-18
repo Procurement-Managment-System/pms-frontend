@@ -3726,8 +3726,8 @@
 }
 
 /* Primary button color for selected filters and option tabs in finance and department-head workspaces. */
-#root .app.app-shell :is([role="tab"][aria-selected="true"],[aria-pressed="true"]),
-#root .department-head-screen :is([role="tab"][aria-selected="true"],[aria-pressed="true"]) {
+#root .app.app-shell :is([role="tab"][aria-selected="true"],[aria-pressed="true"]):not(.sidebar-theme-toggle),
+#root .department-head-screen :is([role="tab"][aria-selected="true"],[aria-pressed="true"]):not(.sidebar-theme-toggle) {
   border-color:#704cf3 !important;
   background:#704cf3 !important;
   color:#fff !important;
@@ -3768,4 +3768,65 @@
 .app.app-shell .app-sidebar--budget-holder .budget-holder-reference-nav-item.selected span {
   background: #6254eb !important;
   color: #fff !important;
+}
+/* CFO sidebar modules match the reference list; Requests keeps its existing layout. */
+.app.app-shell .app-sidebar--executive .executive-navigation > .requester-workspace-heading {
+  margin: 10px 8px 2px;
+  color: #465a7b;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  line-height: 12px;
+}
+.app.app-shell .app-sidebar--executive .cfo-module-item {
+  min-height: 25px;
+  margin: 0;
+  gap: 0;
+  padding: 5px 9px;
+  border-radius: 6px;
+  color: #14284a;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 15px;
+}
+.app.app-shell .app-sidebar--executive .cfo-module-item span { line-height: 15px; }
+.app.app-shell .app-sidebar--executive .cfo-module-item.selected,
+.app.app-shell .app-sidebar--executive .cfo-module-item.selected span {
+  background: #e5f0ff;
+  color: #1456a0;
+}
+.app.app-shell .cfo-approval-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  border-bottom: 1px solid #dfe3ed;
+  padding-bottom: 0.75rem;
+}
+
+.app.app-shell .cfo-approval-tabs button.cfo-approval-tab {
+  border: 1px solid #dfe3ed !important;
+  border-radius: 0.5rem;
+  background-color: #f4f5f8 !important;
+  color: #28324a !important;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.app.app-shell .cfo-approval-tabs button.cfo-approval-tab:hover {
+  border-color: #704cf3 !important;
+  background-color: #ece9ff !important;
+}
+
+.app.app-shell .cfo-approval-tabs button.cfo-approval-tab[aria-current='page'] {
+  border-color: #704cf3 !important;
+  background-color: #704cf3 !important;
+  color: #fff !important;
+}
+
+.app.app-shell .cfo-approval-tabs button.cfo-approval-tab:focus-visible {
+  outline: 2px solid #704cf3;
+  outline-offset: 2px;
 }

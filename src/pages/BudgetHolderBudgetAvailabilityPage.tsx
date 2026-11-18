@@ -149,7 +149,7 @@ export function BudgetHolderBudgetAvailabilityPage({ onOpenExceptionalBudget, on
       <>
         <section className="bhav-summary" aria-label="Department budget balances">
           <BudgetMetricCard label="Budget allocated" value={currency(totalAllocated)} detail={budget?.department.name ?? departments.find((item) => item.id === departmentId)?.name ?? 'Choose department'} icon={LuWallet} tone="blue" />
-          <BudgetMetricCard label="Committed budget" value={currency(totalCommitted)} detail="Approved, not yet spent" icon={LuClock3} tone="amber" />
+          <BudgetMetricCard label="Committed budget" value={currency(totalCommitted)} detail="Confirmed purchase orders only" icon={LuClock3} tone="amber" />
           <BudgetMetricCard label="Total spend" value={currency(totalSpent)} detail="Paid so far" icon={LuCoins} tone="green" />
           <BudgetMetricCard label="Available budget" value={currency(totalAvailable)} detail="Allocated minus committed and spent" icon={LuCheck} tone="violet" />
         </section>

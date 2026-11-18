@@ -1,4 +1,6 @@
-import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useCatalogueCart } from '../procurement/CatalogueCart.tsx';
+import { cartToRequisition, consumeCartSelection } from '../../utils/catalogueCart.ts';
 import {
   LuArrowLeft,
   LuCalendarDays,
@@ -51,6 +53,14 @@ export function CreateRequisitionForm({
   onSubmitted,
   onRequestClarification,
 }: CreateRequisitionFormProps) {
+  const cart = useCatalogueCart();
+  const [cartSelection, setCartSelection] = useState(() => draftId ? [] : cart.basket);
+  const checkoutVersion = useRef(cart.checkoutVersion);
+  const finishCartSelection = () => {
+    if (!cartSelection.length) return;
+    cart.setBasket((current) => consumeCartSelection(current, cartSelection));
+    setCartSelection([]);
+  };
   const handleDraftSaved = async (
     savedDraftId: number,
     status: SavedRequisition['status'],
@@ -58,6 +68,7 @@ export function CreateRequisitionForm({
     try {
       // Notify the parent component that the draft was saved.
       await onDraftSaved?.(savedDraftId, status);
+      finishCartSelection();
 
       onCancel();
     } catch (error) {
@@ -94,11 +105,22 @@ export function CreateRequisitionForm({
     sendClarification,
     resetForm,
   } = useRequisitionForm({
+    initialForm: cartSelection.length ? cartToRequisition(cartSelection) : undefined,
     draftId,
-    onSubmitted: (requestId) => setSubmittedRequestId(requestId ?? 0),
+    onSubmitted: (requestId) => { finishCartSelection(); setSubmittedRequestId(requestId ?? 0); },
     onDraftSaved: handleDraftSaved,
     onRequestClarification,
   });
+  useEffect(() => {
+    if (checkoutVersion.current === cart.checkoutVersion) return;
+    checkoutVersion.current = cart.checkoutVersion;
+    if (draftId || !cart.basket.length) return;
+    const selected = cartToRequisition(cart.basket);
+    setCartSelection(cart.basket);
+    setField('items', selected.items);
+    setField('category', selected.category);
+    setField('requestKind', selected.requestKind);
+  }, [cart.checkoutVersion, cart.basket, draftId, setField]);
 
   const {
     campuses,
@@ -542,7 +564,7 @@ export function CreateRequisitionForm({
                           item={item}
                           index={index}
                           kind={kind}
-                          catalogue={catalogue}
+                          catalogue={[...catalogue, ...form.items.filter((entry) => entry.catalogueItemId !== null && !catalogue.some((option) => option.id === entry.catalogueItemId)).map((entry) => ({id: entry.catalogueItemId!, name: entry.name}))]}
                           lineTotal={getItemTotal(item)}
                           canRemove={form.items.length > 1}
                           getError={getFieldError}

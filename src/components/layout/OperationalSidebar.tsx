@@ -45,7 +45,9 @@ export function OperationalSidebar({
   }
   useEffect(() => subscribeToUserProfile(() => setProfile(readUserProfile())), []);
   const items = (props.items ?? []).map((item) =>
-    /dashboard$/i.test(item.label) ? { ...item, displayLabel: 'Overview' } : item,
+    !props.storeManagerStyle && /dashboard$/i.test(item.label)
+      ? { ...item, displayLabel: 'Overview' }
+      : item,
   );
   if (props.showDashboard && !items.some((item) => /dashboard|overview/i.test(item.label))) {
     items.unshift({ label: 'Dashboard', displayLabel: 'Overview', icon: LuLayoutDashboard });
@@ -60,7 +62,30 @@ export function OperationalSidebar({
   const requestItems = (props.requestItems ?? []).map((item) =>
     item.label === 'Requests' ? { ...item, displayLabel: 'My Requests' } : item,
   );
-  const groups = [
+  const storeManagerMain = items.filter(({ label }) =>
+    ['Dashboard', 'Inventory & Stock', 'Delivery & Inspection'].includes(label),
+  );
+  const storeManagerManagement = items.filter(({ label }) =>
+    [
+      'Goods Receipts',
+      'Supplier Performance',
+      'Returns & Damages',
+      'Reports & Analytics',
+    ].includes(label),
+  );
+  const storeManagerRequests = [
+    ...(props.showCreateRequisition ? [{ label: 'Create Requisition', icon: LuFilePlus }] : []),
+    ...items.filter(({ label }) => ['Item Categorization', 'Requests', 'Drafts'].includes(label)),
+  ].map((item) =>
+    item.label === 'Requests' ? { ...item, displayLabel: 'My Requests' } : item,
+  );
+  const groups = props.storeManagerStyle
+    ? [
+        { title: 'MAIN', items: storeManagerMain },
+        { title: 'STORE MANAGEMENT', items: storeManagerManagement },
+        { title: 'REQUESTS', items: storeManagerRequests },
+      ]
+    : [
     { title: 'MAIN', items: main },
     { title: 'VENDORS', items: vendors },
     { title: 'FINANCE', items: finance },

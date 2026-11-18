@@ -36,6 +36,7 @@ type ClarificationRequest = Pick<
 >;
 
 interface Options {
+  initialForm?: RequisitionPayload;
   service?: RequisitionService;
   draftId?: number;
   onSubmitted?: (requestId?: number) => void;
@@ -45,13 +46,14 @@ interface Options {
 
 /** Owns the form state and the save/submit workflow; the modal only renders. */
 export function useRequisitionForm({
+  initialForm,
   service = requisitionService,
   draftId: initialDraftId,
   onSubmitted,
   onDraftSaved,
   onRequestClarification,
 }: Options = {}) {
-  const [form, setForm] = useState<RequisitionPayload>(createEmptyForm);
+  const [form, setForm] = useState<RequisitionPayload>(() => initialDraftId === undefined && initialForm ? initialForm : createEmptyForm());
   const [issues, setIssues] = useState<RequisitionValidationIssue[]>([]);
   const [notice, setNotice] = useState('');
   const [savedDocuments, setSavedDocuments] = useState<RequisitionAttachment[]>([]);
@@ -106,6 +108,7 @@ export function useRequisitionForm({
   const chooseCategory = (category: string) => {
     setActionError('');
     setForm((current) => {
+      if (initialForm && category !== 'Other') return {...current, category};
       return {
         ...current,
         category,

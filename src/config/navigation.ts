@@ -42,16 +42,12 @@ export const navigation: NavigationItem[] = [
 ];
 
 export const executiveNavigation: NavigationItem[] = [
-  { label: 'Executive Dashboard', icon: LuLayoutDashboard },
-  { label: 'Spend trends', icon: LuChartColumn },
+  { label: 'Executive Dashboard', displayLabel: 'Overview', icon: LuLayoutDashboard },
   { label: 'Approval queue', icon: LuCircleCheck },
-  { label: 'School approvals', icon: LuBuilding2 },
-  { label: 'Budget utilization', icon: LuWallet },
-  { label: 'Supplier performance', icon: LuBuilding2 },
-  { label: 'Procurement pipeline', icon: LuClipboardList },
+  { label: 'School approvals', displayLabel: 'School approvals', icon: LuBuilding2 },
+  { label: 'Purchase orders', icon: LuClipboardList },
+  { label: 'Budget utilization', displayLabel: 'Budget oversight', icon: LuWallet },
   { label: 'Reports', icon: LuChartColumn },
-  { label: 'Alerts', icon: LuTriangleAlert },
-  { label: 'Export report', icon: LuDownload },
   { label: 'Audit trail', icon: LuSettings2 },
 ];
 
@@ -106,6 +102,19 @@ export const procurementOfficerNavigation: NavigationItem[] = [
   { label: 'Purchase Orders', icon: LuFileText },
   { label: 'Deliveries', icon: LuDownload },
   { label: 'Contracts', icon: LuFileText },
+];
+
+export const storeManagerNavigation: NavigationItem[] = [
+  { label: 'Dashboard', icon: LuLayoutDashboard },
+  { label: 'Item Categorization', icon: LuListFilter },
+  { label: 'Requests', icon: LuClipboardList },
+  { label: 'Drafts', icon: LuFileText },
+  { label: 'Inventory & Stock', icon: LuPackage },
+  { label: 'Delivery & Inspection', icon: LuTruck },
+  { label: 'Goods Receipts', icon: LuFileText },
+  { label: 'Supplier Performance', icon: LuChartColumn },
+  { label: 'Returns & Damages', icon: LuTriangleAlert },
+  { label: 'Reports & Analytics', icon: LuActivity },
 ];
 
 export const contractOfficerNavigation: NavigationItem[] = [
@@ -172,9 +181,12 @@ export function navigationForAccess(allowedPages?: readonly string[]): Navigatio
               ? budgetHolderSidebarNavigation
               : allowedPages.includes('Budget availability')
                 ? financeNavigation
+                : allowedPages.includes('Inventory & Stock')
+                  ? storeManagerNavigation
                 : navigation;
   return source.filter((item) =>
-    allowedPages.includes(item.label) &&
+    (allowedPages.includes(item.label) ||
+      (item.label === 'Drafts' && allowedPages.includes('My Drafts'))) &&
     !(allowedPages.includes('Finance Dashboard') && item.label === 'Catalogue approvals'),
   );
 }

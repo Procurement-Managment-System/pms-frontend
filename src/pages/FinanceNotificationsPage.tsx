@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { LuBell, LuCheck, LuCheckCheck, LuClock3, LuExternalLink, LuRefreshCw } from 'react-icons/lu';
 import { listRecords } from '../hooks/useApiCollection.ts';
-import { notificationsApi, notificationIsDelivery, notificationRelatedRequisitionId, notifyNotificationsChanged, type NotificationRecord } from '../api/activity/notifications.ts';
+import { notificationsApi, notificationIsCatalogue, notificationIsDelivery, notificationRelatedRequisitionId, notifyNotificationsChanged, type NotificationRecord } from '../api/activity/notifications.ts';
 import { EventAlertsPanel } from '../components/activity/EventAlertsPanel.tsx';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { FinanceAlert } from '../components/finance/FinanceAlert.tsx';
@@ -82,9 +82,11 @@ function isOverdue(action: PendingAction, rules: EscalationRule[]): boolean | nu
 export function FinanceNotificationsPage({
   onOpenRequest,
   onOpenDelivery,
+  onOpenCatalogue,
 }: {
   onOpenRequest: (id: number) => void;
   onOpenDelivery: (id: number) => void;
+  onOpenCatalogue?: () => void;
 }) {
   const [tab, setTab] = useState<Tab>('notifications');
   const [notifications, setNotifications] = useState<NotificationRecord[]>([]);
@@ -304,6 +306,7 @@ export function FinanceNotificationsPage({
                 <div className="flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-muted"><span className="inline-flex items-center gap-1"><LuClock3 size={12}/>{ageLabel(item.created_at)} · {dateTime(item.created_at)}</span><span>{department || 'Department not available'}</span>{requestId != null && <span>{requestCode(requestId)}</span>}</div>
               </div>
               <div className="flex items-start gap-2 sm:justify-end">
+                {notificationIsCatalogue(item) && onOpenCatalogue && <button type="button" className="inline-flex h-8 items-center gap-1 rounded-lg bg-accent px-3 text-xs font-semibold text-white" onClick={() => {void markRead(item); onOpenCatalogue();}}>Review catalogue & categories</button>}
                 {requestId != null && <button type="button" className="inline-flex h-8 items-center gap-1 rounded-lg bg-accent px-3 text-[10px] font-semibold text-white" onClick={() => void openNotification(item)}><LuExternalLink size={12}/>{notificationIsDelivery(item) ? 'Review delivery' : 'Open request'}</button>}
                 {!item.is_read && <button type="button" className="h-8 rounded-lg border border-line px-3 text-[10px] font-semibold" disabled={busyNotificationId === item.id} onClick={() => void markRead(item)}>{busyNotificationId === item.id ? 'Saving…' : 'Mark read'}</button>}
               </div>

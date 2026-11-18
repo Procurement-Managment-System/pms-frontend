@@ -37,6 +37,7 @@ interface SidebarProps {
   procurementStyle?: boolean;
   activeModuleStyle?: boolean;
   budgetHolderStyle?: boolean;
+  storeManagerStyle?: boolean;
   onOpenBudget?: () => void;
   profileName?: string;
   profileInitials?: string;
@@ -377,22 +378,28 @@ export function Sidebar({
           ) : executiveStyle ? (
             <>
               <div className="executive-navigation">
-                {items.map(({ label: name, icon: NavIcon }) => {
-                  const isDashboard = name === 'Executive Dashboard' || name === 'Finance Dashboard';
-                  const visibleName = isDashboard ? 'Dashboard' : name;
-
-                  return (
-                    <button
-                      key={name}
-                      type="button"
-                      className={`nav-item ${page === name ? 'selected' : ''} ${isDashboard && page === name ? 'dashboard-selected' : ''}`}
-                      onClick={() => navigate(name)}
-                    >
-                      <NavIcon size={20} aria-hidden="true" />
-                      <span>{visibleName}</span>
-                    </button>
-                  );
-                })}
+                <p className="requester-workspace-heading">MAIN</p>
+                {items.filter(({ label }) => ['Executive Dashboard', 'Approval queue', 'School approvals', 'Purchase orders'].includes(label)).map(({ label, displayLabel }) => (
+                  <button
+                    key={label}
+                    type="button"
+                    className={`nav-item cfo-module-item ${page === label || (label === 'School approvals' && page === 'Configuration approvals') ? 'selected' : ''} ${label === 'Executive Dashboard' && page === label ? 'dashboard-selected' : ''}`}
+                    onClick={() => navigate(label)}
+                  >
+                    <span>{displayLabel ?? label}</span>
+                  </button>
+                ))}
+                <p className="requester-workspace-heading">FINANCE</p>
+                {items.filter(({ label }) => ['Budget utilization', 'Reports', 'Audit trail'].includes(label)).map(({ label, displayLabel }) => (
+                  <button
+                    key={label}
+                    type="button"
+                    className={`nav-item cfo-module-item ${page === label ? 'selected' : ''}`}
+                    onClick={() => navigate(label)}
+                  >
+                    <span>{displayLabel ?? label}</span>
+                  </button>
+                ))}
               </div>
               {requestItems.length > 0 && (
                 <>
@@ -512,7 +519,7 @@ export function Sidebar({
         </nav>
         <div className="sidebar-footer">
           <div className="sidebar-bottom">
-            <button onClick={() => toggleTheme()} aria-pressed={dark}>
+            <button className="sidebar-theme-toggle" onClick={() => toggleTheme()} aria-pressed={dark}>
               <span className="flex items-center gap-3">
                 <LuMoon size={20} aria-hidden="true" />
                 Dark Mode

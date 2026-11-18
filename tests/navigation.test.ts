@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { navigation, navigationForAccess } from '../src/config/navigation.ts';
+import {
+  navigation,
+  navigationForAccess,
+  procurementOfficerNavigation,
+  storeManagerNavigation,
+} from '../src/config/navigation.ts';
 import {
   referenceSections,
   procurementSteps,
@@ -31,6 +36,31 @@ test('explicitly empty access grants no module links and unknown links are ignor
 });
 test('existing administrator payloads retain their navigation until account grants are supplied', () => {
   assert.equal(navigationForAccess(), navigation);
+});
+
+test('Store Manager navigation has its own main and store management destinations', () => {
+  const pages = [
+    'Dashboard',
+    'Item Categorization',
+    'Requests',
+    'My Drafts',
+    'Inventory & Stock',
+    'Delivery & Inspection',
+    'Goods Receipts',
+    'Supplier Performance',
+    'Returns & Damages',
+    'Reports & Analytics',
+  ];
+  assert.deepEqual(
+    navigationForAccess(pages).map(({ label }) => label),
+    ['Dashboard', 'Item Categorization', 'Requests', 'Drafts', ...pages.slice(4)],
+  );
+  assert.deepEqual(
+    storeManagerNavigation.map(({ label }) => label),
+    ['Dashboard', 'Item Categorization', 'Requests', 'Drafts', ...pages.slice(4)],
+  );
+  assert.ok(procurementOfficerNavigation.some(({ label }) => label === 'Purchase Orders'));
+  assert.ok(!storeManagerNavigation.some(({ label }) => label === 'Purchase Orders'));
 });
 
 test('workflow configuration has one destination under procurement', () => {
