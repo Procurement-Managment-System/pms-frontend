@@ -17,7 +17,9 @@
     "test:ui": "vitest run",
     "test:ui:watch": "vitest",
     "test:ui:coverage": "vitest run --coverage",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.0",
@@ -31,6 +33,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
+    "@storybook/react-vite": "^10.6.7",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.12",
@@ -43,6 +46,7 @@
     "jsdom": "^31.0.1",
     "oxlint": "^1.81.0",
     "prettier": "^3.9.10",
+    "storybook": "^10.6.7",
     "typescript": "~6.0.2",
     "vite": "^8.3.0",
     "vitest": "^5.1.1"
