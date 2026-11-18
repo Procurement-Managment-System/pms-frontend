@@ -59,6 +59,13 @@ export async function mockApi(
     }
     if (path.startsWith('/api/frontend/dashboard')) return route.fulfill({ json: emptyDashboard });
     if (path.startsWith('/api/users/me')) return route.fulfill({ json: user });
+    if (path.startsWith('/api/budget-items/')) return route.fulfill({ json: EMPTY_PAGE });
+    if (path.startsWith('/api/requisitions/budget-exceptions/')) {
+      return route.fulfill({ json: { requests: [], routes: [] } });
+    }
+    if (path.startsWith('/api/budget-submissions/options/')) {
+      return route.fulfill({ json: { schools: [], cost_centers: [], financial_years: [] } });
+    }
     // Object (not list) endpoints whose empty shape isn't known here: answer as an unavailable
     // server, so the page uses its own built-in fallback instead of a guessed shape.
     if (UNAVAILABLE.some((prefix) => path.startsWith(prefix))) {
