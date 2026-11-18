@@ -1178,7 +1178,8 @@
   tbody tr:first-child td {
     @apply pt-3;
   }
-  footer {
+  /* Only the app's own footer; it used to match every <footer> on every page. */
+  main > footer {
     @apply mt-4 flex justify-between text-[12px] text-subtle opacity-65;
   }
   .notification-panel {

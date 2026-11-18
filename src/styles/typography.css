@@ -122,14 +122,21 @@ body, button, input, select, textarea {
 .app.app-shell .sidebar-navigation:has(#administration-navigation) > #requests-navigation {
   flex: 0 0 auto;
 }
-.app.app-shell :is(p, td, li, dd) {
-  font-weight: 400;
+/* Default weight for body text. In @layer base so that a weight class such as
+   font-semibold on the element itself still wins (unlayered, this rule used to
+   override every bold class on p, td, li and dd). */
+@layer base {
+  .app.app-shell :is(p, td, li, dd) {
+    font-weight: 400;
+  }
+  .department-head-screen :is(p, td, li, dd),
+  .auth-page :is(p, td, li, dd) {
+    font-weight: 400;
+  }
 }
+/* Fields stay unlayered on purpose: layering this rule made dropdown text
+   heavy (Phase 3d plan, question 1). */
 .app.app-shell :is(input, select, textarea, input::placeholder, textarea::placeholder) {
-  font-weight: 400;
-}
-.department-head-screen :is(p, td, li, dd),
-.auth-page :is(p, td, li, dd) {
   font-weight: 400;
 }
 

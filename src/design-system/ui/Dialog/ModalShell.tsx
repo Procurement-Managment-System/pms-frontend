@@ -96,8 +96,7 @@ export function ModalShell({
           </header>
           {children && <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">{children}</div>}
           {footer && (
-            // mt-0 opacity-100 text-content: a legacy rule in styles.css styles every <footer> (margin, 65% opacity, grey text).
-            <footer className="mt-0 flex flex-wrap items-center justify-end gap-3 border-t border-line px-6 py-4 text-content opacity-100">
+            <footer className="flex flex-wrap items-center justify-end gap-3 border-t border-line px-6 py-4 text-content">
               {footer}
             </footer>
           )}
