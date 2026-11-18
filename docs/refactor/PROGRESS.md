@@ -756,3 +756,33 @@ No layout, spacing or colour changes beyond those.
 **Checks:** lint (0 errors, 125 existing warnings), check:ui, check:boundaries, `npm test` (182), `test:ui` (151), build, roles e2e (50).
 
 **Next:** PR 3d-2, one sidebar.
+
+### PR 3d-2 results — one sidebar
+
+**Changed**
+
+- `src/components/layout/sidebar/` now holds the app's one `Sidebar`, with a `look` of `workspace` (System Admin, General User, Supplier) or `operations` (every other role, including the Department Head). The two looks share:
+  - `SidebarFrame`: the small-screen backdrop and the panel;
+  - `NavItem` and `NavGroupToggle`: one destination button and one fold-out heading;
+  - `navGroups.ts`: pure rules for which items go in which group per role, what "Drafts" opens, and which item is current;
+  - `SidebarCollapseControl` and `useSidebarCollapse` (moved here unchanged);
+  - `types.ts`: one `SidebarProps`.
+- The seven style flags (`executiveStyle`, `financeStyle`, `budgetHolderStyle`, `activeModuleStyle`, `procurementStyle`, `supplierStyle`, `storeManagerStyle`), `primaryGroupLabel`, `onOpenBudget` and `profileInitials` are replaced by a single `role` prop (the access profile id).
+- Removed as unreachable (about 300 lines): the workspace sidebar's CFO, Finance, Budget Holder and Procurement Officer branches. Those roles have always used the operations look, which `AppShell` chose, and `AppShell` also forced the CFO, Finance and Budget Holder flags off before rendering the workspace look.
+- `NavigationGroup` lists only the two groups still used (`administration`, `requests`).
+- `src/components/layout/Sidebar.tsx` and `OperationalSidebar.tsx` are deleted. Import from `components/layout/sidebar/index.ts`.
+- Six node tests wrote Vite caches into the project folder when `TEMP` was unset (Linux, CI). They now use the system temp folder.
+
+**Small accessibility gains, no visual change:** workspace nav items now carry `aria-current="page"` like the operations ones; operations icons are `aria-hidden`; every nav button has `type="button"`.
+
+**Proof of no visible change**
+
+- A one-off comparison rendered the old and new sidebars for all 10 roles × every page they can open × light and dark (320 renders). The markup was identical apart from the three attributes above.
+- The roles and addresses e2e (70 tests, 141 screenshots) match the 3d-1 screenshots pixel for pixel.
+- New `tests/sidebarGroups.test.ts` (8 tests) pins which roles get which look and each role's groups.
+
+**Not done here:** the CSS for the removed branches (`app-sidebar--executive`, `--finance`, `--budget-holder`, `--module-active`, `procurement-dashboard-navigation`, `executive-*`, `budget-holder-sidebar-profile`, about 170 rules across `styles.css`, `shell.css`, `uniformity.css` and `responsiveShell.css`) is now unused. It is removed in Phase 9 cleanup, with screenshots, because some selectors are shared with live rules. The fixed demo names passed as `profileName` for Finance, CFO and Budget Holder ("Suzan", "Amina N.", "Precious") only show when the signed-in user has no name. They are noted for Phase 9.
+
+**Checks:** lint (0 errors, 125 existing warnings), check:ui, check:boundaries, `npm test` (190), `test:ui` (151), build, e2e roles + addresses (70).
+
+**Next:** PR 3d-3, the Department Head in the shared shell, one top bar and `PageHeader`. It changes what you see, so its before/after screenshots come first.
