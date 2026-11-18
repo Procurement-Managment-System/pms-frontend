@@ -55,6 +55,7 @@ import { useRolePreview } from './access/useRolePreview.ts';
 import { AccessProvider } from './access/AccessContext.tsx';
 import { ConfigurationWorkspace, ConfigurationProvider } from './components/system-admin/ConfigurationWorkspace.tsx';
 import { isConfigurationPage, normalizeConfigurationPage } from './data/system-admin/navigation.ts';
+import { pageForPath, pathForPage } from './app/routes/pagePaths.ts';
 import { ExecutiveDashboardPage } from './pages/ExecutiveDashboardPage.tsx';
 import { CfoSchoolApprovalsPage } from './pages/CfoSchoolApprovalsPage.tsx';
 import { CfoVerificationReviewsPage } from './pages/CfoVerificationReviewsPage.tsx';
@@ -275,6 +276,11 @@ export function AdminApp({
     if (hasRequest && access.pages.includes('Requests')) return 'Requests';
     if (window.location.pathname === '/drafts' && access.pages.includes('My Drafts'))
       return 'My Drafts';
+    // Phase 3b: every page has its own address (src/app/routes/pagePaths.ts).
+    if (window.location.pathname !== '/') {
+      const pathPage = pageForPath(window.location.pathname, access.pages, access.landingPage);
+      if (pathPage) return pathPage;
+    }
     const historyPage = window.history.state?.appPage;
     if (typeof historyPage === 'string' && access.pages.includes(historyPage)) return historyPage;
     return access.landingPage;
@@ -358,6 +364,11 @@ export function AdminApp({
         setPage('My Drafts');
       else if ((value || deliveryValue) && canViewRequests) setPage('Requests');
       else if (value || deliveryValue) setPage(access.landingPage);
+      else if (
+        window.location.pathname !== '/' &&
+        pageForPath(window.location.pathname, access.pages, access.landingPage)
+      )
+        setPage(pageForPath(window.location.pathname, access.pages, access.landingPage) as string);
       else if (typeof window.history.state?.appPage === 'string') {
         const destination = normalizeConfigurationPage(window.history.state.appPage as string);
         setPage(access.pages.includes(destination) ? destination : access.landingPage);
@@ -371,6 +382,17 @@ export function AdminApp({
     window.addEventListener('popstate', handleHistoryNavigation);
     return () => window.removeEventListener('popstate', handleHistoryNavigation);
   }, [access]);
+
+  // An address this role can't open shows the landing page (as before Phase 3b); make the
+  // address bar match what is shown. Runs once, on first load.
+  useEffect(() => {
+    const path = window.location.pathname;
+    const handledElsewhere = path === '/' || path === '/drafts' || /^\/requisitions\/(?:new|\d+\/edit)$/.test(path);
+    if (handledElsewhere || pageForPath(path, access.pages, access.landingPage)) return;
+    const shown = page === access.landingPage ? '/' : (pathForPage(page) ?? '/');
+    window.history.replaceState(window.history.state, '', `${shown}${window.location.search}${window.location.hash}`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- first load only
+  }, []);
 
   const navigationItems = navigationForAccess(access.pages);
   const requestItems = requestNavigationForAccess(access.pages).map((item) => ({
@@ -390,7 +412,8 @@ export function AdminApp({
     url.searchParams.delete('deliveryRequisitionId');
     url.searchParams.delete('contractId');
     if (url.searchParams.has('previewRole')) url.searchParams.set('previewRole', roleId);
-    if (url.pathname === '/drafts') url.pathname = '/';
+    // The new role may not have the current page: start it at its landing page.
+    url.pathname = '/';
     window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
   }
 
@@ -420,13 +443,12 @@ export function AdminApp({
       window.dispatchEvent(new PopStateEvent('popstate'));
     }
     const nextSourcingDraftId = destination === 'Sourcing & RFQs' ? sourcingDraftId : null;
-    if (destination !== page || (destination === 'My Drafts') !== (window.location.pathname === '/drafts')) {
-      const nextPath = destination === 'My Drafts'
-        ? '/drafts'
-        : window.location.pathname === '/drafts' ||
-            /^\/requisitions\/(?:new|\d+\/edit)$/.test(window.location.pathname)
-          ? '/'
-          : window.location.pathname;
+    const alreadyThere =
+      destination === page &&
+      pageForPath(window.location.pathname, access.pages, access.landingPage) === destination;
+    if (!alreadyThere) {
+      // Phase 3b: the page's own address, so refresh keeps the page and links can be shared.
+      const nextPath = pathForPage(destination) ?? '/';
       window.history.pushState(
         { appPage: destination, sourcingDraftId: nextSourcingDraftId },
         '',
