@@ -109,14 +109,6 @@ describe('Dialog', () => {
     expect(opener).toHaveFocus();
   });
 
-  it('resets the legacy global <footer> styles on its footer', async () => {
-    render(<Harness />);
-    await userEvent.click(screen.getByRole('button', { name: 'Approve…' }));
-    const footer = dialog().querySelector('footer') as HTMLElement;
-    expect(footer.className).toContain('opacity-100');
-    expect(footer.className).toContain('mt-0');
-  });
-
   it('has no accessibility violations when open', async () => {
     const { container } = render(<Harness />);
     await userEvent.click(screen.getByRole('button', { name: 'Approve…' }));

@@ -912,7 +912,7 @@ export function CreateRequisitionForm({
             </fieldset>
           </div>
 
-          <footer className="!mt-0 !flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-line bg-panel py-3 !opacity-100">
+          <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-line bg-panel py-3">
             {getFieldError('form') && (
               <p
                 role="alert"
