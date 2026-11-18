@@ -642,3 +642,33 @@ PR 3c is split in two: **3c-1** (this, small: error boundaries) and **3c-2** (sp
 **Still to do (separate from the refactor):** the underlying causes. Endpoints that crash on an unexpected answer should check the response shape, as `api/admin-dashboard/schema.ts` already does. The boundary now limits the damage, but the page still can't show its data.
 
 **Next:** PR 3c-2, splitting `App.tsx` into providers and route modules with `react-router`. Ask the team not to edit `App.tsx` while it is in progress.
+
+### PR 3c-2 — split `App.tsx`: result
+
+**Status:** DONE — 18 Nov 2026, branch `refactor/phase-3c2-split-app`, waiting for review and merge into `dev`. **No behaviour change.**
+
+**Commits:**
+
+1. `refactor:` `App.tsx` 1,186 → **54 lines**. It now reads top to bottom: public links → session check → login or "access not configured" → Department Head workspace or main app. New modules:
+   - `src/app/public/publicLinks.tsx`: the four sign-in-free links;
+   - `src/app/session/useSession.ts` and `AccessNotConfigured.tsx`;
+   - `src/app/admin/AdminApp.tsx`: the main app, moved unchanged;
+   - `src/app/preferences/useThemePreference.ts`: **one** theme hook for the main app and the Department Head workspace, which each had their own copy;
+   - `src/app/preferences/useLanguagePreference.ts`.
+2. `refactor:` `src/app/admin/useAdminNavigation.ts` (370 lines): page, open request/delivery/draft, workflow stage, Back/Forward, address sync and the `navigate` / `open…` functions, moved unchanged out of `AdminApp` (now 778 lines, mostly the page switch).
+3. `test:` the browser-test theme helper uses the app's own storage key.
+4. `ci:` the import-boundary check is now **strict**.
+
+**Changes from the original Phase 3 plan (recorded here so they aren't lost):**
+
+- **`react-router` is not added yet.** Navigation already works through the 3b address table and `useAdminNavigation`. A router would sit unused in front of it. It comes in when the first area becomes route modules (Phase 6, list pages), using the same table.
+- **The page switch (≈560 lines) and per-page state stay in `AdminApp` for now.** They move out area by area in Phases 6–8, together with each area's refactor and screenshots, which is lower risk than one big move. `AdminApp.tsx` therefore still counts as a file over 400 lines.
+
+**Checked:**
+
+- **77/77 browser tests** (50 role, 20 address, 6 crash, 1 login) pass in Chrome on this exact branch.
+- **Screenshots vs the 3a baseline:** 131 of 141 pixel-identical. The other 10 are rendering noise; the largest differs by at most 3/255 per pixel and was checked by eye.
+- Both refactor commits compile on their own (`tsc -b`). `npm test` 180/180; `npm run test:ui` 152/152; strict `check:boundaries` and `check:ui` pass (hex count 2,654 → 2,653).
+- Lint: 0 errors, **125 warnings** (was 124). The one new warning is an existing line now seen in a new file (`react(purity)`: the Finance/CFO Reports header computes "now" during render). Not new code; left as is.
+
+**Next:** PR 3d, one app shell (sidebar, top bar, page header), the Department Head inside it, and the two legacy CSS fixes. The plan will be written here for approval first.
