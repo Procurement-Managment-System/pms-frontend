@@ -17,7 +17,8 @@ export function logout(): Promise<void> {
     } catch {
       // Restricted browser storage must not prevent leaving an ended session.
     }
-    window.location.replace('/login');
+    // The application renders sign-in at its root; Render has no /login document.
+    window.location.replace('/');
   })().finally(() => {
     pendingLogout = undefined;
   });

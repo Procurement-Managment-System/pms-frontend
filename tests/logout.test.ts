@@ -43,7 +43,7 @@ test('logout refreshes CSRF, ends the real session once and removes local identi
   assert.equal(new Headers(state.calls[1].init?.headers).get('X-CSRFToken'), 'fresh-logout-token');
   assert.ok(state.removed.includes('greenhill-dev-preview-user'));
   assert.ok(state.removed.includes('gh-profile'));
-  assert.deepEqual(state.redirects, ['/login']);
+  assert.deepEqual(state.redirects, ['/']);
 });
 
 test('failed logout retains the workspace identity and permits retry', async context => {
@@ -54,5 +54,5 @@ test('failed logout retains the workspace identity and permits retry', async con
   assert.deepEqual(state.redirects, []);
   state.fail(false);
   await logout();
-  assert.deepEqual(state.redirects, ['/login']);
+  assert.deepEqual(state.redirects, ['/']);
 });
