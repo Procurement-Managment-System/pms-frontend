@@ -1,0 +1,255 @@
+import { useState, type ReactNode } from 'react';
+import {
+  LuCircleHelp,
+  LuFilePlus,
+  LuLayoutDashboard,
+  LuLogOut,
+  LuMoon,
+  LuSettings,
+} from 'react-icons/lu';
+import { BrandIdentity } from '../../brand/BrandIdentity.tsx';
+import {
+  navigation,
+  requestNavigation,
+  toggleNavigationGroup,
+  type NavigationGroup,
+} from '../../../config/navigation.ts';
+import { NavGroupToggle, NavItem } from './NavItem.tsx';
+import { SidebarCollapseControl, useSidebarCollapse } from './SidebarCollapseControl.tsx';
+import { SidebarFrame } from './SidebarFrame.tsx';
+import {
+  CREATE_REQUISITION,
+  destinationFor,
+  isCurrentItem,
+  isRequestPage,
+  supplierGroups,
+  workspaceGroupTitle,
+} from './navGroups.ts';
+import type { SidebarProps } from './types.ts';
+
+const PANEL =
+  'app-sidebar fixed inset-y-0 left-0 z-30 grid w-[240px] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-shell px-3 py-3 transition-transform sm:sticky sm:top-0 sm:h-screen sm:translate-x-0';
+const LABEL = 'whitespace-nowrap leading-5';
+
+/** Workspace look: System Admin, General User and Supplier. */
+export function WorkspaceSidebar({
+  role,
+  page,
+  dark,
+  sidebar,
+  navigate,
+  setSidebar,
+  toggleTheme,
+  items: allItems = navigation,
+  requestItems = requestNavigation,
+  showDashboard = true,
+  showCreateRequisition,
+  onCreateRequisition,
+  onNeedHelp,
+}: SidebarProps) {
+  const { collapsed, toggleCollapsed, sidebarRef } = useSidebarCollapse(sidebar, () =>
+    setSidebar(false),
+  );
+  // The Dashboard link is added by this sidebar, so it is not repeated from the role's items.
+  const items = allItems.filter((item) => item.label !== 'Dashboard');
+  const defaultGroup: NavigationGroup = isRequestPage(page, [...requestItems, ...requestNavigation])
+    ? 'requests'
+    : 'administration';
+  const [openGroupState, setOpenGroupState] = useState<{
+    page: string;
+    group: NavigationGroup | null;
+  }>({
+    page,
+    group: defaultGroup,
+  });
+  const openGroup = openGroupState.page === page ? openGroupState.group : defaultGroup;
+  const toggleGroup = (group: NavigationGroup) =>
+    setOpenGroupState({ page, group: toggleNavigationGroup(openGroup, group) });
+  const showGroup = (group: NavigationGroup) => openGroup === group || collapsed;
+  const go = (label: string) => navigate(destinationFor(label));
+
+  return (
+    <SidebarFrame
+      open={sidebar}
+      onClose={() => setSidebar(false)}
+      collapsed={collapsed}
+      sidebarRef={sidebarRef}
+      className={`${PANEL} ${sidebar ? 'translate-x-0' : '-translate-x-full'}`}
+    >
+      <div className="sidebar-heading">
+        <SidebarCollapseControl collapsed={collapsed} onToggle={toggleCollapsed} />
+        <a
+          className="brand"
+          href="#"
+          onClick={(event) => {
+            event.preventDefault();
+            navigate(showDashboard ? 'Dashboard' : (items[0]?.label ?? page));
+          }}
+        >
+          <BrandIdentity />
+        </a>
+      </div>
+      <nav className="sidebar-navigation">
+        {role === 'supplier' ? (
+          <div className="supplier-sidebar-navigation">
+            {supplierGroups(items, showDashboard).map((group, index) => (
+              <SupplierGroup key={group.title} first={index === 0} title={group.title}>
+                {group.items.map(({ label, icon }) => (
+                  <NavItem
+                    key={label}
+                    label={label}
+                    icon={icon}
+                    current={isCurrentItem(page, label)}
+                    onClick={() => go(label)}
+                  />
+                ))}
+              </SupplierGroup>
+            ))}
+          </div>
+        ) : (
+          <>
+            {(showDashboard || items.length > 0) && (
+              <>
+                <NavGroupToggle
+                  title={workspaceGroupTitle(role)}
+                  controls="administration-navigation"
+                  open={openGroup === 'administration'}
+                  onToggle={() => toggleGroup('administration')}
+                />
+                {showGroup('administration') && (
+                  <div id="administration-navigation">
+                    {showDashboard && (
+                      <NavItem
+                        label="Dashboard"
+                        icon={LuLayoutDashboard}
+                        current={page === 'Dashboard'}
+                        onClick={() => go('Dashboard')}
+                      />
+                    )}
+                    {items.map(({ label, icon }) => (
+                      <NavItem
+                        key={label}
+                        label={label}
+                        icon={icon}
+                        labelClassName={LABEL}
+                        labelTitle={label}
+                        current={isCurrentItem(page, label)}
+                        onClick={() => go(label)}
+                      />
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+            {(showCreateRequisition || requestItems.length > 0) && (
+              <>
+                <NavGroupToggle
+                  title="REQUESTS"
+                  controls="requests-navigation"
+                  open={openGroup === 'requests'}
+                  onToggle={() => toggleGroup('requests')}
+                />
+                {showGroup('requests') && (
+                  <div id="requests-navigation">
+                    {showCreateRequisition && (
+                      <NavItem
+                        label={CREATE_REQUISITION}
+                        icon={LuFilePlus}
+                        labelClassName={LABEL}
+                        current={false}
+                        onClick={() => {
+                          onCreateRequisition();
+                          setSidebar(false);
+                        }}
+                      />
+                    )}
+                    {requestItems.map(({ label, displayLabel, icon }) => (
+                      <NavItem
+                        key={label}
+                        label={displayLabel ?? label}
+                        icon={icon}
+                        labelClassName={LABEL}
+                        labelTitle={label}
+                        current={isCurrentItem(page, label)}
+                        onClick={() => go(label)}
+                      />
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+          </>
+        )}
+      </nav>
+      <div className="sidebar-footer">
+        <div className="sidebar-bottom">
+          <button
+            className="sidebar-theme-toggle"
+            onClick={() => toggleTheme()}
+            aria-pressed={dark}
+          >
+            <span className="flex items-center gap-3">
+              <LuMoon size={20} aria-hidden="true" />
+              Dark Mode
+            </span>
+            <span className={`toggle ${dark ? 'on' : ''}`}>
+              <i />
+            </span>
+          </button>
+          <button onClick={() => navigate('Personal settings')}>
+            <span className="flex items-center gap-3">
+              <LuSettings size={20} aria-hidden="true" />
+              Personal settings
+            </span>
+          </button>
+          <button onClick={() => navigate('Log out')}>
+            <span className="flex items-center gap-3">
+              <LuLogOut size={20} aria-hidden="true" />
+              Log out
+            </span>
+          </button>
+        </div>
+        <button
+          className="shell-help"
+          onClick={() => {
+            onNeedHelp();
+            setSidebar(false);
+          }}
+        >
+          <LuCircleHelp className="collapsed-help-icon" size={20} aria-hidden="true" />
+          <strong>Need Help?</strong>
+          <span>
+            Contact our team to
+            <br />
+            get support
+          </span>
+        </button>
+      </div>
+    </SidebarFrame>
+  );
+}
+
+function SupplierGroup({
+  first,
+  title,
+  children,
+}: {
+  first: boolean;
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <>
+      <p
+        className={
+          first
+            ? 'requester-workspace-heading'
+            : 'requester-workspace-heading supplier-manage-heading'
+        }
+      >
+        {title}
+      </p>
+      {children}
+    </>
+  );
+}
