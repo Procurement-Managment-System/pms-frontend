@@ -7,7 +7,7 @@ Anyone picking up the work (person or agent) starts here.
 
 ## Phase 0 — Baseline and guardrails
 
-**Status:** IN PROGRESS — plan approved 18 Nov 2026.
+**Status:** DONE — 18 Nov 2026, waiting for review and merge into `dev`.
 **Planned branch:** `refactor/phase-0-guardrails`, from `dev`.
 
 ### Repository state checked (18 Nov 2026)
@@ -99,3 +99,52 @@ All figures were re-measured from `src/`.
 - `npm run lint`: 0 errors, 124 warnings
 - `npm run build` (includes `tsc -b`): passes
 - `npm test`: 160 tests, 160 pass
+
+### Result
+
+**Commits on `refactor/phase-0-guardrails`:**
+
+1. `docs:` progress log and decision records `0001`–`0004`
+2. `chore:` remove unused `lucide-react`
+3. `chore:` UI metrics ratchet (`npm run check:ui`), baseline in `docs/refactor/ui-metrics-baseline.json`, enforced from 25 Nov 2026
+4. `chore:` import boundary check (`npm run check:boundaries`), warning only until Phase 3
+5. `test:` Vitest + React Testing Library + axe-core (`npm run test:ui`), first tests for `ui/Card`
+6. `test:` Playwright with a login smoke test (`npm run test:e2e`)
+7. `chore:` Storybook 10 with the app's styles and a light/dark toolbar (`npm run storybook`), first stories for `ui/Card`
+8. `ci:` the new checks, component tests and a Storybook build in the build job, plus a separate `e2e` job; `deploy` unchanged
+9. `chore:` PR template and `CODEOWNERS` (placeholder owner)
+
+**Official baseline (from `check-ui-metrics.mjs`)**, replacing the hand-counted audit figures:
+
+| Metric | Audit | Script baseline | Why it differs |
+|---|---|---|---|
+| Distinct hex colours in CSS | 1,336 | 1,337 | the script also counts 3-digit hex |
+| Hex colour occurrences | 3,047 | 3,060 | the script also counts `.ts` files |
+| Distinct px values in padding/margin/gap | 52 | 39 | the audit regex ran across rule boundaries in minified CSS; 39 is correct |
+| Tailwind arbitrary values | 1,359 | 1,359 | |
+| Inline style blocks | 90 | 90 | |
+| TS/TSX files over 400 lines | 36 | 36 | |
+
+**Checks on the finished branch:**
+
+- `npm run lint`: 0 errors, 124 warnings (same as before)
+- `npm test`: 160 / 160 pass (same as before)
+- `npm run test:ui`: 4 / 4 pass
+- `npm run build`: passes
+- `npm run build-storybook`: passes (3 `UI/Card` stories)
+- `npm run check:ui`: passes
+- `npm run check:boundaries`: passes
+- `npm run test:e2e`: **not run locally**. The agent environment can't download Playwright's browser. It runs in the new CI `e2e` job; check that job on the first PR.
+
+**For the team after merging:**
+
+- Run `npm install` (new devDependencies).
+- Run `npx playwright install chromium` once before using `npm run test:e2e`.
+- From 25 Nov 2026, PRs fail if they add raw hex colours, new px spacing values, arbitrary Tailwind values, inline styles or new files over 400 lines.
+
+**Open items:**
+
+- Replace `@OWNER` in `.github/CODEOWNERS` with real GitHub usernames. Until then GitHub shows the file as having unknown owners and requests no reviewers.
+- The existing tests create `greenhill-*` cache folders in the repo root when `TEMP`/`TMP` is unset (Linux/macOS). Add them to `.gitignore` or fix the tests in a later PR.
+
+**Next:** Phase 1, design tokens. The plan will be written here for approval first.
