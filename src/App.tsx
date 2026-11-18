@@ -93,6 +93,8 @@ import { SupplierSolicitationPage } from './pages/SupplierSolicitationPage.tsx';
 import { logout } from './services/logout.ts';
 import { ProcurementDeliveriesPage } from './pages/ProcurementDeliveriesPage.tsx';
 import { ProcurementContractsPage } from './pages/ProcurementContractsPage.tsx';
+import { StoreManagerDashboard } from './pages/StoreManagerDashboard.tsx';
+import { StoreManagerModulePage } from './pages/StoreManagerModulePage.tsx';
 
 export default function App() {
   const supplierInvitationToken = new URLSearchParams(window.location.search).get('supplierInvitation');
@@ -627,6 +629,7 @@ export function AdminApp({
           executiveStyle: access.id === 'cfo',
           financeStyle: access.id === 'finance',
           supplierStyle: access.id === 'supplier',
+          storeManagerStyle: access.id === 'store-manager',
           procurementStyle: access.id === 'procurement-officer',
           activeModuleStyle: access.id === 'cfo',
           profileName:
@@ -1010,8 +1013,17 @@ export function AdminApp({
             <ProcurementRequisitionsPage onNavigate={navigate} initialWorkflowStage={procurementWorkflowStage ?? undefined} />
           ) : access.id === 'procurement-officer' && page === 'Reports' ? (
             <ProcurementReportsPage onOpenRequest={openRequest} />
-          ) : page === 'Reports' ? (
-            <ReportsPage key={access.id === 'finance' || access.id === 'cfo' ? financeReportsRefresh : 'reports'} audience={access.id === 'finance' || access.id === 'cfo' ? 'finance' : access.id === 'budget-holder' ? 'department_head' : undefined} budgetHolder={access.id === 'budget-holder'} />
+          ) : access.id === 'store-manager' && [
+            'Inventory & Stock',
+            'Delivery & Inspection',
+            'Goods Receipts',
+            'Supplier Performance',
+            'Returns & Damages',
+            'Reports & Analytics',
+          ].includes(page) ? (
+            <StoreManagerModulePage page={page} />
+          ) : page === 'Reports' && access.id === 'cfo' ? null : page === 'Reports' ? (
+            <ReportsPage key={access.id === 'finance' ? financeReportsRefresh : 'reports'} audience={access.id === 'finance' ? 'finance' : access.id === 'budget-holder' ? 'department_head' : undefined} budgetHolder={access.id === 'budget-holder'} />
           ) : page === 'Item Categorization' ? (
             <CatalogueSelectionPage canDelete={access.id === 'system-admin'} onOtherRequest={() => setNonCatalogueRequestOpen(true)} onEditDraft={openDraft} />
           ) : page === 'Dashboard' ? (
@@ -1027,7 +1039,7 @@ export function AdminApp({
             ) : access.id === 'procurement-officer' ? (
               <ProcurementOfficerDashboard navigate={navigate} />
             ) : access.id === 'store-manager' ? (
-              <section className="workspace-dashboard"><h1>Store Manager</h1><p>Screens are coming soon.</p></section>
+              <StoreManagerDashboard navigate={navigate} />
             ) : usesNonApproverLayout(access) ? (
               <NonApproverDashboardPage
                 notice={access.id === 'system-admin' && (loading || error) ? <DashboardFeedback retryLabel="Retry connection" loading={loading} message={loading ? 'Loading live workspace data...' : 'Live data unavailable: ' + error + ' The workspace is showing its empty state until the connection is restored.'} onRetry={error ? reload : undefined} /> : undefined}

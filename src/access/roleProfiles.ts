@@ -6,6 +6,7 @@ import {
   navigation,
   procurementOfficerNavigation,
   requestNavigation,
+  storeManagerNavigation,
 } from '../config/navigation.ts';
 
 export type PreviewRoleId =
@@ -188,13 +189,11 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
   'store-manager': {
     id: 'store-manager',
     label: 'Store Manager',
-    screenStatus: 'coming-soon',
+    screenStatus: 'ready',
     pages: [
-      'Dashboard',
       'Create Requisition',
+      ...storeManagerNavigation.map((item) => item.label === 'Drafts' ? 'My Drafts' : item.label),
       ...personalPages,
-      'My Drafts',
-      'Item Categorization',
     ],
     landingPage: 'Dashboard',
     capabilities: ['createRequisition'],

@@ -37,41 +37,43 @@ export function RoleDashboardLayout({
       controls={actions}
       className={`shared-overview role-dashboard ${className}`}
     >
-      <section
-        className="overview-metrics grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
-        aria-label="Dashboard summary"
-      >
-        {metrics.map(({ icon: Icon, label, value, detail, tone = 'green', onClick }) => {
-          const Element = onClick ? 'button' : 'div';
-          return (
-            <article key={label} className="rounded-xl border border-line bg-panel p-4 shadow-sm">
-              <Element
-                type={onClick ? 'button' : undefined}
-                onClick={onClick}
-                className="overview-metric-content flex w-full items-center gap-3 text-left"
-              >
-                <span
-                  className={`grid size-11 shrink-0 place-items-center rounded-xl role-dashboard-icon role-dashboard-icon--${tone}`}
+      {metrics.length > 0 && (
+        <section
+          className="overview-metrics grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+          aria-label="Dashboard summary"
+        >
+          {metrics.map(({ icon: Icon, label, value, detail, tone = 'green', onClick }) => {
+            const Element = onClick ? 'button' : 'div';
+            return (
+              <article key={label} className="rounded-xl border border-line bg-panel p-4 shadow-sm">
+                <Element
+                  type={onClick ? 'button' : undefined}
+                  onClick={onClick}
+                  className="overview-metric-content flex w-full items-center gap-3 text-left"
                 >
-                  <Icon size={22} aria-hidden="true" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="overview-metric-label m-0 text-xs font-medium text-muted">{label}</p>
-                  <p
-                    data-compact={
-                      typeof value === 'string' && (value.length > 12 || /^(UGX|USh)\s/.test(value))
-                    }
-                    className="overview-metric-value mb-0 mt-1 text-2xl font-bold tracking-tight text-content"
+                  <span
+                    className={`grid size-11 shrink-0 place-items-center rounded-xl role-dashboard-icon role-dashboard-icon--${tone}`}
                   >
-                    {value}
-                  </p>
-                  {detail && <p className="overview-metric-detail mb-0 mt-1 text-[11px] text-muted">{detail}</p>}
-                </div>
-              </Element>
-            </article>
-          );
-        })}
-      </section>
+                    <Icon size={22} aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="overview-metric-label m-0 text-xs font-medium text-muted">{label}</p>
+                    <p
+                      data-compact={
+                        typeof value === 'string' && (value.length > 12 || /^(UGX|USh)\s/.test(value))
+                      }
+                      className="overview-metric-value mb-0 mt-1 text-2xl font-bold tracking-tight text-content"
+                    >
+                      {value}
+                    </p>
+                    {detail && <p className="overview-metric-detail mb-0 mt-1 text-[11px] text-muted">{detail}</p>}
+                  </div>
+                </Element>
+              </article>
+            );
+          })}
+        </section>
+      )}
       {children}
     </DashboardPageLayout>
   );

@@ -37,6 +37,7 @@ interface SidebarProps {
   procurementStyle?: boolean;
   activeModuleStyle?: boolean;
   budgetHolderStyle?: boolean;
+  storeManagerStyle?: boolean;
   onOpenBudget?: () => void;
   profileName?: string;
   profileInitials?: string;

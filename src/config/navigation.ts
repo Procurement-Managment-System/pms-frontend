@@ -105,6 +105,19 @@ export const procurementOfficerNavigation: NavigationItem[] = [
   { label: 'Contracts', icon: LuFileText },
 ];
 
+export const storeManagerNavigation: NavigationItem[] = [
+  { label: 'Dashboard', icon: LuLayoutDashboard },
+  { label: 'Item Categorization', icon: LuListFilter },
+  { label: 'Requests', icon: LuClipboardList },
+  { label: 'Drafts', icon: LuFileText },
+  { label: 'Inventory & Stock', icon: LuPackage },
+  { label: 'Delivery & Inspection', icon: LuTruck },
+  { label: 'Goods Receipts', icon: LuFileText },
+  { label: 'Supplier Performance', icon: LuChartColumn },
+  { label: 'Returns & Damages', icon: LuTriangleAlert },
+  { label: 'Reports & Analytics', icon: LuActivity },
+];
+
 export const contractOfficerNavigation: NavigationItem[] = [
   { label: 'Contract Overview', displayLabel: 'Overview', icon: LuLayoutDashboard },
   { label: 'Contract Register', displayLabel: 'Contracts', icon: LuFolderOpen },
@@ -169,9 +182,12 @@ export function navigationForAccess(allowedPages?: readonly string[]): Navigatio
               ? budgetHolderSidebarNavigation
               : allowedPages.includes('Budget availability')
                 ? financeNavigation
+                : allowedPages.includes('Inventory & Stock')
+                  ? storeManagerNavigation
                 : navigation;
   return source.filter((item) =>
-    allowedPages.includes(item.label) &&
+    (allowedPages.includes(item.label) ||
+      (item.label === 'Drafts' && allowedPages.includes('My Drafts'))) &&
     !(allowedPages.includes('Finance Dashboard') && item.label === 'Catalogue approvals'),
   );
 }

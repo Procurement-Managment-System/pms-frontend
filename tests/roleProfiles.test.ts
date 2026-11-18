@@ -109,6 +109,42 @@ test('contract officers resolve to one shared operational workspace with all con
     assert.ok(profile.pages.includes(page), page);
 });
 
+test('Store Manager has a dedicated operational profile without Procurement Officer access', () => {
+  const profile = accessProfileForRoles(['Store Manager']);
+  assert.ok(profile);
+  assert.equal(profile.id, 'store-manager');
+  assert.equal(profile.screenStatus, 'ready');
+  assert.equal(profile.landingPage, 'Dashboard');
+  assert.deepEqual(profile.capabilities, ['createRequisition']);
+  for (const page of [
+    'Dashboard',
+    'Item Categorization',
+    'Requests',
+    'My Drafts',
+    'Inventory & Stock',
+    'Delivery & Inspection',
+    'Goods Receipts',
+    'Supplier Performance',
+    'Returns & Damages',
+    'Reports & Analytics',
+    'Personal settings',
+  ])
+    assert.ok(profile.pages.includes(page), `${page} is available to Store Manager`);
+  for (const page of [
+    'Supplier Management',
+    'Sourcing & RFQs',
+    'Bid Evaluation',
+    'Purchase Orders',
+    'Deliveries',
+    'Contracts',
+    'Reports',
+  ])
+    assert.ok(!profile.pages.includes(page), `${page} stays outside Store Manager access`);
+  assert.ok(!profile.capabilities.includes('manageProcurement'));
+  assert.ok(!profile.capabilities.includes('manageDeliveries'));
+  assert.equal(usesNonApproverLayout(profile), false);
+});
+
 test('Budget Holder role names resolve to the Budget Holder workspace', () => {
   for (const role of ['Budget Holder', 'budget_holder', 'budget-holder']) {
     assert.equal(accessProfileForRoles([role])?.id, 'budget-holder');
