@@ -8,8 +8,7 @@ import {
   LuX,
 } from 'react-icons/lu';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
-import { DepartmentHeadHeader } from '../../components/layout/DepartmentHeadHeader.tsx';
-import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from '../../components/layout/DepartmentHeadSidebar.tsx';
+import { DepartmentHeadFrame } from '../../components/layout/DepartmentHeadFrame.tsx';
 import {
   type HelpSupportRequest,
   type HelpSupportDraft,
@@ -63,14 +62,11 @@ function formatDate(value: string) {
 export function DepartmentHeadHelpSupportPage({
   dark,
   toggleTheme,
-  onNavigate,
 }: {
   dark: boolean;
   toggleTheme: () => void;
-  onNavigate: (page: DepartmentHeadNavPage) => void;
 }) {
   const ticketApi = useApiCollection<SupportMessage>('/api/frontend/support-tickets/', supportEndpointAvailable);
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [requests, setRequests] = useState<HelpSupportRequest[]>([]);
   const [draft, setDraft] = useState<HelpSupportDraft | null>(() => readHelpDraft());
@@ -112,12 +108,6 @@ export function DepartmentHeadHelpSupportPage({
   );
   const openCount = requests.filter((item) => item.status !== 'Resolved').length;
   const resolvedCount = requests.filter((item) => item.status === 'Resolved').length;
-
-  function navigate(page: DepartmentHeadNavPage) {
-    setMobileNavOpen(false);
-    if (page === 'help') return;
-    onNavigate(page);
-  }
 
   function focusSupportForm() {
     formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -193,26 +183,22 @@ export function DepartmentHeadHelpSupportPage({
   }
 
   return (
-    <div className={`help-support-page department-head-screen theme-${dark ? 'dark dark' : 'light'} grid h-screen min-h-0 w-full grid-cols-[200px_minmax(0,1fr)] overflow-hidden bg-surface font-sans text-content max-[760px]:grid-cols-1`}>
-      <DepartmentHeadSidebar
-        activePage="help"
-        dark={dark}
-        toggleTheme={toggleTheme}
-        mobileOpen={mobileNavOpen}
-        onCloseMobile={() => setMobileNavOpen(false)}
-        onNavigate={navigate}
-      />
-      <div className="grid h-full min-h-0 min-w-0 grid-rows-[56px_minmax(0,1fr)] overflow-hidden">
-        <DepartmentHeadHeader
-          showSearchIcon
-          searchPlaceholder="Search by name, request ID, supplier..."
-          searchValue={search}
-          onSearch={setSearch}
-          onOpenMenu={() => setMobileNavOpen((open) => !open)}
-          onNotice={setNotice}
-          onOpenProfile={() => navigate('profile')}
-        />
-        <main className="min-h-0 overflow-y-auto overscroll-contain bg-surface px-3 py-3.5 lg:px-4">
+    <DepartmentHeadFrame
+      layout="full-height"
+      dark={dark}
+      toggleTheme={toggleTheme}
+      activePage="help"
+      darkClass
+      className="help-support-page"
+      header={{
+        showSearchIcon: true,
+        searchPlaceholder: 'Search by name, request ID, supplier...',
+        searchValue: search,
+        onSearch: setSearch,
+        onNotice: setNotice,
+      }}
+      mainClassName="min-h-0 overflow-y-auto overscroll-contain bg-surface px-3 py-3.5 lg:px-4"
+    >
           <div className="mx-auto grid max-w-[1420px] gap-3">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
@@ -283,8 +269,6 @@ export function DepartmentHeadHelpSupportPage({
             </div>
             <footer className="flex flex-wrap items-center justify-between gap-2 pb-1 text-[8px] text-subtle"><span>GreenHill PMS · Help &amp; Support</span><span>Support information may be limited by your assigned role and permissions.</span></footer>
           </div>
-        </main>
-      </div>
 
       {selectedRequest && <div className="fixed inset-0 z-[80] grid place-items-center bg-black/45 p-3" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedRequest(null); }}>
         <section className="max-h-[min(90vh,640px)] w-full max-w-lg overflow-y-auto rounded-xl border border-line bg-panel p-4 text-content shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="help-request-details-title" onKeyDown={(event) => { if (event.key === 'Escape') setSelectedRequest(null); }}>
@@ -295,6 +279,6 @@ export function DepartmentHeadHelpSupportPage({
         </section>
       </div>}
 
-    </div>
+    </DepartmentHeadFrame>
   );
 }
