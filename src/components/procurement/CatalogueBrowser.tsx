@@ -286,7 +286,7 @@ export function CatalogueBrowser({
                       <span>
                         {quantity
                           ? `${quantity} in requisition`
-                          : `${demand.get(item.id) ?? 0} requests`}
+                          : `${item.requestCount ?? demand.get(item.id) ?? 0} requests`}
                       </span>
                       {quantity > 0 && onRemove && <button type="button" className="catalogue-browser-remove" aria-label={`Remove ${item.name} from cart`} onClick={() => onRemove(item)}><LuTrash2 size={14} aria-hidden="true" />Remove</button>}
                       <button
