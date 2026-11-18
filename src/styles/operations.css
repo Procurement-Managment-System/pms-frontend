@@ -1,8 +1,8 @@
 /* A single presentation layer for operational workspaces. Existing role
    pages retain their controls, metrics, content and data connections. */
 #root :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog)) {
-  --operations-primary: #704cf3;
-  --operations-button: #704cf3;
+  --operations-primary: var(--color-brand-500);
+  --operations-button: var(--color-brand-500);
   --operations-positive: #238463;
   --operations-warning: #94650d;
   --operations-danger: #bd4962;
@@ -25,14 +25,14 @@
 #root
   :is(.app.operations-shell.dark, .department-head-screen:not(.non-catalogue-dialog).theme-dark) {
   --operations-primary: #b3a0ff;
-  --surface: #1d2132;
+  --surface: var(--gh-dark-topbar);
   --shell: #23283c;
-  --panel: #252a41;
+  --panel: var(--gh-dark-card);
   --table: #30364d;
-  --content: #f1f3f8;
-  --muted: #aab2c5;
+  --content: var(--gh-dark-primary);
+  --muted: var(--gh-dark-secondary);
   --subtle: #9ba6be;
-  --line: #3a4058;
+  --line: var(--gh-dark-border);
   --operations-positive: #75dda8;
   --operations-warning: #f2ca72;
   --operations-danger: #ff9aaf;

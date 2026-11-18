@@ -42,12 +42,12 @@
 .app:not(.light) .bho-status.in-transit { background:#243b5e; color:#b8d7ff; }.app:not(.light) .bho-status.awaiting-delivery { background:#4a3e1f; color:#f4d474; }.app:not(.light) .bho-status.delivered,.app:not(.light) .bho-status.closed { background:#1e4437; color:#9be0bd; }
 @media(max-width:1000px) { .bho-metrics { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @media(max-width:620px) { .bho-heading { align-items:flex-start; }.bho-heading h1 { font-size:19px; }.bho-primary { padding:7px 8px; font-size:8px; }.bho-controls { flex-wrap:wrap; }.bho-controls label { flex-basis:100%; }.budget-holder-orders { gap:10px; }.bho-dialog-backdrop { place-items:end center; padding:0; }.bho-dialog { width:100%; max-height:94vh; border-radius:12px 12px 0 0; }.bho-dialog-header,.bho-dialog-scroll { padding-right:13px; padding-left:13px; }.bho-dialog-footer { padding-right:13px; padding-left:13px; }.bho-dialog-footer-split { align-items:flex-start; flex-direction:column; }.bho-dialog-footer>div { width:100%; justify-content:flex-end; }.bho-dialog-grid { gap:8px 10px; } }
-.budget-holder-orders .bho-primary,.budget-holder-orders .bho-dialog-primary { border-color:#704cf3; background:#704cf3; color:#fff; }
+.budget-holder-orders .bho-primary,.budget-holder-orders .bho-dialog-primary { border-color:var(--color-brand-500); background:var(--color-brand-500); color:#fff; }
 .budget-holder-orders .bho-primary:hover,.budget-holder-orders .bho-dialog-primary:not(:disabled):hover { border-color:#5f3cdb; background:#5f3cdb; color:#fff; }
 .budget-holder-orders .bho-tabs button { border-color:var(--bho-border); background:var(--bho-panel); color:var(--bho-ink); }
-.budget-holder-orders .bho-tabs button.active { border-color:#704cf3; background:#704cf3; color:#fff; }
-.budget-holder-orders button:not(:disabled):active { border-color:#704cf3; background:#704cf3; color:#fff; }
-.budget-holder-orders .bho-actions button { border:1px solid #704cf3; background:#fff; color:#704cf3; }
-.budget-holder-orders .bho-actions button:hover { border-color:#704cf3; background:#fff; color:#704cf3; }
-.budget-holder-orders .bho-actions button:active { border-color:#704cf3; background:#704cf3; color:#fff; }
-.budget-holder-orders button:focus-visible { outline:2px solid #704cf3; outline-offset:2px; }
+.budget-holder-orders .bho-tabs button.active { border-color:var(--color-brand-500); background:var(--color-brand-500); color:#fff; }
+.budget-holder-orders button:not(:disabled):active { border-color:var(--color-brand-500); background:var(--color-brand-500); color:#fff; }
+.budget-holder-orders .bho-actions button { border:1px solid var(--color-brand-500); background:#fff; color:var(--color-brand-500); }
+.budget-holder-orders .bho-actions button:hover { border-color:var(--color-brand-500); background:#fff; color:var(--color-brand-500); }
+.budget-holder-orders .bho-actions button:active { border-color:var(--color-brand-500); background:var(--color-brand-500); color:#fff; }
+.budget-holder-orders button:focus-visible { outline:2px solid var(--color-brand-500); outline-offset:2px; }

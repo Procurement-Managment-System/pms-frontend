@@ -64,7 +64,7 @@
 .approvals-workspace .approval-main { gap: 8px; background: #f5f8fb; padding: 22px; }
 .approval-tabs { gap: 8px; overflow: visible; border: 0; }
 .approval-tabs button { min-height: 36px; gap: 5px; border: 1px solid var(--approval-border); border-radius: 999px; background: var(--approval-panel, #fff); padding: 0 18px; color: var(--approval-text); }
-.approval-tabs button.is-active { border-color: #704cf3; background: #704cf3; color: white; }
+.approval-tabs button.is-active { border-color: var(--color-brand-500); background: var(--color-brand-500); color: white; }
 .approval-tabs button.is-active::after { display: none; }
 .approval-summary-card { min-height: 252px; padding: 19px 18px; }
 .approval-summary-card h2 { margin-bottom: 13px; font-size: 16px; }
@@ -95,7 +95,7 @@
 .approval-session-hint { margin-top: 8px; }
 .approvals-workspace.theme-dark .approval-main, .approvals-workspace.theme-dark .purchase-content { background: var(--surface); }
 .approvals-workspace.theme-dark .approval-gauge .gauge-track { stroke: var(--line); }
-.approvals-workspace.theme-dark .approval-tabs button.is-active { background: #704cf3; border-color: #704cf3; color: #fff; }
+.approvals-workspace.theme-dark .approval-tabs button.is-active { background: var(--color-brand-500); border-color: var(--color-brand-500); color: #fff; }
 .approvals-workspace { grid-template-columns: 162px minmax(0, 1fr); font-family: Inter, Arial, sans-serif; }
 .approvals-workspace .department-head-sidebar { width: 162px; }
 .approvals-workspace .purchase-content { grid-template-rows: 56px minmax(0, 1fr); }

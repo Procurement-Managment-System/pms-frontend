@@ -89,7 +89,7 @@
   min-height: 65px;
   padding: 10px 14px;
   border-radius: 7px;
-  background: #704cf3;
+  background: var(--color-brand-500);
   text-align: left;
   color: #fff;
 }

@@ -31,8 +31,8 @@
   width: 34px;
   height: 34px;
   border-radius: 9px;
-  color: var(--color-accent, #704cf3);
-  background: color-mix(in srgb, var(--color-accent, #704cf3) 12%, var(--panel));
+  color: var(--color-accent, var(--color-brand-500));
+  background: color-mix(in srgb, var(--color-accent, var(--color-brand-500)) 12%, var(--panel));
 }
 .requisition-line-kind {
   font-size: 11px;

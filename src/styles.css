@@ -31,7 +31,7 @@
     --muted: var(--gh-light-muted);
     --subtle: var(--gh-light-subtle);
     --line: var(--gh-light-border);
-    --dh-nav-active: #704cf3;
+    --dh-nav-active: var(--color-brand-500);
     --dh-notice-bg: #eaf1fb;
     --dh-notice-text: #1d3555;
     color-scheme: light;
@@ -45,7 +45,7 @@
     --muted: var(--gh-dark-secondary);
     --subtle: var(--gh-dark-muted);
     --line: var(--gh-dark-border);
-    --dh-nav-active: #704cf3;
+    --dh-nav-active: var(--color-brand-500);
     --dh-notice-bg: #202b42;
     --dh-notice-text: #c4d4f4;
     color-scheme: dark;
@@ -135,13 +135,13 @@
     @apply min-h-0 overflow-y-auto overscroll-contain;
   }
   .app.light {
-    --surface: #f2f4fa;
-    --shell: #edf2f8;
+    --surface: var(--gh-light-surface);
+    --shell: var(--gh-light-shell);
     --panel: #fff;
-    --table: #edf0f8;
-    --content: #222a40;
-    --muted: #616b82;
-    --subtle: #737e94;
+    --table: var(--gh-light-table);
+    --content: var(--gh-light-content);
+    --muted: var(--gh-light-muted);
+    --subtle: var(--gh-light-subtle);
     --line: #e2e6ef;
     color-scheme: light;
   }
@@ -210,7 +210,7 @@
     overflow: clip;
   }
   .app.app-shell .requester-dashboard-stats .requester-kpi--violet {
-    background: #704cf3 !important;
+    background: var(--color-brand-500) !important;
   }
   .app.app-shell .requester-dashboard-stats .requester-kpi--green {
     background: #4bc576 !important;
@@ -379,7 +379,7 @@
     white-space: nowrap;
   }
   .requester-filter-actions button[type='submit'] {
-    background: #704cf3;
+    background: var(--color-brand-500);
     color: #fff;
   }
   .requester-filter-error {
@@ -883,10 +883,10 @@
     @apply bg-accent font-semibold text-white;
   }
   .text-button {
-    @apply inline-flex items-center gap-1 py-0.5 text-xs font-semibold text-[#afa9ff] hover:underline;
+    @apply inline-flex items-center gap-1 py-0.5 text-xs font-semibold text-brand-300 hover:underline;
   }
   .reports-page .report-link {
-    @apply inline-flex items-center gap-1 py-1 text-xs font-semibold text-[#afa9ff] hover:underline disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center gap-1 py-1 text-xs font-semibold text-brand-300 hover:underline disabled:cursor-not-allowed disabled:opacity-50;
   }
   .reports-page .report-builder {
     @apply p-5 lg:p-6;
@@ -1232,7 +1232,7 @@
     @apply border-b-2 border-transparent px-3 py-2.5 text-xs text-muted;
   }
   .system-settings-tabs button[aria-selected='true'] {
-    @apply border-accent font-semibold text-[#afa9ff];
+    @apply border-accent font-semibold text-brand-300;
   }
   .system-settings-filters {
     @apply grid gap-2.5 md:grid-cols-[minmax(0,2fr)_minmax(130px,.7fr)_minmax(130px,.7fr)];
@@ -1386,7 +1386,7 @@
     @apply border-b-2 border-transparent px-3 py-2.5 text-xs text-muted;
   }
   .support-tabs button[aria-selected='true'] {
-    @apply border-accent font-semibold text-[#afa9ff];
+    @apply border-accent font-semibold text-brand-300;
   }
   .support-filters {
     @apply grid gap-2.5 md:grid-cols-[minmax(0,2fr)_minmax(130px,.7fr)_minmax(130px,.7fr)];
@@ -1462,7 +1462,7 @@
     @apply text-warning;
   }
   .support-status.in-progress {
-    @apply text-[#afa9ff];
+    @apply text-brand-300;
   }
   .support-status.resolved {
     @apply text-success;
@@ -1897,7 +1897,7 @@
     @apply min-w-40 border-b-2 border-transparent px-4 py-3 text-left text-xs text-muted;
   }
   .organisation-tabs button[aria-selected='true'] {
-    @apply border-accent font-semibold text-[#afa9ff];
+    @apply border-accent font-semibold text-brand-300;
   }
   .organisation-tabs span {
     @apply ml-1 text-subtle;
@@ -1999,7 +1999,7 @@
     @apply bg-table;
   }
   .campus-table .campus-selected-row td:first-child {
-    box-shadow: inset 3px 0 #8980ff;
+    box-shadow: inset 3px 0 var(--color-brand-400);
   }
   .campus-unassigned {
     @apply text-warning;
@@ -2033,7 +2033,7 @@
     @apply min-w-0;
   }
   .campus-pie {
-    background: conic-gradient(#8980ff 0 var(--active-share), #f1c744 var(--active-share) 100%);
+    background: conic-gradient(var(--color-brand-400) 0 var(--active-share), #f1c744 var(--active-share) 100%);
     @apply mx-auto my-5 size-40 rounded-full;
   }
   .campus-legend {
@@ -2067,7 +2067,7 @@
     @apply text-[10px] text-subtle;
   }
   .secondary-button {
-    @apply rounded-lg bg-table px-3 py-2.5 text-left text-xs font-semibold text-[#afa9ff] hover:brightness-110;
+    @apply rounded-lg bg-table px-3 py-2.5 text-left text-xs font-semibold text-brand-300 hover:brightness-110;
   }
   .campus-overview > .secondary-button {
     @apply w-full;
@@ -2259,7 +2259,7 @@
     @apply min-w-60;
   }
   .procurement-tabs button[aria-selected='true'] {
-    @apply border-accent font-semibold text-[#afa9ff];
+    @apply border-accent font-semibold text-brand-300;
   }
   .catalogue-filters {
     @apply mb-3 grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(260px,1fr)_170px_170px_180px];
@@ -2320,7 +2320,7 @@
     @apply text-[10px] text-subtle;
   }
   .catalogue-edit-button {
-    @apply inline-flex min-w-44 items-center justify-between gap-3 rounded-md bg-table px-4 py-3 text-xs font-semibold text-[#afa9ff];
+    @apply inline-flex min-w-44 items-center justify-between gap-3 rounded-md bg-table px-4 py-3 text-xs font-semibold text-brand-300;
   }
   .catalogue-detail-actions {
     @apply flex w-full max-w-64 flex-col gap-3 sm:w-64;
@@ -2727,13 +2727,13 @@
     @apply mt-2 text-[10px];
   }
   .document-preview-page {
-    @apply min-h-80 rounded-lg bg-white px-8 py-7 text-[#222a40] shadow-inner;
+    @apply min-h-80 rounded-lg bg-white px-8 py-7 text-(color:--gh-light-content) shadow-inner;
   }
   .document-preview-page > small {
-    @apply text-[8px] font-semibold tracking-wide text-[#737e94];
+    @apply text-[8px] font-semibold tracking-wide text-(color:--gh-light-subtle);
   }
   .document-preview-page h3 {
-    @apply mt-8 border-b border-[#e2e6ef] pb-4 text-lg text-[#222a40];
+    @apply mt-8 border-b border-[#e2e6ef] pb-4 text-lg text-(color:--gh-light-content);
   }
   .document-preview-page dl {
     @apply mt-6 grid gap-5;
@@ -2742,7 +2742,7 @@
     @apply grid grid-cols-[150px_minmax(0,1fr)] gap-4;
   }
   .document-preview-page dt {
-    @apply text-[10px] text-[#737e94];
+    @apply text-[10px] text-(color:--gh-light-subtle);
   }
   .document-preview-page dd {
     @apply m-0 text-xs font-semibold;
@@ -2896,9 +2896,9 @@
   padding: 15px 12px;
 }
 .workflow-tabs button[aria-selected='true'] {
-  border-color: #8980ff;
+  border-color: var(--color-brand-400);
   font-weight: 600;
-  color: #afa9ff;
+  color: var(--color-brand-300);
 }
 .workflow-summary {
   display: grid;
@@ -2934,7 +2934,7 @@
   color: #f1c744;
 }
 .workflow-accent {
-  color: #afa9ff;
+  color: var(--color-brand-300);
 }
 .workflow-filters {
   grid-template-columns: minmax(240px, 2fr) repeat(3, minmax(130px, 1fr));
@@ -2990,7 +2990,7 @@
 }
 .workflow-table .workflow-selected {
   background: #8980ff20;
-  box-shadow: inset 3px 0 #8980ff;
+  box-shadow: inset 3px 0 var(--color-brand-400);
 }
 .workflow-row-select {
   font-weight: 700;
@@ -3061,7 +3061,7 @@
   margin-top: 7px;
 }
 .workflow-route-steps > svg {
-  color: #8980ff;
+  color: var(--color-brand-400);
   flex-shrink: 0;
   width: 20px;
 }
@@ -3186,7 +3186,7 @@
 .workflow-rule-options input {
   width: 18px;
   height: 18px;
-  accent-color: #8980ff;
+  accent-color: var(--color-brand-400);
 }
 .workflow-rule-options select {
   background: var(--table);
@@ -3206,7 +3206,7 @@
   padding: 14px 18px;
 }
 .workflow-form-preview > small {
-  color: #afa9ff;
+  color: var(--color-brand-300);
 }
 .workflow-form-preview > div {
   display: flex;
@@ -3218,7 +3218,7 @@
 }
 .workflow-form-preview svg {
   flex-shrink: 0;
-  color: #8980ff;
+  color: var(--color-brand-400);
   width: 30px;
 }
 .workflow-form-preview p {
@@ -3316,7 +3316,7 @@
     @apply flex min-h-[42px] w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-[14px] font-medium hover:bg-table;
   }
   .nav-item.selected {
-    @apply bg-[#704cf3] text-white;
+    @apply bg-brand-500 text-white;
   }
   .nav-label {
     @apply mx-3 my-3 text-[10px] font-bold tracking-[0.08em] text-muted;
@@ -3432,7 +3432,7 @@
   background: rgb(255 255 255 / 8%);
 }
 .app.app-shell:not(.light) .app-sidebar .nav-item.selected {
-  background: #704cf3 !important;
+  background: var(--color-brand-500) !important;
   color: #fff !important;
 }
 .app.app-shell:not(.light) .app-sidebar .nav-item.selected :is(span, svg) { color: #fff !important; }
@@ -3441,12 +3441,12 @@
   background: rgb(255 255 255 / 8%);
 }
 .department-head-screen.theme-dark .department-head-sidebar .nav-item.selected {
-  background: #704cf3 !important;
+  background: var(--color-brand-500) !important;
   color: #fff !important;
 }
 .department-head-screen.theme-dark .department-head-sidebar .nav-item.selected :is(span, svg) { color: #fff !important; }
 .department-head-screen.theme-dark .department-head-sidebar .purchase-nav-item.is-current {
-  background: #704cf3 !important;
+  background: var(--color-brand-500) !important;
   color: #fff !important;
 }
 
@@ -3462,7 +3462,7 @@
 /* Keep the established accent colors on admin, requester, and drafts KPIs in dark mode. */
 .app.app-shell:not(.light) .dashboard-page .stat.metric-card,
 .app.app-shell:not(.light) .drafts-page .metric-card {
-  background: #704cf3 !important;
+  background: var(--color-brand-500) !important;
   color: #fff !important;
 }
 .app.app-shell:not(.light) .dashboard-page .stat.metric-card.green,
@@ -3478,7 +3478,7 @@
   background: #e9607c !important;
 }
 .app.app-shell:not(.light) .requester-dashboard-stats .requester-kpi--violet {
-  background: #704cf3 !important;
+  background: var(--color-brand-500) !important;
 }
 .app.app-shell:not(.light) .requester-dashboard-stats .requester-kpi--green {
   background: #4bc576 !important;
@@ -3611,7 +3611,7 @@
 #root :is(.app.app-shell,.department-head-screen,.auth-page) div:has(> input[placeholder*="search" i]):focus-within,
 #root :is(.app.app-shell,.department-head-screen,.auth-page) div:has(> svg + input[placeholder*="search" i]):focus-within {
   border-color:#8a77f8 !important;
-  box-shadow:0 0 0 2px color-mix(in srgb,#704cf3 24%,transparent) !important;
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--color-brand-500) 24%,transparent) !important;
 }
 #root :is(.app.app-shell,.department-head-screen,.auth-page) :is(input[type="search"],input[placeholder*="search" i]) {
   font-family:Poppins,Arial,sans-serif !important;
@@ -3652,7 +3652,7 @@
 }
 #root :is(.app.app-shell,.department-head-screen,.auth-page) select:not(form select):not(.non-approver-dashboard *):focus-visible {
   border-color:#8a77f8 !important;
-  outline:2px solid color-mix(in srgb,#704cf3 22%,transparent) !important;
+  outline:2px solid color-mix(in srgb,var(--color-brand-500) 22%,transparent) !important;
   outline-offset:1px;
 }
 
@@ -3686,32 +3686,32 @@
   cursor:pointer;
 }
 #root :is(.app.app-shell,.department-head-screen,.auth-page) input[type="file"]:not([hidden]):not(.sr-only):not([class~="hidden"]):hover {
-  border-color:#704cf3 !important;
-  background:color-mix(in srgb,#704cf3 4%,var(--panel)) !important;
+  border-color:var(--color-brand-500) !important;
+  background:color-mix(in srgb,var(--color-brand-500) 4%,var(--panel)) !important;
 }
 #root :is(.app.app-shell,.department-head-screen,.auth-page) input[type="file"]:not([hidden]):not(.sr-only):not([class~="hidden"]):focus-visible {
-  outline:2px solid color-mix(in srgb,#704cf3 35%,transparent);
+  outline:2px solid color-mix(in srgb,var(--color-brand-500) 35%,transparent);
   outline-offset:2px;
 }
 
 /* Primary button color for selected filters and option tabs in finance and department-head workspaces. */
 #root .app.app-shell :is([role="tab"][aria-selected="true"],[aria-pressed="true"]):not(.sidebar-theme-toggle),
 #root .department-head-screen :is([role="tab"][aria-selected="true"],[aria-pressed="true"]):not(.sidebar-theme-toggle) {
-  border-color:#704cf3 !important;
-  background:#704cf3 !important;
+  border-color:var(--color-brand-500) !important;
+  background:var(--color-brand-500) !important;
   color:#fff !important;
 }
 
 /* Procurement PO queue uses an underline to mark the selected view. */
 #root .app.app-shell .procurement-purchase-orders [role="tab"][aria-selected="true"] {
-  border-color:transparent transparent #704cf3 !important;
+  border-color:transparent transparent var(--color-brand-500) !important;
   background:transparent !important;
   color:#a78bfa !important;
 }
 
 /* Sourcing pipeline views also mark the selected tab with an underline only. */
 #root .app.app-shell [role="tablist"][aria-label="Sourcing record views"] [role="tab"][aria-selected="true"] {
-  border-color:transparent transparent #704cf3 !important;
+  border-color:transparent transparent var(--color-brand-500) !important;
   background:transparent !important;
   color:#a78bfa !important;
 }
@@ -3719,13 +3719,13 @@
 /* Bid Evaluation keeps its own selected styles: underlined section tabs and
  * tinted (not filled) requisition and bid cards, so their text stays readable. */
 #root .app.app-shell .bid-evaluation-page [role="tab"][aria-selected="true"] {
-  border-color:transparent transparent #704cf3 !important;
+  border-color:transparent transparent var(--color-brand-500) !important;
   background:transparent !important;
   color:#a78bfa !important;
 }
 #root .app.app-shell .bid-evaluation-page [aria-pressed="true"] {
-  border-color:#704cf3 !important;
-  background:color-mix(in srgb,#704cf3 10%,var(--panel)) !important;
+  border-color:var(--color-brand-500) !important;
+  background:color-mix(in srgb,var(--color-brand-500) 10%,var(--panel)) !important;
   color:var(--content) !important;
 }
 /* Amber warnings use amber text, not the red reserved for errors. */
@@ -3821,18 +3821,18 @@
 }
 
 .app.app-shell .cfo-approval-tabs button.cfo-approval-tab:hover {
-  border-color: #704cf3 !important;
+  border-color: var(--color-brand-500) !important;
   background-color: #ece9ff !important;
 }
 
 .app.app-shell .cfo-approval-tabs button.cfo-approval-tab[aria-current='page'] {
-  border-color: #704cf3 !important;
-  background-color: #704cf3 !important;
+  border-color: var(--color-brand-500) !important;
+  background-color: var(--color-brand-500) !important;
   color: #fff !important;
 }
 
 .app.app-shell .cfo-approval-tabs button.cfo-approval-tab:focus-visible {
-  outline: 2px solid #704cf3;
+  outline: 2px solid var(--color-brand-500);
   outline-offset: 2px;
 }
 
@@ -3844,7 +3844,7 @@
   button[aria-pressed='true'],
   button[aria-current='page']
 ) {
-  border-color: #704cf3 !important;
+  border-color: var(--color-brand-500) !important;
   background: var(--panel) !important;
   color: var(--content) !important;
 }
@@ -3869,12 +3869,12 @@
 }
 
 #root .app.app-shell .cfo-approvals-page .cfo-review-action:hover:not(:disabled) {
-  border-color: #704cf3;
+  border-color: var(--color-brand-500);
 }
 
 #root .app.app-shell .cfo-approvals-page .cfo-review-action.is-clicked {
-  border-color: #704cf3;
-  background: #704cf3;
+  border-color: var(--color-brand-500);
+  background: var(--color-brand-500);
   color: #fff;
 }
 
@@ -3892,18 +3892,18 @@
 }
 #root .app.app-shell .cfo-approvals-page .cfo-refresh-button:hover,
 #root .app.app-shell .cfo-budget-oversight .cfo-refresh-button:hover {
-  border-color: #704cf3 !important;
+  border-color: var(--color-brand-500) !important;
   background: var(--surface) !important;
 }
 .cfo-budget-oversight .cfo-budget-icon { background: #eef3ff; color: #1558a6; }
 .cfo-budget-oversight .cfo-budget-icon--green { background: #e6f6ec; color: #28784c; }
-.cfo-budget-oversight .cfo-budget-icon--violet { background: #efebff; color: #704cf3; }
+.cfo-budget-oversight .cfo-budget-icon--violet { background: #efebff; color: var(--color-brand-500); }
 .cfo-budget-oversight .cfo-budget-icon--amber { background: #fff2da; color: #9a6712; }
 
 /* The CFO School approvals refresh action follows its selected purple tab. */
 #root .app.app-shell .cfo-approvals-page .cfo-school-refresh-button {
-  border-color: #704cf3 !important;
-  background: #704cf3 !important;
+  border-color: var(--color-brand-500) !important;
+  background: var(--color-brand-500) !important;
   color: #fff !important;
 }
 #root .app.app-shell .cfo-approvals-page .cfo-school-refresh-button:hover {
@@ -3914,9 +3914,9 @@
 
 .cfo-purchase-orders .cfo-po-icon { background: #fff2da; color: #9a6712; }
 .cfo-purchase-orders .cfo-po-icon--blue { background: #e8f2ff; color: #1764ba; }
-.cfo-purchase-orders .cfo-po-icon--violet { background: #efebff; color: #704cf3; }
+.cfo-purchase-orders .cfo-po-icon--violet { background: #efebff; color: var(--color-brand-500); }
 .cfo-purchase-orders .cfo-po-icon--green { background: #e6f6ec; color: #28784c; }
 
-.cfo-verification-reviews .cfo-vr-icon { background: #efebff; color: #704cf3; }
+.cfo-verification-reviews .cfo-vr-icon { background: #efebff; color: var(--color-brand-500); }
 .cfo-verification-reviews .cfo-vr-icon--amber { background: #fff2da; color: #9a6712; }
 .cfo-verification-reviews .cfo-vr-icon--red { background: #fff0f0; color: #c53a48; }

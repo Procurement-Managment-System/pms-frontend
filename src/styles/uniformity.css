@@ -284,7 +284,7 @@
   min-height: 0;
   padding: 10px 14px;
   border-radius: var(--card-radius);
-  background: #704cf3;
+  background: var(--color-brand-500);
   color: white;
 }
 .app.app-shell .metric-card::before {
@@ -379,7 +379,7 @@
 .app:not(.light) .app-sidebar--module-active .nav-item.selected,
 .app:not(.light) .app-sidebar--module-active .nav-item.selected span,
 .app:not(.light) .app-sidebar--module-active .nav-item.selected svg {
-  background: #704cf3;
+  background: var(--color-brand-500);
   color: #fff;
 }
 .app:not(.light) .app-sidebar--module-active .nav-item.selected {
@@ -389,7 +389,7 @@
 .app.light .app-sidebar--module-active .nav-item.selected,
 .app.light .app-sidebar--module-active .nav-item.selected span,
 .app.light .app-sidebar--module-active .nav-item.selected svg {
-  background: #704cf3;
+  background: var(--color-brand-500);
   color: #fff;
 }
 .app.light .app-sidebar--module-active .nav-item.selected {
@@ -706,14 +706,14 @@
   color: var(--workspace-purple-ink);
 }
 #root .app.app-shell.non-approver-shell.light .nav-item.selected {
-  background-color: #704cf3;
+  background-color: var(--color-brand-500);
   color: #ffffff;
 }
 #root .app.app-shell.non-approver-shell.light .nav-item.selected :is(span, svg) {
   color: #ffffff;
 }
 #root .app.app-shell.non-approver-shell.light .header-create-request {
-  background-color: #704cf3 !important;
+  background-color: var(--color-brand-500) !important;
   color: #ffffff;
 }
 #root .app.app-shell.non-approver-shell.light .header-role-preview {
@@ -735,7 +735,7 @@
 }
 #root .app.app-shell.non-approver-shell.light :is(input, select, textarea):focus {
   border-color: #a58bef;
-  outline-color: #704cf3;
+  outline-color: var(--color-brand-500);
 }
 #root .app.app-shell.non-approver-shell.light .sa-workspace thead {
   background-color: #eeeefa;
@@ -750,7 +750,7 @@
 }
 #root .app.app-shell.non-approver-shell.light .sa-tabs button[aria-selected='true'] {
   color: var(--workspace-purple-ink);
-  border-color: #704cf3;
+  border-color: var(--color-brand-500);
 }
 #root .app.app-shell.non-approver-shell.light .text-warning {
   color: #876b06;

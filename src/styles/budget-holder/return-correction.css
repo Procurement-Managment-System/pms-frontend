@@ -412,21 +412,21 @@
 }
 
 .return-correction-save-button {
-  border-color: #704cf3;
+  border-color: var(--color-brand-500);
   background: var(--panel);
-  color: #704cf3;
+  color: var(--color-brand-500);
 }
 
 .return-correction-continue-button {
-  border-color: #704cf3 !important;
-  background: #704cf3;
+  border-color: var(--color-brand-500) !important;
+  background: var(--color-brand-500);
   color: #fff;
 }
 .return-correction-save-button:hover:not(:disabled) { background: #f2edff; }
-.return-correction-continue-button:hover:not(:disabled) { border-color: #603de6 !important; background: #603de6; }
+.return-correction-continue-button:hover:not(:disabled) { border-color: var(--color-brand-600) !important; background: var(--color-brand-600); }
 
 .return-correction-actions button:focus-visible {
-  outline: 2px solid #704cf3;
+  outline: 2px solid var(--color-brand-500);
   outline-offset: 2px;
 }
 
