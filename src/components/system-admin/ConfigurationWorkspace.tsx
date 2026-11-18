@@ -1,5 +1,5 @@
 import { DashboardStats } from '../admin-dashboard/DashboardStats.tsx';
-import { CatalogueAvailabilityEditor, type CatalogueAssignment } from './CatalogueAvailabilityEditor.tsx';
+import { CatalogueAvailabilityEditor, CatalogueSchoolTypes, type CatalogueAssignment } from './CatalogueAvailabilityEditor.tsx';
 import {
   createContext,
   Fragment,
@@ -1945,6 +1945,17 @@ function WorkspaceFields({
           )}
           {record.kind === 'School' && (
             <label>
+              School type
+              <select value={String(details.school_type || '')} onChange={(event) => setDetail('school_type', event.target.value)}>
+                <option value="">Not set</option>
+                <option value="nursery">Nursery</option>
+                <option value="primary">Primary</option>
+                <option value="secondary">Secondary</option>
+              </select>
+            </label>
+          )}
+          {record.kind === 'School' && (
+            <label>
               School phone number (optional)
               <input
                 type="tel"
@@ -2080,6 +2091,7 @@ function WorkspaceFields({
       )}
       {tab === 'Catalogue & categories' && (
         <>
+        <CatalogueSchoolTypes value={(details.school_types ?? []) as string[]} onChange={(school_types) => setDetail('school_types', school_types)} />
         <CatalogueAvailabilityEditor value={(details.availability ?? []) as CatalogueAssignment[]}
           onChange={(availability) => setDetail('availability', availability)} />
         <label>

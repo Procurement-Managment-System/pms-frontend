@@ -68,6 +68,7 @@ function GroupedRows({
                     <span className="min-w-0 break-words">
                       {row.name || 'New category'}
                       {row.unit && <small className="block text-muted">Unit: {row.unit}</small>}
+                      <small className="block text-muted">{row.school_types?.length ? row.school_types.join(' · ') : 'All schools'}</small>
                       {row.availability?.length ? <small className="block text-muted">{row.availability.map((scope) =>
                         `${scope.school_name || 'School-specific'}${scope.department_name ? ` · ${scope.department_name}` : ''}`).join('; ')}</small> : null}
                       {row.description && (

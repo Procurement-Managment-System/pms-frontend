@@ -2,6 +2,19 @@ import { useApiCollection } from '../../hooks/useApiCollection.ts';
 
 export type CatalogueAssignment = { school: number; department: number | null; school_name?: string; department_name?: string };
 
+export function CatalogueSchoolTypes({ value, onChange }: { value: string[]; onChange: (value: string[]) => void }) {
+  return <fieldset className="col-span-full flex flex-wrap gap-3 rounded-lg border border-line p-3">
+    <legend>School types</legend>
+    <label className="flex items-center gap-2"><input type="checkbox" checked={!value.length}
+      onChange={(event) => { if (event.target.checked) onChange([]); }} />All schools</label>
+    {['nursery', 'primary', 'secondary'].map((type) => <label key={type} className="flex items-center gap-2">
+      <input type="checkbox" checked={value.includes(type)} onChange={(event) =>
+        onChange(event.target.checked ? [...value, type] : value.filter((entry) => entry !== type))} />
+      {type[0].toUpperCase() + type.slice(1)}
+    </label>)}
+  </fieldset>;
+}
+
 export function CatalogueAvailabilityEditor({ value, onChange }: {
   value: CatalogueAssignment[];
   onChange: (value: CatalogueAssignment[]) => void;
@@ -11,8 +24,8 @@ export function CatalogueAvailabilityEditor({ value, onChange }: {
   const change = (index: number, patch: Partial<CatalogueAssignment>) =>
     onChange(value.map((row, position) => position === index ? { ...row, ...patch } : row));
   return <fieldset className="col-span-full grid min-w-0 gap-2 rounded-lg border border-line p-3">
-    <legend>Availability</legend>
-    {!value.length && <span className="text-sm text-muted">All schools and departments</span>}
+    <legend>Campuses &amp; departments</legend>
+    {!value.length && <span className="text-sm text-muted">All campuses and departments</span>}
     {(schools.error || departments.error) && <p role="alert">Could not load schools and departments.</p>}
     {value.map((row, index) => <div key={index} className="grid min-w-0 gap-2 sm:grid-cols-[1fr_1fr_auto]">
       <select aria-label={`School ${index + 1}`} value={row.school || ''} required
