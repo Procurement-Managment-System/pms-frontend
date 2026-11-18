@@ -16,8 +16,34 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      - name: UI metrics ratchet (warning only until 2026-11-25)
+        run: npm run check:ui
+      - name: Import boundaries (warning only until Phase 3)
+        run: npm run check:boundaries
       - run: npm test
+      - name: Component tests
+        run: npm run test:ui
       - run: npm run build
+      - name: Storybook builds
+        run: npm run build-storybook -- --quiet
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
   
   
 

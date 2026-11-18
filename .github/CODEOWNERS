@@ -1,0 +1,23 @@
+# Who is asked to review changes to each part of the code.
+# GitHub requests a review from the owner of every path a PR touches; the last matching line wins.
+# Replace @OWNER with GitHub usernames (or @org/team) when area owners are agreed.
+# Until then the project lead reviews everything.
+
+*                       @OWNER
+
+# Shared code: changes here affect every page.
+/src/design-system/     @OWNER
+/src/components/ui/     @OWNER
+/src/components/layout/ @OWNER
+/src/lib/               @OWNER
+/scripts/               @OWNER
+/.github/               @OWNER
+
+# Feature areas (add owners as they are agreed)
+# /src/features/requisitions/   @OWNER
+# /src/features/approvals/      @OWNER
+# /src/features/sourcing/       @OWNER
+# /src/features/finance/        @OWNER
+# /src/features/configuration/  @OWNER
+# /src/features/dashboards/     @OWNER
+# /src/features/suppliers/      @OWNER
