@@ -41,7 +41,7 @@ const TOKENS = {
   '#edf0f8': '--gh-light-table',
   '#222a40': '--gh-light-content',
   '#616b82': '--gh-light-muted',
-  '#737e94': '--gh-light-subtle',
+  '#667085': '--gh-light-subtle',
   '#dce1ec': '--gh-light-border',
   '#1d2132': '--gh-dark-topbar',
   '#32374e': '--gh-dark-sidebar',

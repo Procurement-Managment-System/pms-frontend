@@ -36,7 +36,7 @@
   grid-column: 2;
   grid-row: 3;
   align-self: end;
-  color: var(--subtle, #667085);
+  color: var(--subtle, var(--gh-light-subtle));
   font-size: 10px;
   line-height: 1.35;
 }

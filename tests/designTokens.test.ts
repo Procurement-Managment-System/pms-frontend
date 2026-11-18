@@ -125,15 +125,18 @@ test('white text is readable on primary buttons', () => {
   }
 });
 
-// Known gap: the existing "subtle" grey (hints, placeholders) is 3.7–4.1:1 on light backgrounds,
-// below the 4.5:1 guideline for normal text. It is recorded in docs/refactor/PROGRESS.md for a
-// decision. Until then this test stops it getting any lighter.
-test('subtle text does not drop below its current contrast', () => {
+test('hint and placeholder text (subtle) is readable on light backgrounds', () => {
   for (const background of ['surface', 'panel'] as const) {
     const ratio = contrast(
       hex(semanticPalette.subtle[0], rootTokens),
       hex(semanticPalette[background][0], rootTokens),
     );
-    assert.ok(ratio >= 3.7, `light subtle on ${background}: ${ratio.toFixed(2)}:1`);
+    assert.ok(ratio >= NORMAL_TEXT, `light subtle on ${background}: ${ratio.toFixed(2)}:1 (needs ${NORMAL_TEXT})`);
   }
+});
+
+test('subtle text stays lighter than secondary text so hints still read as hints', () => {
+  const subtle = luminance(hex('--gh-light-subtle', rootTokens));
+  const muted = luminance(hex('--gh-light-muted', rootTokens));
+  assert.ok(subtle > muted, 'subtle should be lighter than muted in the light theme');
 });
