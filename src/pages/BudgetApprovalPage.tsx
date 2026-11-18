@@ -150,6 +150,15 @@ export function BudgetApprovalPage({
   const [returnedSelectedId, setReturnedSelectedId] = useState<number | null>(null);
   const [rejectedSelectedId, setRejectedSelectedId] = useState<number | null>(null);
   const [allSelectedId, setAllSelectedId] = useState<number | null>(focusRequestId);
+  const actionRequestId = actionPage?.record.id;
+  useEffect(() => {
+    if (actionRequestId == null || (isReviewDetail(reviewDetails[actionRequestId]) && reviewDetails[actionRequestId].department_budget !== undefined)) return;
+    const controller = new AbortController();
+    void requisitionsApi.getReview(actionRequestId, controller.signal)
+      .then((detail) => { if (!controller.signal.aborted) setReviewDetails((current) => ({ ...current, [actionRequestId]: detail })); })
+      .catch(() => { if (!controller.signal.aborted) setActionError('Could not load request.'); });
+    return () => controller.abort();
+  }, [actionRequestId, reviewDetails]);
   const [sessionApproved, setSessionApproved] = useState(() => {
     try {
       const saved: unknown = JSON.parse(
@@ -462,7 +471,7 @@ export function BudgetApprovalPage({
     };
   });
 
-  if (reviewPageId !== null) {
+  if (reviewPageId !== null && actionPage === null) {
     const reviewRecord = records.find((record) => record.id === reviewPageId);
     const canReviewSelected = reviewRecord?.status === 'SUBMITTED' && reviewRecord.can_review === true;
     return <DashboardPageLayout eyebrow="Budget Holder / Approval / Review" title="Review request" description="Review request details, workflow, budget impact, items and supporting documents." className="budget-approval-page">
@@ -482,30 +491,49 @@ export function BudgetApprovalPage({
   }
 
   if (actionPage !== null) {
+    const actionRecord = reviewDetails[actionPage.record.id] ?? actionPage.record;
     const handleContinue = async (decision: Decision, reason: string) => {
-      const saved = await decide(actionPage.record, decision, reason);
+      const saved = await decide(actionRecord, decision, reason);
       if (saved) {
         setActionPage(null);
+        setReviewPageId(null);
         if (initialAction) onBackToQueue?.();
       }
       return saved;
     };
     const onBack = () => {
       setActionError('');
+      setActionPage(null);
+      setReviewPageId(null);
       if (initialAction) onBackToQueue?.();
-      else setActionPage(null);
     };
+    if (!isReviewDetail(actionRecord) || actionRecord.department_budget === undefined) return <DashboardPageLayout eyebrow="Budget Holder / Requests" title="Review request" description={actionRecord.title}>
+      {actionError ? <p role="alert">{actionError}</p> : <p role="status">Loading…</p>}
+      <button type="button" onClick={onBack}>Back to queue</button>
+    </DashboardPageLayout>;
     return actionPage.type === 'approve' ? (
       <BudgetHolderApproveRequestPage
-        record={actionPage.record}
+        record={actionRecord}
         error={actionError}
         onViewBudget={onViewBudget}
         onBack={onBack}
         onContinue={handleContinue}
+        onRequestException={async (reason) => {
+          setActionError('');
+          try {
+            const updated = await requisitionsApi.requestBudgetException(actionRecord.id, reason);
+            setReviewDetails((current) => ({ ...current, [updated.id]: { ...actionRecord, ...updated, can_approve: false } }));
+            setNotice('Sent for exception review.');
+            setActionPage(null);
+            setReviewPageId(null);
+            setRevision((value) => value + 1);
+            if (initialAction) onBackToQueue?.();
+          } catch (error) { setActionError(error instanceof Error ? error.message : 'Could not send for review.'); }
+        }}
       />
     ) : (
       <BudgetHolderReturnRequestPage
-        record={actionPage.record}
+        record={actionRecord}
         error={actionError}
         onViewBudget={onViewBudget}
         onBack={onBack}

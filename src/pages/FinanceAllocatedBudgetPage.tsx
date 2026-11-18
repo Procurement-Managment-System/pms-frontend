@@ -3,6 +3,8 @@ import { LuDownload, LuSearch } from 'react-icons/lu';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import { loadFinanceBudgetDashboard, type FinanceBudgetDashboard, type FinanceMoney } from '../api/budgets/financeDashboard.ts';
 import { FinanceAlert } from '../components/finance/FinanceAlert.tsx';
+import { ItemBudgetsTable } from '../components/budget-holder/ItemBudgetsTable.tsx';
+import { BudgetExceptionsQueue } from '../components/finance/BudgetExceptionsQueue.tsx';
 import '../styles/finance-allocated-budget.css';
 
 type Allocation = { id: string; campus: string; department: string; allocated: number; committed: number; spent: number; remaining: number };
@@ -63,5 +65,7 @@ export function FinanceAllocatedBudgetPage() {
       })}{!rows.length && <tr><td className="fab-empty" colSpan={9}>{loading ? 'Loading allocations…' : 'No finance budget data matches these filters.'}</td></tr>}</tbody></table></div>
       <footer><span>Showing {rows.length} department aggregates</span><span className="fab-preview-note">{loading ? 'Refreshing…' : 'Live data from Finance budget dashboard'}</span></footer>
     </section>
+    <ItemBudgetsTable financialYear={year ? Number(year) : undefined} department={department} school={campus} />
+    <BudgetExceptionsQueue />
   </DashboardPageLayout>;
 }

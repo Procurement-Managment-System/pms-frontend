@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { LuChartColumn, LuSearch, LuWallet } from 'react-icons/lu';
 import { BudgetMetricCard } from '../components/budget-holder/BudgetMetricCard.tsx';
+import { ItemBudgetsTable } from '../components/budget-holder/ItemBudgetsTable.tsx';
 import { newestFinancialYearsFirst } from '../components/budget-holder/financialYearOptions.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import type { BudgetToolbarActions } from '../components/budget-holder/BudgetToolbarActions.ts';
@@ -162,5 +163,6 @@ export function BudgetHolderAllocatedBudgetPage({ onToolbarActionsChange }: {
       </tbody></table></div>
       <footer>Showing {rows.length} allocation line{rows.length === 1 ? '' : 's'} <span>{budgets[0]?.financialYear?.name ?? 'Current financial year'}{periodId ? ` · ${yearPeriods.find((period) => period.id === periodId)?.name ?? ''}` : ''}</span></footer>
     </section>
+    <ItemBudgetsTable financialYear={activeYearId} department={departmentId} budgetPeriod={periodId} />
   </DashboardPageLayout>;
 }

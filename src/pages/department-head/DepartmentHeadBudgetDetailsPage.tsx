@@ -6,6 +6,7 @@ import { BudgetEmptyState, BudgetErrorState, BudgetLoadingState, BudgetPageHeade
 import type { BudgetMetric } from '../../api/budgets/budgetTypes.ts';
 import { formatBudgetAmount } from '../../utils/budgets/budgetFormatters.ts';
 import { useDepartmentBudget } from '../../hooks/department-head/budgets/useDepartmentBudget.ts';
+import { ItemBudgetsTable } from '../../components/budget-holder/ItemBudgetsTable.tsx';
 import '../../styles/department-head/budgets/budgets.css';
 import '../../styles/department-head/compactWorkspaceTypography.css';
 
@@ -85,6 +86,7 @@ export function DepartmentHeadBudgetDetailsPage({
         {loading && !budget ? <BudgetLoadingState /> : error ? <BudgetErrorState status={error.status} message={error.message} onRetry={reload} /> : budget && <>
           <section className="grid gap-2 rounded-xl border border-line bg-panel p-4 text-content shadow-sm" role="status"><h2 className="m-0 text-[11px] font-medium text-muted">{copy.title}</h2><p className="m-0 max-w-[650px] text-[11px] leading-relaxed text-muted">{copy.description}</p><strong className="text-[22px]">{values[metric]}</strong><p className="m-0 text-[10px] text-muted">{budget.department.name} department · Live requisition data</p>{budget.allocationUnavailableReason && <p className="m-0 text-[10px] text-muted">{budget.allocationUnavailableReason}</p>}</section>
           <div className="overflow-hidden rounded-xl border border-line bg-panel"><h2 className="px-4 py-3 text-[13px]">Related commitments</h2>{commitmentsList.length ? <div className="overflow-x-auto"><table className="w-full text-left text-[10px]"><thead className="bg-table text-muted"><tr>{['Request', 'Requester', 'Cost centre', 'Status', 'Amount', 'Updated'].map((heading) => <th className="px-3 py-2" key={heading}>{heading}</th>)}</tr></thead><tbody>{commitmentsList.map((item) => <tr className="border-t border-line" key={item.id}>{[item.reference, item.requester, item.costCentre, item.status, formatBudgetAmount(item.amount), item.date].map((value, index) => <td className="px-3 py-2" key={index}>{value}</td>)}</tr>)}</tbody></table></div> : <BudgetEmptyState title="No commitments" detail="Submitted and approved requisitions for your department will appear here." />}</div>
+          <ItemBudgetsTable financialYear={budget.financialYear?.id} department={String(budget.department.id)} />
         </>}
       </main>
     </div>
