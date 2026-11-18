@@ -28,6 +28,7 @@ const UNAVAILABLE = [
   '/api/configuration/workspace',
   '/api/configuration/organisation-import',
   '/api/department/dashboard',
+  '/api/requisitions/supplier-invitations',
   '/api/finance/budget-dashboard',
 ];
 
