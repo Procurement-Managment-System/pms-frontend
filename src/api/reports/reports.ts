@@ -30,6 +30,11 @@ export interface ReportHistoryItem extends Omit<ReportRun, 'columns' | 'results'
   generated_by_username: string | null;
 }
 
+export function orderedReportResults(report: Pick<ReportRun, 'report_type' | 'results'>) {
+  if (report.report_type !== 'system_activity') return report.results;
+  return [...report.results].sort((left, right) => Number(left.id) - Number(right.id));
+}
+
 export interface ReportHistoryPage {
   count: number;
   next: string | null;
@@ -125,8 +130,10 @@ export const reportsApi = {
     (withoutAuth ? requestWithoutAuth : request)<ReportRun>(`/api/reports/${id}/`),
   download: async (id: number, format: 'csv' | 'excel' | 'pdf', withoutAuth = false) => {
     const report = await (withoutAuth ? requestWithoutAuth : request)<ReportRun>(`/api/reports/${id}/`);
-    if (format === 'pdf') downloadReportPdf(report);
-    else if (format === 'csv') downloadCsv(`${report.title}-${report.id}.csv`, report.columns, report.results.map((row) => report.columns.map((column) => row[column])));
-    else downloadExcel(`${report.title}-${report.id}.xls`, report.columns, report.results.map((row) => report.columns.map((column) => row[column])));
+    const results = orderedReportResults(report);
+    const orderedReport = { ...report, results };
+    if (format === 'pdf') downloadReportPdf(orderedReport);
+    else if (format === 'csv') downloadCsv(`${report.title}-${report.id}.csv`, report.columns, results.map((row) => report.columns.map((column) => row[column])));
+    else downloadExcel(`${report.title}-${report.id}.xls`, report.columns, results.map((row) => report.columns.map((column) => row[column])));
   },
 };
