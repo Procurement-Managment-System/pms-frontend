@@ -35,7 +35,7 @@
   min-height: 36px;
   padding: 6px 16px;
   border-radius: 7px;
-  background: #704cf3 !important;
+  background: var(--color-brand-500) !important;
   color: white;
   font-size: 16px !important;
   white-space: nowrap;
@@ -533,7 +533,7 @@
   opacity: 1;
 }
 #root .non-approver-dashboard .calendar-grid button.chosen-day {
-  background: #704cf3;
+  background: var(--color-brand-500);
   color: #fff;
 }
 #root .non-approver-dashboard .calendar-grid button.current-day {
@@ -904,19 +904,19 @@
 
 /* Supplier Contracts & Awards page, using shared theme tokens for light/dark mode. */
 .supplier-contracts-heading { display:flex; align-items:center; gap:9px; min-width:0; padding:2px 2px 5px; }
-.supplier-contracts-mark { display:grid; width:30px; height:30px; flex:0 0 auto; place-items:center; border:1px solid color-mix(in srgb,var(--accent,#704cf3) 55%,var(--line)); border-radius:7px; background:color-mix(in srgb,var(--accent,#704cf3) 18%,var(--panel)); color:var(--accent,#8b7aff); }
+.supplier-contracts-mark { display:grid; width:30px; height:30px; flex:0 0 auto; place-items:center; border:1px solid color-mix(in srgb,var(--accent,var(--color-brand-500)) 55%,var(--line)); border-radius:7px; background:color-mix(in srgb,var(--accent,var(--color-brand-500)) 18%,var(--panel)); color:var(--accent,#8b7aff); }
 .supplier-contracts-heading h1 { margin:0; color:var(--content); font-size:13px; }.supplier-contracts-heading p { margin:2px 0 0; color:var(--muted); font-size:7px; }
-.supplier-contracts-heading > button { display:flex; min-height:23px; align-items:center; gap:5px; margin-left:auto; padding:0 9px; border:1px solid var(--accent,#704cf3); border-radius:5px; background:var(--accent,#704cf3); color:white; font-size:7px; white-space:nowrap; }.supplier-contracts-heading button svg { width:11px; }
+.supplier-contracts-heading > button { display:flex; min-height:23px; align-items:center; gap:5px; margin-left:auto; padding:0 9px; border:1px solid var(--accent,var(--color-brand-500)); border-radius:5px; background:var(--accent,var(--color-brand-500)); color:white; font-size:7px; white-space:nowrap; }.supplier-contracts-heading button svg { width:11px; }
 .supplier-contracts-stats { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:7px; }
 .supplier-contracts-stats article { display:grid; min-height:53px; grid-template-columns:20px 1fr; align-content:center; column-gap:7px; padding:7px; border:1px solid var(--line); border-radius:6px; background:var(--panel); color:var(--content); }
 .supplier-contracts-stats article > svg { grid-row:span 3; align-self:center; width:18px; height:18px; padding:4px; border-radius:5px; background:color-mix(in srgb,currentColor 13%,var(--panel)); }
 .supplier-contracts-stats article strong { font-size:11px; line-height:1.1; }.supplier-contracts-stats article span { font-size:7px; font-weight:600; }.supplier-contracts-stats article small { color:var(--muted); font-size:6px; }
 .supplier-contracts-stats .total { color:#8876ff; }.supplier-contracts-stats .awards { color:#24c987; }.supplier-contracts-stats .contracts { color:#35a9ef; }.supplier-contracts-stats .soon { color:#e5a92e; }.supplier-contracts-stats .completed { color:#ed6583; }
 .supplier-contracts-toolbar { display:flex; min-width:0; align-items:center; gap:7px; padding:5px; border:1px solid var(--line); border-radius:6px; background:var(--panel); }
-.supplier-contracts-tabs { display:flex; gap:4px; }.supplier-contracts-tabs button,.supplier-contracts-filter { display:flex; min-height:22px; flex:0 0 auto; align-items:center; gap:4px; padding:0 7px; border:1px solid transparent; border-radius:4px; background:transparent; color:var(--muted); font-size:6px; }.supplier-contracts-tabs button svg,.supplier-contracts-filter svg { width:10px; height:10px; }.supplier-contracts-tabs button.active { background:var(--accent,#704cf3); color:#fff; }
+.supplier-contracts-tabs { display:flex; gap:4px; }.supplier-contracts-tabs button,.supplier-contracts-filter { display:flex; min-height:22px; flex:0 0 auto; align-items:center; gap:4px; padding:0 7px; border:1px solid transparent; border-radius:4px; background:transparent; color:var(--muted); font-size:6px; }.supplier-contracts-tabs button svg,.supplier-contracts-filter svg { width:10px; height:10px; }.supplier-contracts-tabs button.active { background:var(--accent,var(--color-brand-500)); color:#fff; }
 .supplier-contracts-toolbar > label { display:flex; min-width:80px; height:22px; flex:1; align-items:center; gap:5px; margin-left:auto; padding:0 7px; border:1px solid var(--line); border-radius:4px; background:var(--surface); color:var(--muted); }.supplier-contracts-toolbar > label svg { width:10px; flex:0 0 auto; }.supplier-contracts-toolbar input { width:100%; min-width:0; border:0; outline:0; background:transparent; color:var(--content); font:inherit; font-size:6px; }.supplier-contracts-filter { border-color:var(--line); background:var(--surface); color:var(--content); }
 .supplier-contracts-table-card { min-width:0; overflow:hidden; border:1px solid var(--line); border-radius:6px; background:var(--panel); }.supplier-contracts-table-card .supplier-po-table-scroll table { min-width:700px; font-size:6px; }.supplier-contracts-table-card .supplier-po-table-scroll th { padding:6px; background:var(--surface); font-size:5px; text-transform:uppercase; }.supplier-contracts-table-card .supplier-po-table-scroll td { padding:6px; font-size:6px; }.supplier-contracts-table-card .supplier-po-table-scroll td.supplier-contract-title { color:var(--content); }.supplier-contracts-table-card .supplier-po-table-scroll td:last-child button { padding:3px 7px; }
-.supplier-contract-type,.supplier-contract-status { display:inline-flex; align-items:center; gap:3px; padding:3px 6px; border-radius:999px; background:color-mix(in srgb,var(--accent,#704cf3) 15%,var(--panel)); color:var(--content); font-size:5px; white-space:nowrap; }.supplier-contract-type.award { color:#a18dff; }.supplier-contract-type.contract { color:#43b8f1; }.supplier-contract-status.awarded,.supplier-contract-status.active { background:color-mix(in srgb,#13a96b 17%,var(--panel)); color:#15945f; }.supplier-contract-status.pending { background:color-mix(in srgb,#378ce1 17%,var(--panel)); color:#357bc1; }.supplier-contract-status.expiring-soon { background:color-mix(in srgb,#e4a626 20%,var(--panel)); color:#b37b09; }.supplier-contract-status.completed { background:color-mix(in srgb,var(--muted) 16%,var(--panel)); color:var(--muted); }
+.supplier-contract-type,.supplier-contract-status { display:inline-flex; align-items:center; gap:3px; padding:3px 6px; border-radius:999px; background:color-mix(in srgb,var(--accent,var(--color-brand-500)) 15%,var(--panel)); color:var(--content); font-size:5px; white-space:nowrap; }.supplier-contract-type.award { color:#a18dff; }.supplier-contract-type.contract { color:#43b8f1; }.supplier-contract-status.awarded,.supplier-contract-status.active { background:color-mix(in srgb,#13a96b 17%,var(--panel)); color:#15945f; }.supplier-contract-status.pending { background:color-mix(in srgb,#378ce1 17%,var(--panel)); color:#357bc1; }.supplier-contract-status.expiring-soon { background:color-mix(in srgb,#e4a626 20%,var(--panel)); color:#b37b09; }.supplier-contract-status.completed { background:color-mix(in srgb,var(--muted) 16%,var(--panel)); color:var(--muted); }
 /* The old PO detail view remains in the component for its existing actions, but the supplier menu presents the contracts register. */
 .supplier-contracts-page > .supplier-po-tabs,.supplier-contracts-page > .supplier-po-list-card,.supplier-contracts-page > .supplier-po-detail-title,.supplier-contracts-page > .supplier-po-overview,.supplier-contracts-page > .supplier-po-detail-grid,.supplier-contracts-page > .supplier-po-actions { display:none; }
 @media(max-width:700px) { .supplier-contracts-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }.supplier-contracts-toolbar { flex-wrap:wrap; }.supplier-contracts-toolbar > label { order:2; flex-basis:calc(100% - 60px); }.supplier-contracts-filter { order:3; }.supplier-contracts-tabs { flex:1; }.supplier-contracts-heading p { max-width:230px; } }
@@ -948,7 +948,7 @@
 .supplier-contracts-filter { min-height:31px; }
 .supplier-contracts-page > .supplier-contracts-tabs { display:flex; flex-wrap:wrap; gap:7px; padding:1px 0; }
 .supplier-contracts-page > .supplier-contracts-tabs button { min-height:29px; padding:0 13px; border:1px solid var(--line); border-radius:999px; background:var(--panel); color:var(--content); font-size:8px; }
-.supplier-contracts-page > .supplier-contracts-tabs button.active { border-color:var(--accent,#704cf3); background:var(--accent,#704cf3); color:#fff; box-shadow:0 1px 3px color-mix(in srgb,var(--accent,#704cf3) 28%,transparent); }
+.supplier-contracts-page > .supplier-contracts-tabs button.active { border-color:var(--accent,var(--color-brand-500)); background:var(--accent,var(--color-brand-500)); color:#fff; box-shadow:0 1px 3px color-mix(in srgb,var(--accent,var(--color-brand-500)) 28%,transparent); }
 .supplier-contracts-page > .supplier-contracts-tabs button svg { width:11px; height:11px; }
 
 .supplier-deliveries-page { display:grid; min-width:0; align-content:start; gap:10px; color:var(--content); }
@@ -960,7 +960,7 @@
 .supplier-delivery-kpis .all { color:#8b73f5; }.supplier-delivery-kpis .done { color:#18bb70; }.supplier-delivery-kpis .transit { color:#238fd1; }.supplier-delivery-kpis .pending { color:#d79812; }.supplier-delivery-kpis .delayed { color:#dd4660; }
 .supplier-delivery-tabs { display:flex; gap:5px; overflow-x:auto; padding:1px 0; scrollbar-width:thin; }
 .supplier-delivery-tabs button { display:flex; flex:0 0 auto; align-items:center; gap:3px; min-height:24px; padding:0 10px; border:1px solid var(--line); border-radius:999px; background:var(--panel); color:var(--muted); font-size:7px; white-space:nowrap; }
-.supplier-delivery-tabs button.active { border-color:var(--accent,#704cf3); background:var(--accent,#704cf3); color:#fff; }
+.supplier-delivery-tabs button.active { border-color:var(--accent,var(--color-brand-500)); background:var(--accent,var(--color-brand-500)); color:#fff; }
 .supplier-delivery-filters { display:flex; min-width:0; gap:7px; }
 .supplier-delivery-filters label { display:flex; height:29px; min-width:100px; flex:1; align-items:center; gap:6px; padding:0 8px; border:1px solid var(--line); border-radius:5px; background:var(--panel); color:var(--muted); }.supplier-delivery-filters label svg { width:12px; flex:0 0 auto; }.supplier-delivery-filters input { width:100%; min-width:0; border:0; outline:0; background:transparent; color:var(--content); font:inherit; font-size:7px; }
 .supplier-delivery-filters select,.supplier-delivery-filters > button { min-height:29px; padding:0 9px; border:1px solid var(--line); border-radius:5px; background:var(--panel); color:var(--content); font:inherit; font-size:7px; }.supplier-delivery-filters > button { display:flex; align-items:center; gap:4px; }.supplier-delivery-filters > button svg { width:11px; }
@@ -1080,8 +1080,8 @@
 .app.app-shell .supplier-opportunity-subtabs button.selected,
 .app.app-shell .supplier-contracts-tabs button.active,
 .app.app-shell .supplier-delivery-tabs button.active {
-  border-color:#704cf3 !important;
-  background:#704cf3 !important;
+  border-color:var(--color-brand-500) !important;
+  background:var(--color-brand-500) !important;
   color:#fff !important;
 }
 /* Give supplier quotation detail dialogs more room and readable content. */

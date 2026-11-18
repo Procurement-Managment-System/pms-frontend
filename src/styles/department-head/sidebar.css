@@ -59,7 +59,7 @@
 }
 
 .department-head-sidebar .nav-item.selected {
-  background: #704cf3 !important;
+  background: var(--color-brand-500) !important;
   color: #fff !important;
 }
 
@@ -191,7 +191,7 @@
 .app.app-shell .app-sidebar--budget-holder .nav-item.selected,
 .app.app-shell .app-sidebar--budget-holder .nav-item.selected span,
 .app.app-shell .app-sidebar--budget-holder .nav-item.selected svg {
-  background: #704cf3 !important;
+  background: var(--color-brand-500) !important;
   color: #fff !important;
 }
 
@@ -292,7 +292,7 @@
 .app.app-shell .app-sidebar--finance .nav-item svg { width: 14px !important; height: 14px !important; color: var(--muted) !important; }
 .app.app-shell .app-sidebar--finance .nav-item.selected,
 .app.app-shell .app-sidebar--finance .nav-item.selected span,
-.app.app-shell .app-sidebar--finance .nav-item.selected svg { background: #704cf3 !important; color: #fff !important; }
+.app.app-shell .app-sidebar--finance .nav-item.selected svg { background: var(--color-brand-500) !important; color: #fff !important; }
 .app.app-shell .app-sidebar--finance :is(.requester-workspace-heading, .nav-group-toggle) { color: var(--muted) !important; }
 .app.app-shell .app-sidebar--finance .sidebar-bottom { margin: 0; padding: 6px 8px 0; border-top: 1px solid var(--line) !important; }
 .app.app-shell .app-sidebar--finance .sidebar-bottom button { min-height: 29px; padding: 5px 0; color: var(--content) !important; font-family: Montserrat, Arial, sans-serif !important; font-size: 12px !important; font-weight: 500; }

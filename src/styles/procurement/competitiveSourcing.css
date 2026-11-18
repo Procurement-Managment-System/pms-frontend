@@ -244,7 +244,7 @@
 }
 .supplier-invitation-page[data-theme='dark'] {
   --panel: #252a40;
-  --surface: #1d2132;
+  --surface: var(--gh-dark-topbar);
   --line: #3b4158;
   --content: #f4f5fc;
   --muted: #b6c2df;

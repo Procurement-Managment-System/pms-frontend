@@ -307,7 +307,7 @@ export function Header({
                 className={`flex h-12 w-12 shrink-0 items-center
           justify-center rounded-full text-sm font-bold
           text-white transition-colors duration-300
-          bg-[#8980FF] dark:bg-[#625A83]`}
+          bg-brand-400 dark:bg-[#625A83]`}
               >
                 {savedProfile.photoUrl && failedPhoto !== savedProfile.photoUrl ? (
                   <img
@@ -363,7 +363,7 @@ export function Header({
                 navigate('Personal settings');
               }}
               className="flex w-full items-center justify-center gap-2
-        rounded-lg bg-[#8980FF] px-4 py-2.5
+        rounded-lg bg-brand-400 px-4 py-2.5
         text-sm font-semibold text-white
         transition-colors duration-300 hover:bg-[#766BEF]
         focus:outline-none focus:ring-2 focus:ring-[#B3ADFF]"

@@ -148,3 +148,141 @@ All figures were re-measured from `src/`.
 - The existing tests create `greenhill-*` cache folders in the repo root when `TEMP`/`TMP` is unset (Linux/macOS). Add them to `.gitignore` or fix the tests in a later PR.
 
 **Next:** Phase 1, design tokens. The plan will be written here for approval first.
+
+---
+
+## Phase 1 — Design tokens
+
+**Status:** IN PROGRESS — plan approved 18 Nov 2026.
+**Branch:** `refactor/phase-1-tokens`, from `dev` at `dfadd91` (Phase 0 merge, PR #7).
+
+### What exists today (measured 18 Nov 2026)
+
+- **A partial token system already exists.** `src/styles.css` has a Tailwind `@theme inline` block with semantic colours (`surface`, `panel`, `shell`, `content`, `muted`, `subtle`, `line`, `table`, `accent`, `success`, `warning`) and a type scale (`text-xs` … `text-3xl`). Code already uses them as `bg-surface`, `text-muted` and so on. **Phase 1 keeps these names** so existing classes keep working.
+- **The semantic values are defined in 7 places with different values.** For example, light `--surface` is `#f2f4fa` (`styles.css`, `shell.css`), `#f6f7f9` (`operations.css`), `rgb(234, 243, 249)` (`nonApproverDashboard.css`), `#f2f5fb` (`uniformity.css`) and `#f5f6fa` (`competitiveSourcing.css`). This is one reason areas look slightly different.
+- **Dark theme values exist** as `--gh-dark-*` variables in `styles.css`, and the theme is switched by a `light`/`dark` class on `.app.app-shell` (plus `.department-head-screen.theme-*`).
+- **Colours:** 1,462 distinct hex values, 3,060 uses. Purple/violet has 295 shades (973 uses), blue/navy 431, green 208, red 180 and amber 171. Most are used once or twice.
+- **Font sizes:** 32 distinct sizes. About 960 uses are **below 12px**: 10px ×522, 9px ×219, 8px ×112, 7px ×60, 6px ×48.
+- **Radius:** 47 distinct values. Tailwind's `rounded-lg` (8px, 604 uses), `rounded-xl` (12px, 312) and `rounded-md` (6px, 165) dominate.
+- **Shadows:** 74 distinct `box-shadow` values.
+- **Control heights:** at least 8 common sizes, 28–42px; the `uniformity.css` token is 30px.
+- **Spacing:** Tailwind 4's default 4px scale is already in use (`p-4`, `gap-6` and so on). Its steps 1, 2, 3, 4, 6, 8, 12 are exactly the planned 4, 8, 12, 16, 24, 32, 48px scale, so no Tailwind override is needed.
+
+### Approach: define now, change visuals area by area later
+
+Phase 1 creates the single source of tokens and moves code onto it **without changing how any screen looks**. Visible refinements (unifying the 5 light surface shades, bigger minimum text, taller controls, fewer shades) happen screen by screen in Phases 5–8, each with before/after screenshots. Phase 1 stays safe to merge while the rest of the team keeps shipping.
+
+### Planned tokens (`src/design-system/tokens.css`)
+
+**Brand purple** (the existing values; only the gaps are new):
+
+| Token | Value | Source |
+|---|---|---|
+| `brand-50` | `#efeaff` | existing (23 uses) |
+| `brand-100` | `#e2dbff` | new, fills the gap |
+| `brand-200` | `#cbc2ff` | new, fills the gap |
+| `brand-300` | `#afa9ff` | existing (14) |
+| `brand-400` | `#8980ff` | existing (31) |
+| `brand-500` | `#704cf3` | existing (240): **primary** |
+| `brand-600` | `#603de6` | existing (17): hover |
+| `brand-700` | `#4b2ac7` | existing (38): pressed / strong text |
+| `brand-800` | `#3a1fa0` | new, for dark-mode text on tints |
+| `brand-900` | `#26156b` | new |
+
+`--color-accent` stays as an alias of `brand-500`, so existing `text-accent`/`bg-accent` keep working.
+
+**Semantic surfaces and text** (same names as today; one definition for each theme):
+
+| Token | Light | Dark |
+|---|---|---|
+| `surface` (page background) | `#f2f4fa` | `#1d2132` |
+| `shell` (sidebar/top bar) | `#edf2f8` | `#32374e` |
+| `panel` (cards) | `#ffffff` | `#252a41` |
+| `table` (table header / zebra) | `#edf0f8` | `#32374e` |
+| `content` (main text) | `#222a40` | `#f1f3f8` |
+| `muted` (secondary text) | `#616b82` | `#aab2c5` |
+| `subtle` (hints, placeholders) | `#737e94` | `#7f8aa3` |
+| `line` (borders) | `#dce1ec` | `#3a4058` |
+
+These are today's main app-shell values. The other area-specific definitions (operations, non-approver dashboard, uniformity, competitive sourcing) **stay as they are in Phase 1** and are removed when each area is refined.
+
+**Status colours** (text / background / border for each, light and dark): `success` (green, from today's `#46c77d` / `#15803d` family), `warning` (amber, `#f1c744` / `#896400`), `danger` (red, `#dc2626` / `#b42318`), `info` (see question 3). Status colours are never used as brand colours.
+
+**Type:** keep today's Tailwind scale (`text-xs` 12px … `text-3xl` 27px) and add semantic roles: `page-title`, `section-title`, `card-title`, `body`, `label`, `caption`, plus the font families (Montserrat, Poppins). **Minimum size token: 12px** (see question 1).
+
+**Radius:** `sm` 6px, `md` 8px, `lg` 12px, `xl` 16px, `pill`. These are Tailwind's `rounded-md`/`lg`/`xl`/`2xl`/`full`, the sizes already used most.
+
+**Shadows:** `shadow-card`, `shadow-popover`, `shadow-modal`, chosen from the most-used existing values.
+
+**Spacing:** CSS variables `--space-1` … `--space-12` that equal Tailwind's steps, for use in plain CSS files. Allowed steps: 1, 2, 3, 4, 6, 8, 12 (4–48px).
+
+**Control heights:** `--control-sm` and `--control-md` (see question 2).
+
+### Planned work, one commit per step
+
+1. `feat:` create `src/design-system/tokens.css` with the tokens above, and import it first in `styles.css`. Move the existing `@theme inline` block and the `--gh-dark-*` variables into it **without changing any value**.
+2. `test:` token checks in `tests/designTokens.test.ts`:
+   - every token is defined for both light and dark;
+   - **WCAG contrast:** `content`, `muted` and status text pass 4.5:1 on `surface` and `panel` in both themes (a failure is reported to you, not silently changed).
+3. `chore:` add `scripts/codemods/hex-to-tokens.mjs`. It replaces only hex values that **exactly** equal a token value: 405 uses in 38 files, including `#704cf3` ×240. Tailwind arbitrary values like `bg-[#704cf3]` become `bg-brand-500` (164 of them). Colours that are only *close* to a token are left alone.
+4. `refactor:` run the codemod and commit its output **on its own**, so it can be re-run instead of hand-merged.
+5. `docs:` add a Storybook "Foundations / Tokens" page: colour swatches in light and dark, the type scale, radius, shadows and spacing.
+6. `chore:` lower the metrics baseline (`npm run check:ui -- --update`). Expected: about −400 hex uses, −164 arbitrary values, a few fewer distinct colours.
+7. `docs:` update `README.md` and `docs/layouts.md` with how to use tokens, and record results here.
+
+**Visual change: none.** An exact hex value replaced by a variable holding the same value renders identically. Checked with the Storybook build and before/after screenshots of the main dashboards.
+
+### Risks
+
+- **Merge conflicts from the codemod:** it touches 38 files other people may be editing. To limit this: the codemod is a separate commit, merge it fast, and anyone with an open branch runs `node scripts/codemods/hex-to-tokens.mjs` after pulling `dev` and gets the same result.
+- **Cascade differences:** a variable must be defined wherever it is used. Brand and status tokens go on `:root` through `@theme`, so they are defined everywhere, including the Department Head screens and supplier invitation pages that sit outside `.app-shell`.
+- **Dark mode:** semantic tokens switch on the existing `.dark` / `.theme-dark` classes; no new mechanism is added.
+
+### Answers (18 Nov 2026)
+
+1. **Minimum text size:** 12px (`--text-min`). Smaller sizes are raised screen by screen in Phases 5–8.
+2. **Control height:** 40px standard (`--control-height-md`), 32px compact (`--control-height-sm`).
+3. **Info status colour:** blue. Purple always means brand / action.
+
+Note: `dev` at `dfadd91` also contains 3 catalogue commits from a teammate. They added 1 Tailwind arbitrary value (1,359 → 1,360); the ratchet reported it as a warning.
+
+### Result
+
+**Status:** DONE — 18 Nov 2026, waiting for review and merge into `dev`.
+
+**Commits on `refactor/phase-1-tokens`:**
+
+1. `feat:` `src/design-system/tokens.css`: brand scale, status colours (light and dark), radius, shadows, type roles, spacing steps and control heights. The existing `@theme` block and dark palette moved in unchanged; the app shell and Department Head light themes now share one light palette.
+2. `test:` `tests/designTokens.test.ts`, 8 tests for completeness and WCAG contrast.
+3. `chore:` `scripts/codemods/hex-to-tokens.mjs`.
+4. `refactor:` codemod output: 380 values in 35 files.
+5. `docs:` Storybook **Foundations / Tokens** page.
+6. `chore:` metrics baseline lowered.
+7. `docs:` README, `docs/layouts.md` and this log.
+
+**Metrics** (from `dev` at `dfadd91`):
+
+| Metric | Before | After |
+|---|---|---|
+| Hex colour occurrences | 3,060 | **2,654** (−406) |
+| Distinct hex colours in CSS | 1,337 | **1,319** (−18) |
+| Tailwind arbitrary values | 1,360 | **1,207** (−153) |
+| Distinct spacing px values | 39 | 39 |
+| Inline style blocks | 90 | 90 |
+| Files over 400 lines | 36 | 36 |
+
+**Visual change: none.** The token file only moved existing values. Each codemod replacement points at a fixed token with the same value. Building before and after showed the compiled CSS differs only in referencing those values through variables. All 19 new class names compile: 17 as utilities and 2 inside `@apply`, with no unknown-utility errors.
+
+**Checks:** lint 0 errors (124 warnings, unchanged); `npm test` 168/168 (160 existing + 8 token tests); `npm run test:ui` 4/4; build, Storybook build, `check:ui` and `check:boundaries` all pass. Playwright again runs in CI only.
+
+**Found during this phase, for later phases:**
+
+- **Subtle grey contrast:** `--gh-light-subtle` (`#737e94`, hints and placeholders) is 3.7:1 on the page background and 4.1:1 on cards, below the 4.5:1 guideline for normal text. A test holds it at its current level. Darkening it to about `#5f6a80` would pass, but that is a visible change, so it needs your go-ahead (suggested for Phase 2, with the form controls).
+- **Near-duplicate purples** remain: for example `#5d3de0` used as a hover next to `brand-600` (`#603de6`), and `#e3dbff` next to `brand-100` (`#e2dbff`). These are unified screen by screen in Phases 5–8, with screenshots.
+- **The semantic colours are still redefined per area** in `operations.css`, `nonApproverDashboard.css`, `uniformity.css` and `competitiveSourcing.css` (different light surface shades). These definitions are removed when each area is refined.
+- **The codemod left hex values inside JavaScript strings** (chart colours, inline styles): about 25 uses. Phase 4's `ChartCard` will read token colours instead.
+- 30 of the touched files were already not Prettier-formatted; they were left that way to keep the diff small. CI does not run `format:check`.
+
+**For the team after merging:** nothing to install. On a branch that conflicts, take your version of the file and run `node scripts/codemods/hex-to-tokens.mjs`.
+
+**Next:** Phase 2, primitives (`Button`, `Input`, `Select`, `Dialog` …). The plan will be written here for approval first.

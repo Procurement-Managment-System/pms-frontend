@@ -894,7 +894,7 @@ export function BudgetApprovalPage({
               type="button"
               role="tab"
               aria-selected={filter === key}
-              className={`rounded-md border px-3 py-1.5 text-xs ${filter === key ? 'border-[#704cf3] bg-[#704cf3] font-bold text-white' : 'border-line bg-panel font-semibold text-content hover:bg-surface'}`}
+              className={`rounded-md border px-3 py-1.5 text-xs ${filter === key ? 'border-brand-500 bg-brand-500 font-bold text-white' : 'border-line bg-panel font-semibold text-content hover:bg-surface'}`}
               onClick={() => {
                 setFilter(key);
                 if (key === 'Approved') setApprovedSelectedId(approved[0]?.id ?? null);
@@ -1183,9 +1183,9 @@ export function BudgetApprovalPage({
 
                 <div className="mt-1 flex flex-wrap items-center gap-1.5" role="group" aria-label={`Actions for ${requestReference(record.id)}`}>
                   {waitingDecision ? <>
-                    <button type="button" className={`${decisionButtonBase} budget-holder-decision-button border-[#704cf3] bg-[#704cf3] text-white hover:bg-[#603de6] focus-visible:ring-[#704cf3]`} disabled={savingId === record.id} onClick={() => openApprovalDialog(reviewDetails[record.id] ?? record)} title={budgetError || (after == null ? 'A live budget balance is required before approval.' : after < 0 ? 'This request exceeds the available budget.' : undefined)}>✓ Approve</button>
-                    <button type="button" className={`${decisionButtonBase} budget-holder-decision-button border-[#704cf3] bg-[#704cf3] text-white hover:bg-[#603de6] focus-visible:ring-[#704cf3]`} disabled={savingId === record.id} onClick={() => { const closing = noteForId === record.id && noteAction === 'reject'; if (!closing) setDecisionNotes((current) => ({ ...current, [record.id]: '' })); setNoteForId(closing ? null : record.id); setNoteAction('reject'); setActionError(''); }}>× Reject</button>
-                    <button type="button" className={`${decisionButtonBase} budget-holder-decision-button border-[#704cf3] bg-[#704cf3] text-white hover:bg-[#603de6] focus-visible:ring-[#704cf3]`} disabled={savingId === record.id} onClick={() => { setActionError(''); setActionPage({ type: 'return', record }); }}>▱ Request changes</button>
+                    <button type="button" className={`${decisionButtonBase} budget-holder-decision-button border-brand-500 bg-brand-500 text-white hover:bg-brand-600 focus-visible:ring-brand-500`} disabled={savingId === record.id} onClick={() => openApprovalDialog(reviewDetails[record.id] ?? record)} title={budgetError || (after == null ? 'A live budget balance is required before approval.' : after < 0 ? 'This request exceeds the available budget.' : undefined)}>✓ Approve</button>
+                    <button type="button" className={`${decisionButtonBase} budget-holder-decision-button border-brand-500 bg-brand-500 text-white hover:bg-brand-600 focus-visible:ring-brand-500`} disabled={savingId === record.id} onClick={() => { const closing = noteForId === record.id && noteAction === 'reject'; if (!closing) setDecisionNotes((current) => ({ ...current, [record.id]: '' })); setNoteForId(closing ? null : record.id); setNoteAction('reject'); setActionError(''); }}>× Reject</button>
+                    <button type="button" className={`${decisionButtonBase} budget-holder-decision-button border-brand-500 bg-brand-500 text-white hover:bg-brand-600 focus-visible:ring-brand-500`} disabled={savingId === record.id} onClick={() => { setActionError(''); setActionPage({ type: 'return', record }); }}>▱ Request changes</button>
                   </> : <span className="rounded-full bg-surface px-2.5 py-1 text-[9px] font-semibold text-muted">{record.status_display || record.status}</span>}
                   <button type="button" className="ml-auto text-[10px] font-medium text-muted hover:text-content" disabled={loadingDetailsId === record.id} onClick={() => void toggleRequestDetails(record)}>{expandedRequestId === record.id ? 'Hide details' : 'View details'}</button>
                   <button type="button" className="text-[10px] font-semibold text-accent hover:underline" onClick={() => setReviewPageId(record.id)}>Review request</button>

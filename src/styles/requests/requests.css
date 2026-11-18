@@ -837,7 +837,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  color: #afa9ff;
+  color: var(--color-brand-300);
   font-size: 13px;
 }
 .request-reference,

@@ -1,7 +1,7 @@
 .requisition-catalogue-picker {
   margin-bottom: 18px;
   padding: 16px;
-  border: 1px solid color-mix(in srgb, var(--color-accent, #704cf3) 40%, var(--line));
+  border: 1px solid color-mix(in srgb, var(--color-accent, var(--color-brand-500)) 40%, var(--line));
   border-radius: 12px;
   background: var(--panel);
   color: var(--content);
@@ -65,7 +65,7 @@
 }
 .requisition-catalogue-options button > svg {
   flex-shrink: 0;
-  color: var(--color-accent, #704cf3);
+  color: var(--color-accent, var(--color-brand-500));
 }
 .requisition-catalogue-options button > span:first-of-type {
   display: grid;
@@ -87,7 +87,7 @@
   gap: 5px;
   flex-shrink: 0;
   margin-left: auto;
-  color: var(--color-accent, #704cf3);
+  color: var(--color-accent, var(--color-brand-500));
   font-size: 12px;
 }
 .requisition-catalogue-options button:hover:not(:disabled) {
@@ -99,14 +99,14 @@
 }
 .requisition-catalogue-picker button:focus-visible,
 .requisition-catalogue-search:focus-within {
-  outline: 2px solid var(--color-accent, #704cf3);
+  outline: 2px solid var(--color-accent, var(--color-brand-500));
   outline-offset: 2px;
 }
 .requisition-catalogue-more {
   display: block;
   margin: 12px auto;
   font-size: 12px;
-  color: var(--color-accent, #704cf3);
+  color: var(--color-accent, var(--color-brand-500));
 }
 .requisition-catalogue-custom {
   display: flex;
@@ -120,7 +120,7 @@
   color: var(--muted);
 }
 .requisition-catalogue-custom button {
-  color: var(--color-accent, #704cf3);
+  color: var(--color-accent, var(--color-brand-500));
   text-align: left;
   font-weight: 600;
 }
