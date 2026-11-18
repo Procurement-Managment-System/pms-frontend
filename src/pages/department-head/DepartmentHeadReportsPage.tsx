@@ -8,8 +8,7 @@ import {
   LuSearch,
   LuX,
 } from 'react-icons/lu';
-import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from '../../components/layout/DepartmentHeadSidebar.tsx';
-import { DepartmentHeadHeader } from '../../components/layout/DepartmentHeadHeader.tsx';
+import { DepartmentHeadFrame } from '../../components/layout/DepartmentHeadFrame.tsx';
 import { reportsApi, type ReportHistoryItem, type ReportRun, type ReportType } from '../../api/reports/reports.ts';
 import { getDepartmentDashboard, type DepartmentDashboardResponse } from '../../api/department/departmentDashboardApi.ts';
 import { useDepartmentBudget } from '../../hooks/department-head/budgets/useDepartmentBudget.ts';
@@ -17,16 +16,6 @@ import type { SavedRequisition } from '../../api/requisitions/RequisitionService
 import '../../styles/department-head/createPurchaseRequest.css';
 import '../../styles/department-head/compactWorkspaceTypography.css';
 
-export type ReportsNavigationTarget =
-  | 'dashboard'
-  | 'requests'
-  | 'approvals'
-  | 'budgets'
-  | 'delegated'
-  | 'reports'
-  | 'purchase-orders'
-  | 'help-support'
-  | 'profile';
 type RequisitionStatus = SavedRequisition['status'];
 type ReportKind = 'requests' | 'spending' | 'procurement_activity';
 type ReportFilters = { reportType: ReportKind | ''; dateFrom: string; dateTo: string; status: 'ALL' | RequisitionStatus };
@@ -92,12 +81,10 @@ function displayValue(value: unknown) {
   return String(value);
 }
 
-export function DepartmentHeadReportsPage({ dark, toggleTheme, onNavigate }: {
+export function DepartmentHeadReportsPage({ dark, toggleTheme }: {
   dark: boolean;
   toggleTheme: () => void;
-  onNavigate: (view: ReportsNavigationTarget) => void;
 }) {
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [workspaceSearch, setWorkspaceSearch] = useState('');
   const [types, setTypes] = useState<ReportType[]>([]);
   const [history, setHistory] = useState<ReportHistoryItem[]>([]);
@@ -178,18 +165,6 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme, onNavigate }: {
     });
   }, [categoryFilter, departmentFilter, departmentName, history, period, reportSearch]);
   const pageCount = Math.max(1, Math.ceil(historyCount / 20));
-
-  function navigate(page: DepartmentHeadNavPage) {
-    setMobileNavOpen(false);
-    if (page === 'overview') onNavigate('dashboard');
-    else if (page === 'requests') onNavigate('requests');
-    else if (page === 'approvals') onNavigate('approvals');
-    else if (page === 'budgets') onNavigate('budgets');
-    else if (page === 'reports') onNavigate('reports');
-    else if (page === 'purchase-orders') onNavigate('purchase-orders');
-    else if (page === 'help') onNavigate('help-support');
-    else if (page === 'profile') onNavigate('profile');
-  }
 
   function changeForm<K extends keyof ReportFilters>(key: K, value: ReportFilters[K]) {
     setFilters((current) => ({ ...current, [key]: value }));
@@ -289,11 +264,15 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme, onNavigate }: {
     : [];
   const maxStatusCount = Math.max(1, ...requestStatusRows.map(([, count]) => count));
 
-  return <div className={`purchase-screen department-head-screen dh-reports-screen ${dark ? 'theme-dark dark' : 'theme-light'}`}>
-    <DepartmentHeadSidebar activePage="reports" dark={dark} mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} toggleTheme={toggleTheme} onNavigate={navigate} />
-    <div className="purchase-content min-w-0">
-      <DepartmentHeadHeader onOpenMenu={() => setMobileNavOpen((open) => !open)} onNotice={(message) => { setReportMessage(message); setReportMessageKind('info'); }} onOpenProfile={() => navigate('profile')} searchValue={workspaceSearch} onSearch={setWorkspaceSearch} />
-      <main className="purchase-main department-head-requests flex min-w-0 flex-col gap-4 dh-reports-main">
+  return <DepartmentHeadFrame
+    dark={dark}
+    toggleTheme={toggleTheme}
+    activePage="reports"
+    className="dh-reports-screen"
+    contentClassName="min-w-0"
+    header={{ onNotice: (message) => { setReportMessage(message); setReportMessageKind('info'); }, searchValue: workspaceSearch, onSearch: setWorkspaceSearch }}
+    mainClassName="purchase-main department-head-requests flex min-w-0 flex-col gap-4 dh-reports-main"
+  >
         <section className="dh-reports-page-heading" aria-labelledby="department-reports-title">
           <div className="min-w-0">
             <p className="department-head-breadcrumb">Department Head / Reports</p>
@@ -350,10 +329,8 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme, onNavigate }: {
           {!loading && !historyError && historyCount > 0 && <div className="dh-reports-pagination"><span>Showing {visibleReports.length} of {historyCount} reports</span><div><button type="button" onClick={() => setHistoryPage((page) => Math.max(1, page - 1))} disabled={historyPage <= 1}>Previous</button><span>{historyPage} / {pageCount}</span><button type="button" onClick={() => setHistoryPage((page) => Math.min(pageCount, page + 1))} disabled={historyPage >= pageCount}>Next</button></div></div>}
         </section>
 
-      </main>
-    </div>
 
     {selectedReport && <div className="dh-report-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedReport(null); }}><section className="dh-report-dialog" role="dialog" aria-modal="true" aria-labelledby="dh-report-dialog-title"><div className="dh-report-dialog-heading"><div><h2 id="dh-report-dialog-title">{selectedReport.title}</h2><p>{selectedReport.record_count.toLocaleString()} records · Generated {formatDate(selectedReport.generated_at)}</p></div><button type="button" aria-label="Close report" onClick={() => setSelectedReport(null)}><LuX size={17} /></button></div><div className="dh-report-dialog-body">{selectedReport.is_truncated && <p className="dh-reports-truncated-note">This report reached the reporting service’s record limit. Narrow the date range for a more complete result.</p>}<div className="dh-report-results-scroll"><table className="dh-reports-table"><thead><tr>{(selectedReport.columns.length ? selectedReport.columns : ['message']).map((column) => <th scope="col" key={column}>{column.replaceAll('_', ' ')}</th>)}</tr></thead><tbody>{selectedReport.results.length ? selectedReport.results.map((row, index) => <tr key={`${selectedReport.id}-${index}`}>{(selectedReport.columns.length ? selectedReport.columns : ['message']).map((column) => <td key={column}>{displayValue(row[column])}</td>)}</tr>) : <tr><td colSpan={Math.max(selectedReport.columns.length, 1)} className="dh-reports-table-state">No records matched this report’s filters.</td></tr>}</tbody></table></div></div><div className="dh-report-dialog-actions"><button type="button" onClick={() => setShowExportOptions(true)} disabled={exporting !== null}><LuDownload size={13} /> Export</button></div></section></div>}
     {showExportOptions && <div className="dh-report-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowExportOptions(false); }}><section className="dh-report-dialog dh-export-options-dialog" role="dialog" aria-modal="true" aria-labelledby="dh-export-options-title"><div className="dh-report-dialog-heading"><div><h2 id="dh-export-options-title">Export report</h2><p>{selectedReport?.title ?? history[0]?.title ?? 'Choose a format for the latest report.'}</p></div><button type="button" aria-label="Close export options" onClick={() => setShowExportOptions(false)}><LuX size={17} /></button></div>{!exportAvailable && <p className="dh-export-options-note">There are no generated reports to export yet. Generate a report first, then return here to download it.</p>}<div className="dh-export-options-list"><button type="button" onClick={() => void exportReport('pdf')} disabled={exporting !== null}><LuFileText size={17} /><span><strong>PDF</strong><small>Print ready document</small></span></button><button type="button" onClick={() => void exportReport('excel')} disabled={exporting !== null}><LuFileText size={17} /><span><strong>Excel</strong><small>Spreadsheet workbook</small></span></button></div></section></div>}
-  </div>;
+  </DepartmentHeadFrame>;
 }

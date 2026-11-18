@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { LuArrowLeft, LuCheck, LuCircleCheck, LuCopy, LuEye, LuPlus, LuTrash2 } from 'react-icons/lu';
-import { DepartmentHeadHeader } from '../../components/department-head/DepartmentHeadHeader.tsx';
-import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from '../../components/layout/DepartmentHeadSidebar.tsx';
+import { DepartmentHeadFrame } from '../../components/layout/DepartmentHeadFrame.tsx';
+import type { DepartmentHeadNavPage } from '../../components/layout/DepartmentHeadSidebar.tsx';
 import { getDepartmentDashboard, type DepartmentDashboardResponse } from '../../api/department/departmentDashboardApi.ts';
 import { requisitionService } from '../../api/requisitions/RequisitionService.ts';
 import type { RequisitionPayload } from '../../types';
@@ -40,7 +40,6 @@ export function NewPurchaseRequestPage({
 }) {
   const [department, setDepartment] = useState<DepartmentDashboardResponse['department'] | null>(null);
   const [departmentError, setDepartmentError] = useState('');
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [title, setTitle] = useState('');
   const [requiredDate, setRequiredDate] = useState('');
   const [priority, setPriority] = useState<'normal' | 'emergency'>('normal');
@@ -156,11 +155,16 @@ export function NewPurchaseRequestPage({
     month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit',
   });
 
-  return <div className={`purchase-screen department-head-screen ${dark ? 'theme-dark' : 'theme-light'}`}>
-    <DepartmentHeadSidebar activePage="requests" dark={dark} toggleTheme={toggleTheme} mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} approvalCount={0} onNavigate={onNavigate} />
-    <div className="purchase-content">
-      <DepartmentHeadHeader showCreateRequest={false} showSearchIcon onOpenMenu={() => setMobileNavOpen((open) => !open)} />
-      <main className="purchase-main department-head-requests new-purchase-request-page">
+  return <DepartmentHeadFrame
+    dark={dark}
+    toggleTheme={toggleTheme}
+    activePage="requests"
+    approvalCount={0}
+    // Requests leaves the form for the list, so it is not treated as the current page.
+    onNavigate={onNavigate}
+    header={{ showCreateRequest: false, showSearchIcon: true }}
+    mainClassName="purchase-main department-head-requests new-purchase-request-page"
+  >
         <button type="button" onClick={onCancel} className="inline-flex w-fit items-center gap-2 text-xs font-medium text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"><LuArrowLeft size={15}/> Purchase Requests</button>
         <header>
           <h1 className="m-0 text-xl font-bold text-slate-900 dark:text-white">New Purchase Request</h1>
@@ -199,8 +203,6 @@ export function NewPurchaseRequestPage({
           {error && <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">{error}</p>}
           <div className="flex justify-end gap-2"><button type="button" onClick={onCancel} disabled={submitting} className="rounded-md border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-[#454D68] dark:bg-[#20263A] dark:text-slate-200">Cancel</button><button type="submit" aria-disabled={submitting} className="cursor-pointer rounded-md bg-violet-600 px-4 py-2 text-xs font-semibold text-white hover:bg-violet-700">{submitting ? 'Submitting…' : 'Submit Request'}</button></div>
         </form>
-      </main>
-    </div>
     {submittedRequest && <div className="fixed inset-0 z-[100] grid place-items-center overflow-y-auto bg-slate-950/55 p-3 backdrop-blur-sm" role="presentation">
       <section role="dialog" aria-modal="true" aria-labelledby="request-submitted-title" className="relative my-auto max-h-[92dvh] w-full max-w-[560px] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-2xl dark:border-[#353C55] dark:bg-[#171B2B] dark:text-white sm:p-5">
         <div className="mx-auto mb-2 grid size-14 place-items-center rounded-full bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300"><LuCheck size={30} strokeWidth={3}/></div>
@@ -250,5 +252,5 @@ export function NewPurchaseRequestPage({
         </div>
       </section>
     </div>}
-  </div>;
+  </DepartmentHeadFrame>;
 }

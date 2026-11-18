@@ -786,3 +786,48 @@ No layout, spacing or colour changes beyond those.
 **Checks:** lint (0 errors, 125 existing warnings), check:ui, check:boundaries, `npm test` (190), `test:ui` (151), build, e2e roles + addresses (70).
 
 **Next:** PR 3d-3, the Department Head in the shared shell, one top bar and `PageHeader`. It changes what you see, so its before/after screenshots come first.
+
+### PR 3d-3 split (2026-11-19)
+
+PR 3d-3 was larger than planned: 14 Department Head pages each built their own sidebar, top bar, phone menu and sidebar navigation. Answer: **split it in two.**
+
+- **3d-3a:** one Department Head frame, no visible change.
+- **3d-3b:** the Department Head inside the shared app shell, one top bar for every role, and `PageHeader`. This changes what you see, so screenshots come first.
+
+### PR 3d-3a results — one Department Head frame
+
+**Changed**
+
+- New `components/layout/DepartmentHeadFrame.tsx` draws the sidebar, the top bar, the phone menu and `<main>`. It has three layouts:
+  - `page`: most pages;
+  - `full-height`: Profile, Help & Support;
+  - `app`: My Drafts.
+
+  Pages pass only their own settings (search box, extra class names).
+- New `DepartmentHeadNavigationContext`: the workspace says once how a sidebar item opens. The rules:
+  - Clicking the highlighted item does nothing.
+  - Detail and sub-pages pass `onReselect`, so the item opens the list, as before.
+  - Forms that leave for the list pass `onNavigate`.
+- The 14 live pages use the frame. This removes the per-page sidebar and top-bar wiring, the phone-menu state, seven sidebar-to-callback translations, about 40 navigation props and the `useBudgetNavigation` hook.
+- Dark mode: the frame always adds the `dark` class next to `theme-dark`. Seven pages used to leave it out. The dark screenshots are unchanged, so no screen depended on it yet.
+
+**Behaviour fixes**
+
+- The top bar's settings button opens Profile on every page. On item categorization, My Drafts, the new-request form, the requisition form and notifications it did nothing.
+- On an approval's details page, Help & Support in the sidebar opened Purchase requests. It now opens Help & Support.
+
+**Tests**
+
+- `DepartmentHeadFrame.test.tsx` (6 tests): navigation, `onReselect`, page overrides, the settings button and the phone menu.
+- New `e2e/departmentHead.spec.ts` (35 tests): all 14 Department Head addresses in light and dark theme, and the phone menu on seven, with a screenshot of each. The roles e2e only reached the sidebar pages.
+
+**Proof of no visible change:** the page markup is identical before and after (checked on item categorization in the browser). The 141 role screenshots match 3d-2. The 35 new Department Head screenshots match the same pages before the change, apart from a one-pixel text shift on item categorization that comes and goes between runs on the same code.
+
+**Found, not changed**
+
+- `pages/CreatePurchaseRequestPage.tsx` (1,013 lines) and `pages/department-head/DepartmentHeadPurchaseOrdersPage.tsx` (255 lines) are not used anywhere. They still build their own frame, and they are the last users of `PurchaseRequestsHeader` and the `components/department-head/DepartmentHeadHeader.tsx` re-export. Delete them in Phase 9 unless someone is finishing them.
+- The requisition form's top bar shows a search box that cannot be typed in (`searchValue=""`). It is kept as is for now and goes away with the shared top bar in 3d-3b.
+
+**Checks:** lint (0 errors, 125 existing warnings), check:ui, check:boundaries, `npm test` (190), `test:ui` (157), build, e2e roles + addresses + errors + Department Head (111).
+
+**Next:** PR 3d-3b. Before/after screenshots of the Department Head in the shared shell with the shared top bar come first, for approval.

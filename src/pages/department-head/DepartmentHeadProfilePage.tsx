@@ -10,8 +10,7 @@ import {
   LuUserRound,
   LuX,
 } from 'react-icons/lu';
-import { DepartmentHeadHeader } from '../../components/layout/DepartmentHeadHeader.tsx';
-import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from '../../components/layout/DepartmentHeadSidebar.tsx';
+import { DepartmentHeadFrame } from '../../components/layout/DepartmentHeadFrame.tsx';
 import { emptyUserProfile, readUserProfile, saveUserProfile } from '../../services/profileStore.ts';
 import { ApiError, request } from '../../api/client.ts';
 
@@ -93,11 +92,9 @@ function loadSettings(): ProfileSettings {
 export function DepartmentHeadProfilePage({
   dark,
   toggleTheme,
-  onNavigate,
 }: {
   dark: boolean;
   toggleTheme: () => void;
-  onNavigate: (page: DepartmentHeadNavPage) => void;
 }) {
   const initial = useMemo(loadSettings, []);
   const [profile, setProfile] = useState(initial.profile);
@@ -110,7 +107,6 @@ export function DepartmentHeadProfilePage({
   const [messageKind, setMessageKind] = useState<'success' | 'error' | 'info'>('info');
   const [errors, setErrors] = useState<{ fullName?: string; email?: string; mobile?: string }>({});
   const [search, setSearch] = useState('');
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [serverUserId, setServerUserId] = useState('');
 
   useEffect(() => {
@@ -150,11 +146,6 @@ export function DepartmentHeadProfilePage({
   const showNotifications = matches('Notification Preferences Approval Requests Budget Alerts Weekly Digest System Updates');
   const showSecurity = matches('Security Password Two-Factor Authentication Last Login Trusted Devices');
   const showDelegation = matches('Delegation Context Primary Delegate Backup Delegate Approval Scope');
-
-  function navigate(page: DepartmentHeadNavPage) {
-    setMobileNavOpen(false);
-    onNavigate(page);
-  }
 
   function updateProfile(key: keyof ProfileDetails, value: string) {
     setProfile((current) => ({ ...current, [key]: value }));
@@ -236,11 +227,20 @@ export function DepartmentHeadProfilePage({
   ];
 
   return (
-    <div className={`department-head-screen theme-${dark ? 'dark dark' : 'light'} grid h-screen min-h-0 w-full grid-cols-[200px_minmax(0,1fr)] overflow-hidden bg-surface font-sans text-content max-[760px]:grid-cols-1`}>
-      <DepartmentHeadSidebar activePage="profile" dark={dark} toggleTheme={toggleTheme} mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} onNavigate={navigate} />
-      <div className="grid h-full min-h-0 min-w-0 grid-rows-[56px_minmax(0,1fr)] overflow-hidden">
-        <DepartmentHeadHeader showSearchIcon searchPlaceholder="Search by name, request ID, supplier..." searchValue={search} onSearch={setSearch} onOpenMenu={() => setMobileNavOpen((open) => !open)} onOpenProfile={() => { setMessage('You are viewing your profile and account settings.'); setMessageKind('info'); }} />
-        <main className="min-h-0 overflow-y-auto overscroll-contain bg-surface px-3 py-3.5 lg:px-5">
+    <DepartmentHeadFrame
+      layout="full-height"
+      dark={dark}
+      toggleTheme={toggleTheme}
+      activePage="profile"
+      header={{
+        showSearchIcon: true,
+        searchPlaceholder: 'Search by name, request ID, supplier...',
+        searchValue: search,
+        onSearch: setSearch,
+        onOpenProfile: () => { setMessage('You are viewing your profile and account settings.'); setMessageKind('info'); },
+      }}
+      mainClassName="min-h-0 overflow-y-auto overscroll-contain bg-surface px-3 py-3.5 lg:px-5"
+    >
           <div className="mx-auto grid max-w-[1420px] gap-3">
             <header className="flex flex-wrap items-start justify-between gap-3">
               <div><p className="mb-1 text-[11px] text-muted">Department Head / Profile</p><h1 className="m-0 text-[19px] font-bold leading-tight text-content">Profile &amp; Account Settings</h1><p className="mt-1 text-[11px] text-muted">Manage your personal details, role permissions, department assignment and notification preferences.</p></div>
@@ -292,9 +292,6 @@ export function DepartmentHeadProfilePage({
             </div>
             <footer className="flex flex-wrap items-center justify-between gap-2 pb-1 text-[10px] text-subtle"><span>GreenHill PMS · Profile &amp; Account Settings</span><span>Role and authorization changes require an administrator.</span></footer>
           </div>
-        </main>
-      </div>
-
-    </div>
+    </DepartmentHeadFrame>
   );
 }
