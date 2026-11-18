@@ -18,7 +18,7 @@ jobs:
       - run: npm run lint
       - name: UI metrics ratchet (warning only until 2026-11-25)
         run: npm run check:ui
-      - name: Import boundaries (warning only until Phase 3)
+      - name: Import boundaries
         run: npm run check:boundaries
       - run: npm test
       - name: Component tests
