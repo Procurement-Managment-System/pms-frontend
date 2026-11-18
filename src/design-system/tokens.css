@@ -1,0 +1,139 @@
+/*
+ * GreenHill PMS design tokens — the single source for colour, type, radius, shadow,
+ * spacing and control sizes. See docs/decisions/0001-purple-primary.md.
+ *
+ * - Use the Tailwind utilities these generate (bg-brand-500, text-success-text,
+ *   rounded-card, shadow-card) or the CSS variables (var(--color-brand-500)).
+ * - Never add a raw hex value outside this file; `npm run check:ui` counts them.
+ * - Semantic surface/text colours (surface, panel, shell, table, content, muted, subtle, line)
+ *   change with the theme: the values live in the light/dark palettes below and are applied by
+ *   the theme scopes (.app.app-shell, .department-head-screen).
+ */
+
+/* ---------------------------------------------------------------- Static tokens */
+@theme static {
+  /* Brand purple. 500 is the primary colour; 600 hover; 700 pressed / strong text. */
+  --color-brand-50: #efeaff;
+  --color-brand-100: #e2dbff;
+  --color-brand-200: #cbc2ff;
+  --color-brand-300: #afa9ff;
+  --color-brand-400: #8980ff;
+  --color-brand-500: #704cf3;
+  --color-brand-600: #603de6;
+  --color-brand-700: #4b2ac7;
+  --color-brand-800: #3a1fa0;
+  --color-brand-900: #26156b;
+
+  /* Status colours: `-text` on `-bg`, outlined with `-border`; the bare name is the solid fill.
+     Never use status colours as brand colours. Dark values are set further down. */
+  --color-success-text: #15803d;
+  --color-success-bg: #e7f6ec;
+  --color-success-border: #a6dfbe;
+  --color-warning-text: #896400;
+  --color-warning-bg: #fff2d1;
+  --color-warning-border: #fcd34d;
+  --color-danger: #dc2626;
+  --color-danger-text: #b42318;
+  --color-danger-bg: #fff0f0;
+  --color-danger-border: #fecaca;
+  --color-info: #168fc4;
+  --color-info-text: #0b6a96;
+  --color-info-bg: #e7f1fb;
+  --color-info-border: #7dd3fc;
+
+  /* Corner radius: control (inputs, buttons), card (panels, dialogs), pill (badges, chips). */
+  --radius-control: 0.5rem;
+  --radius-card: 0.75rem;
+  --radius-pill: 9999px;
+
+  /* Elevation. */
+  --shadow-card: 0 2px 10px rgb(15 23 42 / 6%);
+  --shadow-popover: 0 8px 24px rgb(15 23 42 / 12%);
+  --shadow-modal: 0 18px 60px rgb(0 0 0 / 28%);
+}
+
+/* Theme-aware aliases and the type scale (moved unchanged from styles.css). */
+@theme inline {
+  --font-sans: Montserrat, Arial, sans-serif;
+  /* Shared type scale matches the System Administrator dashboard reference. */
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-base: 14px;
+  --text-lg: 17px;
+  --text-xl: 19px;
+  --text-2xl: 25px;
+  --text-3xl: 27px;
+  --color-surface: var(--surface);
+  --color-panel: var(--panel);
+  --color-shell: var(--shell);
+  --color-content: var(--content);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-line: var(--line);
+  --color-table: var(--table);
+  --color-accent: var(--color-brand-500);
+  --color-success: #46c77d;
+  --color-warning: #f1c744;
+}
+
+/* ---------------------------------------------------------------- Plain variables */
+:root {
+  /* Light palette for the semantic colours (the app shell's light theme). */
+  --gh-light-surface: #f2f4fa;
+  --gh-light-panel: #fff;
+  --gh-light-shell: #edf2f8;
+  --gh-light-table: #edf0f8;
+  --gh-light-content: #222a40;
+  --gh-light-muted: #616b82;
+  --gh-light-subtle: #737e94;
+  --gh-light-border: #dce1ec;
+
+  /* Dark palette (moved unchanged from styles.css). */
+  --gh-dark-topbar: #1d2132;
+  --gh-dark-sidebar: #32374e;
+  --gh-dark-card: #252a41;
+  --gh-dark-primary: #f1f3f8;
+  --gh-dark-secondary: #aab2c5;
+  --gh-dark-muted: #7f8aa3;
+  --gh-dark-border: #3a4058;
+
+  /* Type roles. Values match styles/uniformity.css today; --text-min is the smallest allowed size. */
+  --text-min: 12px;
+  --text-page-title: 25px;
+  --text-section-title: 17px;
+  --text-card-title: 15px;
+  --text-body: 14px;
+  --text-label: 13px;
+  --text-caption: 12px;
+  --font-display: Poppins, Arial, sans-serif;
+
+  /* Spacing steps for plain CSS. They equal Tailwind's p-1 … p-12 (4px base).
+     Allowed steps: 1, 2, 3, 4, 6, 8, 12 (4, 8, 12, 16, 24, 32, 48px). */
+  --space-1: calc(var(--spacing) * 1);
+  --space-2: calc(var(--spacing) * 2);
+  --space-3: calc(var(--spacing) * 3);
+  --space-4: calc(var(--spacing) * 4);
+  --space-6: calc(var(--spacing) * 6);
+  --space-8: calc(var(--spacing) * 8);
+  --space-12: calc(var(--spacing) * 12);
+
+  /* Control heights for inputs, selects and buttons. Use with h-(--control-height-md). */
+  --control-height-md: 40px;
+  --control-height-sm: 32px;
+}
+
+/* Dark values for the status colours. */
+:where(.dark, .theme-dark) {
+  --color-success-text: #6fd99a;
+  --color-success-bg: #1f3a2c;
+  --color-success-border: #2f6b48;
+  --color-warning-text: #f5cf62;
+  --color-warning-bg: #3d3420;
+  --color-warning-border: #6b5a2a;
+  --color-danger-text: #ff8b96;
+  --color-danger-bg: #3f2228;
+  --color-danger-border: #7a3440;
+  --color-info-text: #7cc8ef;
+  --color-info-bg: #16324a;
+  --color-info-border: #275a7d;
+}

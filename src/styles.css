@@ -1,22 +1,13 @@
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@100..900&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap');
 @import 'tailwindcss';
+@import './design-system/tokens.css';
 @import './styles/admin-dashboard/dashboard.css';
 @import './styles/shell.css';
 @import './styles/uniformity.css';
 @import './styles/finance-budget-availability.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
-
-:root {
-  --gh-dark-topbar: #1D2132;
-  --gh-dark-sidebar: #32374E;
-  --gh-dark-card: #252A41;
-  --gh-dark-primary: #F1F3F8;
-  --gh-dark-secondary: #AAB2C5;
-  --gh-dark-muted: #7F8AA3;
-  --gh-dark-border: #3A4058;
-}
 
 /* Keep overlaid search icons clear of their placeholder text across app shells. */
 :is(.app.app-shell, .department-head-screen) :is(label, div):has(> svg.absolute):has(input[placeholder^="Search"]) input[placeholder^="Search"] {
@@ -27,41 +18,19 @@
   column-gap: 0.5rem;
 }
 
-/* Semantic colors keep light and dark themes consistent across components. */
-@theme inline {
-  --font-sans: Montserrat, Arial, sans-serif;
-  /* Shared type scale matches the System Administrator dashboard reference. */
-  --text-xs: 12px;
-  --text-sm: 14px;
-  --text-base: 14px;
-  --text-lg: 17px;
-  --text-xl: 19px;
-  --text-2xl: 25px;
-  --text-3xl: 27px;
-  --color-surface: var(--surface);
-  --color-panel: var(--panel);
-  --color-shell: var(--shell);
-  --color-content: var(--content);
-  --color-muted: var(--muted);
-  --color-subtle: var(--subtle);
-  --color-line: var(--line);
-  --color-table: var(--table);
-  --color-accent: #704cf3;
-  --color-success: #46c77d;
-  --color-warning: #f1c744;
-}
+/* Semantic colours, type scale and the light/dark palettes live in design-system/tokens.css. */
 
 /* Shared Department Head theme tokens for Tailwind based page and layout components. */
 @layer base {
   .department-head-screen.theme-light {
-    --surface: #f2f4fa;
-    --shell: #edf2f8;
-    --panel: #fff;
-    --table: #edf0f8;
-    --content: #222a40;
-    --muted: #616b82;
-    --subtle: #737e94;
-    --line: #dce1ec;
+    --surface: var(--gh-light-surface);
+    --shell: var(--gh-light-shell);
+    --panel: var(--gh-light-panel);
+    --table: var(--gh-light-table);
+    --content: var(--gh-light-content);
+    --muted: var(--gh-light-muted);
+    --subtle: var(--gh-light-subtle);
+    --line: var(--gh-light-border);
     --dh-nav-active: #704cf3;
     --dh-notice-bg: #eaf1fb;
     --dh-notice-text: #1d3555;

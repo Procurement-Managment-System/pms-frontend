@@ -11,14 +11,14 @@
   font-family: Montserrat, Arial, sans-serif;
 }
 .app.app-shell.light {
-  --surface: #f2f4fa;
-  --panel: #fff;
-  --shell: #edf2f8;
-  --table: #edf0f8;
-  --content: #222a40;
-  --muted: #616b82;
-  --subtle: #737e94;
-  --line: #dce1ec;
+  --surface: var(--gh-light-surface);
+  --panel: var(--gh-light-panel);
+  --shell: var(--gh-light-shell);
+  --table: var(--gh-light-table);
+  --content: var(--gh-light-content);
+  --muted: var(--gh-light-muted);
+  --subtle: var(--gh-light-subtle);
+  --line: var(--gh-light-border);
 }
 .app-shell > aside {
   width: 162px;
