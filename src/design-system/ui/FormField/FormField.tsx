@@ -60,7 +60,7 @@ export function FormField({
         </p>
       )}
       {error && (
-        <p id={errorId} className="m-0 text-xs font-medium text-danger-text">
+        <p id={errorId} className="m-0 text-xs text-danger-text">
           {error}
         </p>
       )}

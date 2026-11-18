@@ -15,10 +15,13 @@ import type { BudgetMetric } from '../api/budgets/budgetTypes.ts';
 import { DepartmentHeadHelpSupportPage } from './department-head/DepartmentHeadHelpSupportPage.tsx';
 import { DepartmentHeadProfilePage } from './department-head/DepartmentHeadProfilePage.tsx';
 import { DepartmentHeadNotificationsPage } from './department-head/DepartmentHeadNotificationsPage.tsx';
-import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from '../components/layout/DepartmentHeadSidebar.tsx';
-import { DepartmentHeadHeader } from '../components/department-head/DepartmentHeadHeader.tsx';
+import type { DepartmentHeadNavPage } from '../components/layout/DepartmentHeadSidebar.tsx';
+import { DepartmentHeadFrame } from '../components/layout/DepartmentHeadFrame.tsx';
+import { DepartmentHeadNavigationContext } from '../components/layout/departmentHeadNavigation.ts';
 import { CatalogueSelectionPage } from './CatalogueSelectionPage.tsx';
 import DraftsPage from './DraftsPage.tsx';
+import { ErrorBoundary, PageErrorFallback } from '../app/errors/index.ts';
+import { useThemePreference } from '../app/preferences/useThemePreference.ts';
 import '../styles/department-head/typography.css';
 
 type WorkspaceView =
@@ -39,18 +42,6 @@ type WorkspaceView =
   | 'item-categorization'
   | 'drafts';
 const budgetMetrics: BudgetMetric[] = ['allocation', 'available', 'commitments', 'utilization'];
-const THEME_STORAGE_KEY = 'greenhill.pms.theme';
-const LIGHT_DEFAULT_MIGRATION_KEY = 'greenhill.pms.theme-default-light-v1';
-
-function readInitialTheme() {
-  // Migrate old installations to light mode only when no preference was saved.
-  if (window.localStorage.getItem(LIGHT_DEFAULT_MIGRATION_KEY) !== 'done') {
-    if (window.localStorage.getItem(THEME_STORAGE_KEY) === null)
-      window.localStorage.setItem(THEME_STORAGE_KEY, 'light');
-    window.localStorage.setItem(LIGHT_DEFAULT_MIGRATION_KEY, 'done');
-  }
-  return window.localStorage.getItem(THEME_STORAGE_KEY) === 'dark';
-}
 
 function readViewFromUrl(): WorkspaceView {
   const { pathname, search } = window.location;
@@ -170,24 +161,19 @@ function DepartmentHeadWorkspaceTool({
   onOtherRequest: () => void;
   onEditDraft: (draftId: number) => void;
 }) {
-  const [mobileOpen, setMobileOpen] = useState(false);
   const draftsWorkspace = view === 'drafts';
   return (
-    <div className={draftsWorkspace
-      ? `app app-shell operations-shell grid grid-cols-1 sm:grid-cols-[max-content_minmax(0,1fr)] ${dark ? 'dark' : 'light'}`
-      : `purchase-screen department-head-screen ${dark ? 'theme-dark' : 'theme-light'}`}>
-      <DepartmentHeadSidebar
-        activePage="requests"
-        activeRequestItem={activeRequestItem}
-        dark={dark}
-        toggleTheme={toggleTheme}
-        mobileOpen={mobileOpen}
-        onCloseMobile={() => setMobileOpen(false)}
-        onNavigate={onNavigate}
-      />
-      <div className="purchase-content">
-        <DepartmentHeadHeader onOpenMenu={() => setMobileOpen((open) => !open)} />
-        <main className={draftsWorkspace ? 'w-full px-4 pt-7 pb-6' : 'purchase-main department-head-requests'}>
+    <DepartmentHeadFrame
+      layout={draftsWorkspace ? 'app' : 'page'}
+      dark={dark}
+      toggleTheme={toggleTheme}
+      activePage="requests"
+      activeRequestItem={activeRequestItem}
+      onNavigate={onNavigate}
+      mainClassName={draftsWorkspace ? 'w-full px-4 pt-7 pb-6' : 'purchase-main department-head-requests'}
+    >
+          {/* Phase 3c-1: a page that crashes shows a message here; the sidebar keeps working. */}
+          <ErrorBoundary resetKeys={[view]} fallback={({ reset }) => <PageErrorFallback reset={reset} />}>
           {view === 'drafts' && (
             <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
               <div>
@@ -201,15 +187,14 @@ function DepartmentHeadWorkspaceTool({
           ) : (
             <DraftsPage onEditDraft={onEditDraft} />
           )}
-        </main>
-      </div>
-    </div>
+          </ErrorBoundary>
+    </DepartmentHeadFrame>
   );
 }
 
 function DepartmentHeadWorkspaceContent() {
   const [view, setView] = useState<WorkspaceView>(readViewFromUrl);
-  const [dark, setDark] = useState(readInitialTheme);
+  const { dark, toggleTheme } = useThemePreference();
   const [createRequestOpen, setCreateRequestOpen] = useState(() => ['create', 'new-request'].includes(readViewFromUrl()));
   const [draftToEditId, setDraftToEditId] = useState<number | undefined>(() => {
     const value = Number(new URLSearchParams(window.location.search).get('draft'));
@@ -221,14 +206,9 @@ function DepartmentHeadWorkspaceContent() {
   const [, setMobileNavOpen] = useState(false);
 
   useEffect(() => {
-    window.localStorage.setItem(THEME_STORAGE_KEY, dark ? 'dark' : 'light');
-  }, [dark]);
-
-  useEffect(() => {
     clearLegacyDemoRequestUrl();
   }, []);
 
-  const toggleTheme = () => setDark((current) => !current);
 
   useEffect(() => {
     const handleHistoryNavigation = () => {
@@ -343,7 +323,17 @@ function DepartmentHeadWorkspaceContent() {
   }
 
   return (
+    <DepartmentHeadNavigationContext.Provider value={navigateFromSidebar}>
     <CreateRequestContext.Provider value={() => openCreateRequest()}>
+      {/* Phase 3c-1: each Department Head page draws its own sidebar, so a crash is caught here. */}
+      <ErrorBoundary
+        resetKeys={[view, detailId]}
+        fallback={({ reset }) => (
+          <div className={`department-head-screen ${dark ? 'theme-dark dark' : 'theme-light'} min-h-screen bg-surface`}>
+            <PageErrorFallback reset={reset} onGoHome={() => { reset(); navigateTo('dashboard'); }} />
+          </div>
+        )}
+      >
       {createRequestOpen && view === 'new-request' ? (
         <NewPurchaseRequestPage
           dark={dark}
@@ -365,16 +355,7 @@ function DepartmentHeadWorkspaceContent() {
           departmentHeadLayout
           toggleTheme={toggleTheme}
           onCancel={closeCreateRequest}
-          onDepartmentNavigate={(page) => {
-            if (page === 'overview') navigateTo('dashboard');
-            else if (page === 'approvals') navigateTo('approvals');
-            else if (page === 'budgets') navigateTo('budgets');
-            else if (page === 'reports') navigateTo('reports');
-            else if (page === 'requests') navigateTo('requests');
-            else if (page === 'purchase-orders') navigateTo('purchase-orders');
-            else if (page === 'profile') navigateTo('profile');
-            else if (page === 'help') navigateTo('help-support');
-          }}
+          onDepartmentNavigate={navigateFromSidebar}
           onSubmitted={(requestId) => {
             closeCreateRequest();
             setRequestsVersion((version) => version + 1);
@@ -386,12 +367,6 @@ function DepartmentHeadWorkspaceContent() {
         <DepartmentHeadApprovalsPage
           dark={dark}
           toggleTheme={toggleTheme}
-          onOpenRequests={() => navigateTo('requests')}
-          onOpenDashboard={() => navigateTo('dashboard')}
-          onOpenBudgets={() => navigateTo('budgets')}
-          onOpenReports={() => navigateTo('reports')}
-          onOpenHelp={() => navigateTo('help-support')}
-          onOpenProfile={() => navigateTo('profile')}
           onReviewRequest={openApprovalDetail}
         />
       ) : view === 'approval-detail' &&
@@ -403,21 +378,6 @@ function DepartmentHeadWorkspaceContent() {
           onBack={() => navigateTo('approvals')}
           onEditReturned={(id) => openCreateRequest(id)}
           onNewRequest={() => openCreateRequest()}
-          onNavigate={(page) =>
-            navigateTo(
-              page === 'overview'
-                ? 'dashboard'
-                : page === 'approvals'
-                  ? 'approvals'
-                  : page === 'budgets'
-                    ? 'budgets'
-                    : page === 'reports'
-                      ? 'reports'
-                      : page === 'profile'
-                        ? 'profile'
-                        : 'requests',
-            )
-          }
           toggleTheme={toggleTheme}
           canReview
           canReturn
@@ -450,43 +410,17 @@ function DepartmentHeadWorkspaceContent() {
           onEditDraft={openCreateRequest}
         />
       ) : view === 'reports' ? (
-        <DepartmentHeadReportsPage dark={dark} toggleTheme={toggleTheme} onNavigate={navigateTo} />
+        <DepartmentHeadReportsPage dark={dark} toggleTheme={toggleTheme} />
       ) : view === 'profile' ? (
-        <DepartmentHeadProfilePage
-          dark={dark}
-          toggleTheme={toggleTheme}
-          onNavigate={(page) => {
-            if (page === 'overview') navigateTo('dashboard');
-            else if (page === 'help') navigateTo('help-support');
-            else navigateTo(page === 'profile' ? 'profile' : page);
-          }}
-        />
+        <DepartmentHeadProfilePage dark={dark} toggleTheme={toggleTheme} />
       ) : view === 'notifications' ? (
         <DepartmentHeadNotificationsPage
           dark={dark}
           toggleTheme={toggleTheme}
-          onNavigate={(page) => {
-            if (page === 'overview') navigateTo('dashboard');
-            else if (page === 'approvals') navigateTo('approvals');
-            else if (page === 'requests') navigateTo('requests');
-            else if (page === 'budgets') navigateTo('budgets');
-            else if (page === 'reports') navigateTo('reports');
-            else if (page === 'purchase-orders') navigateTo('purchase-orders');
-            else if (page === 'profile') navigateTo('profile');
-            else navigateTo('help-support');
-          }}
           onOpenRequest={(id) => openRequest(String(id))}
         />
       ) : view === 'help-support' ? (
-        <DepartmentHeadHelpSupportPage
-          dark={dark}
-          toggleTheme={toggleTheme}
-          onNavigate={(page) => {
-            if (page === 'overview') navigateTo('dashboard');
-            else if (page === 'help') navigateTo('help-support');
-            else navigateTo(page === 'profile' ? 'profile' : page);
-          }}
-        />
+        <DepartmentHeadHelpSupportPage dark={dark} toggleTheme={toggleTheme} />
       ) : view === 'dashboard' ? (
         <DepartmentDashboardPage
           dark={dark}
@@ -494,10 +428,6 @@ function DepartmentHeadWorkspaceContent() {
           onOpenRequests={() => navigateTo('requests')}
           onNewRequest={openNewRequest}
           onOpenApprovals={() => navigateTo('approvals')}
-          onOpenBudgets={() => navigateTo('budgets')}
-          onOpenReports={() => navigateTo('reports')}
-          onOpenHelp={() => navigateTo('help-support')}
-          onOpenProfile={() => navigateTo('profile')}
           onOpenRequest={(id) => openRequest(String(id))}
         />
       ) : view === 'budgets' ? (
@@ -505,15 +435,7 @@ function DepartmentHeadWorkspaceContent() {
           dark={dark}
           toggleTheme={toggleTheme}
           onBack={() => navigateTo('requests')}
-          onOpenRequests={() => navigateTo('requests')}
-          onOpenRequest={(id) => openRequest(String(id))}
           onOpenDetails={openBudgetDetails}
-          onOpenDashboard={() => navigateTo('dashboard')}
-          onOpenApprovals={() => navigateTo('approvals')}
-          onOpenBudgets={() => navigateTo('budgets')}
-          onOpenReports={() => navigateTo('reports')}
-          onOpenHelp={() => navigateTo('help-support')}
-          onOpenProfile={() => navigateTo('profile')}
         />
       ) : view === 'budget-details' ? (
         <DepartmentHeadBudgetDetailsPage
@@ -521,12 +443,6 @@ function DepartmentHeadWorkspaceContent() {
           dark={dark}
           toggleTheme={toggleTheme}
           onBack={() => navigateTo('budgets')}
-          onOpenRequests={() => navigateTo('requests')}
-          onOpenDashboard={() => navigateTo('dashboard')}
-          onOpenApprovals={() => navigateTo('approvals')}
-          onOpenReports={() => navigateTo('reports')}
-          onOpenHelp={() => navigateTo('help-support')}
-          onOpenProfile={() => navigateTo('profile')}
         />
       ) : detailId ? (
         <DepartmentHeadRequestDetailsPage
@@ -540,25 +456,6 @@ function DepartmentHeadWorkspaceContent() {
           onBack={closeRequestDetails}
           onEditReturned={(id) => openCreateRequest(id)}
           onNewRequest={() => openCreateRequest()}
-          onNavigate={(page) =>
-            navigateTo(
-              page === 'overview'
-                ? 'dashboard'
-                : page === 'approvals'
-                  ? 'approvals'
-                  : page === 'budgets'
-                    ? 'budgets'
-                    : page === 'reports'
-                      ? 'reports'
-                      : page === 'purchase-orders'
-                        ? 'purchase-orders'
-                        : page === 'help'
-                          ? 'help-support'
-                      : page === 'profile'
-                        ? 'profile'
-                        : 'requests',
-            )
-          }
           toggleTheme={toggleTheme}
         />
       ) : (
@@ -566,19 +463,14 @@ function DepartmentHeadWorkspaceContent() {
           dark={dark}
           toggleTheme={toggleTheme}
           reloadToken={requestsVersion}
-          onOpenRequests={() => navigateTo('requests')}
           onCreateRequest={() => openCreateRequest()}
           onViewRequest={(id) => openRequest(String(id))}
           onEditDraft={(draftId) => openCreateRequest(draftId)}
-          onOpenDashboard={() => navigateTo('dashboard')}
-          onOpenApprovals={() => navigateTo('approvals')}
-          onOpenBudgets={() => navigateTo('budgets')}
-          onOpenReports={() => navigateTo('reports')}
-          onOpenHelp={() => navigateTo('help-support')}
-          onOpenProfile={() => navigateTo('profile')}
         />
       )}
+      </ErrorBoundary>
     </CreateRequestContext.Provider>
+    </DepartmentHeadNavigationContext.Provider>
   );
 }
 

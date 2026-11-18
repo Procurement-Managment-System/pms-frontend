@@ -150,13 +150,8 @@ export const requestNavigation: NavigationItem[] = [
   { label: 'Drafts', icon: LuFileText },
 ];
 
-export type NavigationGroup =
-  | 'administration'
-  | 'requests'
-  | 'finance-dashboard'
-  | 'procurement-workspace'
-  | 'purchase-orders'
-  | 'finance-budget';
+/** The fold-out groups of the workspace sidebar. */
+export type NavigationGroup = 'administration' | 'requests';
 
 export function toggleNavigationGroup(
   openGroup: NavigationGroup | null,

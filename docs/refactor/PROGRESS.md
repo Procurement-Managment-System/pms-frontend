@@ -291,7 +291,7 @@ Note: `dev` at `dfadd91` also contains 3 catalogue commits from a teammate. They
 
 ## Phase 2 — Primitives
 
-**Status:** IN PROGRESS — plan approved 18 Nov 2026. Working on PR 2a.
+**Status:** DONE — 18 Nov 2026. PR 2a and 2b merged; PR 2c waiting for review.
 **Planned branches:** three small PRs, see "Split" below, each from `dev`.
 
 ### What exists today (measured 18 Nov 2026)
@@ -447,3 +447,387 @@ Each PR ends with all checks green and this log updated.
 - Legacy dark rules that repaint `.bg-white`, `.bg-gray-50` and so on: use token classes in new code.
 
 **Next:** PR 2c, overlays and navigation (`Dialog`, `Drawer`, `Tooltip`, `Tabs`, `FilterPills`, `Card`).
+
+### PR 2c — overlays and navigation: result
+
+**Status:** DONE — 18 Nov 2026, branch `refactor/phase-2c-overlays`, waiting for review and merge into `dev`. **This completes Phase 2.**
+
+**Commits:**
+
+1. `fix:` form error messages no longer rely on bold `<p>` text (see the first legacy finding below).
+2. `feat:` `Dialog` and `Drawer` on the native `<dialog>` element, sharing `ModalShell`; `--modal-width` / `--modal-max-height` tokens; a jsdom `showModal()` stand-in for tests.
+3. `feat:` `Tooltip`, `Tabs`, `FilterPills`, `Card` (design-system version).
+
+**Checked in a real browser (Chrome):** the approve-requisition dialog (light and dark), the filters drawer, the list filter row and the section tabs (dark). Found and fixed:
+
+- The dialog footer looked faded: a global `footer { … opacity-65 }` rule in `styles.css` applies to **every** `<footer>`. The dialog footer resets it (with a test).
+- Bold text inside the dialog showed as normal weight (see below).
+- Filter pill names read "All(12)" to screen readers. The label and count are now one piece of text: "All (12)".
+
+**Checks:** lint 0 errors (124 warnings, unchanged); `npm test` 169/169; `npm run test:ui` 147/147 in 26 files; build, Storybook build, `check:ui` and `check:boundaries` pass.
+
+### Legacy CSS findings that need a decision (not changed in Phase 2)
+
+1. **Bold text on `p`, `td`, `li` and `dd` is silently ignored app-wide.** `.app.app-shell :is(p, td, li, dd) { font-weight: 400 }` in `styles.css` is unlayered, so it beats every Tailwind `font-medium` / `font-semibold` / `font-bold` class on those elements. Any screen whose code asks for bold paragraph or table-cell text shows normal text today. Fixing it (for example `:where()` around the selector, or moving legacy CSS into a lower `@layer`) would make those intended weights appear: a visible change on many screens. **Suggested:** fix it in Phase 3 together with the app shell, with before/after screenshots.
+2. **Every `<footer>` gets a top margin, 65% opacity and grey text** from one global rule in `styles.css` (written for one card's footer). Same suggestion: scope it to its card in Phase 3.
+3. **Unlayered legacy CSS generally beats Tailwind utilities.** Until legacy CSS is layered, new code inside the app shell should rely on the primitives, which already handle the known cases, and screenshot-check anything new.
+
+### Phase 2 summary
+
+- **26 primitives** in `src/design-system/ui`, each with stories and tests: actions and feedback (8), form controls (11), overlays and navigation (6, plus the shared `ModalShell`).
+- **147 component tests** (axe check on each interactive component), up from 4.
+- **No existing screen changed** apart from the hint-grey readability fix.
+
+**Next:** Phase 3, the router and app shell. The plan will be written here for approval first.
+
+---
+
+## Phase 3 — Router and app shell
+
+**Status:** IN PROGRESS — plan approved 18 Nov 2026. Working on PR 3a.
+**Starts from:** the latest `dev` (pull first: `App.tsx` is the file most often edited by the team).
+
+### What exists today (measured 18 Nov 2026)
+
+**Navigation**
+
+- **Most pages have no web address of their own.** In the main app (`AdminApp` in `App.tsx`), clicking a sidebar link sets a `page` value (for example `"Approval queue"`) and saves it in browser history, but the address bar stays at `/`. Refreshing goes back to the role's landing page, and you can't bookmark or share a link to a page. 51 page names are switched on with 94 `page === '…'` checks.
+- **Exceptions with real addresses** (all must keep working):
+  - main app: `/drafts`, `/requisitions/new`, `/requisitions/:id/edit`, `/external-approval/:token`, `/committee-evaluation/:token`;
+  - query parameters: `?requestId=`, `?deliveryRequisitionId=`, `?contractId=`, `?contractPreview=`, `?supplierInvitation=`, `?supplierOnboarding`, `?previewRole=`, `?view=`;
+  - **the Department Head workspace already uses real addresses**: `/department-head/approvals`, `/department-head/purchase-requests`, `/department-head/new-request`, `/department-head/create-request`, `/department-head/drafts`, `/department-head/notifications`, `/department-head/reports`, `/department-head/profile`, `/department-head/help-support`, `/department-head/item-categorization`, `/department-head/technical-specifications`, `/department-head/requests/:id`, `/budgets`, `/budgets/:id`, `?request=`, `?draft=`, `?budgetMetric=`, `?demo=1`.
+- 12 files read or write `window.location` / `history` directly.
+
+**Layouts**
+
+- `AppShell` picks one of two sidebars: `Sidebar` (591 lines) for the non-approver roles, `OperationalSidebar` (199) for the others. `Header` is 490 lines.
+- **The Department Head has a separate workspace** (`DepartmentHeadWorkspace.tsx`, 592 lines) with its own `DepartmentHeadSidebar`, `DepartmentHeadHeader`, page switching and `createPurchaseRequest.css` (4,153 lines).
+- `App.tsx` (1,155 lines) holds session checking, theme, language, role preview, navigation, 20+ pieces of page state and the page switch.
+
+### Approach
+
+Four PRs, safest first. Each has screenshots of every role before and after.
+
+**PR 3a: screenshot safety net (no app change).** `e2e/roles.spec.ts` signs in as each role by standing in for the backend's session and data responses inside Playwright (no real backend needed), opens the landing page and the main sidebar pages, and saves screenshots. Saved once from today's `dev` as the **baseline**, these screenshots are what later PRs are compared against, in CI and locally. Covers both themes and widths 1440 / 1024 / 390.
+
+**PR 3b: real addresses for every page (behaviour improvement, question 1).**
+
+- Add `react-router` (data router) with one route table, `src/app/routes.ts`, mapping each of the 51 page names to a path (`Approval queue` → `/approvals`, `Purchase orders` → `/purchase-orders`, …). Same names and permission checks as `navigation.ts`.
+- `navigate('Approval queue')` keeps working for every caller but now changes the URL. Refresh keeps you on the page; links can be shared; Back/Forward work as before.
+- **Every existing address and query parameter keeps working** (list above). The Department Head's existing paths become routes unchanged.
+- A role that opens a page it can't see is sent to its landing page, as today.
+- Tests: every page name ↔ path round trip, every legacy address, the permission redirect, and Back/Forward.
+
+**PR 3c: split `App.tsx` (no visible change).**
+
+- Session check, theme, language, role preview and notifications move to `src/app/providers/`.
+- Each area's pages become lazy-loaded route modules under `src/app/routes/`.
+- The 20+ page state values (`selectedRequestId`, `sourcingDraftId`, …) move into the URL or into the page that owns them.
+- Goal: `App.tsx` under 150 lines and no merge-conflict hotspot. The import-boundary check becomes strict.
+
+**PR 3d: one app shell (question 2).**
+
+- One `Sidebar` component with two looks, `workspace` (today's non-approver sidebar) and `operations` (today's operational sidebar), chosen by role config. Same items, order, icons, counts and collapse behaviour as today, built from the Phase 2 primitives.
+- One `Topbar` replacing `Header` and `DepartmentHeadHeader`: search, notifications, theme, language, profile and role preview.
+- `PageHeader` (eyebrow, title, subtitle, actions, back link) for use on pages from Phase 4 on.
+- The Department Head workspace renders inside the shared `AppShell`, keeping its addresses and the operations look.
+- Tests: each role sees exactly the same navigation items as before (extends the existing `sidebar`, `navigation`, `operationalSidebar` and `roleProfiles` tests); screenshots compared with the 3a baseline.
+
+**Also in 3d, with screenshots (question 3):** fix the two legacy CSS problems found in Phase 2.
+
+- Bold text ignored on `p`/`td`/`li`/`dd` across the app.
+- Every `<footer>` faded to 65%.
+
+### Risks
+
+- **Behaviour change (3b):** the URL changes as people navigate. Old links and bookmarks still work; the route tests cover each one.
+- **Hidden coupling:** pages that read `window.location` themselves (12 files). Each one is listed in 3b and either moved to router hooks or covered by a test.
+- **Conflicts:** 3b and 3c touch `App.tsx`. Each is merged quickly, and the team is told before 3c starts, so nobody else edits `App.tsx` that day.
+- **Department Head move (3d):** that workspace has its own large CSS file. Its look is kept and checked against the baseline screenshots; only the shared frame changes.
+- **Session stand-in for screenshots:** the stand-in responses must match the real API's shape. They are built from the existing types in `src/api` and `src/types`, and a backend change that breaks them shows up as a failing screenshot test, not as a silent difference.
+
+### Answers (18 Nov 2026)
+
+1. **Real web addresses:** yes, every page gets its own path; every existing address keeps working.
+2. **Department Head:** moves into the shared app shell in PR 3d, keeping its look and addresses.
+3. **Legacy CSS fixes** (ignored bold text, faded footers): yes, in PR 3d with before/after screenshots.
+4. **Latest `dev`:** pulled at `1793094` (PR 2c merge). It includes Ishimwe's `866609d`, which stands in for `/api/auth/session/` in the Playwright login test; PR 3a builds on the same approach.
+
+**Backend impact (checked):** none. API calls don't change. Production's `Caddyfile` already serves `index.html` for any path (`try_files {path} /index.html`). The only frontend links the backend builds, `FRONTEND_URL?supplierInvitation=<token>` (`requisitions/sourcing.py`) and the post-login redirect to `FRONTEND_URL` (`shared_auth/views.py`), keep working.
+
+### PR 3a — screenshot safety net: result
+
+**Status:** DONE — 18 Nov 2026, branch `refactor/phase-3a-screenshots`, waiting for review and merge into `dev`. **No app code changed.**
+
+**Commits:**
+
+1. `test:` `e2e/support/mockApi.ts`, a backend stand-in for browser tests:
+   - signs in with given role names;
+   - gives known endpoints valid empty data (for example the built-in empty admin dashboard);
+   - answers single-object endpoints whose empty shape isn't known as unavailable (503), so pages use their own fallback;
+   - answers everything else with an empty list, or an empty page for `?page=` requests;
+   - refuses all writes.
+
+   Also starts the clock at a fixed date (18 Nov 2026, 09:00) and sets the theme. Adds `tsconfig.e2e.json` (checked by `tsc -b`) and `PLAYWRIGHT_CHROME_PATH` for using an installed Chrome.
+2. `test:` `e2e/roles.spec.ts`. For each of the 10 roles: the landing screen at 1440, 1024 and 390px, the landing screen in dark theme, and every sidebar page (including fold-out groups) at 1440px. **50 tests, 141 screenshots**; fails on script errors or sideways scrolling. CI uploads the screenshots as the **`ui-screenshots`** artifact on every PR.
+
+**Run:** 50/50 pass (Chrome, in the agent's workspace). Lint 0 errors (124 warnings, unchanged); `tsc -b` passes; `npm test` 169/169.
+
+**How to compare UI changes:** download the `ui-screenshots` artifact from the PR's CI run and from `dev`'s, and compare screens with the same name (for example `procurement-officer--landing--desktop-light.png`). Automatic pixel comparison needs reference images made on GitHub's own runners (fonts differ elsewhere). That is a follow-up: run once with `--update-snapshots` in CI and commit the images.
+
+### Bugs found while building 3a (existing, not caused by the refactor)
+
+**The app has no error boundary, so one unexpected backend answer blanks the whole screen.** With empty or unavailable data, these crash the entire app to a white page:
+
+| Where | Endpoint | Error |
+|---|---|---|
+| System Admin (every screen) | `/api/configuration/workspace/` (non-object answer) | `reading 'organisational_units'` |
+| System Admin → Organisations | `/api/configuration/organisation-import/preview/` | `reading 'find'` (`OrganisationUpload.tsx`) |
+| Department Head (every screen) | `/api/department/dashboard/` | `reading 'name'` |
+| Finance (every screen) | `/api/finance/budget-dashboard/` | `reading 'allocated'` |
+| Budget Holder → Budget | a list endpoint answered with a page object | `items.map is not a function` |
+
+The real backend sends the right shapes today, so users don't normally see this. But a backend error, a timeout returning an HTML page, or an API change would turn into a white screen with no message. **Suggested for PR 3c:**
+
+- an app-level error boundary ("Something went wrong — reload"), plus one per page, so a broken page leaves the sidebar working;
+- the response checks the admin dashboard already has (`api/admin-dashboard/schema.ts`), for the endpoints above.
+
+### PR 3b — a web address for every page: result
+
+**Status:** DONE — 18 Nov 2026, branch `refactor/phase-3b-addresses`, waiting for review and merge into `dev`.
+
+**Change in a short sentence:** clicking a sidebar link now puts that page's address in the address bar (`/approval-queue`, `/purchase-orders`, …), so **refresh keeps you on the page, links can be shared, and Back/Forward follow the pages**. Every address that worked before still works.
+
+**Commits:**
+
+1. `feat:` `src/app/routes/pagePaths.ts`: an explicit address for all 68 page names plus "Other request", and `tests/pagePaths.test.ts` (11 tests).
+2. `feat:` `App.tsx`: four small changes. The starting page comes from the address; Back/Forward read the address; navigation pushes the page's address; switching the previewed role starts at `/`. One more: an address the role can't open shows the landing page, as before, and the address is corrected.
+3. `test:` `e2e/addresses.spec.ts`, 20 browser tests: new behaviour plus every old address.
+
+**Design choice:** this PR does **not** add `react-router` yet. Today the page is held in `App.tsx`, and several pages also change the address themselves. Putting a router in front of that now would mean two sources of truth. PR 3b makes the address reflect the page with the smallest possible change. PR 3c, which splits `App.tsx` into route modules, is where `react-router` comes in, using this same address table.
+
+**Checked:**
+
+- 20/20 address tests and 50/50 role tests pass in Chrome.
+- **Screenshots compared with the 3a baseline:** 131 of 141 are pixel-identical. The other 10 differ only by sub-pixel rendering (a blinking text cursor, the hover state of the last button clicked). Checked by eye: no visible difference.
+- `npm test` 180/180; lint 0 errors (124 warnings, unchanged); `tsc -b`, `check:ui` and `check:boundaries` pass.
+
+**Also found:** the supplier invitation page (`?supplierInvitation=`) crashes on an empty answer from `/api/requisitions/supplier-invitations/<token>/` (`reading 'flatMap'`). Same no-error-boundary problem as the 3a list.
+
+**Small data quirk (harmless, not changed):** the Budget Holder's page list contains "My Drafts" twice.
+
+### PR 3c-1 — error safety net: result
+
+**Status:** DONE — 18 Nov 2026, branch `refactor/phase-3c1-error-boundaries`, waiting for review and merge into `dev`.
+
+PR 3c is split in two: **3c-1** (this, small: error boundaries) and **3c-2** (splitting `App.tsx` and adding `react-router`).
+
+**What changes for users:** only what happens when something breaks. A page that crashes now shows **"This page couldn't load"** with **Try again** and **Go to dashboard**, and the sidebar, header and other pages keep working. A crash outside any page shows **"Something went wrong"** with **Reload**. Before, both were a white screen.
+
+**Commits:**
+
+1. `feat:` `src/app/errors/`: `ErrorBoundary` (resets when its `resetKeys` change), `PageErrorFallback`, `AppErrorFallback`, plus 5 unit tests.
+2. `feat:` boundaries in place:
+   - app level in `main.tsx`;
+   - page level inside `<main>` in `App.tsx` (resets on page / open request);
+   - around the Department Head page switch, since those pages draw their own sidebar (resets on view / request).
+3. `test:` `e2e/errors.spec.ts` (6 tests). It sends the exact broken answers from the 3a findings and checks a message appears and the sidebar keeps working. The backend stand-in gains `overrides`. Address tests are steadier under load (they wait for fold-out groups; 60s for the first, compiling load).
+
+**Checked:**
+
+- 6/6 crash tests, 20/20 address tests, 50/50 role tests and the login test pass in Chrome. Address and crash tests also pass with 6 parallel browsers and a cold dev-server cache.
+- **Screenshots vs the 3a baseline:** 136 of 141 pixel-identical; the other 5 are the known sub-pixel noise (cursor, hover).
+- `npm test` 180/180; `npm run test:ui` 152/152 in 27 files; lint 0 errors (124 warnings, unchanged); `tsc -b`, `check:ui`, `check:boundaries` pass.
+
+**Still to do (separate from the refactor):** the underlying causes. Endpoints that crash on an unexpected answer should check the response shape, as `api/admin-dashboard/schema.ts` already does. The boundary now limits the damage, but the page still can't show its data.
+
+**Next:** PR 3c-2, splitting `App.tsx` into providers and route modules with `react-router`. Ask the team not to edit `App.tsx` while it is in progress.
+
+### PR 3c-2 — split `App.tsx`: result
+
+**Status:** DONE — 18 Nov 2026, branch `refactor/phase-3c2-split-app`, waiting for review and merge into `dev`. **No behaviour change.**
+
+**Commits:**
+
+1. `refactor:` `App.tsx` 1,186 → **54 lines**. It now reads top to bottom: public links → session check → login or "access not configured" → Department Head workspace or main app. New modules:
+   - `src/app/public/publicLinks.tsx`: the four sign-in-free links;
+   - `src/app/session/useSession.ts` and `AccessNotConfigured.tsx`;
+   - `src/app/admin/AdminApp.tsx`: the main app, moved unchanged;
+   - `src/app/preferences/useThemePreference.ts`: **one** theme hook for the main app and the Department Head workspace, which each had their own copy;
+   - `src/app/preferences/useLanguagePreference.ts`.
+2. `refactor:` `src/app/admin/useAdminNavigation.ts` (370 lines): page, open request/delivery/draft, workflow stage, Back/Forward, address sync and the `navigate` / `open…` functions, moved unchanged out of `AdminApp` (now 778 lines, mostly the page switch).
+3. `test:` the browser-test theme helper uses the app's own storage key.
+4. `ci:` the import-boundary check is now **strict**.
+
+**Changes from the original Phase 3 plan (recorded here so they aren't lost):**
+
+- **`react-router` is not added yet.** Navigation already works through the 3b address table and `useAdminNavigation`. A router would sit unused in front of it. It comes in when the first area becomes route modules (Phase 6, list pages), using the same table.
+- **The page switch (≈560 lines) and per-page state stay in `AdminApp` for now.** They move out area by area in Phases 6–8, together with each area's refactor and screenshots, which is lower risk than one big move. `AdminApp.tsx` therefore still counts as a file over 400 lines.
+
+**Checked:**
+
+- **77/77 browser tests** (50 role, 20 address, 6 crash, 1 login) pass in Chrome on this exact branch.
+- **Screenshots vs the 3a baseline:** 131 of 141 pixel-identical. The other 10 are rendering noise; the largest differs by at most 3/255 per pixel and was checked by eye.
+- Both refactor commits compile on their own (`tsc -b`). `npm test` 180/180; `npm run test:ui` 152/152; strict `check:boundaries` and `check:ui` pass (hex count 2,654 → 2,653).
+- Lint: 0 errors, **125 warnings** (was 124). The one new warning is an existing line now seen in a new file (`react(purity)`: the Finance/CFO Reports header computes "now" during render). Not new code; left as is.
+
+**Next:** PR 3d, one app shell (sidebar, top bar, page header), the Department Head inside it, and the two legacy CSS fixes. The plan will be written here for approval first.
+
+---
+
+## Phase 3d — one app shell and the legacy CSS fixes
+
+**Status:** PLAN — waiting for approval. No code has been changed.
+
+### What exists today (measured 18 Nov 2026, 103 screens across all 10 roles)
+
+**Legacy CSS**
+
+- **Bold text ignored:** three unlayered rules in `styles/typography.css` set `font-weight: 400` on every `p`, `td`, `li` and `dd` inside `.app.app-shell`, `.department-head-screen` and `.auth-page`. They beat Tailwind's `font-medium` / `font-semibold` / `font-bold`. **145 elements on 36 screens** ask for bold and don't get it. For example, PO numbers and amounts on CFO → Purchase orders, and the setting names on six roles' Settings pages.
+- **Faded footers:** the `footer { … opacity-65 }` rule in `styles.css` (components layer) applies to every `<footer>`. **28 footers on 17 screens** are faded (for example Department Head → Approvals, Supplier → My Quotations, Budget Holder → Budget). The app's own "Greenhill Schools" footer, the rule's apparent target, is faded on **none** of them.
+- **Tried in the browser workspace** (not committed), with before/after screenshots:
+  - layering the `p`/`td`/`li`/`dd` rule makes the intended bold appear (CFO PO table, Settings): an improvement;
+  - layering the **input/select** rule as well made dropdown text bold (Budget Holder → Budget), which is heavier and not an improvement. **The input rule is therefore left alone.**
+
+**Shell**
+
+- `AppShell` gives `Sidebar.tsx` (591 lines) to System Admin, General User and Supplier, and `OperationalSidebar.tsx` (199 lines) to everyone else. **The Department Head's sidebar already wraps `OperationalSidebar`** (`DepartmentHeadSidebar.tsx`).
+- `Sidebar.tsx` has 7 per-role style flags (`executiveStyle`, `financeStyle`, `budgetHolderStyle`, `procurementStyle`, `storeManagerStyle`, `supplierStyle`, `activeModuleStyle`). Only System Admin, General User and Supplier ever reach it, and `AppShell` forces the executive, finance and budget-holder flags off. So the branches for those roles look like **dead code**, to be proven by tracing each flag and with a test.
+- Headers: `Header.tsx` (490 lines) for the main app, `DepartmentHeadHeader.tsx` (85 lines) for the Department Head.
+
+### Plan: three small PRs
+
+**PR 3d-1, legacy CSS fixes (visible, small).**
+
+- Put the three `p`/`td`/`li`/`dd` weight rules in `@layer base`. Text without a weight class stays normal; text that asks for bold gets it.
+- Scope the footer rule to the app footer (`main > footer`).
+- The PR includes before/after crops of the most affected screens. The role screenshot test is re-baselined, with every changed screen listed.
+
+**PR 3d-2, one sidebar (no visible change intended).**
+
+- Trace every role flag in `Sidebar.tsx` and remove branches no role can reach, proven by a test that maps each role to its sidebar and flags.
+- Make one `Sidebar` component with two looks, `workspace` (today's `Sidebar`) and `operations` (today's `OperationalSidebar`), sharing the nav item, group, collapse and footer parts. Use the Phase 2 primitives where they match exactly.
+- Same items, order, icons, counts and collapse behaviour per role: extends the existing `sidebar`, `operationalSidebar` and `navigation` tests. Screens must match the 3d-1 screenshots; any pixel difference is listed and explained.
+
+**PR 3d-3, Department Head in the shared shell.**
+
+- Render the Department Head workspace inside `AppShell` (operations look) and make one `Topbar` from `Header` and `DepartmentHeadHeader`.
+- Keep the Department Head addresses and features.
+- Add `PageHeader` (eyebrow, title, subtitle, actions, back link) for use from Phase 4 on.
+- The two headers differ today, so this PR shows its before/after screenshots and lists every visible difference for your approval before merging.
+
+### Risks
+
+- **The bold fix changes 36 screens.** All the changes are text the code already asked to be bold. The re-baselined screenshots show each one.
+- **Sidebar consolidation touches every role's navigation.** The navigation tests and screenshot comparison cover every role and every sidebar page.
+- **Department Head move:** that workspace has its own 4,153-line CSS file. Its look inside the shared shell is checked screen by screen.
+
+### Questions before I start
+
+1. **Bold fix:** fix only the `p`/`td`/`li`/`dd` rule, and leave the input/select rule as it is? **Recommended**, based on the before/after test.
+2. **Footer fix:** scope the global footer rule to the app footer only (`main > footer`), so the 28 unintentionally faded footers become normal? **Recommended.**
+3. **Dead code:** remove the `Sidebar.tsx` branches for roles that can never reach it, once a test proves it? **Recommended.**
+4. **Three PRs (3d-1 CSS, 3d-2 sidebar, 3d-3 Department Head + top bar)?** **Recommended.**
+
+### Answers (2026-11-18)
+
+"Go with suggestions": all four recommendations accepted. Bold fix for `p`/`td`/`li`/`dd` only; footer rule scoped to the app footer; dead sidebar code removed once a test proves it; three PRs.
+
+### PR 3d-1 results — legacy CSS fixes
+
+**Changed**
+
+- `src/styles/typography.css`: the two `p`/`td`/`li`/`dd` weight rules are now in `@layer base`, so a weight class on the element itself wins. The input/select/textarea rule stays unlayered on purpose.
+- `src/styles.css`: the faded footer style (`mt-4`, grey 12px text, 65% opacity) now applies to `main > footer` only, the app's own footer, which `shell.css` hides anyway. It used to match all 49 `<footer>` elements.
+- Workarounds for the old footer rule removed: `mt-0 opacity-100` in the design-system `ModalShell`, `!mt-0 !opacity-100` in `CreateRequisitionModal`. Their Vitest check is replaced by `tests/legacyCss.test.ts`, which fails if either rule comes back.
+
+**Screens (roles e2e, 141 screenshots, compared with PR 3c-2)**
+
+67 screens differ, and every difference is text the code already asked to be bold or footers that are no longer faded. Examples:
+
+- table ID and amount columns (CFO purchase orders and approval queue, procurement contracts, deliveries and requisitions, Store Manager stock tables);
+- setting names on every Settings page;
+- figures in summary cards (procurement drafts);
+- sidebar section labels (MAIN, MANAGE) and the brand name in the workspace sidebar (System Admin, General User, Supplier);
+- table footers ("Showing 1–5 of 28…") at full strength instead of 65%.
+
+No layout, spacing or colour changes beyond those.
+
+**Checks:** lint (0 errors, 125 existing warnings), check:ui, check:boundaries, `npm test` (182), `test:ui` (151), build, roles e2e (50).
+
+**Next:** PR 3d-2, one sidebar.
+
+### PR 3d-2 results — one sidebar
+
+**Changed**
+
+- `src/components/layout/sidebar/` now holds the app's one `Sidebar`, with a `look` of `workspace` (System Admin, General User, Supplier) or `operations` (every other role, including the Department Head). The two looks share:
+  - `SidebarFrame`: the small-screen backdrop and the panel;
+  - `NavItem` and `NavGroupToggle`: one destination button and one fold-out heading;
+  - `navGroups.ts`: pure rules for which items go in which group per role, what "Drafts" opens, and which item is current;
+  - `SidebarCollapseControl` and `useSidebarCollapse` (moved here unchanged);
+  - `types.ts`: one `SidebarProps`.
+- The seven style flags (`executiveStyle`, `financeStyle`, `budgetHolderStyle`, `activeModuleStyle`, `procurementStyle`, `supplierStyle`, `storeManagerStyle`), `primaryGroupLabel`, `onOpenBudget` and `profileInitials` are replaced by a single `role` prop (the access profile id).
+- Removed as unreachable (about 300 lines): the workspace sidebar's CFO, Finance, Budget Holder and Procurement Officer branches. Those roles have always used the operations look, which `AppShell` chose, and `AppShell` also forced the CFO, Finance and Budget Holder flags off before rendering the workspace look.
+- `NavigationGroup` lists only the two groups still used (`administration`, `requests`).
+- `src/components/layout/Sidebar.tsx` and `OperationalSidebar.tsx` are deleted. Import from `components/layout/sidebar/index.ts`.
+- Six node tests wrote Vite caches into the project folder when `TEMP` was unset (Linux, CI). They now use the system temp folder.
+
+**Small accessibility gains, no visual change:** workspace nav items now carry `aria-current="page"` like the operations ones; operations icons are `aria-hidden`; every nav button has `type="button"`.
+
+**Proof of no visible change**
+
+- A one-off comparison rendered the old and new sidebars for all 10 roles × every page they can open × light and dark (320 renders). The markup was identical apart from the three attributes above.
+- The roles and addresses e2e (70 tests, 141 screenshots) match the 3d-1 screenshots pixel for pixel.
+- New `tests/sidebarGroups.test.ts` (8 tests) pins which roles get which look and each role's groups.
+
+**Not done here:** the CSS for the removed branches (`app-sidebar--executive`, `--finance`, `--budget-holder`, `--module-active`, `procurement-dashboard-navigation`, `executive-*`, `budget-holder-sidebar-profile`, about 170 rules across `styles.css`, `shell.css`, `uniformity.css` and `responsiveShell.css`) is now unused. It is removed in Phase 9 cleanup, with screenshots, because some selectors are shared with live rules. The fixed demo names passed as `profileName` for Finance, CFO and Budget Holder ("Suzan", "Amina N.", "Precious") only show when the signed-in user has no name. They are noted for Phase 9.
+
+**Checks:** lint (0 errors, 125 existing warnings), check:ui, check:boundaries, `npm test` (190), `test:ui` (151), build, e2e roles + addresses (70).
+
+**Next:** PR 3d-3, the Department Head in the shared shell, one top bar and `PageHeader`. It changes what you see, so its before/after screenshots come first.
+
+### PR 3d-3 split (2026-11-19)
+
+PR 3d-3 was larger than planned: 14 Department Head pages each built their own sidebar, top bar, phone menu and sidebar navigation. Answer: **split it in two.**
+
+- **3d-3a:** one Department Head frame, no visible change.
+- **3d-3b:** the Department Head inside the shared app shell, one top bar for every role, and `PageHeader`. This changes what you see, so screenshots come first.
+
+### PR 3d-3a results — one Department Head frame
+
+**Changed**
+
+- New `components/layout/DepartmentHeadFrame.tsx` draws the sidebar, the top bar, the phone menu and `<main>`. It has three layouts:
+  - `page`: most pages;
+  - `full-height`: Profile, Help & Support;
+  - `app`: My Drafts.
+
+  Pages pass only their own settings (search box, extra class names).
+- New `DepartmentHeadNavigationContext`: the workspace says once how a sidebar item opens. The rules:
+  - Clicking the highlighted item does nothing.
+  - Detail and sub-pages pass `onReselect`, so the item opens the list, as before.
+  - Forms that leave for the list pass `onNavigate`.
+- The 14 live pages use the frame. This removes the per-page sidebar and top-bar wiring, the phone-menu state, seven sidebar-to-callback translations, about 40 navigation props and the `useBudgetNavigation` hook.
+- Dark mode: the frame always adds the `dark` class next to `theme-dark`. Seven pages used to leave it out. The dark screenshots are unchanged, so no screen depended on it yet.
+
+**Behaviour fixes**
+
+- The top bar's settings button opens Profile on every page. On item categorization, My Drafts, the new-request form, the requisition form and notifications it did nothing.
+- On an approval's details page, Help & Support in the sidebar opened Purchase requests. It now opens Help & Support.
+
+**Tests**
+
+- `DepartmentHeadFrame.test.tsx` (6 tests): navigation, `onReselect`, page overrides, the settings button and the phone menu.
+- New `e2e/departmentHead.spec.ts` (35 tests): all 14 Department Head addresses in light and dark theme, and the phone menu on seven, with a screenshot of each. The roles e2e only reached the sidebar pages.
+
+**Proof of no visible change:** the page markup is identical before and after (checked on item categorization in the browser). The 141 role screenshots match 3d-2. The 35 new Department Head screenshots match the same pages before the change, apart from a one-pixel text shift on item categorization that comes and goes between runs on the same code.
+
+**Found, not changed**
+
+- `pages/CreatePurchaseRequestPage.tsx` (1,013 lines) and `pages/department-head/DepartmentHeadPurchaseOrdersPage.tsx` (255 lines) are not used anywhere. They still build their own frame, and they are the last users of `PurchaseRequestsHeader` and the `components/department-head/DepartmentHeadHeader.tsx` re-export. Delete them in Phase 9 unless someone is finishing them.
+- The requisition form's top bar shows a search box that cannot be typed in (`searchValue=""`). It is kept as is for now and goes away with the shared top bar in 3d-3b.
+
+**Checks:** lint (0 errors, 125 existing warnings), check:ui, check:boundaries, `npm test` (190), `test:ui` (157), build, e2e roles + addresses + errors + Department Head (111).
+
+**Next:** PR 3d-3b. Before/after screenshots of the Department Head in the shared shell with the shared top bar come first, for approval.

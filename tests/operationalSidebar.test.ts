@@ -1,3 +1,4 @@
+import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
 import { createServer as createHttpServer } from 'node:http';
 import { join } from 'node:path';
@@ -10,17 +11,17 @@ test('Department Head sidebar uses the authenticated account without a saved pro
   const httpServer = createHttpServer();
   const server = await createServer({
     configFile: 'vite.config.ts',
-    cacheDir: join(process.env.TEMP ?? '.', `greenhill-sidebar-test-${process.pid}`),
+    cacheDir: join(tmpdir(), `greenhill-sidebar-test-${process.pid}`),
     server: { middlewareMode: true, hmr: false, ws: { server: httpServer } },
     appType: 'custom',
   });
   try {
-    const { OperationalSidebar } = await server.ssrLoadModule('/src/components/layout/OperationalSidebar.tsx');
+    const { Sidebar } = await server.ssrLoadModule('/src/components/layout/sidebar/Sidebar.tsx');
     const { CurrentSessionContext } = await server.ssrLoadModule('/src/access/CurrentSessionContext.ts');
     const markup = renderToStaticMarkup(createElement(CurrentSessionContext.Provider, {
       value: { id: '3', name: 'anitah', email: '', roles: ['Department Head'] },
-    }, createElement(OperationalSidebar, {
-      page: 'Overview', dark: false, sidebar: false, setSidebar: () => {},
+    }, createElement(Sidebar, {
+      look: 'operations', page: 'Overview', dark: false, sidebar: false, setSidebar: () => {},
       toggleTheme: () => {}, navigate: () => {}, items: [],
       profileName: 'User', profileRole: 'Department Head',
       showCreateRequisition: false, onCreateRequisition: () => {}, onNeedHelp: () => {},

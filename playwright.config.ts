@@ -12,7 +12,19 @@ export default defineConfig({
     baseURL: 'http://127.0.0.1:5173',
     trace: 'on-first-retry',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], channel: process.env.PLAYWRIGHT_CHANNEL } }],
+  projects: [
+    {
+      name: 'chromium',
+      use: {
+        ...devices['Desktop Chrome'],
+        channel: process.env.PLAYWRIGHT_CHANNEL,
+        // Use an installed Chrome instead of Playwright's download, e.g. where downloads are blocked.
+        launchOptions: process.env.PLAYWRIGHT_CHROME_PATH
+          ? { executablePath: process.env.PLAYWRIGHT_CHROME_PATH }
+          : {},
+      },
+    },
+  ],
   webServer: {
     command: 'npm run dev -- --strictPort',
     url: 'http://127.0.0.1:5173',

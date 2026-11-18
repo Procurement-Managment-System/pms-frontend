@@ -7,7 +7,7 @@ import {
   LuFileText,
   LuLayoutDashboard,
 } from 'react-icons/lu';
-import { OperationalSidebar } from './OperationalSidebar.tsx';
+import { Sidebar } from './sidebar/index.ts';
 import { DepartmentHeadRolePreview } from '../department-head/DepartmentHeadRolePreview.tsx';
 import { useEffect } from 'react';
 export type DepartmentHeadNavPage =
@@ -62,7 +62,8 @@ export function DepartmentHeadSidebar(props: DepartmentHeadSidebarProps) {
     props.onCloseMobile?.();
   }
   return (
-    <OperationalSidebar
+    <Sidebar
+      look="operations"
       page={
         props.activePage === 'requests' && props.activeRequestItem !== 'my-requests'
           ? props.activeRequestItem || 'requests'
