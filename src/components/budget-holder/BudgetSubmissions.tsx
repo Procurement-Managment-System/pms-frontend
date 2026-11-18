@@ -238,13 +238,13 @@ export function BudgetSubmissions({
                     maxLength={150}
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    placeholder="e.g. Department annual budget"
+                    placeholder="e.g. Annual budget"
                   />
                 </label>
                 <label>
                   Financial year
                   <select required value={year} onChange={(e) => setYear(e.target.value)}>
-                    <option value="">Select financial year</option>
+                    <option value="">Select year</option>
                     {options.financial_years.map((y) => (
                       <option key={y.id} value={y.id}>
                         {y.name}
@@ -255,27 +255,26 @@ export function BudgetSubmissions({
               </div>
               <div className="budget-upload-drop">
                 <LuUpload size={26} />
-                <strong>Upload your budget document</strong>
+                <strong>Upload budget</strong>
                 <p>
-                  Excel (.xlsx), CSV, Word (.docx) or a PDF with selectable text. Maximum 10 MB.
+                  Excel, CSV, Word or text PDF · Up to 10 MB
                 </p>
                 <label>
-                  School / campus for a school-wide budget
+                  School / campus (optional)
                   <select value={school} disabled={busy} onChange={(event) => { setSchool(event.target.value); setDocumentCenter(''); setRows([]); setFile(null); }}>
-                    <option value="">Department budget / no school selected</option>
+                    <option value="">Department budget</option>
                     {(options.schools || []).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                   </select>
-                  <small>Select the school to read its whole budget, then allocate sections to department cost centres below.</small>
                 </label>
                 <label>
-                  Cost centre for documents without a cost-centre code
+                  Default cost centre (optional)
                   <select value={documentCenter} disabled={busy} onChange={(event) => { setDocumentCenter(event.target.value); setRows([]); setFile(null); }}>
-                    <option value="">Select your assigned cost centre</option>
+                    <option value="">Select cost centre</option>
                     {costCenters.map((center) => <option key={center.id} value={center.code}>{center.name} · {center.department__name}</option>)}
                   </select>
                 </label>
                 <label className="budget-upload-file">
-                  Choose document
+                  Choose file
                   <input
                     type="file"
                     accept=".xlsx,.csv,.docx,.pdf"
@@ -283,20 +282,24 @@ export function BudgetSubmissions({
                     onChange={(e) => { const selected = e.target.files?.[0]; e.target.value = ''; void readFile(selected); }}
                   />
                 </label>
-                <small>
+                {(busy || file) && <small>
                   {busy
                     ? 'Reading document…'
                     : file?.name ||
                       'Monthly Excel budgets are supported. Simple tables can use Cost centre code, Budget line and Amount. Amounts are in UGX.'}
-                </small>
+                </small>}
                 <button type="button" onClick={template}>
-                  Download column template
+                  Download template
                 </button>
+                <details>
+                  <summary>Upload help</summary>
+                  <p>Select a school for a school-wide budget, then assign sections to cost centres. The default cost centre fills missing codes.</p>
+                  <p>Monthly Excel budgets are supported. Table columns: Cost centre code, Budget line, Amount (UGX). Use .xlsx, .csv, .docx or a PDF with selectable text.</p>
+                </details>
               </div>
               {!costCenters.length && (
                 <p className="budget-submission-notice">
-                  {selectedSchool ? `You can read the ${selectedSchool.name} budget now. ` : ''}
-                  No active cost centres are assigned to you{selectedSchool ? ' for this school' : ''}. Ask your administrator to set them up before sending the department allocations for approval.
+                  No cost centres assigned{selectedSchool ? ' for this school' : ''}. Contact your administrator before sending.
                 </p>
               )}
               <div className="budget-submissions-heading">
@@ -306,13 +309,13 @@ export function BudgetSubmissions({
                   disabled={busy || rows.length >= 2000 || !costCenters.length}
                   onClick={() => setRows((r) => [...r, emptyRow()])}
                 >
-                  <LuPlus /> Add line manually
+                  <LuPlus /> Add line
                 </button>
               </div>
               {rows.length > 0 && (
                 <div className="budget-upload-table">
-                  {rows.some((row) => row.source) && <p className="budget-submission-notice">Annual amounts were read from the monthly section totals. Subtotals are counted once. Check the cost centre, financial year and figures before sending.</p>}
-                  {rows.some((row) => !row.cost_center_code) && <p className="budget-submission-notice">Assign each section to a department cost centre before submitting. The school total is not repeated for every department.</p>}
+                  {rows.some((row) => row.source) && <p className="budget-submission-notice">Annual totals imported. Check cost centres, year and amounts before sending.</p>}
+                  {rows.some((row) => !row.cost_center_code) && <p className="budget-submission-notice">Assign a cost centre to each section before sending.</p>}
                   <table>
                     <thead>
                       <tr>
