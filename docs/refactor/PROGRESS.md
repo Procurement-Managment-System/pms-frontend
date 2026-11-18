@@ -420,3 +420,30 @@ Each PR ends with all checks green and this log updated.
 - No page uses the new primitives yet. The first adoption is the app shell in Phase 3.
 
 **Next:** PR 2b, form controls (`FormField`, `Input`, `SearchInput`, `Textarea`, `Select`, `Checkbox`, `Radio`, `Switch`, `DatePicker`, `NumberInput`).
+
+### PR 2b — form controls: result
+
+**Status:** DONE — 18 Nov 2026, branch `refactor/phase-2b-forms`, waiting for review and merge into `dev`.
+
+**Commits:**
+
+1. `fix:` three app-wide `!important` field rules now skip elements marked `[data-ds]`: the select chevron and padding and the dark-theme field colours (`styles.css`), and the minimum height and padding (`uniformity.css`). New primitives carry the marker; no existing control does, so **no existing screen changes**.
+2. `feat:` `FormField` (wires the label, hint, error, required and disabled into the control automatically), `Input`, `SearchInput`, `Textarea`, `Select`, `DatePicker`.
+3. `feat:` `Checkbox`, `RadioGroup`, `Switch`, `NumberInput`, plus the "request details form" and "control states" stories.
+
+**Checked in a real browser (Chrome, light and dark):** the request-details example form and every control state. Found and fixed along the way:
+
+- Selects looked read-only (grey), because browsers treat every `<select>` as read-only. Selects now skip that style, with a test.
+- In dark mode the old field rule hid the red error border. The new controls opt out of it and use the same dark field colour from tokens.
+- The switch knob turned dark in dark mode, because a legacy rule repaints every `.bg-white`. The knob uses `bg-(--color-white)`.
+
+**Checks:** lint 0 errors (124 warnings, unchanged; 0 in the new code); `npm test` 169/169; `npm run test:ui` 113/113 in 18 files; build, Storybook build, `check:ui` and `check:boundaries` pass.
+
+**Known legacy rules to clear when areas migrate** (they will still affect the new controls inside those areas):
+
+- `.department-head-screen .purchase-main input { font-size: 13px !important }` (`createPurchaseRequest.css`)
+- `#root textarea { line-height: 1.5 !important }` (harmless; matches the primitive)
+- `svg:has(> path[d^='m6 9 6 6'])` sizes every chevron-down icon to 11px (`styles.css`); the `Select` chevron follows it.
+- Legacy dark rules that repaint `.bg-white`, `.bg-gray-50` and so on: use token classes in new code.
+
+**Next:** PR 2c, overlays and navigation (`Dialog`, `Drawer`, `Tooltip`, `Tabs`, `FilterPills`, `Card`).

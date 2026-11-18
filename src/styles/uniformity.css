@@ -655,10 +655,11 @@
   padding: 8px 10px !important;
 }
 
-/* Match control space to the shared font, including compact page overrides. */
+/* Match control space to the shared font, including compact page overrides.
+   Design-system controls ([data-ds]) size themselves from the tokens. */
 #root :is(
-  input:not([type='checkbox']):not([type='radio']):not([type='hidden']):not([type='range']):not([type='color']):not([type='button']):not([type='submit']):not([type='reset']):not([type='image']):not([type='file']),
-  select:not([multiple])
+  input:not([type='checkbox']):not([type='radio']):not([type='hidden']):not([type='range']):not([type='color']):not([type='button']):not([type='submit']):not([type='reset']):not([type='image']):not([type='file']):not([data-ds]),
+  select:not([multiple]):not([data-ds])
 ) {
   box-sizing: border-box;
   min-height: calc(1.5em + 0.75rem + 2px) !important;
