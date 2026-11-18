@@ -321,7 +321,7 @@ export function DashboardPage({
                     <article className="dashboard-admin-event" key={record.id} title={record.details}>
                       <div className="dashboard-admin-event-heading">
                         <strong>{record.action}</strong>
-                        <time dateTime={record.date}>{new Date(record.date).toLocaleDateString('en-GB')}</time>
+                        <time dateTime={record.date}>{new Date(record.date).toLocaleDateString('en-GB', { timeZone: 'Africa/Kampala' })}</time>
                       </div>
                       <div className="dashboard-admin-event-meta">
                         <span className="dashboard-admin-event-module">
@@ -336,7 +336,7 @@ export function DashboardPage({
                     </article>
                   ))
                 ) : (
-                  <DashboardEmptyState text={procurementView ? 'No recent procurement activity matches these filters.' : 'No activity matches these filters.'} />
+                  <DashboardEmptyState text={procurementView ? 'No recent procurement activity matches these filters.' : 'No recent admin changes.'} />
                 )}
               </div>}
             </Card>
