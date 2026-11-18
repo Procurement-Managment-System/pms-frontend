@@ -52,8 +52,9 @@
   }
 }
 
-/* Use one light, inset select indicator throughout the application shells. */
-:is(.app, .department-head-screen) select:not([multiple]) {
+/* Use one light, inset select indicator throughout the application shells.
+   Design-system selects ([data-ds]) draw their own indicator. */
+:is(.app, .department-head-screen) select:not([multiple]):not([data-ds]) {
   appearance: none !important;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%234B5563' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
   background-repeat: no-repeat !important;
@@ -61,7 +62,7 @@
   background-size: 12px 12px !important;
   padding-right: 30px !important;
 }
-:is(.app, .department-head-screen) :is(label, span, div):has(> select + svg) > select:not([multiple]) {
+:is(.app, .department-head-screen) :is(label, span, div):has(> select + svg) > select:not([multiple]):not([data-ds]) {
   background-image: none !important;
   padding-right: 0 !important;
 }
@@ -3495,8 +3496,9 @@
   background: var(--gh-dark-card) !important;
 }
 
-.app.app-shell:not(.light) :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea),
-.department-head-screen.theme-dark :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+/* Dark-theme fields. Design-system controls ([data-ds]) use the same colours from tokens. */
+.app.app-shell:not(.light) :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):not([data-ds]),
+.department-head-screen.theme-dark :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):not([data-ds]) {
   border-color: var(--gh-dark-border) !important;
   background-color: var(--gh-dark-sidebar) !important;
   color: var(--gh-dark-primary) !important;
