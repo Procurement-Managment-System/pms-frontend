@@ -42,11 +42,6 @@ interface DepartmentHeadFrameProps {
   className?: string;
   contentClassName?: string;
   mainClassName?: string;
-  /**
-   * Also add the `dark` class in dark mode, which Tailwind `dark:` styles need.
-   * Only some pages set it today; PR 3d-3a makes it the default in its last step.
-   */
-  darkClass?: boolean;
   children: ReactNode;
 }
 
@@ -65,13 +60,12 @@ export function DepartmentHeadFrame({
   className,
   contentClassName,
   mainClassName,
-  darkClass = false,
   children,
 }: DepartmentHeadFrameProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const workspaceNavigate = useDepartmentHeadNavigation();
   const theme =
-    layout === 'app' ? (dark ? 'dark' : 'light') : dark ? cx('theme-dark', darkClass && 'dark') : 'theme-light';
+    layout === 'app' ? (dark ? 'dark' : 'light') : dark ? 'theme-dark dark' : 'theme-light';
   function navigate(page: DepartmentHeadNavPage) {
     setMenuOpen(false);
     if (onNavigate) onNavigate(page);

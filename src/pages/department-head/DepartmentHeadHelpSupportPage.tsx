@@ -188,7 +188,6 @@ export function DepartmentHeadHelpSupportPage({
       dark={dark}
       toggleTheme={toggleTheme}
       activePage="help"
-      darkClass
       className="help-support-page"
       header={{
         showSearchIcon: true,

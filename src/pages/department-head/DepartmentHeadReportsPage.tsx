@@ -268,7 +268,6 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme }: {
     dark={dark}
     toggleTheme={toggleTheme}
     activePage="reports"
-    darkClass
     className="dh-reports-screen"
     contentClassName="min-w-0"
     header={{ onNotice: (message) => { setReportMessage(message); setReportMessageKind('info'); }, searchValue: workspaceSearch, onSearch: setWorkspaceSearch }}

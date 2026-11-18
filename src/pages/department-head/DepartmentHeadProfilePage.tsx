@@ -232,7 +232,6 @@ export function DepartmentHeadProfilePage({
       dark={dark}
       toggleTheme={toggleTheme}
       activePage="profile"
-      darkClass
       header={{
         showSearchIcon: true,
         searchPlaceholder: 'Search by name, request ID, supplier...',

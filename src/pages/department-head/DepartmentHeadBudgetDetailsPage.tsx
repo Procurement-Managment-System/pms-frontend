@@ -47,7 +47,6 @@ export function DepartmentHeadBudgetDetailsPage({
     toggleTheme={toggleTheme}
     activePage="budgets"
     onReselect={onBack}
-    darkClass
     className="dh-budget-page dh-budget-detail-page"
     header={{ searchValue: search, onSearch: setSearch }}
     mainClassName="purchase-main department-head-requests flex min-w-0 animate-[budgetFadeIn_.28s_ease-out_both] flex-col gap-3.5"
