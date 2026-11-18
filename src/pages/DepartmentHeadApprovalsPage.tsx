@@ -61,13 +61,12 @@ interface DepartmentHeadApprovalsPageProps {
   onOpenBudgets?: () => void;
   onOpenReports?: () => void;
   onOpenProfile?: () => void;
-  onOpenPurchaseOrders?: () => void;
   onOpenHelp?: () => void;
   onReviewRequest: (requestId: number) => void;
 }
 
 export function DepartmentHeadApprovalsPage({
-  dark, toggleTheme, onOpenRequests, onOpenDashboard, onOpenPurchaseOrders,
+  dark, toggleTheme, onOpenRequests, onOpenDashboard,
   onOpenBudgets, onOpenReports, onOpenHelp, onOpenProfile, onReviewRequest,
 }: DepartmentHeadApprovalsPageProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -170,7 +169,6 @@ export function DepartmentHeadApprovalsPage({
     else if (page === 'requests') onOpenRequests();
     else if (page === 'budgets') onOpenBudgets?.();
     else if (page === 'reports') onOpenReports?.();
-    else if (page === 'purchase-orders') onOpenPurchaseOrders?.();
     else if (page === 'help') onOpenHelp?.();
     else if (page === 'profile') onOpenProfile?.();
   };
@@ -299,12 +297,12 @@ export function DepartmentHeadApprovalsPage({
 
   return (
     <div className={`purchase-screen department-head-screen approvals-workspace ${dark ? 'theme-dark' : 'theme-light'}`}>
-      <DepartmentHeadSidebar activePage="approvals" hidePurchaseRequests dark={dark} mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} toggleTheme={toggleTheme} approvalCount={pending.length} onNavigate={handleNavigation} />
+      <DepartmentHeadSidebar activePage="approvals" dark={dark} mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} toggleTheme={toggleTheme} approvalCount={pending.length} onNavigate={handleNavigation} />
       <div className="purchase-content">
         <DepartmentHeadHeader showSearchIcon searchPlaceholder="Search by name, request ID, supplier..." onOpenMenu={() => setMobileNavOpen((open) => !open)} onOpenProfile={onOpenProfile} />
         <main className="purchase-main approval-main">
           <header className="approval-page-heading">
-            <div><p className="department-head-breadcrumb">Department Head / Approvals</p><h1>Approvals</h1><p className="approval-page-description">Review and approve department requests and purchase orders.</p>{departments.length > 0 && <p className="approval-department-context">Review queue: {departments.join(', ')}</p>}</div>
+            <div><p className="department-head-breadcrumb">Department Head / Approvals</p><h1>Approvals</h1><p className="approval-page-description">Review and approve requisitions awaiting your decision.</p>{departments.length > 0 && <p className="approval-department-context">Review queue: {departments.join(', ')}</p>}</div>
             <button className="approval-history-button" type="button" onClick={() => { setHistoryOpen(true); setHistoryRequestId(''); setApprovalHistory(null); setHistoryError(''); }}><LuHistory size={17} />View Approval History</button>
           </header>
 

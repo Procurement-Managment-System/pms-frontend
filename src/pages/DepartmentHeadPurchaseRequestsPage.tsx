@@ -18,7 +18,6 @@ interface DepartmentHeadPurchaseRequestsPageProps {
   onOpenApprovals?: () => void;
   onOpenBudgets?: () => void;
   onOpenReports?: () => void;
-  onOpenPurchaseOrders?: () => void;
   onOpenHelp?: () => void;
   onOpenProfile?: () => void;
   dark: boolean;
@@ -29,7 +28,7 @@ interface DepartmentHeadPurchaseRequestsPageProps {
 
 
 
-export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenRequests, onViewRequest, onOpenDashboard, onOpenApprovals, onOpenBudgets, onOpenReports, onOpenPurchaseOrders, onOpenHelp, onOpenProfile, dark, toggleTheme, reloadToken = 0, demoMode = false }: DepartmentHeadPurchaseRequestsPageProps) {
+export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenRequests, onViewRequest, onOpenDashboard, onOpenApprovals, onOpenBudgets, onOpenReports, onOpenHelp, onOpenProfile, dark, toggleTheme, reloadToken = 0, demoMode = false }: DepartmentHeadPurchaseRequestsPageProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const requests = useDepartmentHeadPurchaseRequests(reloadToken, demoMode);
   const requestCounts = {
@@ -46,7 +45,6 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onOpenRequ
     if (page === 'approvals') { onOpenApprovals?.(); return; }
     if (page === 'budgets') { onOpenBudgets?.(); return; }
     if (page === 'reports') { onOpenReports?.(); return; }
-    if (page === 'purchase-orders') { onOpenPurchaseOrders?.(); return; }
     if (page === 'help') { onOpenHelp?.(); return; }
     if (page === 'profile') { onOpenProfile?.(); return; }
   }

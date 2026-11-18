@@ -132,9 +132,7 @@ export function DelegateSpecificationsPage({
           else if (page === 'help') onNavigate('Help & Support');
           else
             onNavigate(
-              page === 'purchase-orders'
-                ? 'Purchase Orders'
-                : page === 'budgets'
+              page === 'budgets'
                   ? 'Budgets'
                   : 'Purchase Requests',
             );

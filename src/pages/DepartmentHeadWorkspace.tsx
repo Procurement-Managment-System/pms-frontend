@@ -32,7 +32,6 @@ type WorkspaceView =
   | 'budgets'
   | 'budget-details'
   | 'reports'
-  | 'purchase-orders'
   | 'profile'
   | 'notifications'
   | 'help-support'
@@ -143,7 +142,6 @@ const viewPath: Record<WorkspaceView, string> = {
   'new-request': '/department-head/new-request',
   delegated: '/department-head/technical-specifications',
   reports: '/department-head/reports',
-  'purchase-orders': '/department-head',
   'help-support': '/department-head/help-support',
   profile: '/department-head/profile',
   notifications: '/department-head/notifications',
@@ -337,7 +335,6 @@ function DepartmentHeadWorkspaceContent() {
     else if (page === 'approvals') navigateTo('approvals');
     else if (page === 'budgets') navigateTo('budgets');
     else if (page === 'reports') navigateTo('reports');
-    else if (page === 'purchase-orders') navigateTo('purchase-orders');
     else if (page === 'profile') navigateTo('profile');
     else if (page === 'help') navigateTo('help-support');
   }
@@ -371,7 +368,6 @@ function DepartmentHeadWorkspaceContent() {
             else if (page === 'budgets') navigateTo('budgets');
             else if (page === 'reports') navigateTo('reports');
             else if (page === 'requests') navigateTo('requests');
-            else if (page === 'purchase-orders') navigateTo('purchase-orders');
             else if (page === 'profile') navigateTo('profile');
             else if (page === 'help') navigateTo('help-support');
           }}
@@ -433,7 +429,6 @@ function DepartmentHeadWorkspaceContent() {
             else if (page === 'Help & Support') navigateTo('help-support');
             else if (page === 'Reports') navigateTo('reports');
             else if (page === 'Approvals') navigateTo('approvals');
-            else if (page === 'Purchase Orders') navigateTo('purchase-orders');
             else if (page === 'Budgets') navigateTo('budgets');
             else if (page === 'Dashboard') navigateTo('dashboard');
             else navigateTo('requests');
@@ -471,7 +466,6 @@ function DepartmentHeadWorkspaceContent() {
             else if (page === 'requests') navigateTo('requests');
             else if (page === 'budgets') navigateTo('budgets');
             else if (page === 'reports') navigateTo('reports');
-            else if (page === 'purchase-orders') navigateTo('purchase-orders');
             else if (page === 'profile') navigateTo('profile');
             else navigateTo('help-support');
           }}
@@ -550,8 +544,6 @@ function DepartmentHeadWorkspaceContent() {
                     ? 'budgets'
                     : page === 'reports'
                       ? 'reports'
-                      : page === 'purchase-orders'
-                        ? 'purchase-orders'
                         : page === 'help'
                           ? 'help-support'
                       : page === 'profile'

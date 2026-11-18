@@ -158,7 +158,8 @@ export function OperationalSidebar({
         </nav>
         <div className="operational-sidebar-footer">
           <button
-            className="nav-item"
+            className={`nav-item ${props.profileRole === 'Department Head' && (props.page === 'profile' || props.page === 'Personal settings') ? 'selected' : ''}`}
+            aria-current={props.profileRole === 'Department Head' && (props.page === 'profile' || props.page === 'Personal settings') ? 'page' : undefined}
             onClick={() => props.navigate('Personal settings')}
             title="Settings"
           >

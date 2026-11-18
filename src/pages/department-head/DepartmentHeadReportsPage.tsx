@@ -24,7 +24,6 @@ export type ReportsNavigationTarget =
   | 'budgets'
   | 'delegated'
   | 'reports'
-  | 'purchase-orders'
   | 'help-support'
   | 'profile';
 type RequisitionStatus = SavedRequisition['status'];
@@ -186,7 +185,6 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme, onNavigate }: {
     else if (page === 'approvals') onNavigate('approvals');
     else if (page === 'budgets') onNavigate('budgets');
     else if (page === 'reports') onNavigate('reports');
-    else if (page === 'purchase-orders') onNavigate('purchase-orders');
     else if (page === 'help') onNavigate('help-support');
     else if (page === 'profile') onNavigate('profile');
   }

@@ -25,7 +25,6 @@ export function DepartmentHeadBudgetDetailsPage({
   onOpenApprovals,
   onOpenRequests,
   onOpenReports,
-  onOpenPurchaseOrders,
   onOpenHelp,
   onOpenProfile,
 }: {
@@ -37,7 +36,6 @@ export function DepartmentHeadBudgetDetailsPage({
   onOpenApprovals?: () => void;
   onOpenRequests?: () => void;
   onOpenReports: () => void;
-  onOpenPurchaseOrders?: () => void;
   onOpenHelp?: () => void;
   onOpenProfile?: () => void;
 }) {
@@ -47,7 +45,6 @@ export function DepartmentHeadBudgetDetailsPage({
     onOpenReports,
     onOpenRequests,
     onOpenApprovals,
-    onOpenPurchaseOrders,
     onOpenHelp,
     onOpenProfile,
     backOnBudgets: true,

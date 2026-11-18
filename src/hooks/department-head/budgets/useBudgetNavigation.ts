@@ -7,7 +7,6 @@ export function useBudgetNavigation({
   onOpenReports,
   onOpenRequests,
   onOpenApprovals,
-  onOpenPurchaseOrders,
   onOpenHelp,
   onOpenProfile,
   backOnBudgets = false,
@@ -17,7 +16,6 @@ export function useBudgetNavigation({
   onOpenReports: () => void;
   onOpenRequests?: () => void;
   onOpenApprovals?: () => void;
-  onOpenPurchaseOrders?: () => void;
   onOpenHelp?: () => void;
   onOpenProfile?: () => void;
   backOnBudgets?: boolean;
@@ -36,10 +34,6 @@ export function useBudgetNavigation({
       else setNavigationNotice('Approvals are not available here.');
     }
     else if (page === 'reports') onOpenReports();
-    else if (page === 'purchase-orders') {
-      if (onOpenPurchaseOrders) onOpenPurchaseOrders();
-      else setNavigationNotice('Purchase Orders are not available here.');
-    }
     else if (page === 'help') {
       if (onOpenHelp) onOpenHelp();
       else setNavigationNotice('Help & Support is not available here.');
