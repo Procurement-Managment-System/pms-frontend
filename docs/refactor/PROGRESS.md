@@ -398,3 +398,25 @@ Each PR ends with all checks green and this log updated.
 1. **Hint grey:** change `--gh-light-subtle` from `#737e94` to `#667085` (PR 2a).
 2. **Three PRs:** 2a actions and feedback → 2b form controls → 2c overlays and navigation.
 3. **Date picker:** native browser date input, styled with tokens.
+
+### PR 2a — actions and feedback: result
+
+**Status:** DONE — 18 Nov 2026, branch `refactor/phase-2a-actions`, waiting for review and merge into `dev`.
+
+**Commits:**
+
+1. `fix:` hint/placeholder grey `#737e94` → `#667085` (4.5:1 on the page background, 5.0:1 on cards). The token test now requires 4.5:1. **The only visible change in this PR.**
+2. `fix:` Storybook frame: stories keep their natural height (`.app.app-shell` is a full-height grid that was stretching them).
+3. `feat:` `Button`, `IconButton`, `Spinner`, the `cx()` helper and a `--color-danger-hover` token.
+4. `feat:` `Skeleton`, `Badge`, `Avatar`, `EmptyState`, `Toast` / `ToastRegion`, the `ui/index.ts` barrel and a `UI/Overview` story.
+
+**Checked in a real browser:** Storybook screenshots in Chrome, light and dark, for the overview, button examples, toasts, empty state and loading skeletons. The components render with token colours in both themes.
+
+**Checks:** lint 0 errors (124 warnings, unchanged); `npm test` 169/169; `npm run test:ui` 58/58 in 10 files (axe check on every interactive component); build, Storybook build, `check:ui` and `check:boundaries` pass.
+
+**Notes for later phases:**
+
+- The app already turns off animations inside `.app.app-shell` when the user's device asks for reduced motion. That's correct; `Spinner` and `Skeleton` follow it as well.
+- No page uses the new primitives yet. The first adoption is the app shell in Phase 3.
+
+**Next:** PR 2b, form controls (`FormField`, `Input`, `SearchInput`, `Textarea`, `Select`, `Checkbox`, `Radio`, `Switch`, `DatePicker`, `NumberInput`).
