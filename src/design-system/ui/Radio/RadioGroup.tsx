@@ -104,7 +104,7 @@ export function RadioGroup({
         </p>
       )}
       {error && (
-        <p id={errorId} className="m-0 mt-2 text-xs font-medium text-danger-text">
+        <p id={errorId} className="m-0 mt-2 text-xs text-danger-text">
           {error}
         </p>
       )}
