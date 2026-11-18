@@ -84,9 +84,9 @@ export function BudgetErrorState({ status, message, onRetry }: { status?: number
     : status === 401
       ? 'Your session has expired. Please sign in again.'
       : status === 404
-        ? 'The budget service could not find this route or department. Check the API deployment and your department assignment.'
+        ? 'Budget information was not found. Check your department assignment or contact an administrator.'
         : status != null && status >= 500
-          ? `The budget service is temporarily unavailable (HTTP ${status}). Please retry in a moment.`
+          ? 'Budget information is temporarily unavailable. Please try again.'
           : message;
   const title = status === 502 || (status != null && status >= 500)
     ? 'Budget service unavailable'
@@ -96,11 +96,11 @@ export function BudgetErrorState({ status, message, onRetry }: { status?: number
         ? 'Sign-in required'
         : 'Unable to load budgets';
   const detail = status === 502
-    ? 'The budget service did not respond. Check that the backend service is running, then retry.'
+    ? 'Budget information could not be loaded. Please try again.'
     : text;
   return <section className="budget-service-error" role="alert" aria-live="assertive">
     <div className="budget-service-error__icon"><LuTriangleAlert size={19} aria-hidden="true" /></div>
-    <div className="budget-service-error__copy"><h2>{title}</h2><p>{detail}</p>{status != null && status !== 401 && status !== 403 && <small>Error code: HTTP {status}</small>}</div>
+    <div className="budget-service-error__copy"><h2>{title}</h2><p>{detail}</p></div>
     {status !== 401 && status !== 403 && <button className="budget-service-error__retry" type="button" onClick={onRetry}>Retry</button>}
   </section>;
 }
@@ -131,7 +131,7 @@ export function RequestBudgetImpact({
   return <section className={panel}>
     <div className="flex items-start justify-between gap-3"><div><h2 className="m-0 text-[13px] font-semibold">Budget impact</h2><p className="mt-1 text-[10px] text-muted">{data.snapshot.department.name}</p></div><strong className="text-[15px]">{formatBudgetAmount(data.impact.requestCost)}</strong></div>
     <dl className="mt-3.5 grid grid-cols-1 gap-2.5 sm:grid-cols-3">{[['Request cost', data.impact.requestCost], ['Balance before', data.impact.balanceBefore], ['Balance after', data.impact.balanceAfter]].map(([label, amount]) => <div className="rounded-lg bg-slate-50 p-2.5 dark:bg-[#292f43]" key={String(label)}><dt className="text-[9px] text-subtle">{label}</dt><dd className="mt-1 text-[11px] font-semibold">{formatBudgetAmount(amount as number | null)}</dd></div>)}</dl>
-    {data.impact.balanceBefore === null && <p className="text-[10px] text-[#8a6717] dark:text-[#f1c768]">The backend has not provided an approved allocation, so the balance impact cannot yet be verified.</p>}
+    {data.impact.balanceBefore === null && <p className="text-[10px] text-[#8a6717] dark:text-[#f1c768]">No approved budget allocation is available, so the remaining balance cannot be checked.</p>}
     <OverBudgetWarning exceeds={data.impact.exceedsBalance} amount={formatBudgetAmount(Math.abs(data.impact.balanceAfter || 0))} />
   </section>;
 }

@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  LuArrowDownWideNarrow,
   LuArrowUpDown,
   LuCheck,
   LuDownload,
@@ -12,8 +11,7 @@ import {
 } from 'react-icons/lu';
 import { DepartmentHeadHeader } from '../components/layout/DepartmentHeadHeader.tsx';
 import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from '../components/layout/DepartmentHeadSidebar.tsx';
-import { ApprovalWorkflowStages } from '../components/department-head/ApprovalWorkflowStages.tsx';
-import { requisitionsApi, type RequisitionApprovalHistory, type RequisitionRecord, type RequisitionTracking } from '../api/requisitions/requisitions.ts';
+import { requisitionsApi, type RequisitionApprovalHistory, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { emitToast } from '../hooks/useToast.ts';
 import { acquireApprovalDecisionLock, getReviewableApprovals } from '../utils/departmentHeadApprovals.ts';
 import '../styles/department-head/createPurchaseRequest.css';
@@ -87,7 +85,6 @@ export function DepartmentHeadApprovalsPage({
   const [approvalHistory, setApprovalHistory] = useState<RequisitionApprovalHistory | null>(null);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState('');
-  const [workflowById, setWorkflowById] = useState<Record<number, RequisitionTracking | null | 'loading'>>({});
   const [approvalTarget, setApprovalTarget] = useState<RequisitionRecord | null>(null);
   const [returnTarget, setReturnTarget] = useState<RequisitionRecord | null>(null);
   const [returnReason, setReturnReason] = useState('');
@@ -117,24 +114,6 @@ export function DepartmentHeadApprovalsPage({
     () => getReviewableApprovals(records).filter((record) => !sessionDecidedIds.includes(record.id)),
     [records, sessionDecidedIds],
   );
-  const workflowRequests = useMemo(
-    () => pending.slice().sort((a, b) => Number(b.is_emergency) - Number(a.is_emergency)).slice(0, 4),
-    [pending],
-  );
-  useEffect(() => {
-    const controller = new AbortController();
-    workflowRequests.forEach((record) => {
-      setWorkflowById((current) => ({ ...current, [record.id]: 'loading' }));
-      void requisitionsApi.tracking(record.id, controller.signal)
-        .then((tracking) => {
-          if (!controller.signal.aborted) setWorkflowById((current) => ({ ...current, [record.id]: tracking }));
-        })
-        .catch(() => {
-          if (!controller.signal.aborted) setWorkflowById((current) => ({ ...current, [record.id]: null }));
-        });
-    });
-    return () => controller.abort();
-  }, [workflowRequests]);
   const approved = useMemo(
     () => records.filter((record) => record.status === 'APPROVED'),
     [records],
@@ -320,7 +299,7 @@ export function DepartmentHeadApprovalsPage({
 
   return (
     <div className={`purchase-screen department-head-screen approvals-workspace ${dark ? 'theme-dark' : 'theme-light'}`}>
-      <DepartmentHeadSidebar activePage="approvals" dark={dark} mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} toggleTheme={toggleTheme} approvalCount={pending.length} onNavigate={handleNavigation} />
+      <DepartmentHeadSidebar activePage="approvals" hidePurchaseRequests dark={dark} mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} toggleTheme={toggleTheme} approvalCount={pending.length} onNavigate={handleNavigation} />
       <div className="purchase-content">
         <DepartmentHeadHeader showSearchIcon searchPlaceholder="Search by name, request ID, supplier..." onOpenMenu={() => setMobileNavOpen((open) => !open)} onOpenProfile={onOpenProfile} />
         <main className="purchase-main approval-main">
@@ -380,17 +359,7 @@ export function DepartmentHeadApprovalsPage({
 
           <section className="approval-table-card" aria-label="Approval requests">
             <div className="approval-table-heading"><span>Request Details</span><span>Department</span><span>Amount</span><span>Priority</span><span>Submitted</span><span>Actions</span></div>
-            {loading ? <div className="approval-empty" role="status"><span className="approval-loading-indicator" aria-hidden="true" /><strong>Loading approvals…</strong></div> : filtered.length ? filtered.map((record) => renderRequest(record)) : <div className="approval-empty"><LuFileText size={22} /><strong>{completedQueueUnavailable ? `No ${tab} records are available from the review queue.` : search || Object.values(filters).some(Boolean) ? 'No matching requests' : 'No approvals'}</strong><span>{completedQueueUnavailable ? 'GET /api/requisitions/review/ returns submitted requests only. A department-scoped completed-approvals endpoint is needed for these tabs.' : search || Object.values(filters).some(Boolean) ? 'Try changing your search or filters.' : 'Requests will appear here when they are available in your approval queue.'}</span></div>}
-          </section>
-
-          <section className="approval-pending-panel" aria-label="Pending approvals workflow">
-            <header><div><h2>Pending Approvals ({pending.length})</h2><p>Requests currently assigned to your Department Head review queue.</p></div><span className="approval-live-count">{pending.length} open</span></header>
-            {workflowRequests.length ? workflowRequests.map((record) => <div className="approval-workflow-row" key={record.id}>
-              <div className="approval-workflow-request"><span className="approval-document-icon"><LuFileText size={17} /></span><div><button className="approval-request-link" type="button" onClick={() => onReviewRequest(record.id)}>{requestCode(record.id)}</button><span>{record.title || itemTitle(record)}</span><small>{record.department_name || 'Department'} · {formatMoney(requestAmount(record))}</small></div>{record.is_emergency && <span className="approval-urgent-badge">Urgent</span>}</div>
-              <ApprovalWorkflowStages tracking={workflowById[record.id] === 'loading' ? null : workflowById[record.id] as RequisitionTracking | null | undefined} loading={workflowById[record.id] === undefined || workflowById[record.id] === 'loading'} />
-              <div className="approval-actions">{record.can_review === true && <><button className="approval-button-primary" type="button" disabled={decisionBusy} onClick={() => { setDecisionError(''); setApprovalTarget(record); }}><LuCheck size={14} />Approve</button><button className="approval-button-secondary" type="button" disabled={decisionBusy} onClick={() => { setDecisionError(''); setRejectReason(''); setRejectTarget(record); }}>Reject</button>{record.can_return === true && <button className="approval-button-secondary approval-return-button" type="button" disabled={decisionBusy} onClick={() => { setDecisionError(''); setReturnReason(''); setReturnTarget(record); }}>Return</button>}</>}</div>
-            </div>) : <div className="approval-empty approval-compact-empty">No requests are currently waiting for your decision.</div>}
-            {pending.length > 4 && <button className="approval-show-all" type="button" onClick={() => { setTab('pending'); document.querySelector('.approval-table-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>View all {pending.length} pending requests <LuArrowDownWideNarrow size={14} /></button>}
+            {loading ? <div className="approval-empty" role="status"><span className="approval-loading-indicator" aria-hidden="true" /><strong>Loading approvals…</strong></div> : filtered.length ? filtered.map((record) => renderRequest(record)) : <div className="approval-empty"><LuFileText size={22} /><strong>{completedQueueUnavailable ? `No ${tab} records are available from the review queue.` : search || Object.values(filters).some(Boolean) ? 'No matching requests' : 'No approvals'}</strong><span>{completedQueueUnavailable ? 'Completed approvals are not available here yet.' : search || Object.values(filters).some(Boolean) ? 'Try changing your search or filters.' : 'Requests will appear here when they are available in your approval queue.'}</span></div>}
           </section>
 
           <footer className="approval-footer"><span>GreenHill PMS · Department Head Approvals</span><span>Only requests assigned to your approval authority can be reviewed.</span></footer>
@@ -415,9 +384,9 @@ export function DepartmentHeadApprovalsPage({
                   <h4>Recorded actions</h4>
                   {approvalHistory.history.length ? approvalHistory.history.map((entry) => <div className="approval-history-row" key={`history-${entry.id}`}><span><b>{entry.stage || 'Stage unavailable'}</b><small>{entry.action}</small></span><span>{entry.action}</span><span>{entry.approver || (entry.approver_id ? `User ID: ${entry.approver_id}` : '—')}</span><span>{entry.details || '—'}</span><span>{historyDate(entry.timestamp)}</span></div>) : <div className="approval-empty">No approval actions have been recorded.</div>}
                 </>}
-                {!historyLoading && !approvalHistory && !historyError && <div className="approval-empty">Enter a request ID to load its backend approval history.</div>}
+                {!historyLoading && !approvalHistory && !historyError && <div className="approval-empty">Enter a request reference to view its approval history.</div>}
               </div>
-              <p className="approval-history-note"><LuDownload size={13} />The backend permits Department Heads to view history for their own requests; other request histories may return a permission error.</p>
+              <p className="approval-history-note"><LuDownload size={13} />You can view approval history for requests you have access to.</p>
             </section>
           </div>}
     </div>

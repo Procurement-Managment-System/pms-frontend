@@ -1,0 +1,43 @@
+/* Destructive catalogue actions stay distinct from purple primary actions. */
+#root :is(.app, .department-head-screen) button.catalogue-delete-button {
+  --delete-background: #fff5f6;
+  --delete-hover: #ffe8ec;
+  --delete-border: #e5b2bd;
+  --delete-text: #ad2941;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 7px 12px;
+  border: 1px solid var(--delete-border) !important;
+  border-radius: 7px;
+  background: var(--delete-background) !important;
+  color: var(--delete-text) !important;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+#root :is(.app.dark, .department-head-screen.theme-dark) button.catalogue-delete-button {
+  --delete-background: #392b38;
+  --delete-hover: #4a2f3d;
+  --delete-border: #805064;
+  --delete-text: #ffb5c3;
+}
+#root button.catalogue-delete-button:hover:not(:disabled) {
+  background: var(--delete-hover) !important;
+}
+#root button.catalogue-delete-button:focus-visible {
+  outline: 2px solid var(--delete-text);
+  outline-offset: 3px;
+}
+#root button.catalogue-delete-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+#root button.catalogue-delete-button svg {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  color: inherit;
+}

@@ -68,6 +68,13 @@ after(async () => {
   httpServer.removeAllListeners();
 });
 
+test('loaded items remain usable while later catalogue pages are loading', async () => {
+  const html = await render({ loading: true });
+  assert.match(html, /Shared pens/);
+  assert.match(html, /Loading more items/);
+  assert.doesNotMatch(html, /Loading approved items/);
+});
+
 test('shared catalogue item keeps one identity while both categories remain navigable', async () => {
   const html = await render();
   assert.equal((html.match(/<article /g) ?? []).length, 1);

@@ -64,6 +64,12 @@ function statusCounts(records: RequisitionRecord[]) {
   };
 }
 
+// The plain detail endpoint used by the history tabs omits the budget and
+// decision fields, so approval actions need the review endpoint's version.
+function isReviewDetail(record: RequisitionRecord | undefined) {
+  return Boolean(record && Array.isArray(record.available_actions));
+}
+
 function useBudgetSnapshot(revision: number, departmentId?: number) {
   const [budget, setBudget] = useState<DepartmentBudgetSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
@@ -186,7 +192,7 @@ export function BudgetApprovalPage({
     setFilter('All');
     setExpandedRequestId(focusRequestId);
     setReviewPageId(focusRequestId);
-    if (reviewDetails[focusRequestId]) return;
+    if (isReviewDetail(reviewDetails[focusRequestId])) return;
 
     const controller = new AbortController();
     setLoadingDetailsId(focusRequestId);
@@ -366,7 +372,7 @@ export function BudgetApprovalPage({
     if (filter !== 'Pending' || !displayed.length) return;
     const selected = displayed.find((record) => record.id === pendingSelectedId) ?? displayed[0];
     if (selected.id !== pendingSelectedId) setPendingSelectedId(selected.id);
-    if (reviewDetails[selected.id]) return;
+    if (isReviewDetail(reviewDetails[selected.id])) return;
     const controller = new AbortController();
     setLoadingDetailsId(selected.id);
     void requisitionsApi.getReview(selected.id, controller.signal)
@@ -683,7 +689,7 @@ export function BudgetApprovalPage({
         {approvalDialogRecord && <ApprovalReviewDialog
           key={approvalDialogRecord.id}
           record={reviewDetails[approvalDialogRecord.id] ?? approvalDialogRecord}
-          loading={loadingDetailsId === approvalDialogRecord.id && !reviewDetails[approvalDialogRecord.id]}
+          loading={loadingDetailsId === approvalDialogRecord.id && !isReviewDetail(reviewDetails[approvalDialogRecord.id])}
           canReview={(reviewDetails[approvalDialogRecord.id] ?? approvalDialogRecord).status === 'SUBMITTED' && (reviewDetails[approvalDialogRecord.id] ?? approvalDialogRecord).can_review === true}
           canApprove={canApprove(reviewDetails[approvalDialogRecord.id] ?? approvalDialogRecord)}
           saving={savingId === approvalDialogRecord.id}
@@ -725,7 +731,7 @@ export function BudgetApprovalPage({
     }
     setExpandedRequestId(record.id);
     setActionError('');
-    if (reviewDetails[record.id]) return;
+    if (isReviewDetail(reviewDetails[record.id])) return;
     setLoadingDetailsId(record.id);
     try {
       const detail = await requisitionsApi.getReview(record.id);
@@ -740,7 +746,7 @@ export function BudgetApprovalPage({
   function openApprovalDialog(record: RequisitionRecord) {
     setActionError('');
     setApprovalDialogRecord(record);
-    if (reviewDetails[record.id] || loadingDetailsId === record.id) return;
+    if (isReviewDetail(reviewDetails[record.id]) || loadingDetailsId === record.id) return;
     setLoadingDetailsId(record.id);
     void requisitionsApi.getReview(record.id)
       .then((detail) => setReviewDetails((current) => ({ ...current, [record.id]: detail })))
@@ -1056,11 +1062,14 @@ export function BudgetApprovalPage({
                 <table className="w-full min-w-[680px] border-collapse text-left text-[10px]">
                   <thead className="text-[9px] font-semibold uppercase tracking-wide text-muted"><tr><th className="px-3 py-2">Request</th><th className="px-3 py-2">Department</th><th className="px-3 py-2">Cost centre</th><th className="px-3 py-2">Amount</th><th className="px-3 py-2">Budget check</th><th className="px-3 py-2">Submitted</th></tr></thead>
                   <tbody>{displayed.map((record) => {
-                    const requestBudget = record.department_budget;
-                    const availableAfter = budgetAfter(record);
-                    const budgetStatus = requestBudget?.has_budget
-                      ? requestBudget.exceeds_available ? 'Exceeds remaining budget' : 'Budget available'
-                      : 'Budget unavailable';
+                    const budgetRecord = reviewDetails[record.id] ?? record;
+                    const requestBudget = budgetRecord.department_budget;
+                    const availableAfter = budgetAfter(budgetRecord);
+                    const budgetStatus = requestBudget
+                      ? requestBudget.has_budget
+                        ? requestBudget.exceeds_available ? 'Exceeds remaining budget' : 'Budget available'
+                        : 'No department budget'
+                      : loadingDetailsId === record.id ? 'Checking…' : 'Select to check';
                     const active = pendingSelectedId === record.id;
                     return <tr key={record.id} tabIndex={0} aria-selected={active} onClick={() => setPendingSelectedId(record.id)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setPendingSelectedId(record.id); } }} className={`cursor-pointer border-t border-line ${active ? 'bg-violet-50/80' : 'hover:bg-surface'}`}>
                       <td className="px-3 py-3"><strong className="block text-content">{record.title || 'Purchase request'}</strong><span className="mt-1 block text-muted">{requestReference(record.id)} · {record.requester_name || 'Requester'}</span></td>
@@ -1078,7 +1087,7 @@ export function BudgetApprovalPage({
               const selected = displayed.find((record) => record.id === pendingSelectedId)!;
               const detail = reviewDetails[selected.id] ?? selected;
               const extras = detail as RequisitionRecord & { budget_line?: string; budget_line_name?: string };
-              const after = budgetAfter(selected);
+              const after = budgetAfter(detail);
               return <aside className="rounded-xl border border-line bg-panel p-4" aria-label="Selected pending request">
                 <p className="mb-1 text-[9px] font-semibold uppercase tracking-wide text-muted">Selected request</p>
                 <h2 className="m-0 text-sm font-bold">{detail.title || 'Purchase request'}</h2>
@@ -1094,7 +1103,7 @@ export function BudgetApprovalPage({
                 <label className="mt-3 grid gap-1 text-[10px] text-muted">Reason or comment (required to reject or return)
                   <textarea rows={3} value={decisionNotes[selected.id] ?? ''} onChange={(event) => setDecisionNotes((current) => ({ ...current, [selected.id]: event.target.value }))} className="w-full rounded-lg border border-line bg-panel px-3 py-2 text-xs text-content" />
                 </label>
-                {selected.department_budget?.exceeds_available && <p role="alert" className="mb-0 mt-2 text-[10px] font-semibold text-rose-700">This request exceeds the remaining department budget by {money.format(Math.abs(after ?? 0))}.</p>}
+                {detail.department_budget?.exceeds_available && <p role="alert" className="mb-0 mt-2 text-[10px] font-semibold text-rose-700">This request exceeds the remaining department budget by {money.format(Math.abs(after ?? 0))}.</p>}
                 <div className="mt-3 grid grid-cols-3 gap-2">
                   <button type="button" className="budget-holder-decision-button rounded-lg border px-2 py-2 text-[10px] font-semibold text-white disabled:opacity-50" disabled={savingId === selected.id} onClick={() => openApprovalDialog(reviewDetails[selected.id] ?? selected)}>Approve</button>
                   <button type="button" className="budget-holder-decision-button rounded-lg border px-2 py-2 text-[10px] font-semibold text-white disabled:opacity-50" disabled={savingId === selected.id} onClick={() => { setActionError(''); setActionPage({ type: 'return', record: selected }); }}>Return for correction</button>
@@ -1226,7 +1235,7 @@ export function BudgetApprovalPage({
       {approvalDialogRecord && <ApprovalReviewDialog
         key={approvalDialogRecord.id}
         record={reviewDetails[approvalDialogRecord.id] ?? approvalDialogRecord}
-        loading={loadingDetailsId === approvalDialogRecord.id && !reviewDetails[approvalDialogRecord.id]}
+        loading={loadingDetailsId === approvalDialogRecord.id && !isReviewDetail(reviewDetails[approvalDialogRecord.id])}
         canReview={(reviewDetails[approvalDialogRecord.id] ?? approvalDialogRecord).status === 'SUBMITTED' && (reviewDetails[approvalDialogRecord.id] ?? approvalDialogRecord).can_review === true}
         canApprove={canApprove(reviewDetails[approvalDialogRecord.id] ?? approvalDialogRecord)}
         saving={savingId === approvalDialogRecord.id}

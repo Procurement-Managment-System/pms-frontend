@@ -350,12 +350,17 @@ export function CompetitiveSourcingWorkspace({
   separate = false,
   existing,
   onBack,
+  variant = 'page',
+  onPublished,
 }: {
   initialKind?: SourcingKind;
   initialIds?: number[];
   separate?: boolean;
   existing?: SolicitationRecord;
   onBack: () => void;
+  /** 'dialog' renders the composer without the page header so a dialog can host it. */
+  variant?: 'page' | 'dialog';
+  onPublished?: (documents: SolicitationRecord[]) => void;
 }) {
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
   const [rules, setRules] = useState<ProcurementRuleRecord[]>([]);
@@ -524,6 +529,7 @@ export function CompetitiveSourcingWorkspace({
       const refreshed = await Promise.all(issued.map((d) => solicitationsApi.get(d.id)));
       setDocuments(refreshed);
       changed();
+      onPublished?.(refreshed);
       const failed = refreshed.reduce(
         (sum, d) =>
           sum + (d.invitations?.filter((i) => i.delivery_status === 'FAILED').length || 0),
@@ -553,21 +559,7 @@ export function CompetitiveSourcingWorkspace({
       setBusy(false);
     }
   }
-  return (
-    <DashboardPageLayout
-      eyebrow="Sourcing / Create document"
-      title={
-        existing?.status === 'PUBLISHED'
-          ? 'Sourcing document'
-          : `Create ${sourcingLabels[kind].toLowerCase()}`
-      }
-      description="Combine approved requests as separate lots, review the generated document, then download it or send it to suppliers."
-      controls={
-        <button type="button" className="secondary-button" disabled={busy} onClick={onBack}>
-          Back to sourcing
-        </button>
-      }
-    >
+  const composer = (
       <div className="sourcing-workspace sourcing-composer">
         {error && (
           <p role="alert" className="sourcing-error">
@@ -973,6 +965,24 @@ export function CompetitiveSourcingWorkspace({
           </section>
         )}
       </div>
+  );
+  if (variant === 'dialog') return composer;
+  return (
+    <DashboardPageLayout
+      eyebrow="Sourcing / Create document"
+      title={
+        existing?.status === 'PUBLISHED'
+          ? 'Sourcing document'
+          : `Create ${sourcingLabels[kind].toLowerCase()}`
+      }
+      description="Combine approved requests as separate lots, review the generated document, then download it or send it to suppliers."
+      controls={
+        <button type="button" className="secondary-button" disabled={busy} onClick={onBack}>
+          Back to sourcing
+        </button>
+      }
+    >
+      {composer}
     </DashboardPageLayout>
   );
 }

@@ -98,7 +98,7 @@ export class RequisitionMapper {
           quantity: item[amountKey],
           unit: item.unit,
           estimated_unit_cost:
-            Number.isFinite(item.unitPrice) && item.unitPrice >= 0
+            Number.isFinite(item.unitPrice) && item.unitPrice > 0
               ? item.unitPrice.toFixed(2)
               : null,
           notes: item.specification,

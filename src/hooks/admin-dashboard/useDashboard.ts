@@ -17,14 +17,20 @@ export function useDashboard(enabled = true) {
 
   useEffect(() => {
     if (!enabled) return;
-    const configurationChanged = (event: Event) => {
-      if (
-        (event as CustomEvent<{ path?: string }>).detail?.path === '/api/configuration/workspace/'
-      )
+    const recordsChanged = (event: Event) => {
+      const path = (event as CustomEvent<{ path?: string }>).detail?.path ?? '';
+      if (path === '/api/configuration/workspace/' ||
+          path.startsWith('/api/frontend/staff/') || path.startsWith('/api/users/') ||
+          path.startsWith('/api/user-organisation-assignments/'))
         setRevision((current) => current + 1);
     };
-    window.addEventListener('greenhill:records-changed', configurationChanged);
-    return () => window.removeEventListener('greenhill:records-changed', configurationChanged);
+    const refresh = () => setRevision((current) => current + 1);
+    window.addEventListener('greenhill:records-changed', recordsChanged);
+    window.addEventListener('focus', refresh);
+    return () => {
+      window.removeEventListener('greenhill:records-changed', recordsChanged);
+      window.removeEventListener('focus', refresh);
+    };
   }, [enabled]);
 
   useEffect(() => {

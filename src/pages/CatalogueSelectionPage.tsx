@@ -10,6 +10,7 @@ import {
   type RequisitionRecord,
 } from '../api/requisitions/requisitions.ts';
 import { useApiCollection } from '../hooks/useApiCollection.ts';
+import { request } from '../api/client.ts';
 import { catalogueCategories } from '../utils/catalogueCategories.ts';
 import { useCatalogueCart } from '../components/procurement/CatalogueCart.tsx';
 import '../styles/procurement/catalogueSelection.css';
@@ -98,12 +99,13 @@ export function CatalogueSelectionPage({
   onOtherRequest,
   onEditDraft,
 }: CatalogueSelectionPageProps) {
-  const catalogue = useApiCollection<CatalogueApiItem>('/api/catalogue/items/');
+  const catalogue = useApiCollection<CatalogueApiItem>('/api/catalogue/items/', true, false, { pageSize: 500, progressive: true });
   const campuses = useApiCollection<Campus>('/api/requisition-lookups/schools/');
   const departments = useApiCollection<Department>('/api/requisition-lookups/departments/');
   const costCentres = useApiCollection<CostCentre>('/api/requisition-lookups/cost-centers/');
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All categories');
+  const categoryApi = useApiCollection<{ id: string; name: string; status: string }>('/api/frontend/categories/', canDelete, false, { pageSize: 500, progressive: true });
   const [type, setType] = useState('Goods & services');
   const [campus, setCampus] = useState('');
   const [department, setDepartment] = useState('');
@@ -614,7 +616,7 @@ export function CatalogueSelectionPage({
           <div className="catalogue-analytics-heading">
             <div>
               <h2>Goods &amp; services demand</h2>
-              <p>Share of {demand?.total_requests ?? 0} requests</p>
+              <p>Share of {demand?.total_requests ?? 0} {demand?.total_requests === 1 ? 'request' : 'requests'}</p>
             </div>
           </div>
           {demandLoading ? (
@@ -667,7 +669,7 @@ export function CatalogueSelectionPage({
                 </svg>
                 <div className="catalogue-donut-total">
                   <strong>{demand?.total_requests ?? 0}</strong>
-                  <span>requests</span>
+                  <span>{demand?.total_requests === 1 ? 'request' : 'requests'}</span>
                 </div>
               </div>
               <ul className="catalogue-type-legend">
@@ -741,8 +743,8 @@ export function CatalogueSelectionPage({
         quantities={new Map(basket.map((entry) => [entry.item.id, entry.quantity]))}
         demand={demandCounts}
         loading={catalogue.loading}
-        error={catalogue.error}
-        busy={Boolean(savingItemKey) || departments.loading || catalogue.busy}
+        error={catalogue.error || categoryApi.error}
+        busy={Boolean(savingItemKey) || departments.loading || catalogue.busy || categoryApi.busy}
         selectedCount={totalSelectedQuantity}
         onCategory={(value) => {
           setCategory(value);
@@ -765,6 +767,24 @@ export function CatalogueSelectionPage({
         onRemove={(item) => setBasket((current) => current.filter((entry) => entry.item.id !== item.id))}
         onMore={() => setPage((current) => current + 1)}
         onRetry={catalogue.reload}
+        onDeleteCategory={canDelete ? async (name) => {
+          const entry = categoryApi.records.find((entry) => entry.name === name && entry.status === 'Active');
+          if (!entry || categoryApi.busy) return;
+          if (!window.confirm(`Delete "${name}"? Items only in this category will be removed. Shared items stay in their other categories. Past requests will be kept.`)) return;
+          const deleted = await categoryApi.run(async () => {
+            await request(`/api/frontend/categories/${encodeURIComponent(entry.id)}/`, { method: 'DELETE' });
+            return true;
+          });
+          if (!deleted) return;
+          const removedIds = new Set(approvedItems.filter((item) => catalogueCategories(item).includes(name) && catalogueCategories(item).length === 1).map((item) => item.id));
+          setBasket((current) => current.filter((entry) => !removedIds.has(entry.item.id)));
+          setCategory('All categories');
+          setPage(1);
+          setNotice(`Category "${name}" deleted. Shared items remain in their other categories.`);
+          for (const path of ['/api/catalogue/items/', '/api/frontend/catalogue/', '/api/frontend/categories/']) {
+            window.dispatchEvent(new CustomEvent('greenhill:records-changed', { detail: { path } }));
+          }
+        } : undefined}
         onDelete={
           canDelete
             ? async (item) => {
@@ -791,7 +811,7 @@ export function CatalogueSelectionPage({
         <div className="catalogue-results-heading">
           <div>
             <h2 id="catalogue-request-heading">Current requisition</h2>
-            <p>Add items here, then save the complete requisition as a backend draft.</p>
+            <p>Add items, then save your request as a draft.</p>
           </div>
           <div className="flex items-center gap-3">
             <strong>{totalSelectedQuantity}</strong>

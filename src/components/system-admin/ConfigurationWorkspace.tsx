@@ -40,6 +40,8 @@ import {
   type RouteSimulationResult,
 } from '../../api/settings/systemSettings.ts';
 import { CatalogueManagement } from './CatalogueManagement.tsx';
+import { OrganisationUpload } from './OrganisationUpload.tsx';
+import { UserOrganisationAssignments } from '../users/UserOrganisationAssignments.tsx';
 import { SupplierPerformancePanel } from './SupplierPerformancePanel.tsx';
 import { configurationPageAreas as pageAreas } from '../../data/system-admin/navigation.ts';
 import { notifyNotificationsChanged } from '../../api/activity/notifications.ts';
@@ -392,7 +394,7 @@ export function ConfigurationStats() {
 }
 
 export function ConfigurationWorkspace({ page, navigate }: { page: string; navigate: Navigate }) {
-  const { data, loading, busy, mutate, setFinancialYear } = useConfiguration();
+  const { data, loading, busy, mutate, setFinancialYear, reload } = useConfiguration();
   const { records, schools, changes } = data;
   const [area, setArea] = useState<Area>(() => {
     try {
@@ -675,6 +677,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
           }
         />
       </Surface>
+      {area === 'organisation' && <OrganisationUpload onSubmitted={reload} />}
       <Surface
         title="Budget lines"
         note={
@@ -789,9 +792,10 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
         </select>
         <small>
           <i />
-          Database configuration · Changes require approval
+          Procurement rules · All changes are recorded
         </small>
       </div>
+      {area === 'access' && <UserOrganisationAssignments />}
       <div role="tablist" aria-label={section.label} className="sa-tabs">
         {section.tabs
           .filter((t) => area !== 'organisation' || !['Cost centres', 'Budget lines'].includes(t))
@@ -1100,7 +1104,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               !readOnly && (
                 <button className="primary-button" onClick={() => edit()}>
                   <LuPlus />
-                  Add {tab === 'Cost centres' ? 'cost centre' : 'configuration'}
+                  Add {tab === 'Cost centres' ? 'cost centre' : 'rule'}
                 </button>
               )
             }
@@ -1155,7 +1159,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               <p>
                 {readOnly
                   ? 'Identity provisioning and permission assignment remain with the shared authentication system.'
-                  : 'Keep every control linked to its school and approval authority. Send changes for approval with a reason and effective date.'}
+                  : 'Keep each rule linked to its school and effective date. Changes are recorded in the audit trail.'}
               </p>
               <div className="sa-divider" />
               <h3>Release checklist</h3>
@@ -1163,7 +1167,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 <li>Confirm the scope and configuration details</li>
                 <li>Review financial and workflow impact</li>
                 <li>Record a reason and effective date</li>
-                <li>Obtain independent approval</li>
+                <li>Obtain approval where required</li>
               </ul>
             </Surface>
             {tab === 'Cost centres' && (
@@ -1212,7 +1216,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 return;
               }
               setEditorError('');
-              const savedChangeId: { value: string | null } = { value: null };
               const saved = await mutate(async () => {
                 if (tab === 'Document templates') {
                   return adminConfigurationApi.saveTemplate(
@@ -1220,7 +1223,8 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                     templateFile,
                   );
                 }
-                const change = await adminConfigurationApi.saveChange(
+                // Saving also submits approval-required changes on the server.
+                return adminConfigurationApi.saveChange(
                   {
                     tab,
                     record: draft,
@@ -1229,8 +1233,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                   },
                   editingChangeId,
                 );
-                savedChangeId.value = change.id;
-                return change;
               });
               if (!saved) {
                 if (!editing.id.includes(':') && editing.code) {
@@ -1240,31 +1242,26 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 }
                 return;
               }
-              if (savedChangeId.value) {
-                const submittedId = savedChangeId.value;
-                const submitted = await mutate(() => adminConfigurationApi.reviewChange(submittedId, 'submit'));
-                if (!submitted) return;
-              }
               closeEditor();
-              setNotice('Sent for approval.');
+              setNotice(data.approval_required_tabs?.includes(tab) ? 'Sent for approval.' : 'Changes saved.');
             }}
           >
             <div className="sa-section-heading">
               <div>
-                <small className="sa-eyebrow">Configuration proposal</small>
+                <small className="sa-eyebrow">{data.approval_required_tabs?.includes(tab) ? 'Proposed change' : 'Rule details'}</small>
                 <h2>
                   {['Schools & departments', 'Cost centres', 'Budget lines'].includes(tab)
                     ? `${editing.id.includes(':') ? 'Edit' : 'Add'} ${editing.kind?.toLowerCase() || (tab === 'Cost centres' ? 'cost centre' : 'budget line')}`
                     : editing.name
-                      ? 'Edit configuration'
-                      : 'New configuration'}
+                      ? 'Edit rule'
+                      : 'Add rule'}
                 </h2>
               </div>
               <button type="button" aria-label="Close editor" onClick={() => closeEditor()}>
                 <LuX />
               </button>
             </div>
-            <p>{tab} · Changes require approval.</p>
+            <p>{tab} · {data.approval_required_tabs?.includes(tab) ? 'Changes require approval.' : 'Changes apply when saved and are recorded in the audit trail.'}</p>
             <ConfigurationStatus />
             {editorError && (
               <p role="alert" className="sa-callout sa-callout-error">
@@ -1296,8 +1293,10 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 </output>
               </label>
               <label>
-                Approval status
-                <output className="sa-readonly-value">Awaiting approval</output>
+                {data.approval_required_tabs?.includes(tab) ? 'Approval status' : 'Save status'}
+                <output className="sa-readonly-value">
+                  {data.approval_required_tabs?.includes(tab) ? 'Awaiting approval' : 'Ready to save'}
+                </output>
               </label>
               {editing.code !== undefined && (
                 <label>
@@ -1490,7 +1489,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 Cancel
               </button>
               <button type="submit" className="primary-button" disabled={busy}>
-                Send for approval <LuArrowRight />
+                {data.approval_required_tabs?.includes(tab) ? 'Send for approval' : 'Save changes'} <LuArrowRight />
               </button>
             </div>
           </form>
@@ -2134,6 +2133,7 @@ function WorkspaceFields({
                   Approval authority
                   <select
                     required
+                    disabled={!data.approval_levels.length}
                     value={stage.approval_level || ''}
                     onChange={(event) =>
                       setDetail(
@@ -2146,13 +2146,16 @@ function WorkspaceFields({
                       )
                     }
                   >
-                    <option value="">Select an approval level</option>
+                    <option value="">{data.approval_levels.length ? 'Select an approval level' : 'No approval levels set up yet'}</option>
                     {data.approval_levels.map((level) => (
                       <option key={level.id} value={level.id}>
                         {level.name} · {level.role}
                       </option>
                     ))}
                   </select>
+                  {!data.approval_levels.length && (
+                    <small>Create approval levels under Purchase rules → Approval workflow → Approval levels, then return here to build your route.</small>
+                  )}
                 </label>
                 <label className="sa-checkbox">
                   <input
@@ -2290,6 +2293,13 @@ function WorkspaceFields({
           )}
           {select('Approval level', 'approval_level_id', data.approval_levels, false)}
           <label>
+            When overdue
+            <select value={details.transfer_approval !== false ? 'transfer' : 'notify'} onChange={(event) => setDetail('transfer_approval', event.target.value === 'transfer')}>
+              <option value="notify">Notify the selected role</option>
+              <option value="transfer">Transfer this stage to the selected role</option>
+            </select>
+          </label>
+          <label>
             Response deadline (hours)
             <input
               required
@@ -2306,7 +2316,7 @@ function WorkspaceFields({
               checked={details.notify_delegator !== false}
               onChange={(event) => setDetail('notify_delegator', event.target.checked)}
             />
-            Notify delegator
+            Also notify the current approver
           </label>
         </>
       )}
@@ -2379,9 +2389,7 @@ function ChangeReview({ audit }: { audit: boolean; onEdit: (change: Change) => v
       note={
         audit
           ? 'Recorded actions from the configuration audit log.'
-          : data.open_access
-            ? 'Temporary access mode: proposals and approvals use the current PMS user.'
-            : 'Proposals are sent directly to the assigned approver. Records become active after approval.'
+          : 'Changes that need approval go to the assigned reviewer. Other settings are saved directly. All changes are recorded.'
       }
     >
       {audit ? (
@@ -2432,7 +2440,12 @@ function ChangeReview({ audit }: { audit: boolean; onEdit: (change: Change) => v
                     </pre>
                   </details>
                 </div>
-                <Badge>{change.status}</Badge>
+                <Badge>{change.status === 'Approved' && !data.approval_required_tabs?.includes(change.tab) ? 'Saved' : change.status}</Badge>
+                {change.status === 'Pending review' && !data.approval_required_tabs?.includes(change.tab) && (
+                  <button className="primary-button" disabled={busy} onClick={() => void mutate(() => adminConfigurationApi.reviewChange(change.id, 'apply'))}>
+                    Apply change
+                  </button>
+                )}
                 {change.status === 'Pending review' && change.can_review && (
                   <div className="sa-rail">
                     <label className="sa-field">
@@ -3599,7 +3612,7 @@ function RouteSimulator({ scope = 'All schools' }: { scope?: string } = {}) {
           </button>
         </form>
       </Surface>
-      <Surface title="Simulation result" note="Database decision trace">
+      <Surface title="Simulation result" note="How the route was chosen">
         <div aria-live="polite">
           {result ? (
             <>

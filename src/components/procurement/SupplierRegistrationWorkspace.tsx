@@ -48,7 +48,7 @@ export function SupplierRegistrationWorkspace({ onSaved }: { onSaved: () => void
 
   function submitInvite(event: React.FormEvent) {
     event.preventDefault();
-    setInviteMessage('Supplier invitations are not connected to the backend yet.');
+    setInviteMessage('Supplier invitations are not available yet. No invitation was sent.');
   }
 
   return (

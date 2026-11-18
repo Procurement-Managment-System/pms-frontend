@@ -17,6 +17,7 @@ import {
   subscribeToUserProfile,
 } from '../../services/profileStore.ts';
 import { logout } from '../../services/logout.ts';
+import { useCurrentSessionUser } from '../../access/CurrentSessionContext.ts';
 
 /** The operational frame is shared; navigation destinations remain owned by each role. */
 export function OperationalSidebar({
@@ -28,6 +29,10 @@ export function OperationalSidebar({
     props.setSidebar(false),
   );
   const [profile, setProfile] = useState(readUserProfile);
+  const sessionUser = useCurrentSessionUser();
+  const accountProfile = sessionUser
+    ? { ...profile, fullName: sessionUser.name, username: '', email: sessionUser.email }
+    : profile;
   const [logoutError, setLogoutError] = useState('');
   const [loggingOut, setLoggingOut] = useState(false);
   async function signOut() {
@@ -55,6 +60,7 @@ export function OperationalSidebar({
   const finance = items.filter(
     (item) =>
       /budget|report|financial/i.test(item.label) ||
+      (props.executiveStyle && item.label === 'Audit trail') ||
       (props.budgetHolderStyle && item.label === 'Audit Trail'),
   );
   const vendors = items.filter((item) => /supplier|vendor|comparison/i.test(item.label));
@@ -161,11 +167,11 @@ export function OperationalSidebar({
           </button>
           <details className="operational-account">
             <summary title="Account and appearance">
-              <span className="operational-avatar">{getProfileInitials(profile)}</span>
+              <span className="operational-avatar">{getProfileInitials(accountProfile)}</span>
               <span className="operational-account-name">
                 <strong>
-                  {profile.fullName || profile.username
-                    ? getProfileDisplayName(profile)
+                  {accountProfile.fullName || accountProfile.username
+                    ? getProfileDisplayName(accountProfile)
                     : props.profileName || 'User'}
                 </strong>
                 <small>{props.profileRole}</small>

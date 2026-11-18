@@ -7,12 +7,15 @@ export type BudgetUploadRow = {
   code?: string;
   gl_code?: string;
   department?: string;
+  source?: { sheet: string; row: number; monthly_amounts: Record<string, string> };
 };
 export type BudgetSubmission = {
   id: number;
   title: string;
   financial_year: number;
   financial_year_name: string;
+  school?: number | null;
+  school_name?: string;
   submitted_by: string;
   total: string;
   status: string;
@@ -24,12 +27,14 @@ export type BudgetSubmission = {
   decisions: { name: string; stage: string; decision: string; note: string; at: string }[];
 };
 export type BudgetUploadOptions = {
+  schools?: { id: number; code: string; name: string }[];
   cost_centers: {
     id: number;
     code: string;
     name: string;
     department_id: number;
     department__name: string;
+    schools?: string[];
   }[];
   financial_years: { id: number; name: string }[];
 };
@@ -38,16 +43,19 @@ export const budgetSubmissionsApi = {
   list: (signal?: AbortSignal) => request<BudgetSubmission[]>(endpoint, { signal }),
   options: (signal?: AbortSignal) =>
     request<BudgetUploadOptions>(`${endpoint}options/`, { signal }),
-  extract: (file: File) => {
+  extract: (file: File, costCenterCode = '', school = '') => {
     const body = new FormData();
     body.append('file', file);
+    if (costCenterCode) body.append('cost_center_code', costCenterCode);
+    if (school) body.append('school', school);
     return request<{ rows: BudgetUploadRow[] }>(`${endpoint}extract/`, { method: 'POST', body });
   },
-  submit: (title: string, year: string, rows: BudgetUploadRow[], file: File | null) => {
+  submit: (title: string, year: string, rows: BudgetUploadRow[], file: File | null, school = '') => {
     const body = new FormData();
     body.append('title', title);
     body.append('financial_year', year);
     body.append('rows', JSON.stringify(rows));
+    if (school) body.append('school', school);
     if (file) body.append('file', file);
     return request<BudgetSubmission>(endpoint, { method: 'POST', body });
   },
