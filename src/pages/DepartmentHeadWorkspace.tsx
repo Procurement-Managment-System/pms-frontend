@@ -20,6 +20,7 @@ import { DepartmentHeadHeader } from '../components/department-head/DepartmentHe
 import { CatalogueSelectionPage } from './CatalogueSelectionPage.tsx';
 import DraftsPage from './DraftsPage.tsx';
 import { ErrorBoundary, PageErrorFallback } from '../app/errors/index.ts';
+import { useThemePreference } from '../app/preferences/useThemePreference.ts';
 import '../styles/department-head/typography.css';
 
 type WorkspaceView =
@@ -40,18 +41,6 @@ type WorkspaceView =
   | 'item-categorization'
   | 'drafts';
 const budgetMetrics: BudgetMetric[] = ['allocation', 'available', 'commitments', 'utilization'];
-const THEME_STORAGE_KEY = 'greenhill.pms.theme';
-const LIGHT_DEFAULT_MIGRATION_KEY = 'greenhill.pms.theme-default-light-v1';
-
-function readInitialTheme() {
-  // Migrate old installations to light mode only when no preference was saved.
-  if (window.localStorage.getItem(LIGHT_DEFAULT_MIGRATION_KEY) !== 'done') {
-    if (window.localStorage.getItem(THEME_STORAGE_KEY) === null)
-      window.localStorage.setItem(THEME_STORAGE_KEY, 'light');
-    window.localStorage.setItem(LIGHT_DEFAULT_MIGRATION_KEY, 'done');
-  }
-  return window.localStorage.getItem(THEME_STORAGE_KEY) === 'dark';
-}
 
 function readViewFromUrl(): WorkspaceView {
   const { pathname, search } = window.location;
@@ -213,7 +202,7 @@ function DepartmentHeadWorkspaceTool({
 
 function DepartmentHeadWorkspaceContent() {
   const [view, setView] = useState<WorkspaceView>(readViewFromUrl);
-  const [dark, setDark] = useState(readInitialTheme);
+  const { dark, toggleTheme } = useThemePreference();
   const [createRequestOpen, setCreateRequestOpen] = useState(() => ['create', 'new-request'].includes(readViewFromUrl()));
   const [draftToEditId, setDraftToEditId] = useState<number | undefined>(() => {
     const value = Number(new URLSearchParams(window.location.search).get('draft'));
@@ -225,14 +214,9 @@ function DepartmentHeadWorkspaceContent() {
   const [, setMobileNavOpen] = useState(false);
 
   useEffect(() => {
-    window.localStorage.setItem(THEME_STORAGE_KEY, dark ? 'dark' : 'light');
-  }, [dark]);
-
-  useEffect(() => {
     clearLegacyDemoRequestUrl();
   }, []);
 
-  const toggleTheme = () => setDark((current) => !current);
 
   useEffect(() => {
     const handleHistoryNavigation = () => {
