@@ -31,7 +31,7 @@ test('the authenticated workspace supplies the current session to role-sensitive
   });
   const previousWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
   try {
-    const { AdminApp } = await server.ssrLoadModule('/src/App.tsx');
+    const { AdminApp } = await server.ssrLoadModule('/src/app/admin/AdminApp.tsx');
     const { roleProfiles } = await server.ssrLoadModule('/src/access/roleProfiles.ts');
     const storage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
     Object.defineProperty(globalThis, 'window', { configurable: true, value: {

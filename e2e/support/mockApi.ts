@@ -1,5 +1,6 @@
 import type { Page, Route } from '@playwright/test';
 import { emptyDashboard } from '../../src/data/admin-dashboard/emptyDashboard.ts';
+import { THEME_STORAGE_KEY } from '../../src/app/preferences/useThemePreference.ts';
 
 /**
  * Stands in for the backend inside Playwright, so browser tests run without a live API.
@@ -89,7 +90,10 @@ export async function freezeTime(page: Page, iso = '2026-11-18T09:00:00+03:00') 
 
 /** Starts the app in light or dark theme (the app reads this key on load). */
 export async function setTheme(page: Page, theme: 'light' | 'dark') {
-  await page.addInitScript((value) => {
-    window.localStorage.setItem('greenhill.pms.theme', value);
-  }, theme);
+  await page.addInitScript(
+    ({ key, value }) => {
+      window.localStorage.setItem(key, value);
+    },
+    { key: THEME_STORAGE_KEY, value: theme },
+  );
 }
