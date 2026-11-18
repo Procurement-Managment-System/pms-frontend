@@ -753,7 +753,7 @@ export function CatalogueManagement({
               <ul className="mt-2 list-disc space-y-1 pl-4">
                 <li>Up to 2,000 rows.</li>
                 <li>Required columns: Category, Item.</li>
-                <li>Optional: Unit, Type, Description, School, Department.</li>
+                <li>Optional: Unit, Type, Categories, School types, Description, School, Department.</li>
                 <li>Leave Item blank to add a category only.</li>
                 <li>Excel can include several sheets, section headings and items in column B.</li>
                 <li>Word and PDF must contain readable tables. Scanned PDFs cannot be read.</li>
