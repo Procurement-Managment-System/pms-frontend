@@ -931,7 +931,7 @@ export function CreateRequisitionForm({
               className={secondaryButtonClass}
             >
               <LuSave size={17} />
-              {submitting ? 'Saving…' : isReturned ? 'Save changes' : 'Save as Draft'}
+              {submitting ? 'Saving…' : isReturned ? 'Save changes' : 'Save draft'}
             </button>
             <span className="mr-auto text-sm text-slate-500 dark:text-slate-400">
               Step {step} of {steps.length}
@@ -960,7 +960,7 @@ export function CreateRequisitionForm({
                   ? 'Submitting...'
                   : isNonCatalogue
                     ? 'Submit to Finance'
-                    : 'Submit Requisition'}
+                    : 'Send request'}
             </button>
           </footer>
         </form>
