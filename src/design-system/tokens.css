@@ -121,6 +121,10 @@
   /* Control heights for inputs, selects and buttons. Use with h-(--control-height-md). */
   --control-height-md: 40px;
   --control-height-sm: 32px;
+
+  /* Modals keep a 1rem gap to the screen edge on small screens. */
+  --modal-width: calc(100vw - 2rem);
+  --modal-max-height: calc(100dvh - 2rem);
 }
 
 /* Dark values for the status colours. */
