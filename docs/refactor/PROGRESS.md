@@ -672,3 +672,87 @@ PR 3c is split in two: **3c-1** (this, small: error boundaries) and **3c-2** (sp
 - Lint: 0 errors, **125 warnings** (was 124). The one new warning is an existing line now seen in a new file (`react(purity)`: the Finance/CFO Reports header computes "now" during render). Not new code; left as is.
 
 **Next:** PR 3d, one app shell (sidebar, top bar, page header), the Department Head inside it, and the two legacy CSS fixes. The plan will be written here for approval first.
+
+---
+
+## Phase 3d — one app shell and the legacy CSS fixes
+
+**Status:** PLAN — waiting for approval. No code has been changed.
+
+### What exists today (measured 18 Nov 2026, 103 screens across all 10 roles)
+
+**Legacy CSS**
+
+- **Bold text ignored:** three unlayered rules in `styles/typography.css` set `font-weight: 400` on every `p`, `td`, `li` and `dd` inside `.app.app-shell`, `.department-head-screen` and `.auth-page`. They beat Tailwind's `font-medium` / `font-semibold` / `font-bold`. **145 elements on 36 screens** ask for bold and don't get it. For example, PO numbers and amounts on CFO → Purchase orders, and the setting names on six roles' Settings pages.
+- **Faded footers:** the `footer { … opacity-65 }` rule in `styles.css` (components layer) applies to every `<footer>`. **28 footers on 17 screens** are faded (for example Department Head → Approvals, Supplier → My Quotations, Budget Holder → Budget). The app's own "Greenhill Schools" footer, the rule's apparent target, is faded on **none** of them.
+- **Tried in the browser workspace** (not committed), with before/after screenshots:
+  - layering the `p`/`td`/`li`/`dd` rule makes the intended bold appear (CFO PO table, Settings): an improvement;
+  - layering the **input/select** rule as well made dropdown text bold (Budget Holder → Budget), which is heavier and not an improvement. **The input rule is therefore left alone.**
+
+**Shell**
+
+- `AppShell` gives `Sidebar.tsx` (591 lines) to System Admin, General User and Supplier, and `OperationalSidebar.tsx` (199 lines) to everyone else. **The Department Head's sidebar already wraps `OperationalSidebar`** (`DepartmentHeadSidebar.tsx`).
+- `Sidebar.tsx` has 7 per-role style flags (`executiveStyle`, `financeStyle`, `budgetHolderStyle`, `procurementStyle`, `storeManagerStyle`, `supplierStyle`, `activeModuleStyle`). Only System Admin, General User and Supplier ever reach it, and `AppShell` forces the executive, finance and budget-holder flags off. So the branches for those roles look like **dead code**, to be proven by tracing each flag and with a test.
+- Headers: `Header.tsx` (490 lines) for the main app, `DepartmentHeadHeader.tsx` (85 lines) for the Department Head.
+
+### Plan: three small PRs
+
+**PR 3d-1, legacy CSS fixes (visible, small).**
+
+- Put the three `p`/`td`/`li`/`dd` weight rules in `@layer base`. Text without a weight class stays normal; text that asks for bold gets it.
+- Scope the footer rule to the app footer (`main > footer`).
+- The PR includes before/after crops of the most affected screens. The role screenshot test is re-baselined, with every changed screen listed.
+
+**PR 3d-2, one sidebar (no visible change intended).**
+
+- Trace every role flag in `Sidebar.tsx` and remove branches no role can reach, proven by a test that maps each role to its sidebar and flags.
+- Make one `Sidebar` component with two looks, `workspace` (today's `Sidebar`) and `operations` (today's `OperationalSidebar`), sharing the nav item, group, collapse and footer parts. Use the Phase 2 primitives where they match exactly.
+- Same items, order, icons, counts and collapse behaviour per role: extends the existing `sidebar`, `operationalSidebar` and `navigation` tests. Screens must match the 3d-1 screenshots; any pixel difference is listed and explained.
+
+**PR 3d-3, Department Head in the shared shell.**
+
+- Render the Department Head workspace inside `AppShell` (operations look) and make one `Topbar` from `Header` and `DepartmentHeadHeader`.
+- Keep the Department Head addresses and features.
+- Add `PageHeader` (eyebrow, title, subtitle, actions, back link) for use from Phase 4 on.
+- The two headers differ today, so this PR shows its before/after screenshots and lists every visible difference for your approval before merging.
+
+### Risks
+
+- **The bold fix changes 36 screens.** All the changes are text the code already asked to be bold. The re-baselined screenshots show each one.
+- **Sidebar consolidation touches every role's navigation.** The navigation tests and screenshot comparison cover every role and every sidebar page.
+- **Department Head move:** that workspace has its own 4,153-line CSS file. Its look inside the shared shell is checked screen by screen.
+
+### Questions before I start
+
+1. **Bold fix:** fix only the `p`/`td`/`li`/`dd` rule, and leave the input/select rule as it is? **Recommended**, based on the before/after test.
+2. **Footer fix:** scope the global footer rule to the app footer only (`main > footer`), so the 28 unintentionally faded footers become normal? **Recommended.**
+3. **Dead code:** remove the `Sidebar.tsx` branches for roles that can never reach it, once a test proves it? **Recommended.**
+4. **Three PRs (3d-1 CSS, 3d-2 sidebar, 3d-3 Department Head + top bar)?** **Recommended.**
+
+### Answers (2026-11-18)
+
+"Go with suggestions": all four recommendations accepted. Bold fix for `p`/`td`/`li`/`dd` only; footer rule scoped to the app footer; dead sidebar code removed once a test proves it; three PRs.
+
+### PR 3d-1 results — legacy CSS fixes
+
+**Changed**
+
+- `src/styles/typography.css`: the two `p`/`td`/`li`/`dd` weight rules are now in `@layer base`, so a weight class on the element itself wins. The input/select/textarea rule stays unlayered on purpose.
+- `src/styles.css`: the faded footer style (`mt-4`, grey 12px text, 65% opacity) now applies to `main > footer` only, the app's own footer, which `shell.css` hides anyway. It used to match all 49 `<footer>` elements.
+- Workarounds for the old footer rule removed: `mt-0 opacity-100` in the design-system `ModalShell`, `!mt-0 !opacity-100` in `CreateRequisitionModal`. Their Vitest check is replaced by `tests/legacyCss.test.ts`, which fails if either rule comes back.
+
+**Screens (roles e2e, 141 screenshots, compared with PR 3c-2)**
+
+67 screens differ, and every difference is text the code already asked to be bold or footers that are no longer faded. Examples:
+
+- table ID and amount columns (CFO purchase orders and approval queue, procurement contracts, deliveries and requisitions, Store Manager stock tables);
+- setting names on every Settings page;
+- figures in summary cards (procurement drafts);
+- sidebar section labels (MAIN, MANAGE) and the brand name in the workspace sidebar (System Admin, General User, Supplier);
+- table footers ("Showing 1–5 of 28…") at full strength instead of 65%.
+
+No layout, spacing or colour changes beyond those.
+
+**Checks:** lint (0 errors, 125 existing warnings), check:ui, check:boundaries, `npm test` (182), `test:ui` (151), build, roles e2e (50).
+
+**Next:** PR 3d-2, one sidebar.
