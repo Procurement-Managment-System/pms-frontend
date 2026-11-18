@@ -33,6 +33,7 @@
   --color-warning-bg: #fff2d1;
   --color-warning-border: #fcd34d;
   --color-danger: #dc2626;
+  --color-danger-hover: #b91c1c;
   --color-danger-text: #b42318;
   --color-danger-bg: #fff0f0;
   --color-danger-border: #fecaca;
@@ -85,7 +86,7 @@
   --gh-light-table: #edf0f8;
   --gh-light-content: #222a40;
   --gh-light-muted: #616b82;
-  --gh-light-subtle: #737e94;
+  --gh-light-subtle: #667085;
   --gh-light-border: #dce1ec;
 
   /* Dark palette (moved unchanged from styles.css). */

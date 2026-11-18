@@ -16,7 +16,10 @@ const withAppShellTheme: Decorator = (Story, context) => {
   const theme = context.globals.theme === 'dark' ? 'dark' : 'light';
   return (
     <div className={`app app-shell ${theme}`} style={{ minHeight: '100vh', padding: 24 }}>
-      <Story />
+      {/* .app.app-shell is a full-height grid; keep stories at their natural height. */}
+      <div style={{ alignSelf: 'start', minWidth: 0 }}>
+        <Story />
+      </div>
     </div>
   );
 };

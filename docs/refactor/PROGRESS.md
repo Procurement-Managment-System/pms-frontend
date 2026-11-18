@@ -286,3 +286,137 @@ Note: `dev` at `dfadd91` also contains 3 catalogue commits from a teammate. They
 **For the team after merging:** nothing to install. On a branch that conflicts, take your version of the file and run `node scripts/codemods/hex-to-tokens.mjs`.
 
 **Next:** Phase 2, primitives (`Button`, `Input`, `Select`, `Dialog` …). The plan will be written here for approval first.
+
+---
+
+## Phase 2 — Primitives
+
+**Status:** IN PROGRESS — plan approved 18 Nov 2026. Working on PR 2a.
+**Planned branches:** three small PRs, see "Split" below, each from `dev`.
+
+### What exists today (measured 18 Nov 2026)
+
+| Element | Today | Notes |
+|---|---|---|
+| Buttons | 1,172 `<button>` in 150 files | 55 purple primary buttons styled with Tailwind alone use **31 different size/shape combinations**; many more are styled in CSS files |
+| Text inputs | 409 `<input>` in 100 files | 49 native date inputs, 51 checkboxes, 9 radios |
+| Selects | 260 `<select>` in 82 files | One shared chevron style is forced on all of them by a global rule in `styles.css` |
+| Text areas | 89 | |
+| Dialogs | 50 `role="dialog"` in 37 files, 8 native `<dialog>`, 26 hand-made overlays | **None traps keyboard focus**; only 8 files close on Escape |
+| Tabs | 33 `role="tablist"` | each built by hand |
+| Tooltips | 1 `role="tooltip"`, 256 `title=` attributes | `title` tooltips don't work with keyboard or touch |
+| Switches | 3 `role="switch"` | |
+| Loading | 9 spinners, 13 pulse placeholders | all one-off |
+| Shared pieces | `FormField` + `SectionCard` (`components/requisitions/formPrimitives.tsx`, used in 3 files), `DashboardEmptyState`, `BudgetEmptyState`, `ToastViewport` + `useToast`, `ApiFeedback`, `Card`, `MetricCard` | starting points, not yet general |
+
+### Approach
+
+- **Build the primitives; don't adopt them across pages yet.** Phase 2 adds new components with stories and tests. Existing screens keep their current markup, so **nothing on screen changes** except the hint-grey fix (question 1). Pages move onto the primitives area by area in Phases 3–8, each with screenshots. That keeps every PR in this phase small and conflict-free.
+- **Native elements first.** `Select`, `DatePicker`, `Checkbox`, `Radio` and `NumberInput` wrap the browser's own controls, styled with tokens. They work with keyboards, screen readers and phones for free, and the app already uses native controls. `Dialog` uses the native `<dialog>` element with `showModal()`, which gives a real modal: background blocked, focus kept inside, Escape closes, focus returns to the opening button.
+- **No new runtime dependencies.** Variants use a small `cx()` class helper in `src/lib/cx.ts` and plain variant maps.
+- **Tokens only:** colours from `brand-*`, semantic and status tokens; heights `--control-height-md` (40px) and `--control-height-sm` (32px); `rounded-control` / `rounded-card`; text no smaller than 12px. Light and dark both work through the semantic tokens.
+- **Icons** come from `react-icons` (decision 0004).
+
+### Folder layout
+
+```text
+src/design-system/ui/
+  Button/
+    Button.tsx
+    Button.test.tsx
+    Button.stories.tsx
+    index.ts
+  …one folder per component…
+  index.ts            # re-exports every primitive
+src/lib/cx.ts         # joins class names, drops falsy values
+```
+
+Pages import from `src/design-system/ui` only. The existing `components/ui/Card`, `MetricCard` and `ApiFeedback` stay where they are for now. They are replaced by `Panel`, `StatCard` and `EmptyState` / `Spinner` in Phases 4–5, where their dashboards are refined with screenshots.
+
+### Components and what each must do
+
+**PR 2a — actions and feedback**
+
+| Component | Variants and states | Accessibility |
+|---|---|---|
+| `Button` | `primary`, `secondary`, `outline`, `danger`, `ghost`; `md` 40px / `sm` 32px; icon left/right; `loading` (spinner, keeps width, blocks clicks); `disabled`; `fullWidth` | `type="button"` by default (no accidental form submits); `aria-busy` while loading; visible purple focus ring |
+| `IconButton` | same variants and sizes, square | `aria-label` **required** by the types |
+| `Spinner` | `sm` / `md` | `role="status"` with a hidden label |
+| `Skeleton` | line, block, circle | `aria-hidden`; respects reduced motion |
+| `Badge` | `neutral`, `brand`, `success`, `warning`, `danger`, `info`; optional dot | text always present (colour is never the only signal) |
+| `Avatar` | image or initials; `sm` / `md` | `alt` / `aria-label` with the person's name |
+| `EmptyState` | icon, title, description, optional action | heading level configurable |
+| `Toast` | `success`, `error`, `info`; auto-dismiss + close button | `role="status"` (`alert` for errors); pauses on hover |
+
+**PR 2b — form controls**
+
+| Component | Variants and states | Accessibility |
+|---|---|---|
+| `FormField` | label, required marker, hint, error; wraps any control | label linked with `htmlFor`; hint and error linked with `aria-describedby`; `aria-invalid` on error |
+| `Input`, `SearchInput` | `md` / `sm`; leading/trailing icon; error; disabled; read-only | works inside `FormField`; search has a clear button with a label |
+| `Textarea` | resizable; optional character count | count announced politely |
+| `Select` | native, token-styled chevron; error; disabled | native keyboard behaviour |
+| `Checkbox`, `Radio` (+ `RadioGroup`) | checked, indeterminate (checkbox), disabled, error | group uses `fieldset` / `legend` |
+| `Switch` | on/off, disabled | `role="switch"`, `aria-checked` |
+| `DatePicker` | native date input, token-styled; min/max | native date keyboard behaviour |
+| `NumberInput` | min/max/step; right-aligned; optional currency prefix (`UGX`) | `inputMode="decimal"` |
+
+**PR 2c — overlays and navigation**
+
+| Component | Variants and states | Accessibility |
+|---|---|---|
+| `Dialog` | header (title, description, close), body, footer slot; `sm` 400px / `md` 560px / `lg` 720px; `danger` tone | native `<dialog>` modal; Escape closes; focus returns to the trigger; title is the accessible name |
+| `Drawer` | right-side panel; `md` / `lg` | same as `Dialog` |
+| `Tooltip` | top / bottom / start / end | shows on hover **and** keyboard focus; `role="tooltip"` + `aria-describedby`; never the only place information lives |
+| `Tabs` | underline style; optional count per tab | `tablist`/`tab`/`tabpanel` roles; arrow keys move between tabs |
+| `FilterPills` | the "All (12) / Pending (6) / Approved (4)" pill row from the designs; single select | radio-group semantics; counts read out with labels |
+| `Card` (new, in `design-system/ui`) | padding `md` 24px / `sm` 16px; optional border/shadow | plain container; `Panel` (with title and actions) comes in Phase 4 |
+
+Every component gets:
+
+- **Storybook stories** for every variant and state, including long text, plus one "Primitives overview" story.
+- **Component tests:** rendering, keyboard behaviour, disabled/loading blocking clicks, the label wiring, and an axe accessibility check.
+
+### Split into three PRs
+
+Each PR is small enough to review in one sitting, and they never touch the same files:
+
+1. `refactor/phase-2a-actions`: `cx()`, `Button`, `IconButton`, `Spinner`, `Skeleton`, `Badge`, `Avatar`, `EmptyState`, `Toast`, plus the hint-grey fix if approved
+2. `refactor/phase-2b-forms`: form controls
+3. `refactor/phase-2c-overlays`: `Dialog`, `Drawer`, `Tooltip`, `Tabs`, `FilterPills`, `Card`
+
+Each PR ends with all checks green and this log updated.
+
+### Risks
+
+- **jsdom doesn't implement `<dialog>`'s `showModal()`.** The test setup adds a small polyfill. Real focus and Escape behaviour are then checked in Playwright (CI).
+- **Global CSS overrides:** some rules in `styles.css` target every `select`, `input` or `button` inside the app shell (for example, the forced chevron and `!important` padding on selects). They could restyle the new primitives once adopted. The primitives carry their own class names, and each override is listed and scoped to "legacy" markup when its area is migrated, not in this phase.
+- **Unused components for a while:** the primitives aren't used by pages until Phase 3+. Storybook and tests keep them honest meanwhile.
+
+### Answers (18 Nov 2026)
+
+1. **Hint grey:** change `--gh-light-subtle` from `#737e94` to `#667085` (PR 2a).
+2. **Three PRs:** 2a actions and feedback → 2b form controls → 2c overlays and navigation.
+3. **Date picker:** native browser date input, styled with tokens.
+
+### PR 2a — actions and feedback: result
+
+**Status:** DONE — 18 Nov 2026, branch `refactor/phase-2a-actions`, waiting for review and merge into `dev`.
+
+**Commits:**
+
+1. `fix:` hint/placeholder grey `#737e94` → `#667085` (4.5:1 on the page background, 5.0:1 on cards). The token test now requires 4.5:1. **The only visible change in this PR.**
+2. `fix:` Storybook frame: stories keep their natural height (`.app.app-shell` is a full-height grid that was stretching them).
+3. `feat:` `Button`, `IconButton`, `Spinner`, the `cx()` helper and a `--color-danger-hover` token.
+4. `feat:` `Skeleton`, `Badge`, `Avatar`, `EmptyState`, `Toast` / `ToastRegion`, the `ui/index.ts` barrel and a `UI/Overview` story.
+
+**Checked in a real browser:** Storybook screenshots in Chrome, light and dark, for the overview, button examples, toasts, empty state and loading skeletons. The components render with token colours in both themes.
+
+**Checks:** lint 0 errors (124 warnings, unchanged); `npm test` 169/169; `npm run test:ui` 58/58 in 10 files (axe check on every interactive component); build, Storybook build, `check:ui` and `check:boundaries` pass.
+
+**Notes for later phases:**
+
+- The app already turns off animations inside `.app.app-shell` when the user's device asks for reduced motion. That's correct; `Spinner` and `Skeleton` follow it as well.
+- No page uses the new primitives yet. The first adoption is the app shell in Phase 3.
+
+**Next:** PR 2b, form controls (`FormField`, `Input`, `SearchInput`, `Textarea`, `Select`, `Checkbox`, `Radio`, `Switch`, `DatePicker`, `NumberInput`).
