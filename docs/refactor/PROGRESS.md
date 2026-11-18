@@ -291,7 +291,7 @@ Note: `dev` at `dfadd91` also contains 3 catalogue commits from a teammate. They
 
 ## Phase 2 — Primitives
 
-**Status:** IN PROGRESS — plan approved 18 Nov 2026. Working on PR 2a.
+**Status:** DONE — 18 Nov 2026. PR 2a and 2b merged; PR 2c waiting for review.
 **Planned branches:** three small PRs, see "Split" below, each from `dev`.
 
 ### What exists today (measured 18 Nov 2026)
@@ -447,3 +447,35 @@ Each PR ends with all checks green and this log updated.
 - Legacy dark rules that repaint `.bg-white`, `.bg-gray-50` and so on: use token classes in new code.
 
 **Next:** PR 2c, overlays and navigation (`Dialog`, `Drawer`, `Tooltip`, `Tabs`, `FilterPills`, `Card`).
+
+### PR 2c — overlays and navigation: result
+
+**Status:** DONE — 18 Nov 2026, branch `refactor/phase-2c-overlays`, waiting for review and merge into `dev`. **This completes Phase 2.**
+
+**Commits:**
+
+1. `fix:` form error messages no longer rely on bold `<p>` text (see the first legacy finding below).
+2. `feat:` `Dialog` and `Drawer` on the native `<dialog>` element, sharing `ModalShell`; `--modal-width` / `--modal-max-height` tokens; a jsdom `showModal()` stand-in for tests.
+3. `feat:` `Tooltip`, `Tabs`, `FilterPills`, `Card` (design-system version).
+
+**Checked in a real browser (Chrome):** the approve-requisition dialog (light and dark), the filters drawer, the list filter row and the section tabs (dark). Found and fixed:
+
+- The dialog footer looked faded: a global `footer { … opacity-65 }` rule in `styles.css` applies to **every** `<footer>`. The dialog footer resets it (with a test).
+- Bold text inside the dialog showed as normal weight (see below).
+- Filter pill names read "All(12)" to screen readers. The label and count are now one piece of text: "All (12)".
+
+**Checks:** lint 0 errors (124 warnings, unchanged); `npm test` 169/169; `npm run test:ui` 147/147 in 26 files; build, Storybook build, `check:ui` and `check:boundaries` pass.
+
+### Legacy CSS findings that need a decision (not changed in Phase 2)
+
+1. **Bold text on `p`, `td`, `li` and `dd` is silently ignored app-wide.** `.app.app-shell :is(p, td, li, dd) { font-weight: 400 }` in `styles.css` is unlayered, so it beats every Tailwind `font-medium` / `font-semibold` / `font-bold` class on those elements. Any screen whose code asks for bold paragraph or table-cell text shows normal text today. Fixing it (for example `:where()` around the selector, or moving legacy CSS into a lower `@layer`) would make those intended weights appear: a visible change on many screens. **Suggested:** fix it in Phase 3 together with the app shell, with before/after screenshots.
+2. **Every `<footer>` gets a top margin, 65% opacity and grey text** from one global rule in `styles.css` (written for one card's footer). Same suggestion: scope it to its card in Phase 3.
+3. **Unlayered legacy CSS generally beats Tailwind utilities.** Until legacy CSS is layered, new code inside the app shell should rely on the primitives, which already handle the known cases, and screenshot-check anything new.
+
+### Phase 2 summary
+
+- **26 primitives** in `src/design-system/ui`, each with stories and tests: actions and feedback (8), form controls (11), overlays and navigation (6, plus the shared `ModalShell`).
+- **147 component tests** (axe check on each interactive component), up from 4.
+- **No existing screen changed** apart from the hint-grey readability fix.
+
+**Next:** Phase 3, the router and app shell. The plan will be written here for approval first.
