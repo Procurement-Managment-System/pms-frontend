@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App.tsx';
+import { AppErrorFallback, ErrorBoundary } from './app/errors/index.ts';
 import './styles.css';
 import './styles/integration.css';
 import './styles/typography.css';
@@ -12,6 +13,8 @@ import './styles/lightShell.css';
 import './styles/catalogueActions.css';
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <App />
+    <ErrorBoundary fallback={() => <AppErrorFallback />}>
+      <App />
+    </ErrorBoundary>
   </React.StrictMode>,
 );

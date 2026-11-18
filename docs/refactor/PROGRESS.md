@@ -615,3 +615,30 @@ The real backend sends the right shapes today, so users don't normally see this.
 **Also found:** the supplier invitation page (`?supplierInvitation=`) crashes on an empty answer from `/api/requisitions/supplier-invitations/<token>/` (`reading 'flatMap'`). Same no-error-boundary problem as the 3a list.
 
 **Small data quirk (harmless, not changed):** the Budget Holder's page list contains "My Drafts" twice.
+
+### PR 3c-1 — error safety net: result
+
+**Status:** DONE — 18 Nov 2026, branch `refactor/phase-3c1-error-boundaries`, waiting for review and merge into `dev`.
+
+PR 3c is split in two: **3c-1** (this, small: error boundaries) and **3c-2** (splitting `App.tsx` and adding `react-router`).
+
+**What changes for users:** only what happens when something breaks. A page that crashes now shows **"This page couldn't load"** with **Try again** and **Go to dashboard**, and the sidebar, header and other pages keep working. A crash outside any page shows **"Something went wrong"** with **Reload**. Before, both were a white screen.
+
+**Commits:**
+
+1. `feat:` `src/app/errors/`: `ErrorBoundary` (resets when its `resetKeys` change), `PageErrorFallback`, `AppErrorFallback`, plus 5 unit tests.
+2. `feat:` boundaries in place:
+   - app level in `main.tsx`;
+   - page level inside `<main>` in `App.tsx` (resets on page / open request);
+   - around the Department Head page switch, since those pages draw their own sidebar (resets on view / request).
+3. `test:` `e2e/errors.spec.ts` (6 tests). It sends the exact broken answers from the 3a findings and checks a message appears and the sidebar keeps working. The backend stand-in gains `overrides`. Address tests are steadier under load (they wait for fold-out groups; 60s for the first, compiling load).
+
+**Checked:**
+
+- 6/6 crash tests, 20/20 address tests, 50/50 role tests and the login test pass in Chrome. Address and crash tests also pass with 6 parallel browsers and a cold dev-server cache.
+- **Screenshots vs the 3a baseline:** 136 of 141 pixel-identical; the other 5 are the known sub-pixel noise (cursor, hover).
+- `npm test` 180/180; `npm run test:ui` 152/152 in 27 files; lint 0 errors (124 warnings, unchanged); `tsc -b`, `check:ui`, `check:boundaries` pass.
+
+**Still to do (separate from the refactor):** the underlying causes. Endpoints that crash on an unexpected answer should check the response shape, as `api/admin-dashboard/schema.ts` already does. The boundary now limits the damage, but the page still can't show its data.
+
+**Next:** PR 3c-2, splitting `App.tsx` into providers and route modules with `react-router`. Ask the team not to edit `App.tsx` while it is in progress.

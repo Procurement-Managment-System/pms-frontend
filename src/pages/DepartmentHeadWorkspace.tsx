@@ -19,6 +19,7 @@ import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from '../components
 import { DepartmentHeadHeader } from '../components/department-head/DepartmentHeadHeader.tsx';
 import { CatalogueSelectionPage } from './CatalogueSelectionPage.tsx';
 import DraftsPage from './DraftsPage.tsx';
+import { ErrorBoundary, PageErrorFallback } from '../app/errors/index.ts';
 import '../styles/department-head/typography.css';
 
 type WorkspaceView =
@@ -188,6 +189,8 @@ function DepartmentHeadWorkspaceTool({
       <div className="purchase-content">
         <DepartmentHeadHeader onOpenMenu={() => setMobileOpen((open) => !open)} />
         <main className={draftsWorkspace ? 'w-full px-4 pt-7 pb-6' : 'purchase-main department-head-requests'}>
+          {/* Phase 3c-1: a page that crashes shows a message here; the sidebar keeps working. */}
+          <ErrorBoundary resetKeys={[view]} fallback={({ reset }) => <PageErrorFallback reset={reset} />}>
           {view === 'drafts' && (
             <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
               <div>
@@ -201,6 +204,7 @@ function DepartmentHeadWorkspaceTool({
           ) : (
             <DraftsPage onEditDraft={onEditDraft} />
           )}
+          </ErrorBoundary>
         </main>
       </div>
     </div>
@@ -344,6 +348,15 @@ function DepartmentHeadWorkspaceContent() {
 
   return (
     <CreateRequestContext.Provider value={() => openCreateRequest()}>
+      {/* Phase 3c-1: each Department Head page draws its own sidebar, so a crash is caught here. */}
+      <ErrorBoundary
+        resetKeys={[view, detailId]}
+        fallback={({ reset }) => (
+          <div className={`department-head-screen ${dark ? 'theme-dark dark' : 'theme-light'} min-h-screen bg-surface`}>
+            <PageErrorFallback reset={reset} onGoHome={() => { reset(); navigateTo('dashboard'); }} />
+          </div>
+        )}
+      >
       {createRequestOpen && view === 'new-request' ? (
         <NewPurchaseRequestPage
           dark={dark}
@@ -578,6 +591,7 @@ function DepartmentHeadWorkspaceContent() {
           onOpenProfile={() => navigateTo('profile')}
         />
       )}
+      </ErrorBoundary>
     </CreateRequestContext.Provider>
   );
 }
