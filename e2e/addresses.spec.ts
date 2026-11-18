@@ -28,11 +28,16 @@ async function clickSidebar(page: Page, name: string) {
   const toggles = sidebar(page).locator('button[aria-expanded="false"]');
   for (let i = 0; !(await link.isVisible()) && i < 5 && (await toggles.count()) > 0; i += 1) {
     await toggles.first().click();
+    // Give the group a moment to open before checking again.
+    await link.waitFor({ state: 'visible', timeout: 2_000 }).catch(() => {});
   }
   await link.click();
 }
 
 test.describe('every page has its own address', () => {
+  // The first page load also compiles the app in the dev server, which is slow under load.
+  test.describe.configure({ timeout: 60_000 });
+
   test('the sidebar changes the address, and refresh keeps the page', async ({ page }) => {
     const errors = await open(page, '/', ['General User']);
     await clickSidebar(page, 'Item Categorization');

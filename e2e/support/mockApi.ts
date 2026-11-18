@@ -15,6 +15,8 @@ export interface MockApiOptions {
   /** Role names exactly as the backend sends them, e.g. ['Procurement Officer']. Empty = signed out. */
   roles: string[];
   name?: string;
+  /** Answers to use instead of the defaults, by path prefix, e.g. to send a broken answer on purpose. */
+  overrides?: Record<string, unknown>;
 }
 
 export interface MockApi {
@@ -34,7 +36,7 @@ const UNAVAILABLE = [
 
 export async function mockApi(
   page: Page,
-  { roles, name = 'Demo User' }: MockApiOptions,
+  { roles, name = 'Demo User', overrides = {} }: MockApiOptions,
 ): Promise<MockApi> {
   const unhandled = new Set<string>();
   const user = { id: '1', email: 'demo.user@greenhill.ac.ug', name, roles };
@@ -49,6 +51,8 @@ export async function mockApi(
         json: roles.length ? { authenticated: true, user } : { authenticated: false, user: null },
       });
     }
+    const override = Object.keys(overrides).find((prefix) => path.startsWith(prefix));
+    if (override && request.method() === 'GET') return route.fulfill({ json: overrides[override] });
     if (request.method() !== 'GET') {
       return route.fulfill({ status: 403, json: { detail: 'Browser tests cannot change data.' } });
     }
