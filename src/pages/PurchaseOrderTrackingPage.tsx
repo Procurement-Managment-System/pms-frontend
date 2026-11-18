@@ -13,7 +13,7 @@ export function PurchaseOrderTrackingPage({ navigate }: { navigate: Navigate }) 
       <section className="rounded-xl border border-line bg-panel p-6" aria-live="polite">
         <h2 className="m-0 text-base font-semibold text-content">Purchase order tracking is unavailable</h2>
         <p className="mb-0 mt-2 max-w-2xl text-sm text-muted">
-          The connected backend does not currently provide purchase order records or tracking data. No sample orders are shown.
+          Purchase order records and tracking are not available here yet.
         </p>
       </section>
     </DashboardPageLayout>

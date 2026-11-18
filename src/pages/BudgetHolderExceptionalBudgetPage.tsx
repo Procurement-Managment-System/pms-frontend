@@ -171,7 +171,7 @@ export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
     <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1.65fr)_minmax(260px,.8fr)]">
       <div className="grid gap-3">
         <section className="rounded-xl border border-line bg-panel p-4" aria-labelledby="exception-budget-details">
-          <div className="mb-4"><h2 id="exception-budget-details" className="m-0 text-sm font-bold">Request and Budget Details</h2><p className="mb-0 mt-1 text-[10px] text-muted">Loaded from the Budget Holder review and department budget endpoints.</p></div>
+          <div className="mb-4"><h2 id="exception-budget-details" className="m-0 text-sm font-bold">Request and Budget Details</h2><p className="mb-0 mt-1 text-[10px] text-muted">Review the request and its department budget.</p></div>
           <div className="grid gap-3 sm:grid-cols-2">
             <Detail label="Request reference" value={selected ? `REQ-${String(selected.id).padStart(4, '0')}` : '—'} />
             <Detail label="Request title" value={selected?.title || '—'} />
@@ -190,10 +190,10 @@ export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
         </section>
 
         <section className="rounded-xl border border-line bg-panel p-4" aria-labelledby="resolution-options">
-          <div className="mb-3"><h2 id="resolution-options" className="m-0 text-sm font-bold">Proposed Resolution</h2><p className="mb-0 mt-1 text-[10px] text-muted">This selection and reason stay in this page; no matching Budget Holder submission endpoint is available.</p></div>
-          <label className="grid gap-1.5 text-[10px] font-semibold text-muted"><span>Proposed action</span><select className="rounded-md border border-line bg-surface px-3 py-2.5 text-xs text-content" value={resolution} onChange={(event) => setResolution(event.target.value)}><option value="reallocate">Reallocate budget (proposal only)</option><option value="adjust">Adjust request (proposal only)</option><option value="supplement">Request supplementary funds (not API supported)</option></select></label>
+          <div className="mb-3"><h2 id="resolution-options" className="m-0 text-sm font-bold">Proposed Resolution</h2><p className="mb-0 mt-1 text-[10px] text-muted">This is a preview. Your proposal has not been submitted.</p></div>
+          <label className="grid gap-1.5 text-[10px] font-semibold text-muted"><span>Proposed action</span><select className="rounded-md border border-line bg-surface px-3 py-2.5 text-xs text-content" value={resolution} onChange={(event) => setResolution(event.target.value)}><option value="reallocate">Reallocate budget (proposal only)</option><option value="adjust">Adjust request (proposal only)</option><option value="supplement">Request extra funds (not available yet)</option></select></label>
           <label className="mt-3 grid gap-1.5 text-[10px] font-semibold text-muted"><span>Reason / notes (not submitted)</span><textarea className="min-h-20 resize-y rounded-md border border-line bg-surface p-3 text-xs font-normal text-content" value={reason} onChange={(event) => setReason(event.target.value)} maxLength={1000} placeholder="Add notes for your own reference."/><small className="text-right font-normal">{reason.length} / 1000</small></label>
-          <p role="status" className="mb-0 mt-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-[10px] text-amber-900">The backend exception authorization endpoint is restricted to Finance/admin users. Budget Holders can use the existing review decision endpoints when a request is at their approval stage.</p>
+          <p role="status" className="mb-0 mt-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-[10px] text-amber-900">Finance or an administrator must authorize exceptions. You can review requests assigned to you.</p>
           {decisionMessage && <p role="status" className="mt-3 text-xs text-emerald-700">{decisionMessage}</p>}
           {decisionError && <p role="alert" className="mt-3 text-xs text-rose-700">{decisionError}</p>}
           {selected?.status === 'SUBMITTED' && selected.can_review && <div className="mt-3 border-t border-line pt-3">
@@ -205,7 +205,7 @@ export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
       </div>
 
       <aside className="grid gap-3">
-        <section className="rounded-xl border border-line bg-panel p-4" aria-labelledby="exception-timeline"><h2 id="exception-timeline" className="m-0 text-sm font-bold">Request Timeline</h2><p className="mb-4 mt-1 text-[10px] text-muted">Loaded from the request tracking endpoint.</p>
+        <section className="rounded-xl border border-line bg-panel p-4" aria-labelledby="exception-timeline"><h2 id="exception-timeline" className="m-0 text-sm font-bold">Request Timeline</h2><p className="mb-4 mt-1 text-[10px] text-muted">Follow the progress of this request.</p>
           {trackingError && <p role="alert" className="text-xs text-amber-800">{trackingError}</p>}
           {trackingLoading && <p className="text-xs text-muted">Loading timeline…</p>}
           {!trackingLoading && tracking && <ol className="grid gap-4 border-l border-line pl-4 text-[10px]">
@@ -215,7 +215,7 @@ export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
           </ol>}
           {!trackingLoading && !tracking && !trackingError && <p className="text-xs text-muted">Select a request to view its timeline.</p>}
         </section>
-        <section className="rounded-xl border border-line bg-panel p-4"><h2 className="m-0 text-sm font-bold">Available Actions</h2><dl className="mt-3 grid gap-3 text-[10px]"><Detail label="Current stage" value={tracking?.current_level_name || selected?.current_level_name || '—'} /><Detail label="Workflow route" value={tracking?.workflow_route_name || selected?.workflow_route_name || '—'} /><Detail label="Next step" value={selected?.can_review ? 'Use the review queue to approve, return, or reject if permitted.' : 'No Budget Holder decision is currently available.'} /></dl><p className="mb-0 mt-3 border-t border-line pt-3 text-[10px] text-muted">Budget balances and request tracking are read from available APIs. Attachments, draft saving, escalation requests, and supplementary budget submissions have no matching Budget Holder endpoint.</p></section>
+        <section className="rounded-xl border border-line bg-panel p-4"><h2 className="m-0 text-sm font-bold">Available Actions</h2><dl className="mt-3 grid gap-3 text-[10px]"><Detail label="Current stage" value={tracking?.current_level_name || selected?.current_level_name || '—'} /><Detail label="Workflow route" value={tracking?.workflow_route_name || selected?.workflow_route_name || '—'} /><Detail label="Next step" value={selected?.can_review ? 'Use the review queue to approve, return, or reject if permitted.' : 'No Budget Holder decision is currently available.'} /></dl><p className="mb-0 mt-3 border-t border-line pt-3 text-[10px] text-muted">You can view budget balances and track requests. Uploads, draft saving, escalation and extra-fund requests are not available here yet.</p></section>
       </aside>
     </div>
   </DashboardPageLayout>;

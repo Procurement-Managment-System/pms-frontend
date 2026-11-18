@@ -18,16 +18,17 @@ import { NonCatalogueRequestForm } from '../department-head/NonCatalogueRequestF
 import { ClarificationPanel } from './ClarificationPanel.tsx';
 import { FormField, SectionCard } from './formPrimitives.tsx';
 import { ItemRow } from './ItemRow.tsx';
+import { CatalogueItemPicker } from './CatalogueItemPicker.tsx';
 import { RequestKindSelector } from './RequestKindSelector.tsx';
 import {
   PRIORITIES,
-  formatUGX,
   inputClass,
   primaryButtonClass,
   secondaryButtonClass,
 } from '../../config/requisitions/formConfig.ts';
 import { useLookups } from '../../hooks/requisitions/useLookups.ts';
 import { useRequisitionForm } from '../../hooks/requisitions/useRequisitionForm.ts';
+import { useRequesterOrganisation } from '../../hooks/requisitions/useRequesterOrganisation.ts';
 import { requestCode } from '../../utils/recordCodes.ts';
 import type { SavedRequisition } from '../../api/requisitions/RequisitionService.ts';
 
@@ -87,9 +88,7 @@ export function CreateRequisitionForm({
     formLoading,
     isReturned,
     submitting,
-    grandTotal,
     getFieldError,
-    getItemTotal,
     setField,
     chooseCategory,
     chooseKind,
@@ -130,7 +129,22 @@ export function CreateRequisitionForm({
     error: lookupError,
     loading: lookupsLoading,
   } = useLookups(form.requestKind, form.campus, form.department, form.category);
+  const { organisation, error: organisationError } = useRequesterOrganisation();
+  useEffect(() => {
+    if (!organisation || formLoading || draftLoadError) return;
+    if (form.campus !== organisation.campus) setField('campus', organisation.campus);
+    if (form.department !== organisation.department) {
+      setField('department', organisation.department);
+      setField('costCentre', '');
+    }
+  }, [organisation, formLoading, draftLoadError, form.campus, form.department, setField]);
   const [showClarification, setShowClarification] = useState(false);
+  const [showCataloguePicker, setShowCataloguePicker] = useState(false);
+  const addItemButton = useRef<HTMLButtonElement>(null);
+  const closeCataloguePicker = () => {
+    setShowCataloguePicker(false);
+    addItemButton.current?.focus();
+  };
   const [showOtherRequestForm, setShowOtherRequestForm] = useState(false);
   const [submittedRequestId, setSubmittedRequestId] = useState<number | null>(null);
   const [step, setStep] = useState(1);
@@ -209,8 +223,8 @@ export function CreateRequisitionForm({
               <span className="block text-xs">{form.title || 'Purchase request'}</span>
             </div>
             <div>
-              <small className="block text-slate-500">Total Amount</small>
-              <strong>{formatUGX(grandTotal)}</strong>
+              <small className="block text-slate-500">Items</small>
+              <strong>{form.items.length}</strong>
             </div>
             <div>
               <small className="block text-slate-500">Category</small>
@@ -380,27 +394,14 @@ export function CreateRequisitionForm({
                       )}
                     </FormField>
 
-                    <FormField id="campus" label="Campus" error={getFieldError('campus')}>
+                    <FormField id="campus" label="School" error={getFieldError('campus') || organisationError}>
                       {(control) => (
-                        <select
+                        <input
                           {...control}
                           value={form.campus}
-                          disabled={lookupsLoading}
-                          onChange={(e) => {
-                            setField('campus', e.target.value);
-                            setField('department', '');
-                            setField('costCentre', '');
-                          }}
-                        >
-                          <option value="">
-                            {lookupsLoading ? 'Loading campuses…' : 'Select campus'}
-                          </option>
-                          {campuses.map((campus) => (
-                            <option key={campus.id} value={campus.name}>
-                              {campus.name}
-                            </option>
-                          ))}
-                        </select>
+                          readOnly
+                          placeholder={organisation ? 'Not assigned' : 'Loading your school…'}
+                        />
                       )}
                     </FormField>
 
@@ -410,22 +411,12 @@ export function CreateRequisitionForm({
                       error={getFieldError('department')}
                     >
                       {(control) => (
-                        <select
+                        <input
                           {...control}
-                          value={form.department}
-                          disabled={lookupsLoading}
-                          onChange={(e) => {
-                            setField('department', e.target.value);
-                            setField('costCentre', '');
-                          }}
-                        >
-                          <option value="">Select department</option>
-                          {departments.map((department) => (
-                            <option key={department.id} value={department.id}>
-                              {department.name}
-                            </option>
-                          ))}
-                        </select>
+                          value={organisation?.department_name || ''}
+                          readOnly
+                          placeholder={organisation ? 'Not assigned' : 'Loading your department…'}
+                        />
                       )}
                     </FormField>
 
@@ -450,7 +441,7 @@ export function CreateRequisitionForm({
                       {(control) => (
                         <select
                           {...control}
-                          value={isEmergency ? 'normal' : form.priority}
+                          value={form.priority}
                           onChange={(e) =>
                             setField('priority', e.target.value as RequisitionPayload['priority'])
                           }
@@ -539,7 +530,7 @@ export function CreateRequisitionForm({
                       : 'Select Goods or Services to enter the relevant item details.'
                   }
                   action={
-                    <button type="button" onClick={addItem} className={primaryButtonClass}>
+                    <button ref={addItemButton} type="button" onClick={() => setShowCataloguePicker((open) => !open)} aria-expanded={showCataloguePicker} aria-controls="requisition-catalogue-picker" className={primaryButtonClass}>
                       <LuPlus size={17} />
                       Add {kind === 'services' ? 'service' : 'item'}
                     </button>
@@ -556,6 +547,26 @@ export function CreateRequisitionForm({
                     </p>
                   )}
 
+                  {kind && showCataloguePicker && (
+                    <CatalogueItemPicker
+                      items={catalogue}
+                      selectedIds={new Set(form.items.flatMap((item) => item.catalogueItemId === null ? [] : [item.catalogueItemId]))}
+                      loading={lookupsLoading}
+                      error={lookupError}
+                      onClose={closeCataloguePicker}
+                      onSelect={(item) => {
+                        addItem({ catalogueItemId: item.id, name: item.name, isCustom: false });
+                        closeCataloguePicker();
+                        requestAnimationFrame(() => stepPanel.current?.querySelector<HTMLTextAreaElement>(`[data-catalogue-item="${item.id}"] textarea`)?.focus());
+                      }}
+                      onCustom={() => {
+                        addItem({ catalogueItemId: null, name: '', isCustom: true });
+                        closeCataloguePicker();
+                        setShowOtherRequestForm(true);
+                      }}
+                    />
+                  )}
+
                   {kind && (
                     <div className="space-y-4">
                       {form.items.map((item, index) => (
@@ -565,7 +576,6 @@ export function CreateRequisitionForm({
                           index={index}
                           kind={kind}
                           catalogue={[...catalogue, ...form.items.filter((entry) => entry.catalogueItemId !== null && !catalogue.some((option) => option.id === entry.catalogueItemId)).map((entry) => ({id: entry.catalogueItemId!, name: entry.name}))]}
-                          lineTotal={getItemTotal(item)}
                           canRemove={form.items.length > 1}
                           getError={getFieldError}
                           onChange={handleItemChange}
@@ -575,18 +585,7 @@ export function CreateRequisitionForm({
                     </div>
                   )}
 
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-100 p-4 dark:bg-[#282E43]">
-                    <span className="text-sm font-semibold text-slate-600 dark:text-slate-300">
-                      Estimated total
-                    </span>
-                    <span className="text-xl font-bold text-indigo-700 dark:text-indigo-300">
-                      {formatUGX(grandTotal)}
-                    </span>
-                  </div>
-                  <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-                    Estimates are calculated from the entered quantities or durations and rates.
-                    Final budget validation is performed by the backend.
-                  </p>
+
                 </SectionCard>
               )}
 
@@ -817,8 +816,6 @@ export function CreateRequisitionForm({
                                   kind === 'services' ? 'Duration' : 'Quantity',
                                   `${kind === 'services' ? item.duration : item.quantity} ${item.unit}`,
                                 ],
-                                ['Unit price', formatUGX(item.unitPrice)],
-                                ['Line total', formatUGX(getItemTotal(item))],
                                 ['Source', item.isCustom ? 'Not in catalogue' : 'Catalogue'],
                               ].map(([label, value]) => (
                                 <div key={label}>
@@ -830,10 +827,7 @@ export function CreateRequisitionForm({
                           </li>
                         ))}
                       </ul>
-                      <p className="mt-4 flex flex-wrap justify-between gap-3 font-semibold">
-                        <span>Estimated total</span>
-                        <span>{formatUGX(grandTotal)}</span>
-                      </p>
+
                     </section>
                     <section className="rounded-xl border border-line p-4">
                       <div className="mb-4 flex items-center justify-between gap-3">
@@ -933,7 +927,7 @@ export function CreateRequisitionForm({
             <button
               type="button"
               onClick={saveDraft}
-              disabled={submitting || formLoading || Boolean(draftLoadError)}
+              disabled={submitting || formLoading || Boolean(draftLoadError) || !organisation?.department || Boolean(organisationError)}
               className={secondaryButtonClass}
             >
               <LuSave size={17} />
@@ -954,7 +948,7 @@ export function CreateRequisitionForm({
             )}
             <button
               type="submit"
-              disabled={submitting || formLoading || Boolean(draftLoadError)}
+              disabled={submitting || formLoading || Boolean(draftLoadError) || !organisation?.department || Boolean(organisationError)}
               className={primaryButtonClass}
             >
               {step === steps.length && <LuZap size={16} />}

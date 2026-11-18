@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { DashboardData, ActivityRecord } from '../../types';
 import { Card } from '../ui/Card.tsx';
 import { useState } from 'react';
@@ -15,8 +16,9 @@ interface Props {
   groupsOverride?: { label: string; value: number }[];
   barsOverride?: { label: string; value: number; tooltipLabel: string }[];
   unavailableMessage?: string;
+  action?: ReactNode;
 }
-export function AdminActivityCharts({ records, points, total, variant = 'both', dataUnavailable = false, title, metricLabel, groupsOverride, barsOverride, unavailableMessage }: Props) {
+export function AdminActivityCharts({ records, points, total, variant = 'both', dataUnavailable = false, title, metricLabel, groupsOverride, barsOverride, unavailableMessage, action }: Props) {
   const [hoveredModule, setHoveredModule] = useState<number | null>(null);
   const [hoveredBar, setHoveredBar] = useState<number | null>(null);
   const procurementView = variant.startsWith('procurement-');
@@ -39,7 +41,7 @@ export function AdminActivityCharts({ records, points, total, variant = 'both', 
     label,
     value: records.filter((record) => aliases.includes(record.module.toLowerCase().trim())).length,
   }));
-  const count = 6;
+  const count = Math.max(6, groups.length);
   const position = (index: number, radius: number) => ({
     x: 120 + Math.sin((index / count) * Math.PI * 2) * radius,
     y: 94 - Math.cos((index / count) * Math.PI * 2) * radius,
@@ -63,8 +65,8 @@ export function AdminActivityCharts({ records, points, total, variant = 'both', 
   return (
     <>
       {variant !== 'overview' && variant !== 'procurement-overview' && (
-        <Card title={title ?? (procurementView ? 'Procurement Activity by Module' : 'Activity by module')} className="dashboard-radar-card">
-          {dataUnavailable ? <p className="dashboard-chart-empty">{unavailableMessage ?? 'Procurement activity data is not available from the backend.'}</p> : groups.length >= 3 ? (
+        <Card title={title ?? (procurementView ? 'Procurement Activity by Module' : 'Activity by module')} className="dashboard-radar-card" action={action}>
+          {dataUnavailable ? <p className="dashboard-chart-empty">{unavailableMessage ?? 'Procurement activity is not available yet.'}</p> : groups.length > 0 ? (
             <div
               className="dashboard-chart-interactive"
               onPointerLeave={() => setHoveredModule(null)}
@@ -135,8 +137,8 @@ export function AdminActivityCharts({ records, points, total, variant = 'both', 
                       <circle
                         cx={position(index, (group.value / max) * 55).x}
                         cy={position(index, (group.value / max) * 55).y}
-                        r={hoveredModule === index ? 4 : 8}
-                        fill={hoveredModule === index ? '#c4b8ff' : 'transparent'}
+                        r={hoveredModule === index ? 4 : 3}
+                        fill={hoveredModule === index ? '#c4b8ff' : '#a494ff'}
                         tabIndex={0}
                         role="button"
                         aria-label={`${group.label}: ${group.value} ${metricLabel ?? 'actions'}`}

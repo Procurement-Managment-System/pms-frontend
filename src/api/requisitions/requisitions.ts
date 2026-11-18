@@ -49,6 +49,7 @@ export interface RequisitionTrackingReview {
 }
 
 export interface RequisitionTracking {
+  fulfilment?: { sourcing_started: boolean; order_issued_at: string | null; delivered_at: string | null; verified_at: string | null };
   id: number;
   title: string;
   status: string;
@@ -64,6 +65,15 @@ export interface RequisitionTracking {
   latest_review: RequisitionTrackingReview | null;
   reviews?: RequisitionTrackingReview[];
   pending_approvers?: { id: number; name: string }[];
+  approval_stages?: RequisitionApprovalStage[];
+}
+
+export interface RequisitionMessage {
+  id: number;
+  author: number | null;
+  author_name: string;
+  body: string;
+  created_at: string;
 }
 
 export interface RequisitionApprovalHistoryEntry {
@@ -90,6 +100,7 @@ export interface RequisitionApprovalStage {
   id: number;
   name: string;
   order: number;
+  is_parallel?: boolean;
   role: string;
   state: 'completed' | 'current' | 'rejected' | 'upcoming' | 'not_required' | 'not_reached';
   approver: string | null;
@@ -405,6 +416,9 @@ export const requisitionsApi = {
 
   listAll: async (signal?: AbortSignal, withoutAuth = false) =>
     (await listRecords<RawRequisition>('/api/requisitions/?page_size=100', signal, withoutAuth)).map(normalizeRequisition),
+
+  listApproved: async (signal?: AbortSignal, withoutAuth = false) =>
+    (await listRecords<RawRequisition>('/api/requisitions/?status=APPROVED&page_size=100', signal, withoutAuth)).map(normalizeRequisition),
 
   listDepartmentRequests: async (signal?: AbortSignal): Promise<RequisitionRecord[]> => {
     const dashboard = await getDepartmentDashboard(10, signal);

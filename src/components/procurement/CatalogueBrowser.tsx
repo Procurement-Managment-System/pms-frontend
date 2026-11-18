@@ -44,6 +44,7 @@ export function CatalogueBrowser({
   onRequest,
   onRemove,
   onDelete,
+  onDeleteCategory,
   onMore,
   onRetry,
   onReview,
@@ -68,6 +69,7 @@ export function CatalogueBrowser({
   onRequest: (item: CatalogueBrowserItem) => void;
   onRemove?: (item: CatalogueBrowserItem) => void;
   onDelete?: (item: CatalogueBrowserItem) => void;
+  onDeleteCategory?: (name: string) => void;
   onMore: () => void;
   onRetry: () => void;
   onReview: () => void;
@@ -134,6 +136,12 @@ export function CatalogueBrowser({
             <span className="catalogue-browser-eyebrow">APPROVED CATALOGUE</span>
             <h2>{category}</h2>
             <p>{total.toLocaleString()} matching items · shared items keep one code</p>
+            {onDeleteCategory && category !== 'All categories' && (
+              <button type="button" disabled={busy} className="catalogue-delete-button mt-2"
+                onClick={() => onDeleteCategory(category)}>
+                <LuTrash2 size={16} aria-hidden="true" /> Delete category
+              </button>
+            )}
           </div>
           <button
             type="button"

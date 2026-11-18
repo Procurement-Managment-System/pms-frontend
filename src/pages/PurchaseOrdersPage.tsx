@@ -4,7 +4,6 @@ import { ApiError } from '../api/client.ts';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { suppliersApi, type ProcurementSupplier } from '../api/suppliers.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
-import { ProcurementWorkflowStages } from '../components/procurement/ProcurementWorkflowStages.tsx';
 import type { Navigate } from '../types';
 import { requestCode } from '../utils/recordCodes.ts';
 
@@ -31,7 +30,7 @@ function itemName(record: RequisitionRecord, index: number) {
 }
 
 function apiErrorMessage(reason: unknown, fallback: string) {
-  if (reason instanceof ApiError && reason.status) return `${reason.message} (HTTP ${reason.status})`;
+  if (reason instanceof ApiError && reason.status) return reason.message;
   return reason instanceof Error ? reason.message : fallback;
 }
 
@@ -73,7 +72,7 @@ export function PurchaseOrdersPage({
     setSupplierLoading(true);
     setError('');
     setSupplierError('');
-    void requisitionsApi.listAll(controller.signal)
+    void requisitionsApi.listApproved(controller.signal)
       .then(setRecords)
       .catch((reason: unknown) => { if (!controller.signal.aborted) setError(apiErrorMessage(reason, 'Approved requisitions could not be loaded.')); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
@@ -135,14 +134,13 @@ export function PurchaseOrdersPage({
   return (
     <DashboardPageLayout
       eyebrow={createMode ? 'Home / Purchase Orders / Create Purchase Order' : 'Home / Purchase Orders / Purchase Order Management'}
-      title={createMode ? 'Create Purchase Order' : 'Purchase Order Management'}
+      title={createMode ? 'Create Purchase Order' : 'Purchase Orders'}
       description={createMode ? 'Choose an approved requisition to prepare its purchase order.' : 'Prepare purchase orders from approved requisitions and review their progress.'}
       controls={createMode
         ? <button type="button" onClick={() => navigate('Purchase Orders')} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Back to Purchase Orders</button>
         : <div className="flex flex-wrap gap-2"><button type="button" onClick={() => navigate('Purchase Order Tracking')} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Track POs</button><button type="button" onClick={() => navigate('Create Purchase Order')} className="rounded-lg bg-blue-600 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-blue-700">+ Create PO</button></div>}
       className="procurement-purchase-orders"
     >
-      <ProcurementWorkflowStages activeLabel="PO" navigate={navigate} />
       {createMode && !selected && (
         <section className="overflow-hidden rounded-xl border border-line bg-panel" aria-labelledby="select-approved-requisition-heading">
           <div className="border-b border-line p-4">
@@ -166,22 +164,22 @@ export function PurchaseOrdersPage({
 
       {!createMode && <>
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Purchase order summary">
-        <SummaryCard icon={<LuFileText size={18} />} label="POs issued" value="Not connected" detail="PO listing endpoint required" />
+        <SummaryCard icon={<LuFileText size={18} />} label="POs issued" value="—" detail="PO listing endpoint required" />
         <SummaryCard icon={<LuClipboardList size={18} />} label="Awaiting PO" value={ready.length} detail="Approved and ready" />
         <SummaryCard icon={<LuPackageCheck size={18} />} label="Total value" value={money.format(readyTotal)} detail="Ready requisitions" />
-        <SummaryCard icon={<LuPackageCheck size={18} />} label="Fully delivered" value="Not connected" detail="Delivery status unavailable" />
+        <SummaryCard icon={<LuPackageCheck size={18} />} label="Fully delivered" value="—" detail="Delivery status unavailable" />
       </section>
 
       <section className="overflow-hidden rounded-xl border border-line bg-panel" aria-labelledby="po-management-heading">
-        <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div><h2 id="po-management-heading" className="m-0 text-base font-bold text-content">Purchase order queue</h2><p className="mb-0 mt-1 text-xs text-muted">Approved requisitions with an approved sourcing decision are ready for order preparation.</p></div>
           <label className="relative block w-full sm:max-w-[300px]" htmlFor="po-search"><span className="sr-only">Search purchase order queue</span><LuSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" size={15} aria-hidden="true" /><input id="po-search" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Search by reference, supplier…" className="h-10 w-full rounded-lg border border-line bg-surface pl-9 pr-3 text-xs text-content placeholder:text-muted" /></label>
         </div>
         <div className="flex gap-5 overflow-x-auto border-b border-line px-4" role="tablist" aria-label="Purchase order views">
-          {(['Ready for PO', 'Issued POs'] as const).map((tab) => <button key={tab} type="button" role="tab" aria-selected={activeTab === tab} onClick={() => setActiveTab(tab)} className={`shrink-0 border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors ${activeTab === tab ? 'rounded-t-md border-[#2aa4dd] bg-[#2aa4dd] text-[#171b2b]' : 'border-transparent text-muted hover:border-line hover:text-content'}`}>{tab}{tab === 'Ready for PO' ? ` (${ready.length})` : ''}</button>)}
+          {(['Ready for PO', 'Issued POs'] as const).map((tab) => <button key={tab} type="button" role="tab" aria-selected={activeTab === tab} onClick={() => setActiveTab(tab)} className={`shrink-0 border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors ${activeTab === tab ? 'border-accent text-accent' : 'border-transparent text-muted hover:border-accent/40 hover:text-content'}`}>{tab}{tab === 'Ready for PO' ? ` (${ready.length})` : ''}</button>)}
         </div>
         {activeTab === 'Issued POs' ? (
-          <div className="p-10 text-center"><LuSend className="mx-auto text-muted" size={24} aria-hidden="true" /><h3 className="mb-0 mt-3 text-sm font-semibold text-content">Issued orders are not connected</h3><p className="mb-0 mt-1 text-xs text-muted">Issued PO records will appear when the PO listing endpoint is available.</p></div>
+          <div className="p-10 text-center"><LuSend className="mx-auto text-muted" size={24} aria-hidden="true" /><h3 className="mb-0 mt-3 text-sm font-semibold text-content">Issued orders are not connected</h3><p className="mb-0 mt-1 text-xs text-muted">Issued orders will appear here when available.</p></div>
         ) : loading ? <p className="m-0 p-6 text-sm text-muted" role="status">Loading approved requisitions…</p>
           : error ? <div className="flex flex-wrap items-center justify-between gap-3 p-6" role="alert"><p className="m-0 text-sm text-red-700 dark:text-red-300">{error}</p><button type="button" onClick={retryLoad} className="rounded-lg border border-line px-3 py-2 text-xs font-semibold text-content hover:bg-surface">Retry</button></div>
             : filteredReady.length === 0 ? <div className="p-10 text-center"><LuPackageCheck className="mx-auto text-muted" size={24} aria-hidden="true" /><h3 className="mb-0 mt-3 text-sm font-semibold text-content">{ready.length === 0 ? 'No requisitions are ready for a PO' : 'No matching requisitions'}</h3><p className="mb-0 mt-1 text-xs text-muted">{ready.length === 0 ? 'A requisition must be approved and have an approved sourcing decision.' : 'Try another reference, supplier, or sourcing method.'}</p></div>
@@ -205,7 +203,7 @@ export function PurchaseOrdersPage({
           {formError && <p className="m-0 text-xs text-red-700 dark:text-red-300" role="alert">{formError}</p>}
           {actionNotice && <p className="m-0 rounded-lg border border-line bg-surface px-3 py-2 text-xs text-content" role="status">{actionNotice}</p>}
           {previewReady && selectedSupplier && <section className="rounded-lg border border-accent/40 bg-accent/5 p-4" aria-live="polite"><div className="flex items-center justify-between gap-3"><h3 className="m-0 text-sm font-bold text-content">Purchase order preview</h3><span className="rounded-full border border-blue-200 bg-blue-100 px-2.5 py-1 text-[10px] font-semibold text-blue-700 dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-200">Preview only</span></div><dl className="mt-3 grid gap-2 text-xs text-content sm:grid-cols-2"><div><dt className="text-muted">PO reference</dt><dd className="mb-0 mt-1 font-semibold">{poNumber}</dd></div><div><dt className="text-muted">PO date</dt><dd className="mb-0 mt-1 font-semibold">{poDate}</dd></div><div><dt className="text-muted">Supplier</dt><dd className="mb-0 mt-1 font-semibold">{selectedSupplier.name}</dd></div><div><dt className="text-muted">Requested delivery</dt><dd className="mb-0 mt-1 font-semibold">{deliveryDate}</dd></div><div><dt className="text-muted">Payment terms</dt><dd className="mb-0 mt-1 font-semibold">{paymentTerms.replace(/_/g, ' ')}</dd></div><div><dt className="text-muted">Total</dt><dd className="mb-0 mt-1 font-semibold">{money.format(Number(totalAmount))}</dd></div></dl>{deliveryTerms.trim() && <p className="mb-0 mt-3 text-xs text-muted">Delivery terms: {deliveryTerms.trim()}</p>}{notes.trim() && <p className="mb-0 mt-3 border-t border-line pt-3 text-xs text-muted">{notes.trim()}</p>}<p className="mb-0 mt-3 text-xs text-muted">This preview has not been saved, assigned an official PO number, or dispatched.</p></section>}
-          <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap justify-end gap-2 border-t border-line bg-panel/95 px-4 py-3 shadow-[0_-8px_20px_rgb(15_23_42/0.08)] backdrop-blur"><button type="button" onClick={() => navigate('Purchase Orders')} className="min-h-10 rounded-lg border border-slate-400 bg-white px-4 py-2 text-xs font-bold text-slate-800 transition-colors hover:bg-slate-100 dark:border-slate-500 dark:bg-slate-800 dark:text-white dark:hover:bg-slate-700">Cancel</button><button type="button" onClick={() => setActionNotice('Draft fields are kept while this screen is open. Drafts cannot be saved permanently until draft storage is connected.')} className="min-h-10 rounded-lg border border-blue-700 bg-blue-700 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-blue-800 dark:border-blue-400 dark:bg-blue-500 dark:hover:bg-blue-600">Save draft</button><button type="submit" className="min-h-10 rounded-lg border border-blue-700 bg-white px-4 py-2 text-xs font-bold text-blue-800 transition-colors hover:bg-blue-50 dark:border-blue-400 dark:bg-slate-800 dark:text-blue-200 dark:hover:bg-slate-700">Prepare order preview</button><button type="button" onClick={() => setActionNotice('Purchase order creation and dispatch are unavailable until the PO backend endpoints are connected.')} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-blue-700 bg-blue-700 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-blue-800 dark:border-blue-400 dark:bg-blue-500 dark:hover:bg-blue-600"><LuSend size={14} />Generate PO &amp; dispatch</button></div>
+          <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap justify-end gap-2 border-t border-line bg-panel/95 px-4 py-3 shadow-[0_-8px_20px_rgb(15_23_42/0.08)] backdrop-blur"><button type="button" onClick={() => navigate('Purchase Orders')} className="min-h-10 rounded-lg border border-slate-400 bg-white px-4 py-2 text-xs font-bold text-slate-800 transition-colors hover:bg-slate-100 dark:border-slate-500 dark:bg-slate-800 dark:text-white dark:hover:bg-slate-700">Cancel</button><button type="button" onClick={() => setActionNotice('Draft fields are kept while this screen is open. Drafts cannot be saved permanently until draft storage is connected.')} className="min-h-10 rounded-lg border border-blue-700 bg-blue-700 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-blue-800 dark:border-blue-400 dark:bg-blue-500 dark:hover:bg-blue-600">Save draft</button><button type="submit" className="min-h-10 rounded-lg border border-blue-700 bg-white px-4 py-2 text-xs font-bold text-blue-800 transition-colors hover:bg-blue-50 dark:border-blue-400 dark:bg-slate-800 dark:text-blue-200 dark:hover:bg-slate-700">Prepare order preview</button><button type="button" onClick={() => setActionNotice('Creating and sending purchase orders is not available here yet.')} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-blue-700 bg-blue-700 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-blue-800 dark:border-blue-400 dark:bg-blue-500 dark:hover:bg-blue-600"><LuSend size={14} />Generate PO &amp; dispatch</button></div>
         </form>
       </section>}
     </DashboardPageLayout>

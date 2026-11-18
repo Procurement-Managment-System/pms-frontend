@@ -23,6 +23,13 @@ export interface LookupCategory {
 
 type Listing<T> = T[] | { results: T[]; next: string | null };
 
+export interface RequesterOrganisation {
+  campus: string;
+  department: string;
+  department_name: string;
+  message: string;
+}
+
 /** Reads organisation records and approved catalogue items for the requisition form. */
 export class LookupService {
   private readonly client: ApiClient;
@@ -45,6 +52,10 @@ export class LookupService {
   async campuses(): Promise<LookupOption[]> {
     const records = await this.all<LookupOption>('/api/requisition-lookups/schools/');
     return records.filter((campus) => campus.is_active !== false);
+  }
+
+  requester(): Promise<RequesterOrganisation> {
+    return this.client.get<RequesterOrganisation>('/api/requisition-lookups/requester/');
   }
 
   async departments(): Promise<LookupOption[]> {

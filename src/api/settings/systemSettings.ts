@@ -295,6 +295,7 @@ export interface AdminConfigurationChange {
 }
 
 export interface AdminWorkspace {
+  approval_required_tabs?: string[];
   current_user_name?: string;
   today?: string;
   records: Record<string, AdminWorkspaceRecord[]>;
@@ -411,7 +412,7 @@ export const adminConfigurationApi = {
       },
     );
   },
-  reviewChange(id: string, action: 'submit' | 'approve' | 'reject', note = '') {
+  reviewChange(id: string, action: 'submit' | 'approve' | 'reject' | 'apply', note = '') {
     return request<AdminConfigurationChange>(`/api/configuration/changes/${id}/review/`, {
       method: 'POST',
       body: JSON.stringify({ action, note }),

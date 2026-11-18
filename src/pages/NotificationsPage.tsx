@@ -60,7 +60,7 @@ export function OrganisationApprovalRequests({
           window.dispatchEvent(new CustomEvent('greenhill:records-changed', { detail: { path } }));
         }
       }
-      if (departmentOnly) {
+      if (['Schools & departments', 'Cost centres', 'Budget lines'].includes(api.records.find((change) => change.id === id)?.tab || '')) {
         for (const path of [
           '/api/requisition-lookups/departments/',
           '/api/requisition-lookups/cost-centers/',
@@ -87,7 +87,7 @@ export function OrganisationApprovalRequests({
           ? 'Category approvals and decisions'
           : departmentOnly
             ? 'Department approvals'
-            : 'School and configuration approvals'}
+            : 'Assigned approvals'}
       </h2>
       {financeVariant ? <>
         {(api.loading || api.busy) && <FinanceAlert tone="info">{api.loading ? 'Loading approval records…' : 'Saving approval…'}</FinanceAlert>}
@@ -110,8 +110,9 @@ export function OrganisationApprovalRequests({
               [catalogueOnly ? 'Category scope' : 'School']: change.record.scope,
               'Effective date': change.effective,
               ...(catalogueOnly ? {'Category type': change.record.details?.type} : {
-                [change.record.kind === 'School' ? 'Head of school' : 'Department head']: change.record.owner,
+                [change.tab === 'Cost centres' || change.tab === 'Budget lines' ? 'Budget Holder' : change.record.kind === 'School' ? 'Head of school' : 'Department head']: change.record.owner,
               }),
+              ...(change.record.budget != null ? { Amount: change.record.budget } : {}),
               [change.record.kind === 'School' ? 'Delivery address' : 'Description']:
                 change.record.value,
               'Phone number': change.record.details?.phone,

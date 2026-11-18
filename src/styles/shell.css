@@ -809,7 +809,7 @@
 .app-shell main {
   padding: 18px 9px 20px 16px;
 }
-.app-shell footer {
+.app-shell-content main > footer {
   display: none;
 }
 

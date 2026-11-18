@@ -40,6 +40,8 @@ export function BudgetSubmissions({
   const [title, setTitle] = useState('');
   const [year, setYear] = useState('');
   const [file, setFile] = useState<File | null>(null);
+  const [documentCenter, setDocumentCenter] = useState('');
+  const [school, setSchool] = useState('');
   const [rows, setRows] = useState<BudgetUploadRow[]>([]);
   const [notes, setNotes] = useState<Record<number, string>>({});
 
@@ -78,9 +80,10 @@ export function BudgetSubmissions({
     }
     setBusy(true);
     try {
-      const result = await budgetSubmissionsApi.extract(selected);
+      const result = await budgetSubmissionsApi.extract(selected, documentCenter, school);
       setRows(result.rows);
       setFile(selected);
+      if (!title.trim()) setTitle(selected.name.replace(/\.[^.]+$/, '').slice(0, 150));
     } catch (reason) {
       setError(message(reason));
     } finally {
@@ -93,7 +96,7 @@ export function BudgetSubmissions({
     setError('');
     setNotice('');
     try {
-      await budgetSubmissionsApi.submit(title.trim(), year, rows, file);
+      await budgetSubmissionsApi.submit(title.trim(), year, rows, file, school);
       setOpen(false);
       setRows([]);
       setFile(null);
@@ -143,6 +146,10 @@ export function BudgetSubmissions({
   }
 
   const total = rows.reduce((sum, row) => sum + (Number(row.amount.replaceAll(',', '')) || 0), 0);
+  const selectedSchool = options.schools?.find((item) => String(item.id) === school);
+  const costCenters = selectedSchool
+    ? options.cost_centers.filter((center) => center.schools?.includes(selectedSchool.name))
+    : options.cost_centers;
   const valid =
     title.trim() &&
     year &&
@@ -252,36 +259,51 @@ export function BudgetSubmissions({
                 <p>
                   Excel (.xlsx), CSV, Word (.docx) or a PDF with selectable text. Maximum 10 MB.
                 </p>
+                <label>
+                  School / campus for a school-wide budget
+                  <select value={school} disabled={busy} onChange={(event) => { setSchool(event.target.value); setDocumentCenter(''); setRows([]); setFile(null); }}>
+                    <option value="">Department budget / no school selected</option>
+                    {(options.schools || []).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                  </select>
+                  <small>Select the school to read its whole budget, then allocate sections to department cost centres below.</small>
+                </label>
+                <label>
+                  Cost centre for documents without a cost-centre code
+                  <select value={documentCenter} disabled={busy} onChange={(event) => { setDocumentCenter(event.target.value); setRows([]); setFile(null); }}>
+                    <option value="">Select your assigned cost centre</option>
+                    {costCenters.map((center) => <option key={center.id} value={center.code}>{center.name} · {center.department__name}</option>)}
+                  </select>
+                </label>
                 <label className="budget-upload-file">
                   Choose document
                   <input
                     type="file"
                     accept=".xlsx,.csv,.docx,.pdf"
                     disabled={busy}
-                    onChange={(e) => void readFile(e.target.files?.[0])}
+                    onChange={(e) => { const selected = e.target.files?.[0]; e.target.value = ''; void readFile(selected); }}
                   />
                 </label>
                 <small>
                   {busy
                     ? 'Reading document…'
                     : file?.name ||
-                      'Use columns: Cost centre code, Budget line, Amount. Amounts are in UGX.'}
+                      'Monthly Excel budgets are supported. Simple tables can use Cost centre code, Budget line and Amount. Amounts are in UGX.'}
                 </small>
                 <button type="button" onClick={template}>
                   Download column template
                 </button>
               </div>
-              {!options.cost_centers.length && (
+              {!costCenters.length && (
                 <p className="budget-submission-notice">
-                  No active cost centres are assigned to your account. Ask your administrator to
-                  assign them before adding a budget.
+                  {selectedSchool ? `You can read the ${selectedSchool.name} budget now. ` : ''}
+                  No active cost centres are assigned to you{selectedSchool ? ' for this school' : ''}. Ask your administrator to set them up before sending the department allocations for approval.
                 </p>
               )}
               <div className="budget-submissions-heading">
                 <h3>Budget lines</h3>
                 <button
                   type="button"
-                  disabled={busy || rows.length >= 2000 || !options.cost_centers.length}
+                  disabled={busy || rows.length >= 2000 || !costCenters.length}
                   onClick={() => setRows((r) => [...r, emptyRow()])}
                 >
                   <LuPlus /> Add line manually
@@ -289,6 +311,8 @@ export function BudgetSubmissions({
               </div>
               {rows.length > 0 && (
                 <div className="budget-upload-table">
+                  {rows.some((row) => row.source) && <p className="budget-submission-notice">Annual amounts were read from the monthly section totals. Subtotals are counted once. Check the cost centre, financial year and figures before sending.</p>}
+                  {rows.some((row) => !row.cost_center_code) && <p className="budget-submission-notice">Assign each section to a department cost centre before submitting. The school total is not repeated for every department.</p>}
                   <table>
                     <thead>
                       <tr>
@@ -318,7 +342,7 @@ export function BudgetSubmissions({
                               }
                             >
                               <option value="">Select cost centre</option>
-                              {options.cost_centers.map((c) => (
+                              {costCenters.map((c) => (
                                 <option key={c.id} value={c.code}>
                                   {c.code} · {c.name} / {c.department__name}
                                 </option>
@@ -351,7 +375,7 @@ export function BudgetSubmissions({
                               onChange={(e) =>
                                 setRows((r) =>
                                   r.map((v, i) =>
-                                    i === index ? { ...v, amount: e.target.value } : v,
+                                    i === index ? { ...v, amount: e.target.value, source: undefined } : v,
                                   ),
                                 )
                               }
@@ -390,6 +414,7 @@ export function BudgetSubmissions({
           ) : (
             <>
               <h3>{title}</h3>
+              {selectedSchool && <p>School / campus: {selectedSchool.name}</p>}
               <p>
                 {options.financial_years.find((y) => String(y.id) === year)?.name} ·{' '}
                 {file?.name || 'Manual entry'}
@@ -426,6 +451,7 @@ export function BudgetSubmissions({
               <LuFileText />
               <span>
                 <strong>{item.title}</strong>
+                {item.school_name && <small>School / campus: {item.school_name}</small>}
                 <small>
                   {item.financial_year_name} · Added by {item.submitted_by}
                 </small>
@@ -527,6 +553,11 @@ function BudgetRows({ rows }: { rows: BudgetUploadRow[] }) {
               <td>
                 {row.name}
                 <small>{row.code}</small>
+                {row.source && <details>
+                  <summary>Monthly amounts</summary>
+                  <small>{row.source.sheet}, row {row.source.row}</small>
+                  <dl>{Object.entries(row.source.monthly_amounts).map(([period, amount]) => <div key={period}><dt>{new Date(`${period}T00:00:00`).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</dt><dd>{money(amount)}</dd></div>)}</dl>
+                </details>}
               </td>
               <td>{money(row.amount)}</td>
             </tr>

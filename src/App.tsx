@@ -10,7 +10,7 @@ import { PmsLoginPage } from './pages/PmsLoginPage.tsx';
 import { emptyDashboard } from './data/admin-dashboard/emptyDashboard.ts';
 import { request } from './api/client.ts';
 import { accessProfileForRoles } from './access/roleProfiles.ts';
-import type { CurrentSessionUser } from './access/CurrentSessionContext.ts';
+import { CurrentSessionContext, type CurrentSessionUser } from './access/CurrentSessionContext.ts';
 import type { CampusApiRecord } from './api/organisations/campuses.ts';
 import { useApiCollection } from './hooks/useApiCollection.ts';
 import { useEffect, useRef, useState } from 'react';
@@ -72,6 +72,7 @@ import { PaymentConfirmationPage } from './pages/PaymentConfirmationPage.tsx';
 import { ToastViewport } from './components/layout/ToastViewport.tsx';
 import { SingleSourceProcurementPage } from './pages/SingleSourceProcurementPage.tsx';
 import { BidEvaluationPage } from './pages/BidEvaluationPage.tsx';
+import { EvaluationCommitteeMemberPage } from './pages/EvaluationCommitteePages.tsx';
 import { ExternalApprovalReviewPage, ExternalApprovalsPage } from './pages/ExternalApprovalsPage.tsx';
 import { ProcurementReportsPage } from './pages/ProcurementReportsPage.tsx';
 import { ArchiveManagementPage } from './pages/ArchiveManagementPage.tsx';
@@ -94,8 +95,9 @@ export default function App() {
   const supplierInvitationToken = new URLSearchParams(window.location.search).get('supplierInvitation');
   const supplierOnboarding = new URLSearchParams(window.location.search).has('supplierOnboarding');
   const externalApprovalToken = window.location.pathname.match(/^\/external-approval\/([^/]+)\/?$/)?.[1];
+  const committeeEvaluationToken = window.location.pathname.match(/^\/committee-evaluation\/([^/]+)\/?$/)?.[1];
 
-  const isPublicRoute = supplierOnboarding || Boolean(externalApprovalToken) || Boolean(supplierInvitationToken);
+  const isPublicRoute = supplierOnboarding || Boolean(externalApprovalToken) || Boolean(committeeEvaluationToken) || Boolean(supplierInvitationToken);
 
   const [sessionChecked, setSessionChecked] = useState(false);
   const [sessionUser, setSessionUser] = useState<CurrentSessionUser | null>(null);
@@ -140,6 +142,10 @@ export default function App() {
         token={decodeURIComponent(externalApprovalToken)}
       />
     );
+  }
+
+  if (committeeEvaluationToken) {
+    return <EvaluationCommitteeMemberPage token={decodeURIComponent(committeeEvaluationToken)} />;
   }
 
   if (!sessionChecked) {
@@ -590,6 +596,7 @@ export function AdminApp({
 
   return (
     <AccessProvider value={{ profile: access, isDevelopmentPreview: false }}>
+      <CurrentSessionContext.Provider value={sessionUser ?? null}>
       <ConfigurationProvider enabled={access.id === 'system-admin'}>
       <AppShell
         dark={dark}
@@ -696,7 +703,7 @@ export function AdminApp({
           className={`w-full px-4 pt-7 pb-6 ${page === 'Create Requisition' ? 'create-requisition-workspace !flex !min-h-0 !flex-col !overflow-hidden' : ''} ${access.id === 'finance' ? 'role-spacing-finance' : access.id === 'budget-holder' ? 'role-spacing-budget-holder' : ''} ${access.id === 'procurement-officer' || access.id === 'supplier' ? 'compact-workspace-gutter' : ''} ${page === 'Dashboard' || page === 'My Drafts' || page === 'Return request' ? '' : 'uniform-page'}`}
         >
           {page === 'Approval queue' && access.id === 'budget-holder' && (
-            <OrganisationApprovalRequests departmentOnly />
+            <OrganisationApprovalRequests />
           )}
           {access.id === 'budget-holder' && page === 'Budget availability' && <BudgetSubmissions author />}
           {access.id !== 'contract-officer' && !selectedRequestId &&
@@ -750,7 +757,7 @@ export function AdminApp({
               page !== 'Supplier Management' &&
               <div className={`${page === 'Reports' && access.id === 'finance' ? 'mb-2' : 'mb-5'} flex flex-wrap items-center justify-between gap-4`}>
                 <div>
-                  <h1 className={page === 'My Drafts' ? 'text-[12px]' : undefined}>{page === 'Supplier Management' || page === 'Procurement configuration' && procurementSection === 'Supplier management & registry' ? 'Supplier Directory' : page}</h1>
+                  <h1 className={page === 'My Drafts' ? 'text-[12px]' : undefined}>{page === 'Supplier Management' || page === 'Procurement configuration' && procurementSection === 'Supplier management & registry' ? 'Supplier Management' : page}</h1>
                   <p className={page === 'My Drafts' ? 'text-[9px]' : undefined}>
                     {page === 'Supplier Management' || page === 'Procurement configuration' && procurementSection === 'Supplier management & registry'
                       ? 'Registered suppliers and compliance status.'
@@ -868,6 +875,7 @@ export function AdminApp({
               requestId={String(selectedRequestId)}
               onBack={returnToRequests}
               onEditReturned={openReturnedRequisition}
+              onNewRequest={can(access, 'createRequisition') ? () => { setSelectedRequestId(null); openNewRequisition(); } : undefined}
               canReview={can(access, 'reviewRequests')}
               canReturn={false}
               sharedRequestAccess={access.id === 'finance'}
@@ -1119,6 +1127,7 @@ export function AdminApp({
         )}
       </AppShell>
       </ConfigurationProvider>
+      </CurrentSessionContext.Provider>
     </AccessProvider>
   );
 }

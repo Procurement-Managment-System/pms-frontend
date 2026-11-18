@@ -418,37 +418,6 @@
 .non-approver-dashboard .requester-radar-chart {
   min-height: 140px;
 }
-.non-approver-dashboard .requester-category-bars {
-  display: grid;
-  gap: 10px;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.requester-category-bars li > div:first-child {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 12px;
-  font-size: 12px;
-}
-.requester-category-bars li span[title] {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--muted);
-}
-.requester-category-bars strong { flex-shrink: 0; color: var(--content); }
-.requester-category-track {
-  height: 5px;
-  margin-top: 4px;
-  overflow: hidden;
-  border-radius: 5px;
-  background: var(--subtle);
-}
-.requester-category-track span { display: block; height: 100%; border-radius: inherit; }
 .non-approver-dashboard .requester-preview-list {
   display: grid;
   gap: 8px;

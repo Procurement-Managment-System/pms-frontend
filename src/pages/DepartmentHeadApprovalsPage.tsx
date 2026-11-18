@@ -380,7 +380,7 @@ export function DepartmentHeadApprovalsPage({
 
           <section className="approval-table-card" aria-label="Approval requests">
             <div className="approval-table-heading"><span>Request Details</span><span>Department</span><span>Amount</span><span>Priority</span><span>Submitted</span><span>Actions</span></div>
-            {loading ? <div className="approval-empty" role="status"><span className="approval-loading-indicator" aria-hidden="true" /><strong>Loading approvals…</strong></div> : filtered.length ? filtered.map((record) => renderRequest(record)) : <div className="approval-empty"><LuFileText size={22} /><strong>{completedQueueUnavailable ? `No ${tab} records are available from the review queue.` : search || Object.values(filters).some(Boolean) ? 'No matching requests' : 'No approvals'}</strong><span>{completedQueueUnavailable ? 'GET /api/requisitions/review/ returns submitted requests only. A department-scoped completed-approvals endpoint is needed for these tabs.' : search || Object.values(filters).some(Boolean) ? 'Try changing your search or filters.' : 'Requests will appear here when they are available in your approval queue.'}</span></div>}
+            {loading ? <div className="approval-empty" role="status"><span className="approval-loading-indicator" aria-hidden="true" /><strong>Loading approvals…</strong></div> : filtered.length ? filtered.map((record) => renderRequest(record)) : <div className="approval-empty"><LuFileText size={22} /><strong>{completedQueueUnavailable ? `No ${tab} records are available from the review queue.` : search || Object.values(filters).some(Boolean) ? 'No matching requests' : 'No approvals'}</strong><span>{completedQueueUnavailable ? 'Completed approvals are not available here yet.' : search || Object.values(filters).some(Boolean) ? 'Try changing your search or filters.' : 'Requests will appear here when they are available in your approval queue.'}</span></div>}
           </section>
 
           <section className="approval-pending-panel" aria-label="Pending approvals workflow">
@@ -415,9 +415,9 @@ export function DepartmentHeadApprovalsPage({
                   <h4>Recorded actions</h4>
                   {approvalHistory.history.length ? approvalHistory.history.map((entry) => <div className="approval-history-row" key={`history-${entry.id}`}><span><b>{entry.stage || 'Stage unavailable'}</b><small>{entry.action}</small></span><span>{entry.action}</span><span>{entry.approver || (entry.approver_id ? `User ID: ${entry.approver_id}` : '—')}</span><span>{entry.details || '—'}</span><span>{historyDate(entry.timestamp)}</span></div>) : <div className="approval-empty">No approval actions have been recorded.</div>}
                 </>}
-                {!historyLoading && !approvalHistory && !historyError && <div className="approval-empty">Enter a request ID to load its backend approval history.</div>}
+                {!historyLoading && !approvalHistory && !historyError && <div className="approval-empty">Enter a request reference to view its approval history.</div>}
               </div>
-              <p className="approval-history-note"><LuDownload size={13} />The backend permits Department Heads to view history for their own requests; other request histories may return a permission error.</p>
+              <p className="approval-history-note"><LuDownload size={13} />You can view approval history for requests you have access to.</p>
             </section>
           </div>}
     </div>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { insertSelectedItem } from '../../utils/requisitionItemSelection.ts';
 import {
   MAX_SUPPORTING_DOCUMENT_SIZE,
   calculateItemTotal,
@@ -151,7 +152,7 @@ export function useRequisitionForm({
     clearIssue('requestKind');
   };
 
-  const addItem = () => {
+  const addItem = (selection?: Pick<RequisitionItem, 'catalogueItemId' | 'name' | 'isCustom'>) => {
     if (!form.requestKind) {
       setIssues((current) =>
         uniqueByField([...current, { field: 'requestKind', message: KIND_REQUIRED }]),
@@ -160,7 +161,7 @@ export function useRequisitionForm({
     }
     setForm((current) => ({
       ...current,
-      items: [
+      items: selection ? insertSelectedItem(current.items, { ...createItem(), ...selection }) : [
         ...current.items,
         current.category === 'Other' ? { ...createItem(), isCustom: true } : createItem(),
       ],

@@ -56,7 +56,7 @@ export function PurchaseOrderActionDialogs({
 
       {dialog === 'view' ? <>
         <div className="bho-dialog-scroll">
-          <p className="bho-dialog-info" role="status">Preview record. Purchase order data is not connected to the backend.</p>
+          <p className="bho-dialog-info" role="status">Preview only. This is not a saved purchase order.</p>
           <section className="bho-dialog-section">
             <h3>Purchase Order Information</h3>
             <dl className="bho-dialog-grid">
@@ -90,17 +90,17 @@ export function PurchaseOrderActionDialogs({
           </section>
         </div>
         <footer className="bho-dialog-footer bho-dialog-footer-split">
-          <p>Reminders cannot be sent until Django provides a purchase order reminder action.</p>
+          <p>Reminders are not available yet.</p>
           <div><button className="bho-dialog-secondary" type="button" onClick={onClose}>Close</button><button className="bho-dialog-primary" type="button" disabled>Send Reminder</button></div>
         </footer>
       </> : <>
         <form>
           <div className="bho-dialog-scroll">
-            <p className="bho-dialog-info" role="status">The recipient and message delivery service are not available from the current backend.</p>
+            <p className="bho-dialog-info" role="status">Order messaging is not available yet.</p>
             <section className="bho-dialog-section">
               <h3>Recipient</h3>
               <dl className="bho-dialog-grid">
-                <Detail label="Procurement Officer" value="Not provided by the backend" />
+                <Detail label="Procurement Officer" value="Not available yet" />
                 <Detail label="Role" value="Procurement Officer · recipient not assigned" />
               </dl>
             </section>
@@ -116,11 +116,11 @@ export function PurchaseOrderActionDialogs({
               <h3>Message</h3>
               <label className="bho-dialog-field">Subject<input required maxLength={255} placeholder="Subject" /></label>
               <label className="bho-dialog-field">Message<textarea required rows={5} placeholder="Write your message to the Procurement Officer..." /></label>
-              <div className="bho-dialog-send-row"><span>Sending is unavailable until Django supports purchase order messaging.</span><button className="bho-dialog-primary" type="button" disabled>Send Message</button></div>
+              <div className="bho-dialog-send-row"><span>Sending order messages is not available yet.</span><button className="bho-dialog-primary" type="button" disabled>Send Message</button></div>
             </section>
           </div>
           <footer className="bho-dialog-footer bho-dialog-footer-split">
-            <p>The backend does not support order messaging yet. Submitting this form will not send a message.</p>
+            <p>Order messaging is not available yet. No message will be sent.</p>
             <div><button className="bho-dialog-secondary" type="button" onClick={onClose}>Cancel</button></div>
           </footer>
         </form>
