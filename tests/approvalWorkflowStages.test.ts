@@ -1,3 +1,4 @@
+import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
 import { createServer as createHttpServer } from 'node:http';
 import { join } from 'node:path';
@@ -16,7 +17,7 @@ async function getWorkflowComponent() {
     rendererHttpServer = createHttpServer();
     viteServer = await createServer({
       configFile: 'vite.config.ts',
-      cacheDir: join(process.env.TEMP ?? process.env.TMP ?? '.', `greenhill-pms-workflow-vite-cache-${process.pid}`),
+      cacheDir: join(tmpdir(), `greenhill-pms-workflow-vite-cache-${process.pid}`),
       optimizeDeps: { disabled: true },
       server: { middlewareMode: true, hmr: false, ws: { server: rendererHttpServer } },
       appType: 'custom',
