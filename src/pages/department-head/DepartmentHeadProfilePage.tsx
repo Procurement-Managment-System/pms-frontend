@@ -13,6 +13,7 @@ import {
 import { DepartmentHeadFrame } from '../../components/layout/DepartmentHeadFrame.tsx';
 import { emptyUserProfile, readUserProfile, saveUserProfile } from '../../services/profileStore.ts';
 import { ApiError, request } from '../../api/client.ts';
+import { SearchInput } from '../../design-system/ui/index.ts';
 
 type ProfileDetails = {
   username: string;
@@ -232,13 +233,6 @@ export function DepartmentHeadProfilePage({
       dark={dark}
       toggleTheme={toggleTheme}
       activePage="profile"
-      header={{
-        showSearchIcon: true,
-        searchPlaceholder: 'Search by name, request ID, supplier...',
-        searchValue: search,
-        onSearch: setSearch,
-        onOpenProfile: () => { setMessage('You are viewing your profile and account settings.'); setMessageKind('info'); },
-      }}
       mainClassName="min-h-0 overflow-y-auto overscroll-contain bg-surface px-3 py-3.5 lg:px-5"
     >
           <div className="mx-auto grid max-w-[1420px] gap-3">
@@ -249,6 +243,8 @@ export function DepartmentHeadProfilePage({
                 <button className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[#187553] px-2.5 text-[11px] font-semibold text-white hover:bg-[#126347] disabled:opacity-60" type="button" disabled={saving} onClick={() => saveChanges()}><LuSave size={12} />{saving ? 'Saving…' : 'Save Changes'}</button>
               </div>
             </header>
+
+            <SearchInput className="max-w-[420px]" aria-label="Search profile settings" placeholder="Search settings" value={search} onValueChange={setSearch} />
 
             {message && <div className={`flex items-start justify-between gap-3 rounded-md border border-line bg-panel px-2.5 py-2 text-[11px] ${messageKind === 'success' ? 'is-success' : messageKind === 'error' ? 'is-error' : 'text-muted'}`} role={messageKind === 'error' ? 'alert' : 'status'}><span>{message}</span><button className="rounded p-0.5 hover:bg-table" type="button" onClick={() => setMessage('')} aria-label="Dismiss message"><LuX size={12} /></button></div>}
             {normalizedSearch && !showPersonal && !showAuthorization && !showNotifications && !showSecurity && !showDelegation && <div className={`${settingsCard} text-[11px] text-muted`}>No profile settings match “{search}”.</div>}

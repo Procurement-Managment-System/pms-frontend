@@ -162,7 +162,6 @@ export function NewPurchaseRequestPage({
     approvalCount={0}
     // Requests leaves the form for the list, so it is not treated as the current page.
     onNavigate={onNavigate}
-    header={{ showCreateRequest: false, showSearchIcon: true }}
     mainClassName="purchase-main department-head-requests new-purchase-request-page"
   >
         <button type="button" onClick={onCancel} className="inline-flex w-fit items-center gap-2 text-xs font-medium text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"><LuArrowLeft size={15}/> Purchase Requests</button>

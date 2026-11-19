@@ -51,7 +51,6 @@ export function CreateRequisitionPage({
         approvalCount={0}
         // Requests leaves the form for the list, so it is not treated as the current page.
         onNavigate={(page) => onDepartmentNavigate?.(page)}
-        header={{ onNotice: () => {}, searchValue: '', onSearch: () => {} }}
         mainClassName="purchase-main department-head-requests"
       >
         {content}

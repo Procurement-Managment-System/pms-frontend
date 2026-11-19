@@ -23,7 +23,6 @@ export function DepartmentHeadNotificationsPage({
       // Notifications sit under Overview, so Overview still opens the dashboard from here.
       onReselect={() => navigate?.('overview')}
       className="dh-notifications-page"
-      header={{ showSearch: false, alignControlsRight: true }}
       mainClassName="purchase-main"
     >
       <div className="purchase-heading">

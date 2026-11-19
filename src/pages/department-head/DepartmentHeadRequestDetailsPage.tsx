@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { DepartmentHeadFrame } from '../../components/layout/DepartmentHeadFrame.tsx';
 import type { DepartmentHeadNavPage } from '../../components/layout/DepartmentHeadSidebar.tsx';
 import RequestDetailsPage from '../RequestDetailsPage.tsx';
@@ -30,8 +29,6 @@ export function DepartmentHeadRequestDetailsPage({
   backLabel?: string;
   demoMode?: boolean;
 }) {
-  const [notice, setNotice] = useState('');
-
   return (
     <DepartmentHeadFrame
       dark={dark}
@@ -39,10 +36,8 @@ export function DepartmentHeadRequestDetailsPage({
       activePage={activeNavPage}
       onReselect={onBack}
       className="dh-request-details-shell"
-      header={{ demoMode, alignControlsRight: true, showSearch: false, onNotice: setNotice }}
       mainClassName="purchase-main dh-request-details-main"
     >
-          {notice && <p className="department-head-notice" role="status">{notice}</p>}
           <RequestDetailsPage
             requestId={String(id)}
             onBack={onBack}

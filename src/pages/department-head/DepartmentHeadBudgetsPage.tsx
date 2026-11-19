@@ -46,7 +46,6 @@ export function DepartmentHeadBudgetsPage({
     toggleTheme={toggleTheme}
     activePage="budgets"
     className="dh-budget-page"
-    header={{ searchValue: search, onSearch: setSearch }}
     mainClassName="purchase-main department-head-requests dh-budget-preview flex min-w-0 animate-[budgetFadeIn_.28s_ease-out_both] flex-col gap-4"
   >
         <BudgetPageHeader title="Department budgets" departmentName={budget ? `${budget.department.name} · ${budget.financialYear?.name ?? 'Current financial year'}` : undefined} onBack={onBack} backLabel="Overview" />

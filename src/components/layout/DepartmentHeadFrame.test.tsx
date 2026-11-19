@@ -2,12 +2,22 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { DepartmentHeadFrame } from './DepartmentHeadFrame.tsx';
-import { DepartmentHeadNavigationContext } from './departmentHeadNavigation.ts';
+import { AccessProvider } from '../../access/AccessContext.tsx';
+import { roleProfiles } from '../../access/roleProfiles.ts';
+import {
+  DepartmentHeadNavigationContext,
+  DepartmentHeadTopBarContext,
+} from './departmentHeadNavigation.ts';
 
-// The top bar's cart and notifications talk to the backend; they are not under test here.
+// The shared top bar's cart, profile and notifications talk to the backend; not under test here.
 vi.mock('../procurement/CatalogueCart.tsx', () => ({ CatalogueCartButton: () => null }));
-vi.mock('../department-head/PurchaseRequestsNotifications.tsx', () => ({
-  PurchaseRequestsNotifications: () => null,
+vi.mock('../../api/client.ts', () => ({ request: () => new Promise(() => {}) }));
+vi.mock('../../hooks/useApiCollection.ts', () => ({
+  useApiCollection: () => ({ records: [], loading: false, error: null, reload: () => {} }),
+}));
+vi.mock('../../services/notificationSound.ts', () => ({
+  prepareNotificationSound: () => {},
+  playNotificationSound: () => {},
 }));
 
 // jsdom has no matchMedia; the sidebar asks it whether the window is narrow.
@@ -21,14 +31,26 @@ window.matchMedia ??= (query: string) =>
 
 function renderFrame(props: Partial<Parameters<typeof DepartmentHeadFrame>[0]> = {}) {
   const navigate = vi.fn();
+  const topBar = {
+    openPage: vi.fn(),
+    openRequest: vi.fn(),
+    openApprovalRequest: vi.fn(),
+    checkoutCart: vi.fn(),
+  };
   render(
-    <DepartmentHeadNavigationContext.Provider value={navigate}>
-      <DepartmentHeadFrame dark={false} toggleTheme={() => {}} activePage="budgets" {...props}>
-        <h1>Page content</h1>
-      </DepartmentHeadFrame>
-    </DepartmentHeadNavigationContext.Provider>,
+    <AccessProvider
+      value={{ profile: roleProfiles['department-head'], isDevelopmentPreview: false }}
+    >
+      <DepartmentHeadTopBarContext.Provider value={topBar}>
+        <DepartmentHeadNavigationContext.Provider value={navigate}>
+          <DepartmentHeadFrame dark={false} toggleTheme={() => {}} activePage="budgets" {...props}>
+            <h1>Page content</h1>
+          </DepartmentHeadFrame>
+        </DepartmentHeadNavigationContext.Provider>
+      </DepartmentHeadTopBarContext.Provider>
+    </AccessProvider>,
   );
-  return navigate;
+  return Object.assign(navigate, { topBar });
 }
 
 const sidebarItem = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}$`) });
@@ -68,10 +90,11 @@ describe('DepartmentHeadFrame', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
-  it('opens Profile from the top bar settings button', async () => {
-    const navigate = renderFrame();
+  it('uses the shared top bar, whose settings button opens Personal settings', async () => {
+    const { topBar } = renderFrame();
+    expect(screen.getByRole('searchbox', { name: /Find a workspace page/ })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Personal settings' }));
-    expect(navigate).toHaveBeenCalledWith('profile');
+    expect(topBar.openPage).toHaveBeenCalledWith('Personal settings');
   });
 
   it('opens and closes the menu on small screens', async () => {

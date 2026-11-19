@@ -12,3 +12,18 @@ export const DepartmentHeadNavigationContext = createContext<
 export function useDepartmentHeadNavigation() {
   return useContext(DepartmentHeadNavigationContext);
 }
+
+/** What the shared top bar needs from the Department Head workspace. */
+export interface DepartmentHeadTopBarActions {
+  /** Opens a page by its access-profile name, as the top bar's search and menus do. */
+  openPage: (page: string) => void;
+  openRequest: (id: number) => void;
+  openApprovalRequest: (id: number) => void;
+  checkoutCart: () => void;
+}
+
+export const DepartmentHeadTopBarContext = createContext<DepartmentHeadTopBarActions | null>(null);
+
+export function useDepartmentHeadTopBar() {
+  return useContext(DepartmentHeadTopBarContext);
+}
