@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { LuEye, LuFileText } from 'react-icons/lu';
 import type { ProcurementRequest, RequestComment } from '../../types/requests.ts';
+import { formatDateTime } from '../../lib/format/index.ts';
 
 interface Props {
   request: ProcurementRequest;
@@ -48,7 +49,7 @@ export default function DocumentsComments({ request, currentUser = 'You', onAddC
       <ul className="mt-4 space-y-3">
         {comments.map((c) => (
           <li key={c.id}>
-            <p className="text-xs text-slate-400">{c.author} · {new Date(c.createdAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</p>
+            <p className="text-xs text-slate-400">{c.author} · {formatDateTime(c.createdAt)}</p>
             <p>{c.text}</p>
           </li>
         ))}

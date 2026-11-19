@@ -11,6 +11,7 @@ import {
 } from 'react-icons/lu';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import '../styles/requests/requests.css';
+import { formatDate } from '../lib/format/index.ts';
 
 interface EmergenciesPageProps {
   onViewRequest: (id: number) => void;
@@ -18,16 +19,6 @@ interface EmergenciesPageProps {
 
 type RequestStatusFilter =
   'All statuses' | 'Drafts' | 'In progress' | 'Delivered' | 'Problem reported';
-
-function formatDate(value: string) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? 'Not recorded'
-    : new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(
-        date,
-      );
-}
-
 
 function RequestStatus({ request }: { request: RequisitionRecord }) {
   return (

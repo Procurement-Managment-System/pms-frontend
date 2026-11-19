@@ -3,12 +3,10 @@ import { Card } from '../components/ui/Card.tsx';
 import { Badge } from '../design-system/ui/Badge/index.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import { ExceptionAuthorizationNotice } from '../components/Requests/ExceptionAuthorizationNotice.tsx';
-import { formatBudgetDecimal } from '../utils/budgets/budgetDecimal.ts';
 import type { RequisitionRecord } from '../api/requisitions/requisitions.ts';
+import { formatDate, formatMoney } from '../lib/format/index.ts';
 
 type Decision = 'approve' | 'return' | 'reject';
-const money = (value: string | number | null | undefined) => value == null ? '—' : `UGX ${formatBudgetDecimal(value)}`;
-
 export function BudgetHolderApproveRequestPage({ onViewBudget, onBack, onContinue, record, error, onRequestException }: {
   onViewBudget: () => void;
   onBack: () => void;
@@ -40,7 +38,7 @@ export function BudgetHolderApproveRequestPage({ onViewBudget, onBack, onContinu
     <ExceptionAuthorizationNotice {...record} />
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {([['Allocated', budget?.allocated], ['Reserved', budget?.committed], ['Spent', budget?.spent], ['Available', budget?.available]] as const).map(([label, amount]) =>
-        <Card key={label} title={label}><strong>{money(amount)}</strong></Card>)}
+        <Card key={label} title={label}><strong>{formatMoney(amount)}</strong></Card>)}
     </div>
     <div className="return-correction-main-grid">
       <Card title="Request" className="return-correction-form-card">
@@ -49,18 +47,18 @@ export function BudgetHolderApproveRequestPage({ onViewBudget, onBack, onContinu
           <div><dt>Requester</dt><dd>{record.requester_name || '—'}</dd></div>
           <div><dt>Department</dt><dd>{record.department_name || '—'}</dd></div>
           <div><dt>School</dt><dd>{record.campus || '—'}</dd></div>
-          <div><dt>Request amount</dt><dd>{record.estimated_total == null ? 'Price pending' : money(record.estimated_total)}</dd></div>
+          <div><dt>Request amount</dt><dd>{record.estimated_total == null ? 'Price pending' : formatMoney(record.estimated_total)}</dd></div>
         </dl>
         <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr><th>Item</th><th>Quantity</th><th>Unit price</th></tr></thead><tbody>
-          {record.items.map((item) => <tr key={item.id}><td>{item.item_name || item.catalogue_item_name || item.custom_name}</td><td>{item.quantity} {item.unit}</td><td>{money(item.unit_price)}</td></tr>)}
+          {record.items.map((item) => <tr key={item.id}><td>{item.item_name || item.catalogue_item_name || item.custom_name}</td><td>{item.quantity} {item.unit}</td><td>{formatMoney(item.unit_price)}</td></tr>)}
         </tbody></table></div>
       </Card>
       <Card title="Budget review" className="return-correction-workflow-card" action={<Badge tone={outOfBudget ? 'danger' : waiting ? 'warning' : 'neutral'}>{status}</Badge>}>
         <dl className="return-correction-workflow-details">
           <div><dt>Financial year</dt><dd>{budget?.financial_year?.name || '—'}</dd></div>
           <div><dt>Current stage</dt><dd>{record.current_level_name || record.status_display}</dd></div>
-          <div><dt>After this request</dt><dd>{money(budget?.available_after_request)}</dd></div>
-          <div><dt>Updated</dt><dd>{record.updated_at ? new Date(record.updated_at).toLocaleDateString('en-GB') : '—'}</dd></div>
+          <div><dt>After this request</dt><dd>{formatMoney(budget?.available_after_request)}</dd></div>
+          <div><dt>Updated</dt><dd>{record.updated_at ? formatDate(record.updated_at) : '—'}</dd></div>
         </dl>
         {budget?.item_budget_issue && <p role="status">{budget.item_budget_issue}</p>}
         <button type="button" onClick={onViewBudget}>View budget</button>

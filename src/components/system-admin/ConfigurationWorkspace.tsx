@@ -48,6 +48,7 @@ import { configurationPageAreas as pageAreas } from '../../data/system-admin/nav
 import { notifyNotificationsChanged } from '../../api/activity/notifications.ts';
 import type { Navigate } from '../../types';
 import './workspace.css';
+import { formatDateTime, formatMoney } from '../../lib/format/index.ts';
 
 type Area = (typeof referenceSections)[number]['id'];
 const normalizeArea = (area: Area | 'workflows' | 'suppliers'): Area =>
@@ -68,8 +69,7 @@ const areaPages: Record<Area, string> = {
   changes: 'Support & activity',
   access: 'Users & Permissions',
 };
-const money = (value: number) => `UGX ${value.toLocaleString('en-UG')}`;
-const balance = (value: number | null | undefined) => (value == null ? '—' : money(value));
+const balance = (value: number | null | undefined) => (value == null ? '—' : formatMoney(value));
 const emptyWorkspace: AdminWorkspace = {
   records: Object.fromEntries(
     [
@@ -371,7 +371,7 @@ export function ConfigurationStats() {
     },
     {
       label: 'Budget allocation',
-      value: !error && financial_year ? money(Number(summary.allocation)) : '—',
+      value: !error && financial_year ? formatMoney(Number(summary.allocation)) : '—',
       note: financial_year?.name || 'Select or configure a financial year',
       icon: LuLayers,
       color: 'green',
@@ -1119,7 +1119,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 ].map(([label, value]) => (
                   <div key={label}>
                     <small>{label}</small>
-                    <strong>{data.financial_year ? money(Number(value)) : '—'}</strong>
+                    <strong>{data.financial_year ? formatMoney(Number(value)) : '—'}</strong>
                   </div>
                 ))}
               </div>
@@ -1178,7 +1178,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                   <div className="sa-budget" key={r.id}>
                     <div>
                       <b>{r.name}</b>
-                      <small>{money((r.budget || 0) - (r.reserved || 0) - (r.spent || 0))}</small>
+                      <small>{formatMoney((r.budget || 0) - (r.reserved || 0) - (r.spent || 0))}</small>
                     </div>
                     <progress max={r.budget || 1} value={(r.spent || 0) + (r.reserved || 0)} />
                   </div>
@@ -1397,7 +1397,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                       setEditing({
                         ...editing,
                         budget: e.target.value ? Number(e.target.value) : null,
-                        value: money(Number(e.target.value)),
+                        value: formatMoney(Number(e.target.value)),
                       })
                     }
                   />
@@ -2419,7 +2419,7 @@ function ChangeReview({ audit }: { audit: boolean; onEdit: (change: Change) => v
                 {log.actor} · {log.details}
               </p>
               <small>
-                {new Date(log.date).toLocaleString('en-UG', { timeZone: 'Africa/Kampala' })}
+                {formatDateTime(log.date)}
               </small>
             </div>
             <Badge>{log.action}</Badge>
@@ -2792,7 +2792,7 @@ function BudgetControls({ onSave, scope }: { onSave: (row: RecordItem) => void; 
           <Badge>{!enough && block ? 'Blocked' : 'Proposed route'}</Badge>
           <p>
             {enough
-              ? `Available after reservation: ${money(available - amount)}`
+              ? `Available after reservation: ${formatMoney(available - amount)}`
               : 'Funds are insufficient. Resolve a budget exception before commitment.'}
           </p>
           <div className="sa-trace">

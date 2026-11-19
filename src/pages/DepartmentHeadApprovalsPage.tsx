@@ -15,13 +15,13 @@ import { emitToast } from '../hooks/useToast.ts';
 import { acquireApprovalDecisionLock, getReviewableApprovals } from '../utils/departmentHeadApprovals.ts';
 import '../styles/department-head/createPurchaseRequest.css';
 import '../styles/department-head/departmentApprovals.css';
+import { formatDateTime, formatMoney } from '../lib/format/index.ts';
 
 type Tab = 'pending' | 'approved' | 'rejected' | 'returned' | 'all';
 type Sort = 'oldest' | 'newest' | 'highest' | 'lowest' | 'priority';
 type Filters = { department: string; priority: string; status: string; supplier: string; requestType: string; submitted: string };
 
 const emptyFilters: Filters = { department: '', priority: '', status: '', supplier: '', requestType: '', submitted: '' };
-const formatMoney = (amount: number | null) => amount === null ? 'Not provided' : `UGX ${new Intl.NumberFormat('en-UG').format(amount)}`;
 const requestCode = (id: number) => `PR-${String(id).padStart(4, '0')}`;
 const requestAmount = (record: RequisitionRecord): number | null => {
   if (!record.items.length || record.items.some((item) => item.unit_price == null)) return null;
@@ -42,14 +42,6 @@ const statusOf = (record: RequisitionRecord): Tab | 'returned' => {
   if (record.status === 'REJECTED') return 'rejected';
   if (record.status === 'RETURNED_FOR_REVISION') return 'returned';
   return 'pending';
-};
-
-const historyDate = (value: string | null | undefined) => {
-  if (!value) return '—';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? '—'
-    : new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
 };
 
 interface DepartmentHeadApprovalsPageProps {
@@ -362,9 +354,9 @@ export function DepartmentHeadApprovalsPage({
                 {!historyLoading && approvalHistory && <>
                   <h3>{requestCode(approvalHistory.requisition)} · {approvalHistory.title}</h3>
                   <h4>Workflow stages</h4>
-                  {approvalHistory.stages.length ? approvalHistory.stages.map((stage) => <div className="approval-history-row" key={`stage-${stage.id}`}><span><b>{stage.name}</b><small>{stage.role || 'Role not specified'}</small></span><span>{stage.state.replaceAll('_', ' ')}</span><span>{stage.approver || (stage.approver_id ? `User ID: ${stage.approver_id}` : '—')}</span><span>{stage.comment || '—'}</span><span>{historyDate(stage.acted_at)}</span></div>) : <div className="approval-empty">No workflow stages were returned.</div>}
+                  {approvalHistory.stages.length ? approvalHistory.stages.map((stage) => <div className="approval-history-row" key={`stage-${stage.id}`}><span><b>{stage.name}</b><small>{stage.role || 'Role not specified'}</small></span><span>{stage.state.replaceAll('_', ' ')}</span><span>{stage.approver || (stage.approver_id ? `User ID: ${stage.approver_id}` : '—')}</span><span>{stage.comment || '—'}</span><span>{formatDateTime(stage.acted_at)}</span></div>) : <div className="approval-empty">No workflow stages were returned.</div>}
                   <h4>Recorded actions</h4>
-                  {approvalHistory.history.length ? approvalHistory.history.map((entry) => <div className="approval-history-row" key={`history-${entry.id}`}><span><b>{entry.stage || 'Stage unavailable'}</b><small>{entry.action}</small></span><span>{entry.action}</span><span>{entry.approver || (entry.approver_id ? `User ID: ${entry.approver_id}` : '—')}</span><span>{entry.details || '—'}</span><span>{historyDate(entry.timestamp)}</span></div>) : <div className="approval-empty">No approval actions have been recorded.</div>}
+                  {approvalHistory.history.length ? approvalHistory.history.map((entry) => <div className="approval-history-row" key={`history-${entry.id}`}><span><b>{entry.stage || 'Stage unavailable'}</b><small>{entry.action}</small></span><span>{entry.action}</span><span>{entry.approver || (entry.approver_id ? `User ID: ${entry.approver_id}` : '—')}</span><span>{entry.details || '—'}</span><span>{formatDateTime(entry.timestamp)}</span></div>) : <div className="approval-empty">No approval actions have been recorded.</div>}
                 </>}
                 {!historyLoading && !approvalHistory && !historyError && <div className="approval-empty">Enter a request reference to view its approval history.</div>}
               </div>

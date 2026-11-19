@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { LuEllipsis, LuEye, LuFileText } from 'react-icons/lu';
-import { formatDate } from '../../utils/dateFormatters.ts';
 import { requestCode } from '../../utils/recordCodes.ts';
 import type { RequisitionRecord, RequisitionTracking } from '../../api/requisitions/requisitions.ts';
 import { requestStatusDisplay } from '../../utils/departmentHeadRequisition.ts';
 import { PurchaseRequestsPagination } from './PurchaseRequestsPagination.tsx';
+import { formatDate, formatMoney } from '../../lib/format/index.ts';
 
 function itemSummary(record: RequisitionRecord) {
   return record.items.length ? record.items.map((item) => item.catalogue_item_name || 'Catalogue item').join(', ') : 'No items added';
@@ -14,7 +14,7 @@ function requestAmount(record: RequisitionRecord) {
     const unitPrice = Number(item.unit_price ?? 0);
     return total + (Number.isFinite(unitPrice) ? unitPrice : 0) * item.quantity;
   }, 0);
-  return `UGX ${new Intl.NumberFormat('en-UG').format(amount)}`;
+  return formatMoney(amount);
 }
 
 export function PurchaseRequestsTable({ records, trackingById, loading, error, firstIndex, pageSize, total, currentPage, pageCount, onPageChange, onClearFilters, onRetry, onViewRequest }: {

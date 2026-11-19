@@ -32,6 +32,7 @@ import {
   LuWallet,
   LuX,
 } from 'react-icons/lu';
+import { formatDateTime } from '../lib/format/index.ts';
 
 export function OrganisationApprovalRequests({
   catalogueOnly = false,
@@ -217,7 +218,7 @@ export function ApiNotificationsList({
                 )}
               </strong>
               <p>{item.message}</p>
-              <small>{new Date(item.created_at).toLocaleString()}</small>
+              <small>{formatDateTime(item.created_at)}</small>
             </div>
             {notificationRelatedRequisitionId(item) !== null && (
               <button

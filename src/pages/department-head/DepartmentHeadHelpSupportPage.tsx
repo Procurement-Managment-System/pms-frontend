@@ -16,6 +16,7 @@ import {
 } from '../../data/helpSupportMockData.ts';
 import { readHelpDraft, writeHelpDraft } from '../../services/helpSupportStore.ts';
 import type { SupportMessage } from '../../utils/supportUtils.ts';
+import { formatDate } from '../../lib/format/index.ts';
 
 type FormErrors = Partial<Record<'subject' | 'description' | 'draft', string>>;
 
@@ -50,13 +51,6 @@ function fromApiRequest(item: SupportMessage): HelpSupportRequest {
       ...(item.replies ?? []).map((reply) => `Support update · ${reply}`),
     ],
   };
-}
-
-function formatDate(value: string) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? 'Date unavailable'
-    : new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Africa/Kampala' }).format(date);
 }
 
 export function DepartmentHeadHelpSupportPage({

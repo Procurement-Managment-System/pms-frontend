@@ -6,14 +6,10 @@ import { FinanceAlert } from '../components/finance/FinanceAlert.tsx';
 import { FinanceStatusBadge } from '../components/finance/FinanceStatusBadge.tsx';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import '../styles/finance-audit-trail.css';
+import { formatDateTime, formatMoney } from '../lib/format/index.ts';
 
 const PAGE_SIZE = 10;
-const requestMoney = new Intl.NumberFormat('en-UG', { style: 'currency', currency: 'UGX', currencyDisplay: 'code', maximumFractionDigits: 0 });
 const dateValue = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-const displayDate = (value: string) => {
-  const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? '—' : new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Kampala' }).format(parsed);
-};
 const toneFor = (value: string) => {
   const status = value.toLowerCase();
   if (['success', 'successful', 'approved', 'completed', 'verified'].some((item) => status.includes(item))) return 'success';
@@ -159,7 +155,7 @@ export function FinanceAuditTrailPage({ audience = 'Finance' }: { audience?: str
       <div className="overflow-x-auto">
         <table className="w-full min-w-[960px] text-left text-[10px]">
           <thead><tr className="border-b border-line text-[8px] uppercase tracking-wide text-muted">{['Date & Time','User','Role','Activity','Module','Reference ID','Status','Actions'].map((heading)=><th key={heading} className="px-3 py-2.5">{heading}</th>)}</tr></thead>
-          <tbody>{records.map((record)=> <tr key={record.id} className="border-b border-line last:border-0 hover:bg-surface/60"><td className="whitespace-nowrap px-3 py-2.5 text-muted">{displayDate(record.created_at)}</td><td className="px-3 py-2.5">{record.actor_name || 'System'}</td><td className="px-3 py-2.5">{record.actor_role || 'Not available'}</td><td className="px-3 py-2.5 font-medium text-content">{record.action || 'Activity'}</td><td className="px-3 py-2.5">{record.module || '—'}</td><td className="px-3 py-2.5 text-muted">{record.object_id || record.object_repr || `AUD-${record.id}`}</td><td className="px-3 py-2.5"><FinanceStatusBadge status={record.status || 'Recorded'} /></td><td className="px-3 py-2.5"><button type="button" className="font-semibold text-accent hover:underline" onClick={()=>void showRecord(record.id)}>View details</button></td></tr>)}</tbody>
+          <tbody>{records.map((record)=> <tr key={record.id} className="border-b border-line last:border-0 hover:bg-surface/60"><td className="whitespace-nowrap px-3 py-2.5 text-muted">{formatDateTime(record.created_at)}</td><td className="px-3 py-2.5">{record.actor_name || 'System'}</td><td className="px-3 py-2.5">{record.actor_role || 'Not available'}</td><td className="px-3 py-2.5 font-medium text-content">{record.action || 'Activity'}</td><td className="px-3 py-2.5">{record.module || '—'}</td><td className="px-3 py-2.5 text-muted">{record.object_id || record.object_repr || `AUD-${record.id}`}</td><td className="px-3 py-2.5"><FinanceStatusBadge status={record.status || 'Recorded'} /></td><td className="px-3 py-2.5"><button type="button" className="font-semibold text-accent hover:underline" onClick={()=>void showRecord(record.id)}>View details</button></td></tr>)}</tbody>
         </table>
         {!loading && !records.length && <p className="p-8 text-center text-xs text-muted">No audit records match these filters.</p>}
       </div>
@@ -178,7 +174,7 @@ export function FinanceAuditTrailPage({ audience = 'Finance' }: { audience?: str
           <span className={`finance-audit-status ${toneFor(selected.status)}`}>{selected.status || 'Recorded'}</span>
         </div>
         <DetailSection title="Activity Information">
-          <Detail label="Audit record ID" value={`AUD-${selected.id}`}/><Detail label="Activity" value={selected.action}/><Detail label="Performed by" value={selected.actor_name || 'System'}/><Detail label="Role" value={selected.actor_role || 'Not available'}/><Detail label="Module" value={selected.module || '—'}/><Detail label="Reference ID" value={selected.object_id || selected.object_repr || '—'}/><Detail label="Date & Time" value={displayDate(selected.created_at)}/><Detail label="IP address" value={selected.ip_address || 'Not provided'}/>
+          <Detail label="Audit record ID" value={`AUD-${selected.id}`}/><Detail label="Activity" value={selected.action}/><Detail label="Performed by" value={selected.actor_name || 'System'}/><Detail label="Role" value={selected.actor_role || 'Not available'}/><Detail label="Module" value={selected.module || '—'}/><Detail label="Reference ID" value={selected.object_id || selected.object_repr || '—'}/><Detail label="Date & Time" value={formatDateTime(selected.created_at)}/><Detail label="IP address" value={selected.ip_address || 'Not provided'}/>
         </DetailSection>
         {(requestDetailLoading || requestDetailError || selectedRequest) && <DetailSection title="Related Requisition">
           {requestDetailLoading && <p role="status" className="mb-0 text-[10px] text-muted">Loading linked requisition details…</p>}
@@ -189,13 +185,13 @@ export function FinanceAuditTrailPage({ audience = 'Finance' }: { audience?: str
               <Detail label="Status" value={selectedRequest.status_display || selectedRequest.status}/>
               <Detail label="Requested by" value={selectedRequest.requester_name || '—'}/>
               <Detail label="Department" value={selectedRequest.department_name || '—'}/>
-              <Detail label="Submitted" value={selectedRequest.submitted_at ? displayDate(selectedRequest.submitted_at) : displayDate(selectedRequest.created_at)}/>
+              <Detail label="Submitted" value={selectedRequest.submitted_at ? formatDateTime(selectedRequest.submitted_at) : formatDateTime(selectedRequest.created_at)}/>
               <Detail label="Required date" value={selectedRequest.required_date || '—'}/>
             </div>
             <div className="grid gap-2">
               {selectedRequest.items.map((item) => <div key={item.id} className="flex items-start justify-between gap-3 rounded-lg border border-line bg-surface p-3 text-[10px]">
                 <span className="min-w-0"><strong className="block break-words">{item.custom_name || item.catalogue_item_name || item.item_name || 'Request item'}</strong><small className="text-muted">Quantity: {item.quantity}{item.unit ? ` ${item.unit}` : ''}</small></span>
-                <span className="shrink-0 font-semibold">{item.line_total != null ? requestMoney.format(Number(item.line_total)) : item.unit_price != null ? requestMoney.format(Number(item.unit_price) * Number(item.quantity)) : 'Price pending'}</span>
+                <span className="shrink-0 font-semibold">{item.line_total != null ? formatMoney(Number(item.line_total)) : item.unit_price != null ? formatMoney(Number(item.unit_price) * Number(item.quantity)) : 'Price pending'}</span>
               </div>)}
             </div>
             <div className="rounded-lg border border-line bg-surface p-3"><span className="text-[9px] font-semibold uppercase text-muted">Justification</span><p className="mb-0 mt-2 whitespace-pre-wrap text-[10px] leading-relaxed">{selectedRequest.justification || 'No justification recorded.'}</p></div>

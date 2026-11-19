@@ -16,6 +16,7 @@ import {
 import { suppliersApi, type ProcurementSupplier } from '../../api/suppliers.ts';
 import { requestCode } from '../../utils/recordCodes.ts';
 import '../../styles/procurement/competitiveSourcing.css';
+import { formatMoney } from '../../lib/format/index.ts';
 
 export const sourcingLabels: Record<SourcingKind, string> = {
   RFQ: 'Request for quotation',
@@ -327,7 +328,7 @@ export function SourcingDocumentRegister({
                     <tr key={q.id}>
                       <td>{q.supplier_name}</td>
                       <td>
-                        {q.currency} {Number(q.amount).toLocaleString('en-UG')}
+                        {formatMoney(q.amount, { currency: q.currency })}
                       </td>
                       <td className="sourcing-preserve">{q.response}</td>
                     </tr>
@@ -765,7 +766,7 @@ export function CompetitiveSourcingWorkspace({
               )}
             </div>
             <p className="sourcing-note">
-              Internal combined estimate: UGX {total.toLocaleString('en-UG')}. This checks the
+              Internal combined estimate: {formatMoney(total)}. This checks the
               applicable sourcing rule and is excluded from supplier documents.
             </p>
             {!eligibleRules.length && (

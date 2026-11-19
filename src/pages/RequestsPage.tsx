@@ -10,22 +10,13 @@ import {
 } from 'react-icons/lu';
 import { requisitionsApi, resolveRequesterVisibleStatuses, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import '../styles/requests/requests.css';
-import { formatUGX } from '../utils/currency.ts';
+import { formatDate, formatMoney } from '../lib/format/index.ts';
 
 interface RequestsPageProps {
   onViewRequest: (id: number) => void;
   requestTitle?: string;
   financeView?: boolean;
 }
-
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  }).format(new Date(value));
-}
-
 
 function RequestStatus({ request }: { request: RequisitionRecord }) {
   const statusLabels: Record<string, string> = {
@@ -446,7 +437,7 @@ export function RequestsPage({ onViewRequest, requestTitle = 'Requests', finance
                     <strong>{item.title}</strong>
                   </td>
                   {!financeView && <><td>{item.department_name}</td><td>{item.request_type_display}</td><td>{item.items.reduce((total, line) => total + line.quantity, 0)}</td></>}
-                  {financeView && <><td>{requestAmount(item) == null ? 'Pricing incomplete' : formatUGX(requestAmount(item)!)}</td><td>{item.department_name}</td></>}
+                  {financeView && <><td>{requestAmount(item) == null ? 'Pricing incomplete' : formatMoney(requestAmount(item)!)}</td><td>{item.department_name}</td></>}
                   {!financeView && <td>{formatDate(item.updated_at)}</td>}
                   <td>
                     <RequestStatus request={item} />

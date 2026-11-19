@@ -2,27 +2,7 @@ import { useState } from 'react';
 import { LuCheck, LuDownload, LuX } from 'react-icons/lu';
 import type { RequisitionRecord } from '../../api/requisitions/requisitions.ts';
 import { ApprovalConfirmation } from '../Requests/ApprovalConfirmation.tsx';
-
-const money = new Intl.NumberFormat('en-UG', {
-  style: 'currency',
-  currency: 'UGX',
-  currencyDisplay: 'code',
-  maximumFractionDigits: 0,
-});
-
-function formatMoney(value: string | number | null | undefined) {
-  if (value == null || value === '') return '—';
-  const amount = Number(value);
-  return Number.isFinite(amount) ? money.format(amount) : '—';
-}
-
-function formatDate(value: string | null | undefined) {
-  if (!value) return '—';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? '—'
-    : date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-}
+import { formatDate, formatMoney } from '../../lib/format/index.ts';
 
 export function ApprovalReviewDialog({
   record,

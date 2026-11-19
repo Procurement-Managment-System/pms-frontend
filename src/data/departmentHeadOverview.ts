@@ -63,6 +63,3 @@ export const departmentHeadOverview = {
   followUps: [] as OverviewFollowUp[],
 };
 
-export function formatOverviewUgx(amount: number) {
-  return `UGX ${new Intl.NumberFormat('en-UG', { maximumFractionDigits: 0 }).format(amount)}`;
-}

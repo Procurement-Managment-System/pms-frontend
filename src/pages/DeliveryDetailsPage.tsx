@@ -2,25 +2,12 @@ import { useEffect, useState } from 'react';
 import { LuArrowLeft, LuCheck, LuCircleAlert, LuPackageCheck, LuTruck } from 'react-icons/lu';
 import { deliveriesApi, type DeliveryRecord } from '../api/requests/deliveries.ts';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
+import { formatDateTime } from '../lib/format/index.ts';
 
 interface DeliveryDetailsPageProps {
   requisitionId: number;
   onBack: () => void;
   onViewRequest: (requestId: number) => void;
-}
-
-function formatDate(value: string | null) {
-  if (!value) return 'Not recorded';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? 'Not recorded'
-    : new Intl.DateTimeFormat('en-GB', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      }).format(date);
 }
 
 export function DeliveryDetailsPage({
@@ -194,7 +181,7 @@ export function DeliveryDetailsPage({
                 <LuTruck className="mt-0.5 text-emerald-500" size={18} aria-hidden="true" />
                 <div>
                   <p className="text-xs text-slate-500 dark:text-slate-400">Delivered on</p>
-                  <p className="mt-1 font-medium">{formatDate(activeDelivery.delivered_at)}</p>
+                  <p className="mt-1 font-medium">{formatDateTime(activeDelivery.delivered_at, { missing: 'Not recorded' })}</p>
                 </div>
               </div>
               <div className="flex items-start gap-3">
@@ -248,7 +235,7 @@ export function DeliveryDetailsPage({
               <p className="mt-1 whitespace-pre-wrap text-sm">{activeDelivery.problem_report}</p>
               {activeDelivery.verified_at && (
                 <p className="mt-2 text-xs opacity-75">
-                  Reported {formatDate(activeDelivery.verified_at)}
+                  Reported {formatDateTime(activeDelivery.verified_at, { missing: 'Not recorded' })}
                 </p>
               )}
             </section>
@@ -343,7 +330,7 @@ export function DeliveryDetailsPage({
           {activeDelivery.verification === 'confirmed' && (
             <p className="rounded-lg bg-emerald-500/10 p-3 text-sm text-emerald-700 dark:text-emerald-300">
               You confirmed this delivery
-              {activeDelivery.verified_at ? ` on ${formatDate(activeDelivery.verified_at)}` : ''}.
+              {activeDelivery.verified_at ? ` on ${formatDateTime(activeDelivery.verified_at, { missing: 'Not recorded' })}` : ''}.
             </p>
           )}
         </>

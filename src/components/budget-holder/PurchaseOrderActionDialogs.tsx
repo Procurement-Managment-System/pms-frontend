@@ -1,4 +1,5 @@
 import { LuX } from 'react-icons/lu';
+import { formatMoney } from '../../lib/format/index.ts';
 
 export interface PurchaseOrderRecord {
   id: string;
@@ -15,10 +16,6 @@ export interface PurchaseOrderRecord {
 }
 
 export type PurchaseOrderDialog = 'view' | 'message' | null;
-
-function money(amount: number) {
-  return `UGX ${new Intl.NumberFormat('en-UG', { maximumFractionDigits: 0 }).format(amount)}`;
-}
 
 function Detail({ label, value }: { label: string; value: string }) {
   return <div className="bho-dialog-detail"><dt>{label}</dt><dd>{value}</dd></div>;
@@ -64,7 +61,7 @@ export function PurchaseOrderActionDialogs({
               <Detail label="Supplier" value={order.supplier} />
               <Detail label="Department" value={order.department} />
               <Detail label="Order status" value={order.status} />
-              <Detail label="Total order amount" value={money(order.amount)} />
+              <Detail label="Total order amount" value={formatMoney(order.amount)} />
               <Detail label="Date issued" value={order.issued} />
               <Detail label="Expected delivery" value={order.due} />
               <Detail label="Actual delivery" value="Unavailable" />

@@ -8,6 +8,7 @@ import type { BudgetToolbarActions } from '../components/budget-holder/BudgetToo
 import { useBudgetHolderBudgets } from '../hooks/budget-holder/useBudgetHolderBudgets.ts';
 import { systemSettingsApi, type FinancialPeriodRecord } from '../api/settings/systemSettings.ts';
 import '../styles/budget-holder/allocated-budget.css';
+import { formatMoney } from '../lib/format/index.ts';
 
 type AllocationRow = {
   id: string;
@@ -22,8 +23,6 @@ type AllocationRow = {
   description: string;
   allocated: number;
 };
-
-const money = (value: number) => `UGX ${new Intl.NumberFormat('en-UG', { maximumFractionDigits: 0 }).format(value)}`;
 
 export function BudgetHolderAllocatedBudgetPage({ onToolbarActionsChange }: {
   onToolbarActionsChange?: (actions: BudgetToolbarActions | null) => void;
@@ -143,7 +142,7 @@ export function BudgetHolderAllocatedBudgetPage({ onToolbarActionsChange }: {
     </div>}>
     {(error || periodError) && <p role="alert" className="bha-empty">{error || periodError}</p>}
     <section className="bha-summary" aria-label="Allocation summary">
-      <BudgetMetricCard label="Allocated budget" value={loading ? 'Loading…' : money(allocated)} detail="Across selected departments" icon={LuWallet} tone="blue" />
+      <BudgetMetricCard label="Allocated budget" value={loading ? 'Loading…' : formatMoney(allocated)} detail="Across selected departments" icon={LuWallet} tone="blue" />
       <BudgetMetricCard label="Share of allocation" value={departmentAllocationTotal ? `${share.toFixed(1)}%` : '—'} detail="Used by selected cost centres" icon={LuChartColumn} tone="violet" />
     </section>
     <section className="bha-table-panel" aria-label="Cost centre allocations">
@@ -153,11 +152,11 @@ export function BudgetHolderAllocatedBudgetPage({ onToolbarActionsChange }: {
       <div className="overflow-x-auto"><table className="bha-table"><thead><tr><th>Cost Centre</th><th>Department</th><th>Budget Line</th><th>Description</th><th>Allocated</th><th>% of Department Allocation</th></tr></thead><tbody>
         {rows.map((row) => {
           const percent = row.departmentAllocation ? (row.allocated / row.departmentAllocation) * 100 : 0;
-          return <tr key={row.id}><td><strong className="bha-code">{row.costCentreCode}</strong><small className="bha-secondary">{row.costCentreName}</small></td><td>{row.department}</td><td>{row.budgetLineCode ? <><strong>{row.budgetLineCode}</strong><small className="bha-secondary">{row.budgetLineName}</small></> : '—'}</td><td>{row.description}</td><td>{money(row.allocated)}</td><td><div className="bha-progress"><span><i style={{ width: `${Math.min(100, percent)}%` }}/></span><b>{percent.toFixed(1)}%</b></div></td></tr>;
+          return <tr key={row.id}><td><strong className="bha-code">{row.costCentreCode}</strong><small className="bha-secondary">{row.costCentreName}</small></td><td>{row.department}</td><td>{row.budgetLineCode ? <><strong>{row.budgetLineCode}</strong><small className="bha-secondary">{row.budgetLineName}</small></> : '—'}</td><td>{row.description}</td><td>{formatMoney(row.allocated)}</td><td><div className="bha-progress"><span><i style={{ width: `${Math.min(100, percent)}%` }}/></span><b>{percent.toFixed(1)}%</b></div></td></tr>;
         })}
         {subtotals.map((group) => {
           const percent = group.allocation ? (group.amount / group.allocation) * 100 : 0;
-          return <tr key={`total-${group.id}`} className="bha-total-row"><td colSpan={4}>Total, {group.department}</td><td>{money(group.amount)}</td><td>{percent.toFixed(1)}%</td></tr>;
+          return <tr key={`total-${group.id}`} className="bha-total-row"><td colSpan={4}>Total, {group.department}</td><td>{formatMoney(group.amount)}</td><td>{percent.toFixed(1)}%</td></tr>;
         })}
         {!loading && !rows.length && <tr><td colSpan={6} className="bha-empty">{error || 'No cost centre allocations are available.'}</td></tr>}
       </tbody></table></div>

@@ -13,6 +13,7 @@ import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/req
 import { OverviewGauge, OverviewStatusChart } from '../components/layout/OverviewCharts.tsx';
 import { RoleDashboardLayout } from '../components/layout/RoleDashboardLayout.tsx';
 import '../styles/budget-holder/dashboard.css';
+import { formatDate, formatMoney } from '../lib/format/index.ts';
 
 type DashboardProps = {
   onOpenApprovals: () => void;
@@ -23,9 +24,6 @@ type DashboardProps = {
   onOpenReports: () => void;
 };
 
-const money = (value: number | null) =>
-  `UGX ${new Intl.NumberFormat('en-UG', { maximumFractionDigits: 0 }).format(value ?? 0)}`;
-const moneyOrZero = (value: number | null) => money(value ?? 0);
 const numeric = (value: number | string | null | undefined) => {
   if (value == null || value === '') return null;
   const parsed = Number(value);
@@ -34,22 +32,12 @@ const numeric = (value: number | string | null | undefined) => {
 
 function requestAmount(record: RequisitionRecord) {
   const estimated = numeric(record.estimated_total);
-  if (estimated != null) return money(estimated);
+  if (estimated != null) return formatMoney(estimated);
   if (!record.items.length || record.items.some((item) => numeric(item.unit_price) == null))
     return '—';
-  return money(
+  return formatMoney(
     record.items.reduce((sum, item) => sum + (numeric(item.unit_price) ?? 0) * item.quantity, 0),
   );
-}
-
-function dateLabel(value: string) {
-  if (!value) return '—';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? '—'
-    : new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(
-        date,
-      );
 }
 
 function totalIfComplete(values: Array<number | null | undefined>) {
@@ -195,7 +183,7 @@ export function BudgetHolderDashboardPage({
       metrics={[
         {
           label: 'Budget allocated',
-          value: moneyOrZero(allocated),
+          value: formatMoney(allocated ?? 0),
           detail: 'For assigned departments',
           icon: LuWallet,
           tone: 'blue',
@@ -203,7 +191,7 @@ export function BudgetHolderDashboardPage({
         },
         {
           label: 'Total spend',
-          value: moneyOrZero(spent),
+          value: formatMoney(spent ?? 0),
           detail: 'Paid to date',
           icon: LuCoins,
           tone: 'violet',
@@ -211,7 +199,7 @@ export function BudgetHolderDashboardPage({
         },
         {
           label: 'Committed budget',
-          value: moneyOrZero(committed),
+          value: formatMoney(committed ?? 0),
           detail: 'Confirmed purchase orders only',
           icon: LuWallet,
           tone: 'green',
@@ -307,7 +295,7 @@ export function BudgetHolderDashboardPage({
                       <div
                         className="bho-stack"
                         style={{ height: `${barHeight}%` }}
-                        title={`${budget.department.name}: spent ${money(spent)}, committed ${money(committed)}, remaining ${money(remaining)}, ${usedPercent}% of budget used`}
+                        title={`${budget.department.name}: spent ${formatMoney(spent)}, committed ${formatMoney(committed)}, remaining ${formatMoney(remaining)}, ${usedPercent}% of budget used`}
                       >
                         <i className="bho-remaining" style={{ height: segmentHeight(remaining) }} />
                         <i className="bho-committed" style={{ height: segmentHeight(committed) }} />
@@ -346,11 +334,11 @@ export function BudgetHolderDashboardPage({
             percent={utilization}
             caption="Utilised"
             left={{
-              value: money(spent != null && committed != null ? spent + committed : null),
+              value: formatMoney(spent != null && committed != null ? spent + committed : null),
               label: 'Used',
-              description: `Spent: ${money(spent)}; Committed: ${money(committed)}; Remaining: ${money(remaining)}`,
+              description: `Spent: ${formatMoney(spent)}; Committed: ${formatMoney(committed)}; Remaining: ${formatMoney(remaining)}`,
             }}
-            right={{ value: money(allocated), label: 'Total' }}
+            right={{ value: formatMoney(allocated), label: 'Total' }}
           />
         </article>
       </section>
@@ -396,7 +384,7 @@ export function BudgetHolderDashboardPage({
                         {record.status_display || record.status}
                       </span>
                     </td>
-                    <td>{dateLabel(record.updated_at || record.created_at)}</td>
+                    <td>{formatDate(record.updated_at || record.created_at)}</td>
                   </tr>
                 ))}
                 {!recentRequests.length && (

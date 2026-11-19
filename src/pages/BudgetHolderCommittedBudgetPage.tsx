@@ -8,6 +8,7 @@ import { useBudgetHolderBudgets } from '../hooks/budget-holder/useBudgetHolderBu
 import { systemSettingsApi, type FinancialPeriodRecord } from '../api/settings/systemSettings.ts';
 import '../styles/budget-holder/allocated-budget.css';
 import '../styles/budget-holder/committed-budget.css';
+import { formatMoney } from '../lib/format/index.ts';
 
 type CommitmentRow = {
   id: string;
@@ -24,7 +25,6 @@ type CommitmentRow = {
   purchaseOrders: number | null;
 };
 
-const money = (value: number) => `UGX ${new Intl.NumberFormat('en-UG', { maximumFractionDigits: 0 }).format(value)}`;
 const pendingStatus = (value: string) => /pending|submitted|awaiting|in review/i.test(value);
 const amountTotal = (items: { amount: number | null }[]) => items.some((item) => item.amount == null)
   ? null
@@ -142,8 +142,8 @@ export function BudgetHolderCommittedBudgetPage({ onToolbarActionsChange }: {
   </div>}>
     {(error || periodError) && <p role="alert" className="bha-empty">{error || periodError}</p>}
     <section className="bha-summary bhc-summary" aria-label="Committed budget summary">
-      <BudgetMetricCard label="Committed budget" value={loading ? 'Loading…' : money(committed)} detail="Confirmed purchase orders only" icon={LuWallet} tone="green" />
-      <BudgetMetricCard label="Pending approval" value={loading ? 'Loading…' : money(pendingApproval)} detail="Requests not yet committed" icon={LuClock3} tone="amber" />
+      <BudgetMetricCard label="Committed budget" value={loading ? 'Loading…' : formatMoney(committed)} detail="Confirmed purchase orders only" icon={LuWallet} tone="green" />
+      <BudgetMetricCard label="Pending approval" value={loading ? 'Loading…' : formatMoney(pendingApproval)} detail="Requests not yet committed" icon={LuClock3} tone="amber" />
       <BudgetMetricCard label="Utilisation" value={loading ? 'Loading…' : utilization == null ? '—' : `${utilization.toFixed(0)}%`} detail="Committed plus spent against allocated" icon={LuChartColumn} tone="violet" />
     </section>
     <section className="bha-table-panel" aria-label="Committed budget by cost centre">
@@ -153,9 +153,9 @@ export function BudgetHolderCommittedBudgetPage({ onToolbarActionsChange }: {
       <div className="overflow-x-auto"><table className="bha-table bhc-table"><thead><tr><th>Cost Centre</th><th>Department</th><th>Budget Line</th><th>Allocated</th><th>Pending Approval</th><th>Committed</th><th>Spent</th><th>Purchase Orders</th></tr></thead><tbody>
         {rows.map((row) => <tr key={row.id}>
           <td><strong className="bha-code">{row.costCentreCode}</strong><small className="bha-secondary">{row.costCentreName}</small></td>
-          <td>{row.department}</td><td>{row.budgetLine}</td><td>{money(row.allocated)}</td>
-          <td>{row.pending == null ? '—' : money(row.pending)}</td><td>{row.committed == null ? '—' : money(row.committed)}</td>
-          <td>{row.spent == null ? '—' : money(row.spent)}</td><td>{row.purchaseOrders == null ? '—' : row.purchaseOrders}</td>
+          <td>{row.department}</td><td>{row.budgetLine}</td><td>{formatMoney(row.allocated)}</td>
+          <td>{row.pending == null ? '—' : formatMoney(row.pending)}</td><td>{row.committed == null ? '—' : formatMoney(row.committed)}</td>
+          <td>{row.spent == null ? '—' : formatMoney(row.spent)}</td><td>{row.purchaseOrders == null ? '—' : row.purchaseOrders}</td>
         </tr>)}
         {!loading && !rows.length && <tr><td colSpan={8} className="bha-empty">{error || 'No cost centre commitments are available.'}</td></tr>}
       </tbody></table></div>
