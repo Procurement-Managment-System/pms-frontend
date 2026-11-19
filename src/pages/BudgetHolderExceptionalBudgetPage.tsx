@@ -4,20 +4,13 @@ import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.ts
 import type { BudgetToolbarActions } from '../components/budget-holder/BudgetToolbarActions.ts';
 import { budgetsApi, type DepartmentBudgetSnapshot } from '../api/budgets/budgets.ts';
 import { requisitionsApi, type RequisitionRecord, type RequisitionTracking } from '../api/requisitions/requisitions.ts';
-
-const money = new Intl.NumberFormat('en-UG', { style: 'currency', currency: 'UGX', currencyDisplay: 'code', maximumFractionDigits: 0 });
+import { formatDateTime, formatMoney } from '../lib/format/index.ts';
 
 function amountOf(record: RequisitionRecord): number | null {
   if (record.estimated_total != null && Number.isFinite(Number(record.estimated_total))) return Number(record.estimated_total);
   if (!record.items.length || record.items.some((item) => item.unit_price == null || item.unit_price === '')) return null;
   const total = record.items.reduce((sum, item) => sum + Number(item.unit_price) * item.quantity, 0);
   return Number.isFinite(total) ? total : null;
-}
-
-function dateOf(value?: string | null) {
-  if (!value) return '—';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? '—' : new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
 }
 
 export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
@@ -162,9 +155,9 @@ export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
     </section>
 
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <SummaryCard label="Requested Amount" value={money.format(requested ?? 0)} note={selected ? `REQ-${String(selected.id).padStart(4, '0')}` : 'Select a request'} icon={<LuCircleDollarSign size={17}/>} />
-      <SummaryCard label="Available Balance" value={money.format(Number(available ?? 0))} note={budget?.department.name ?? selected?.department_name ?? 'Department budget unavailable'} icon={<LuShieldCheck size={17}/>} />
-      <SummaryCard label="Budget Shortfall" value={money.format(shortfall ?? 0)} note={shortfall == null ? 'Request total or balance unavailable' : 'Compared with department available balance'} icon={<LuTriangleAlert size={17}/>} warning={shortfall != null && shortfall > 0} />
+      <SummaryCard label="Requested Amount" value={formatMoney(requested ?? 0)} note={selected ? `REQ-${String(selected.id).padStart(4, '0')}` : 'Select a request'} icon={<LuCircleDollarSign size={17}/>} />
+      <SummaryCard label="Available Balance" value={formatMoney(Number(available ?? 0))} note={budget?.department.name ?? selected?.department_name ?? 'Department budget unavailable'} icon={<LuShieldCheck size={17}/>} />
+      <SummaryCard label="Budget Shortfall" value={formatMoney(shortfall ?? 0)} note={shortfall == null ? 'Request total or balance unavailable' : 'Compared with department available balance'} icon={<LuTriangleAlert size={17}/>} warning={shortfall != null && shortfall > 0} />
       <SummaryCard label="Request Status" value={selected?.status_display || selected?.status || (loading ? 'Loading' : '—')} note={tracking?.current_level_name || 'Current approval stage unavailable'} icon={<LuCalendarClock size={17}/>} />
     </div>
 
@@ -181,12 +174,12 @@ export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
             <Detail label="Financial year" value={yearLabel} />
           </div>
           <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">{[
-            ['Allocated', money.format(budget?.allocation ?? 0)],
-            ['Committed', money.format(budget?.committed ?? 0)],
-            ['Available', money.format(Number(available ?? 0))],
-            ['After request', money.format(Number(available ?? 0) - (requested ?? 0))],
+            ['Allocated', formatMoney(budget?.allocation ?? 0)],
+            ['Committed', formatMoney(budget?.committed ?? 0)],
+            ['Available', formatMoney(Number(available ?? 0))],
+            ['After request', formatMoney(Number(available ?? 0) - (requested ?? 0))],
           ].map(([label, value]) => <div key={label} className="rounded-lg bg-surface p-3"><span className="block text-[9px] text-muted">{label}</span><strong className="mt-1 block text-[10px]">{value}</strong></div>)}</div>
-          {codeRows.length > 0 && <div className="mt-4 overflow-x-auto"><table className="w-full text-left text-[10px]"><thead><tr className="border-b border-line text-muted"><th className="py-2">Assigned budget code</th><th>Cost centre</th><th>Allocation</th></tr></thead><tbody>{codeRows.map((row) => <tr key={row.id} className="border-b border-line"><td className="py-2 font-semibold">{row.code}</td><td>{row.name}</td><td>{money.format(row.allocated)}</td></tr>)}</tbody></table></div>}
+          {codeRows.length > 0 && <div className="mt-4 overflow-x-auto"><table className="w-full text-left text-[10px]"><thead><tr className="border-b border-line text-muted"><th className="py-2">Assigned budget code</th><th>Cost centre</th><th>Allocation</th></tr></thead><tbody>{codeRows.map((row) => <tr key={row.id} className="border-b border-line"><td className="py-2 font-semibold">{row.code}</td><td>{row.name}</td><td>{formatMoney(row.allocated)}</td></tr>)}</tbody></table></div>}
         </section>
 
         <section className="rounded-xl border border-line bg-panel p-4" aria-labelledby="resolution-options">
@@ -209,8 +202,8 @@ export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
           {trackingError && <p role="alert" className="text-xs text-amber-800">{trackingError}</p>}
           {trackingLoading && <p className="text-xs text-muted">Loading timeline…</p>}
           {!trackingLoading && tracking && <ol className="grid gap-4 border-l border-line pl-4 text-[10px]">
-            <TimelineItem title="Request submitted" detail={dateOf(tracking.submitted_at)} done={Boolean(tracking.submitted_at)} />
-            {reviews.map((review) => <TimelineItem key={review.id} title={`${review.level_name || 'Approval'} · ${review.decision_display}`} detail={`${review.reviewer_name || 'Reviewer'} · ${dateOf(review.created_at)}${review.comment ? ` · ${review.comment}` : ''}`} done={review.decision === 'approved'} current={review.decision === 'rejected'} />)}
+            <TimelineItem title="Request submitted" detail={formatDateTime(tracking.submitted_at)} done={Boolean(tracking.submitted_at)} />
+            {reviews.map((review) => <TimelineItem key={review.id} title={`${review.level_name || 'Approval'} · ${review.decision_display}`} detail={`${review.reviewer_name || 'Reviewer'} · ${formatDateTime(review.created_at)}${review.comment ? ` · ${review.comment}` : ''}`} done={review.decision === 'approved'} current={review.decision === 'rejected'} />)}
             <TimelineItem title={tracking.current_level_name || tracking.status_display} detail={`Current request status: ${tracking.status_display}`} current={!['APPROVED', 'REJECTED', 'RECEIVED', 'DELIVERED'].includes(tracking.status)} />
           </ol>}
           {!trackingLoading && !tracking && !trackingError && <p className="text-xs text-muted">Select a request to view its timeline.</p>}

@@ -11,6 +11,7 @@ import { OpenTenderWorkspace, RestrictedTenderWorkspace } from './RestrictedTend
 import type { SourcingDraftRoute } from './SourcingDraftsPage.tsx';
 import type { Navigate } from '../types';
 import { requestCode } from '../utils/recordCodes.ts';
+import { formatDate, formatDateTime, formatMoney } from '../lib/format/index.ts';
 
 const MAX_DOCUMENT_SIZE = 10 * 1024 * 1024;
 const allowedDocumentTypes = ['application/pdf', 'image/jpeg', 'image/png'];
@@ -34,12 +35,6 @@ function requisitionId(value: string): number | null {
   if (!match) return null;
   const id = Number(match[1]);
   return Number.isSafeInteger(id) && id > 0 ? id : null;
-}
-
-function recordDate(value?: string | null) {
-  if (!value) return 'Not recorded';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? 'Not recorded' : date.toLocaleDateString();
 }
 
 function localDateTimeMin() {
@@ -1350,7 +1345,6 @@ export function SingleSourceProcurementPage({
     );
     const batchNeedsAttention = selectedBatchRequisitions.length - selectedBatchReady.length;
     const batchTotalValue = selectedBatchRequisitions.reduce((total, record) => total + (requisitionValue(record) ?? 0), 0);
-    const batchValueFormatter = new Intl.NumberFormat('en-UG', { maximumFractionDigits: 0 });
     const allVisibleSelected = visibleBatchRequisitions.length > 0 && visibleBatchRequisitions.every((record) => selectedRfqIds.includes(record.id));
     return (
       <DashboardPageLayout
@@ -1398,7 +1392,7 @@ export function SingleSourceProcurementPage({
                     <td className="whitespace-nowrap px-3 py-2.5 font-bold text-content">{requestCode(record.id)}</td>
                     <td className="max-w-[220px] truncate px-3 py-2.5 text-content" title={record.title}>{record.title}</td>
                     <td className="px-3 py-2.5 text-content">{record.department_name || '—'}</td>
-                    <td className="whitespace-nowrap px-3 py-2.5 text-content">{requisitionValue(record) == null ? 'Not priced' : `USh ${batchValueFormatter.format(requisitionValue(record)!)}`}</td>
+                    <td className="whitespace-nowrap px-3 py-2.5 text-content">{requisitionValue(record) == null ? 'Not priced' : formatMoney(requisitionValue(record))}</td>
                     <td className="px-3 py-2.5 text-content">{record.items.length}</td>
                   </tr>)}
                   {!overviewLoading && !rulesLoading && visibleBatchRequisitions.length === 0 && <tr><td colSpan={7} className="px-4 py-10 text-center text-sm text-muted">{batchRequisitionRecords.length ? 'No requisitions match these filters.' : (hasRfqRule ? 'No approved requisitions are currently eligible for an RFQ batch.' : noRfqRuleMessage)}</td></tr>}
@@ -1419,7 +1413,7 @@ export function SingleSourceProcurementPage({
                 <div><dt className="text-[10px] font-bold uppercase tracking-wide text-muted">Ready to send</dt><dd className="mb-0 mt-1 font-semibold text-content">{selectedBatchReady.length}</dd></div>
                 <div><dt className="text-[10px] font-bold uppercase tracking-wide text-muted">Need attention</dt><dd className="mb-0 mt-1 font-semibold text-content">{batchNeedsAttention}</dd></div>
                 <div><dt className="text-[10px] font-bold uppercase tracking-wide text-muted">Supplier invitations</dt><dd className="mb-0 mt-1 text-content">Set in shared settings</dd></div>
-                <div><dt className="text-[10px] font-bold uppercase tracking-wide text-muted">Total requisition value</dt><dd className="mb-0 mt-1 font-semibold text-content">USh {batchValueFormatter.format(batchTotalValue)}</dd></div>
+                <div><dt className="text-[10px] font-bold uppercase tracking-wide text-muted">Total requisition value</dt><dd className="mb-0 mt-1 font-semibold text-content">{formatMoney(batchTotalValue)}</dd></div>
               </dl>
             </section>
             <section className="rounded-xl border border-line bg-panel p-4" aria-labelledby="batch-help-heading">
@@ -1600,7 +1594,7 @@ export function SingleSourceProcurementPage({
               <button type="button" disabled={busy || rulesLoading || Boolean(rulesError)} onClick={() => void lookupRfqRequisition()} className="shrink-0 rounded-lg bg-brand-50 px-4 py-2.5 text-sm font-semibold text-brand-700 hover:bg-[#e3dbff] disabled:cursor-not-allowed disabled:opacity-50">{busy ? 'Looking up…' : 'Look up'}</button>
             </div>
             {errors.rfqRequisition && <p id="rfq-requisition-stage1-error" className="mb-0 mt-1 text-xs text-red-600" role="alert">{errors.rfqRequisition}</p>}
-            {linkedRequisition && <div className="mt-3 flex flex-wrap items-start justify-between gap-3 rounded-lg bg-brand-50 p-3 text-sm"><div><p className="m-0 font-bold text-content">{requestCode(linkedRequisition.id)} · {linkedRequisition.department_name || linkedRequisition.campus || linkedRequisition.category || 'Approved requisition'}</p><p className="mb-0 mt-1 text-xs text-muted">Owner: {linkedRequisition.requester_name || 'Not recorded'} · Budget available: {linkedRequisition.department_budget?.available ? `USh ${Number(linkedRequisition.department_budget.available).toLocaleString()}` : 'Not recorded'}</p></div><button type="button" className="text-xs font-semibold text-brand-700 underline" onClick={() => { setLinkedRequisition(null); setRequisition(''); setRfqItems([]); }}>Change</button></div>}
+            {linkedRequisition && <div className="mt-3 flex flex-wrap items-start justify-between gap-3 rounded-lg bg-brand-50 p-3 text-sm"><div><p className="m-0 font-bold text-content">{requestCode(linkedRequisition.id)} · {linkedRequisition.department_name || linkedRequisition.campus || linkedRequisition.category || 'Approved requisition'}</p><p className="mb-0 mt-1 text-xs text-muted">Owner: {linkedRequisition.requester_name || 'Not recorded'} · Budget available: {linkedRequisition.department_budget?.available ? formatMoney(linkedRequisition.department_budget.available) : 'Not recorded'}</p></div><button type="button" className="text-xs font-semibold text-brand-700 underline" onClick={() => { setLinkedRequisition(null); setRequisition(''); setRfqItems([]); }}>Change</button></div>}
             <p className="mb-0 mt-2 text-xs text-muted">Title, scope and items fill in automatically from the requisition.</p>
           </section>
 
@@ -1738,7 +1732,7 @@ export function SingleSourceProcurementPage({
               <dl className="mb-0 mt-4 space-y-3 text-sm">
                 <div><dt className="text-[10px] font-bold uppercase tracking-wide text-muted">Requisition</dt><dd className="mb-0 mt-1 text-content">{linkedRequisition ? `${requestCode(linkedRequisition.id)} · ${linkedRequisition.department_name || linkedRequisition.campus || 'Department not recorded'}` : 'Link an approved requisition'}</dd></div>
                 <div><dt className="text-[10px] font-bold uppercase tracking-wide text-muted">Owner</dt><dd className="mb-0 mt-1 text-content">{linkedRequisition?.requester_name || 'Not recorded'}</dd></div>
-                <div><dt className="text-[10px] font-bold uppercase tracking-wide text-muted">Budget available</dt><dd className="mb-0 mt-1 text-content">{linkedRequisition?.department_budget?.available != null ? `USh ${Number(linkedRequisition.department_budget.available).toLocaleString()}` : 'Not recorded'}</dd></div>
+                <div><dt className="text-[10px] font-bold uppercase tracking-wide text-muted">Budget available</dt><dd className="mb-0 mt-1 text-content">{linkedRequisition?.department_budget?.available != null ? formatMoney(linkedRequisition.department_budget.available) : 'Not recorded'}</dd></div>
                 <div><dt className="text-[10px] font-bold uppercase tracking-wide text-muted">Method</dt><dd className="mb-0 mt-1 text-content">{linkedRequisition?.procurement_method_display || 'Request for quotation'}</dd></div>
               </dl>
               <ol className="mb-0 mt-5 space-y-2.5 p-0 text-sm">
@@ -1813,7 +1807,7 @@ export function SingleSourceProcurementPage({
                       <div><dt className="text-muted">Title</dt><dd className="mb-0 mt-1 font-semibold text-content">{tenderTitle}</dd></div>
                       <div><dt className="text-muted">Requisition</dt><dd className="mb-0 mt-1 font-semibold text-content">{requestCode(linkedRequisition.id)}</dd></div>
                       <div><dt className="text-muted">Type</dt><dd className="mb-0 mt-1 font-semibold text-content">Restricted</dd></div>
-                      <div><dt className="text-muted">Closing</dt><dd className="mb-0 mt-1 font-semibold text-content">{new Date(closingAt).toLocaleString()}</dd></div>
+                      <div><dt className="text-muted">Closing</dt><dd className="mb-0 mt-1 font-semibold text-content">{formatDateTime(closingAt)}</dd></div>
                     </dl>
                     <p className="mb-0 mt-3 whitespace-pre-wrap text-xs text-muted">{tenderDescription}</p>
                     <p className="mb-0 mt-2 whitespace-pre-wrap text-xs text-muted"><strong className="text-content">Evaluation criteria:</strong> {tenderCriteria}</p>
@@ -1933,7 +1927,7 @@ export function SingleSourceProcurementPage({
                   <button type="button" disabled={!rfqPreviewReady || !linkedRequisition || busy} title={!rfqPreviewReady ? 'Validate the RFQ/RFP details first' : 'Publishing is not available here yet'} onClick={() => setStatus(`Publishing ${solicitationType} and sending supplier invitations are not available here yet.`)} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-45"><LuSend size={14} />Publish {solicitationType} &amp; invite suppliers</button>
                 </div>
                 {status && <p className="text-sm text-content" role="status" aria-live="polite">{status}</p>}
-                {rfqPreviewReady && linkedRequisition && <section className="rounded-xl border border-blue-500/60 bg-blue-500/5 p-4" aria-label="RFQ preview"><div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="m-0 text-sm font-bold text-content">{publishedSolicitationType} preview</h3><p className="mb-0 mt-1 text-xs text-muted">Draft preview · not published or sent</p></div><span className="rounded-full bg-blue-100 px-2.5 py-1 text-[10px] font-semibold text-blue-800 dark:bg-blue-950/60 dark:text-blue-200">Ready for review</span></div><dl className="mt-4 grid gap-3 text-xs sm:grid-cols-2"><div><dt className="text-muted">Title</dt><dd className="mb-0 mt-1 font-semibold text-content">{rfqTitle}</dd></div><div><dt className="text-muted">Requisition</dt><dd className="mb-0 mt-1 font-semibold text-content">{requestCode(linkedRequisition.id)}</dd></div><div><dt className="text-muted">Closing date</dt><dd className="mb-0 mt-1 font-semibold text-content">{new Date(closingAt).toLocaleString()}</dd></div><div><dt className="text-muted">Selected suppliers</dt><dd className="mb-0 mt-1 font-semibold text-content">{selectedSuppliers.map((id) => suppliers.find((item) => item.id === id)?.name).filter(Boolean).join(', ')}</dd></div></dl><div className="mt-3 border-t border-line pt-3 text-xs"><p className="m-0 font-semibold text-content">Scope</p><p className="mb-0 mt-1 whitespace-pre-wrap text-muted">{rfqDescription}</p>{rfqSpecifications.trim() && <><p className="mb-0 mt-3 font-semibold text-content">Technical specifications</p><p className="mb-0 mt-1 whitespace-pre-wrap text-muted">{rfqSpecifications}</p></>}</div></section>}
+                {rfqPreviewReady && linkedRequisition && <section className="rounded-xl border border-blue-500/60 bg-blue-500/5 p-4" aria-label="RFQ preview"><div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="m-0 text-sm font-bold text-content">{publishedSolicitationType} preview</h3><p className="mb-0 mt-1 text-xs text-muted">Draft preview · not published or sent</p></div><span className="rounded-full bg-blue-100 px-2.5 py-1 text-[10px] font-semibold text-blue-800 dark:bg-blue-950/60 dark:text-blue-200">Ready for review</span></div><dl className="mt-4 grid gap-3 text-xs sm:grid-cols-2"><div><dt className="text-muted">Title</dt><dd className="mb-0 mt-1 font-semibold text-content">{rfqTitle}</dd></div><div><dt className="text-muted">Requisition</dt><dd className="mb-0 mt-1 font-semibold text-content">{requestCode(linkedRequisition.id)}</dd></div><div><dt className="text-muted">Closing date</dt><dd className="mb-0 mt-1 font-semibold text-content">{formatDateTime(closingAt)}</dd></div><div><dt className="text-muted">Selected suppliers</dt><dd className="mb-0 mt-1 font-semibold text-content">{selectedSuppliers.map((id) => suppliers.find((item) => item.id === id)?.name).filter(Boolean).join(', ')}</dd></div></dl><div className="mt-3 border-t border-line pt-3 text-xs"><p className="m-0 font-semibold text-content">Scope</p><p className="mb-0 mt-1 whitespace-pre-wrap text-muted">{rfqDescription}</p>{rfqSpecifications.trim() && <><p className="mb-0 mt-3 font-semibold text-content">Technical specifications</p><p className="mb-0 mt-1 whitespace-pre-wrap text-muted">{rfqSpecifications}</p></>}</div></section>}
               </form>
             </>
           )}
@@ -2099,9 +2093,9 @@ export function SingleSourceProcurementPage({
               <h4 className="m-0 text-[10px] font-semibold uppercase tracking-wide text-muted">Record timeline</h4>
               {linkedRequisition ? (
                 <ul className="mb-0 mt-2 grid list-none gap-2 p-0 text-xs text-muted">
-                  <li>Created {recordDate(linkedRequisition.created_at)}</li>
-                  {linkedRequisition.submitted_at && <li>Submitted {recordDate(linkedRequisition.submitted_at)}</li>}
-                  <li>Last updated {recordDate(linkedRequisition.updated_at)}</li>
+                  <li>Created {formatDate(linkedRequisition.created_at)}</li>
+                  {linkedRequisition.submitted_at && <li>Submitted {formatDate(linkedRequisition.submitted_at)}</li>}
+                  <li>Last updated {formatDate(linkedRequisition.updated_at)}</li>
                 </ul>
               ) : <p className="mb-0 mt-2 text-xs text-muted">Load a requisition to view its record dates.</p>}
             </div>

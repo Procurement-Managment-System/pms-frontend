@@ -10,7 +10,9 @@ import {
 } from 'react-icons/lu';
 import { requisitionsApi, resolveRequesterVisibleStatuses, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import '../styles/requests/requests.css';
-import { formatUGX } from '../utils/currency.ts';
+import { formatDate, formatMoney } from '../lib/format/index.ts';
+import { requisitionStatus } from '../lib/status/index.ts';
+import { StatusBadge } from '../components/status/StatusBadge.tsx';
 
 interface RequestsPageProps {
   onViewRequest: (id: number) => void;
@@ -18,40 +20,10 @@ interface RequestsPageProps {
   financeView?: boolean;
 }
 
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  }).format(new Date(value));
-}
-
-
 function RequestStatus({ request }: { request: RequisitionRecord }) {
-  const statusLabels: Record<string, string> = {
-    DRAFT: 'Draft',
-    SUBMITTED: 'Under review',
-    RECEIVED: 'Received by procurement',
-    APPROVED: 'Approved',
-    RETURNED: 'Returned',
-    RETURNED_FOR_REVISION: 'Returned for revision',
-    REJECTED: 'Rejected',
-    DELIVERED: 'Delivered',
-    VERIFIED: 'Delivered',
-    DISPUTED: 'Delivery issue reported',
-  };
-  const statusClass = ['SUBMITTED', 'RECEIVED'].includes(request.status)
-    ? 'under-review'
-    : ['RETURNED', 'RETURNED_FOR_REVISION'].includes(request.status)
-      ? 'returned'
-      : ['DELIVERED', 'VERIFIED', 'DISPUTED'].includes(request.status)
-        ? 'delivered'
-        : request.status.toLowerCase();
   return (
     <span className="request-status-group">
-      <span className={`request-status request-status--${statusClass}`}>
-        {statusLabels[request.status] ?? request.status_display}
-      </span>
+      <StatusBadge status={requisitionStatus(request.status)} />
       {request.is_emergency && (
         <span className="request-emergency-flag" aria-label="Emergency requisition">
           Emergency
@@ -446,7 +418,7 @@ export function RequestsPage({ onViewRequest, requestTitle = 'Requests', finance
                     <strong>{item.title}</strong>
                   </td>
                   {!financeView && <><td>{item.department_name}</td><td>{item.request_type_display}</td><td>{item.items.reduce((total, line) => total + line.quantity, 0)}</td></>}
-                  {financeView && <><td>{requestAmount(item) == null ? 'Pricing incomplete' : formatUGX(requestAmount(item)!)}</td><td>{item.department_name}</td></>}
+                  {financeView && <><td>{requestAmount(item) == null ? 'Pricing incomplete' : formatMoney(requestAmount(item)!)}</td><td>{item.department_name}</td></>}
                   {!financeView && <td>{formatDate(item.updated_at)}</td>}
                   <td>
                     <RequestStatus request={item} />

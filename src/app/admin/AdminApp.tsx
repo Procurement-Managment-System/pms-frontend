@@ -95,6 +95,7 @@ import { ProcurementDeliveriesPage } from '../../pages/ProcurementDeliveriesPage
 import { ProcurementContractsPage } from '../../pages/ProcurementContractsPage.tsx';
 import { StoreManagerDashboard } from '../../pages/StoreManagerDashboard.tsx';
 import { StoreManagerModulePage } from '../../pages/StoreManagerModulePage.tsx';
+import { formatDateTime } from '../../lib/format/index.ts';
 
 
 export function AdminApp({
@@ -382,7 +383,7 @@ export function AdminApp({
                   </p>
                 </div>
                 {page === 'Reports' && (access.id === 'finance' || access.id === 'cfo') ? <div className="flex flex-col items-end gap-1 text-xs text-muted">
-                  <span>{new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Kampala' }).format(new Date())} EAT</span>
+                  <span>{formatDateTime(new Date())} EAT</span>
                   <button type="button" className="report-link inline-flex items-center gap-1" onClick={() => setFinanceReportsRefresh((value) => value + 1)}><LuRefreshCw size={13} /> Refresh</button>
                 </div> : access.id !== 'supplier' &&
                   page !== 'Organisations' &&

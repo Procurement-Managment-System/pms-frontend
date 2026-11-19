@@ -14,7 +14,6 @@ export function DepartmentDashboardPage({ dark, toggleTheme, onOpenRequests, onN
       toggleTheme={toggleTheme}
       activePage="overview"
       approvalCount={approvalCount}
-      header={{ showCreateRequest: false, showSearchIcon: true }}
       mainClassName="purchase-main department-head-requests department-overview"
     >
       <ProcurementDashboardDesign audience="department" onNewRequest={onNewRequest} onApprovals={onOpenApprovals} onRequests={onOpenRequests} onOpenRequest={onOpenRequest} onPendingApprovalsCount={setApprovalCount} />

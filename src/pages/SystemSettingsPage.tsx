@@ -10,6 +10,7 @@ import {
   type FinancialPeriodStatus,
   type SystemParameterRecord,
 } from '../api/settings/systemSettings.ts';
+import { formatDate } from '../lib/format/index.ts';
 
 const isApiConfigured = import.meta.env.VITE_DATA_SOURCE !== 'demo';
 
@@ -165,15 +166,6 @@ type Editor =
   | { type: 'period'; item?: FinancialPeriod | FinancialPeriodRecord }
   | { type: 'template'; item?: AlertTemplateRecord }
   | { type: 'parameter'; item?: SystemParameterRecord };
-
-function formatDate(value: string) {
-  return new Date(`${value}T00:00:00`).toLocaleDateString('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'Africa/Kampala',
-  });
-}
 
 function statusClass(status: string) {
   return status.toLowerCase().replaceAll(' ', '-');

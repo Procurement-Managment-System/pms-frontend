@@ -3,22 +3,11 @@ import { LuArchive, LuRotateCcw, LuSearch, LuShieldAlert, LuRefreshCw, LuX } fro
 import { ApiError } from '../api/client.ts';
 import { archiveApi, type ArchivedRequisition, type RetentionPolicy } from '../api/configuration/archive.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
+import { formatDate, formatDateTime } from '../lib/format/index.ts';
 
 type View = 'eligible' | 'archived';
 type PendingAction = { type: 'archive'; record: ArchivedRequisition } | { type: 'restore'; record: ArchivedRequisition } | { type: 'policy'; policy: RetentionPolicy } | null;
 
-const dateText = (value?: string | null) => {
-  if (!value) return '—';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? '—' : new Intl.DateTimeFormat('en-GB', {
-    dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Kampala',
-  }).format(date);
-};
-const shortDate = (value?: string | null) => {
-  if (!value) return '—';
-  const date = new Date(`${value.slice(0, 10)}T00:00:00`);
-  return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' }).format(date);
-};
 const control = 'min-h-10 rounded-lg border border-line bg-panel px-3 py-2 text-sm text-content';
 const button = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-line bg-panel px-3 py-2 text-sm font-semibold text-content hover:bg-surface disabled:cursor-not-allowed disabled:opacity-60';
 
@@ -132,8 +121,8 @@ export function ArchiveManagementPage() {
               <td className="px-4 py-3"><button type="button" className="font-semibold text-primary hover:underline" onClick={() => void inspect(record)}>{record.title || `Requisition #${record.id}`}</button><div className="mt-1 text-xs text-muted">#{record.id} · {record.requester_name || 'Requester unavailable'} · {record.department_name || 'No department'}</div></td>
               <td className="px-4 py-3"><span>{record.status_display || record.status}</span><div className="text-xs text-muted">Payment: {record.payment_status_display || record.payment_status || '—'}</div></td>
               <td className="px-4 py-3">{view === 'archived' ? record.is_legal_hold ? <span className="text-amber-700 dark:text-amber-300">Legal hold</span> : 'Archived' : record.eligible ? <span className="text-emerald-700 dark:text-emerald-300">Eligible · {record.retention_days ?? '—'} days</span> : <span className="text-rose-700 dark:text-rose-300">{record.reasons?.join('; ') || 'Not eligible'}</span>}</td>
-              <td className="px-4 py-3">{view === 'archived' ? <>{record.archived_by_name || 'Unknown'}<div className="text-xs text-muted">{dateText(record.archived_at)}</div></> : <>{dateText(record.last_activity_at || record.updated_at)}<div className="text-xs text-muted">Age: {record.age_days ?? '—'} days</div></>}</td>
-              <td className="px-4 py-3">{view === 'eligible' ? record.eligible_on ? shortDate(record.eligible_on) : record.eligible ? 'Eligible now' : '—' : 'Not provided by service'}</td>
+              <td className="px-4 py-3">{view === 'archived' ? <>{record.archived_by_name || 'Unknown'}<div className="text-xs text-muted">{formatDateTime(record.archived_at)}</div></> : <>{formatDateTime(record.last_activity_at || record.updated_at)}<div className="text-xs text-muted">Age: {record.age_days ?? '—'} days</div></>}</td>
+              <td className="px-4 py-3">{view === 'eligible' ? record.eligible_on ? formatDate(record.eligible_on) : record.eligible ? 'Eligible now' : '—' : 'Not provided by service'}</td>
               <td className="px-4 py-3"><div className="flex gap-2"><button className={button} type="button" onClick={() => void inspect(record)}>Details</button>{view === 'eligible' ? <button className={button} type="button" disabled={!record.eligible} onClick={() => { setPending({ type: 'archive', record }); setReason(''); }}><LuArchive size={15}/>Archive</button> : <button className={button} type="button" onClick={() => setPending({ type: 'restore', record })}><LuRotateCcw size={15}/>Restore</button>}</div></td>
             </tr>)}
           </tbody>
@@ -144,7 +133,7 @@ export function ArchiveManagementPage() {
     {selected && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null); }}>
       <section role="dialog" aria-modal="true" aria-labelledby="archive-detail-title" className="max-h-[90vh] w-full max-w-2xl overflow-auto rounded-2xl border border-line bg-panel p-5 shadow-xl">
         <header className="flex items-start justify-between gap-4"><div><p className="m-0 text-xs font-semibold text-muted">Requisition #{selected.id}</p><h2 id="archive-detail-title" className="mb-0 mt-1 text-xl font-bold">{selected.title}</h2></div><button className={button} type="button" aria-label="Close details" onClick={() => setSelected(null)}><LuX/></button></header>
-        <dl className="mt-5 grid gap-4 sm:grid-cols-2">{[['Requester', selected.requester_name], ['Department', selected.department_name], ['Status', selected.status_display || selected.status], ['Payment', selected.payment_status_display || selected.payment_status], ['Created', dateText(selected.created_at)], ['Last updated', dateText(selected.updated_at)], ['Retention period', selected.retention_days == null ? '—' : `${selected.retention_days} days`], ['Eligible on', shortDate(selected.eligible_on)], ['Archived by', selected.archived_by_name], ['Archived date', dateText(selected.archived_at)], ['Archive reason', selected.archive_reason], ['Legal hold', selected.is_legal_hold ? selected.legal_hold_reason || 'Yes' : 'No']].map(([label, value]) => <div key={label}><dt className="text-xs font-semibold uppercase text-muted">{label}</dt><dd className="mb-0 mt-1 text-sm">{value || '—'}</dd></div>)}</dl>
+        <dl className="mt-5 grid gap-4 sm:grid-cols-2">{[['Requester', selected.requester_name], ['Department', selected.department_name], ['Status', selected.status_display || selected.status], ['Payment', selected.payment_status_display || selected.payment_status], ['Created', formatDateTime(selected.created_at)], ['Last updated', formatDateTime(selected.updated_at)], ['Retention period', selected.retention_days == null ? '—' : `${selected.retention_days} days`], ['Eligible on', formatDate(selected.eligible_on)], ['Archived by', selected.archived_by_name], ['Archived date', formatDateTime(selected.archived_at)], ['Archive reason', selected.archive_reason], ['Legal hold', selected.is_legal_hold ? selected.legal_hold_reason || 'Yes' : 'No']].map(([label, value]) => <div key={label}><dt className="text-xs font-semibold uppercase text-muted">{label}</dt><dd className="mb-0 mt-1 text-sm">{value || '—'}</dd></div>)}</dl>
         {selected.reasons?.length ? <div className="mt-5 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm"><strong>Archive eligibility</strong><ul className="mb-0 mt-2 list-disc pl-5">{selected.reasons.map((item) => <li key={item}>{item}</li>)}</ul></div> : null}
         <p className="mb-0 mt-5 text-xs text-muted">Archived records are kept for reference. No removal date is available.</p>
       </section>

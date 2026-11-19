@@ -1,37 +1,5 @@
-/* Budget layouts use Tailwind utilities; this keyframe supports a brief page entry fade. */
-.dh-budget-page {
-  display: grid !important;
-  grid-template-columns: var(--workspace-sidebar-width, 252px) minmax(0, 1fr) !important;
-  height: 100dvh !important;
-  min-height: 0 !important;
-  overflow: hidden !important;
-  transition: grid-template-columns 220ms ease;
-}
-
-.dh-budget-page .department-head-sidebar {
-  box-sizing: border-box !important;
-  position: sticky !important;
-  top: 0 !important;
-  width: 252px !important;
-  height: 100dvh !important;
-  min-height: 0 !important;
-  transform: none !important;
-  transition: width 220ms ease, padding 220ms ease;
-}
-
-.dh-budget-page .purchase-content {
-  display: grid !important;
-  grid-column: 2 !important;
-  grid-row: 1 !important;
-  width: auto !important;
-  height: 100dvh !important;
-  min-width: 0 !important;
-  min-height: 0 !important;
-  margin: 0 !important;
-  grid-template-rows: 56px minmax(0, 1fr) !important;
-  overflow: hidden !important;
-}
-
+/* Budget layouts use Tailwind utilities; this keyframe supports a brief page entry fade.
+   The page frame (sidebar, top bar) is drawn by DepartmentHeadFrame. */
 .dh-budget-page .purchase-main {
   min-width: 0 !important;
   min-height: 0 !important;
@@ -118,28 +86,6 @@
 .department-head-screen.theme-dark .budget-service-error__copy small { color: #c6a3aa; }
 
 @media (max-width: 1023px) {
-  .dh-budget-page {
-    grid-template-columns: minmax(0, 1fr) !important;
-  }
-
-  .dh-budget-page .department-head-sidebar {
-    position: fixed !important;
-    z-index: 30 !important;
-    width: 230px !important;
-    max-width: 85vw !important;
-    transform: translateX(-105%) !important;
-  }
-
-  .dh-budget-page .department-head-sidebar.mobile-open {
-    transform: translateX(0) !important;
-  }
-
-  .dh-budget-page .purchase-content {
-    grid-column: 1 !important;
-    grid-row: 1 !important;
-    width: 100% !important;
-  }
-
   .dh-budget-page .purchase-main {
     padding-inline: 12px !important;
   }

@@ -6,6 +6,7 @@ import { EventAlertsPanel } from '../components/activity/EventAlertsPanel.tsx';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { FinanceAlert } from '../components/finance/FinanceAlert.tsx';
 import { FinanceStatusBadge } from '../components/finance/FinanceStatusBadge.tsx';
+import { formatDateTime } from '../lib/format/index.ts';
 
 type Tab = 'notifications' | 'actions';
 type AgeFilter = 'all' | 'today' | '1-3-days' | 'over-3-days';
@@ -52,12 +53,6 @@ function ageLabel(value: string | null | undefined): string {
   if (days < 1) return `${Math.floor(days * 24)}h ago`;
   const wholeDays = Math.floor(days);
   return `${wholeDays} day${wholeDays === 1 ? '' : 's'} ago`;
-}
-
-function dateTime(value: string | null | undefined): string {
-  if (!value) return 'Date unavailable';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? 'Date unavailable' : date.toLocaleString('en-UG', { dateStyle: 'medium', timeStyle: 'short' });
 }
 
 function requestCode(id: number): string {
@@ -303,7 +298,7 @@ export function FinanceNotificationsPage({
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2"><h2 className="m-0 text-sm font-bold">{item.title}</h2><FinanceStatusBadge status={item.is_read ? 'Read' : 'Unread'}/><FinanceStatusBadge status={urgent ? 'Urgent' : 'Standard'}/>{overdue === true && <FinanceStatusBadge status="Overdue"/>}</div>
                 <p className="mb-2 mt-2 text-xs text-muted">{item.message}</p>
-                <div className="flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-muted"><span className="inline-flex items-center gap-1"><LuClock3 size={12}/>{ageLabel(item.created_at)} · {dateTime(item.created_at)}</span><span>{department || 'Department not available'}</span>{requestId != null && <span>{requestCode(requestId)}</span>}</div>
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-muted"><span className="inline-flex items-center gap-1"><LuClock3 size={12}/>{ageLabel(item.created_at)} · {formatDateTime(item.created_at)}</span><span>{department || 'Department not available'}</span>{requestId != null && <span>{requestCode(requestId)}</span>}</div>
               </div>
               <div className="flex items-start gap-2 sm:justify-end">
                 {notificationIsCatalogue(item) && onOpenCatalogue && <button type="button" className="inline-flex h-8 items-center gap-1 rounded-lg bg-accent px-3 text-xs font-semibold text-white" onClick={() => {void markRead(item); onOpenCatalogue();}}>Review catalogue & categories</button>}
@@ -324,7 +319,7 @@ export function FinanceNotificationsPage({
             return <article key={request.id} className="grid gap-3 rounded-xl border border-line bg-panel p-4 sm:grid-cols-[minmax(0,1fr)_auto]">
               <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h2 className="m-0 text-sm font-bold">{request.title || 'Purchase request'}</h2><FinanceStatusBadge status={request.is_emergency ? 'Urgent' : 'Standard'}>{request.is_emergency ? 'Emergency' : 'Standard'}</FinanceStatusBadge><FinanceStatusBadge status={overdue === true ? 'Overdue' : overdue === false ? 'Pending' : 'SLA unavailable'}/></div>
                 <p className="mb-2 mt-2 text-xs text-muted">{requestCode(request.id)} · {request.department_name || 'Department unavailable'} · Requested by {request.requester_name || `User ${request.requester}`}</p>
-                <div className="flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-muted"><span>{request.current_level_name || 'Finance approval'}</span><span>At this step {ageLabel(action.stageStartedAt)}</span><span>Since {dateTime(action.stageStartedAt)}</span><span>{ageLabel(request.submitted_at)} since submission</span></div>
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-muted"><span>{request.current_level_name || 'Finance approval'}</span><span>At this step {ageLabel(action.stageStartedAt)}</span><span>Since {formatDateTime(action.stageStartedAt)}</span><span>{ageLabel(request.submitted_at)} since submission</span></div>
                 {overdue === null && <p className="mb-0 mt-2 text-[10px] text-muted">No matching active escalation rule or stage timestamp is available, so overdue status cannot be determined.</p>}
               </div>
               <div className="flex items-start sm:justify-end"><button type="button" className="inline-flex h-8 items-center gap-1 rounded-lg bg-accent px-3 text-[10px] font-semibold text-white" onClick={() => onOpenRequest(request.id)}><LuExternalLink size={12}/>Review request</button></div>

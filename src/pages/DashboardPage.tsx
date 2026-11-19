@@ -21,6 +21,7 @@ import { DashboardStats } from '../components/admin-dashboard/DashboardStats.tsx
 import { DashboardFilters } from '../components/admin-dashboard/DashboardFilters.tsx';
 import { AdminDashboardSummary } from '../components/system-admin/AdminDashboardSummary.tsx';
 import type { DashboardActivityFilters } from '../api/admin-dashboard/dashboard.ts';
+import { formatDate } from '../lib/format/index.ts';
 
 export interface DashboardPageProps {
   data: DashboardData;
@@ -321,7 +322,7 @@ export function DashboardPage({
                     <article className="dashboard-admin-event" key={record.id} title={record.details}>
                       <div className="dashboard-admin-event-heading">
                         <strong>{record.action}</strong>
-                        <time dateTime={record.date}>{new Date(record.date).toLocaleDateString('en-GB', { timeZone: 'Africa/Kampala' })}</time>
+                        <time dateTime={record.date}>{formatDate(record.date)}</time>
                       </div>
                       <div className="dashboard-admin-event-meta">
                         <span className="dashboard-admin-event-module">

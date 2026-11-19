@@ -4,9 +4,9 @@ import { LuSearch } from 'react-icons/lu';
 import { DepartmentHeadFrame } from '../../components/layout/DepartmentHeadFrame.tsx';
 import { BudgetEmptyState, BudgetPageHeader, BudgetSummaryCards } from '../../components/department-head/budgets/BudgetComponents.tsx';
 import type { BudgetMetric, DepartmentBudgetSnapshot } from '../../api/budgets/budgetTypes.ts';
-import { formatBudgetAmount, formatBudgetDate } from '../../utils/budgets/budgetFormatters.ts';
 import '../../styles/department-head/budgets/budgets.css';
 import '../../styles/department-head/compactWorkspaceTypography.css';
+import { formatDate, formatMoney } from '../../lib/format/index.ts';
 
 function BudgetCommitmentsTable({ items }: { items: DepartmentBudgetSnapshot['commitments'] }) {
   return <section className="overflow-hidden rounded-xl border border-line bg-panel text-content shadow-sm">
@@ -17,7 +17,7 @@ function BudgetCommitmentsTable({ items }: { items: DepartmentBudgetSnapshot['co
         <td className="whitespace-normal px-3 py-2.5"><strong className="block text-content">{item.reference}</strong><small className="mt-0.5 block text-subtle">{item.title}</small></td>
         <td className="px-3 py-2.5">{item.costCentre}</td><td className="px-3 py-2.5">{item.requester}</td>
         <td className="px-3 py-2.5"><span className={`inline-flex whitespace-nowrap rounded-full px-2 py-1 text-[9px] font-semibold ${item.status === 'Approved' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' : 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300'}`}>{item.status}</span></td>
-        <td className="px-3 py-2.5">{formatBudgetAmount(item.amount)}</td><td className="whitespace-nowrap px-3 py-2.5">{formatBudgetDate(item.date)}</td>
+        <td className="px-3 py-2.5">{formatMoney(item.amount)}</td><td className="whitespace-nowrap px-3 py-2.5">{formatDate(item.date)}</td>
       </tr>)}</tbody>
     </table></div>
   </section>;
@@ -46,7 +46,6 @@ export function DepartmentHeadBudgetsPage({
     toggleTheme={toggleTheme}
     activePage="budgets"
     className="dh-budget-page"
-    header={{ searchValue: search, onSearch: setSearch }}
     mainClassName="purchase-main department-head-requests dh-budget-preview flex min-w-0 animate-[budgetFadeIn_.28s_ease-out_both] flex-col gap-4"
   >
         <BudgetPageHeader title="Department budgets" departmentName={budget ? `${budget.department.name} · ${budget.financialYear?.name ?? 'Current financial year'}` : undefined} onBack={onBack} backLabel="Overview" />

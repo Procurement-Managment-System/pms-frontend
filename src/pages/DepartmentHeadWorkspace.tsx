@@ -17,7 +17,9 @@ import { DepartmentHeadProfilePage } from './department-head/DepartmentHeadProfi
 import { DepartmentHeadNotificationsPage } from './department-head/DepartmentHeadNotificationsPage.tsx';
 import type { DepartmentHeadNavPage } from '../components/layout/DepartmentHeadSidebar.tsx';
 import { DepartmentHeadFrame } from '../components/layout/DepartmentHeadFrame.tsx';
-import { DepartmentHeadNavigationContext } from '../components/layout/departmentHeadNavigation.ts';
+import { DepartmentHeadNavigationContext, DepartmentHeadTopBarContext } from '../components/layout/departmentHeadNavigation.ts';
+import { AccessProvider } from '../access/AccessContext.tsx';
+import { roleProfiles } from '../access/roleProfiles.ts';
 import { CatalogueSelectionPage } from './CatalogueSelectionPage.tsx';
 import DraftsPage from './DraftsPage.tsx';
 import { ErrorBoundary, PageErrorFallback } from '../app/errors/index.ts';
@@ -322,7 +324,27 @@ function DepartmentHeadWorkspaceContent() {
     else if (page === 'help') navigateTo('help-support');
   }
 
+  const topBarActions = {
+    openPage: (page: string) => {
+      if (page === 'Dashboard') navigateTo('dashboard');
+      else if (page === 'Item Categorization') navigateTo('item-categorization');
+      else if (page === 'Purchase Requests' || page === 'Requests') navigateTo('requests');
+      else if (page === 'Create Purchase Request' || page === 'Create Requisition') openCreateRequest();
+      else if (page === 'Technical specifications') navigateTo('delegated');
+      else if (page === 'Reports') navigateTo('reports');
+      else if (page === 'Notifications') navigateTo('notifications');
+      else if (page === 'Personal settings') navigateTo('profile');
+      else if (page === 'My Drafts') navigateTo('drafts');
+      else navigateTo('dashboard');
+    },
+    openRequest: (id: number) => openRequest(String(id)),
+    openApprovalRequest: openApprovalDetail,
+    checkoutCart: () => openCreateRequest(),
+  };
+
   return (
+    <AccessProvider value={{ profile: roleProfiles['department-head'], isDevelopmentPreview: false }}>
+    <DepartmentHeadTopBarContext.Provider value={topBarActions}>
     <DepartmentHeadNavigationContext.Provider value={navigateFromSidebar}>
     <CreateRequestContext.Provider value={() => openCreateRequest()}>
       {/* Phase 3c-1: each Department Head page draws its own sidebar, so a crash is caught here. */}
@@ -471,6 +493,8 @@ function DepartmentHeadWorkspaceContent() {
       </ErrorBoundary>
     </CreateRequestContext.Provider>
     </DepartmentHeadNavigationContext.Provider>
+    </DepartmentHeadTopBarContext.Provider>
+    </AccessProvider>
   );
 }
 

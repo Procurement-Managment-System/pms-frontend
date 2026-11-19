@@ -6,9 +6,9 @@ import { FinanceAlert } from '../components/finance/FinanceAlert.tsx';
 import { ItemBudgetsTable } from '../components/budget-holder/ItemBudgetsTable.tsx';
 import { BudgetExceptionsQueue } from '../components/finance/BudgetExceptionsQueue.tsx';
 import '../styles/finance-allocated-budget.css';
+import { formatMoney } from '../lib/format/index.ts';
 
 type Allocation = { id: string; campus: string; department: string; allocated: number; committed: number; spent: number; remaining: number };
-const money = (value: number) => `UGX ${new Intl.NumberFormat('en-UG', { maximumFractionDigits: 0 }).format(value)}`;
 const number = (value: FinanceMoney | undefined) => { const parsed = Number(value); return value == null || !Number.isFinite(parsed) ? 0 : parsed; };
 
 export function FinanceAllocatedBudgetPage() {
@@ -47,10 +47,10 @@ export function FinanceAllocatedBudgetPage() {
     {error && <FinanceAlert tone="error" className="mb-3">{error}</FinanceAlert>}
     <p className="-mt-2 text-[10px] text-muted">{loading ? 'Loading finance allocations…' : `Live finance data · ${data?.financial_years.find((item) => String(item.id) === year)?.name ?? 'All financial years'}`}</p>
     <section className="fab-metrics" aria-label="Allocated budget summary">
-      <article className="fab-kpi fab-kpi--allocated"><span>Total Allocated</span><strong>{totals ? money(number(totals.allocated)) : '—'}</strong></article>
-      <article className="fab-kpi fab-kpi--committed"><span>Total Committed</span><strong>{totals ? money(number(totals.committed)) : '—'}</strong></article>
-      <article className="fab-kpi fab-kpi--spent"><span>Total Spent</span><strong>{totals ? money(number(totals.spent)) : '—'}</strong></article>
-      <article className="fab-kpi fab-kpi--available"><span>Available Balance</span><strong>{totals ? money(number(totals.remaining)) : '—'}</strong></article>
+      <article className="fab-kpi fab-kpi--allocated"><span>Total Allocated</span><strong>{totals ? formatMoney(number(totals.allocated)) : '—'}</strong></article>
+      <article className="fab-kpi fab-kpi--committed"><span>Total Committed</span><strong>{totals ? formatMoney(number(totals.committed)) : '—'}</strong></article>
+      <article className="fab-kpi fab-kpi--spent"><span>Total Spent</span><strong>{totals ? formatMoney(number(totals.spent)) : '—'}</strong></article>
+      <article className="fab-kpi fab-kpi--available"><span>Available Balance</span><strong>{totals ? formatMoney(number(totals.remaining)) : '—'}</strong></article>
     </section>
     <section className="fab-table-panel" aria-label="Budget allocation records">
       <div className="fab-filters">
@@ -61,7 +61,7 @@ export function FinanceAllocatedBudgetPage() {
       </div>
       <div className="overflow-x-auto"><table className="fab-table"><thead><tr>{['No.', 'Campus', 'Department', 'Budget Scope', 'Allocated Budget (UGX)', 'Committed (UGX)', 'Spent (UGX)', 'Available (UGX)', 'Utilisation'].map((heading) => <th key={heading}>{heading}</th>)}</tr></thead><tbody>{rows.map((row, index) => {
         const utilization = row.allocated ? Math.round(((row.committed + row.spent) / row.allocated) * 100) : 0;
-        return <tr key={row.id}><td>{index + 1}</td><td>{row.campus}</td><td>{row.department}</td><td>Department aggregate</td><td>{money(row.allocated)}</td><td>{money(row.committed)}</td><td>{money(row.spent)}</td><td>{money(row.remaining)}</td><td><div className="fab-util"><span><i style={{ width: `${Math.min(utilization, 100)}%` }}/></span><b>{utilization}%</b></div></td></tr>;
+        return <tr key={row.id}><td>{index + 1}</td><td>{row.campus}</td><td>{row.department}</td><td>Department aggregate</td><td>{formatMoney(row.allocated)}</td><td>{formatMoney(row.committed)}</td><td>{formatMoney(row.spent)}</td><td>{formatMoney(row.remaining)}</td><td><div className="fab-util"><span><i style={{ width: `${Math.min(utilization, 100)}%` }}/></span><b>{utilization}%</b></div></td></tr>;
       })}{!rows.length && <tr><td className="fab-empty" colSpan={9}>{loading ? 'Loading allocations…' : 'No finance budget data matches these filters.'}</td></tr>}</tbody></table></div>
       <footer><span>Showing {rows.length} department aggregates</span><span className="fab-preview-note">{loading ? 'Refreshing…' : 'Live data from Finance budget dashboard'}</span></footer>
     </section>

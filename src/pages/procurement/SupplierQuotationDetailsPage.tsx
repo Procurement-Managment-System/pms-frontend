@@ -3,8 +3,7 @@ import { LuArrowLeft, LuDownload, LuFileText, LuMessageSquare, LuSend } from 're
 import { DashboardPageLayout } from '../../components/layout/DashboardPageLayout.tsx';
 import { ProcurementWorkflowStages } from '../../components/procurement/ProcurementWorkflowStages.tsx';
 import type { SupplierQuotation } from './SupplierQuotationsPage.tsx';
-
-const money = new Intl.NumberFormat('en-UG', { maximumFractionDigits: 0 });
+import { formatAmount, formatMoney } from '../../lib/format/index.ts';
 
 const sampleItems = [
   { name: 'A4 copier paper, 80gsm (ream)', quantity: 40, unitPrice: 22_000 },
@@ -87,7 +86,7 @@ export function SupplierQuotationDetailsPage({
         </div>
         <div className="border-t border-line pt-3 text-left sm:border-l sm:border-t-0 sm:pl-6 sm:pt-0 sm:text-right">
           <span className="block text-[9px] font-semibold uppercase tracking-wide text-muted">Total quoted amount</span>
-          <strong className="mt-1 block whitespace-nowrap text-xl font-bold text-content">UGX {money.format(quote.amount)}</strong>
+          <strong className="mt-1 block whitespace-nowrap text-xl font-bold text-content">{formatMoney(quote.amount)}</strong>
           {comparableQuotes.length > 1 && <span className={`mt-1 block text-[10px] font-semibold ${comparison.label === 'Lowest' ? 'text-emerald-600 dark:text-emerald-300' : comparison.label === 'Highest' ? 'text-rose-600 dark:text-rose-300' : 'text-amber-700 dark:text-amber-300'}`}>{comparison.label} offer · {comparison.aboveLow.toFixed(1)}% above lowest</span>}
         </div>
       </section>
@@ -95,7 +94,7 @@ export function SupplierQuotationDetailsPage({
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.8fr)_minmax(260px,.9fr)]">
         <section className="overflow-hidden rounded-xl border border-line bg-panel" aria-label="Quoted items">
           <header className="flex items-center justify-between border-b border-line px-4 py-3"><h2 className="m-0 text-sm font-bold text-content">Quoted items</h2><span className="text-[10px] text-muted">{items.length || '—'} items</span></header>
-          {items.length ? <div className="overflow-x-auto"><table className="w-full min-w-[540px] text-left text-xs"><thead className="bg-surface text-[9px] font-semibold uppercase tracking-wide text-muted"><tr>{['Item', 'Qty', 'Unit price (UGX)', 'Line total (UGX)'].map((heading) => <th key={heading} className="px-3 py-2.5">{heading}</th>)}</tr></thead><tbody className="divide-y divide-line">{items.map((item) => <tr key={item.name} className="text-content"><td className="px-3 py-2.5 font-medium">{item.name}</td><td className="px-3 py-2.5">{item.quantity}</td><td className="px-3 py-2.5">{money.format(item.unitPrice)}</td><td className="px-3 py-2.5 text-right">{money.format(item.quantity * item.unitPrice)}</td></tr>)}</tbody><tfoot className="border-t border-line bg-surface/40"><tr><th colSpan={3} className="px-3 py-3 text-left text-xs font-bold text-content">Total (VAT inclusive)</th><td className="px-3 py-3 text-right text-sm font-bold text-content">{money.format(itemTotal)}</td></tr></tfoot></table></div> : <p className="m-0 p-5 text-xs text-muted">The itemized quotation schedule is not available in the preview data.</p>}
+          {items.length ? <div className="overflow-x-auto"><table className="w-full min-w-[540px] text-left text-xs"><thead className="bg-surface text-[9px] font-semibold uppercase tracking-wide text-muted"><tr>{['Item', 'Qty', 'Unit price (UGX)', 'Line total (UGX)'].map((heading) => <th key={heading} className="px-3 py-2.5">{heading}</th>)}</tr></thead><tbody className="divide-y divide-line">{items.map((item) => <tr key={item.name} className="text-content"><td className="px-3 py-2.5 font-medium">{item.name}</td><td className="px-3 py-2.5">{item.quantity}</td><td className="px-3 py-2.5">{formatAmount(item.unitPrice)}</td><td className="px-3 py-2.5 text-right">{formatAmount(item.quantity * item.unitPrice)}</td></tr>)}</tbody><tfoot className="border-t border-line bg-surface/40"><tr><th colSpan={3} className="px-3 py-3 text-left text-xs font-bold text-content">Total (VAT inclusive)</th><td className="px-3 py-3 text-right text-sm font-bold text-content">{formatAmount(itemTotal)}</td></tr></tfoot></table></div> : <p className="m-0 p-5 text-xs text-muted">The itemized quotation schedule is not available in the preview data.</p>}
         </section>
 
         <section className="rounded-xl border border-line bg-panel p-4" aria-label="Price comparison">
@@ -105,7 +104,7 @@ export function SupplierQuotationDetailsPage({
             const peerComparison = comparisonFor(peer, comparableQuotes);
             const isSelected = peer.supplier === quote.supplier;
             return <article key={peer.supplier} className="min-w-0">
-              <div className="flex items-start justify-between gap-2 text-[10px]"><div className="min-w-0"><strong className="block truncate text-content">{peer.supplier}</strong><span className={`font-semibold ${peerComparison.label === 'Lowest' ? 'text-emerald-600 dark:text-emerald-300' : peerComparison.label === 'Highest' ? 'text-rose-600 dark:text-rose-300' : 'text-amber-700 dark:text-amber-300'}`}>{peerComparison.label}{isSelected ? ' · This quote' : ''}</span></div><div className="shrink-0 text-right"><strong className="text-content">UGX {money.format(peer.amount)}</strong><span className="block text-muted">{peerComparison.aboveLow.toFixed(1)}% above low</span></div></div>
+              <div className="flex items-start justify-between gap-2 text-[10px]"><div className="min-w-0"><strong className="block truncate text-content">{peer.supplier}</strong><span className={`font-semibold ${peerComparison.label === 'Lowest' ? 'text-emerald-600 dark:text-emerald-300' : peerComparison.label === 'Highest' ? 'text-rose-600 dark:text-rose-300' : 'text-amber-700 dark:text-amber-300'}`}>{peerComparison.label}{isSelected ? ' · This quote' : ''}</span></div><div className="shrink-0 text-right"><strong className="text-content">{formatMoney(peer.amount)}</strong><span className="block text-muted">{peerComparison.aboveLow.toFixed(1)}% above low</span></div></div>
               <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface" role="img" aria-label={`${peer.supplier}: ${peerComparison.label} offer`}><div className={`h-full rounded-full ${peerComparison.tone}`} style={{ width: `${Math.max(5, peerComparison.position)}%` }}/></div>
             </article>;
           })}</div>

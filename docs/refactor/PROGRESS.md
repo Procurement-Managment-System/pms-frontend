@@ -831,3 +831,207 @@ PR 3d-3 was larger than planned: 14 Department Head pages each built their own s
 **Checks:** lint (0 errors, 125 existing warnings), check:ui, check:boundaries, `npm test` (190), `test:ui` (157), build, e2e roles + addresses + errors + Department Head (111).
 
 **Next:** PR 3d-3b. Before/after screenshots of the Department Head in the shared shell with the shared top bar come first, for approval.
+
+### PR 3d-3b results — the Department Head in the shared shell
+
+**Approved before building (2026-11-19):**
+
+- The top bar always uses the shared workspace search. Pages that filter a list get their own search box.
+- Use the shared icon order, notifications panel and sidebar spacing.
+- Keep the Approvals scope note as page text.
+
+**Changed**
+
+- `DepartmentHeadFrame` draws the same app shell, sidebar look and top bar (`Header`) as every other role. The Department Head page styles (`purchase-screen`, `department-head-screen`, page classes, theme) move to the column beside the sidebar, so the pages keep their own look.
+- `DepartmentHeadTopBarContext`: the workspace supplies the top bar's actions (open a page by name, open a request or approval, check out the cart). `AccessProvider` supplies the Department Head access profile.
+- New page search boxes: technical specifications, budget details and profile settings. Purchase requests, budgets and Help & Support already had one.
+- Removed:
+  - the frame's `header` option, and every page's top-bar settings;
+  - the unused top-bar search on Reports;
+  - the notice on request details that only the old top bar set;
+  - the `budgets.css` rules that laid out the old Department Head frame.
+- `departmentHeadFrame.css` resets the remaining frame rules to one column.
+- The Approvals scope note is a `div`, so the shell's "hide page footers" rule no longer hides it.
+
+**What you see (approved from the before/after sheets)**
+
+- Every Department Head page has the shared top bar and sidebar spacing.
+- Overview uses the operations dashboard styling, and its dark-mode card icons now show.
+- The Create requisition buttons sit directly under the form.
+- The technical specifications footer ("Greenhill Schools · Procurement Management System") is hidden, as on every other role.
+- No other role changed: the 141 role screenshots match 3d-3a, apart from Budget Holder budget pages changed by the separate budget work merged into `dev` the same night.
+
+**Rebased onto `dev` after** "Show live item budgets and budget exception reviews". One conflict, in `DepartmentHeadBudgetDetailsPage.tsx`: both the new search box and `ItemBudgetsTable` are kept.
+
+**Still to clean up (Phase 9):**
+
+- `DepartmentHeadHeader`, `PurchaseRequestsHeader` and the `components/department-head/DepartmentHeadHeader.tsx` re-export are now used only by the two unused pages.
+- Their `.department-head-header` styles.
+- The old frame rules in `typography.css` and `responsiveShell.css`, which `departmentHeadFrame.css` overrides.
+
+**Checks:** lint (0 errors, 125 existing warnings), check:ui, check:boundaries, `npm test` (190), `test:ui` (164), build, e2e roles + addresses + Department Head + errors + login (112).
+
+**Phase 3 is complete.** Next: Phase 4, shared composites (status badges, money formatting, data table). The plan goes here for approval first.
+
+## Phase 4 — shared building blocks (plan, for approval)
+
+### What the code has today
+
+- **Money:** 33 local money helpers in 63 files. They write amounts four ways:
+  - `UGX 1,250,000`, the majority;
+  - `USh 1,250,000`, from `Intl` currency style, in 15 files;
+  - a bare `1,250,000`;
+  - `UGX 1,250,000.00`.
+
+  Missing amounts read `—`, "Not provided" or "Unavailable". The budget work merged on 19 Nov adds `formatBudgetDecimal`, which keeps cents exact on decimal strings from the API.
+- **Dates:** 25 local date helpers, in at least ten different formats: `en-GB`, `en-UG`, `en-US` and the browser default, with and without time.
+- **Statuses:** 19 files test `'SUBMITTED'` and friends. There are 19 separate status-colour maps, and requisitions alone have 4 label maps that disagree (`requestStatusLabel`, `RequestsPage`, `RequestDetailsPage`, `ProcurementRequisitionsPage`).
+- **Tables:** 105 hand-built `<table>`s in 75 files. Each repeats the header row, empty row, loading row and pagination footer.
+- **Page headers:** each page writes its own breadcrumb, title, subtitle and action buttons. `PageHeader` was planned in 3d-3b but not built.
+
+### Plan: three PRs
+
+**PR 4a, formatting (`src/lib/format/`)**
+
+- `formatMoney(value, { missing })`. It takes a number or a decimal string, writes `UGX 1,250,000`, shows cents only when there are any (built on `formatBudgetDecimal`, so no rounding errors), and shows `—` when there is no amount.
+- `formatDate` (`18 Nov 2026`), `formatDateTime` (`18 Nov 2026, 09:14`) and `formatRelative` (`3 hours ago`). All use the Kampala time zone.
+- Replace every local helper, with unit tests. A ratchet check stops new `Intl.NumberFormat` / `toLocaleDateString` calls outside `lib/format`.
+- **Visible:** the 15 `USh` places and the bare numbers become `UGX …`, and dates become one format. The PR lists every changed screen.
+
+**PR 4b, statuses (`src/lib/status/` + `StatusBadge`)**
+
+- One table per record type (requisition, purchase order, delivery, contract, payment, support ticket). Each backend status maps to a label and a tone (success / warning / danger / info / neutral). `StatusBadge` draws it with the design-system `Badge`.
+- Replace the 19 colour maps and 4 requisition label maps.
+- **Visible:** status pills use the design-system tones and one label per status. Any label that changes is listed for you.
+
+**PR 4c, `PageHeader` and `DataTable` (`src/components/`)**
+
+- `PageHeader`: breadcrumb, title, subtitle, actions and a back link.
+- `DataTable`: columns, rows, loading / empty / error rows, optional sorting, and the "Showing 1–10 of 42" footer with pages. It uses `EmptyState`, `Spinner` and `Skeleton`.
+- Pilot on three pages (CFO purchase orders, procurement contracts, the Department Head purchase requests table), with before/after screenshots.
+- The other tables and headers move page by page in Phases 5–8, so each PR stays reviewable.
+
+### Questions
+
+1. **Money:** `UGX 1,250,000` everywhere (no `USh`), with cents only when the amount has them? **Recommended.**
+2. **Missing values:** `—` in tables and cards, with the reason ("Budget unavailable" and so on) kept in the empty or error message? **Recommended.**
+3. **Dates:** `18 Nov 2026` and `18 Nov 2026, 09:14`, Kampala time? **Recommended.**
+4. **Scope:** move every money, date and status use now (4a, 4b), but tables and page headers only on three pilot pages (4c)? **Recommended.**
+
+### Answers (2026-11-19)
+
+"Go with suggestions":
+1. `UGX 1,250,000`, cents only when present.
+2. `—` for missing values.
+3. `18 Nov 2026` / `18 Nov 2026, 09:14`, Kampala time.
+4. Money, dates and statuses now; tables and page headers on three pilot pages.
+
+### PR 4a results — money and date formatting
+
+**Added: `src/lib/format/`** (13 tests)
+
+| Function | Output |
+| --- | --- |
+| `formatMoney` | `UGX 1,250,000`; `UGX 1,250,000.50` with cents; `—` when missing; a `currency` option for supplier quotations |
+| `formatAmount` | the number only, for columns labelled "(UGX)" |
+| `formatMoneyCompact` | `UGX 1.3M`, for charts |
+| `formatDate` | `18 Nov 2026` |
+| `formatDateTime` | `18 Nov 2026, 09:14` |
+| `formatTime` | `09:14` |
+| `formatRelative` | `3 hours ago` |
+
+- Money is built on `formatBudgetDecimal`, so decimal strings from the API stay exact.
+- Dates use Kampala time, and a bare `YYYY-MM-DD` is read as that calendar day.
+- Any formatter can be given its own text for a missing value (`missing`).
+
+**Replaced:** about 60 file-local money and date formatters in 70 files. `utils/currency.ts`, `utils/dateFormatters.ts` and `utils/budgets/budgetFormatters.ts` are deleted.
+
+**Visible changes** (in the screenshots, most screens have no data, so few amounts show):
+
+- `USh …` becomes `UGX …`. This shows on procurement contracts and purchase orders, the Contract Officer overview and anywhere `Intl` currency style was used.
+- Missing amounts show `—` instead of "Unavailable" (Department Head budgets), "UGX 0" (Budget Holder overview gauge) or "Not provided".
+- Dates read `1 Dec 2025` instead of `01 Dec 2025`. Date-times share one format instead of the browser's own.
+
+**Kept on purpose** (44 uses, now the baseline of a new enforced `check:ui` metric, `localFormatters`):
+
+- month-only chart labels and calendars;
+- `en-CA` date keys for date inputs;
+- the Reports page's own time-zone setting;
+- short "Due 18 Nov" labels;
+- the Contract Officer chart axis;
+- counts written with `toLocaleString()`.
+
+**Checks:** lint (0 errors, 125 existing warnings), check:ui (baseline updated; it also locks in small hex, arbitrary-value and long-file improvements from teammates' work), check:boundaries, `npm test` (190), `test:ui` (177), build, e2e (112).
+
+**Next:** PR 4b, statuses.
+
+### PR 4b results — statuses
+
+**Added**
+
+- `src/lib/status/`: one label and one tone for each status. 4 tests.
+  - Requisitions: `requisitionStatus`, and `requisitionDisplayStatus`, which also reads review tracking, so a rejected draft shows Rejected and one needing changes shows Returned for revision.
+  - Purchase orders, contracts, Help & Support tickets and budget health.
+  - An unknown value reads as plain words in the neutral tone.
+- `components/status/StatusBadge`: draws a status with the design-system `Badge` (tone colour plus a dot). 1 test.
+
+**Replaced**
+
+- The four requisition label maps that disagreed.
+- Ten hand-made colour maps or pills: requests list and details, procurement requisitions, the Department Head and Finance overviews, requester / Budget Holder / procurement dashboards, emergencies, CFO purchase orders, procurement contracts, Help & Support, and the Department Head budget badges.
+- `FinanceStatusBadge` (35 uses) keeps its API but draws the same `Badge`. Its `finance-status-badge` styles are removed.
+
+**Label changes** (requisitions; one name everywhere):
+
+| Status | Before (varied by page) | Now |
+| --- | --- | --- |
+| `SUBMITTED` | Under review / In Progress / In approval / Pending / Submitted | Pending approval |
+| `RETURNED`, `RETURNED_FOR_REVISION` | Returned / Returned for Revision | Returned for revision |
+| `VERIFIED` | Delivered / Processed | Delivery verified |
+| `RECEIVED` | Received (procurement list) | Received by procurement |
+| `DISPUTED` | Delivery issue (procurement list) | Delivery issue reported |
+
+Dashboards that showed the backend's own status text, or the raw code (the Department Head overview showed `SUBMITTED`), use the shared label. The Department Head status filter lists the same labels.
+
+**Screens:** `4b-before-after.png` shows the CFO purchase orders, procurement contracts and Finance pages. The pills keep their colour family and gain the shared border and dot. Requisition badges only appear with data, and the screenshot test has none.
+
+**Not changed:**
+
+- Chart colours (`ProcurementOfficerDashboard` and `ProcurementDashboardDesign` hex lists).
+- The Finance audit trail's text-based `toneFor`, which drives its own row styles.
+- Bid evaluation's conflict-of-interest text colours.
+- Status pills in `SingleSourceProcurementPage` (sourcing statuses) and `DepartmentHeadApprovalsPage`. These move with their pages in Phases 6–8.
+
+**Checks:** lint (0 errors, 125 existing warnings), check:ui, check:boundaries, `npm test` (190), `test:ui` (182), build, e2e (112).
+
+**Next:** PR 4c, `PageHeader` and `DataTable` on three pilot pages.
+
+### PR 4c results — PageHeader and DataTable
+
+**Added**
+
+- `components/page/PageHeader`: breadcrumb, level-one title, description, actions and an optional back link. `DashboardPageLayout` draws its header with it, so the 39 pages that use that layout share it with no visible change. 2 tests.
+- `components/data/DataTable`: a table in a card. It has:
+  - an optional toolbar;
+  - loading (skeleton rows), error (message and Try again) and empty (`EmptyState`) states;
+  - optional row selection; the checkbox column only appears when there are rows;
+  - a footer with a summary and numbered `Pagination`.
+
+  Pages only describe their columns. 7 tests, including `pageWindow`.
+
+**Pilots**
+
+- CFO purchase orders, procurement contracts and the Department Head purchase requests table now use `DataTable`.
+- `PurchaseRequestsPagination` is deleted.
+- Procurement contracts now honestly says "Showing 5 of 5 contracts". It used to say "1–5 of 28", with page buttons that did nothing.
+- The CFO and contracts pages were not reformatted as a whole. Only the table code changed, to keep the diff readable and the files under 400 lines.
+
+**Found:** on CFO purchase orders, rows with a Sign PO button are slightly wider than the card, so their View link is cut off at the right edge. This was the same before this PR. It goes away when the page's actions are reworked in Phase 8.
+
+**Screens:** `4c-before-after.png`.
+
+**Now unused, for Phase 9:** the Department Head `department-head-requests-table`, `department-head-pagination` and `department-head-empty` styles.
+
+**Checks:** lint (0 errors, 125 existing warnings), check:ui (baseline locks in 34 fewer hex colours and 31 fewer arbitrary values), check:boundaries, `npm test` (190), `test:ui` (191), build, e2e (112).
+
+**Phase 4 is complete.** Next: Phase 5, the two dashboard templates. The plan goes here for approval first.

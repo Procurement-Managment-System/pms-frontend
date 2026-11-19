@@ -28,6 +28,9 @@ import { Card } from '../components/ui/Card.tsx';
 import { RoleDashboardLayout } from '../components/layout/RoleDashboardLayout.tsx';
 import type { Navigate } from '../types';
 import { requestCode } from '../utils/recordCodes.ts';
+import { formatDate, formatMoney } from '../lib/format/index.ts';
+import { requisitionStatus } from '../lib/status/index.ts';
+import { StatusBadge } from '../components/status/StatusBadge.tsx';
 
 const dashboardColors = ['#f5bd4f', '#8d75ed', '#f58c70', '#4caf73', '#56a3d9'];
 const statusColors: Record<string, string> = {
@@ -47,14 +50,11 @@ function periodStart(days: number) {
   return date;
 }
 
-const ugx = (value: number | string) =>
-  new Intl.NumberFormat('en-UG', { style: 'currency', currency: 'UGX', maximumFractionDigits: 0 }).format(Number(value));
-
 function BudgetUtilizationGauge({ summary }: { summary: ProcurementBudgetSummary }) {
   const utilization = summary.utilization_percent == null ? null : Number(summary.utilization_percent);
   return <OverviewGauge percent={utilization} caption="Utilized" description={summary.calculation_basis}
-    left={{ value: ugx(summary.used), label: 'Used', description: `Available: ${ugx(summary.available)}` }}
-    right={{ value: ugx(summary.allocated), label: 'Total' }} />;
+    left={{ value: formatMoney(summary.used), label: 'Used', description: `Available: ${formatMoney(summary.available)}` }}
+    right={{ value: formatMoney(summary.allocated), label: 'Total' }} />;
 }
 
 export function ProcurementOfficerDashboard({ navigate }: { navigate: Navigate }) {
@@ -207,9 +207,9 @@ export function ProcurementOfficerDashboard({ navigate }: { navigate: Navigate }
                   <tr key={row.id} className="border-b border-line last:border-0">
                     <td className="py-3 pr-3"><button type="button" onClick={() => navigate('Requisitions')} className="block max-w-[230px] truncate text-left font-semibold text-content hover:underline">{row.title}</button><span className="text-[10px] text-muted">{requestCode(row.id)}</span></td>
                     <td className="py-3 pr-3 text-muted">{row.department_name || '—'}</td>
-                    <td className="py-3 pr-3 text-content">{row.estimated_total == null ? '—' : new Intl.NumberFormat('en-UG', { style: 'currency', currency: 'UGX', maximumFractionDigits: 0 }).format(Number(row.estimated_total))}</td>
-                    <td className="py-3 pr-3"><span className="rounded-full bg-surface px-2 py-1 text-[10px] font-medium">{row.status_display || row.status}</span></td>
-                    <td className="py-3 text-muted">{new Date(row.updated_at).toLocaleDateString('en-GB')}</td>
+                    <td className="py-3 pr-3 text-content">{formatMoney(row.estimated_total)}</td>
+                    <td className="py-3 pr-3"><StatusBadge status={requisitionStatus(row.status)} /></td>
+                    <td className="py-3 text-muted">{formatDate(row.updated_at)}</td>
                   </tr>
                 ))}
               </tbody>

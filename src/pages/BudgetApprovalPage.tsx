@@ -23,16 +23,11 @@ import { BudgetHolderApproveRequestPage } from './BudgetHolderApproveRequestPage
 import { BudgetHolderReturnRequestPage } from './BudgetHolderReturnRequestPage.tsx';
 import { DelegationFormDialog } from '../components/shared/DelegationFormDialog.tsx';
 import '../styles/budget-holder/approval-queue.css';
+import { formatDate, formatDateTime, formatMoney, formatMoneyCompact } from '../lib/format/index.ts';
 
 type RequestFilter = 'All' | 'Approved' | 'Pending' | 'Returned' | 'Rejected';
 type Decision = 'approve' | 'reject' | 'return';
 
-const money = new Intl.NumberFormat('en-UG', {
-  style: 'currency',
-  currency: 'UGX',
-  currencyDisplay: 'code',
-  maximumFractionDigits: 0,
-});
 const decisionButtonBase = 'inline-flex items-center justify-center rounded-lg border bg-transparent px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
 
 function requestAmount(record: RequisitionRecord) {
@@ -563,8 +558,8 @@ export function BudgetApprovalPage({
           : 'Budget not available';
         return [
           requestReference(record.id), record.title || 'Purchase request', record.department_name || '',
-          record.requester_name || '', amountIsComplete(record) ? money.format(requestAmount(record)) : 'Price pending',
-          budgetStatus, status, new Date(record.submitted_at || record.created_at).toLocaleDateString(),
+          record.requester_name || '', amountIsComplete(record) ? formatMoney(requestAmount(record)) : 'Price pending',
+          budgetStatus, status, formatDate(record.submitted_at || record.created_at),
         ];
       });
       const csv = [['Request No.', 'Description', 'Department', 'Requested by', 'Value (UGX)', 'Budget status', 'Status', 'Submitted'], ...rows]
@@ -578,7 +573,7 @@ export function BudgetApprovalPage({
       URL.revokeObjectURL(url);
     };
     const compactPendingValue = pendingValueIsComplete
-      ? `UGX ${new Intl.NumberFormat('en-UG', { notation: 'compact', maximumFractionDigits: 1 }).format(pendingValue)}`
+      ? formatMoneyCompact(pendingValue)
       : 'Price pending';
 
     return (
@@ -695,10 +690,10 @@ export function BudgetApprovalPage({
                         <td><span className="review-description">{itemDescription}</span>{record.required_date && <small className="review-due-date">Due {new Date(`${record.required_date}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</small>}</td>
                         <td>{record.department_name || '—'}</td>
                         <td>{record.requester_name || '—'}</td>
-                        <td className="review-value-cell">{amountIsComplete(record) ? money.format(requestAmount(record)).replace('UGX', '').trim() : 'Price pending'}</td>
+                        <td className="review-value-cell">{amountIsComplete(record) ? formatMoney(requestAmount(record)).replace('UGX', '').trim() : 'Price pending'}</td>
                         <td><span className={`review-status-badge ${budgetClass}`}>{budgetStatus}</span></td>
                         <td><span className={`review-status-badge ${statusClass}`}>{statusLabel}</span></td>
-                        <td>{submitted.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</td>
+                        <td>{formatDate(submitted)}</td>
                       </tr>
                     );
                   }) : <tr><td colSpan={8} className="review-empty-cell">No {filter.toLocaleLowerCase()} requests match these filters.</td></tr>}
@@ -973,10 +968,10 @@ export function BudgetApprovalPage({
 
         <section className="budget-approval-summary-card rounded-xl border border-line bg-panel p-4">
           <h2 className="mb-2 text-xs font-semibold">{filter === 'All' ? 'Total value' : isReadOnlyStatus ? `${filter} value` : 'Pending value'}</h2>
-          <p className="m-0 text-xl font-bold">{filter === 'Approved' ? money.format(approvedValue) : filter === 'Returned' ? money.format(returnedValue) : filter === 'Rejected' ? money.format(rejectedValue) : filter === 'All' ? money.format(allValue) : pendingValueIsComplete ? money.format(pendingValue) : 'Pending pricing'}</p>
+          <p className="m-0 text-xl font-bold">{filter === 'Approved' ? formatMoney(approvedValue) : filter === 'Returned' ? formatMoney(returnedValue) : filter === 'Rejected' ? formatMoney(rejectedValue) : filter === 'All' ? formatMoney(allValue) : pendingValueIsComplete ? formatMoney(pendingValue) : 'Pending pricing'}</p>
           <div className="mt-4 flex h-2 overflow-hidden rounded-full bg-surface" aria-label={`${isReadOnlyStatus ? filter : 'Pending'} value by department`}>
             {visibleDepartmentShares.map((department) => (
-              <span key={department.name} style={{ width: `${department.share}%`, backgroundColor: department.color }} title={`${department.name}: ${money.format(department.amount)}`} />
+              <span key={department.name} style={{ width: `${department.share}%`, backgroundColor: department.color }} title={`${department.name}: ${formatMoney(department.amount)}`} />
             ))}
           </div>
           <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-muted">
@@ -1052,9 +1047,9 @@ export function BudgetApprovalPage({
                       <td className="px-3 py-3"><strong className="block text-content">{record.title || 'Purchase request'}</strong><span className="mt-1 block text-muted">{requestReference(record.id)} · {record.requester_name || 'Requester'}</span></td>
                       <td className="px-3 py-3">{record.department_name || '—'}</td>
                       <td className="px-3 py-3">{record.cost_centre || '—'}</td>
-                      <td className="px-3 py-3 font-bold">{amountIsComplete(record) ? money.format(requestAmount(record)) : 'Price pending'}</td>
+                      <td className="px-3 py-3 font-bold">{amountIsComplete(record) ? formatMoney(requestAmount(record)) : 'Price pending'}</td>
                       <td className="px-3 py-3"><span className={`rounded-full px-2 py-1 font-semibold ${statusColor}`}>{filter}</span></td>
-                      <td className="px-3 py-3 text-muted">{new Date((filter === 'All' ? record.updated_at : latest?.created_at) || record.updated_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</td>
+                      <td className="px-3 py-3 text-muted">{formatDate((filter === 'All' ? record.updated_at : latest?.created_at) || record.updated_at)}</td>
                     </tr>;
                   })}</tbody>
                 </table>
@@ -1070,7 +1065,7 @@ export function BudgetApprovalPage({
                 <p className="mb-4 mt-1 text-[10px] text-muted">{detail.department_name || 'Department'} · {requestReference(detail.id)}</p>
                 {loadingDetailsId === detail.id && <p role="status" className="mb-3 text-[10px] text-muted">Loading request details…</p>}
                 <dl className="grid grid-cols-2 gap-x-3 gap-y-3 text-[10px]">
-                  <div><dt className="text-muted">Amount</dt><dd className="mb-0 mt-1 font-bold">{amountIsComplete(detail) ? money.format(requestAmount(detail)) : 'Price pending'}</dd></div>
+                  <div><dt className="text-muted">Amount</dt><dd className="mb-0 mt-1 font-bold">{amountIsComplete(detail) ? formatMoney(requestAmount(detail)) : 'Price pending'}</dd></div>
                   <div><dt className="text-muted">Budget line</dt><dd className="mb-0 mt-1 font-bold">{extras.budget_line_name || extras.budget_line || 'Not provided'}</dd></div>
                   <div><dt className="text-muted">Department</dt><dd className="mb-0 mt-1 font-bold">{detail.department_name || 'Not provided'}</dd></div>
                   <div><dt className="text-muted">Cost centre</dt><dd className="mb-0 mt-1 font-bold">{detail.cost_centre || 'Not provided'}</dd></div>
@@ -1103,9 +1098,9 @@ export function BudgetApprovalPage({
                       <td className="px-3 py-3"><strong className="block text-content">{record.title || 'Purchase request'}</strong><span className="mt-1 block text-muted">{requestReference(record.id)} · {record.requester_name || 'Requester'}</span></td>
                       <td className="px-3 py-3">{record.department_name || '—'}</td>
                       <td className="px-3 py-3">{record.cost_centre || '—'}</td>
-                      <td className="px-3 py-3 font-bold">{amountIsComplete(record) ? money.format(requestAmount(record)) : 'Price pending'}</td>
+                      <td className="px-3 py-3 font-bold">{amountIsComplete(record) ? formatMoney(requestAmount(record)) : 'Price pending'}</td>
                       <td className="px-3 py-3"><span className={`rounded-full px-2 py-1 font-semibold ${budgetStatus === 'Budget available' && (availableAfter ?? -1) >= 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'}`}>{budgetStatus}</span></td>
-                      <td className="px-3 py-3 text-muted">{new Date(record.submitted_at || record.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</td>
+                      <td className="px-3 py-3 text-muted">{formatDate(record.submitted_at || record.created_at)}</td>
                     </tr>;
                   })}</tbody>
                 </table>
@@ -1122,7 +1117,7 @@ export function BudgetApprovalPage({
                 <p className="mb-4 mt-1 text-[10px] text-muted">{detail.department_name || 'Department'} · {requestReference(detail.id)}</p>
                 {loadingDetailsId === detail.id && <p role="status" className="mb-3 text-[10px] text-muted">Loading request details…</p>}
                 <dl className="grid grid-cols-2 gap-x-3 gap-y-3 text-[10px]">
-                  <div><dt className="text-muted">Amount</dt><dd className="mb-0 mt-1 font-bold">{amountIsComplete(detail) ? money.format(requestAmount(detail)) : 'Price pending'}</dd></div>
+                  <div><dt className="text-muted">Amount</dt><dd className="mb-0 mt-1 font-bold">{amountIsComplete(detail) ? formatMoney(requestAmount(detail)) : 'Price pending'}</dd></div>
                   <div><dt className="text-muted">Budget line</dt><dd className="mb-0 mt-1 font-bold">{extras.budget_line_name || extras.budget_line || 'Not provided'}</dd></div>
                   <div><dt className="text-muted">Department</dt><dd className="mb-0 mt-1 font-bold">{detail.department_name || 'Not provided'}</dd></div>
                   <div><dt className="text-muted">Cost centre</dt><dd className="mb-0 mt-1 font-bold">{detail.cost_centre || 'Not provided'}</dd></div>
@@ -1131,7 +1126,7 @@ export function BudgetApprovalPage({
                 <label className="mt-3 grid gap-1 text-[10px] text-muted">Reason or comment (required to reject or return)
                   <textarea rows={3} value={decisionNotes[selected.id] ?? ''} onChange={(event) => setDecisionNotes((current) => ({ ...current, [selected.id]: event.target.value }))} className="w-full rounded-lg border border-line bg-panel px-3 py-2 text-xs text-content" />
                 </label>
-                {detail.department_budget?.exceeds_available && <p role="alert" className="mb-0 mt-2 text-[10px] font-semibold text-rose-700">This request exceeds the remaining department budget by {money.format(Math.abs(after ?? 0))}.</p>}
+                {detail.department_budget?.exceeds_available && <p role="alert" className="mb-0 mt-2 text-[10px] font-semibold text-rose-700">This request exceeds the remaining department budget by {formatMoney(Math.abs(after ?? 0))}.</p>}
                 <div className="mt-3 grid grid-cols-3 gap-2">
                   <button type="button" className="budget-holder-decision-button rounded-lg border px-2 py-2 text-[10px] font-semibold text-white disabled:opacity-50" disabled={savingId === selected.id} onClick={() => openApprovalDialog(reviewDetails[selected.id] ?? selected)}>Approve</button>
                   <button type="button" className="budget-holder-decision-button rounded-lg border px-2 py-2 text-[10px] font-semibold text-white disabled:opacity-50" disabled={savingId === selected.id} onClick={() => { setActionError(''); setActionPage({ type: 'return', record: selected }); }}>Return for correction</button>
@@ -1175,7 +1170,7 @@ export function BudgetApprovalPage({
                     </div>
                   </div>
                   <div className="text-right">
-                    <p className="m-0 text-base font-bold">{priced ? money.format(amount) : 'Price pending'}</p>
+                    <p className="m-0 text-base font-bold">{priced ? formatMoney(amount) : 'Price pending'}</p>
                     <p className="mb-0 mt-0.5 text-[9px] text-muted">{requestReference(record.id)}</p>
                     <p className="mb-0 text-[9px] text-muted">{approvedRecord ? 'Approved' : rejectedRecord ? 'Rejected' : 'Waiting for your decision'}</p>
                   </div>
@@ -1200,7 +1195,7 @@ export function BudgetApprovalPage({
                     <span className="block font-semibold">Department budget{requestBudget?.financial_year?.name ? ` · ${requestBudget.financial_year.name}` : ''}</span>
                     <span className="block text-muted">Request cost centre: {record.cost_centre || 'Not specified'}</span>
                     {requestBudget?.has_budget ? (
-                      <span className="block text-muted">Allocated {money.format(Number(requestBudget.allocated))} · Available before request {money.format(Number(requestBudget.available))} · Request {money.format(Number(requestBudget.request_total))} · After request {money.format(Number(requestBudget.available_after_request))}</span>
+                      <span className="block text-muted">Allocated {formatMoney(Number(requestBudget.allocated))} · Available before request {formatMoney(Number(requestBudget.available))} · Request {formatMoney(Number(requestBudget.request_total))} · After request {formatMoney(Number(requestBudget.available_after_request))}</span>
                     ) : (
                       <span className="block text-muted">{requestBudget ? 'No budget allocation is configured for this department and financial year.' : 'Department budget details are unavailable; approval is blocked until they load.'}</span>
                     )}
@@ -1230,7 +1225,7 @@ export function BudgetApprovalPage({
                   </div>
                 )}
 
-                {requestBudget?.has_budget && requestBudget.exceeds_available && <p role="alert" className="mb-0 mt-2 rounded-md border border-rose-300 bg-rose-50 px-3 py-2 text-[10px] font-semibold text-rose-800">Insufficient department budget: this request exceeds the available balance by {money.format(Math.abs(after ?? 0))}. Budget Holder approval is blocked.</p>}
+                {requestBudget?.has_budget && requestBudget.exceeds_available && <p role="alert" className="mb-0 mt-2 rounded-md border border-rose-300 bg-rose-50 px-3 py-2 text-[10px] font-semibold text-rose-800">Insufficient department budget: this request exceeds the available balance by {formatMoney(Math.abs(after ?? 0))}. Budget Holder approval is blocked.</p>}
                 {requestBudget && !requestBudget.has_budget && <p role="alert" className="mb-0 mt-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-[10px] font-semibold text-amber-900">No department budget is available for this financial year. Budget Holder approval is blocked.</p>}
 
                 {expandedRequestId === record.id && (
@@ -1240,10 +1235,10 @@ export function BudgetApprovalPage({
                       if (!detail) return <p className="m-0 text-xs text-muted">Request details are unavailable.</p>;
                       return <div className="grid gap-3 text-xs">
                         <div><h3 className="m-0 text-xs font-semibold">Justification</h3><p className="mb-0 mt-1 whitespace-pre-wrap text-muted">{detail.justification || detail.emergency_justification || 'No justification was provided.'}</p></div>
-                        <div><h3 className="m-0 text-xs font-semibold">Items</h3>{detail.items.length ? <div className="mt-1 overflow-x-auto"><table className="w-full min-w-[420px] text-left"><thead><tr className="border-b border-line text-[10px] text-muted"><th className="py-1.5 pr-3">Item</th><th className="px-2 py-1.5 text-right">Quantity</th><th className="px-2 py-1.5 text-right">Unit cost</th><th className="py-1.5 pl-2 text-right">Line total</th></tr></thead><tbody>{detail.items.map((item, index) => { const unitCost = item.unit_price == null ? null : Number(item.unit_price); const lineTotal = unitCost == null ? null : unitCost * item.quantity; return <tr key={item.id || index} className="border-b border-line last:border-0"><td className="py-2 pr-3">{item.item_name || item.custom_name || item.catalogue_item_name || 'Request item'}{item.custom_details && <small className="block text-muted">{item.custom_details}</small>}</td><td className="px-2 py-2 text-right">{item.quantity} {item.unit || ''}</td><td className="px-2 py-2 text-right">{unitCost == null ? 'Price pending' : money.format(unitCost)}</td><td className="py-2 pl-2 text-right">{lineTotal == null ? '—' : money.format(lineTotal)}</td></tr>; })}</tbody></table></div> : <p className="mb-0 mt-1 text-muted">No items listed.</p>}</div>
+                        <div><h3 className="m-0 text-xs font-semibold">Items</h3>{detail.items.length ? <div className="mt-1 overflow-x-auto"><table className="w-full min-w-[420px] text-left"><thead><tr className="border-b border-line text-[10px] text-muted"><th className="py-1.5 pr-3">Item</th><th className="px-2 py-1.5 text-right">Quantity</th><th className="px-2 py-1.5 text-right">Unit cost</th><th className="py-1.5 pl-2 text-right">Line total</th></tr></thead><tbody>{detail.items.map((item, index) => { const unitCost = item.unit_price == null ? null : Number(item.unit_price); const lineTotal = unitCost == null ? null : unitCost * item.quantity; return <tr key={item.id || index} className="border-b border-line last:border-0"><td className="py-2 pr-3">{item.item_name || item.custom_name || item.catalogue_item_name || 'Request item'}{item.custom_details && <small className="block text-muted">{item.custom_details}</small>}</td><td className="px-2 py-2 text-right">{item.quantity} {item.unit || ''}</td><td className="px-2 py-2 text-right">{unitCost == null ? 'Price pending' : formatMoney(unitCost)}</td><td className="py-2 pl-2 text-right">{lineTotal == null ? '—' : formatMoney(lineTotal)}</td></tr>; })}</tbody></table></div> : <p className="mb-0 mt-1 text-muted">No items listed.</p>}</div>
                         {detail.technical_specifications && <div><h3 className="m-0 text-xs font-semibold">Specifications</h3><p className="mb-0 mt-1 whitespace-pre-wrap text-muted">{detail.technical_specifications}</p></div>}
                         <div><h3 className="m-0 text-xs font-semibold">Supporting documents</h3>{detail.attachments?.length ? <ul className="mb-0 mt-1 grid list-none gap-1 p-0">{detail.attachments.map((attachment) => <li key={attachment.id}><a className="text-sky-800 underline" href={attachment.file} target="_blank" rel="noreferrer">{attachment.original_name || 'Open attachment'}</a></li>)}</ul> : <p className="mb-0 mt-1 text-muted">No supporting documents attached.</p>}</div>
-                        {detail.reviews?.length ? <div><h3 className="m-0 text-xs font-semibold">Decision history</h3><ol className="mb-0 mt-1 grid list-none gap-2 p-0">{detail.reviews.map((review) => <li key={review.id} className="rounded-md border border-line bg-panel p-2"><p className="m-0 font-medium">{review.decision_display} · {review.level_name || 'Approval stage'}</p><p className="mb-0 mt-1 text-muted">{review.reviewer_name || 'Reviewer'} · {new Date(review.created_at).toLocaleString()}</p>{review.comment && <p className="mb-0 mt-1 whitespace-pre-wrap text-muted">{review.comment}</p>}</li>)}</ol></div> : null}
+                        {detail.reviews?.length ? <div><h3 className="m-0 text-xs font-semibold">Decision history</h3><ol className="mb-0 mt-1 grid list-none gap-2 p-0">{detail.reviews.map((review) => <li key={review.id} className="rounded-md border border-line bg-panel p-2"><p className="m-0 font-medium">{review.decision_display} · {review.level_name || 'Approval stage'}</p><p className="mb-0 mt-1 text-muted">{review.reviewer_name || 'Reviewer'} · {formatDateTime(review.created_at)}</p>{review.comment && <p className="mb-0 mt-1 whitespace-pre-wrap text-muted">{review.comment}</p>}</li>)}</ol></div> : null}
                       </div>;
                     })()}
                   </section>

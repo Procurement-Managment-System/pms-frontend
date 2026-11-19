@@ -3,6 +3,7 @@ import { LuArrowLeft, LuExternalLink, LuFilter, LuSearch } from 'react-icons/lu'
 import { DashboardPageLayout } from '../../components/layout/DashboardPageLayout.tsx';
 import { ProcurementWorkflowStages } from '../../components/procurement/ProcurementWorkflowStages.tsx';
 import { SupplierQuotationDetailsPage } from './SupplierQuotationDetailsPage.tsx';
+import { formatAmount } from '../../lib/format/index.ts';
 
 type QuoteStatus = 'Completed' | 'Not assigned';
 type QuoteTab = 'All' | 'Opened' | 'Unopened';
@@ -25,8 +26,6 @@ const quotations: SupplierQuotation[] = [
   { id: 'REQ-2026-0142', supplier: 'Creative Office Depot', amount: 980000, delivery: '14 days', validity: '12 mo', status: 'Completed', received: '01 Nov', opened: false },
   { id: 'REQ-2026-0141', supplier: 'Bytewise Ltd', amount: 630000, delivery: '28 days', validity: '6 mo', status: 'Not assigned', received: '30 Oct', opened: false },
 ];
-
-const money = new Intl.NumberFormat('en-UG', { maximumFractionDigits: 0 });
 
 type PriceComparison = { position: number; spread: number; label: string; tone: string };
 
@@ -98,7 +97,7 @@ export function SupplierQuotationsPage({ onBack, onNavigateStage, requisitionVie
               return <tr key={`${quote.id}-${quote.supplier}-${index}`} className="transition-colors hover:bg-accent/10">
               <td className="whitespace-nowrap px-3 py-3 font-semibold text-content">{quote.id}</td>
               <td className="px-3 py-3 text-content">{quote.supplier}</td>
-              <td className="whitespace-nowrap px-3 py-3 text-content">{money.format(quote.amount)}</td>
+              <td className="whitespace-nowrap px-3 py-3 text-content">{formatAmount(quote.amount)}</td>
               <td className="min-w-[150px] px-3 py-3">
                 {comparison ? <div className="space-y-1" title={`${comparison.label} for this requisition; ${comparison.spread.toFixed(1)}% above its lowest offer`}>
                   <div className="flex items-center justify-between gap-2 text-[9px]">

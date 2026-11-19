@@ -15,6 +15,7 @@ import { useDepartmentBudget } from '../../hooks/department-head/budgets/useDepa
 import type { SavedRequisition } from '../../api/requisitions/RequisitionService.ts';
 import '../../styles/department-head/createPurchaseRequest.css';
 import '../../styles/department-head/compactWorkspaceTypography.css';
+import { formatDate } from '../../lib/format/index.ts';
 
 type RequisitionStatus = SavedRequisition['status'];
 type ReportKind = 'requests' | 'spending' | 'procurement_activity';
@@ -43,13 +44,6 @@ const requisitionStatuses: { value: RequisitionStatus; label: string }[] = [
 
 function reportKindFor(type: ReportType): ReportKind | null {
   return reportKinds.find((kind) => kind.matches(type))?.id ?? null;
-}
-
-function formatDate(value: string | undefined) {
-  if (!value) return '—';
-  const date = new Date(value.length === 10 ? `${value}T12:00:00` : value);
-  if (Number.isNaN(date.getTime())) return '—';
-  return new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(date);
 }
 
 function reportPeriod(item: ReportHistoryItem) {
@@ -85,7 +79,6 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme }: {
   dark: boolean;
   toggleTheme: () => void;
 }) {
-  const [workspaceSearch, setWorkspaceSearch] = useState('');
   const [types, setTypes] = useState<ReportType[]>([]);
   const [history, setHistory] = useState<ReportHistoryItem[]>([]);
   const [departmentSummary, setDepartmentSummary] = useState<DepartmentDashboardResponse | null>(null);
@@ -270,7 +263,6 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme }: {
     activePage="reports"
     className="dh-reports-screen"
     contentClassName="min-w-0"
-    header={{ onNotice: (message) => { setReportMessage(message); setReportMessageKind('info'); }, searchValue: workspaceSearch, onSearch: setWorkspaceSearch }}
     mainClassName="purchase-main department-head-requests flex min-w-0 flex-col gap-4 dh-reports-main"
   >
         <section className="dh-reports-page-heading" aria-labelledby="department-reports-title">

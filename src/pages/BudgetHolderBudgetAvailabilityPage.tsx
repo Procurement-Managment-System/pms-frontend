@@ -8,10 +8,7 @@ import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/req
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import '../styles/budget-holder/availability.css';
 import '../styles/budget-holder/available-budget.css';
-
-const currency = (amount: number | null | undefined) => amount == null
-  ? 'UGX 0'
-  : 'UGX ' + new Intl.NumberFormat('en-UG', { maximumFractionDigits: 0 }).format(amount);
+import { formatMoney } from '../lib/format/index.ts';
 
 function requestAmount(record: RequisitionRecord): number | null {
   if (record.items.length && record.items.every((item) => item.unit_price != null)) {
@@ -148,10 +145,10 @@ export function BudgetHolderBudgetAvailabilityPage({ onOpenExceptionalBudget, on
       {!loading && !error && !budgets.length && <p role="status" className="rounded-lg border border-line bg-panel p-4 text-sm text-muted">No active department budget data is available for your account. Summary figures are shown as unavailable.</p>}
       <>
         <section className="bhav-summary" aria-label="Department budget balances">
-          <BudgetMetricCard label="Budget allocated" value={currency(totalAllocated)} detail={budget?.department.name ?? departments.find((item) => item.id === departmentId)?.name ?? 'Choose department'} icon={LuWallet} tone="blue" />
-          <BudgetMetricCard label="Committed budget" value={currency(totalCommitted)} detail="Confirmed purchase orders only" icon={LuClock3} tone="amber" />
-          <BudgetMetricCard label="Total spend" value={currency(totalSpent)} detail="Paid so far" icon={LuCoins} tone="green" />
-          <BudgetMetricCard label="Available budget" value={currency(totalAvailable)} detail="Allocated minus committed and spent" icon={LuCheck} tone="violet" />
+          <BudgetMetricCard label="Budget allocated" value={formatMoney(totalAllocated)} detail={budget?.department.name ?? departments.find((item) => item.id === departmentId)?.name ?? 'Choose department'} icon={LuWallet} tone="blue" />
+          <BudgetMetricCard label="Committed budget" value={formatMoney(totalCommitted)} detail="Confirmed purchase orders only" icon={LuClock3} tone="amber" />
+          <BudgetMetricCard label="Total spend" value={formatMoney(totalSpent)} detail="Paid so far" icon={LuCoins} tone="green" />
+          <BudgetMetricCard label="Available budget" value={formatMoney(totalAvailable)} detail="Allocated minus committed and spent" icon={LuCheck} tone="violet" />
         </section>
         <div className="bhav-content-grid">
           <section className="bha-table-panel" aria-label="Department availability by cost centre">
@@ -167,7 +164,7 @@ export function BudgetHolderBudgetAvailabilityPage({ onOpenExceptionalBudget, on
                 const rowAvailable = singleCostCentre ? budget?.available : null;
                 const rowUtilization = singleCostCentre ? budget?.utilizationPercent : null;
                 const budgetLines = center.lines.map((line) => `${line.code} · ${line.name}`).join(', ');
-                return <tr key={center.id}><td><strong className="bha-code">{center.code}</strong><small className="bha-secondary">{center.name}</small></td><td>{budgetLines || '—'}</td><td>{currency(center.allocated)}</td><td>{currency(committedValue)}</td><td>{currency(rowSpent)}</td><td>{currency(rowAvailable)}</td><td>{rowUtilization == null ? '—' : <div className="bhav-util"><span><i style={{ width: `${Math.min(100, rowUtilization)}%` }}/></span><b>{rowUtilization.toFixed(0)}%</b></div>}</td></tr>;
+                return <tr key={center.id}><td><strong className="bha-code">{center.code}</strong><small className="bha-secondary">{center.name}</small></td><td>{budgetLines || '—'}</td><td>{formatMoney(center.allocated)}</td><td>{formatMoney(committedValue)}</td><td>{formatMoney(rowSpent)}</td><td>{formatMoney(rowAvailable)}</td><td>{rowUtilization == null ? '—' : <div className="bhav-util"><span><i style={{ width: `${Math.min(100, rowUtilization)}%` }}/></span><b>{rowUtilization.toFixed(0)}%</b></div>}</td></tr>;
               })}
               {!visibleCostCentres.length && <tr><td colSpan={7} className="bha-empty">{loading ? 'Loading cost-centre allocations…' : error ? 'Cost-centre allocations are unavailable until the budget service responds.' : departments.length && budget ? 'No cost centre or budget-line allocations match these filters.' : 'Cost-centre allocation data is not available for this department.'}</td></tr>}
             </tbody></table></div>
@@ -177,8 +174,8 @@ export function BudgetHolderBudgetAvailabilityPage({ onOpenExceptionalBudget, on
             <h2>Is the budget available?</h2>
             <label>Request from your queue<select value={selectedRequest?.id ?? ''} onChange={(event) => setSelectedRequestId(event.target.value ? Number(event.target.value) : null)}><option value="">{requestsLoading ? 'Loading requests…' : selectedRequests.length ? 'Select a request' : 'No requests available'}</option>{selectedRequests.map((record) => <option key={record.id} value={record.id}>{record.title || 'Purchase request'} · REQ-{String(record.id).padStart(4, '0')}</option>)}</select></label>
             {selectedRequest ? <>
-              <dl><div><dt>Requested amount</dt><dd>{currency(requestedAmount)}</dd></div><div><dt>Available balance</dt><dd>{currency(available)}</dd></div></dl>
-              {sufficient == null ? <p className="bhav-result bhav-result-muted">A priced request and live department balance are needed to complete this check.</p> : sufficient ? <p role="status" className="bhav-result bhav-result-ok">Budget available · {currency(available! - requestedAmount!)} would remain</p> : <><p role="status" className="bhav-result bhav-result-short">Insufficient budget · shortfall {currency(requestedAmount! - available!)}</p><button type="button" className="bhav-exception-button" onClick={onOpenExceptionalBudget} disabled={!onOpenExceptionalBudget}>Open in Exceptional Budget</button></>}
+              <dl><div><dt>Requested amount</dt><dd>{formatMoney(requestedAmount)}</dd></div><div><dt>Available balance</dt><dd>{formatMoney(available)}</dd></div></dl>
+              {sufficient == null ? <p className="bhav-result bhav-result-muted">A priced request and live department balance are needed to complete this check.</p> : sufficient ? <p role="status" className="bhav-result bhav-result-ok">Budget available · {formatMoney(available! - requestedAmount!)} would remain</p> : <><p role="status" className="bhav-result bhav-result-short">Insufficient budget · shortfall {formatMoney(requestedAmount! - available!)}</p><button type="button" className="bhav-exception-button" onClick={onOpenExceptionalBudget} disabled={!onOpenExceptionalBudget}>Open in Exceptional Budget</button></>}
             </> : <p className="bhav-result bhav-result-muted">{requestsLoading ? 'Loading your submitted requests…' : 'No requests in your Budget Holder queue for this department.'}</p>}
           </aside>
         </div>

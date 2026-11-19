@@ -1,10 +1,12 @@
 import type { BudgetCommitment, BudgetMetric } from '../../../api/budgets/budgetTypes.ts';
-import { formatBudgetAmount, formatBudgetDate } from '../../../utils/budgets/budgetFormatters.ts';
 import { labelPeriod } from '../../../utils/budgets/budgetPeriods.ts';
 import { budgetStatus, type BudgetStatus } from '../../../utils/budgets/budgetStatus.ts';
 import { useRequestBudgetImpact } from '../../../hooks/department-head/budgets/useRequestBudgetImpact.ts';
 import { useMemo } from 'react';
 import { LuTriangleAlert } from 'react-icons/lu';
+import { formatDate, formatMoney } from '../../../lib/format/index.ts';
+import { budgetHealthStatus } from '../../../lib/status/index.ts';
+import { StatusBadge } from '../../status/StatusBadge.tsx';
 
 export function BudgetPageHeader({ title, departmentName, onBack, backLabel = 'Requests' }: { title: string; departmentName?: string; onBack: () => void; backLabel?: string }) {
   return <div className="flex min-w-0 flex-col gap-1">
@@ -23,22 +25,14 @@ export function BudgetSummaryCards({ allocation, available, commitments, utiliza
   ];
   const cardClass = 'grid min-h-[92px] content-start gap-1.5 rounded-xl border border-line bg-panel p-3 text-left text-content shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-[#a5b9d6] hover:shadow-lg';
   return <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">{cards.map((card) => {
-    const content = <><span className="text-[10px] text-muted">{card.label}</span><strong className="text-[17px] leading-tight font-semibold text-content">{card.key === 'utilization' ? card.amount === null ? 'Unavailable' : `${card.amount.toFixed(0)}%` : formatBudgetAmount(card.amount)}</strong><small className="text-[9px] text-subtle">{card.description}</small></>;
+    const content = <><span className="text-[10px] text-muted">{card.label}</span><strong className="text-[17px] leading-tight font-semibold text-content">{card.key === 'utilization' ? card.amount === null ? 'Unavailable' : `${card.amount.toFixed(0)}%` : formatMoney(card.amount)}</strong><small className="text-[9px] text-subtle">{card.description}</small></>;
     return interactive ? <button type="button" key={card.key} className={`${cardClass} cursor-pointer`} onClick={() => onOpen(card.key)}>{content}</button> : <div key={card.key} className={cardClass}>{content}</div>;
   })}</div>;
 }
 
-const statusTone: Record<BudgetStatus, string> = {
-  healthy: 'bg-[#e9f4ed] text-[#287448] dark:bg-[#163d2d] dark:text-[#8ed4a4]',
-  'near-limit': 'bg-[#fff4d6] text-[#946400] dark:bg-[#493a1d] dark:text-[#f1c768]',
-  'over-budget': 'bg-[#fde8e8] text-[#a52f2f] dark:bg-[#4b252a] dark:text-[#f3a0a0]',
-  unavailable: 'bg-[#edf0f5] text-[#637083] dark:bg-[#343c52] dark:text-[#c1c8d5]',
-};
-
-export function BudgetStatusBadge({ status, utilization, label: customLabel }: { status?: BudgetStatus; utilization?: number | null; label?: string }) {
-  const value = status || budgetStatus(utilization ?? null);
-  const label = customLabel || (value === 'healthy' ? 'Within budget' : value === 'near-limit' ? 'Near limit' : value === 'over-budget' ? 'Over budget' : 'Allocation unavailable');
-  return <span className={`inline-flex w-max whitespace-nowrap rounded-full px-2 py-1 text-[9px] font-semibold ${statusTone[value]}`}>{label}</span>;
+export function BudgetStatusBadge({ status, utilization, label }: { status?: BudgetStatus; utilization?: number | null; label?: string }) {
+  const display = budgetHealthStatus(status || budgetStatus(utilization ?? null));
+  return <StatusBadge status={label ? { ...display, label } : display} />;
 }
 
 const utilizationFill = { healthy: 'bg-[#426ba4]', 'near-limit': 'bg-[#db9b19]', 'over-budget': 'bg-[#d74949]', unavailable: 'bg-[#8490a3]' } as const;
@@ -61,7 +55,7 @@ export function BudgetUtilizationCard({ value, onClick }: { value: number | null
 }
 
 export function BudgetCommitmentRow({ item, onView }: { item: BudgetCommitment; onView: (id: number) => void }) {
-  return <tr className="border-t border-line align-middle text-[10px] text-muted"><td className="whitespace-normal px-3 py-2.5"><strong className="block font-semibold text-content">{item.reference}</strong><small className="mt-0.5 block text-[9px] text-subtle">{item.title}</small></td><td className="px-3 py-2.5">{item.costCentre}</td><td className="px-3 py-2.5">{item.requester}</td><td className="px-3 py-2.5"><BudgetStatusBadge status={item.status.toUpperCase() === 'APPROVED' ? 'healthy' : 'near-limit'} label={item.status} /></td><td className="px-3 py-2.5">{formatBudgetAmount(item.amount)}</td><td className="px-3 py-2.5">{formatBudgetDate(item.date)}</td><td className="px-3 py-2.5"><button className="whitespace-nowrap rounded-md bg-[#eaf0fa] px-2 py-1.5 text-[9px] font-medium text-[#345b91] hover:brightness-95 dark:bg-[#2e3b56] dark:text-[#c1d4f1]" type="button" onClick={() => onView(item.id)}>View request</button></td></tr>;
+  return <tr className="border-t border-line align-middle text-[10px] text-muted"><td className="whitespace-normal px-3 py-2.5"><strong className="block font-semibold text-content">{item.reference}</strong><small className="mt-0.5 block text-[9px] text-subtle">{item.title}</small></td><td className="px-3 py-2.5">{item.costCentre}</td><td className="px-3 py-2.5">{item.requester}</td><td className="px-3 py-2.5"><BudgetStatusBadge status={item.status.toUpperCase() === 'APPROVED' ? 'healthy' : 'near-limit'} label={item.status} /></td><td className="px-3 py-2.5">{formatMoney(item.amount)}</td><td className="px-3 py-2.5">{formatDate(item.date)}</td><td className="px-3 py-2.5"><button className="whitespace-nowrap rounded-md bg-[#eaf0fa] px-2 py-1.5 text-[9px] font-medium text-[#345b91] hover:brightness-95 dark:bg-[#2e3b56] dark:text-[#c1d4f1]" type="button" onClick={() => onView(item.id)}>View request</button></td></tr>;
 }
 
 export function BudgetEmptyState({ title = 'No budget commitments yet', detail = 'Approved and pending requests that reserve budget will appear here.' }: { title?: string; detail?: string }) {
@@ -129,9 +123,9 @@ export function RequestBudgetImpact({
   if (error) return <section className={panel + ' border-rose-300 bg-rose-50 dark:border-rose-900 dark:bg-rose-950/30'} role="alert"><h2 className="m-0 text-[13px] font-semibold">Budget impact couldn't be loaded</h2><p className="mt-2 text-[10px]">{error.message}</p></section>;
   if (!data) return null;
   return <section className={panel}>
-    <div className="flex items-start justify-between gap-3"><div><h2 className="m-0 text-[13px] font-semibold">Budget impact</h2><p className="mt-1 text-[10px] text-muted">{data.snapshot.department.name}</p></div><strong className="text-[15px]">{formatBudgetAmount(data.impact.requestCost)}</strong></div>
-    <dl className="mt-3.5 grid grid-cols-1 gap-2.5 sm:grid-cols-3">{[['Request cost', data.impact.requestCost], ['Balance before', data.impact.balanceBefore], ['Balance after', data.impact.balanceAfter]].map(([label, amount]) => <div className="rounded-lg bg-slate-50 p-2.5 dark:bg-[#292f43]" key={String(label)}><dt className="text-[9px] text-subtle">{label}</dt><dd className="mt-1 text-[11px] font-semibold">{formatBudgetAmount(amount as number | null)}</dd></div>)}</dl>
+    <div className="flex items-start justify-between gap-3"><div><h2 className="m-0 text-[13px] font-semibold">Budget impact</h2><p className="mt-1 text-[10px] text-muted">{data.snapshot.department.name}</p></div><strong className="text-[15px]">{formatMoney(data.impact.requestCost)}</strong></div>
+    <dl className="mt-3.5 grid grid-cols-1 gap-2.5 sm:grid-cols-3">{[['Request cost', data.impact.requestCost], ['Balance before', data.impact.balanceBefore], ['Balance after', data.impact.balanceAfter]].map(([label, amount]) => <div className="rounded-lg bg-slate-50 p-2.5 dark:bg-[#292f43]" key={String(label)}><dt className="text-[9px] text-subtle">{label}</dt><dd className="mt-1 text-[11px] font-semibold">{formatMoney(amount as number | null)}</dd></div>)}</dl>
     {data.impact.balanceBefore === null && <p className="text-[10px] text-[#8a6717] dark:text-[#f1c768]">No approved budget allocation is available, so the remaining balance cannot be checked.</p>}
-    <OverBudgetWarning exceeds={data.impact.exceedsBalance} amount={formatBudgetAmount(Math.abs(data.impact.balanceAfter || 0))} />
+    <OverBudgetWarning exceeds={data.impact.exceedsBalance} amount={formatMoney(Math.abs(data.impact.balanceAfter || 0))} />
   </section>;
 }
