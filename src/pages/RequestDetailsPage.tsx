@@ -18,6 +18,8 @@ import { sampleDepartmentHeadRequests } from '../utils/departmentHeadRequisition
 import '../styles/requests/requests.css';
 import '../styles/finance-review-request.css';
 import { formatDate, formatDateTime, formatMoney } from '../lib/format/index.ts';
+import { requisitionStatus } from '../lib/status/index.ts';
+import { StatusBadge } from '../components/status/StatusBadge.tsx';
 
 interface Props {
   requestId: string;
@@ -40,29 +42,6 @@ interface Props {
   approvalReviewDesign?: boolean;
 }
 
-const statusLabels: Record<string, string> = {
-  DRAFT: 'Draft',
-  SUBMITTED: 'In Progress',
-  APPROVED: 'Approved',
-  RETURNED_FOR_REVISION: 'Returned for Revision',
-  REJECTED: 'Rejected',
-  RECEIVED: 'Received by procurement',
-  DELIVERED: 'Delivered',
-  VERIFIED: 'Delivered',
-  DISPUTED: 'Delivery issue reported',
-};
-
-const statusColors: Record<string, string> = {
-  DRAFT: 'bg-slate-500/15 text-slate-300',
-  SUBMITTED: 'bg-amber-500/15 text-amber-300',
-  APPROVED: 'bg-emerald-500/15 text-emerald-300',
-  RETURNED_FOR_REVISION: 'bg-orange-500/15 text-orange-300',
-  REJECTED: 'bg-rose-500/15 text-rose-300',
-  RECEIVED: 'bg-cyan-500/15 text-cyan-300',
-  DELIVERED: 'bg-sky-500/15 text-sky-300',
-  VERIFIED: 'bg-sky-500/15 text-sky-300',
-  DISPUTED: 'bg-rose-500/15 text-rose-300',
-};
 
 
 function actionBadge(action: string): string {
@@ -426,7 +405,7 @@ export default function RequestDetailsPage({
     request.status === 'RETURNED_FOR_REVISION' ||
     (request.status === 'DRAFT' && Boolean(tracking?.needs_changes)));
   const statusKey = isRejected ? 'REJECTED' : isReturned ? 'RETURNED_FOR_REVISION' : request.status;
-  const statusText = statusLabels[statusKey] ?? request.status_display;
+  const status = requisitionStatus(statusKey);
 
   const rejectionEvent =
     [...history].reverse().find((e) => e.action === (isRejected ? 'REJECTED' : 'RETURNED')) ??
@@ -466,7 +445,7 @@ export default function RequestDetailsPage({
         <ExceptionAuthorizationNotice {...request} />
 
         <section className="finance-review-summary">
-          <div><strong>REQ-{String(request.id).padStart(4, '0')}</strong><span className={`finance-review-status ${statusColors[statusKey] || ''}`}>{statusText}</span><p>{request.title || 'Purchase request'}</p></div>
+          <div><strong>REQ-{String(request.id).padStart(4, '0')}</strong><StatusBadge status={status} /><p>{request.title || 'Purchase request'}</p></div>
           <div><span>Request Type</span><strong>{request.request_type_display || 'Goods & services'}</strong></div>
           <div><span>Estimated Total</span><strong><LuCircleDollarSign size={16}/>{formatMoney(total)}</strong></div>
         </section>
@@ -570,11 +549,7 @@ export default function RequestDetailsPage({
             </small>
           </div>
           <div className="request-overview-actions">
-            <span
-              className={`request-status-pill ${statusColors[statusKey] ?? 'bg-slate-500/15 text-slate-300'}`}
-            >
-              {statusText}
-            </span>
+            <StatusBadge status={status} />
             {request.is_emergency && (
               <span className="rounded-full bg-rose-500/15 px-3 py-1 text-xs font-semibold text-rose-600 dark:text-rose-300">
                 Emergency

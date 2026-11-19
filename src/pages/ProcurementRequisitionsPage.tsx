@@ -13,6 +13,8 @@ import { procurementRulesApi } from '../api/configuration/procurementRules.ts';
 import { solicitationsApi, type SolicitationRecord } from '../api/procurement/solicitations.ts';
 import type { Navigate } from '../types';
 import { formatDate, formatMoney } from '../lib/format/index.ts';
+import { requisitionStatus } from '../lib/status/index.ts';
+import { StatusBadge } from '../components/status/StatusBadge.tsx';
 
 const PAGE_SIZE = 5;
 function amountFor(record: RequisitionRecord): number | null {
@@ -37,15 +39,6 @@ function matchesRule(value: number | null, rule: ProcurementRuleRecord) {
   const min = Number(rule.min_amount);
   const max = rule.max_amount == null ? null : Number(rule.max_amount);
   return value >= min && (max == null || value <= max);
-}
-
-function statusLabel(status: string, sourcingStatus?: string) {
-  if (status === 'SUBMITTED' && sourcingStatus === 'PENDING_APPROVAL') return 'Sourcing approval';
-  const labels: Record<string, string> = {
-    APPROVED: 'Approved', RECEIVED: 'Received', DELIVERED: 'Delivered', VERIFIED: 'Processed',
-    RETURNED_FOR_REVISION: 'Returned', REJECTED: 'Rejected', DISPUTED: 'Delivery issue', SUBMITTED: 'In approval',
-  };
-  return labels[status] ?? status.replaceAll('_', ' ').toLocaleLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
 export function ProcurementRequisitionsPage({ onNavigate, initialWorkflowStage }: { onNavigate?: Navigate; initialWorkflowStage?: string } = {}) {
@@ -165,7 +158,7 @@ export function ProcurementRequisitionsPage({ onNavigate, initialWorkflowStage }
       ['Request ID', 'Description', 'Department', 'Value (UGX)', 'Approval Date', 'Procurement Method', 'Status'],
       ...filtered.map((record) => [
         requestCode(record.id), record.title, record.department_name || '', amountFor(record) ?? '',
-        formatDate(approvalDates[record.id]), solicitationByRequisition.get(record.id)?.kind || record.procurement_method_display || '', statusLabel(record.status),
+        formatDate(approvalDates[record.id]), solicitationByRequisition.get(record.id)?.kind || record.procurement_method_display || '', requisitionStatus(record.status).label,
       ]),
     ];
     const csv = rows.map((row) => row.map((value) => `"${String(value).replaceAll('"', '""')}"`).join(',')).join('\r\n');
@@ -276,7 +269,7 @@ export function ProcurementRequisitionsPage({ onNavigate, initialWorkflowStage }
                 <td className="max-w-[260px] px-3 py-3"><span className="block truncate font-medium text-content" title={record.title}>{record.items[0]?.item_name || record.items[0]?.catalogue_item_name || record.items[0]?.custom_name || record.title || 'Purchase requisition'}</span>{record.items.length > 1 && <span className="mt-0.5 block text-[10px] text-muted">+ {record.items.length - 1} more item{record.items.length === 2 ? '' : 's'}</span>}</td>
                 <td className="whitespace-nowrap px-3 py-3 font-medium text-content">{amount == null ? '—' : formatMoney(amount)}</td>
                 <td className="px-3 py-3 text-content">{record.department_name || '—'}</td>
-                <td className="px-3 py-3"><span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-semibold ${['APPROVED','RECEIVED','DELIVERED','VERIFIED'].includes(record.status) ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200' : ['REJECTED','RETURNED_FOR_REVISION'].includes(record.status) ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200' : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200'}`}>{statusLabel(record.status)}</span></td>
+                <td className="px-3 py-3"><StatusBadge status={requisitionStatus(record.status)} /></td>
                 <td className="whitespace-nowrap px-3 py-3 text-content">{formatDate(record.created_at)}</td>
                 <td className="whitespace-nowrap px-3 py-3"><button type="button" aria-label={`View ${requestCode(record.id)}`} title="View details" className="grid size-8 place-items-center rounded-md border border-line text-content hover:bg-surface" onClick={() => setDetailRecordId(record.id)}><LuEye size={14}/></button>{rule && <span className="sr-only">Suggested rule: {rule.name}</span>}</td>
               </tr>;

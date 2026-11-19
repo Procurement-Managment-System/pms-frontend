@@ -14,6 +14,8 @@ import { OverviewGauge, OverviewStatusChart } from '../components/layout/Overvie
 import { RoleDashboardLayout } from '../components/layout/RoleDashboardLayout.tsx';
 import '../styles/budget-holder/dashboard.css';
 import { formatDate, formatMoney } from '../lib/format/index.ts';
+import { requisitionStatus } from '../lib/status/index.ts';
+import { StatusBadge } from '../components/status/StatusBadge.tsx';
 
 type DashboardProps = {
   onOpenApprovals: () => void;
@@ -378,11 +380,7 @@ export function BudgetHolderDashboardPage({
                     <td>{record.department_name || '—'}</td>
                     <td>{requestAmount(record)}</td>
                     <td>
-                      <span
-                        className={`bho-pill ${record.status === 'APPROVED' ? 'is-approved' : record.status === 'REJECTED' ? 'is-rejected' : 'is-pending'}`}
-                      >
-                        {record.status_display || record.status}
-                      </span>
+                      <StatusBadge status={requisitionStatus(record.status)} />
                     </td>
                     <td>{formatDate(record.updated_at || record.created_at)}</td>
                   </tr>

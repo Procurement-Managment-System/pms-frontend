@@ -4,6 +4,7 @@ import { PurchaseRequestsFilters } from '../components/department-head/PurchaseR
 import { PurchaseRequestsTable } from '../components/department-head/PurchaseRequestsTable.tsx';
 import { useDepartmentHeadPurchaseRequests } from '../hooks/department-head/useDepartmentHeadPurchaseRequests.ts';
 import { requestStatusLabel } from '../utils/departmentHeadRequisition.ts';
+import { REQUISITION_STATUSES } from '../lib/status/index.ts';
 import '../styles/department-head/createPurchaseRequest.css';
 import '../styles/department-head/compactWorkspaceTypography.css';
 
@@ -25,7 +26,7 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onViewRequ
     All: requests.sourceRecords.length,
     Pending: requests.sourceRecords.filter((record) => record.status === 'SUBMITTED' && !requests.trackingById[record.id]?.needs_changes).length,
     Approved: requests.sourceRecords.filter((record) => record.status === 'APPROVED' && !requests.trackingById[record.id]?.needs_changes).length,
-    Rejected: requests.sourceRecords.filter((record) => requestStatusLabel(record, requests.trackingById[record.id]) === 'Rejected').length,
+    Rejected: requests.sourceRecords.filter((record) => requestStatusLabel(record, requests.trackingById[record.id]) === REQUISITION_STATUSES.REJECTED.label).length,
   };
 
   return <DepartmentHeadFrame

@@ -29,6 +29,8 @@ import { RoleDashboardLayout } from '../components/layout/RoleDashboardLayout.ts
 import type { Navigate } from '../types';
 import { requestCode } from '../utils/recordCodes.ts';
 import { formatDate, formatMoney } from '../lib/format/index.ts';
+import { requisitionStatus } from '../lib/status/index.ts';
+import { StatusBadge } from '../components/status/StatusBadge.tsx';
 
 const dashboardColors = ['#f5bd4f', '#8d75ed', '#f58c70', '#4caf73', '#56a3d9'];
 const statusColors: Record<string, string> = {
@@ -206,7 +208,7 @@ export function ProcurementOfficerDashboard({ navigate }: { navigate: Navigate }
                     <td className="py-3 pr-3"><button type="button" onClick={() => navigate('Requisitions')} className="block max-w-[230px] truncate text-left font-semibold text-content hover:underline">{row.title}</button><span className="text-[10px] text-muted">{requestCode(row.id)}</span></td>
                     <td className="py-3 pr-3 text-muted">{row.department_name || '—'}</td>
                     <td className="py-3 pr-3 text-content">{formatMoney(row.estimated_total)}</td>
-                    <td className="py-3 pr-3"><span className="rounded-full bg-surface px-2 py-1 text-[10px] font-medium">{row.status_display || row.status}</span></td>
+                    <td className="py-3 pr-3"><StatusBadge status={requisitionStatus(row.status)} /></td>
                     <td className="py-3 text-muted">{formatDate(row.updated_at)}</td>
                   </tr>
                 ))}

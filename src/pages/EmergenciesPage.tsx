@@ -12,6 +12,8 @@ import {
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import '../styles/requests/requests.css';
 import { formatDate } from '../lib/format/index.ts';
+import { requisitionStatus } from '../lib/status/index.ts';
+import { StatusBadge } from '../components/status/StatusBadge.tsx';
 
 interface EmergenciesPageProps {
   onViewRequest: (id: number) => void;
@@ -22,9 +24,7 @@ type RequestStatusFilter =
 
 function RequestStatus({ request }: { request: RequisitionRecord }) {
   return (
-    <span className={`request-status request-status--${request.status.toLowerCase()}`}>
-      {request.status === 'DRAFT' ? 'Draft' : request.status_display}
-    </span>
+    <StatusBadge status={requisitionStatus(request.status)} />
   );
 }
 

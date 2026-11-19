@@ -5,6 +5,8 @@ import { useRequestBudgetImpact } from '../../../hooks/department-head/budgets/u
 import { useMemo } from 'react';
 import { LuTriangleAlert } from 'react-icons/lu';
 import { formatDate, formatMoney } from '../../../lib/format/index.ts';
+import { budgetHealthStatus } from '../../../lib/status/index.ts';
+import { StatusBadge } from '../../status/StatusBadge.tsx';
 
 export function BudgetPageHeader({ title, departmentName, onBack, backLabel = 'Requests' }: { title: string; departmentName?: string; onBack: () => void; backLabel?: string }) {
   return <div className="flex min-w-0 flex-col gap-1">
@@ -28,17 +30,9 @@ export function BudgetSummaryCards({ allocation, available, commitments, utiliza
   })}</div>;
 }
 
-const statusTone: Record<BudgetStatus, string> = {
-  healthy: 'bg-[#e9f4ed] text-[#287448] dark:bg-[#163d2d] dark:text-[#8ed4a4]',
-  'near-limit': 'bg-[#fff4d6] text-[#946400] dark:bg-[#493a1d] dark:text-[#f1c768]',
-  'over-budget': 'bg-[#fde8e8] text-[#a52f2f] dark:bg-[#4b252a] dark:text-[#f3a0a0]',
-  unavailable: 'bg-[#edf0f5] text-[#637083] dark:bg-[#343c52] dark:text-[#c1c8d5]',
-};
-
-export function BudgetStatusBadge({ status, utilization, label: customLabel }: { status?: BudgetStatus; utilization?: number | null; label?: string }) {
-  const value = status || budgetStatus(utilization ?? null);
-  const label = customLabel || (value === 'healthy' ? 'Within budget' : value === 'near-limit' ? 'Near limit' : value === 'over-budget' ? 'Over budget' : 'Allocation unavailable');
-  return <span className={`inline-flex w-max whitespace-nowrap rounded-full px-2 py-1 text-[9px] font-semibold ${statusTone[value]}`}>{label}</span>;
+export function BudgetStatusBadge({ status, utilization, label }: { status?: BudgetStatus; utilization?: number | null; label?: string }) {
+  const display = budgetHealthStatus(status || budgetStatus(utilization ?? null));
+  return <StatusBadge status={label ? { ...display, label } : display} />;
 }
 
 const utilizationFill = { healthy: 'bg-[#426ba4]', 'near-limit': 'bg-[#db9b19]', 'over-budget': 'bg-[#d74949]', unavailable: 'bg-[#8490a3]' } as const;

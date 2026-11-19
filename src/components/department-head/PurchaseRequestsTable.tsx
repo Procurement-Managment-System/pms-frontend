@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { LuEllipsis, LuEye, LuFileText } from 'react-icons/lu';
 import { requestCode } from '../../utils/recordCodes.ts';
 import type { RequisitionRecord, RequisitionTracking } from '../../api/requisitions/requisitions.ts';
-import { requestStatusDisplay } from '../../utils/departmentHeadRequisition.ts';
+import { requisitionDisplayStatus } from '../../lib/status/index.ts';
+import { StatusBadge } from '../status/StatusBadge.tsx';
 import { PurchaseRequestsPagination } from './PurchaseRequestsPagination.tsx';
 import { formatDate, formatMoney } from '../../lib/format/index.ts';
 
@@ -47,15 +48,13 @@ export function PurchaseRequestsTable({ records, trackingById, loading, error, f
           </tr></thead>
           <tbody>{records.map((record) => {
             const tracking = trackingById[record.id];
-            const display = requestStatusDisplay(record, tracking);
-            const statusLabel = display.label === 'Submitted' ? 'Pending' : display.label;
             return <tr key={record.id}>
               <td className="request-select-column"><input type="checkbox" aria-label={`Select request ${requestCode(record.id)}`} checked={selectedIds.includes(record.id)} onChange={() => toggleRequest(record.id)} /></td>
               <td><strong className="request-code">{requestCode(record.id)}</strong></td>
               <td><span className="request-description">{record.title || itemSummary(record)}</span><small className="request-item-summary">{itemSummary(record)}</small></td>
               <td className="request-amount">{requestAmount(record)}</td>
               <td>{record.department_name || 'Department not set'}</td>
-              <td><span className={`department-head-status status-${display.color}`}>{statusLabel}</span></td>
+              <td><StatusBadge status={requisitionDisplayStatus(record, tracking)} /></td>
               <td>{formatDate(record.updated_at)}</td>
               <td><span className="request-actions">
                 <button className="department-head-row-action" type="button" aria-label={`View request ${requestCode(record.id)}`} onClick={() => onViewRequest(record.id)}><LuEye size={16} /></button>
