@@ -273,7 +273,6 @@ export function DepartmentHeadApprovalsPage({
       dark={dark}
       toggleTheme={toggleTheme}
       activePage="approvals"
-      hidePurchaseRequests
       approvalCount={pending.length}
       className="approvals-workspace"
       mainClassName="purchase-main approval-main"

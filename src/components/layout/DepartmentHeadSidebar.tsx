@@ -25,7 +25,6 @@ interface DepartmentHeadSidebarProps {
   toggleTheme: () => void;
   onNavigate: (page: DepartmentHeadNavPage) => void;
   approvalCount?: number;
-  hidePurchaseRequests?: boolean;
   activeRequestItem?: 'create' | 'categorization' | 'my-requests' | 'drafts';
   profileRole?: string;
   mobileOpen?: boolean;
@@ -34,7 +33,6 @@ interface DepartmentHeadSidebarProps {
 const items = [
   { label: 'overview', displayLabel: 'Overview', icon: LuLayoutDashboard },
   { label: 'approvals', displayLabel: 'Approvals', icon: LuCircleCheck },
-  { label: 'requests', displayLabel: 'Purchase requests', icon: LuClipboardList },
   { label: 'budgets', displayLabel: 'Budgets', icon: LuCalendarDays },
   { label: 'reports', displayLabel: 'Reports', icon: LuChartColumn },
 ];
@@ -76,7 +74,7 @@ export function DepartmentHeadSidebar(props: DepartmentHeadSidebarProps) {
       setSidebar={(value) => {
         if (!value) props.onCloseMobile?.();
       }}
-      items={props.hidePurchaseRequests ? items.filter((item) => item.label !== 'requests') : items}
+      items={items}
       requestItems={[
         { label: 'create', displayLabel: 'Create requisition', icon: LuFilePlus },
         { label: 'categorization', displayLabel: 'Item categorization', icon: LuClipboardList },

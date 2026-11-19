@@ -50,7 +50,6 @@ interface DepartmentHeadFrameProps {
   onReselect?: () => void;
   activeRequestItem?: 'create' | 'categorization' | 'my-requests' | 'drafts';
   approvalCount?: number;
-  hidePurchaseRequests?: boolean;
   /** Replaces the workspace's sidebar navigation, for pages that need their own. */
   onNavigate?: (page: DepartmentHeadNavPage) => void;
   layout?: DepartmentHeadFrameLayout;
@@ -69,7 +68,6 @@ export function DepartmentHeadFrame({
   onReselect,
   activeRequestItem,
   approvalCount,
-  hidePurchaseRequests,
   onNavigate,
   layout = 'page',
   className,
@@ -94,7 +92,6 @@ export function DepartmentHeadFrame({
         activePage={activePage}
         activeRequestItem={activeRequestItem}
         approvalCount={approvalCount}
-        hidePurchaseRequests={hidePurchaseRequests}
         dark={dark}
         toggleTheme={toggleTheme}
         mobileOpen={menuOpen}

@@ -368,20 +368,21 @@ export function CreateRequisitionForm({
             )}
             <fieldset
               disabled={formLoading || Boolean(draftLoadError)}
-              className="flex flex-col gap-4 border-0 p-0"
+              className={`flex min-h-full flex-col gap-4 border-0 p-0 ${step === 1 ? 'create-requisition-step-fields' : ''}`}
             >
               {step === 1 && (
                 <SectionCard
                   step={1}
                   title="Basic Information"
                   description="Tell us about your request."
+                  className="create-requisition-basics"
                 >
-                  <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-x-5 gap-y-5 md:grid-cols-6">
                     <FormField
                       id="title"
                       label="Requisition title"
                       error={getFieldError('title')}
-                      className="md:col-span-3"
+                      className="md:col-span-6"
                     >
                       {(control) => (
                         <input
@@ -394,7 +395,7 @@ export function CreateRequisitionForm({
                       )}
                     </FormField>
 
-                    <FormField id="campus" label="School" error={getFieldError('campus') || organisationError}>
+                    <FormField id="campus" label="School" error={getFieldError('campus') || organisationError} className="md:col-span-2">
                       {(control) => (
                         <input
                           {...control}
@@ -409,6 +410,7 @@ export function CreateRequisitionForm({
                       id="department"
                       label="Department"
                       error={getFieldError('department')}
+                      className="md:col-span-2"
                     >
                       {(control) => (
                         <input
@@ -420,7 +422,7 @@ export function CreateRequisitionForm({
                       )}
                     </FormField>
 
-                    <FormField id="category" label="Category" error={getFieldError('category')}>
+                    <FormField id="category" label="Category" error={getFieldError('category')} className="md:col-span-2">
                       {(control) => (
                         <select
                           {...control}
@@ -437,7 +439,7 @@ export function CreateRequisitionForm({
                       )}
                     </FormField>
 
-                    <FormField id="priority" label="Priority">
+                    <FormField id="priority" label="Priority" className="md:col-span-2">
                       {(control) => (
                         <select
                           {...control}
@@ -455,10 +457,10 @@ export function CreateRequisitionForm({
                       )}
                     </FormField>
 
-                    <div className="flex flex-col justify-end">
+                    <div className="flex flex-col items-start md:col-span-2 md:pt-6">
                       <label
                         htmlFor="emergency-request"
-                        className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200"
+                        className="flex min-h-10 w-64 max-w-full cursor-pointer items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200"
                       >
                         <input
                           id="emergency-request"
@@ -476,7 +478,7 @@ export function CreateRequisitionForm({
                       </label>
                       <p
                         id="emergency-request-help"
-                        className="mt-1 text-xs text-slate-500 dark:text-slate-400"
+                        className="mt-1 max-w-xs text-xs text-slate-500 dark:text-slate-400"
                       >
                         Requires a justification and uses the expedited approval route.
                       </p>
@@ -487,7 +489,7 @@ export function CreateRequisitionForm({
                         id="emergency-justification"
                         label="Emergency justification *"
                         error={getFieldError('emergencyJustification')}
-                        className="md:col-span-2"
+                        className="md:col-span-4"
                       >
                         {(control) => (
                           <>
@@ -516,6 +518,7 @@ export function CreateRequisitionForm({
                     value={kind}
                     error={getFieldError('requestKind')}
                     onChange={chooseKind}
+                    className="create-requisition-kind"
                   />
                 </SectionCard>
               )}

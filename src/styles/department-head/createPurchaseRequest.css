@@ -206,6 +206,43 @@
   padding: 17px 16px 24px;
 }
 
+/* Keep the first request step balanced across the available workspace. */
+.create-requisition-basics {
+  display: flex;
+  flex: 1;
+  min-height: 100%;
+  flex-direction: column;
+}
+
+.create-requisition-step-fields {
+  flex: 1;
+}
+
+.create-requisition-kind {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.create-requisition-kind > div {
+  flex: 1;
+}
+
+.create-requisition-kind > div > label {
+  min-height: 84px;
+}
+
+@media (max-width: 640px) {
+  .create-requisition-basics {
+    min-height: auto;
+  }
+
+  .create-requisition-kind {
+    flex: initial;
+  }
+}
+
 .purchase-heading {
   display: flex;
   align-items: flex-start;
