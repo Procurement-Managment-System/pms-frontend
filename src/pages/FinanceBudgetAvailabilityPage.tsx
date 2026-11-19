@@ -10,6 +10,7 @@ import { FinanceStatusBadge } from '../components/finance/FinanceStatusBadge.tsx
 import { BudgetExceptionsQueue } from '../components/finance/BudgetExceptionsQueue.tsx';
 import { saveFinanceBudgetDraft } from '../utils/financeBudgetDrafts.ts';
 import { formatMoney } from '../lib/format/index.ts';
+import { requisitionLinesTotal } from '../lib/requisitions/index.ts';
 
 const linesByDepartment: Record<string, string[]> = {
   'Clinical services': ['Clinical supplies / UGX 41.2', 'Medical equipment / UGX 42.1', 'Laboratory supplies / UGX 41.5'],
@@ -53,11 +54,6 @@ interface FinanceRequestOption {
   availableAfterRequest?: number | null;
 }
 
-function requestAmount(record: RequisitionRecord): number | null {
-  if (!record.items.length || record.items.some((item) => item.unit_price == null || item.unit_price === '')) return null;
-  const amounts = record.items.map((item) => Number(item.unit_price) * Number(item.quantity));
-  return amounts.every(Number.isFinite) ? amounts.reduce((total, value) => total + value, 0) : null;
-}
 
 function toFinanceRequest(record: RequisitionRecord): FinanceRequestOption {
   const budget = record.department_budget;
@@ -66,7 +62,7 @@ function toFinanceRequest(record: RequisitionRecord): FinanceRequestOption {
     backendId: record.id,
     title: record.title || 'Purchase request',
     requester: record.requester_name || `Requester ${record.requester}`,
-    amount: requestAmount(record),
+    amount: requisitionLinesTotal(record),
     department: record.department_name || 'Department not set',
     line: record.cost_centre || 'Budget line not linked',
     hasBudget: budget?.has_budget ?? false,

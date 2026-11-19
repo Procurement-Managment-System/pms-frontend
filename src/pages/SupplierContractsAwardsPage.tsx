@@ -1,5 +1,10 @@
 import { useMemo, useState } from 'react';
 import { LuAward, LuFileCheck2, LuFileText, LuFilter, LuHistory, LuLayers, LuSearch, LuClock3 } from 'react-icons/lu';
+import { DataTable } from '../components/data/index.ts';
+import { StatusBadge } from '../components/status/StatusBadge.tsx';
+import { Badge, Button } from '../design-system/ui/index.ts';
+import { formatAmount } from '../lib/format/index.ts';
+import { supplierAwardStatus } from '../lib/status/index.ts';
 
 const records = [
   { ref:'AWD-2026-001', type:'Award', title:'Supply of ICT Equipment', value:8500000, issued:'12 Mar 2026', end:'—', status:'Awarded' },
@@ -21,6 +26,21 @@ export function SupplierContractsAwardsPage() {
     <div className="supplier-contracts-stats"><article className="total"><LuFileText/><strong>10</strong><span>Total Records</span><small>Awards &amp; Contracts</small></article><article className="awards"><LuAward/><strong>5</strong><span>Awards</span><small>4 Awarded · 1 Pending</small></article><article className="contracts"><LuFileCheck2/><strong>4</strong><span>Contracts</span><small>3 Active · 1 Completed</small></article><article className="soon"><LuClock3/><strong>1</strong><span>Expiring Soon</span><small>Within 60 days</small></article></div>
     <div className="supplier-contracts-toolbar"><label><LuSearch/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search by title, reference or RFQ…"/></label><button type="button" className="supplier-contracts-filter" onClick={()=>setSearch('')}><LuFilter/>Filter</button></div>
     <div className="supplier-contracts-tabs">{(['All Records','Awards','Contracts'] as const).map((name)=><button type="button" className={tab===name?'active':''} onClick={()=>setTab(name)} key={name}>{name==='All Records'?<LuLayers/>:name==='Awards'?<LuAward/>:<LuFileCheck2/>}{name} ({name==='All Records'?10:5})</button>)}</div>
-    <section className="supplier-contracts-table-card"><div className="supplier-po-table-scroll"><table><thead><tr>{['Ref No.','Type','Title / Description','Value (UGX)','Date Issued','End Date','Status','Action'].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{visible.map(item=><tr key={item.ref}><td className="supplier-po-number">{item.ref}</td><td><span className={`supplier-contract-type ${item.type.toLowerCase()}`}>{item.type}</span></td><td className="supplier-contract-title">{item.title}</td><td>UGX {item.value.toLocaleString('en-US')}</td><td>{item.issued}</td><td>{item.end}</td><td><span className={`supplier-contract-status ${item.status.toLowerCase().replace(' ','-')}`}>{item.status}</span></td><td><button type="button">View</button></td></tr>)}{!visible.length&&<tr><td colSpan={8} className="supplier-po-empty">No records match your search.</td></tr>}</tbody></table></div></section>
+    <DataTable
+      label="Awards and contracts"
+      rows={visible}
+      rowKey={(item) => item.ref}
+      empty={{ title: 'No records match your search.' }}
+      columns={[
+        { key: 'ref', header: 'Ref No.', className: 'font-semibold', cell: (item) => item.ref },
+        { key: 'type', header: 'Type', cell: (item) => <Badge tone={item.type === 'Award' ? 'brand' : 'info'}>{item.type}</Badge> },
+        { key: 'title', header: 'Title / Description', cell: (item) => <span className="block max-w-56 truncate" title={item.title}>{item.title}</span> },
+        { key: 'value', header: 'Value (UGX)', align: 'end', cell: (item) => formatAmount(item.value) },
+        { key: 'issued', header: 'Date Issued', className: 'whitespace-nowrap', cell: (item) => item.issued },
+        { key: 'end', header: 'End Date', className: 'whitespace-nowrap', cell: (item) => item.end },
+        { key: 'status', header: 'Status', cell: (item) => <StatusBadge status={supplierAwardStatus(item.status)} /> },
+        { key: 'action', header: 'Action', cell: () => <Button size="sm" variant="outline" disabled title="Award and contract details are not available yet.">View</Button> },
+      ]}
+    />
   </section>;
 }

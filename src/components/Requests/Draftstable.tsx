@@ -1,6 +1,10 @@
 import { useMemo, useState } from 'react';
-import { LuPencil, LuRefreshCw, LuSearch, LuSend, LuTrash2 } from 'react-icons/lu';
+import { LuPencil, LuRefreshCw, LuSend, LuTrash2 } from 'react-icons/lu';
 import type { RequisitionRecord } from '../../api/requisitions/requisitions.ts';
+import { Button, SearchInput } from '../../design-system/ui/index.ts';
+import { formatDate } from '../../lib/format/index.ts';
+import { DashboardPanel } from '../dashboard/index.ts';
+import { DataTable } from '../data/index.ts';
 
 interface DraftsTableProps {
   drafts: RequisitionRecord[];
@@ -14,16 +18,7 @@ interface DraftsTableProps {
   onSubmit: (draft: RequisitionRecord) => void;
 }
 
-function formatDate(value: string) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? '—'
-    : new Intl.DateTimeFormat('en-GB', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-      }).format(date);
-}
+const draftCode = (draft: RequisitionRecord) => `DRAFT-${String(draft.id).padStart(4, '0')}`;
 
 export default function DraftsTable({
   drafts,
@@ -41,7 +36,7 @@ export default function DraftsTable({
     const term = search.trim().toLocaleLowerCase();
     if (!term) return drafts;
     return drafts.filter((draft) =>
-      [draft.title, draft.request_type, `DRAFT-${String(draft.id).padStart(4, '0')}`]
+      [draft.title, draft.request_type, draftCode(draft)]
         .join(' ')
         .toLocaleLowerCase()
         .includes(term),
@@ -49,113 +44,113 @@ export default function DraftsTable({
   }, [drafts, search]);
 
   return (
-    <section className="card drafts-table-card" aria-labelledby="drafts-table-title">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h2 id="drafts-table-title">Saved Drafts</h2>
+    <DashboardPanel
+      title="Saved Drafts"
+      action={
         <div className="flex items-center gap-2">
-          <label className="relative">
-            <LuSearch
-              size={14}
-              aria-hidden="true"
-              className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-muted"
-            />
-            <span className="sr-only">Search drafts</span>
-            <input
-              className="draft-search rounded border border-line bg-surface py-2 pl-7 pr-2 text-content"
-              type="search"
+          <div className="w-48">
+            <SearchInput
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onValueChange={setSearch}
               placeholder="Search drafts"
+              aria-label="Search drafts"
             />
-          </label>
-          <button
-            type="button"
-            className="secondary-button inline-flex items-center gap-1"
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            iconStart={<LuRefreshCw aria-hidden="true" />}
             onClick={onRefresh}
             disabled={loading}
           >
-            <LuRefreshCw size={13} aria-hidden="true" />
             Refresh
-          </button>
+          </Button>
         </div>
-      </div>
-
-      <div className="overflow-x-auto ">
-         {error && (
-    <p role="alert" className="p-4 text-center text-red-400">
-      {error}
-    </p>
-  )}
-        <table className="drafts-table w-full border-collapse text-left">
-          <thead>
-            <tr className="border-b border-line text-muted">
-              <th scope="col">Draft</th>
-              <th scope="col">Type</th>
-              <th scope="col">Created</th>
-              <th scope="col">Last updated</th>
-              <th scope="col">Items</th>
-              <th scope="col" className="text-right">
-                Actions
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {visibleDrafts.map((draft) => (
-              <tr key={draft.id} className="border-b border-line">
-                <td>
-                  <div className="font-medium text-content">
-                    {draft.title || `DRAFT-${String(draft.id).padStart(4, '0')}`}
-                  </div>
-                  <small className="text-muted">DRAFT-{String(draft.id).padStart(4, '0')}</small>
-                </td>
-                <td>{draft.request_type || '—'}</td>
-                <td>{formatDate(draft.created_at)}</td>
-                <td>{formatDate(draft.updated_at)}</td>
-                <td>{draft.items?.length ?? 0}</td>
-                <td>
-                  <div className="flex justify-end gap-2">
-                    <button
-                      type="button"
-                      className="secondary-button inline-flex items-center gap-1"
-                      onClick={() => onEdit(draft.id)}
-                      aria-label={`Edit draft ${draft.id}`}
-                    >
-                      <LuPencil size={13} aria-hidden="true" />
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      className="secondary-button inline-flex items-center gap-1"
-                      onClick={() => onSubmit(draft)}
-                      disabled={submittingId === draft.id || deletingId === draft.id}
-                      aria-label={`Submit draft ${draft.id}`}
-                    >
-                      <LuSend size={13} aria-hidden="true" />
-                      {submittingId === draft.id ? 'Submitting…' : 'Submit'}
-                    </button>
-                    <button
-                      type="button"
-                      className="secondary-button inline-flex items-center gap-1"
-                      onClick={() => onDelete(draft)}
-                      disabled={deletingId === draft.id || submittingId === draft.id}
-                      aria-label={`Delete draft ${draft.id}`}
-                    >
-                      <LuTrash2 size={13} aria-hidden="true" />
-                      {deletingId === draft.id ? 'Deleting…' : 'Delete'}
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {loading && <p className="p-4 text-center text-muted">Loading drafts…</p>}
-        {!loading && !error && visibleDrafts.length === 0 && (
-          <p className="p-4 text-center text-muted">
-            {search ? 'No drafts match your search.' : 'No saved drafts yet.'}
-          </p>
-        )}
-      </div>
-    </section>
+      }
+    >
+      <DataTable
+        label="Saved drafts"
+        framed={false}
+        minWidthClass="min-w-180"
+        loading={loading}
+        error={error || null}
+        onRetry={onRefresh}
+        rows={visibleDrafts}
+        rowKey={(draft) => draft.id}
+        empty={{ title: search ? 'No drafts match your search.' : 'No saved drafts yet.' }}
+        columns={[
+          {
+            key: 'draft',
+            header: 'Draft',
+            cell: (draft) => (
+              <>
+                <div className="font-medium text-content">{draft.title || draftCode(draft)}</div>
+                <small className="text-muted">{draftCode(draft)}</small>
+              </>
+            ),
+          },
+          { key: 'type', header: 'Type', cell: (draft) => draft.request_type || '—' },
+          {
+            key: 'created',
+            header: 'Created',
+            className: 'whitespace-nowrap',
+            cell: (draft) => formatDate(draft.created_at),
+          },
+          {
+            key: 'updated',
+            header: 'Last updated',
+            className: 'whitespace-nowrap',
+            cell: (draft) => formatDate(draft.updated_at),
+          },
+          {
+            key: 'items',
+            header: 'Items',
+            align: 'end',
+            cell: (draft) => draft.items?.length ?? 0,
+          },
+          {
+            key: 'actions',
+            header: 'Actions',
+            align: 'end',
+            cell: (draft) => {
+              const busy = submittingId === draft.id || deletingId === draft.id;
+              return (
+                <div className="flex justify-end gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    iconStart={<LuPencil aria-hidden="true" />}
+                    onClick={() => onEdit(draft.id)}
+                    aria-label={`Edit draft ${draft.id}`}
+                  >
+                    Edit
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    iconStart={<LuSend aria-hidden="true" />}
+                    onClick={() => onSubmit(draft)}
+                    disabled={busy}
+                    aria-label={`Submit draft ${draft.id}`}
+                  >
+                    {submittingId === draft.id ? 'Submitting…' : 'Submit'}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    iconStart={<LuTrash2 aria-hidden="true" />}
+                    onClick={() => onDelete(draft)}
+                    disabled={busy}
+                    aria-label={`Delete draft ${draft.id}`}
+                  >
+                    {deletingId === draft.id ? 'Deleting…' : 'Delete'}
+                  </Button>
+                </div>
+              );
+            },
+          },
+        ]}
+      />
+    </DashboardPanel>
   );
 }

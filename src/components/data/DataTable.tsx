@@ -40,6 +40,16 @@ export interface DataTableProps<Row> {
     rowLabel: (row: Row) => string;
   };
   /**
+   * Total lines under the rows, e.g. "Total, Finance". The label fills the columns before the
+   * first column that has a value; `values` is keyed by column key.
+   */
+  totals?: { key: Key; label: ReactNode; values: Partial<Record<string, ReactNode>> }[];
+  /**
+   * Clickable rows for a list beside a detail panel: clicking a row, or pressing Enter or Space
+   * on it, calls onActivate, and the row whose key is activeKey is highlighted.
+   */
+  activeRow?: { activeKey: Key | null | undefined; onActivate: (row: Row) => void };
+  /**
    * Minimum table width as a Tailwind class (default `min-w-160`, 640px). Below it the table
    * scrolls sideways instead of squeezing its columns.
    */
@@ -69,6 +79,8 @@ export function DataTable<Row>({
   footerNote,
   pagination,
   selection,
+  activeRow,
+  totals,
   minWidthClass = 'min-w-160',
   framed = true,
   className,
@@ -126,24 +138,47 @@ export function DataTable<Row>({
     body = (
       <tr>
         <td colSpan={span}>
-          <EmptyState
-            title={empty.title}
-            description={empty.description}
-            action={empty.action}
-            className={framed ? undefined : 'py-6'}
-          />
+          {empty.description || empty.action ? (
+            <EmptyState
+              title={empty.title}
+              description={empty.description}
+              action={empty.action}
+              className={framed ? undefined : 'py-6'}
+            />
+          ) : (
+            <p className="m-0 px-6 py-8 text-center text-sm text-muted">{empty.title}</p>
+          )}
         </td>
       </tr>
     );
   } else {
     body = rows.map((row) => {
       const key = rowKey(row);
-      const selected = selection?.selected.includes(key) ?? false;
+      const active = activeRow ? activeRow.activeKey === key : false;
+      const selected = (selection?.selected.includes(key) ?? false) || active;
+      const activate = activeRow ? () => activeRow.onActivate(row) : undefined;
       return (
         <tr
           key={key}
-          aria-selected={selection ? selected : undefined}
-          className={cx('border-t border-line', selected && 'bg-brand-50/60 dark:bg-brand-900/30')}
+          aria-selected={selection || activeRow ? selected : undefined}
+          tabIndex={activate ? 0 : undefined}
+          onClick={activate}
+          onKeyDown={
+            activate
+              ? (event) => {
+                  if (event.target !== event.currentTarget) return;
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    activate();
+                  }
+                }
+              : undefined
+          }
+          className={cx(
+            'border-t border-line',
+            activate && 'cursor-pointer hover:bg-surface',
+            selected && 'bg-brand-50/60 dark:bg-brand-900/30',
+          )}
         >
           {selecting && (
             <td className={cx(cellPadding, 'w-10')}>
@@ -178,7 +213,8 @@ export function DataTable<Row>({
       )}
     >
       {toolbar && <div className="border-b border-line p-3">{toolbar}</div>}
-      <div className="overflow-x-auto">
+      {/* relative: keeps absolutely placed content (sr-only labels, menus) inside the scroll box */}
+      <div className="relative overflow-x-auto">
         <table className={cx('w-full text-left text-xs', minWidthClass)}>
           <thead className="bg-table text-muted">
             <tr>
@@ -204,6 +240,32 @@ export function DataTable<Row>({
             </tr>
           </thead>
           <tbody>{body}</tbody>
+          {totals && totals.length > 0 && !loading && !error && rows.length > 0 && (
+            <tfoot className="bg-surface font-semibold">
+              {totals.map((total) => {
+                const first = columns.findIndex((column) => total.values[column.key] !== undefined);
+                const span = (first < 0 ? columns.length : first) + (selecting ? 1 : 0);
+                return (
+                  <tr key={total.key} className="border-t border-line">
+                    {span > 0 && (
+                      <th scope="row" colSpan={span} className={cx(cellPadding, 'font-semibold')}>
+                        {total.label}
+                      </th>
+                    )}
+                    {first >= 0 &&
+                      columns.slice(first).map((column) => (
+                        <td
+                          key={column.key}
+                          className={cx(cellPadding, column.align === 'end' && 'text-right')}
+                        >
+                          {total.values[column.key]}
+                        </td>
+                      ))}
+                  </tr>
+                );
+              })}
+            </tfoot>
+          )}
         </table>
       </div>
       {(summary || footerNote || pagination) && (

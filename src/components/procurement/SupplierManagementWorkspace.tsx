@@ -6,6 +6,11 @@ import { SupplierRegistrationWorkspace } from './SupplierRegistrationWorkspace.t
 import { SupplierVerificationWorkspace } from './SupplierVerificationWorkspace.tsx';
 import { SupplierPerformanceWorkspace } from './SupplierPerformanceWorkspace.tsx';
 import { SupplierCategoriesSettings } from './SupplierCategoriesSettings.tsx';
+import { DashboardPanel, PanelLink } from '../dashboard/index.ts';
+import { DataTable } from '../data/index.ts';
+import { StatusBadge } from '../status/StatusBadge.tsx';
+import { IconButton } from '../../design-system/ui/index.ts';
+import { supplierPortalStatus } from '../../lib/status/index.ts';
 
 type SupplierSection = 'Overview' | 'Supplier Directory' | 'Registration' | 'Verification & Approval' | 'Contracts' | 'Performance' | 'Categories & Settings';
 type Supplier = {
@@ -144,35 +149,30 @@ export function SupplierManagementWorkspace({ createRequest, onRegisterSupplier 
           </section>
         </div>
 
-        <section className="min-w-0 overflow-hidden rounded-xl border border-line bg-panel" aria-label="Recent suppliers">
-          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
-            <div><h2 className="m-0 text-sm font-bold">Recent suppliers</h2><p className="mb-0 mt-1 text-[11px] text-muted">Latest supplier records, with portal status and contact details.</p></div>
-            <button type="button" onClick={() => setSection('Supplier Directory')} className="inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline">View directory <LuChevronRight size={14} /></button>
-          </header>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left text-xs">
-              <thead className="bg-surface text-muted"><tr>
-                {['Supplier', 'Category', 'Contact', 'Location', 'Portal status', ''].map((heading, index) => <th key={`${heading}-${index}`} className="px-3 py-2.5 font-semibold">{heading || <span className="sr-only">Actions</span>}</th>)}
-              </tr></thead>
-              <tbody className="divide-y divide-line">
-                {api.loading ? Array.from({ length: 4 }, (_, index) => <tr key={`supplier-loading-${index}`} aria-hidden="true"><td className="px-3 py-3"><span className="block h-3 w-32 animate-pulse rounded bg-surface" /></td><td className="px-3 py-3"><span className="block h-3 w-20 animate-pulse rounded bg-surface" /></td><td className="px-3 py-3"><span className="block h-3 w-24 animate-pulse rounded bg-surface" /></td><td className="px-3 py-3"><span className="block h-3 w-20 animate-pulse rounded bg-surface" /></td><td className="px-3 py-3"><span className="block h-5 w-16 animate-pulse rounded-full bg-surface" /></td><td className="px-3 py-3" /></tr>) : latest.length ? latest.map((supplier) => {
-                  const statusTone = supplier.portalAccess === 'Active' ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : supplier.portalAccess === 'Suspended' ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300' : 'bg-surface text-muted';
-                  return (
-                    <tr key={supplier.id} className="text-content">
-                      <td className="px-3 py-3"><strong className="block font-semibold">{supplier.name}</strong><span className="mt-0.5 block text-[10px] text-muted">{supplier.code || `SUP-${String(supplier.id).padStart(4, '0')}`}</span></td>
-                      <td className="px-3 py-3 text-muted">{supplier.category || 'Not categorized'}</td>
-                      <td className="px-3 py-3 text-muted"><span className="block max-w-44 truncate" title={supplier.contact || ''}>{supplier.contact || '—'}</span></td>
-                      <td className="px-3 py-3 text-muted"><span className="block max-w-36 truncate" title={supplier.location || ''}>{supplier.location || '—'}</span></td>
-                      <td className="px-3 py-3"><span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${statusTone}`}>{supplier.portalAccess || 'Unknown'}</span></td>
-                      <td className="px-3 py-3 text-right"><button type="button" aria-label={`Open ${supplier.name} profile`} onClick={() => setSection('Supplier Directory')} className="rounded-md p-1.5 text-muted hover:bg-surface hover:text-content"><LuEye size={15} /></button></td>
-                    </tr>
-                  );
-                }) : <tr><td colSpan={6} className="px-4 py-10 text-center text-xs text-muted">No suppliers are registered yet.</td></tr>}
-              </tbody>
-            </table>
-          </div>
-          <footer className="flex items-center justify-between gap-3 border-t border-line px-4 py-2.5 text-[11px] text-muted"><span>Showing {latest.length ? 1 : 0}–{latest.length} of {suppliers.length} suppliers</span><button type="button" onClick={() => setSection('Supplier Directory')} className="font-semibold text-accent hover:underline">Open full directory</button></footer>
-        </section>
+        <DashboardPanel
+          title="Recent suppliers"
+          description="Latest supplier records, with portal status and contact details."
+          action={<PanelLink onClick={() => setSection('Supplier Directory')}>View directory</PanelLink>}
+          className="min-w-0"
+        >
+          <DataTable
+            label="Recent suppliers"
+            framed={false}
+            loading={api.loading}
+            rows={latest}
+            rowKey={(supplier) => supplier.id}
+            empty={{ title: 'No suppliers are registered yet.' }}
+            summary={`Showing ${latest.length ? 1 : 0}–${latest.length} of ${suppliers.length} suppliers`}
+            columns={[
+              { key: 'supplier', header: 'Supplier', cell: (supplier) => <><strong className="block font-semibold">{supplier.name}</strong><span className="mt-0.5 block text-[10px] text-muted">{supplier.code || `SUP-${String(supplier.id).padStart(4, '0')}`}</span></> },
+              { key: 'category', header: 'Category', className: 'text-muted', cell: (supplier) => supplier.category || 'Not categorized' },
+              { key: 'contact', header: 'Contact', className: 'text-muted', cell: (supplier) => <span className="block max-w-44 truncate" title={supplier.contact || ''}>{supplier.contact || '—'}</span> },
+              { key: 'location', header: 'Location', className: 'text-muted', cell: (supplier) => <span className="block max-w-36 truncate" title={supplier.location || ''}>{supplier.location || '—'}</span> },
+              { key: 'portal', header: 'Portal status', cell: (supplier) => <StatusBadge status={supplierPortalStatus(supplier.portalAccess || 'Unknown')} /> },
+              { key: 'open', header: <span className="sr-only">Actions</span>, align: 'end', cell: (supplier) => <IconButton size="sm" icon={<LuEye />} aria-label={`Open ${supplier.name} profile`} onClick={() => setSection('Supplier Directory')} /> },
+            ]}
+          />
+        </DashboardPanel>
       </>}
 
       {section === 'Supplier Directory' && <ProcurementSuppliersSection createRequest={createRequest}/>}

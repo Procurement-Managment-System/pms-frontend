@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { LuCheck, LuSearch, LuWallet, LuClock3, LuCoins } from 'react-icons/lu';
+import { LuCheck, LuWallet, LuClock3, LuCoins } from 'react-icons/lu';
 import type { BudgetToolbarActions } from '../components/budget-holder/BudgetToolbarActions.ts';
 import { BudgetMetricCard } from '../components/budget-holder/BudgetMetricCard.tsx';
 import { newestFinancialYearsFirst } from '../components/budget-holder/financialYearOptions.ts';
@@ -9,13 +9,13 @@ import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.ts
 import '../styles/budget-holder/availability.css';
 import '../styles/budget-holder/available-budget.css';
 import { formatMoney } from '../lib/format/index.ts';
+import { DataTable, ProgressCell } from '../components/data/index.ts';
+import { SearchInput } from '../design-system/ui/index.ts';
+import { requisitionEstimate, requisitionLinesTotal } from '../lib/requisitions/index.ts';
 
+/** The priced lines when every line has a price, otherwise the recorded estimate. */
 function requestAmount(record: RequisitionRecord): number | null {
-  if (record.items.length && record.items.every((item) => item.unit_price != null)) {
-    return record.items.reduce((sum, item) => sum + Number(item.unit_price) * item.quantity, 0);
-  }
-  const estimate = Number(record.estimated_total);
-  return record.estimated_total != null && Number.isFinite(estimate) ? estimate : null;
+  return requisitionLinesTotal(record) ?? requisitionEstimate(record);
 }
 
 function isPendingCommitment(status: string) {
@@ -151,24 +151,28 @@ export function BudgetHolderBudgetAvailabilityPage({ onOpenExceptionalBudget, on
           <BudgetMetricCard label="Available budget" value={formatMoney(totalAvailable)} detail="Allocated minus committed and spent" icon={LuCheck} tone="violet" />
         </section>
         <div className="bhav-content-grid">
-          <section className="bha-table-panel" aria-label="Department availability by cost centre">
-            <div className="bha-filters">
-              <label className="bha-search"><LuSearch size={15}/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search cost centre or budget line…" aria-label="Search cost centre or budget line"/></label>
-            </div>
-            <div className="overflow-x-auto"><table className="bha-table bhav-table"><thead><tr><th>Cost centre</th><th>Budget line</th><th>Allocated</th><th>Committed</th><th>Spent</th><th>Available</th><th>Utilisation</th></tr></thead><tbody>
-              {visibleCostCentres.map((center) => {
-                const centerCommitments = commitmentsByCostCentre.filter((item) => item.costCentre.trim().toLowerCase() === center.name.trim().toLowerCase() || item.costCentre.trim().toLowerCase() === center.code.trim().toLowerCase());
-                const committedItems = centerCommitments.filter((item) => !isPendingCommitment(item.status));
-                const committedValue = committedItems.length && committedItems.every((item) => item.amount != null) ? committedItems.reduce((sum, item) => sum + (item.amount ?? 0), 0) : committedItems.length ? null : budget?.committed === 0 ? 0 : null;
-                const rowSpent = singleCostCentre ? budget?.spent : null;
-                const rowAvailable = singleCostCentre ? budget?.available : null;
-                const rowUtilization = singleCostCentre ? budget?.utilizationPercent : null;
-                const budgetLines = center.lines.map((line) => `${line.code} · ${line.name}`).join(', ');
-                return <tr key={center.id}><td><strong className="bha-code">{center.code}</strong><small className="bha-secondary">{center.name}</small></td><td>{budgetLines || '—'}</td><td>{formatMoney(center.allocated)}</td><td>{formatMoney(committedValue)}</td><td>{formatMoney(rowSpent)}</td><td>{formatMoney(rowAvailable)}</td><td>{rowUtilization == null ? '—' : <div className="bhav-util"><span><i style={{ width: `${Math.min(100, rowUtilization)}%` }}/></span><b>{rowUtilization.toFixed(0)}%</b></div>}</td></tr>;
-              })}
-              {!visibleCostCentres.length && <tr><td colSpan={7} className="bha-empty">{loading ? 'Loading cost-centre allocations…' : error ? 'Cost-centre allocations are unavailable until the budget service responds.' : departments.length && budget ? 'No cost centre or budget-line allocations match these filters.' : 'Cost-centre allocation data is not available for this department.'}</td></tr>}
-            </tbody></table></div>
-          </section>
+          <DataTable
+            label="Department availability by cost centre"
+            minWidthClass="min-w-200"
+            loading={loading}
+            toolbar={<div className="max-w-sm"><SearchInput value={search} onValueChange={setSearch} placeholder="Search cost centre or budget line…" aria-label="Search cost centre or budget line" /></div>}
+            rows={visibleCostCentres.map((center) => {
+              const committedItems = commitmentsByCostCentre.filter((item) => (item.costCentre.trim().toLowerCase() === center.name.trim().toLowerCase() || item.costCentre.trim().toLowerCase() === center.code.trim().toLowerCase()) && !isPendingCommitment(item.status));
+              const committed = committedItems.length && committedItems.every((item) => item.amount != null) ? committedItems.reduce((sum, item) => sum + (item.amount ?? 0), 0) : committedItems.length ? null : budget?.committed === 0 ? 0 : null;
+              return { center, committed, spent: singleCostCentre ? budget?.spent : null, available: singleCostCentre ? budget?.available : null, utilisation: singleCostCentre ? budget?.utilizationPercent : null };
+            })}
+            rowKey={(row) => row.center.id}
+            empty={{ title: error ? 'Cost-centre allocations are unavailable until the budget service responds.' : departments.length && budget ? 'No cost centre or budget-line allocations match these filters.' : 'Cost-centre allocation data is not available for this department.' }}
+            columns={[
+              { key: 'cost-centre', header: 'Cost centre', cell: (row) => <><strong className="block text-content">{row.center.code}</strong><small className="text-muted">{row.center.name}</small></> },
+              { key: 'budget-line', header: 'Budget line', cell: (row) => row.center.lines.map((line) => `${line.code} · ${line.name}`).join(', ') || '—' },
+              { key: 'allocated', header: 'Allocated', align: 'end', cell: (row) => formatMoney(row.center.allocated) },
+              { key: 'committed', header: 'Committed', align: 'end', cell: (row) => formatMoney(row.committed) },
+              { key: 'spent', header: 'Spent', align: 'end', cell: (row) => formatMoney(row.spent) },
+              { key: 'available', header: 'Available', align: 'end', className: 'font-semibold', cell: (row) => formatMoney(row.available) },
+              { key: 'utilisation', header: 'Utilisation', cell: (row) => row.utilisation == null ? '—' : <ProgressCell percent={row.utilisation} /> },
+            ]}
+          />
           <aside className="bhav-check-panel" aria-label="Check a request against the budget">
             <p className="bhav-eyebrow">Check a request</p>
             <h2>Is the budget available?</h2>

@@ -7,6 +7,8 @@ import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.ts
 import type { Navigate } from '../types';
 import { requestCode } from '../utils/recordCodes.ts';
 import { formatMoney } from '../lib/format/index.ts';
+import { Badge, Button } from '../design-system/ui/index.ts';
+import { DataTable } from '../components/data/index.ts';
 
 type OrderTab = 'Ready for PO' | 'Issued POs';
 
@@ -180,10 +182,27 @@ export function PurchaseOrdersPage({
         </div>
         {activeTab === 'Issued POs' ? (
           <div className="p-10 text-center"><LuSend className="mx-auto text-muted" size={24} aria-hidden="true" /><h3 className="mb-0 mt-3 text-sm font-semibold text-content">Issued orders are not connected</h3><p className="mb-0 mt-1 text-xs text-muted">Issued orders will appear here when available.</p></div>
-        ) : loading ? <p className="m-0 p-6 text-sm text-muted" role="status">Loading approved requisitions…</p>
-          : error ? <div className="flex flex-wrap items-center justify-between gap-3 p-6" role="alert"><p className="m-0 text-sm text-red-700 dark:text-red-300">{error}</p><button type="button" onClick={retryLoad} className="rounded-lg border border-line px-3 py-2 text-xs font-semibold text-content hover:bg-surface">Retry</button></div>
-            : filteredReady.length === 0 ? <div className="p-10 text-center"><LuPackageCheck className="mx-auto text-muted" size={24} aria-hidden="true" /><h3 className="mb-0 mt-3 text-sm font-semibold text-content">{ready.length === 0 ? 'No requisitions are ready for a PO' : 'No matching requisitions'}</h3><p className="mb-0 mt-1 text-xs text-muted">{ready.length === 0 ? 'A requisition must be approved and have an approved sourcing decision.' : 'Try another reference, supplier, or sourcing method.'}</p></div>
-              : <div className="overflow-x-auto"><table className="w-full min-w-[780px] border-collapse text-left text-xs"><thead className="bg-table text-muted"><tr>{['Requisition', 'Supplier', 'Method', 'Value (UGX)', 'Status', 'Action'].map((label) => <th key={label} className="px-4 py-3 text-[10px] font-semibold uppercase tracking-wide">{label}</th>)}</tr></thead><tbody>{filteredReady.map((record) => { const amount = requisitionAmount(record); return <tr key={record.id} className="border-t border-line text-content hover:bg-surface/70"><td className="px-4 py-3"><div className="font-semibold">{requestCode(record.id)}</div><div className="mt-1 max-w-56 truncate text-muted" title={record.title}>{record.title}</div></td><td className="px-4 py-3">{record.proposed_supplier || <span className="text-muted">Select supplier</span>}</td><td className="px-4 py-3 text-muted">{record.procurement_method_display || 'Approved sourcing method'}</td><td className="whitespace-nowrap px-4 py-3 font-semibold">{amount == null ? 'Not provided' : formatMoney(amount)}</td><td className="px-4 py-3"><span className="rounded-full border border-blue-200 bg-blue-100 px-2.5 py-1 text-[10px] font-semibold text-blue-700 dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-200">Awaiting PO</span></td><td className="px-4 py-3"><button type="button" onClick={() => chooseRequisition(record)} className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-2 text-[11px] font-semibold text-white transition-colors hover:bg-blue-700">Prepare <LuArrowRight size={13} /></button></td></tr>; })}</tbody></table></div>}
+        ) : <DataTable
+          label="Requisitions ready for a purchase order"
+          framed={false}
+          minWidthClass="min-w-195"
+          loading={loading}
+          error={error}
+          onRetry={retryLoad}
+          rows={filteredReady}
+          rowKey={(record) => record.id}
+          empty={ready.length === 0
+            ? { title: 'No requisitions are ready for a PO', description: 'A requisition must be approved and have an approved sourcing decision.' }
+            : { title: 'No matching requisitions', description: 'Try another reference, supplier, or sourcing method.' }}
+          columns={[
+            { key: 'requisition', header: 'Requisition', cell: (record) => <><div className="font-semibold">{requestCode(record.id)}</div><div className="mt-1 max-w-56 truncate text-muted" title={record.title}>{record.title}</div></> },
+            { key: 'supplier', header: 'Supplier', cell: (record) => record.proposed_supplier || <span className="text-muted">Select supplier</span> },
+            { key: 'method', header: 'Method', className: 'text-muted', cell: (record) => record.procurement_method_display || 'Approved sourcing method' },
+            { key: 'value', header: 'Value (UGX)', align: 'end', className: 'whitespace-nowrap font-semibold', cell: (record) => { const amount = requisitionAmount(record); return amount == null ? 'Not provided' : formatMoney(amount); } },
+            { key: 'status', header: 'Status', cell: () => <Badge tone="info">Awaiting PO</Badge> },
+            { key: 'action', header: 'Action', cell: (record) => <Button size="sm" iconEnd={<LuArrowRight aria-hidden="true" />} onClick={() => chooseRequisition(record)}>Prepare</Button> },
+          ]}
+        />}
       </section>
 
       <p className="m-0 rounded-lg border border-line bg-surface px-3 py-2 text-[10px] text-muted" role="note">PO listing, dispatch, and delivery status are not yet connected. The queue uses existing requisition and supplier data; previews are not saved or sent.</p>

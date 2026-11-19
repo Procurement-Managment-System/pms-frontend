@@ -1,7 +1,6 @@
 import { requestCode } from '../utils/recordCodes.ts';
 import { useEffect, useMemo, useState } from 'react';
 import {
-  LuArrowDownRight,
   LuArrowUpRight,
   LuClipboardList,
   LuFileClock,
@@ -11,9 +10,7 @@ import {
 } from 'react-icons/lu';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import '../styles/requests/requests.css';
-import { formatDate } from '../lib/format/index.ts';
-import { requisitionStatus } from '../lib/status/index.ts';
-import { StatusBadge } from '../components/status/StatusBadge.tsx';
+import { RequestListTable } from '../components/Requests/RequestListTable.tsx';
 
 interface EmergenciesPageProps {
   onViewRequest: (id: number) => void;
@@ -22,11 +19,6 @@ interface EmergenciesPageProps {
 type RequestStatusFilter =
   'All statuses' | 'Drafts' | 'In progress' | 'Delivered' | 'Problem reported';
 
-function RequestStatus({ request }: { request: RequisitionRecord }) {
-  return (
-    <StatusBadge status={requisitionStatus(request.status)} />
-  );
-}
 
 export function EmergenciesPage({ onViewRequest }: EmergenciesPageProps) {
   const [requests, setRequests] = useState<RequisitionRecord[]>([]);
@@ -345,73 +337,14 @@ export function EmergenciesPage({ onViewRequest }: EmergenciesPageProps) {
         </article>
       </section>
 
-      <section
-        className="requests-panel requests-table-panel"
-        aria-labelledby="emergency-list-title"
-      >
-        <div className="requests-panel-heading">
-          <div>
-            <h2 id="emergency-list-title">Emergency requisition list</h2>
-            <p>
-              {loading ? 'Loading emergency requisitions…' : `${visibleRequests.length} results`}
-            </p>
-          </div>
-        </div>
-        <div className="requests-table-scroll">
-          <table className="requests-table">
-            <thead>
-              <tr>
-                <th>Request ID</th>
-                <th>Requisition</th>
-                <th>Department</th>
-                <th>Category</th>
-                <th>Items</th>
-                <th>Updated</th>
-                <th>Status</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visibleRequests.map((item) => (
-                <tr key={item.id}>
-                  <td>{requestCode(item.id)}</td>
-                  <td>
-                    <strong>{item.title}</strong>
-                    <span className="requests-emergency-tag">Emergency</span>
-                  </td>
-                  <td>{item.department_name}</td>
-                  <td>{item.request_type_display}</td>
-                  <td>{item.items.reduce((total, line) => total + line.quantity, 0)}</td>
-                  <td>{formatDate(item.updated_at)}</td>
-                  <td>
-                    <RequestStatus request={item} />
-                  </td>
-                  <td>
-                    <button
-                      type="button"
-                      className="requests-view-button"
-                      onClick={() => onViewRequest(item.id)}
-                    >
-                      View request <LuArrowDownRight size={14} aria-hidden="true" />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-              {!loading && visibleRequests.length === 0 && (
-                <tr>
-                  <td colSpan={8} className="requests-empty">
-                    {error
-                      ? 'Emergency requisitions could not be loaded.'
-                      : requests.length
-                        ? 'No emergency requisitions match these filters.'
-                        : 'No emergency requisitions have been created yet.'}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      <RequestListTable
+        title="Emergency requisition list"
+        requests={visibleRequests}
+        loading={loading}
+        error={error ? 'Emergency requisitions could not be loaded.' : undefined}
+        emptyMessage={requests.length ? 'No emergency requisitions match these filters.' : 'No emergency requisitions have been created yet.'}
+        onViewRequest={onViewRequest}
+      />
       <p className="requests-footnote">
         Emergency requisitions are saved and routed for expedited review. They still follow required
         approval controls.

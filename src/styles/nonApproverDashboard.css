@@ -1074,8 +1074,8 @@
 @media(max-width:700px) { .supplier-contracts-stats article { min-height:68px; }.supplier-contracts-toolbar > label,.supplier-contracts-filter { height:38px; min-height:38px; }.supplier-document-controls > label { flex-basis:100%; } }
 
 /* Supplier filter choices use the same selected state as primary action buttons. */
-.app.app-shell .supplier-quotations-page :is([role="tab"].active,[aria-pressed="true"],[aria-selected="true"]),
-.app.app-shell .supplier-po-page :is(.supplier-po-tabs button.active,[aria-pressed="true"],[aria-selected="true"]),
+.app.app-shell .supplier-quotations-page :is([role="tab"].active,[aria-pressed="true"],[role="tab"][aria-selected="true"]),
+.app.app-shell .supplier-po-page :is(.supplier-po-tabs button.active,[aria-pressed="true"],[role="tab"][aria-selected="true"]),
 .app.app-shell .supplier-chat-filters button.active,
 .app.app-shell .supplier-opportunity-subtabs button.selected,
 .app.app-shell .supplier-contracts-tabs button.active,

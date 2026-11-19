@@ -94,16 +94,17 @@ const metrics = {
         /Intl\.(?:NumberFormat|DateTimeFormat)\(|\.toLocale(?:Date|Time)String\(|style: 'currency'/g,
       ),
     },
+    // Phase 6: list tables use components/data/DataTable; new hand-written tables fail the check.
+    filesWithTables: {
+      label: 'Files with hand-written <table>',
+      value: filesMatching(tsx, /<table/),
+    },
     filesOver400Lines: {
       label: `TS/TSX files over ${LARGE_FILE_LINES} lines`,
       value: code.filter((f) => lineCount(f.text) > LARGE_FILE_LINES).length,
     },
   },
   tracked: {
-    filesWithTables: {
-      label: 'Files with hand-written <table>',
-      value: filesMatching(tsx, /<table/),
-    },
     filesWithDialogs: {
       label: 'Files with dialog/modal code',
       value: filesMatching(tsx, /role="dialog"|Modal|Dialog/),

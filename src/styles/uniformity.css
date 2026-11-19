@@ -163,13 +163,13 @@
 }
 .app.app-shell
   .uniform-page
-  :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
+  :is(input:not([type='checkbox']):not([type='radio']), select, textarea):not([data-ds]) {
   font-family: inherit;
   font-size: var(--font-body);
   border-radius: 4px;
   padding: 7px 10px;
 }
-.app.app-shell .uniform-page :is(input:not([type='checkbox']):not([type='radio']), select) {
+.app.app-shell .uniform-page :is(input:not([type='checkbox']):not([type='radio']), select):not([data-ds]) {
   min-height: var(--control-height);
   height: var(--control-height);
 }
@@ -239,7 +239,7 @@
   }
   .app.app-shell
     .uniform-page
-    :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
+    :is(input:not([type='checkbox']):not([type='radio']), select, textarea):not([data-ds]) {
     padding-block: 5px;
   }
   .app.app-shell .uniform-page :is(.primary-button, .secondary-button, button.bg-accent) {

@@ -4,6 +4,7 @@ import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.ts
 import { loadFinanceBudgetDashboard, type FinanceBudgetDashboard, type FinanceMoney } from '../api/budgets/financeDashboard.ts';
 import { systemSettingsApi, type FinancialPeriodRecord } from '../api/settings/systemSettings.ts';
 import { formatAmount, formatDate, formatMoney } from '../lib/format/index.ts';
+import { DataTable } from '../components/data/index.ts';
 
 const amount = (value: FinanceMoney | undefined) => {
   const parsed = Number(value ?? 0);
@@ -78,7 +79,19 @@ export function CfoBudgetOversightPage() {
       </article>
     </section>
 
-    <section className="overflow-hidden rounded-xl border border-line bg-panel" aria-label="Financial year and periods"><div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"><div><h2 className="m-0 text-sm font-semibold">Financial year &amp; periods</h2><p className="mb-0 mt-1 text-[10px] text-muted">{selectedYear ? `${selectedYear.name} · ${formatDate(selectedYear.startDate)} to ${formatDate(selectedYear.endDate)}` : 'Manage reporting periods'}</p></div><button type="button" className="rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-content hover:bg-surface" onClick={() => setShowPeriodInfo(true)}><LuSettings2 className="mr-1 inline" size={13} aria-hidden="true"/>Configure financial year &amp; budget periods</button></div><div className="overflow-x-auto"><table className="w-full min-w-[460px] text-left text-xs"><thead className="bg-table text-[10px] text-muted"><tr><th className="px-4 py-2 font-medium">Period</th><th className="px-4 py-2 font-medium">Dates</th><th className="px-4 py-2 font-medium">Status</th></tr></thead><tbody>{yearPeriods.map((item) => <tr key={item.id} className="border-t border-line"><th scope="row" className="px-4 py-2.5 font-medium">{item.name}</th><td className="px-4 py-2.5">{formatDate(item.startDate)} – {formatDate(item.endDate)}</td><td className="px-4 py-2.5"><span className={`rounded-full px-2 py-1 text-[9px] font-semibold ${item.status === 'active' ? 'bg-emerald-50 text-emerald-800' : item.status === 'closed' ? 'bg-slate-100 text-slate-600' : 'bg-sky-50 text-sky-700'}`}>{item.status === 'active' ? 'Open · current' : item.status === 'closed' ? 'Closed' : 'Upcoming'}</span></td></tr>)}{!yearPeriods.length && <tr><td colSpan={3} className="px-4 py-6 text-center text-muted">{loading ? 'Loading financial periods…' : 'No periods are configured for this financial year.'}</td></tr>}</tbody></table></div></section>
+    <DataTable
+      label="Financial year and periods"
+      minWidthClass="min-w-115"
+      toolbar={<div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"><div><h2 className="m-0 text-sm font-semibold">Financial year &amp; periods</h2><p className="mb-0 mt-1 text-[10px] text-muted">{selectedYear ? `${selectedYear.name} · ${formatDate(selectedYear.startDate)} to ${formatDate(selectedYear.endDate)}` : 'Manage reporting periods'}</p></div><button type="button" className="rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-content hover:bg-surface" onClick={() => setShowPeriodInfo(true)}><LuSettings2 className="mr-1 inline" size={13} aria-hidden="true"/>Configure financial year &amp; budget periods</button></div>}
+      rows={yearPeriods}
+      rowKey={(item) => item.id}
+      empty={{ title: loading ? 'Loading financial periods…' : 'No periods are configured for this financial year.' }}
+      columns={[
+        { key: 'period', header: 'Period', className: 'font-medium', cell: (item) => item.name },
+        { key: 'dates', header: 'Dates', cell: (item) => `${formatDate(item.startDate)} – ${formatDate(item.endDate)}` },
+        { key: 'status', header: 'Status', cell: (item) => <span className={`rounded-full px-2 py-1 text-[9px] font-semibold ${item.status === 'active' ? 'bg-emerald-50 text-emerald-800' : item.status === 'closed' ? 'bg-slate-100 text-slate-600' : 'bg-sky-50 text-sky-700'}`}>{item.status === 'active' ? 'Open · current' : item.status === 'closed' ? 'Closed' : 'Upcoming'}</span> },
+      ]}
+    />
 
     {showPeriodInfo && <div className="fixed inset-0 z-50 grid place-items-center bg-slate-950/40 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowPeriodInfo(false); }}><section role="dialog" aria-modal="true" aria-labelledby="cfo-period-dialog-title" className="w-full max-w-lg rounded-xl border border-line bg-panel p-5 shadow-xl"><div className="flex items-start justify-between gap-4"><div><h2 id="cfo-period-dialog-title" className="m-0 text-lg font-semibold">Financial year &amp; budget periods</h2><p className="mb-0 mt-2 text-sm text-muted">Configuration is managed by the System Administrator. CFO access is read-only here.</p></div><button type="button" aria-label="Close" className="rounded-md p-1 text-muted hover:bg-surface" onClick={() => setShowPeriodInfo(false)}><LuX size={18}/></button></div><dl className="mt-4 grid gap-3 text-sm"><div><dt className="text-xs text-muted">Selected financial year</dt><dd className="m-0 mt-1 font-semibold">{selectedYear?.name ?? 'All financial years'}</dd></div><div><dt className="text-xs text-muted">Selected period</dt><dd className="m-0 mt-1 font-semibold">{selectedPeriod?.name ?? 'No current period selected'}</dd></div></dl><div className="mt-5 flex justify-end"><button type="button" className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white" onClick={() => setShowPeriodInfo(false)}>Done</button></div></section></div>}
   </DashboardPageLayout>;
