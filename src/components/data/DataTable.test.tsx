@@ -165,6 +165,22 @@ describe('DataTable', () => {
     expect(screen.queryByRole('rowheader', { name: 'Total' })).toBeNull();
   });
 
+  it('can hide a column on narrow screens', () => {
+    render(
+      <DataTable
+        label="Orders"
+        columns={[columns[0], { ...columns[1], hideBelow: 'xl' }]}
+        rows={rows}
+        rowKey={(row) => row.id}
+      />,
+    );
+    expect(screen.getByRole('columnheader', { name: 'Amount' })).toHaveClass(
+      'hidden',
+      'xl:table-cell',
+    );
+    expect(screen.getByText('20')).toHaveClass('hidden', 'xl:table-cell');
+  });
+
   it('moves between pages', async () => {
     const onPageChange = vi.fn();
     render(

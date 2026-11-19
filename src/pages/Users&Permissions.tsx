@@ -26,7 +26,7 @@ import UserFormDialog from '../components/users/UserFormDialog.tsx';
 import { UserOrganisationAssignments } from '../components/users/UserOrganisationAssignments.tsx';
 import type { UserFormData } from '../types/user.ts';
 import type { CampusApiRecord } from '../api/organisations/campuses.ts';
-import { Input, Select } from '../design-system/ui/index.ts';
+import { Dialog, Input, Select } from '../design-system/ui/index.ts';
 type AccessStatus = 'Active' | 'Pending' | 'Suspended';
 
 interface PMSUser {
@@ -771,46 +771,29 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
       )}
       {/* Assign roles / manage access dialog */}
       {(showAssignModal || showManageModal) && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/60 p-4"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) {
-              setShowAssignModal(false);
-              setShowManageModal(false);
-            }
-          }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="access-dialog-title"
-            className="my-auto w-full max-w-lg rounded-2xl border border-line bg-panel p-5 shadow-2xl sm:p-6"
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <h2 id="access-dialog-title" className="text-lg font-bold text-content">
-                  {showAssignModal ? 'Assign roles' : 'Manage staff access'}
-                </h2>
-                <p className="mt-1 text-sm text-muted">
-                  {showAssignModal
+<Dialog open onClose={() => {
+                  setShowAssignModal(false);
+                  setShowManageModal(false);
+                }} title={showAssignModal ? 'Assign roles' : 'Manage staff access'} description={<>{showAssignModal
                     ? 'Create an account using the staff form.'
-                    : `Update roles, scope and status for ${selectedStaff?.name ?? 'this staff member'}.`}
-                </p>
-              </div>
-
-              <button
+                    : `Update roles, scope and status for ${selectedStaff?.name ?? 'this staff member'}.`}</>} closeLabel="Close dialog" footer={<><button
                 onClick={() => {
                   setShowAssignModal(false);
                   setShowManageModal(false);
                 }}
-                aria-label="Close dialog"
-                className="rounded-lg p-2 text-muted hover:bg-table hover:text-content"
+                className="rounded-lg border border-line px-4 py-2.5 text-sm font-medium text-content hover:bg-table"
               >
-                <X size={18} />
+                Cancel
               </button>
-            </div>
 
-            {showAssignModal && (
+              <button
+                onClick={saveAccess}
+                disabled={api.busy || (showAssignModal && draftRoles.length === 0)}
+                className="rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {showAssignModal ? 'Create demo record' : 'Save access changes'}
+              </button></>}>
+{showAssignModal && (
               <div className="mt-5 rounded-lg border border-amber-500/20 bg-amber-500/10 p-3 text-xs leading-5 text-content">
                 Use the account form to provide the staff member’s name and email.
               </div>
@@ -875,29 +858,8 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
                 </Select>
               </div>
             </div>
-
-            <div className="mt-6 flex flex-col-reverse gap-2 border-t border-line pt-4 sm:flex-row sm:justify-end">
-              <button
-                onClick={() => {
-                  setShowAssignModal(false);
-                  setShowManageModal(false);
-                }}
-                className="rounded-lg border border-line px-4 py-2.5 text-sm font-medium text-content hover:bg-table"
-              >
-                Cancel
-              </button>
-
-              <button
-                onClick={saveAccess}
-                disabled={api.busy || (showAssignModal && draftRoles.length === 0)}
-                className="rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                {showAssignModal ? 'Create demo record' : 'Save access changes'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+</Dialog>
+)}
       Create User form
       <UserFormDialog
         isOpen={showCreateUserForm}

@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LuUsers, LuX } from 'react-icons/lu';
+import { LuUsers } from 'react-icons/lu';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import RequestDetailsPage from './RequestDetailsPage.tsx';
 import { FinanceAlert } from '../components/finance/FinanceAlert.tsx';
 import { formatDate, formatMoney } from '../lib/format/index.ts';
 import { DataTable } from '../components/data/index.ts';
-import { SearchInput, Select } from '../design-system/ui/index.ts';
+import { Dialog, SearchInput, Select } from '../design-system/ui/index.ts';
 
 type QueueTab = 'Awaiting decision' | 'Exceptions' | 'Approved' | 'Returned' | 'Rejected' | 'All';
 const tabs: QueueTab[] = ['Awaiting decision', 'Exceptions', 'Approved', 'Returned', 'Rejected', 'All'];
@@ -204,6 +204,10 @@ export function CfoApprovalQueuePage() {
         },
       ]}
     />
-    {delegateOpen && <div className="fixed inset-0 z-50 grid place-items-center bg-slate-950/45 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setDelegateOpen(false); }}><section role="dialog" aria-modal="true" aria-labelledby="cfo-delegate-title" className="w-full max-w-md rounded-xl border border-line bg-panel p-5 shadow-xl"><div className="flex items-start justify-between gap-3"><div><h2 id="cfo-delegate-title" className="m-0 text-base font-semibold">Delegate approvals</h2><p className="mb-0 mt-2 text-xs text-muted">Approval delegation is not connected to a frontend API yet.</p></div><button type="button" aria-label="Close delegation dialog" onClick={() => setDelegateOpen(false)}><LuX size={17}/></button></div><p className="mb-0 mt-4 rounded-lg border border-line bg-surface p-3 text-xs text-muted">An authorized approver can be selected here once delegation is supported by the backend.</p><div className="mt-4 flex justify-end"><button type="button" onClick={() => setDelegateOpen(false)} className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white">Close</button></div></section></div>}
+    {delegateOpen && (
+<Dialog open onClose={() => setDelegateOpen(false)} title="Delegate approvals" description="Approval delegation is not connected to a frontend API yet." closeLabel="Close delegation dialog" size="sm" footer={<><button type="button" onClick={() => setDelegateOpen(false)} className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white">Close</button></>}>
+<p className="mb-0 mt-4 rounded-lg border border-line bg-surface p-3 text-xs text-muted">An authorized approver can be selected here once delegation is supported by the backend.</p>
+</Dialog>
+)}
   </DashboardPageLayout>;
 }

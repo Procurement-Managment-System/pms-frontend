@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { LuLoaderCircle, LuX } from 'react-icons/lu';
+import { LuLoaderCircle } from 'react-icons/lu';
 import { request } from '../../api/client.ts';
-import { Input, Select, Textarea } from '../../design-system/ui/index.ts';
+import { Dialog, Input, Select, Textarea } from '../../design-system/ui/index.ts';
 
 type StaffMember = { id: number; full_name: string; username?: string };
 type StaffResponse = StaffMember[] | { results?: StaffMember[] };
@@ -59,17 +59,8 @@ export function DelegationFormDialog({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/40 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <section role="dialog" aria-modal="true" aria-labelledby="delegation-dialog-title" className="w-full max-w-xl rounded-xl border border-line bg-panel p-5 shadow-2xl">
-        <header className="mb-4 flex items-start justify-between gap-4">
-          <div>
-            <p className="mb-1 text-xs font-semibold text-muted">Approval queue</p>
-            <h2 id="delegation-dialog-title" className="m-0 text-xl font-bold">Delegate approval</h2>
-            <p className="mb-0 mt-1 text-xs text-muted">Assign a covering approver for a defined period.</p>
-          </div>
-          <button type="button" aria-label="Close delegation form" onClick={onClose} className="grid size-8 place-items-center rounded-md text-muted hover:bg-surface"><LuX size={17} /></button>
-        </header>
-        {saved ? (
+    <Dialog open onClose={onClose} title="Delegate approval" description="Assign a covering approver for a defined period." closeLabel="Close delegation form">
+{saved ? (
           <div role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
             Delegation saved successfully.
             <div className="mt-4 flex justify-end"><button type="button" className="primary-button" onClick={onClose}>Done</button></div>
@@ -103,7 +94,6 @@ export function DelegationFormDialog({ onClose }: { onClose: () => void }) {
             </footer>
           </form>
         )}
-      </section>
-    </div>
+</Dialog>
   );
 }

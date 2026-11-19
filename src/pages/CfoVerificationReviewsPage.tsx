@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LuTriangle, LuClock3, LuDownload, LuFileText, LuX } from 'react-icons/lu';
+import { LuTriangle, LuClock3, LuDownload, LuFileText } from 'react-icons/lu';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import { formatAmount, formatDate, formatMoney } from '../lib/format/index.ts';
 import { DataTable } from '../components/data/index.ts';
-import { SearchInput, Select } from '../design-system/ui/index.ts';
+import { Dialog, SearchInput, Select } from '../design-system/ui/index.ts';
+import { DetailItem, DetailList } from '../components/detail/index.ts';
 
 type ReviewLane = 'Verification queue' | 'Finance review';
 type Row = { record: RequisitionRecord; ref: string; name: string; amount: number; lane: ReviewLane; budgetLabel: string; exception: boolean };
@@ -180,6 +181,10 @@ export function CfoVerificationReviewsPage() {
         },
       ]}
     />
-    {selected && <div className="fixed inset-0 z-50 grid place-items-center bg-slate-950/45 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null); }}><section role="dialog" aria-modal="true" aria-labelledby="cfo-vr-detail-title" className="w-full max-w-xl rounded-xl border border-line bg-panel p-5 shadow-xl"><header className="flex items-start justify-between gap-3"><div><p className="mb-1 text-[10px] font-semibold uppercase text-muted">Verification review</p><h2 id="cfo-vr-detail-title" className="m-0 text-lg font-semibold">{selected.title || `Request REQ-${selected.id}`}</h2></div><button type="button" aria-label="Close review" onClick={() => setSelected(null)}><LuX size={18}/></button></header><dl className="mt-4 grid gap-3 sm:grid-cols-2">{[['Request', `REQ-${String(selected.id).padStart(4, '0')}`], ['Requester', selected.requester_name || '—'], ['Department', selected.department_name || '—'], ['Stage', selected.current_level_name || selected.status_display], ['Budget', selected.department_budget?.has_budget ? selected.department_budget.exceeds_available ? 'Over available budget' : 'Within budget' : 'Not checked'], ['Emergency', selected.is_emergency ? 'Yes' : 'No']].map(([label, value]) => <div key={label}><dt className="text-xs text-muted">{label}</dt><dd className="mb-0 mt-1 text-sm font-semibold">{value}</dd></div>)}</dl><div className="mt-4 rounded-lg border border-line bg-surface p-3"><p className="mb-1 text-xs font-semibold">Justification</p><p className="mb-0 whitespace-pre-wrap text-xs">{selected.justification || 'No justification provided.'}</p></div><div className="mt-4"><h3 className="mb-2 text-xs font-semibold">Requested items</h3><ul className="m-0 list-none divide-y divide-line rounded-lg border border-line p-0">{selected.items.map((item, index) => <li key={item.id ?? index} className="flex justify-between gap-3 px-3 py-2 text-xs"><span>{item.item_name || item.catalogue_item_name || item.custom_name || `Item ${index + 1}`} · Qty {item.quantity}</span><strong>{item.line_total != null ? formatMoney(Number(item.line_total)) : 'Price unavailable'}</strong></li>)}</ul></div><p className="mb-0 mt-4 text-[10px] text-muted">Read-only review screen. Verification decisions are handled in the assigned approval workflow.</p></section></div>}
+    {selected && (
+<Dialog open onClose={() => setSelected(null)} title={selected.title || `Request REQ-${selected.id}`} description="Verification review" closeLabel="Close review">
+<DetailList columns={2} className="mt-4">{[['Request', `REQ-${String(selected.id).padStart(4, '0')}`], ['Requester', selected.requester_name || '—'], ['Department', selected.department_name || '—'], ['Stage', selected.current_level_name || selected.status_display], ['Budget', selected.department_budget?.has_budget ? selected.department_budget.exceeds_available ? 'Over available budget' : 'Within budget' : 'Not checked'], ['Emergency', selected.is_emergency ? 'Yes' : 'No']].map(([label, value]) => <DetailItem key={label} label={label} value={value} />)}</DetailList><div className="mt-4 rounded-lg border border-line bg-surface p-3"><p className="mb-1 text-xs font-semibold">Justification</p><p className="mb-0 whitespace-pre-wrap text-xs">{selected.justification || 'No justification provided.'}</p></div><div className="mt-4"><h3 className="mb-2 text-xs font-semibold">Requested items</h3><ul className="m-0 list-none divide-y divide-line rounded-lg border border-line p-0">{selected.items.map((item, index) => <li key={item.id ?? index} className="flex justify-between gap-3 px-3 py-2 text-xs"><span>{item.item_name || item.catalogue_item_name || item.custom_name || `Item ${index + 1}`} · Qty {item.quantity}</span><strong>{item.line_total != null ? formatMoney(Number(item.line_total)) : 'Price unavailable'}</strong></li>)}</ul></div><p className="mb-0 mt-4 text-[10px] text-muted">Read-only review screen. Verification decisions are handled in the assigned approval workflow.</p>
+</Dialog>
+)}
   </DashboardPageLayout>;
 }

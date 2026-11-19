@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LuCalendarDays, LuCircleDollarSign, LuRefreshCw, LuSettings2, LuTrendingUp, LuWallet, LuX } from 'react-icons/lu';
+import { LuCalendarDays, LuCircleDollarSign, LuRefreshCw, LuSettings2, LuTrendingUp, LuWallet } from 'react-icons/lu';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import { loadFinanceBudgetDashboard, type FinanceBudgetDashboard, type FinanceMoney } from '../api/budgets/financeDashboard.ts';
 import { systemSettingsApi, type FinancialPeriodRecord } from '../api/settings/systemSettings.ts';
 import { formatAmount, formatDate, formatMoney } from '../lib/format/index.ts';
 import { DataTable } from '../components/data/index.ts';
-import { Select } from '../design-system/ui/index.ts';
+import { Dialog, Select } from '../design-system/ui/index.ts';
 
 const amount = (value: FinanceMoney | undefined) => {
   const parsed = Number(value ?? 0);
@@ -94,6 +94,10 @@ export function CfoBudgetOversightPage() {
       ]}
     />
 
-    {showPeriodInfo && <div className="fixed inset-0 z-50 grid place-items-center bg-slate-950/40 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowPeriodInfo(false); }}><section role="dialog" aria-modal="true" aria-labelledby="cfo-period-dialog-title" className="w-full max-w-lg rounded-xl border border-line bg-panel p-5 shadow-xl"><div className="flex items-start justify-between gap-4"><div><h2 id="cfo-period-dialog-title" className="m-0 text-lg font-semibold">Financial year &amp; budget periods</h2><p className="mb-0 mt-2 text-sm text-muted">Configuration is managed by the System Administrator. CFO access is read-only here.</p></div><button type="button" aria-label="Close" className="rounded-md p-1 text-muted hover:bg-surface" onClick={() => setShowPeriodInfo(false)}><LuX size={18}/></button></div><dl className="mt-4 grid gap-3 text-sm"><div><dt className="text-xs text-muted">Selected financial year</dt><dd className="m-0 mt-1 font-semibold">{selectedYear?.name ?? 'All financial years'}</dd></div><div><dt className="text-xs text-muted">Selected period</dt><dd className="m-0 mt-1 font-semibold">{selectedPeriod?.name ?? 'No current period selected'}</dd></div></dl><div className="mt-5 flex justify-end"><button type="button" className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white" onClick={() => setShowPeriodInfo(false)}>Done</button></div></section></div>}
+    {showPeriodInfo && (
+<Dialog open onClose={() => setShowPeriodInfo(false)} title="Financial year &amp; budget periods" description="Configuration is managed by the System Administrator. CFO access is read-only here." footer={<><button type="button" className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white" onClick={() => setShowPeriodInfo(false)}>Done</button></>}>
+<dl className="mt-4 grid gap-3 text-sm"><div><dt className="text-xs text-muted">Selected financial year</dt><dd className="m-0 mt-1 font-semibold">{selectedYear?.name ?? 'All financial years'}</dd></div><div><dt className="text-xs text-muted">Selected period</dt><dd className="m-0 mt-1 font-semibold">{selectedPeriod?.name ?? 'No current period selected'}</dd></div></dl>
+</Dialog>
+)}
   </DashboardPageLayout>;
 }

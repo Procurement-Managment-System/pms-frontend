@@ -54,6 +54,16 @@ export function ModalShell({
     }
   }, [open]);
 
+  // Pages often mount a dialog only while it is open ({selected && <Dialog open …>}). When it is
+  // removed that way, still hand focus back to the button that opened it.
+  useEffect(
+    () => () => {
+      const element = opener.current;
+      if (element instanceof HTMLElement && element.isConnected) element.focus();
+    },
+    [],
+  );
+
   return (
     <dialog
       ref={ref}

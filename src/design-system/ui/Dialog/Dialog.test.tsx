@@ -109,6 +109,29 @@ describe('Dialog', () => {
     expect(opener).toHaveFocus();
   });
 
+  it('returns focus when the page removes the dialog instead of closing it', async () => {
+    function Mounted() {
+      const [selected, setSelected] = useState<string | null>(null);
+      return (
+        <>
+          <Button onClick={() => setSelected('RQ-7')}>Open RQ-7</Button>
+          {selected && (
+            <Dialog open onClose={() => setSelected(null)} title={selected}>
+              Details
+            </Dialog>
+          )}
+        </>
+      );
+    }
+    render(<Mounted />);
+    const opener = screen.getByRole('button', { name: 'Open RQ-7' });
+    await userEvent.click(opener);
+    expect(screen.getByRole('dialog', { name: 'RQ-7' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(opener).toHaveFocus();
+  });
+
   it('has no accessibility violations when open', async () => {
     const { container } = render(<Harness />);
     await userEvent.click(screen.getByRole('button', { name: 'Approve…' }));

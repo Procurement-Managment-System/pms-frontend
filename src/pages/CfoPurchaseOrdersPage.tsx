@@ -5,7 +5,8 @@ import { formatAmount, formatMoney } from '../lib/format/index.ts';
 import { purchaseOrderStatus } from '../lib/status/index.ts';
 import { StatusBadge } from '../components/status/StatusBadge.tsx';
 import { DataTable } from '../components/data/index.ts';
-import { SearchInput, Select } from '../design-system/ui/index.ts';
+import { Dialog, SearchInput, Select } from '../design-system/ui/index.ts';
+import { DetailItem, DetailList } from '../components/detail/index.ts';
 
 type OrderStatus = 'Awaiting signature' | 'Signed' | 'Sent to supplier' | 'Delivered';
 type Order = { id:string; supplier:string; item:string; requisition:string; department:string; value:number; status:OrderStatus; updated:string; delivery?:string };
@@ -104,7 +105,7 @@ export function CfoPurchaseOrdersPage(){
             header: 'Status',
             cell: (o) => <StatusBadge status={purchaseOrderStatus(o.status)} />,
           },
-          { key: 'updated', header: 'Updated', className: 'text-muted', cell: (o) => o.updated },
+          { key: 'updated', header: 'Updated', className: 'text-muted', hideBelow: '2xl', cell: (o) => o.updated },
           {
             key: 'action',
             header: 'Action',
@@ -133,6 +134,10 @@ export function CfoPurchaseOrdersPage(){
         ]}
       />
 
- {selected&&<div className="fixed inset-0 z-50 grid place-items-center bg-slate-950/40 p-4" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setSelected(null);}}><section role="dialog" aria-modal="true" aria-labelledby="cfo-po-title" className="w-full max-w-lg rounded-xl border border-line bg-panel p-5 shadow-xl"><div className="flex justify-between gap-4"><div><p className="mb-1 text-[10px] font-semibold uppercase text-muted">Purchase order details</p><h2 id="cfo-po-title" className="m-0 text-lg font-semibold">{selected.id}</h2></div><button type="button" aria-label="Close details" onClick={()=>setSelected(null)}><LuX size={18}/></button></div><dl className="mt-4 grid grid-cols-2 gap-4 text-xs">{[['Supplier',selected.supplier],['Item',selected.item],['Requisition',selected.requisition],['Department',selected.department],['Value',formatMoney(selected.value)],['Status',selected.status],['Updated',selected.updated],['Delivery',selected.delivery??'Not dispatched']].map(([k,v])=><div key={k}><dt className="text-muted">{k}</dt><dd className="mb-0 mt-1 font-semibold">{v}</dd></div>)}</dl>{selected.status==='Awaiting signature'&&<div className="mt-5 flex justify-end"><button type="button" onClick={()=>{if(selected)sign(selected)}} className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white">Sign PO</button></div>}</section></div>}
+ {selected && (
+<Dialog open onClose={()=>setSelected(null)} title={selected.id} description="Purchase order details" closeLabel="Close details">
+<DetailList columns={2} className="mt-4">{[['Supplier',selected.supplier],['Item',selected.item],['Requisition',selected.requisition],['Department',selected.department],['Value',formatMoney(selected.value)],['Status',selected.status],['Updated',selected.updated],['Delivery',selected.delivery??'Not dispatched']].map(([k, v]) => <DetailItem key={k} label={k} value={v} />)}</DetailList>{selected.status==='Awaiting signature'&&<div className="mt-5 flex justify-end"><button type="button" onClick={()=>{if(selected)sign(selected)}} className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white">Sign PO</button></div>}
+</Dialog>
+)}
  </DashboardPageLayout>;
 }

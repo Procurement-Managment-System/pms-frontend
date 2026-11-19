@@ -5,7 +5,7 @@
     "hexColorsDistinctInCss": 1318,
     "hexColorOccurrences": 2568,
     "spacingPxValuesDistinct": 39,
-    "tailwindArbitraryValues": 1079,
+    "tailwindArbitraryValues": 1054,
     "inlineStyleBlocks": 84,
     "localFormatters": 43,
     "filesWithTables": 48,
@@ -13,7 +13,7 @@
     "filesOver400Lines": 33
   },
   "tracked": {
-    "filesWithDialogs": 51,
+    "filesWithDialogs": 50,
     "filesWithPagination": 18,
     "cssFiles": 58,
     "cssLines": 23495
