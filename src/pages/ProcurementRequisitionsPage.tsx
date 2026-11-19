@@ -12,10 +12,9 @@ import { requisitionsApi } from '../api/requisitions/requisitions.ts';
 import { procurementRulesApi } from '../api/configuration/procurementRules.ts';
 import { solicitationsApi, type SolicitationRecord } from '../api/procurement/solicitations.ts';
 import type { Navigate } from '../types';
+import { formatDate, formatMoney } from '../lib/format/index.ts';
 
 const PAGE_SIZE = 5;
-const currency = new Intl.NumberFormat('en-UG', { style: 'currency', currency: 'UGX', maximumFractionDigits: 0 });
-
 function amountFor(record: RequisitionRecord): number | null {
   if (record.estimated_total != null) {
     const value = Number(record.estimated_total);
@@ -26,17 +25,11 @@ function amountFor(record: RequisitionRecord): number | null {
   return totals.every(Number.isFinite) ? totals.reduce((sum, value) => sum + value, 0) : null;
 }
 
-function amountDate(value: string | null | undefined) {
-  if (!value) return '—';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? '—' : new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(date);
-}
-
 function rangeLabel(rule: ProcurementRuleRecord) {
   const min = Number(rule.min_amount);
   const max = rule.max_amount == null ? null : Number(rule.max_amount);
-  const from = currency.format(Number.isFinite(min) ? min : 0);
-  return max == null || !Number.isFinite(max) ? `From ${from}` : `${from} – ${currency.format(max)}`;
+  const from = formatMoney(Number.isFinite(min) ? min : 0);
+  return max == null || !Number.isFinite(max) ? `From ${from}` : `${from} – ${formatMoney(max)}`;
 }
 
 function matchesRule(value: number | null, rule: ProcurementRuleRecord) {
@@ -172,7 +165,7 @@ export function ProcurementRequisitionsPage({ onNavigate, initialWorkflowStage }
       ['Request ID', 'Description', 'Department', 'Value (UGX)', 'Approval Date', 'Procurement Method', 'Status'],
       ...filtered.map((record) => [
         requestCode(record.id), record.title, record.department_name || '', amountFor(record) ?? '',
-        amountDate(approvalDates[record.id]), solicitationByRequisition.get(record.id)?.kind || record.procurement_method_display || '', statusLabel(record.status),
+        formatDate(approvalDates[record.id]), solicitationByRequisition.get(record.id)?.kind || record.procurement_method_display || '', statusLabel(record.status),
       ]),
     ];
     const csv = rows.map((row) => row.map((value) => `"${String(value).replaceAll('"', '""')}"`).join(',')).join('\r\n');
@@ -281,10 +274,10 @@ export function ProcurementRequisitionsPage({ onNavigate, initialWorkflowStage }
                 <td className="px-3 py-3"><input type="checkbox" aria-label={`Select ${requestCode(record.id)}`} disabled className="size-4 accent-accent"/></td>
                 <td className="whitespace-nowrap px-3 py-3"><button type="button" className="font-semibold text-content hover:text-accent" onClick={() => setDetailRecordId(record.id)}>{requestCode(record.id)}</button></td>
                 <td className="max-w-[260px] px-3 py-3"><span className="block truncate font-medium text-content" title={record.title}>{record.items[0]?.item_name || record.items[0]?.catalogue_item_name || record.items[0]?.custom_name || record.title || 'Purchase requisition'}</span>{record.items.length > 1 && <span className="mt-0.5 block text-[10px] text-muted">+ {record.items.length - 1} more item{record.items.length === 2 ? '' : 's'}</span>}</td>
-                <td className="whitespace-nowrap px-3 py-3 font-medium text-content">{amount == null ? '—' : currency.format(amount)}</td>
+                <td className="whitespace-nowrap px-3 py-3 font-medium text-content">{amount == null ? '—' : formatMoney(amount)}</td>
                 <td className="px-3 py-3 text-content">{record.department_name || '—'}</td>
                 <td className="px-3 py-3"><span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-semibold ${['APPROVED','RECEIVED','DELIVERED','VERIFIED'].includes(record.status) ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200' : ['REJECTED','RETURNED_FOR_REVISION'].includes(record.status) ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200' : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200'}`}>{statusLabel(record.status)}</span></td>
-                <td className="whitespace-nowrap px-3 py-3 text-content">{amountDate(record.created_at)}</td>
+                <td className="whitespace-nowrap px-3 py-3 text-content">{formatDate(record.created_at)}</td>
                 <td className="whitespace-nowrap px-3 py-3"><button type="button" aria-label={`View ${requestCode(record.id)}`} title="View details" className="grid size-8 place-items-center rounded-md border border-line text-content hover:bg-surface" onClick={() => setDetailRecordId(record.id)}><LuEye size={14}/></button>{rule && <span className="sr-only">Suggested rule: {rule.name}</span>}</td>
               </tr>;
             })}

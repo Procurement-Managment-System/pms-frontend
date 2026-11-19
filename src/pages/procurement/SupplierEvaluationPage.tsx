@@ -4,13 +4,9 @@ import { evaluationsApi, type ProcurementSolicitationRecord, type SupplierQuoteR
 import { DashboardPageLayout } from '../../components/layout/DashboardPageLayout.tsx';
 import { ProcurementWorkflowStages } from '../../components/procurement/ProcurementWorkflowStages.tsx';
 import { requestCode } from '../../utils/recordCodes.ts';
+import { formatDate, formatMoney } from '../../lib/format/index.ts';
 
 type Comparison = { solicitation: ProcurementSolicitationRecord; quotes: SupplierQuoteRecord[] };
-
-const dateText = (value: string) => {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString('en-UG', { day: '2-digit', month: 'short', year: 'numeric' });
-};
 
 export function SupplierEvaluationPage({ onBack, onNavigateStage }: { onBack: () => void; onNavigateStage: (stage: string) => void }) {
   const [comparisons, setComparisons] = useState<Comparison[]>([]);
@@ -84,13 +80,13 @@ export function SupplierEvaluationPage({ onBack, onNavigateStage }: { onBack: ()
       {loading ? <p role="status" className="p-10 text-center text-sm text-muted"><LuRefreshCw className="mr-2 inline animate-spin" size={15}/>Loading closed bids…</p> : !comparison ? <div className="p-10 text-center"><h2 className="m-0 text-base font-bold">No closed solicitations to compare</h2><p className="mb-0 mt-2 text-sm text-muted">Supplier quotations become available for review after an RFQ/RFP closing date has passed.</p></div> : <>
         <div className="grid gap-3 border-b border-line p-4 sm:grid-cols-3">
           <div className="rounded-lg bg-surface p-3"><span className="block text-xs text-muted">Requisition</span><strong className="text-sm">{requestCode(comparison.solicitation.requisition)} · {comparison.solicitation.requisition_title}</strong></div>
-          <div className="rounded-lg bg-surface p-3"><span className="block text-xs text-muted">Solicitation</span><strong className="text-sm">{comparison.solicitation.kind} · Closed {dateText(comparison.solicitation.closing_at)}</strong></div>
+          <div className="rounded-lg bg-surface p-3"><span className="block text-xs text-muted">Solicitation</span><strong className="text-sm">{comparison.solicitation.kind} · Closed {formatDate(comparison.solicitation.closing_at)}</strong></div>
           <div className="rounded-lg bg-surface p-3"><span className="block text-xs text-muted">Responses received</span><strong className="text-sm">{quotes.length}</strong></div>
         </div>
         <div className="overflow-x-auto p-4">
           <table className="w-full min-w-[680px] text-left text-sm">
             <thead className="bg-surface text-xs uppercase text-muted"><tr><th className="px-3 py-3">Supplier</th><th className="px-3 py-3">Quoted amount</th><th className="px-3 py-3">Submitted</th><th className="px-3 py-3">Supplier response</th></tr></thead>
-            <tbody className="divide-y divide-line">{quotes.map((quote) => <tr key={quote.id} className="align-top"><td className="px-3 py-3 font-semibold">{quote.supplier_name}</td><td className="whitespace-nowrap px-3 py-3 font-semibold">{quote.currency} {Number(quote.amount).toLocaleString('en-UG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td><td className="whitespace-nowrap px-3 py-3 text-muted">{dateText(quote.submitted_at)}</td><td className="max-w-xl whitespace-pre-wrap px-3 py-3 text-muted">{quote.response}</td></tr>)}{quotes.length === 0 && <tr><td colSpan={4} className="px-3 py-10 text-center text-sm text-muted">No supplier quotations were received for this solicitation.</td></tr>}</tbody>
+            <tbody className="divide-y divide-line">{quotes.map((quote) => <tr key={quote.id} className="align-top"><td className="px-3 py-3 font-semibold">{quote.supplier_name}</td><td className="whitespace-nowrap px-3 py-3 font-semibold">{formatMoney(quote.amount, { currency: quote.currency })}</td><td className="whitespace-nowrap px-3 py-3 text-muted">{formatDate(quote.submitted_at)}</td><td className="max-w-xl whitespace-pre-wrap px-3 py-3 text-muted">{quote.response}</td></tr>)}{quotes.length === 0 && <tr><td colSpan={4} className="px-3 py-10 text-center text-sm text-muted">No supplier quotations were received for this solicitation.</td></tr>}</tbody>
           </table>
         </div>
         <p className="m-0 border-t border-line px-4 py-3 text-xs text-muted">This page compares the returned quote amounts and supplier responses. Record formal technical and financial scores, your conflict declaration, and a recommendation in Bid Evaluation.</p>

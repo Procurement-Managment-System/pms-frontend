@@ -872,3 +872,95 @@ PR 3d-3 was larger than planned: 14 Department Head pages each built their own s
 **Checks:** lint (0 errors, 125 existing warnings), check:ui, check:boundaries, `npm test` (190), `test:ui` (164), build, e2e roles + addresses + Department Head + errors + login (112).
 
 **Phase 3 is complete.** Next: Phase 4, shared composites (status badges, money formatting, data table). The plan goes here for approval first.
+
+## Phase 4 — shared building blocks (plan, for approval)
+
+### What the code has today
+
+- **Money:** 33 local money helpers in 63 files. They write amounts four ways:
+  - `UGX 1,250,000`, the majority;
+  - `USh 1,250,000`, from `Intl` currency style, in 15 files;
+  - a bare `1,250,000`;
+  - `UGX 1,250,000.00`.
+
+  Missing amounts read `—`, "Not provided" or "Unavailable". The budget work merged on 19 Nov adds `formatBudgetDecimal`, which keeps cents exact on decimal strings from the API.
+- **Dates:** 25 local date helpers, in at least ten different formats: `en-GB`, `en-UG`, `en-US` and the browser default, with and without time.
+- **Statuses:** 19 files test `'SUBMITTED'` and friends. There are 19 separate status-colour maps, and requisitions alone have 4 label maps that disagree (`requestStatusLabel`, `RequestsPage`, `RequestDetailsPage`, `ProcurementRequisitionsPage`).
+- **Tables:** 105 hand-built `<table>`s in 75 files. Each repeats the header row, empty row, loading row and pagination footer.
+- **Page headers:** each page writes its own breadcrumb, title, subtitle and action buttons. `PageHeader` was planned in 3d-3b but not built.
+
+### Plan: three PRs
+
+**PR 4a, formatting (`src/lib/format/`)**
+
+- `formatMoney(value, { missing })`. It takes a number or a decimal string, writes `UGX 1,250,000`, shows cents only when there are any (built on `formatBudgetDecimal`, so no rounding errors), and shows `—` when there is no amount.
+- `formatDate` (`18 Nov 2026`), `formatDateTime` (`18 Nov 2026, 09:14`) and `formatRelative` (`3 hours ago`). All use the Kampala time zone.
+- Replace every local helper, with unit tests. A ratchet check stops new `Intl.NumberFormat` / `toLocaleDateString` calls outside `lib/format`.
+- **Visible:** the 15 `USh` places and the bare numbers become `UGX …`, and dates become one format. The PR lists every changed screen.
+
+**PR 4b, statuses (`src/lib/status/` + `StatusBadge`)**
+
+- One table per record type (requisition, purchase order, delivery, contract, payment, support ticket). Each backend status maps to a label and a tone (success / warning / danger / info / neutral). `StatusBadge` draws it with the design-system `Badge`.
+- Replace the 19 colour maps and 4 requisition label maps.
+- **Visible:** status pills use the design-system tones and one label per status. Any label that changes is listed for you.
+
+**PR 4c, `PageHeader` and `DataTable` (`src/components/`)**
+
+- `PageHeader`: breadcrumb, title, subtitle, actions and a back link.
+- `DataTable`: columns, rows, loading / empty / error rows, optional sorting, and the "Showing 1–10 of 42" footer with pages. It uses `EmptyState`, `Spinner` and `Skeleton`.
+- Pilot on three pages (CFO purchase orders, procurement contracts, the Department Head purchase requests table), with before/after screenshots.
+- The other tables and headers move page by page in Phases 5–8, so each PR stays reviewable.
+
+### Questions
+
+1. **Money:** `UGX 1,250,000` everywhere (no `USh`), with cents only when the amount has them? **Recommended.**
+2. **Missing values:** `—` in tables and cards, with the reason ("Budget unavailable" and so on) kept in the empty or error message? **Recommended.**
+3. **Dates:** `18 Nov 2026` and `18 Nov 2026, 09:14`, Kampala time? **Recommended.**
+4. **Scope:** move every money, date and status use now (4a, 4b), but tables and page headers only on three pilot pages (4c)? **Recommended.**
+
+### Answers (2026-11-19)
+
+"Go with suggestions":
+1. `UGX 1,250,000`, cents only when present.
+2. `—` for missing values.
+3. `18 Nov 2026` / `18 Nov 2026, 09:14`, Kampala time.
+4. Money, dates and statuses now; tables and page headers on three pilot pages.
+
+### PR 4a results — money and date formatting
+
+**Added: `src/lib/format/`** (13 tests)
+
+| Function | Output |
+| --- | --- |
+| `formatMoney` | `UGX 1,250,000`; `UGX 1,250,000.50` with cents; `—` when missing; a `currency` option for supplier quotations |
+| `formatAmount` | the number only, for columns labelled "(UGX)" |
+| `formatMoneyCompact` | `UGX 1.3M`, for charts |
+| `formatDate` | `18 Nov 2026` |
+| `formatDateTime` | `18 Nov 2026, 09:14` |
+| `formatTime` | `09:14` |
+| `formatRelative` | `3 hours ago` |
+
+- Money is built on `formatBudgetDecimal`, so decimal strings from the API stay exact.
+- Dates use Kampala time, and a bare `YYYY-MM-DD` is read as that calendar day.
+- Any formatter can be given its own text for a missing value (`missing`).
+
+**Replaced:** about 60 file-local money and date formatters in 70 files. `utils/currency.ts`, `utils/dateFormatters.ts` and `utils/budgets/budgetFormatters.ts` are deleted.
+
+**Visible changes** (in the screenshots, most screens have no data, so few amounts show):
+
+- `USh …` becomes `UGX …`. This shows on procurement contracts and purchase orders, the Contract Officer overview and anywhere `Intl` currency style was used.
+- Missing amounts show `—` instead of "Unavailable" (Department Head budgets), "UGX 0" (Budget Holder overview gauge) or "Not provided".
+- Dates read `1 Dec 2025` instead of `01 Dec 2025`. Date-times share one format instead of the browser's own.
+
+**Kept on purpose** (44 uses, now the baseline of a new enforced `check:ui` metric, `localFormatters`):
+
+- month-only chart labels and calendars;
+- `en-CA` date keys for date inputs;
+- the Reports page's own time-zone setting;
+- short "Due 18 Nov" labels;
+- the Contract Officer chart axis;
+- counts written with `toLocaleString()`.
+
+**Checks:** lint (0 errors, 125 existing warnings), check:ui (baseline updated; it also locks in small hex, arbitrary-value and long-file improvements from teammates' work), check:boundaries, `npm test` (190), `test:ui` (177), build, e2e (112).
+
+**Next:** PR 4b, statuses.

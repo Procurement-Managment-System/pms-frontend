@@ -33,6 +33,7 @@ import {
   notificationsApi,
   type NotificationRecord,
 } from '../../api/activity/notifications.ts';
+import { formatDateTime } from '../../lib/format/index.ts';
 
 interface HeaderProps {
   onCheckoutCart?: () => void;
@@ -468,7 +469,7 @@ export function Header({
                         <strong className="block text-[14px] font-semibold">{item.title}</strong>
                         <span className="mt-1 block">{item.message}</span>
                         <small className="mt-1 block text-[11px] text-muted">
-                          {new Date(item.created_at).toLocaleString()}
+                          {formatDateTime(item.created_at)}
                         </small>
                       </span>
                       {!item.is_read && (

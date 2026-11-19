@@ -1,4 +1,6 @@
-import { formatDay as formatStageDate } from './dateFormatters.ts';
+import { formatDate } from '../lib/format/index.ts';
+
+const formatStageDate = (value?: string | null) => formatDate(value, { missing: '' });
 import type {
   RequisitionRecord,
   RequisitionTracking,

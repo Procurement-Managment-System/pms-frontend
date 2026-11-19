@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Card } from '../components/ui/Card.tsx';
 import type { RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import '../styles/budget-holder/return-correction.css';
+import { formatMoney } from '../lib/format/index.ts';
 
 const pendingStatuses = [
   { label: 'Pending', count: 3, tone: 'pending' },
@@ -21,8 +22,6 @@ const workflowTicks = Array.from({ length: 11 }, (_, index) => {
     complete: index < 7,
   };
 });
-const requestMoney = new Intl.NumberFormat('en-UG', { style: 'currency', currency: 'UGX', currencyDisplay: 'code', maximumFractionDigits: 0 });
-
 function PendingStatusCard() {
   return (
     <Card
@@ -194,7 +193,7 @@ function ReturnWithCommentsSection({
         </label>
         <label className="return-correction-field" htmlFor="return-request-amount">
           <span>Request amount</span>
-          <input id="return-request-amount" value={record.estimated_total == null ? 'Price pending' : requestMoney.format(Number(record.estimated_total))} readOnly />
+          <input id="return-request-amount" value={record.estimated_total == null ? 'Price pending' : formatMoney(Number(record.estimated_total))} readOnly />
         </label>
         <label className="return-correction-field" htmlFor="return-budget-status">
           <span>Budget status</span>

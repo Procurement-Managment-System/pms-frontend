@@ -87,6 +87,13 @@ const metrics = {
       label: 'Inline style={{}} blocks in TSX',
       value: count(tsx, /style=\{\{/g),
     },
+    localFormatters: {
+      label: 'Money/date formatting outside src/lib/format (Intl, toLocale…String)',
+      value: count(
+        code.filter((f) => !f.path.startsWith('src/lib/format/') && !f.path.startsWith('src/design-system/')),
+        /Intl\.(?:NumberFormat|DateTimeFormat)\(|\.toLocale(?:Date|Time)String\(|style: 'currency'/g,
+      ),
+    },
     filesOver400Lines: {
       label: `TS/TSX files over ${LARGE_FILE_LINES} lines`,
       value: code.filter((f) => lineCount(f.text) > LARGE_FILE_LINES).length,

@@ -1,4 +1,3 @@
-import { formatDay } from '../utils/dateFormatters.ts';
 import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { LuArrowLeft, LuCalendarDays, LuCheck, LuCircleDollarSign, LuDownload, LuFileText, LuLayers3, LuMessageSquare, LuPackage, LuPaperclip, LuUserRound, LuX } from 'react-icons/lu';
@@ -18,6 +17,7 @@ import { RequestMessages } from '../components/Requests/RequestMessages.tsx';
 import { sampleDepartmentHeadRequests } from '../utils/departmentHeadRequisition.ts';
 import '../styles/requests/requests.css';
 import '../styles/finance-review-request.css';
+import { formatDate, formatDateTime, formatMoney } from '../lib/format/index.ts';
 
 interface Props {
   requestId: string;
@@ -64,14 +64,6 @@ const statusColors: Record<string, string> = {
   DISPUTED: 'bg-rose-500/15 text-rose-300',
 };
 
-
-function formatDateTime(value: string | null | undefined) {
-  if (!value) return '—';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? '—'
-    : date.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
-}
 
 function actionBadge(action: string): string {
   const normalized = (action || '').toUpperCase();
@@ -462,9 +454,6 @@ export default function RequestDetailsPage({
 
   if (approvalReviewDesign) {
     const budget = request.department_budget;
-    const money = (value: string | number | null | undefined) => value == null || value === ''
-      ? '—'
-      : `UGX ${Number(value).toLocaleString('en-UG')}`;
     const submittedBy = request.requester_name || 'Requester';
     return (
       <div className="finance-review-request text-content">
@@ -479,7 +468,7 @@ export default function RequestDetailsPage({
         <section className="finance-review-summary">
           <div><strong>REQ-{String(request.id).padStart(4, '0')}</strong><span className={`finance-review-status ${statusColors[statusKey] || ''}`}>{statusText}</span><p>{request.title || 'Purchase request'}</p></div>
           <div><span>Request Type</span><strong>{request.request_type_display || 'Goods & services'}</strong></div>
-          <div><span>Estimated Total</span><strong><LuCircleDollarSign size={16}/>{money(total)}</strong></div>
+          <div><span>Estimated Total</span><strong><LuCircleDollarSign size={16}/>{formatMoney(total)}</strong></div>
         </section>
 
         <div className="finance-review-grid">
@@ -498,13 +487,13 @@ export default function RequestDetailsPage({
 
             <section className="finance-review-card">
               <h2><LuPackage size={15}/>Requested Items ({items.length})</h2>
-              <div className="finance-review-table-wrap"><table className="finance-review-table"><thead><tr><th>#</th><th>Item Description</th><th>Specifications</th><th>Qty</th><th>Unit Price (UGX)</th><th>Total (UGX)</th></tr></thead><tbody>{items.map((item, index) => <tr key={item.id}><td>{index + 1}</td><td>{item.custom_name || item.catalogue_item_name || 'Unspecified item'}</td><td>{item.custom_details || item.notes || request.technical_specifications || '—'}</td><td>{item.quantity}</td><td>{money(item.unit_price)}</td><td>{money(item.line_total ?? (Number(item.unit_price || 0) * item.quantity))}</td></tr>)}</tbody><tfoot><tr><td colSpan={5}>Estimated Total</td><td>{money(total)}</td></tr></tfoot></table></div>
+              <div className="finance-review-table-wrap"><table className="finance-review-table"><thead><tr><th>#</th><th>Item Description</th><th>Specifications</th><th>Qty</th><th>Unit Price (UGX)</th><th>Total (UGX)</th></tr></thead><tbody>{items.map((item, index) => <tr key={item.id}><td>{index + 1}</td><td>{item.custom_name || item.catalogue_item_name || 'Unspecified item'}</td><td>{item.custom_details || item.notes || request.technical_specifications || '—'}</td><td>{item.quantity}</td><td>{formatMoney(item.unit_price)}</td><td>{formatMoney(item.line_total ?? (Number(item.unit_price || 0) * item.quantity))}</td></tr>)}</tbody><tfoot><tr><td colSpan={5}>Estimated Total</td><td>{formatMoney(total)}</td></tr></tfoot></table></div>
             </section>
 
             <div className="finance-review-lower">
               <section className="finance-review-card">
                 <h2><LuCircleDollarSign size={15}/>Budget Information</h2>
-                {budget ? <dl className="finance-review-budget"><div><dt>Cost Centre</dt><dd>{request.cost_centre || '—'}</dd></div><div><dt>Allocated Budget</dt><dd>{money(budget.allocated)}</dd></div><div><dt>Committed</dt><dd>{money(budget.committed)}</dd></div><div><dt>Available Balance</dt><dd>{money(budget.available)}</dd></div><div><dt>After This Request</dt><dd>{money(budget.available_after_request)}</dd></div></dl> : <p className="finance-review-empty">Budget figures are not available on this page.</p>}
+                {budget ? <dl className="finance-review-budget"><div><dt>Cost Centre</dt><dd>{request.cost_centre || '—'}</dd></div><div><dt>Allocated Budget</dt><dd>{formatMoney(budget.allocated)}</dd></div><div><dt>Committed</dt><dd>{formatMoney(budget.committed)}</dd></div><div><dt>Available Balance</dt><dd>{formatMoney(budget.available)}</dd></div><div><dt>After This Request</dt><dd>{formatMoney(budget.available_after_request)}</dd></div></dl> : <p className="finance-review-empty">Budget figures are not available on this page.</p>}
               </section>
               <section className="finance-review-card">
                 <h2><LuPaperclip size={15}/>Supporting Documents ({request.attachments?.length ?? 0})</h2>
@@ -575,9 +564,9 @@ export default function RequestDetailsPage({
             <p className="request-overview-byline">{byline}</p>
             <small className="request-overview-byline">
               {request.submitted_at
-                ? `Submitted ${formatDay(request.submitted_at)}`
-                : `Created ${formatDay(request.created_at)}`}
-              {request.required_date ? ` · Required by ${formatDay(request.required_date)}` : ''}
+                ? `Submitted ${formatDate(request.submitted_at)}`
+                : `Created ${formatDate(request.created_at)}`}
+              {request.required_date ? ` · Required by ${formatDate(request.required_date)}` : ''}
             </small>
           </div>
           <div className="request-overview-actions">
@@ -606,8 +595,7 @@ export default function RequestDetailsPage({
               </button>
             )}
             <p className="request-overview-total">
-              {request.request_type_display || 'Goods & services'} · UGX{' '}
-              {total.toLocaleString('en-UG')}
+              {request.request_type_display || 'Goods & services'} · {formatMoney(total)}
             </p>
           </div>
         </div>
@@ -674,7 +662,7 @@ export default function RequestDetailsPage({
                   <dd>
                     {request.estimated_procurement_amount == null
                       ? '—'
-                      : `UGX ${Number(request.estimated_procurement_amount).toLocaleString('en-UG')}`}
+                      : formatMoney(request.estimated_procurement_amount)}
                   </dd>
                 </div>
                 <div>
@@ -710,7 +698,7 @@ export default function RequestDetailsPage({
                     {item.notes && <small>{item.notes}</small>}
                   </span>
                   <span>
-                    {item.quantity} {item.unit} · UGX {Number(item.line_total ?? (Number(item.unit_price || 0) * item.quantity)).toLocaleString('en-UG')}
+                    {item.quantity} {item.unit} · {formatMoney(item.line_total ?? (Number(item.unit_price || 0) * item.quantity))}
                   </span>
                 </li>
               ))}

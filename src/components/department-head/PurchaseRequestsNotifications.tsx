@@ -3,6 +3,7 @@ import { LuBell } from 'react-icons/lu';
 import { notificationsApi, notificationRelatedRequisitionId, notifyNotificationsChanged, type NotificationRecord } from '../../api/activity/notifications.ts';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
 import { playNotificationSound, prepareNotificationSound } from '../../services/notificationSound.ts';
+import { formatDateTime } from '../../lib/format/index.ts';
 
 export function PurchaseRequestsNotifications({ onNotice, enabled = true }: { onNotice: (message: string) => void; enabled?: boolean }) {
   const [open, setOpen] = useState(false);
@@ -57,7 +58,7 @@ export function PurchaseRequestsNotifications({ onNotice, enabled = true }: { on
         : notifications.error && !notifications.records.length ? <p className="px-4 py-5 text-sm text-muted">Notifications are unavailable.</p>
           : !enabled ? <p className="dh-notifications-empty">Notifications are paused in demo mode.</p>
             : notifications.records.length ? notifications.records.slice(0, 8).map((item) => <button className="flex w-full items-start gap-3 border-b border-line px-4 py-3 text-left text-xs hover:bg-table" type="button" key={item.id} onClick={() => void openNotification(item)}>
-            <LuBell className="mt-0.5 shrink-0" size={17} /><span className="min-w-0"><strong className="font-semibold">{item.title}</strong><br />{item.message}<small className="mt-1 block text-muted">{new Date(item.created_at).toLocaleString()}</small></span>{!item.is_read && <i className="mt-1 size-2 shrink-0 rounded-full bg-accent" aria-label="Unread" />}
+            <LuBell className="mt-0.5 shrink-0" size={17} /><span className="min-w-0"><strong className="font-semibold">{item.title}</strong><br />{item.message}<small className="mt-1 block text-muted">{formatDateTime(item.created_at)}</small></span>{!item.is_read && <i className="mt-1 size-2 shrink-0 rounded-full bg-accent" aria-label="Unread" />}
           </button>) : <p className="dh-notifications-empty">You’re all caught up. No notifications yet.</p>}
       <div className="border-t border-line px-4 py-3">
         <button

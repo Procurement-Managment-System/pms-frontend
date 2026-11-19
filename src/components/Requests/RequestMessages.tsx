@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { request } from '../../api/client.ts';
 import type { RequisitionMessage } from '../../api/requisitions/requisitions.ts';
+import { formatDateTime } from '../../lib/format/index.ts';
 
 export function RequestMessages({ requestId, demoMode = false }: { requestId: number; demoMode?: boolean }) {
   const [messages, setMessages] = useState<RequisitionMessage[]>([]);
@@ -24,7 +25,7 @@ export function RequestMessages({ requestId, demoMode = false }: { requestId: nu
   return <div id="request-messages" className="request-message-thread">
     {loading && <p className="request-detail-muted">Loading messages…</p>}
     {messages.map((message) => <article className="request-comment-entry" key={message.id}>
-      <small>{message.author_name} · {new Date(message.created_at).toLocaleString('en-UG', { timeZone: 'Africa/Kampala' })}</small>
+      <small>{message.author_name} · {formatDateTime(message.created_at)}</small>
       <p>{message.body}</p>
     </article>)}
     {error && <p role="alert">{error}</p>}

@@ -6,9 +6,9 @@ import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/req
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import RequestDetailsPage from './RequestDetailsPage.tsx';
 import '../styles/financeApprovalQueue.css';
-import { formatUGX } from '../utils/currency.ts';
 import { FinanceAlert } from '../components/finance/FinanceAlert.tsx';
 import { FinanceStatusBadge } from '../components/finance/FinanceStatusBadge.tsx';
+import { formatDateTime, formatMoney } from '../lib/format/index.ts';
 
 type Decision = 'approve' | 'reject' | 'return';
 type FinanceOutcome = 'Approved' | 'Rejected' | 'Returned';
@@ -21,12 +21,6 @@ function amountFor(record: RequisitionRecord): number | null {
 }
 
 function requestCode(id: number) { return `REQ-${String(id).padStart(4, '0')}`; }
-function dateLabel(value: string | null) {
-  if (!value) return 'Submission date unavailable';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? 'Submission date unavailable' : new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
-}
-
 export function FinanceApprovalQueuePage({ includeSupplementalApprovals = true }: { includeSupplementalApprovals?: boolean } = {}) {
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
   const [reviewDetails, setReviewDetails] = useState<Record<number, RequisitionRecord>>({});
@@ -220,7 +214,7 @@ export function FinanceApprovalQueuePage({ includeSupplementalApprovals = true }
     </div>
     <section className="grid grid-cols-1 gap-3 xl:grid-cols-[minmax(230px,0.8fr)_minmax(280px,1.1fr)_minmax(230px,0.9fr)]" aria-label="Finance approval summary">
       <article className="rounded-xl border border-line bg-panel p-4"><h2 className="mb-3 text-xs font-semibold">Pending status</h2><div className="flex items-center justify-center gap-4"><div className="grid size-24 shrink-0 place-items-center rounded-full" style={{background:`conic-gradient(#9a72dd 0 ${pendingShare}%, #eb8e6b ${pendingShare}% ${pendingShare + inProgressShare}%, #b8becb ${pendingShare + inProgressShare}% 100%)`}} role="img" aria-label={`${Math.round(completionShare)}% complete`}><span className="grid size-[58px] place-items-center rounded-full bg-panel text-sm font-bold">{Math.round(completionShare)}%</span></div><ul className="m-0 grid list-none gap-2 p-0 text-xs"><li className="flex items-center justify-between gap-4"><span><i className="mr-2 inline-block size-2 rounded-full bg-violet-400"/>Pending</span><strong>{loading ? '…' : pending.length}</strong></li><li className="flex items-center justify-between gap-4"><span><i className="mr-2 inline-block size-2 rounded-full bg-orange-400"/>In progress</span><strong>{inProgressCount}</strong></li><li className="flex items-center justify-between gap-4"><span><i className="mr-2 inline-block size-2 rounded-full bg-slate-400"/>Complete</span><strong>{completeCount}</strong></li></ul></div></article>
-      <article className="rounded-xl border border-line bg-panel p-4"><h2 className="mb-2 text-xs font-semibold">Pending value</h2><p className="m-0 text-xl font-bold">{pendingValue == null ? 'Pricing incomplete' : formatUGX(pendingValue)}</p><div className="mt-4 h-2 overflow-hidden rounded-full bg-surface"><span className="block h-full rounded-full bg-accent transition-all" style={{width: pending.length ? `${Math.max(6, pendingShare)}%` : '0%'}}/></div><p className="mb-0 mt-3 text-[10px] text-muted">{pendingValue == null ? 'Some request item prices are missing.' : 'Total of priced requests awaiting Finance review.'}</p><p className="mb-0 mt-2 text-[10px] text-muted">{pending.length} pending request{pending.length === 1 ? '' : 's'} across {new Set(pending.map((record) => record.department_name).filter(Boolean)).size} departments</p></article>
+      <article className="rounded-xl border border-line bg-panel p-4"><h2 className="mb-2 text-xs font-semibold">Pending value</h2><p className="m-0 text-xl font-bold">{pendingValue == null ? 'Pricing incomplete' : formatMoney(pendingValue)}</p><div className="mt-4 h-2 overflow-hidden rounded-full bg-surface"><span className="block h-full rounded-full bg-accent transition-all" style={{width: pending.length ? `${Math.max(6, pendingShare)}%` : '0%'}}/></div><p className="mb-0 mt-3 text-[10px] text-muted">{pendingValue == null ? 'Some request item prices are missing.' : 'Total of priced requests awaiting Finance review.'}</p><p className="mb-0 mt-2 text-[10px] text-muted">{pending.length} pending request{pending.length === 1 ? '' : 's'} across {new Set(pending.map((record) => record.department_name).filter(Boolean)).size} departments</p></article>
       <article className="rounded-xl border border-line bg-panel p-4"><h2 className="mb-2 text-xs font-semibold">This session</h2><div className="mt-1 grid min-h-[116px] grid-rows-[auto_1fr_auto]"><div className="flex justify-between text-[10px] text-muted"><span>Approved</span><span>Remaining</span></div><svg className="mx-auto block h-[92px] w-full max-w-[190px] overflow-visible" viewBox="0 0 100 74" role="img" aria-label={`${Math.round(completionShare)}% resolved; ${completeCount} completed of ${statusTotal} assigned`}>{Array.from({length:11},(_,index)=>{const angle=((-160+index*14)*Math.PI)/180;const done=index<Math.round((completionShare/100)*11);return <line key={index} x1={50+30*Math.cos(angle)} y1={49+30*Math.sin(angle)} x2={50+39*Math.cos(angle)} y2={49+39*Math.sin(angle)} stroke={done?'#526b57':'#e7ecea'} strokeLinecap="round" strokeWidth="6"/>})}<text x="50" y="53" fill="var(--content)" fontSize="10" fontWeight="700" textAnchor="middle">{Math.round(completionShare)}%</text><text x="50" y="61" fill="var(--muted)" fontSize="5.5" textAnchor="middle">resolved</text></svg><div className="flex justify-between px-[18%] text-[9px] text-muted"><span>{completeCount}</span><span>{statusTotal}</span></div></div></article>
     </section>
     <section className="executive-panel finance-approval-queue overflow-hidden rounded-xl border border-line bg-panel">
@@ -245,12 +239,12 @@ export function FinanceApprovalQueuePage({ includeSupplementalApprovals = true }
               : budget.exceeds_available ? 'Over Budget' : 'Within Budget';
           return <article key={record.id} className="finance-approval-item p-4">
             <div className="finance-approval-item-header flex flex-wrap items-start justify-between gap-3">
-              <div className="flex min-w-0 items-start gap-3"><span className="rounded-lg bg-surface p-2 text-muted"><LuFileText size={17}/></span><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="m-0 text-sm font-bold">{record.title || 'Purchase request'}</h3><FinanceStatusBadge status={outcome || 'Pending'} /></div><p className="mb-0 mt-1 text-[11px] text-muted">{requestCode(record.id)} · {record.department_name || 'Department not set'} · Requested by {record.requester_name || `User ${record.requester}`} · {dateLabel(record.submitted_at)}</p></div></div>
-              <strong className="text-sm">{total == null ? 'Amount incomplete' : formatUGX(total)}</strong>
+              <div className="flex min-w-0 items-start gap-3"><span className="rounded-lg bg-surface p-2 text-muted"><LuFileText size={17}/></span><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="m-0 text-sm font-bold">{record.title || 'Purchase request'}</h3><FinanceStatusBadge status={outcome || 'Pending'} /></div><p className="mb-0 mt-1 text-[11px] text-muted">{requestCode(record.id)} · {record.department_name || 'Department not set'} · Requested by {record.requester_name || `User ${record.requester}`} · {formatDateTime(record.submitted_at)}</p></div></div>
+              <strong className="text-sm">{total == null ? 'Amount incomplete' : formatMoney(total)}</strong>
             </div>
             <div className="mt-3 rounded-lg border border-line bg-surface/50 p-3">
-              <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[10px]"><strong className="text-content">Department budget · {record.department_name || 'Department not provided'}</strong><span className="text-muted">{availableAfterRequest == null ? budgetDetailErrors[record.id] ? 'Budget details could not be loaded' : 'Loading department budget…' : `${formatUGX(availableAfterRequest)} available after request`}</span></div>
-              {allocated != null && <p className="mb-2 text-[10px] text-muted">Allocated {formatUGX(allocated)}</p>}
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[10px]"><strong className="text-content">Department budget · {record.department_name || 'Department not provided'}</strong><span className="text-muted">{availableAfterRequest == null ? budgetDetailErrors[record.id] ? 'Budget details could not be loaded' : 'Loading department budget…' : `${formatMoney(availableAfterRequest)} available after request`}</span></div>
+              {allocated != null && <p className="mb-2 text-[10px] text-muted">Allocated {formatMoney(allocated)}</p>}
               <div className="flex flex-wrap gap-2"><FinanceStatusBadge status={budgetStatus}>{budgetStatus}</FinanceStatusBadge><FinanceStatusBadge status={record.current_level_name || 'Finance approval stage'} /> <FinanceStatusBadge status={total == null ? 'Pending' : 'Priced'}>{total == null ? 'Item pricing incomplete' : `${record.items.length} priced item${record.items.length === 1 ? '' : 's'}`}</FinanceStatusBadge></div>
               {utilization != null && <><div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"><div className="h-full rounded-full bg-emerald-600" style={{ width: `${utilization}%` }}/></div><p className="mb-0 mt-1 text-right text-[9px] text-muted">{utilization}% budget committed or spent</p></>}
             </div>

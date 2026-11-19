@@ -14,6 +14,7 @@ import {
 } from '../utils/delegationStore.ts';
 import '../styles/department-head/createPurchaseRequest.css';
 import { SearchInput } from '../design-system/ui/index.ts';
+import { formatDateTime } from '../lib/format/index.ts';
 
 type LoadStatus = 'loading' | 'empty' | 'error' | 'success';
 
@@ -307,7 +308,7 @@ export function DelegateSpecificationsPage({
                           <p>{selected.specifications}</p>
                           <small>
                             {selected.completedAt
-                              ? `Completed ${new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(selected.completedAt))}`
+                              ? `Completed ${formatDateTime(selected.completedAt)}`
                               : 'Completed'}
                           </small>
                         </div>

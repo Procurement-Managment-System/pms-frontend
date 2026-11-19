@@ -14,6 +14,7 @@ import {
 } from '../../components/layout/DepartmentHeadSidebar.tsx';
 import { DepartmentHeadHeader } from '../../components/layout/DepartmentHeadHeader.tsx';
 import '../../styles/departmentHeadPurchaseOrders.css';
+import { formatMoney } from '../../lib/format/index.ts';
 
 type OrderStage = 'all' | 'draft' | 'issued' | 'partial' | 'closed';
 type PurchaseOrder = {
@@ -35,10 +36,6 @@ const tabs: { id: OrderStage; label: string }[] = [
   { id: 'partial', label: 'Partially received' },
   { id: 'closed', label: 'Closed' },
 ];
-
-function formatMoney(amount: number) {
-  return `UGX ${new Intl.NumberFormat('en-UG').format(amount)}`;
-}
 
 const surfaceClass = 'rounded-lg border border-line bg-panel text-content';
 const controlClass = 'h-9 min-w-0 rounded-md border border-line bg-panel px-3 text-[9px] text-content placeholder:text-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';

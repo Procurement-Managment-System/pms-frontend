@@ -33,13 +33,8 @@ import { RoleDashboardLayout } from '../components/layout/RoleDashboardLayout.ts
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import type { Navigate } from '../types';
 import { contractPreviewData } from '../data/contractPreviewData.ts';
+import { formatMoney } from '../lib/format/index.ts';
 
-const money = (value: number | string) =>
-  new Intl.NumberFormat('en-UG', {
-    style: 'currency',
-    currency: 'UGX',
-    maximumFractionDigits: 0,
-  }).format(Number(value));
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Kampala' });
 const daysLeft = (date: string) =>
   Math.round((Date.parse(date + 'T12:00:00Z') - Date.parse(today() + 'T12:00:00Z')) / 86400000);
@@ -241,7 +236,7 @@ function ContractTable({
                 </small>
               </td>
               {!compact && <td>{row.supplier_name}</td>}
-              <td className="whitespace-nowrap">{money(row.value)}</td>
+              <td className="whitespace-nowrap">{formatMoney(row.value)}</td>
               <td>
                 <Status value={row.display_status} />
               </td>
@@ -646,7 +641,7 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
           label: 'Approved value',
           value: collection.error
             ? '—'
-            : money(approved.reduce((total, row) => total + Number(row.value), 0)),
+            : formatMoney(approved.reduce((total, row) => total + Number(row.value), 0)),
           icon: LuFileText,
           tone: 'green',
           detail: `${current.length} currently active`,
@@ -680,7 +675,7 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
                     }
                     tick={{ fontSize: 11, fill: 'var(--muted)' }}
                   />
-                  <Tooltip {...chartTooltipProps} formatter={(value) => money(Number(value))} />
+                  <Tooltip {...chartTooltipProps} formatter={(value) => formatMoney(Number(value))} />
                   <Bar dataKey="value" name="Approved value" radius={[6, 6, 0, 0]}>
                     {departmentData.map((item, index) => (
                       <Cell key={item.name} fill={colours[index % colours.length]} />
@@ -990,7 +985,7 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
                           </button>
                         </h3>
                         <p>{item.supplier_name}</p>
-                        <strong className="contract-card-value">{money(item.value)}</strong>
+                        <strong className="contract-card-value">{formatMoney(item.value)}</strong>
                         <div className="contract-card-period">
                           <span>Contract period elapsed</span>
                           <span>{Math.round(elapsed)}%</span>
@@ -1144,7 +1139,7 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
                   <Status value={detail.display_status} />
                   <span>
                     <small>Contract value</small>
-                    <strong>{money(detail.value)}</strong>
+                    <strong>{formatMoney(detail.value)}</strong>
                   </span>
                   <span>
                     <small>Contract period</small>
@@ -1384,7 +1379,7 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
                             ? ` · Proposed end: ${dateLabel(item.proposed_end_date)}`
                             : ''}
                           {item.proposed_value
-                            ? ` · Proposed value: ${money(item.proposed_value)}`
+                            ? ` · Proposed value: ${formatMoney(item.proposed_value)}`
                             : ''}
                         </small>
                         {item.decision_reason && <p>Decision: {item.decision_reason}</p>}

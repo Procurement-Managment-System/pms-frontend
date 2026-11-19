@@ -1,6 +1,7 @@
 import { LuBellRing, LuCircleAlert } from 'react-icons/lu';
 import type { PreviewRoleId } from '../../access/roleProfiles.ts';
 import { notificationIsDelivery, notificationRelatedRequisitionId, type NotificationRecord } from '../../api/activity/notifications.ts';
+import { formatDateTime } from '../../lib/format/index.ts';
 
 type EventAlertRole = Extract<PreviewRoleId, 'department-head' | 'finance' | 'procurement-officer' | 'budget-holder'>;
 
@@ -80,7 +81,7 @@ export function EventAlertsPanel({
                   <div className="min-w-0">
                     <p className="m-0 text-xs font-semibold text-content">{eventLabels[event]} · {item.title}</p>
                     <p className="mb-0 mt-1 text-xs leading-5 text-muted">{item.message}</p>
-                    <time className="mt-1 block text-[10px] text-muted" dateTime={item.created_at}>{new Date(item.created_at).toLocaleString('en-UG', { dateStyle: 'medium', timeStyle: 'short' })}</time>
+                    <time className="mt-1 block text-[10px] text-muted" dateTime={item.created_at}>{formatDateTime(item.created_at)}</time>
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
