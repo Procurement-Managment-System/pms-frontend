@@ -1005,3 +1005,33 @@ Dashboards that showed the backend's own status text, or the raw code (the Depar
 **Checks:** lint (0 errors, 125 existing warnings), check:ui, check:boundaries, `npm test` (190), `test:ui` (182), build, e2e (112).
 
 **Next:** PR 4c, `PageHeader` and `DataTable` on three pilot pages.
+
+### PR 4c results — PageHeader and DataTable
+
+**Added**
+
+- `components/page/PageHeader`: breadcrumb, level-one title, description, actions and an optional back link. `DashboardPageLayout` draws its header with it, so the 39 pages that use that layout share it with no visible change. 2 tests.
+- `components/data/DataTable`: a table in a card. It has:
+  - an optional toolbar;
+  - loading (skeleton rows), error (message and Try again) and empty (`EmptyState`) states;
+  - optional row selection; the checkbox column only appears when there are rows;
+  - a footer with a summary and numbered `Pagination`.
+
+  Pages only describe their columns. 7 tests, including `pageWindow`.
+
+**Pilots**
+
+- CFO purchase orders, procurement contracts and the Department Head purchase requests table now use `DataTable`.
+- `PurchaseRequestsPagination` is deleted.
+- Procurement contracts now honestly says "Showing 5 of 5 contracts". It used to say "1–5 of 28", with page buttons that did nothing.
+- The CFO and contracts pages were not reformatted as a whole. Only the table code changed, to keep the diff readable and the files under 400 lines.
+
+**Found:** on CFO purchase orders, rows with a Sign PO button are slightly wider than the card, so their View link is cut off at the right edge. This was the same before this PR. It goes away when the page's actions are reworked in Phase 8.
+
+**Screens:** `4c-before-after.png`.
+
+**Now unused, for Phase 9:** the Department Head `department-head-requests-table`, `department-head-pagination` and `department-head-empty` styles.
+
+**Checks:** lint (0 errors, 125 existing warnings), check:ui (baseline locks in 34 fewer hex colours and 31 fewer arbitrary values), check:boundaries, `npm test` (190), `test:ui` (191), build, e2e (112).
+
+**Phase 4 is complete.** Next: Phase 5, the two dashboard templates. The plan goes here for approval first.
