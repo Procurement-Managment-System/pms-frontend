@@ -4,6 +4,7 @@ import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.ts
 import { formatDate, formatMoney } from '../lib/format/index.ts';
 import { contractStatus } from '../lib/status/index.ts';
 import { StatusBadge } from '../components/status/StatusBadge.tsx';
+import { DataTable } from '../components/data/index.ts';
 
 type ContractStatus = 'Active' | 'Expiring Soon' | 'Expired';
 type ContractFilter = 'All Contracts' | ContractStatus | 'By Supplier';
@@ -117,9 +118,115 @@ export function ProcurementContractsPage() {
       <button type="button" onClick={exportContracts} className="inline-flex h-10 items-center gap-2 rounded-lg border border-line px-3 text-xs font-semibold text-content"><LuDownload size={14}/>Export</button>
       <button type="button" onClick={() => { setFilter('All Contracts'); setSearch(''); setStatusFilter('All'); setSupplierFilter('All'); setPeriodFilter('All'); }} className="h-10 rounded-lg border border-line px-3 text-xs font-semibold text-content">Reset</button>
     </div>
-    <section className="overflow-hidden rounded-xl border border-line bg-panel" aria-label="Supplier contracts"><div className="overflow-x-auto"><table className="w-full min-w-[880px] border-collapse text-left text-xs"><thead className="bg-table text-muted"><tr>{['Contract ID', 'Supplier', 'PO Reference', 'Contract Value', 'Start Date', 'End Date', 'Status', 'Actions'].map((heading) => <th key={heading} className="px-3 py-3 text-[9px] font-semibold">{heading}</th>)}</tr></thead><tbody>
-      {visible.map((contract) => <tr key={contract.id} className="border-t border-line text-content hover:bg-surface/60"><td className="px-3 py-3 font-semibold">{contract.id}</td><td className="px-3 py-3">{contract.supplier}</td><td className="px-3 py-3 text-muted">{contract.po}</td><td className="whitespace-nowrap px-3 py-3">{formatMoney(contract.value)}</td><td className="whitespace-nowrap px-3 py-3 text-muted">{formatDate(contract.start)}</td><td className="whitespace-nowrap px-3 py-3 text-muted">{formatDate(contract.end)}</td><td className="px-3 py-3"><StatusBadge status={contract.status === 'Expiring Soon' ? { ...contractStatus(contract.status), label: `Expiring (${contract.daysLeft} days)` } : contractStatus(contract.status)} /></td><td className="px-3 py-3"><div className="flex items-center gap-1"><button type="button" onClick={() => setSelected(contract)} className="rounded-md border border-line px-2 py-1 text-[10px] font-semibold text-content">View</button><div className="relative"><button type="button" aria-label={`More actions for ${contract.id}`} aria-haspopup="menu" aria-expanded={openMenuId === contract.id} onClick={() => setOpenMenuId((current) => current === contract.id ? '' : contract.id)} className="grid size-7 place-items-center rounded-md text-muted hover:bg-surface"><LuEllipsis size={15}/></button>{openMenuId === contract.id && <div role="menu" className="absolute right-0 top-full z-20 mt-1 min-w-32 rounded-lg border border-line bg-panel p-1 shadow-lg"><button type="button" role="menuitem" onClick={() => { setNotice(`Renewal follow-up noted for ${contract.id}.`); setOpenMenuId(''); }} className="block w-full rounded px-3 py-2 text-left text-[11px] text-content hover:bg-surface">Renewal reminder</button></div>}</div></div></td></tr>)}
-      {visible.length === 0 && <tr><td colSpan={8} className="px-3 py-10 text-center text-muted">No contracts match these filters.</td></tr>}
-    </tbody></table></div><footer className="flex items-center justify-between border-t border-line px-3 py-3 text-[10px] text-muted"><span>Showing 1–{visible.length} of 28 contracts · Sample data</span><div className="flex items-center gap-2"><button type="button" disabled className="text-muted">‹</button><button type="button" className="rounded bg-violet-600 px-2 py-1 text-white">1</button><button type="button">2</button><button type="button">3</button><button type="button">›</button></div></footer></section>
+    
+      <DataTable
+        label="Supplier contracts"
+        minWidthClass="min-w-220"
+        rows={visible}
+        rowKey={(contract) => contract.id}
+        empty={{
+          title: 'No contracts match these filters',
+          description: 'Clear the filters to see all contracts.',
+        }}
+        summary={`Showing ${visible.length} of ${sampleContracts.length} contracts · Sample data`}
+        columns={[
+          {
+            key: 'id',
+            header: 'Contract ID',
+            className: 'font-semibold',
+            cell: (contract) => contract.id,
+          },
+          { key: 'supplier', header: 'Supplier', cell: (contract) => contract.supplier },
+          {
+            key: 'po',
+            header: 'PO Reference',
+            className: 'text-muted',
+            cell: (contract) => contract.po,
+          },
+          {
+            key: 'value',
+            header: 'Contract Value',
+            align: 'end',
+            className: 'whitespace-nowrap',
+            cell: (contract) => formatMoney(contract.value),
+          },
+          {
+            key: 'start',
+            header: 'Start Date',
+            className: 'whitespace-nowrap text-muted',
+            cell: (contract) => formatDate(contract.start),
+          },
+          {
+            key: 'end',
+            header: 'End Date',
+            className: 'whitespace-nowrap text-muted',
+            cell: (contract) => formatDate(contract.end),
+          },
+          {
+            key: 'status',
+            header: 'Status',
+            cell: (contract) => (
+              <StatusBadge
+                status={
+                  contract.status === 'Expiring Soon'
+                    ? {
+                        ...contractStatus(contract.status),
+                        label: `Expiring (${contract.daysLeft} days)`,
+                      }
+                    : contractStatus(contract.status)
+                }
+              />
+            ),
+          },
+          {
+            key: 'actions',
+            header: 'Actions',
+            cell: (contract) => (
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setSelected(contract)}
+                  className="rounded-md border border-line px-2 py-1 text-xs font-semibold text-content"
+                >
+                  View
+                </button>
+                <div className="relative">
+                  <button
+                    type="button"
+                    aria-label={`More actions for ${contract.id}`}
+                    aria-haspopup="menu"
+                    aria-expanded={openMenuId === contract.id}
+                    onClick={() =>
+                      setOpenMenuId((current) => (current === contract.id ? '' : contract.id))
+                    }
+                    className="grid size-7 place-items-center rounded-md text-muted hover:bg-surface"
+                  >
+                    <LuEllipsis size={15} />
+                  </button>
+                  {openMenuId === contract.id && (
+                    <div
+                      role="menu"
+                      className="absolute right-0 top-full z-20 mt-1 min-w-32 rounded-lg border border-line bg-panel p-1 shadow-lg"
+                    >
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setNotice(`Renewal follow-up noted for ${contract.id}.`);
+                          setOpenMenuId('');
+                        }}
+                        className="block w-full rounded px-3 py-2 text-left text-[11px] text-content hover:bg-surface"
+                      >
+                        Renewal reminder
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ),
+          },
+        ]}
+      />
+
   </DashboardPageLayout>;
 }
