@@ -1,15 +1,22 @@
-import { useState } from 'react';
-import { LuEllipsis, LuEye, LuFileText } from 'react-icons/lu';
+import { useState, type Key } from 'react';
+import { LuEllipsis, LuEye } from 'react-icons/lu';
 import { requestCode } from '../../utils/recordCodes.ts';
-import type { RequisitionRecord, RequisitionTracking } from '../../api/requisitions/requisitions.ts';
+import type {
+  RequisitionRecord,
+  RequisitionTracking,
+} from '../../api/requisitions/requisitions.ts';
 import { requisitionDisplayStatus } from '../../lib/status/index.ts';
-import { StatusBadge } from '../status/StatusBadge.tsx';
-import { PurchaseRequestsPagination } from './PurchaseRequestsPagination.tsx';
 import { formatDate, formatMoney } from '../../lib/format/index.ts';
+import { Button, IconButton } from '../../design-system/ui/index.ts';
+import { DataTable } from '../data/index.ts';
+import { StatusBadge } from '../status/StatusBadge.tsx';
 
 function itemSummary(record: RequisitionRecord) {
-  return record.items.length ? record.items.map((item) => item.catalogue_item_name || 'Catalogue item').join(', ') : 'No items added';
+  return record.items.length
+    ? record.items.map((item) => item.catalogue_item_name || 'Catalogue item').join(', ')
+    : 'No items added';
 }
+
 function requestAmount(record: RequisitionRecord) {
   const amount = record.items.reduce((total, item) => {
     const unitPrice = Number(item.unit_price ?? 0);
@@ -18,51 +25,129 @@ function requestAmount(record: RequisitionRecord) {
   return formatMoney(amount);
 }
 
-export function PurchaseRequestsTable({ records, trackingById, loading, error, firstIndex, pageSize, total, currentPage, pageCount, onPageChange, onClearFilters, onRetry, onViewRequest }: {
-  records: RequisitionRecord[]; trackingById: Record<number, RequisitionTracking>; loading: boolean; error: string;
-  firstIndex: number; pageSize: number; total: number; currentPage: number; pageCount: number; onPageChange: (page: number) => void;
+export function PurchaseRequestsTable({
+  records,
+  trackingById,
+  loading,
+  error,
+  firstIndex,
+  pageSize,
+  total,
+  currentPage,
+  pageCount,
+  onPageChange,
+  onClearFilters,
+  onRetry,
+  onViewRequest,
+}: {
+  records: RequisitionRecord[];
+  trackingById: Record<number, RequisitionTracking>;
+  loading: boolean;
+  error: string;
+  firstIndex: number;
+  pageSize: number;
+  total: number;
+  currentPage: number;
+  pageCount: number;
+  onPageChange: (page: number) => void;
   onClearFilters: () => void;
   onRetry: () => void;
   onViewRequest: (id: number, demo?: boolean) => void;
 }) {
-  const [selectedIds, setSelectedIds] = useState<number[]>([]);
-  const allVisibleSelected = records.length > 0 && records.every((record) => selectedIds.includes(record.id));
-
-  function toggleRequest(id: number) {
-    setSelectedIds((current) => current.includes(id) ? current.filter((selectedId) => selectedId !== id) : [...current, id]);
-  }
-
-  function toggleVisibleRequests() {
-    setSelectedIds((current) => allVisibleSelected
-      ? current.filter((id) => !records.some((record) => record.id === id))
-      : [...new Set([...current, ...records.map((record) => record.id)])]);
-  }
-
-  return <section className="department-head-records" aria-label="Purchase requests">
-    {loading ? <div className="department-head-empty" role="status"><strong>Loading purchase requests…</strong></div>
-      : error ? <div className="department-head-empty" role="alert"><strong>Requests could not be loaded</strong><p>{error}</p><button className="purchase-button purchase-button-outline" type="button" onClick={onRetry}>Retry</button></div>
-        : total ? <div className="department-head-requests-table-scroll"><table className="department-head-requests-table">
-          <thead><tr>
-            <th className="request-select-column"><input type="checkbox" aria-label="Select all visible requests" checked={allVisibleSelected} onChange={toggleVisibleRequests} /></th>
-            <th>Request #</th><th>Item / Description</th><th>Amount</th><th>Department</th><th>Status</th><th>Date</th><th>Action</th>
-          </tr></thead>
-          <tbody>{records.map((record) => {
-            const tracking = trackingById[record.id];
-            return <tr key={record.id}>
-              <td className="request-select-column"><input type="checkbox" aria-label={`Select request ${requestCode(record.id)}`} checked={selectedIds.includes(record.id)} onChange={() => toggleRequest(record.id)} /></td>
-              <td><strong className="request-code">{requestCode(record.id)}</strong></td>
-              <td><span className="request-description">{record.title || itemSummary(record)}</span><small className="request-item-summary">{itemSummary(record)}</small></td>
-              <td className="request-amount">{requestAmount(record)}</td>
-              <td>{record.department_name || 'Department not set'}</td>
-              <td><StatusBadge status={requisitionDisplayStatus(record, tracking)} /></td>
-              <td>{formatDate(record.updated_at)}</td>
-              <td><span className="request-actions">
-                <button className="department-head-row-action" type="button" aria-label={`View request ${requestCode(record.id)}`} onClick={() => onViewRequest(record.id)}><LuEye size={16} /></button>
-                <button className="department-head-row-action" type="button" aria-label={`More options for ${requestCode(record.id)}`} onClick={() => onViewRequest(record.id)}><LuEllipsis size={16} /></button>
-              </span></td>
-            </tr>;
-          })}</tbody>
-        </table></div> : <div className="department-head-empty department-head-no-results" role="status"><LuFileText size={22} aria-hidden="true" /><strong>No matching requests</strong><p>Change your search or filters to see requests.</p><button className="purchase-button purchase-button-outline" type="button" onClick={onClearFilters}>Clear filters</button></div>}
-    {!loading && !error && total > 0 && <PurchaseRequestsPagination currentPage={currentPage} pageCount={pageCount} firstIndex={firstIndex} pageSize={pageSize} total={total} onPageChange={onPageChange} />}
-  </section>;
+  const [selected, setSelected] = useState<Key[]>([]);
+  return (
+    <DataTable
+      label="Purchase requests"
+      minWidthClass="min-w-190"
+      rows={records}
+      rowKey={(record) => record.id}
+      loading={loading}
+      error={error ? `Requests could not be loaded. ${error}` : null}
+      onRetry={onRetry}
+      empty={{
+        title: 'No matching requests',
+        description: 'Change your search or filters to see requests.',
+        action: (
+          <Button variant="outline" size="sm" onClick={onClearFilters}>
+            Clear filters
+          </Button>
+        ),
+      }}
+      selection={{
+        selected,
+        onChange: setSelected,
+        rowLabel: (record) => `Select request ${requestCode(record.id)}`,
+      }}
+      summary={
+        total > 0 &&
+        `Showing ${firstIndex + 1}–${Math.min(firstIndex + pageSize, total)} of ${total} requests`
+      }
+      pagination={{ page: currentPage, pageCount, onPageChange }}
+      columns={[
+        {
+          key: 'code',
+          header: 'Request #',
+          className: 'font-semibold',
+          cell: (record) => requestCode(record.id),
+        },
+        {
+          key: 'description',
+          header: 'Item / Description',
+          cell: (record) => (
+            <>
+              <span className="block font-medium">{record.title || itemSummary(record)}</span>
+              <small className="text-muted">{itemSummary(record)}</small>
+            </>
+          ),
+        },
+        {
+          key: 'amount',
+          header: 'Amount',
+          align: 'end',
+          className: 'whitespace-nowrap',
+          cell: requestAmount,
+        },
+        {
+          key: 'department',
+          header: 'Department',
+          cell: (record) => record.department_name || 'Department not set',
+        },
+        {
+          key: 'status',
+          header: 'Status',
+          cell: (record) => (
+            <StatusBadge status={requisitionDisplayStatus(record, trackingById[record.id])} />
+          ),
+        },
+        {
+          key: 'date',
+          header: 'Date',
+          className: 'whitespace-nowrap text-muted',
+          cell: (record) => formatDate(record.updated_at),
+        },
+        {
+          key: 'action',
+          header: 'Action',
+          cell: (record) => (
+            <span className="flex items-center gap-1">
+              <IconButton
+                aria-label={`View request ${requestCode(record.id)}`}
+                icon={<LuEye />}
+                size="sm"
+                variant="ghost"
+                onClick={() => onViewRequest(record.id)}
+              />
+              <IconButton
+                aria-label={`More options for ${requestCode(record.id)}`}
+                icon={<LuEllipsis />}
+                size="sm"
+                variant="ghost"
+                onClick={() => onViewRequest(record.id)}
+              />
+            </span>
+          ),
+        },
+      ]}
+    />
+  );
 }
