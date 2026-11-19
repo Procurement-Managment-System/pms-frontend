@@ -44,6 +44,8 @@ export interface DataTableProps<Row> {
    * scrolls sideways instead of squeezing its columns.
    */
   minWidthClass?: string;
+  /** false: no card around the table, for a table inside a DashboardPanel. */
+  framed?: boolean;
   className?: string;
 }
 
@@ -68,6 +70,7 @@ export function DataTable<Row>({
   pagination,
   selection,
   minWidthClass = 'min-w-160',
+  framed = true,
   className,
 }: DataTableProps<Row>) {
   // The checkbox column only appears when there are rows to select.
@@ -102,7 +105,13 @@ export function DataTable<Row>({
     body = (
       <tr>
         <td colSpan={span}>
-          <div role="alert" className="flex flex-col items-center gap-3 px-6 py-10 text-center">
+          <div
+            role="alert"
+            className={cx(
+              'flex flex-col items-center gap-3 px-6 text-center',
+              framed ? 'py-10' : 'py-6',
+            )}
+          >
             <p className="m-0 text-sm text-danger-text">{error}</p>
             {onRetry && (
               <Button variant="outline" size="sm" onClick={onRetry}>
@@ -117,7 +126,12 @@ export function DataTable<Row>({
     body = (
       <tr>
         <td colSpan={span}>
-          <EmptyState title={empty.title} description={empty.description} action={empty.action} />
+          <EmptyState
+            title={empty.title}
+            description={empty.description}
+            action={empty.action}
+            className={framed ? undefined : 'py-6'}
+          />
         </td>
       </tr>
     );
@@ -158,7 +172,8 @@ export function DataTable<Row>({
       aria-label={label}
       aria-busy={loading || undefined}
       className={cx(
-        'overflow-hidden rounded-card border border-line bg-panel text-content',
+        'overflow-hidden text-content',
+        framed && 'rounded-card border border-line bg-panel',
         className,
       )}
     >
