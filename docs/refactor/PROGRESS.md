@@ -1228,3 +1228,47 @@ Asked for: all remaining phases, without lowering quality. From Phase 5 on:
 - `test:ui`: 218.
 - build.
 - e2e: 112.
+
+## Phase 9 — cleanup
+
+### Decisions (approved 2026-11-19)
+
+- **Five files nothing imported are deleted.** They are `pages/CreatePurchaseRequestPage`, `pages/department-head/DepartmentHeadPurchaseOrdersPage`, `components/users/UserList`, `components/activity/ActivityTable` and `components/purchaseorder/purchaseordertable`. Git history keeps them.
+- **Demo names are gone from real screens.**
+  - The shell showed "Suzan", "Amina N." and "Precious" for Finance, CFO and Budget Holder instead of the signed-in user's name. It now always shows the profile name.
+  - The Department Head profile sample delegate is now "Demo Delegate".
+  - Test fixtures keep their names.
+- **CSS is removed only when it cannot match anything.** `scripts/codemods/prune-dead-css.mjs` drops a selector when it needs a class that no source file mentions.
+  - Classes inside `:is()`, `:where()`, `:not()` and `:has()` don't decide, because a live class can sit next to a dead one there.
+  - Classes built as `prefix-${…}` count as used.
+  - Third-party `recharts-*` classes are kept.
+  - Single-word classes are never treated as dead.
+
+### Results
+
+- **Five stylesheets imported nowhere are deleted:** the old Department Head sidebar, dashboard, overview and charts styles, and the Department Head purchase-orders styles.
+- **1,216 dead rules and 1,479 dead selectors are removed.** That takes CSS from 23,495 to 17,216 lines (-27%) and distinct hex colours from 1,318 to 851. It covers the `bha-`, `bhav-`, `fab-`, `frr-`, `requests-table`, `supplier-po-` and `supplier-quotations-` table styles left over from Phase 6, the old sidebar flag classes, and the old Department Head frame rules.
+- **Visual check:** 176 screenshots were compared with Phase 8.
+  - 171 are identical (largest pixel difference 6/255, which is font anti-aliasing).
+  - The Department Head profile switches now show the white knob their markup asks for; a removed dark-theme rule had been greying it.
+  - The Department Head new-request and item-categorization screens differ by a few pixels in table header shading.
+- A first pass that also looked inside `:is()` lists changed the sidebars. It was caught by the screenshot comparison and redone with the rule above.
+
+**Left as they are:**
+
+- Dialogs whose inner layout is drawn by legacy class names (about 35). Their CSS is live, so they need a design pass rather than a mechanical swap.
+- Fields styled by legacy class names (545 raw controls). The `check:ui` ratchet keeps both from growing.
+
+**Checks**
+
+- lint: 0 errors, 125 existing warnings.
+- `check:ui`: the baseline locks in the CSS reduction.
+- `check:boundaries`.
+- `npm test`: 191.
+- `test:ui`: 218.
+- build.
+- e2e: 112.
+
+## Where the refactor ends
+
+All nine phases are done. Every phase PR is stacked on the one before. Merge them into `dev` in order: 5, 6, 7, 8, 9.

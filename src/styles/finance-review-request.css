@@ -12,7 +12,6 @@
 .finance-review-summary>div>span:not(.finance-review-status){display:block;margin-bottom:4px}
 .finance-review-summary>div>strong{display:flex;align-items:center;gap:5px;font-size:14px}
 .finance-review-summary p{margin:4px 0 0;color:var(--muted);font-size:12px}
-.finance-review-status{margin-left:8px;border-radius:999px;padding:4px 8px;font-size:12px!important;font-weight:700}
 .finance-review-grid{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(240px,.95fr);align-items:start;gap:10px}
 .finance-review-main,.finance-review-side{display:grid;min-width:0;gap:10px}
 .finance-review-card{padding:10px}

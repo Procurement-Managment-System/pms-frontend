@@ -175,7 +175,6 @@ body, button, input, select, textarea {
 
 /* Wider navigation leaves room for single-line labels on every role. */
 .app.app-shell .app-sidebar,
-.department-head-screen .department-head-sidebar,
 .department-head-screen .purchase-sidebar {
   width: var(--workspace-sidebar-width) !important;
   box-sizing: border-box;
@@ -208,16 +207,11 @@ body, button, input, select, textarea {
   .department-head-screen {
     grid-template-columns: var(--workspace-sidebar-width) minmax(0, 1fr);
   }
-  .dh-purchase-requests .purchase-content {
-    margin-left: var(--workspace-sidebar-width) !important;
-    width: calc(100% - var(--workspace-sidebar-width)) !important;
-  }
 }
 @media (max-width: 760px) {
   .department-head-screen {
     grid-template-columns: minmax(0, 1fr);
   }
-  .department-head-screen .department-head-sidebar,
   .department-head-screen .purchase-sidebar {
     width: min(var(--workspace-sidebar-width), calc(100vw - 24px)) !important;
   }

@@ -1,9 +1,6 @@
 .bhc-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .bhc-summary article { min-height: 92px; }
 .bhc-summary article > div { min-width: 0; }
-.bhc-table { min-width: 1030px; }
-.bhc-table th,
-.bhc-table td { white-space: nowrap; }
 .bhc-data-note { margin: 8px 2px 0; color: var(--subtle); font-size: 11px; }
 @media (max-width: 850px) {
   .bhc-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }

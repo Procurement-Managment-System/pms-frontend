@@ -162,7 +162,6 @@
   gap: 9px;
 }
 
-.review-search-field,
 .review-select-field,
 .review-filter-toggle {
   display: flex;
@@ -177,7 +176,6 @@
   color: var(--muted);
 }
 
-.review-search-field input,
 .review-select-field select {
   width: 100%;
   min-width: 0;
@@ -367,7 +365,6 @@
   .review-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .review-summary-value { grid-column: span 2; }
   .review-filter-row { grid-template-columns: minmax(0, 1fr) 38px; }
-  .review-search-field { grid-column: 1 / -1; }
   .review-select-field { grid-column: 1; }
   .review-filter-toggle { grid-column: 2; grid-row: 2 / span 2; height: auto; }
 }
