@@ -964,3 +964,44 @@ PR 3d-3 was larger than planned: 14 Department Head pages each built their own s
 **Checks:** lint (0 errors, 125 existing warnings), check:ui (baseline updated; it also locks in small hex, arbitrary-value and long-file improvements from teammates' work), check:boundaries, `npm test` (190), `test:ui` (177), build, e2e (112).
 
 **Next:** PR 4b, statuses.
+
+### PR 4b results — statuses
+
+**Added**
+
+- `src/lib/status/`: one label and one tone for each status. 4 tests.
+  - Requisitions: `requisitionStatus`, and `requisitionDisplayStatus`, which also reads review tracking, so a rejected draft shows Rejected and one needing changes shows Returned for revision.
+  - Purchase orders, contracts, Help & Support tickets and budget health.
+  - An unknown value reads as plain words in the neutral tone.
+- `components/status/StatusBadge`: draws a status with the design-system `Badge` (tone colour plus a dot). 1 test.
+
+**Replaced**
+
+- The four requisition label maps that disagreed.
+- Ten hand-made colour maps or pills: requests list and details, procurement requisitions, the Department Head and Finance overviews, requester / Budget Holder / procurement dashboards, emergencies, CFO purchase orders, procurement contracts, Help & Support, and the Department Head budget badges.
+- `FinanceStatusBadge` (35 uses) keeps its API but draws the same `Badge`. Its `finance-status-badge` styles are removed.
+
+**Label changes** (requisitions; one name everywhere):
+
+| Status | Before (varied by page) | Now |
+| --- | --- | --- |
+| `SUBMITTED` | Under review / In Progress / In approval / Pending / Submitted | Pending approval |
+| `RETURNED`, `RETURNED_FOR_REVISION` | Returned / Returned for Revision | Returned for revision |
+| `VERIFIED` | Delivered / Processed | Delivery verified |
+| `RECEIVED` | Received (procurement list) | Received by procurement |
+| `DISPUTED` | Delivery issue (procurement list) | Delivery issue reported |
+
+Dashboards that showed the backend's own status text, or the raw code (the Department Head overview showed `SUBMITTED`), use the shared label. The Department Head status filter lists the same labels.
+
+**Screens:** `4b-before-after.png` shows the CFO purchase orders, procurement contracts and Finance pages. The pills keep their colour family and gain the shared border and dot. Requisition badges only appear with data, and the screenshot test has none.
+
+**Not changed:**
+
+- Chart colours (`ProcurementOfficerDashboard` and `ProcurementDashboardDesign` hex lists).
+- The Finance audit trail's text-based `toneFor`, which drives its own row styles.
+- Bid evaluation's conflict-of-interest text colours.
+- Status pills in `SingleSourceProcurementPage` (sourcing statuses) and `DepartmentHeadApprovalsPage`. These move with their pages in Phases 6–8.
+
+**Checks:** lint (0 errors, 125 existing warnings), check:ui, check:boundaries, `npm test` (190), `test:ui` (182), build, e2e (112).
+
+**Next:** PR 4c, `PageHeader` and `DataTable` on three pilot pages.
