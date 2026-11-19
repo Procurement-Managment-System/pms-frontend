@@ -24,6 +24,8 @@ import {
 import { deliveriesApi } from '../api/requests/deliveries.ts';
 import { DashboardLayout } from '../components/admin-dashboard/DashboardLayout.tsx';
 import { listRecords } from '../hooks/useApiCollection.ts';
+import { requisitionStatus } from '../lib/status/index.ts';
+import { StatusBadge } from '../components/status/StatusBadge.tsx';
 
 
 const dashboardDateFormatter = new Intl.DateTimeFormat('en-CA', {
@@ -592,11 +594,7 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
                           }).format(new Date(request.submitted_at || request.created_at))}
                         </p>
                       </div>
-                      <span
-                        className={`requester-status requester-status--${request.status.toLowerCase()}`}
-                      >
-                        {request.status_display || request.status}
-                      </span>
+                      <StatusBadge status={requisitionStatus(request.status)} />
                     </li>
                   ))}
                 </ul>

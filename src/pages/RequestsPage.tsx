@@ -11,6 +11,8 @@ import {
 import { requisitionsApi, resolveRequesterVisibleStatuses, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import '../styles/requests/requests.css';
 import { formatDate, formatMoney } from '../lib/format/index.ts';
+import { requisitionStatus } from '../lib/status/index.ts';
+import { StatusBadge } from '../components/status/StatusBadge.tsx';
 
 interface RequestsPageProps {
   onViewRequest: (id: number) => void;
@@ -19,30 +21,9 @@ interface RequestsPageProps {
 }
 
 function RequestStatus({ request }: { request: RequisitionRecord }) {
-  const statusLabels: Record<string, string> = {
-    DRAFT: 'Draft',
-    SUBMITTED: 'Under review',
-    RECEIVED: 'Received by procurement',
-    APPROVED: 'Approved',
-    RETURNED: 'Returned',
-    RETURNED_FOR_REVISION: 'Returned for revision',
-    REJECTED: 'Rejected',
-    DELIVERED: 'Delivered',
-    VERIFIED: 'Delivered',
-    DISPUTED: 'Delivery issue reported',
-  };
-  const statusClass = ['SUBMITTED', 'RECEIVED'].includes(request.status)
-    ? 'under-review'
-    : ['RETURNED', 'RETURNED_FOR_REVISION'].includes(request.status)
-      ? 'returned'
-      : ['DELIVERED', 'VERIFIED', 'DISPUTED'].includes(request.status)
-        ? 'delivered'
-        : request.status.toLowerCase();
   return (
     <span className="request-status-group">
-      <span className={`request-status request-status--${statusClass}`}>
-        {statusLabels[request.status] ?? request.status_display}
-      </span>
+      <StatusBadge status={requisitionStatus(request.status)} />
       {request.is_emergency && (
         <span className="request-emergency-flag" aria-label="Emergency requisition">
           Emergency
