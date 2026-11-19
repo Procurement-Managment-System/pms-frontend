@@ -1,0 +1,202 @@
+import type { Key, ReactNode } from 'react';
+import { Button, Checkbox, EmptyState, Skeleton } from '../../design-system/ui/index.ts';
+import { cx } from '../../lib/cx.ts';
+import { Pagination } from './Pagination.tsx';
+
+export interface DataTableColumn<Row> {
+  key: string;
+  header: ReactNode;
+  cell: (row: Row) => ReactNode;
+  /** Right-align numbers and amounts. */
+  align?: 'start' | 'end';
+  /** Extra classes on this column's cells, e.g. `whitespace-nowrap`. */
+  className?: string;
+}
+
+export interface DataTableProps<Row> {
+  /** Names the table for screen readers ("Purchase orders"). */
+  label: string;
+  columns: DataTableColumn<Row>[];
+  rows: Row[];
+  rowKey: (row: Row) => Key;
+  /** Search and filters, shown above the table inside the same card. */
+  toolbar?: ReactNode;
+  loading?: boolean;
+  /** When set, the table shows this message and a Try again button instead of rows. */
+  error?: string | null;
+  onRetry?: () => void;
+  /** What to say when there are no rows. */
+  empty?: { title: string; description?: ReactNode; action?: ReactNode };
+  /** Left side of the footer, usually "Showing 1–10 of 42 purchase orders". */
+  summary?: ReactNode;
+  /** Right side of the footer when there is no pagination, e.g. a note. */
+  footerNote?: ReactNode;
+  pagination?: { page: number; pageCount: number; onPageChange: (page: number) => void };
+  /** Row selection with a checkbox column. */
+  selection?: {
+    selected: Key[];
+    onChange: (selected: Key[]) => void;
+    /** Accessible name of one row's checkbox ("Select PR-0012"). */
+    rowLabel: (row: Row) => string;
+  };
+  /**
+   * Minimum table width as a Tailwind class (default `min-w-160`, 640px). Below it the table
+   * scrolls sideways instead of squeezing its columns.
+   */
+  minWidthClass?: string;
+  className?: string;
+}
+
+const cellPadding = 'px-3 py-2.5';
+
+/**
+ * A table in a card: optional toolbar, the rows, and a footer with a summary and pages.
+ * Loading, error and empty states are built in, so pages only describe their columns.
+ */
+export function DataTable<Row>({
+  label,
+  columns,
+  rows,
+  rowKey,
+  toolbar,
+  loading = false,
+  error,
+  onRetry,
+  empty = { title: 'Nothing to show' },
+  summary,
+  footerNote,
+  pagination,
+  selection,
+  minWidthClass = 'min-w-160',
+  className,
+}: DataTableProps<Row>) {
+  // The checkbox column only appears when there are rows to select.
+  const selecting = selection && !loading && !error && rows.length > 0 ? selection : undefined;
+  const span = columns.length + (selecting ? 1 : 0);
+  const keys = rows.map(rowKey);
+  const selectedHere = selection ? keys.filter((key) => selection.selected.includes(key)) : [];
+  const allSelected = keys.length > 0 && selectedHere.length === keys.length;
+  const toggleAll = () =>
+    selection?.onChange(
+      allSelected
+        ? selection.selected.filter((key) => !keys.includes(key))
+        : [...new Set([...selection.selected, ...keys])],
+    );
+  const toggle = (key: Key) =>
+    selection?.onChange(
+      selection.selected.includes(key)
+        ? selection.selected.filter((item) => item !== key)
+        : [...selection.selected, key],
+    );
+
+  let body: ReactNode;
+  if (loading) {
+    body = Array.from({ length: 3 }, (_, index) => (
+      <tr key={index} className="border-t border-line">
+        <td colSpan={span} className={cellPadding}>
+          <Skeleton />
+        </td>
+      </tr>
+    ));
+  } else if (error) {
+    body = (
+      <tr>
+        <td colSpan={span}>
+          <div role="alert" className="flex flex-col items-center gap-3 px-6 py-10 text-center">
+            <p className="m-0 text-sm text-danger-text">{error}</p>
+            {onRetry && (
+              <Button variant="outline" size="sm" onClick={onRetry}>
+                Try again
+              </Button>
+            )}
+          </div>
+        </td>
+      </tr>
+    );
+  } else if (!rows.length) {
+    body = (
+      <tr>
+        <td colSpan={span}>
+          <EmptyState title={empty.title} description={empty.description} action={empty.action} />
+        </td>
+      </tr>
+    );
+  } else {
+    body = rows.map((row) => {
+      const key = rowKey(row);
+      const selected = selection?.selected.includes(key) ?? false;
+      return (
+        <tr
+          key={key}
+          aria-selected={selection ? selected : undefined}
+          className={cx('border-t border-line', selected && 'bg-brand-50/60 dark:bg-brand-900/30')}
+        >
+          {selecting && (
+            <td className={cx(cellPadding, 'w-10')}>
+              <Checkbox
+                aria-label={selecting.rowLabel(row)}
+                checked={selected}
+                onChange={() => toggle(key)}
+              />
+            </td>
+          )}
+          {columns.map((column) => (
+            <td
+              key={column.key}
+              className={cx(cellPadding, column.align === 'end' && 'text-right', column.className)}
+            >
+              {column.cell(row)}
+            </td>
+          ))}
+        </tr>
+      );
+    });
+  }
+
+  return (
+    <section
+      aria-label={label}
+      aria-busy={loading || undefined}
+      className={cx(
+        'overflow-hidden rounded-card border border-line bg-panel text-content',
+        className,
+      )}
+    >
+      {toolbar && <div className="border-b border-line p-3">{toolbar}</div>}
+      <div className="overflow-x-auto">
+        <table className={cx('w-full text-left text-xs', minWidthClass)}>
+          <thead className="bg-table text-muted">
+            <tr>
+              {selecting && (
+                <th scope="col" className={cx(cellPadding, 'w-10')}>
+                  <Checkbox
+                    aria-label="Select all rows on this page"
+                    checked={allSelected}
+                    indeterminate={selectedHere.length > 0 && !allSelected}
+                    onChange={toggleAll}
+                  />
+                </th>
+              )}
+              {columns.map((column) => (
+                <th
+                  key={column.key}
+                  scope="col"
+                  className={cx('px-3 py-2 font-semibold', column.align === 'end' && 'text-right')}
+                >
+                  {column.header}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>{body}</tbody>
+        </table>
+      </div>
+      {(summary || footerNote || pagination) && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-3 py-2 text-xs text-muted">
+          <span>{summary}</span>
+          {pagination ? <Pagination {...pagination} label={`${label} pages`} /> : footerNote}
+        </div>
+      )}
+    </section>
+  );
+}
