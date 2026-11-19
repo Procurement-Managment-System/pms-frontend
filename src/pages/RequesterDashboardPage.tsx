@@ -4,7 +4,7 @@ import { DashboardFeedback } from '../components/admin-dashboard/DashboardFeedba
 import { DashboardEmptyState } from '../components/admin-dashboard/DashboardEmptyState.tsx';
 import type { Navigate } from '../types';
 import { summarizeCategoryChart } from '../utils/categoryChart.ts';
-import { Card } from '../components/ui/Card.tsx';
+import { DashboardPanel } from '../components/dashboard/index.ts';
 import { DashboardFilters } from '../components/admin-dashboard/DashboardFilters.tsx';
 import { DashboardStats } from '../components/admin-dashboard/DashboardStats.tsx';
 import { ActivityChart } from '../components/admin-dashboard/ActivityChart.tsx';
@@ -531,7 +531,7 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
             />
           ),
           overview: (
-            <Card title="Activity overview" className="dashboard-bars-card">
+            <DashboardPanel title="Activity overview" className="dashboard-bars-card">
               {loading ? (
                 <LoadingRows />
               ) : periodSummary.activity.length ? (
@@ -539,10 +539,10 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
               ) : (
                 <EmptyInsight text="No request activity in this period." />
               )}
-            </Card>
+            </DashboardPanel>
           ),
           users: (
-            <Card title="Your most requested items" action={<button className="text-button" type="button" onClick={() => navigate('Requests')}>See All</button>}>
+            <DashboardPanel title="Your most requested items" action={<button className="text-button" type="button" onClick={() => navigate('Requests')}>See All</button>}>
               {loading ? (
                 <LoadingRows />
               ) : periodSummary.items.length ? (
@@ -567,10 +567,10 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
               ) : (
                 <EmptyInsight text="No requested items to show yet." />
               )}
-            </Card>
+            </DashboardPanel>
           ),
           recent: (
-            <Card title="Recent requests" action={<button className="text-button" type="button" onClick={() => navigate('Requests')}>See All</button>}>
+            <DashboardPanel title="Recent requests" action={<button className="text-button" type="button" onClick={() => navigate('Requests')}>See All</button>}>
               <p className="dashboard-panel-note">
                 Rejected requests: {loading || error ? '\u2014' : periodSummary.rejected}
                 {' · '}Emergency requests: {loading || error ? '\u2014' : periodSummary.emergencies}
@@ -601,10 +601,10 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
               ) : (
                 <EmptyInsight text="No recent requests in this period." />
               )}
-            </Card>
+            </DashboardPanel>
           ),
           accounts: (
-            <Card title="Needs your attention" className="requester-attention-card" action={<button className="text-button" type="button" onClick={() => navigate('Requests')}>See all</button>}>
+            <DashboardPanel title="Needs your attention" className="requester-attention-card" action={<button className="text-button" type="button" onClick={() => navigate('Requests')}>See all</button>}>
               {loading ? (
                 <LoadingRows />
               ) : attentionRequests.length ? (
@@ -633,10 +633,10 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
               ) : (
                 <EmptyInsight text="You're all caught up. No returned requests or unfinished drafts." />
               )}
-            </Card>
+            </DashboardPanel>
           ),
           configuration: (
-            <Card title="Average Time">
+            <DashboardPanel title="Average Time">
               {loading ? (
                 <LoadingRows />
               ) : (
@@ -659,7 +659,7 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
                   })}
                 </div>
               )}
-            </Card>
+            </DashboardPanel>
           ),
         }}
       />

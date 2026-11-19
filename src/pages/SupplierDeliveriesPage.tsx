@@ -1,5 +1,9 @@
 import { useMemo, useState } from 'react';
 import { LuCircleCheck, LuClock3, LuFilter, LuPackage, LuSearch, LuTruck } from 'react-icons/lu';
+import { DataTable, ProgressCell } from '../components/data/index.ts';
+import { StatusBadge } from '../components/status/StatusBadge.tsx';
+import { Button } from '../design-system/ui/index.ts';
+import { supplierDeliveryStatus } from '../lib/status/index.ts';
 
 const deliveries = [
   { id:'DEL-2026-014', po:'PO-2026-045', item:'Laptop (HP ProBook 440)', qty:'10 pcs', date:'12 Nov 2026', status:'Delivered', progress:100 },
@@ -21,6 +25,21 @@ export function SupplierDeliveriesPage() {
     <div className="supplier-delivery-kpis"><article className="all"><LuPackage/><strong>12</strong><span>Total Deliveries</span></article><article className="done"><LuCircleCheck/><strong>7</strong><span>Delivered</span></article><article className="transit"><LuTruck/><strong>3</strong><span>In Transit</span></article><article className="pending"><LuClock3/><strong>1</strong><span>Pending</span></article><article className="delayed"><LuClock3/><strong>1</strong><span>Delayed</span></article></div>
     <nav className="supplier-delivery-tabs" aria-label="Filter deliveries">{states.map(s=><button key={s} className={tab===s?'active':''} onClick={()=>setTab(s)} type="button">{s}{s==='All Deliveries'?` (${deliveries.length})`: ` (${count(s)})`}</button>)}</nav>
     <div className="supplier-delivery-filters"><label><LuSearch/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search by PO number, delivery note or item…"/></label><select value={status} onChange={e=>setStatus(e.target.value)} aria-label="Filter by status"><option>All Status</option>{states.slice(1).map(s=><option key={s}>{s}</option>)}</select><button type="button" onClick={()=>{setSearch('');setStatus('All Status');setTab('All Deliveries')}}><LuFilter/>Filters</button></div>
-    <section className="supplier-delivery-table"><div className="supplier-po-table-scroll"><table><thead><tr>{['Delivery Ref','PO Number','Item / Description','Quantity','Delivery Date','Status','Progress','Actions'].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{filtered.map(d=><tr key={d.id}><td>{d.id}</td><td>{d.po}</td><td>{d.item}</td><td>{d.qty}</td><td>{d.date}</td><td><span className={`supplier-delivery-status ${d.status.toLowerCase().replace(' ','-')}`}>{d.status}</span></td><td><div className="supplier-delivery-progress"><i><b style={{width:`${d.progress}%`}}/></i><small>{d.progress}%</small></div></td><td><button type="button" onClick={()=>setSearch(d.id)}>View</button></td></tr>)}{!filtered.length&&<tr><td colSpan={8} className="supplier-po-empty">No deliveries match these filters.</td></tr>}</tbody></table></div></section>
+    <DataTable
+      label="Deliveries"
+      rows={filtered}
+      rowKey={(d) => d.id}
+      empty={{ title: 'No deliveries match these filters.' }}
+      columns={[
+        { key: 'ref', header: 'Delivery Ref', className: 'font-semibold', cell: (d) => d.id },
+        { key: 'po', header: 'PO Number', cell: (d) => d.po },
+        { key: 'item', header: 'Item / Description', cell: (d) => d.item },
+        { key: 'quantity', header: 'Quantity', cell: (d) => d.qty },
+        { key: 'date', header: 'Delivery Date', className: 'whitespace-nowrap', cell: (d) => d.date },
+        { key: 'status', header: 'Status', cell: (d) => <StatusBadge status={supplierDeliveryStatus(d.status)} /> },
+        { key: 'progress', header: 'Progress', cell: (d) => <ProgressCell tone="success" percent={d.progress} /> },
+        { key: 'actions', header: 'Actions', cell: (d) => <Button size="sm" variant="outline" onClick={() => setSearch(d.id)}>View</Button> },
+      ]}
+    />
   </section>;
 }

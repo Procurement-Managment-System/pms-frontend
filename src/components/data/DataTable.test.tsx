@@ -36,14 +36,31 @@ describe('DataTable', () => {
     expect(screen.getByText('Showing 2 of 2')).toBeInTheDocument();
   });
 
-  it('shows the empty state when there are no rows', () => {
+  it('says a short line when there are no rows', () => {
     render(
       <DataTable
         label="Orders"
         columns={columns}
         rows={[]}
         rowKey={(row) => row.id}
-        empty={{ title: 'No orders yet' }}
+        empty={{ title: 'No orders match these filters.' }}
+      />,
+    );
+    expect(screen.getByText('No orders match these filters.')).toBeInTheDocument();
+    expect(screen.queryByRole('heading')).toBeNull();
+  });
+
+  it('shows the full empty state when there is a next step', () => {
+    render(
+      <DataTable
+        label="Orders"
+        columns={columns}
+        rows={[]}
+        rowKey={(row) => row.id}
+        empty={{
+          title: 'No orders yet',
+          description: 'Orders appear once a requisition is approved.',
+        }}
       />,
     );
     expect(screen.getByRole('heading', { name: 'No orders yet' })).toBeInTheDocument();
@@ -95,6 +112,57 @@ describe('DataTable', () => {
     );
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select all rows on this page' }));
     expect(screen.getByRole('checkbox', { name: 'Select Toner' })).toBeChecked();
+  });
+
+  it('opens a row by click or keyboard and highlights the active one', async () => {
+    function Harness() {
+      const [active, setActive] = useState<number | null>(null);
+      return (
+        <DataTable
+          label="Orders"
+          columns={columns}
+          rows={rows}
+          rowKey={(row) => row.id}
+          activeRow={{ activeKey: active, onActivate: (row) => setActive(row.id) }}
+        />
+      );
+    }
+    render(<Harness />);
+    const [, paper, toner] = screen.getAllByRole('row');
+    await userEvent.click(within(paper).getByText('Paper'));
+    expect(paper).toHaveAttribute('aria-selected', 'true');
+    expect(toner).toHaveAttribute('aria-selected', 'false');
+    toner.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(toner).toHaveAttribute('aria-selected', 'true');
+    expect(paper).toHaveAttribute('aria-selected', 'false');
+  });
+
+  it('adds total lines under the rows', () => {
+    render(
+      <DataTable
+        label="Orders"
+        columns={columns}
+        rows={rows}
+        rowKey={(row) => row.id}
+        totals={[{ key: 'all', label: 'Total', values: { amount: '30' } }]}
+      />,
+    );
+    const total = screen.getByRole('rowheader', { name: 'Total' }).closest('tr')!;
+    expect(within(total).getByText('30')).toHaveClass('text-right');
+  });
+
+  it('leaves out total lines when there are no rows', () => {
+    render(
+      <DataTable
+        label="Orders"
+        columns={columns}
+        rows={[]}
+        rowKey={(row) => row.id}
+        totals={[{ key: 'all', label: 'Total', values: { amount: '0' } }]}
+      />,
+    );
+    expect(screen.queryByRole('rowheader', { name: 'Total' })).toBeNull();
   });
 
   it('moves between pages', async () => {

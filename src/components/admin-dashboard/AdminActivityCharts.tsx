@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { DashboardData, ActivityRecord } from '../../types';
-import { Card } from '../ui/Card.tsx';
+import { DashboardPanel } from '../dashboard/index.ts';
 import { useState } from 'react';
 import { ChartTooltip } from './ChartTooltip.tsx';
 import { buildActivityTimeline } from '../../utils/activityTimeline.ts';
@@ -65,7 +65,7 @@ export function AdminActivityCharts({ records, points, total, variant = 'both', 
   return (
     <>
       {variant !== 'overview' && variant !== 'procurement-overview' && (
-        <Card title={title ?? (procurementView ? 'Procurement Activity by Module' : 'Activity by module')} className="dashboard-radar-card" action={action}>
+        <DashboardPanel title={title ?? (procurementView ? 'Procurement Activity by Module' : 'Activity by module')} className="dashboard-radar-card" action={action}>
           {dataUnavailable ? <p className="dashboard-chart-empty">{unavailableMessage ?? 'Procurement activity is not available yet.'}</p> : groups.length > 0 ? (
             <div
               className="dashboard-chart-interactive"
@@ -190,10 +190,10 @@ export function AdminActivityCharts({ records, points, total, variant = 'both', 
               )}
             </div>
           )}
-        </Card>
+        </DashboardPanel>
       )}
       {variant !== 'module' && variant !== 'procurement-module' && (
-        <Card title={title ?? (procurementView ? 'Procurement Summary' : 'Activity overview')} className="dashboard-bars-card">
+        <DashboardPanel title={title ?? (procurementView ? 'Procurement Summary' : 'Activity overview')} className="dashboard-bars-card">
           <p>{metricLabel ?? (procurementView ? 'Total Transactions' : 'Recorded actions')}: {dataUnavailable ? '—' : total}</p>
           <div className="dashboard-chart-interactive" onPointerLeave={() => setHoveredBar(null)}>
             <svg
@@ -287,7 +287,7 @@ export function AdminActivityCharts({ records, points, total, variant = 'both', 
             )}
           </div>
           {!bars.length && <p className="dashboard-chart-empty">{unavailableMessage ?? (procurementView ? 'No transaction data available' : 'No activity trend data')}</p>}
-        </Card>
+        </DashboardPanel>
       )}
     </>
   );

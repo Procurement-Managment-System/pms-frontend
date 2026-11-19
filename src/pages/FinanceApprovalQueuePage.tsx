@@ -9,16 +9,12 @@ import '../styles/financeApprovalQueue.css';
 import { FinanceAlert } from '../components/finance/FinanceAlert.tsx';
 import { FinanceStatusBadge } from '../components/finance/FinanceStatusBadge.tsx';
 import { formatDateTime, formatMoney } from '../lib/format/index.ts';
+import { requisitionLinesTotal } from '../lib/requisitions/index.ts';
 
 type Decision = 'approve' | 'reject' | 'return';
 type FinanceOutcome = 'Approved' | 'Rejected' | 'Returned';
 type FinanceFilter = 'Pending' | 'Approved' | 'Rejected' | 'Returned' | 'All';
 
-function amountFor(record: RequisitionRecord): number | null {
-  if (!record.items.length || record.items.some((item) => item.unit_price == null || item.unit_price === '')) return null;
-  const values = record.items.map((item) => Number(item.unit_price) * item.quantity);
-  return values.every(Number.isFinite) ? values.reduce((sum, value) => sum + value, 0) : null;
-}
 
 function requestCode(id: number) { return `REQ-${String(id).padStart(4, '0')}`; }
 export function FinanceApprovalQueuePage({ includeSupplementalApprovals = true }: { includeSupplementalApprovals?: boolean } = {}) {
@@ -99,7 +95,7 @@ export function FinanceApprovalQueuePage({ includeSupplementalApprovals = true }
   const pendingShare = statusTotal ? (pending.length / statusTotal) * 100 : 0;
   const inProgressShare = statusTotal ? (inProgressCount / statusTotal) * 100 : 0;
   const completionShare = statusTotal ? (completeCount / statusTotal) * 100 : 0;
-  const pendingAmounts = pending.map(amountFor);
+  const pendingAmounts = pending.map(requisitionLinesTotal);
   const pendingValue = pendingAmounts.every((value) => value != null)
     ? pendingAmounts.reduce<number>((sum, value) => sum + (value ?? 0), 0)
     : null;
@@ -225,7 +221,7 @@ export function FinanceApprovalQueuePage({ includeSupplementalApprovals = true }
       <div className="flex items-center justify-between border-b border-line bg-surface/60 px-4 py-2 text-[10px] text-muted"><span>Showing {statusFilter.toLowerCase()} requests</span><button type="button" className="inline-flex items-center gap-1 font-semibold" onClick={() => setOldestFirst((value) => !value)}><LuSlidersHorizontal size={12}/>{oldestFirst ? 'Oldest first' : 'Newest first'}<LuChevronDown size={12}/></button></div>
       <div className="divide-y divide-line">
         {displayed.map((record) => {
-          const total = amountFor(record);
+          const total = requisitionLinesTotal(record);
           const budgetRecord = reviewDetails[record.id] ?? record;
           const budget = budgetRecord.department_budget;
           const outcome = outcomes[record.id];

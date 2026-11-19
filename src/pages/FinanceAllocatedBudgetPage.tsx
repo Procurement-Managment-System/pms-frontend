@@ -7,6 +7,7 @@ import { ItemBudgetsTable } from '../components/budget-holder/ItemBudgetsTable.t
 import { BudgetExceptionsQueue } from '../components/finance/BudgetExceptionsQueue.tsx';
 import '../styles/finance-allocated-budget.css';
 import { formatMoney } from '../lib/format/index.ts';
+import { DataTable, ProgressCell } from '../components/data/index.ts';
 
 type Allocation = { id: string; campus: string; department: string; allocated: number; committed: number; spent: number; remaining: number };
 const number = (value: FinanceMoney | undefined) => { const parsed = Number(value); return value == null || !Number.isFinite(parsed) ? 0 : parsed; };
@@ -52,19 +53,33 @@ export function FinanceAllocatedBudgetPage() {
       <article className="fab-kpi fab-kpi--spent"><span>Total Spent</span><strong>{totals ? formatMoney(number(totals.spent)) : '—'}</strong></article>
       <article className="fab-kpi fab-kpi--available"><span>Available Balance</span><strong>{totals ? formatMoney(number(totals.remaining)) : '—'}</strong></article>
     </section>
-    <section className="fab-table-panel" aria-label="Budget allocation records">
-      <div className="fab-filters">
+    <DataTable
+      label="Budget allocation records"
+      minWidthClass="min-w-250"
+      loading={loading && !rows.length}
+      toolbar={<div className="fab-filters">
         <label>Financial Year<select value={year} onChange={(event) => setYear(event.target.value)}><option value="">All years</option>{(data?.financial_years ?? []).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
         <label>Campus<select value={campus} onChange={(event) => setCampus(event.target.value)}><option value="">All Campuses</option>{(data?.campuses ?? []).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
         <label>Department<select value={department} onChange={(event) => setDepartment(event.target.value)}><option value="">All Departments</option>{(data?.departments ?? []).filter((item) => !campus || String(item.campus_id ?? '') === campus).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
         <label className="fab-search"><span>Search budget</span><div><LuSearch size={14}/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Campus or department…"/></div></label>
-      </div>
-      <div className="overflow-x-auto"><table className="fab-table"><thead><tr>{['No.', 'Campus', 'Department', 'Budget Scope', 'Allocated Budget (UGX)', 'Committed (UGX)', 'Spent (UGX)', 'Available (UGX)', 'Utilisation'].map((heading) => <th key={heading}>{heading}</th>)}</tr></thead><tbody>{rows.map((row, index) => {
-        const utilization = row.allocated ? Math.round(((row.committed + row.spent) / row.allocated) * 100) : 0;
-        return <tr key={row.id}><td>{index + 1}</td><td>{row.campus}</td><td>{row.department}</td><td>Department aggregate</td><td>{formatMoney(row.allocated)}</td><td>{formatMoney(row.committed)}</td><td>{formatMoney(row.spent)}</td><td>{formatMoney(row.remaining)}</td><td><div className="fab-util"><span><i style={{ width: `${Math.min(utilization, 100)}%` }}/></span><b>{utilization}%</b></div></td></tr>;
-      })}{!rows.length && <tr><td className="fab-empty" colSpan={9}>{loading ? 'Loading allocations…' : 'No finance budget data matches these filters.'}</td></tr>}</tbody></table></div>
-      <footer><span>Showing {rows.length} department aggregates</span><span className="fab-preview-note">{loading ? 'Refreshing…' : 'Live data from Finance budget dashboard'}</span></footer>
-    </section>
+      </div>}
+      rows={rows.map((row, index) => ({ ...row, number: index + 1, utilisation: row.allocated ? Math.round(((row.committed + row.spent) / row.allocated) * 100) : 0 }))}
+      rowKey={(row) => row.id}
+      empty={{ title: 'No finance budget data matches these filters.' }}
+      summary={`Showing ${rows.length} department aggregates`}
+      footerNote={loading ? 'Refreshing…' : 'Live data from Finance budget dashboard'}
+      columns={[
+        { key: 'number', header: 'No.', className: 'text-muted', cell: (row) => row.number },
+        { key: 'campus', header: 'Campus', cell: (row) => row.campus },
+        { key: 'department', header: 'Department', className: 'font-semibold', cell: (row) => row.department },
+        { key: 'scope', header: 'Budget Scope', className: 'text-muted', cell: () => 'Department aggregate' },
+        { key: 'allocated', header: 'Allocated Budget (UGX)', align: 'end', cell: (row) => formatMoney(row.allocated) },
+        { key: 'committed', header: 'Committed (UGX)', align: 'end', cell: (row) => formatMoney(row.committed) },
+        { key: 'spent', header: 'Spent (UGX)', align: 'end', cell: (row) => formatMoney(row.spent) },
+        { key: 'available', header: 'Available (UGX)', align: 'end', className: 'font-semibold', cell: (row) => formatMoney(row.remaining) },
+        { key: 'utilisation', header: 'Utilisation', cell: (row) => <ProgressCell percent={row.utilisation} /> },
+      ]}
+    />
     <ItemBudgetsTable financialYear={year ? Number(year) : undefined} department={department} school={campus} />
     <BudgetExceptionsQueue />
   </DashboardPageLayout>;

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Card } from '../components/ui/Card.tsx';
+import { DashboardPanel } from '../components/dashboard/index.ts';
 import { Badge } from '../design-system/ui/Badge/index.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import { ExceptionAuthorizationNotice } from '../components/Requests/ExceptionAuthorizationNotice.tsx';
@@ -38,10 +38,10 @@ export function BudgetHolderApproveRequestPage({ onViewBudget, onBack, onContinu
     <ExceptionAuthorizationNotice {...record} />
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {([['Allocated', budget?.allocated], ['Reserved', budget?.committed], ['Spent', budget?.spent], ['Available', budget?.available]] as const).map(([label, amount]) =>
-        <Card key={label} title={label}><strong>{formatMoney(amount)}</strong></Card>)}
+        <DashboardPanel key={label} title={label}><strong>{formatMoney(amount)}</strong></DashboardPanel>)}
     </div>
     <div className="return-correction-main-grid">
-      <Card title="Request" className="return-correction-form-card">
+      <DashboardPanel title="Request" className="return-correction-form-card">
         <dl className="return-correction-workflow-details">
           <div><dt>Reference</dt><dd>REQ-{String(record.id).padStart(4, '0')}</dd></div>
           <div><dt>Requester</dt><dd>{record.requester_name || '—'}</dd></div>
@@ -52,8 +52,8 @@ export function BudgetHolderApproveRequestPage({ onViewBudget, onBack, onContinu
         <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr><th>Item</th><th>Quantity</th><th>Unit price</th></tr></thead><tbody>
           {record.items.map((item) => <tr key={item.id}><td>{item.item_name || item.catalogue_item_name || item.custom_name}</td><td>{item.quantity} {item.unit}</td><td>{formatMoney(item.unit_price)}</td></tr>)}
         </tbody></table></div>
-      </Card>
-      <Card title="Budget review" className="return-correction-workflow-card" action={<Badge tone={outOfBudget ? 'danger' : waiting ? 'warning' : 'neutral'}>{status}</Badge>}>
+      </DashboardPanel>
+      <DashboardPanel title="Budget review" className="return-correction-workflow-card" action={<Badge tone={outOfBudget ? 'danger' : waiting ? 'warning' : 'neutral'}>{status}</Badge>}>
         <dl className="return-correction-workflow-details">
           <div><dt>Financial year</dt><dd>{budget?.financial_year?.name || '—'}</dd></div>
           <div><dt>Current stage</dt><dd>{record.current_level_name || record.status_display}</dd></div>
@@ -68,7 +68,7 @@ export function BudgetHolderApproveRequestPage({ onViewBudget, onBack, onContinu
           </select></label>
           <label className="return-correction-field">Reason<textarea value={reason} onChange={(event) => setReason(event.target.value)} maxLength={2000} rows={3} /></label>
         </div>
-      </Card>
+      </DashboardPanel>
     </div>
     {(formError || error) && <p className="text-danger-text" role="alert">{formError || error}</p>}
     <footer className="return-correction-actions" aria-label="Review actions">

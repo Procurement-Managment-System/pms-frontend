@@ -10,7 +10,7 @@ import {
   YAxis,
 } from 'recharts';
 import {
-  LuArrowUpRight,
+  
   LuBuilding2,
   LuChartNoAxesColumn,
   LuClipboardList,
@@ -24,21 +24,23 @@ import {
 import { procurementBudgetSummaryApi, type ProcurementBudgetSummary } from '../api/procurement/budgetSummary.ts';
 import { suppliersApi, type ProcurementSupplier } from '../api/suppliers.ts';
 import { OverviewGauge, OverviewStatusChart } from '../components/layout/OverviewCharts.tsx';
-import { Card } from '../components/ui/Card.tsx';
+import { DashboardPanel, PanelLink } from '../components/dashboard/index.ts';
 import { RoleDashboardLayout } from '../components/layout/RoleDashboardLayout.tsx';
 import type { Navigate } from '../types';
 import { requestCode } from '../utils/recordCodes.ts';
 import { formatDate, formatMoney } from '../lib/format/index.ts';
 import { requisitionStatus } from '../lib/status/index.ts';
 import { StatusBadge } from '../components/status/StatusBadge.tsx';
+import { CHART_COLOURS, seriesColour } from '../lib/chart/colours.ts';
+import { Button } from '../design-system/ui/index.ts';
+import { DataTable } from '../components/data/index.ts';
 
-const dashboardColors = ['#f5bd4f', '#8d75ed', '#f58c70', '#4caf73', '#56a3d9'];
 const statusColors: Record<string, string> = {
-  'Pending review': '#f5bd4f',
-  Approved: '#8d75ed',
-  Rejected: '#f58c70',
-  'In delivery': '#4caf73',
-  Returned: '#56a3d9',
+  'Pending review': CHART_COLOURS.amber,
+  Approved: CHART_COLOURS.purple,
+  Rejected: CHART_COLOURS.coral,
+  'In delivery': CHART_COLOURS.green,
+  Returned: CHART_COLOURS.blue,
 };
 const countStatuses = (records: RequisitionRecord[], statuses: string[]) =>
   records.filter((record) => statuses.includes(record.status)).length;
@@ -142,7 +144,7 @@ export function ProcurementOfficerDashboard({ navigate }: { navigate: Navigate }
       title="Overview"
       description="A quick look at requisitions, purchase orders, sourcing activity and supplier readiness."
       className="procurement-role-dashboard procurement-officer-dashboard"
-      actions={<button type="button" onClick={() => navigate('Create Requisition')} className="inline-flex items-center gap-2 rounded-lg bg-emerald-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-800"><LuPlus size={15} />New Request</button>}
+      actions={<Button iconStart={<LuPlus aria-hidden="true" />} onClick={() => navigate('Create Requisition')}>New Request</Button>}
       metrics={[
         { label: 'Approved Requisitions', value: loading ? '…' : records.length, detail: 'Completed approval workflow', icon: LuClipboardList, tone: 'green' },
         { label: 'Purchase Orders', value: '—', detail: 'Count is not available from the current API', icon: LuShoppingCart, tone: 'violet' },
@@ -154,20 +156,20 @@ export function ProcurementOfficerDashboard({ navigate }: { navigate: Navigate }
       {error && <div role="alert" className="flex items-center justify-between gap-3 rounded-lg border border-rose-300 bg-rose-50 px-4 py-3 text-xs text-rose-800"><span>{error}</span><button type="button" className="underline" onClick={retry}>Retry</button></div>}
 
       <div className="overview-charts grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <Card title="Approved Requisitions">
+        <DashboardPanel title="Approved Requisitions">
           {loading ? <p className="text-xs text-muted">Loading approved requisitions…</p> : statusData.length === 0 ? <p className="text-xs text-muted">No approved requisitions have reached Procurement.</p> : (
             <OverviewStatusChart label="Approved requisitions ready for Procurement" value={records.length} caption="approved" items={statusData.map((item) => ({ ...item, colour: statusColors[item.name] }))} />
           )}
-        </Card>
+        </DashboardPanel>
 
-        <Card title="Requests by Department" action={<label className="flex items-center gap-2 text-[10px] text-muted"><span className="sr-only">Graph period</span><select aria-label="Requests by department period" value={periodDays} onChange={(event) => setPeriodDays(Number(event.target.value))} className="rounded-md border border-line bg-panel px-2 py-1.5 text-content"><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option><option value={365}>Last 12 months</option></select></label>}>
+        <DashboardPanel title="Requests by Department" action={<label className="flex items-center gap-2 text-[10px] text-muted"><span className="sr-only">Graph period</span><select aria-label="Requests by department period" value={periodDays} onChange={(event) => setPeriodDays(Number(event.target.value))} className="rounded-md border border-line bg-panel px-2 py-1.5 text-content"><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option><option value={365}>Last 12 months</option></select></label>}>
           <p className="mb-2 mt-0 text-[10px] text-muted">Requisition counts by department, based on creation date.</p>
           {loading ? <p className="text-xs text-muted">Loading department requests…</p> : departmentData.length === 0 ? <p className="py-10 text-center text-xs text-muted">No department requests in this period.</p> : (
-            <div className="h-[190px] w-full"><ResponsiveContainer width="100%" height="100%"><BarChart data={departmentData} margin={{ top: 8, right: 8, left: -18, bottom: 4 }}><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--line)" /><XAxis dataKey="department" tick={{ fontSize: 10, fill: 'var(--muted)' }} axisLine={{ stroke: 'var(--line)' }} tickLine={false} interval={0} angle={departmentData.length > 4 ? -15 : 0} textAnchor={departmentData.length > 4 ? 'end' : 'middle'} height={departmentData.length > 4 ? 45 : 30} /><YAxis allowDecimals={false} tick={{ fontSize: 10, fill: 'var(--muted)' }} axisLine={false} tickLine={false} /><Tooltip formatter={(value) => [value, 'Requests']} /><Bar dataKey="requests" name="Requests" radius={[5, 5, 0, 0]} maxBarSize={48}>{departmentData.map((item, index) => <Cell key={item.department} fill={dashboardColors[index % dashboardColors.length]} />)}</Bar></BarChart></ResponsiveContainer></div>
+            <div className="h-[190px] w-full"><ResponsiveContainer width="100%" height="100%"><BarChart data={departmentData} margin={{ top: 8, right: 8, left: -18, bottom: 4 }}><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--line)" /><XAxis dataKey="department" tick={{ fontSize: 10, fill: 'var(--muted)' }} axisLine={{ stroke: 'var(--line)' }} tickLine={false} interval={0} angle={departmentData.length > 4 ? -15 : 0} textAnchor={departmentData.length > 4 ? 'end' : 'middle'} height={departmentData.length > 4 ? 45 : 30} /><YAxis allowDecimals={false} tick={{ fontSize: 10, fill: 'var(--muted)' }} axisLine={false} tickLine={false} /><Tooltip formatter={(value) => [value, 'Requests']} /><Bar dataKey="requests" name="Requests" radius={[5, 5, 0, 0]} maxBarSize={48}>{departmentData.map((item, index) => <Cell key={item.department} fill={seriesColour(index)} />)}</Bar></BarChart></ResponsiveContainer></div>
           )}
-        </Card>
+        </DashboardPanel>
 
-        <Card title="Budget Utilization">
+        <DashboardPanel title="Budget Utilization">
           {budgetLoading ? <p className="text-xs text-muted">Loading budget utilization…</p> : budgetError ? <p role="alert" className="text-xs text-rose-700">{budgetError}</p> : budgetSummary ? (
             budgetSummary.utilization_percent == null ? <p className="py-8 text-center text-xs text-muted">No budget allocation is configured{budgetSummary.financial_year ? ` for ${budgetSummary.financial_year}` : ' for a financial year'}.</p> : (
               <>
@@ -176,47 +178,44 @@ export function ProcurementOfficerDashboard({ navigate }: { navigate: Navigate }
               </>
             )
           ) : <p className="text-xs text-muted">Budget utilization is unavailable.</p>}
-        </Card>
+        </DashboardPanel>
       </div>
 
       <div className="overview-bottom grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]">
-        <Card title="Recent Approved Requisitions" action={<button type="button" onClick={() => navigate('Requisitions')} className="text-xs font-semibold text-emerald-800 hover:underline">View all <LuArrowUpRight className="inline" size={13} /></button>}>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[540px] text-left text-xs">
-              <thead>
-                <tr className="border-b border-line text-muted">
-                  <th className="py-2 font-medium">Requisition</th>
-                  <th className="py-2 font-medium">Department</th>
-                  <th className="py-2 font-medium">Estimate</th>
-                  <th className="py-2 font-medium">Status</th>
-                  <th className="py-2 font-medium">Updated</th>
-                </tr>
-              </thead>
-              <tbody>
-                {loading ? Array.from({ length: 4 }, (_, index) => (
-                  <tr key={`loading-${index}`} className="border-b border-line last:border-0" aria-hidden="true">
-                    <td className="py-3 pr-3"><span className="block h-3 w-32 animate-pulse rounded bg-surface" /></td>
-                    <td className="py-3 pr-3"><span className="block h-3 w-20 animate-pulse rounded bg-surface" /></td>
-                    <td className="py-3 pr-3"><span className="block h-3 w-16 animate-pulse rounded bg-surface" /></td>
-                    <td className="py-3 pr-3"><span className="block h-5 w-16 animate-pulse rounded-full bg-surface" /></td>
-                    <td className="py-3"><span className="block h-3 w-16 animate-pulse rounded bg-surface" /></td>
-                  </tr>
-                )) : records.length === 0 ? (
-                  <tr><td colSpan={5} className="py-8 text-center text-xs text-muted">No requisitions are available.</td></tr>
-                ) : records.slice(0, 5).map((row) => (
-                  <tr key={row.id} className="border-b border-line last:border-0">
-                    <td className="py-3 pr-3"><button type="button" onClick={() => navigate('Requisitions')} className="block max-w-[230px] truncate text-left font-semibold text-content hover:underline">{row.title}</button><span className="text-[10px] text-muted">{requestCode(row.id)}</span></td>
-                    <td className="py-3 pr-3 text-muted">{row.department_name || '—'}</td>
-                    <td className="py-3 pr-3 text-content">{formatMoney(row.estimated_total)}</td>
-                    <td className="py-3 pr-3"><StatusBadge status={requisitionStatus(row.status)} /></td>
-                    <td className="py-3 text-muted">{formatDate(row.updated_at)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
-        <Card title="My Tasks" action={<button type="button" onClick={() => navigate('Requisitions')} className="text-xs font-semibold text-emerald-800 hover:underline">View all <LuArrowUpRight className="inline" size={13} /></button>}>
+        <DashboardPanel title="Recent Approved Requisitions" action={<PanelLink onClick={() => navigate('Requisitions')} />}>
+          <DataTable
+            label="Recent approved requisitions"
+            framed={false}
+            minWidthClass="min-w-135"
+            rows={records.slice(0, 5)}
+            rowKey={(row) => row.id}
+            loading={loading}
+            empty={{ title: 'No requisitions yet' }}
+            columns={[
+              {
+                key: 'title',
+                header: 'Requisition',
+                cell: (row) => (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => navigate('Requisitions')}
+                      className="block max-w-[230px] truncate text-left font-semibold text-content hover:underline"
+                    >
+                      {row.title}
+                    </button>
+                    <span className="text-xs text-muted">{requestCode(row.id)}</span>
+                  </>
+                ),
+              },
+              { key: 'department', header: 'Department', className: 'text-muted', cell: (row) => row.department_name || '—' },
+              { key: 'estimate', header: 'Estimate', align: 'end', cell: (row) => formatMoney(row.estimated_total) },
+              { key: 'status', header: 'Status', cell: (row) => <StatusBadge status={requisitionStatus(row.status)} /> },
+              { key: 'updated', header: 'Updated', className: 'text-muted', cell: (row) => formatDate(row.updated_at) },
+            ]}
+          />
+        </DashboardPanel>
+        <DashboardPanel title="My Tasks" action={<PanelLink onClick={() => navigate('Requisitions')} />}>
           <div className="divide-y divide-line">
             {[
               { title: 'Review sourcing method approvals', count: methodApprovals, page: 'Requisitions', detail: 'Awaiting method decision' },
@@ -224,7 +223,7 @@ export function ProcurementOfficerDashboard({ navigate }: { navigate: Navigate }
               { title: 'Prepare purchase orders', count: readyForPurchaseOrder, page: 'Purchase Orders', detail: 'Ready for PO preparation' },
             ].map((task) => <button type="button" key={task.title} onClick={() => navigate(task.page)} className="flex w-full items-start gap-3 py-3 text-left first:pt-1 last:pb-1 hover:bg-surface/70"><span className="mt-0.5 grid size-4 shrink-0 place-items-center rounded border border-line bg-panel" aria-hidden="true" /> <span className="min-w-0 flex-1"><strong className="block text-[11px] font-medium text-content">{task.title}</strong><span className="mt-1 block text-[10px] text-muted">{loading ? 'Loading…' : `${task.count} · ${task.detail}`}</span></span><span className="sr-only">Open {task.page}</span></button>)}
           </div>
-        </Card>
+        </DashboardPanel>
       </div>
       </div>
     </RoleDashboardLayout>

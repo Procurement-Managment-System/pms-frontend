@@ -89,6 +89,15 @@
   --gh-light-subtle: #667085;
   --gh-light-border: #dce1ec;
 
+  /* Chart series colours, shared by every dashboard chart (Phase 5). Pass them to recharts as
+     var(--chart-…) so they stay in one place. */
+  --chart-purple: #8d75ed;
+  --chart-amber: #f5bd4f;
+  --chart-coral: #f58c70;
+  --chart-green: #4caf73;
+  --chart-blue: #56a3d9;
+  --chart-lilac: #c4b8ff;
+
   /* Dark palette (moved unchanged from styles.css). */
   --gh-dark-topbar: #1d2132;
   --gh-dark-sidebar: #32374e;

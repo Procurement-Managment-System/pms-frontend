@@ -3,7 +3,7 @@ import { useAccess } from '../access/useAccess.ts';
 import { DashboardLayout } from '../components/admin-dashboard/DashboardLayout.tsx';
 import { DashboardFilters } from '../components/admin-dashboard/DashboardFilters.tsx';
 import { DashboardStats } from '../components/admin-dashboard/DashboardStats.tsx';
-import { Card } from '../components/ui/Card.tsx';
+import { DashboardPanel } from '../components/dashboard/index.ts';
 import { ConfigurationOverview } from '../components/system-admin/ConfigurationWorkspace.tsx';
 import { DashboardPage, type DashboardPageProps } from './DashboardPage.tsx';
 import { RequesterDashboardPage } from './RequesterDashboardPage.tsx';
@@ -36,9 +36,9 @@ export function NonApproverDashboardPage(props: Props) {
 
 function PendingDashboard({ label }: { label: string }) {
   const unavailablePanel = (name: string) => (
-    <Card title={name}>
+    <DashboardPanel title={name}>
       <p>No dashboard content is available yet.</p>
-    </Card>
+    </DashboardPanel>
   );
   return (
     <DashboardLayout
@@ -60,12 +60,12 @@ function PendingDashboard({ label }: { label: string }) {
           />
         ),
         activity: (
-          <Card title={`${label} screens are coming soon`}>
+          <DashboardPanel title={`${label} screens are coming soon`}>
             <p>
               This role is listed for planning, but its workspace has not been built yet. When its
               screens are ready, add their pages and capabilities to the shared role profile.
             </p>
-          </Card>
+          </DashboardPanel>
         ),
         modules: unavailablePanel('Activity by module'),
         overview: unavailablePanel('Activity overview'),

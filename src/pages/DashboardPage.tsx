@@ -4,7 +4,7 @@ import { DashboardLayout } from '../components/admin-dashboard/DashboardLayout.t
 import { useEffect, useState, type ReactNode } from 'react';
 import { LuFilter } from 'react-icons/lu';
 import type { DashboardData, Navigate } from '../types';
-import { Card } from '../components/ui/Card.tsx';
+import { DashboardPanel } from '../components/dashboard/index.ts';
 import { ActivityChart } from '../components/admin-dashboard/ActivityChart.tsx';
 import { DashboardUserActivity } from '../components/admin-dashboard/DashboardUserActivity.tsx';
 import { AccountOverview } from '../components/admin-dashboard/AccountOverview.tsx';
@@ -280,7 +280,7 @@ export function DashboardPage({
             />
           ),
           users: (
-            <Card
+            <DashboardPanel
               title={procurementView ? `Approved Requisitions${procurementLoading || procurementError ? '' : ` (${approvedProcurementRecords.length})`}` : 'User directory'}
               className="dashboard-users-card"
               action={
@@ -300,10 +300,10 @@ export function DashboardPage({
                   )) : <p className="text-[10px] text-muted">No approved requisitions are available.</p>}
                 </div>
               ) : <DashboardUserActivity users={data.users.slice(0, 5)} showLastActive={false} />}
-            </Card>
+            </DashboardPanel>
           ),
           recent: (
-            <Card
+            <DashboardPanel
               title={procurementView ? 'Sourcing Deadlines' : 'Recent admin activity'}
               className="dashboard-recent-card"
               action={
@@ -340,13 +340,13 @@ export function DashboardPage({
                   <DashboardEmptyState text={procurementView ? 'No recent procurement activity matches these filters.' : 'No recent admin changes.'} />
                 )}
               </div>}
-            </Card>
+            </DashboardPanel>
           ),
           accounts: procurementView ? (
             <AccountOverview stats={data.stats} procurementView procurementApprovedCount={procurementLoading || procurementError ? null : approvedProcurementRecords.length} />
           ) : <AccountOverview stats={data.stats} />,
           configuration: (
-            <Card title={procurementView ? 'Contract & Supplier Status' : 'System configuration'} className="dashboard-config-card">
+            <DashboardPanel title={procurementView ? 'Contract & Supplier Status' : 'System configuration'} className="dashboard-config-card">
               {procurementView ? (
                 <div className="dashboard-module-summary">
                   <div><span>Active Suppliers</span><strong>{supplierError ? '—' : procurementSuppliers.length}</strong></div>
@@ -370,7 +370,7 @@ export function DashboardPage({
                 )}
               </div>
               )}
-            </Card>
+            </DashboardPanel>
           ),
         }}
       />

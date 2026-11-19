@@ -1035,3 +1035,112 @@ Dashboards that showed the backend's own status text, or the raw code (the Depar
 **Checks:** lint (0 errors, 125 existing warnings), check:ui (baseline locks in 34 fewer hex colours and 31 fewer arbitrary values), check:boundaries, `npm test` (190), `test:ui` (191), build, e2e (112).
 
 **Phase 4 is complete.** Next: Phase 5, the two dashboard templates. The plan goes here for approval first.
+
+## Working mode from 2026-11-19: "go fast"
+
+Asked for: all remaining phases, without lowering quality. From Phase 5 on:
+
+- One PR per phase.
+- I take the recommended option and record each decision here instead of asking first. I only stop for something hard to undo.
+- Branches are stacked, so they can be merged in order.
+- Each PR still carries before/after screenshots and the full set of checks.
+
+## Phase 5 — dashboards
+
+### Decisions
+
+- Keep both templates and their own looks: workspace panels (System Admin, General User, Supplier) and role overview (every other role). Share the building blocks underneath instead of merging the layouts.
+- Panels keep the `card` / `card-heading` class names, so each template's existing styling still applies. Only the markup and behaviour are shared.
+- Chart colours: one palette (`--chart-purple/amber/coral/green/blue/lilac`). Near-duplicate shades are merged. The admin activity charts keep their own purple gradient, which is part of the workspace template's look.
+- "View all" links and "New Request" buttons are brand purple instead of dark green.
+
+### Results
+
+**Added**
+
+- `components/dashboard/`: `DashboardPanel`, `PanelLink` and `StatCard` (plain and tinted looks). 4 tests replace the old `ui/Card` tests.
+- `lib/chart/colours` and the `--chart-*` tokens.
+- `DataTable framed={false}`, for tables inside panels.
+
+**Replaced**
+
+- `components/ui/Card` (12 files) and `components/ui/MetricCard` are deleted.
+- The `RoleDashboardLayout` inline metric card is now `StatCard`.
+- The CFO and Budget Holder hand-built panels are `DashboardPanel`.
+- Recent-records tables on the procurement, store manager, Department Head and Finance overviews are `DataTable`s.
+- Chart hex values in six dashboard files now come from the shared palette.
+
+**Also fixed:** the Department Head `.purchase-screen` button and field resets now sit in `@layer base`. Unlayered, they turned the design-system Button's text dark on purple. Department Head buttons that set their own colour or weight (Approvals history, Reports, the new-request form) now show it.
+
+**Screens:** `5-dashboards-1.png` and `5-dashboards-2.png` show the CFO, Budget Holder, procurement, store manager, Department Head and Finance overviews.
+
+- The panels are slightly tighter.
+- Tables have the shared header row and right-aligned amounts.
+- Empty and error states are the shared ones.
+- View all and New Request are purple.
+- The workspace-template screens are unchanged.
+
+**Checks:** lint (0 errors, 125 existing warnings), check:ui (baseline locks in fewer hex colours and arbitrary values), check:boundaries, `npm test` (190), `test:ui` (191), build, e2e (112).
+
+## Phase 6 — list pages
+
+### Decisions
+
+- **No router library.** The explicit address table from Phase 3b (`pagePaths.ts`) already gives every screen a deep link and working back/forward. Moving to react-router would touch every navigation call for no visible gain, so it stays as is.
+- **Every primary list page uses `DataTable`.** That gives each list the same header row, right-aligned amounts, empty/error/loading states, footer summary and pagination.
+- **Non-working controls are removed, not copied.** The select-all checkboxes on Finance Request Review, Procurement Requisitions and the finance view of Requests did nothing (no bulk actions exist), and Financial Coding had a pager that could not change page. They are gone. The supplier Contracts "View" button has no detail screen behind it yet, so it is shown disabled with a tooltip.
+- **Short empty states.** An empty list with no next step now shows one muted line. The large icon-and-heading empty state is kept for lists that have a description or action to offer.
+- **The hand-written table count is now enforced** by `check:ui` (48 files left). New list tables have to use `DataTable`. The tables that remain are detail views, dialogs and reports (Phase 8), plus the pages listed under "Left for later" below.
+
+### Results
+
+**Added**
+
+- `DataTable` options:
+  - `activeRow`: clickable rows for a list next to a detail panel. Click, Enter or Space opens the row, and the open row is highlighted.
+  - `totals`: total lines under the rows, for example the department subtotals on Budget Holder › Allocated.
+- `ProgressCell`: one bar-and-percentage cell. It replaces four hand-made bars (deliveries, allocation share, utilisation).
+- `RequestListTable` (`components/Requests`): one requisition list shared by Requests (requester and finance views) and Emergencies. The requester view had seven headers over eight columns, so Status had no header. That is fixed.
+- `lib/requisitions`:
+  - `requisitionAmount`, `requisitionLinesTotal` and `requisitionEstimate`.
+  - They replace six local copies of "what is this requisition worth" with the same rules: a line with no price means "price pending", and an empty string is not zero.
+- Shared status tables in `lib/status`: `quotationStatus`, `supplierAwardStatus`, `supplierDeliveryStatus`, `supplierDocumentStatus`, `supplierPortalStatus`, plus "In Progress" for purchase orders.
+
+**Converted to `DataTable`** (27 lists):
+
+| Role | Lists |
+| --- | --- |
+| CFO | approval queue, verification reviews, financial periods |
+| Finance | allocated budget, audit trail (with real pagination), request review, invoice verification |
+| Budget Holder | allocated, committed, availability, pending approvals |
+| Procurement | requisitions, deliveries, purchase order queue, sourcing drafts, supplier quotations, recent suppliers, supplier verification |
+| Admin | archive & retention |
+| Everyone | Requests, Emergencies, Drafts |
+| Supplier | quotations, documents, contracts & awards, purchase orders, deliveries |
+
+**Also fixed**
+
+- The `uniformity.css` field padding no longer applies to design-system controls (`[data-ds]`). It was pushing SearchInput text under its search icon. A guard was added to `tests/legacyCss.test.ts`.
+- The supplier pages' "selected" style now matches `[role="tab"][aria-selected]` only. It had painted the selected purchase-order row solid purple with unreadable text.
+- `DataTable`'s scroll box is `relative`, so screen-reader-only header labels can't widen the page.
+- The Procurement Requisitions "New Request" and "Export" buttons are design-system buttons. New Request was dark green and is now brand purple.
+
+**Left for later**
+
+- Phase 7 (forms): the Archive search box has the same icon-over-text problem. It is a hand-written input that existed before this phase and will be replaced with the shared field.
+- Phase 8 (details and dialogs): Budget Holder › Purchase Orders is a demo screen with expandable rows and hard-coded data.
+- Phase 9 (cleanup):
+  - `UserList`, `ActivityTable` and `purchaseordertable` are not imported anywhere. They are candidates for deletion, and I'll ask before removing them.
+  - The `bha-`, `bhav-`, `fab-`, `frr-`, `supplier-po-`, `supplier-quotations-` and `requests-table` table CSS is now unused and goes with the dead-CSS sweep.
+
+**Screens:** `6-list-pages-1.png` and `6-list-pages-2.png` show Financial Coding, supplier Quotations, Contracts & Awards and Purchase Orders, Finance Request Review, Budget Holder Allocated, CFO Budget Oversight and Procurement Requisitions, before and after.
+
+**Checks**
+
+- lint: 0 errors, 125 existing warnings.
+- `check:ui`: the baseline locks in 23 fewer files with tables, 48 fewer arbitrary values, 4 fewer inline styles, one fewer local formatter and two fewer files over 400 lines.
+- `check:boundaries`.
+- `npm test`: 191.
+- `test:ui`: 205.
+- build.
+- e2e: 112.

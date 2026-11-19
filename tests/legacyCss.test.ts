@@ -25,3 +25,11 @@ test('the faded footer style applies only to the app footer, not every <footer>'
   assert.match(css, /main > footer \{\s*@apply[^;]*opacity-65/);
   assert.doesNotMatch(css, /^\s*footer \{\s*@apply[^;]*opacity-65/m);
 });
+
+test('legacy uniform-page field styles leave design-system controls ([data-ds]) alone', () => {
+  // Phase 6: the unlayered padding here pushed SearchInput text under its search icon.
+  const css = read('src/styles/uniformity.css');
+  const rules = css.match(/\.uniform-page\s*:is\(input[^{]*\{/g) ?? [];
+  assert.ok(rules.length >= 3, 'found the uniform-page field rules');
+  for (const rule of rules) assert.match(rule, /:not\(\[data-ds\]\)\s*\{$/, rule);
+});

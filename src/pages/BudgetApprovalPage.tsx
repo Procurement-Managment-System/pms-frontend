@@ -24,6 +24,7 @@ import { BudgetHolderReturnRequestPage } from './BudgetHolderReturnRequestPage.t
 import { DelegationFormDialog } from '../components/shared/DelegationFormDialog.tsx';
 import '../styles/budget-holder/approval-queue.css';
 import { formatDate, formatDateTime, formatMoney, formatMoneyCompact } from '../lib/format/index.ts';
+import { DataTable } from '../components/data/index.ts';
 
 type RequestFilter = 'All' | 'Approved' | 'Pending' | 'Returned' | 'Rejected';
 type Decision = 'approve' | 'reject' | 'return';
@@ -1080,32 +1081,71 @@ export function BudgetApprovalPage({
       ) : filter === 'Pending' ? (
         loading ? <p className="py-10 text-center text-sm text-muted" role="status">Loading pending requests…</p> : displayed.length ? (
           <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1.7fr)_minmax(270px,1fr)]">
-            <section className="overflow-hidden rounded-xl border border-line bg-panel" aria-label="Pending requests">
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[680px] border-collapse text-left text-[10px]">
-                  <thead className="text-[9px] font-semibold uppercase tracking-wide text-muted"><tr><th className="px-3 py-2">Request</th><th className="px-3 py-2">Department</th><th className="px-3 py-2">Cost centre</th><th className="px-3 py-2">Amount</th><th className="px-3 py-2">Budget check</th><th className="px-3 py-2">Submitted</th></tr></thead>
-                  <tbody>{displayed.map((record) => {
+            <DataTable
+              label="Pending requests"
+              minWidthClass="min-w-170"
+              rows={displayed}
+              rowKey={(record) => record.id}
+              activeRow={{
+                activeKey: pendingSelectedId,
+                onActivate: (record) => setPendingSelectedId(record.id),
+              }}
+              columns={[
+                {
+                  key: 'request',
+                  header: 'Request',
+                  cell: (record) => (
+                    <>
+                      <strong className="block text-content">{record.title || 'Purchase request'}</strong>
+                      <span className="mt-1 block text-muted">
+                        {requestReference(record.id)} · {record.requester_name || 'Requester'}
+                      </span>
+                    </>
+                  ),
+                },
+                { key: 'department', header: 'Department', cell: (record) => record.department_name || '—' },
+                { key: 'cost-centre', header: 'Cost centre', cell: (record) => record.cost_centre || '—' },
+                {
+                  key: 'amount',
+                  header: 'Amount',
+                  align: 'end',
+                  className: 'font-bold',
+                  cell: (record) =>
+                    amountIsComplete(record) ? formatMoney(requestAmount(record)) : 'Price pending',
+                },
+                {
+                  key: 'budget-check',
+                  header: 'Budget check',
+                  cell: (record) => {
                     const budgetRecord = reviewDetails[record.id] ?? record;
                     const requestBudget = budgetRecord.department_budget;
                     const availableAfter = budgetAfter(budgetRecord);
                     const budgetStatus = requestBudget
                       ? requestBudget.has_budget
-                        ? requestBudget.exceeds_available ? 'Exceeds remaining budget' : 'Budget available'
+                        ? requestBudget.exceeds_available
+                          ? 'Exceeds remaining budget'
+                          : 'Budget available'
                         : 'No department budget'
-                      : loadingDetailsId === record.id ? 'Checking…' : 'Select to check';
-                    const active = pendingSelectedId === record.id;
-                    return <tr key={record.id} tabIndex={0} aria-selected={active} onClick={() => setPendingSelectedId(record.id)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setPendingSelectedId(record.id); } }} className={`cursor-pointer border-t border-line ${active ? 'bg-violet-50/80' : 'hover:bg-surface'}`}>
-                      <td className="px-3 py-3"><strong className="block text-content">{record.title || 'Purchase request'}</strong><span className="mt-1 block text-muted">{requestReference(record.id)} · {record.requester_name || 'Requester'}</span></td>
-                      <td className="px-3 py-3">{record.department_name || '—'}</td>
-                      <td className="px-3 py-3">{record.cost_centre || '—'}</td>
-                      <td className="px-3 py-3 font-bold">{amountIsComplete(record) ? formatMoney(requestAmount(record)) : 'Price pending'}</td>
-                      <td className="px-3 py-3"><span className={`rounded-full px-2 py-1 font-semibold ${budgetStatus === 'Budget available' && (availableAfter ?? -1) >= 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'}`}>{budgetStatus}</span></td>
-                      <td className="px-3 py-3 text-muted">{formatDate(record.submitted_at || record.created_at)}</td>
-                    </tr>;
-                  })}</tbody>
-                </table>
-              </div>
-            </section>
+                      : loadingDetailsId === record.id
+                        ? 'Checking…'
+                        : 'Select to check';
+                    return (
+                      <span
+                        className={`rounded-full px-2 py-1 font-semibold ${budgetStatus === 'Budget available' && (availableAfter ?? -1) >= 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'}`}
+                      >
+                        {budgetStatus}
+                      </span>
+                    );
+                  },
+                },
+                {
+                  key: 'submitted',
+                  header: 'Submitted',
+                  className: 'text-muted',
+                  cell: (record) => formatDate(record.submitted_at || record.created_at),
+                },
+              ]}
+            />
             {displayed.find((record) => record.id === pendingSelectedId) && (() => {
               const selected = displayed.find((record) => record.id === pendingSelectedId)!;
               const detail = reviewDetails[selected.id] ?? selected;

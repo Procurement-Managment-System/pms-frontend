@@ -1,7 +1,6 @@
 import { requestCode } from '../utils/recordCodes.ts';
 import { useEffect, useMemo, useState } from 'react';
 import {
-  LuArrowDownRight,
   LuArrowUpRight,
   LuClipboardList,
   LuRotateCcw,
@@ -10,9 +9,7 @@ import {
 } from 'react-icons/lu';
 import { requisitionsApi, resolveRequesterVisibleStatuses, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import '../styles/requests/requests.css';
-import { formatDate, formatMoney } from '../lib/format/index.ts';
-import { requisitionStatus } from '../lib/status/index.ts';
-import { StatusBadge } from '../components/status/StatusBadge.tsx';
+import { RequestListTable } from '../components/Requests/RequestListTable.tsx';
 
 interface RequestsPageProps {
   onViewRequest: (id: number) => void;
@@ -20,29 +17,8 @@ interface RequestsPageProps {
   financeView?: boolean;
 }
 
-function RequestStatus({ request }: { request: RequisitionRecord }) {
-  return (
-    <span className="request-status-group">
-      <StatusBadge status={requisitionStatus(request.status)} />
-      {request.is_emergency && (
-        <span className="request-emergency-flag" aria-label="Emergency requisition">
-          Emergency
-        </span>
-      )}
-    </span>
-  );
-}
 
 
-function requestAmount(request: RequisitionRecord): number | null {
-  if (request.estimated_total != null) {
-    const estimated = Number(request.estimated_total);
-    return Number.isFinite(estimated) ? estimated : null;
-  }
-  if (!request.items.length || request.items.some((item) => item.unit_price == null || item.unit_price === '')) return null;
-  const amounts = request.items.map((item) => Number(item.unit_price) * item.quantity);
-  return amounts.every(Number.isFinite) ? amounts.reduce((sum, amount) => sum + amount, 0) : null;
-}
 
 export function RequestsPage({ onViewRequest, requestTitle = 'Requests', financeView = false }: RequestsPageProps) {
   const [requests, setRequests] = useState<RequisitionRecord[]>([]);
@@ -385,68 +361,15 @@ export function RequestsPage({ onViewRequest, requestTitle = 'Requests', finance
         </article>
       </section>}
 
-      <section
-        className="requests-panel requests-table-panel"
-        aria-labelledby="requests-list-title"
-      >
-        <div className="requests-panel-heading">
-          <div>
-            <h2 id="requests-list-title">Request list</h2>
-            {!financeView && <p>{loading ? 'Loading requests…' : `${visibleRequests.length} results`}</p>}
-          </div>
-        </div>
-        <div className="requests-table-scroll">
-          <table className="requests-table">
-            <thead>
-              <tr>
-                {financeView && <th><input type="checkbox" aria-label="Select all requests" /></th>}
-                <th>{financeView ? 'Requisition #' : 'Request ID'}</th>
-                <th>{financeView ? 'Title / Description' : 'Request'}</th>
-                {!financeView && <><th>Department</th><th>Category</th><th>Items</th></>}
-                {financeView && <><th>Estimated Cost</th><th>Department</th></>}
-                <th>{financeView ? 'Status' : 'Updated'}</th>
-                {financeView && <th>Date</th>}
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visibleRequests.map((item) => (
-                <tr key={item.id}>
-                  {financeView && <td><input type="checkbox" aria-label={`Select ${requestCode(item.id)}`} /></td>}
-                  <td>{requestCode(item.id)}</td>
-                  <td>
-                    <strong>{item.title}</strong>
-                  </td>
-                  {!financeView && <><td>{item.department_name}</td><td>{item.request_type_display}</td><td>{item.items.reduce((total, line) => total + line.quantity, 0)}</td></>}
-                  {financeView && <><td>{requestAmount(item) == null ? 'Pricing incomplete' : formatMoney(requestAmount(item)!)}</td><td>{item.department_name}</td></>}
-                  {!financeView && <td>{formatDate(item.updated_at)}</td>}
-                  <td>
-                    <RequestStatus request={item} />
-                    {financeView && item.current_level_name && <small className="block text-muted">Stage: {item.current_level_name}</small>}
-                  </td>
-                  {financeView && <td>{formatDate(item.created_at)}</td>}
-                  <td>
-                    <button
-                      type="button"
-                      className="requests-view-button"
-                      onClick={() => onViewRequest(item.id)}
-                    >
-                      View request <LuArrowDownRight size={14} aria-hidden="true" />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-              {!loading && visibleRequests.length === 0 && (
-                <tr>
-                  <td colSpan={financeView ? 7 : 8} className="requests-empty">
-                    {error ? 'Requests could not be loaded.' : 'No requests match these filters.'}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      <RequestListTable
+        title="Request list"
+        requests={visibleRequests}
+        loading={loading}
+        error={error ? 'Requests could not be loaded.' : undefined}
+        emptyMessage="No requests match these filters."
+        onViewRequest={onViewRequest}
+        look={financeView ? 'finance' : 'requester'}
+      />
       {!financeView && <p className="requests-footnote">
         Request progress is based on the latest approval stage recorded by the workflow.
       </p>}

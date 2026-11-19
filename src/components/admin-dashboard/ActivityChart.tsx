@@ -1,5 +1,5 @@
 import { createElement, useId, useState } from 'react';
-import { Card } from '../ui/Card.tsx';
+import { DashboardPanel } from '../dashboard/index.ts';
 import type { DashboardData } from '../../types';
 import { buildActivityTimeline } from '../../utils/activityTimeline.ts';
 
@@ -52,7 +52,7 @@ export function ActivityChart({
   const active = hovered !== null ? points[hovered] : undefined;
   const activeCoordinate = hovered !== null ? coordinates[hovered] : undefined;
   return (
-    <Card
+    <DashboardPanel
       title={title}
       className="activity-card"
       action={
@@ -178,6 +178,6 @@ export function ActivityChart({
           )}
         </div>
       </div>
-    </Card>
+    </DashboardPanel>
   );
 }

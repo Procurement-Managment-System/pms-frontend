@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { LuBuilding2, LuChevronLeft, LuEllipsisVertical, LuFileText, LuShieldCheck, LuStar } from 'react-icons/lu';
+import { DataTable } from '../data/index.ts';
 
 export type VerificationSupplier = {
   id: string;
@@ -49,16 +50,108 @@ export function SupplierVerificationWorkspace({ suppliers }: { suppliers: Verifi
   const tabs = ['Pending Review', 'Approved', 'Rejected', 'All Applications'];
   return <section className="grid min-w-0 gap-3">
     <header><p className="m-0 text-[10px] text-muted"></p><h2 className="mb-0 mt-1 text-lg font-bold text-content">Verification &amp; Approval</h2><p className="mb-0 mt-0.5 text-xs text-muted">Review supplier applications and supporting documents.</p></header>
-    <section className="overflow-hidden rounded-xl border border-line bg-panel" aria-label="Supplier applications">
-      <nav className="flex flex-wrap gap-2 px-3 pb-3 pt-3" role="tablist" aria-label="Supplier verification status">
-        {tabs.map((tab) => <button key={tab} type="button" role="tab" aria-selected={filter === tab} onClick={() => setFilter(tab)} className={`shrink-0 rounded-full border px-3.5 py-1.5 text-[10px] font-semibold transition-colors ${filter === tab ? 'border-accent bg-accent text-white' : 'border-line bg-panel text-muted hover:bg-surface hover:text-content'}`}>{tab}{tab === 'Pending Review' && ` (${suppliers.filter((supplier) => supplier.qualification === 'Under review' || supplier.portalAccess === 'Inactive').length})`}</button>)}
-      </nav>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[680px] text-left text-[10px]">
-          <thead className="bg-surface text-muted"><tr>{['Supplier', 'Category', 'Submitted On', 'Documents', 'Status', 'Actions'].map((heading) => <th key={heading} className="px-3 py-2.5 font-semibold">{heading}</th>)}</tr></thead>
-          <tbody className="divide-y divide-line">{visible.map((supplier) => <tr key={supplier.id}><td className="px-3 py-2.5"><div className="flex items-center gap-2"><span className="grid size-7 shrink-0 place-items-center rounded-full bg-surface text-muted"><LuBuilding2 size={13}/></span><span className="min-w-0"><strong className="block truncate text-content">{supplier.name}</strong><small className="text-muted">{supplier.code || `SUP-${String(supplier.id).padStart(4, '0')}`}</small></span></div></td><td className="px-3 py-2.5"><span className="rounded-full bg-accent/10 px-2 py-1 text-[9px] text-accent">{supplier.category || 'Not recorded'}</span></td><td className="px-3 py-2.5 text-muted">Not available</td><td className="px-3 py-2.5 text-muted">{supplier.documents?.length ? `${supplier.documents.length} files` : '—'}</td><td className="px-3 py-2.5"><span className="rounded-full bg-amber-500/15 px-2 py-1 text-[9px] font-semibold text-amber-600 dark:text-amber-300">{supplier.qualification === 'Under review' || supplier.portalAccess === 'Inactive' ? 'Pending' : supplier.portalAccess || 'Pending'}</span></td><td className="px-3 py-2.5"><button type="button" onClick={() => { setSelected(supplier); setProfileTab('Overview'); }} className="rounded-lg bg-accent px-3 py-1.5 text-[9px] font-semibold text-white">{supplier.qualification === 'Under review' ? 'Review' : 'View'}</button></td></tr>)}{!visible.length && <tr><td colSpan={6} className="px-3 py-8 text-center text-muted">{suppliers.length ? 'No supplier applications in this view.' : 'No suppliers yet. Register a supplier to get started.'}</td></tr>}</tbody>
-        </table>
-      </div>
-    </section>
+    <DataTable
+      label="Supplier applications"
+      minWidthClass="min-w-170"
+      rows={visible}
+      rowKey={(supplier) => supplier.id}
+      toolbar={
+        <>
+          <nav
+            className="flex flex-wrap gap-2"
+            role="tablist"
+            aria-label="Supplier verification status"
+          >
+            {tabs.map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                role="tab"
+                aria-selected={filter === tab}
+                onClick={() => setFilter(tab)}
+                className={`shrink-0 rounded-full border px-3.5 py-1.5 text-[10px] font-semibold transition-colors ${filter === tab ? 'border-accent bg-accent text-white' : 'border-line bg-panel text-muted hover:bg-surface hover:text-content'}`}
+              >
+                {tab}
+                {tab === 'Pending Review' &&
+                  ` (${suppliers.filter((supplier) => supplier.qualification === 'Under review' || supplier.portalAccess === 'Inactive').length})`}
+              </button>
+            ))}
+          </nav>
+        </>
+      }
+      empty={{
+        title: suppliers.length
+          ? 'No supplier applications in this view.'
+          : 'No suppliers yet. Register a supplier to get started.',
+      }}
+      columns={[
+        {
+          key: 'supplier',
+          header: 'Supplier',
+          cell: (supplier) => (
+            <div className="flex items-center gap-2">
+              <span className="grid size-7 shrink-0 place-items-center rounded-full bg-surface text-muted">
+                <LuBuilding2 size={13} />
+              </span>
+              <span className="min-w-0">
+                <strong className="block truncate text-content">{supplier.name}</strong>
+                <small className="text-muted">
+                  {supplier.code || `SUP-${String(supplier.id).padStart(4, '0')}`}
+                </small>
+              </span>
+            </div>
+          ),
+        },
+        {
+          key: 'category',
+          header: 'Category',
+          cell: (supplier) => (
+            <span className="rounded-full bg-accent/10 px-2 py-1 text-[9px] text-accent">
+              {supplier.category || 'Not recorded'}
+            </span>
+          ),
+        },
+        {
+          key: 'submitted-on',
+          header: 'Submitted On',
+          className: 'text-muted',
+          cell: () => `Not available`,
+        },
+        {
+          key: 'documents',
+          header: 'Documents',
+          className: 'text-muted',
+          cell: (supplier) =>
+            supplier.documents?.length ? `${supplier.documents.length} files` : '—',
+        },
+        {
+          key: 'status',
+          header: 'Status',
+          cell: (supplier) => (
+            <span className="rounded-full bg-amber-500/15 px-2 py-1 text-[9px] font-semibold text-amber-600 dark:text-amber-300">
+              {supplier.qualification === 'Under review' || supplier.portalAccess === 'Inactive'
+                ? 'Pending'
+                : supplier.portalAccess || 'Pending'}
+            </span>
+          ),
+        },
+        {
+          key: 'actions',
+          header: 'Actions',
+          cell: (supplier) => (
+            <button
+              type="button"
+              onClick={() => {
+                setSelected(supplier);
+                setProfileTab('Overview');
+              }}
+              className="rounded-lg bg-accent px-3 py-1.5 text-[9px] font-semibold text-white"
+            >
+              {supplier.qualification === 'Under review' ? 'Review' : 'View'}
+            </button>
+          ),
+        },
+      ]}
+    />
   </section>;
 }
