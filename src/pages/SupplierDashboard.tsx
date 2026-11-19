@@ -6,7 +6,7 @@ import { DashboardStats } from '../components/admin-dashboard/DashboardStats.tsx
 import { ActivityChart } from '../components/admin-dashboard/ActivityChart.tsx';
 import { AdminActivityCharts } from '../components/admin-dashboard/AdminActivityCharts.tsx';
 import { AccountOverview } from '../components/admin-dashboard/AccountOverview.tsx';
-import { Card } from '../components/ui/Card.tsx';
+import { DashboardPanel } from '../components/dashboard/index.ts';
 
 const submissionPoints = [
   ['2026-10-13', 2], ['2026-10-15', 1], ['2026-10-17', 3], ['2026-10-19', 2],
@@ -46,9 +46,9 @@ export function SupplierDashboard() {
     />,
     modules: <AdminActivityCharts records={[]} points={[]} total={12} variant="procurement-module" title="Supplier activity by category" metricLabel="quotes" groupsOverride={categories.map(([label, value]) => ({ label, value }))} />,
     overview: <AdminActivityCharts records={[]} points={[]} total={12} variant="procurement-overview" title="Quote Status" metricLabel="quotes" barsOverride={[{ label: 'Approved', value: 9, tooltipLabel: 'Approved quotes' }, { label: 'Pending', value: 2, tooltipLabel: 'Pending quotes' }, { label: 'Rejected', value: 1, tooltipLabel: 'Rejected quotes' }]} />,
-    users: <Card title="Top Categories"><div className="supplier-category-list">{categories.slice(0, 4).map(([label, value]) => <div key={label}><div><span>{label}</span><b>{value}%</b></div><i><em style={{ width: `${value * 3}%` }} /></i></div>)}</div></Card>,
-    recent: <Card title="Purchase Order Summary"><div className="supplier-order-list">{orders.map(([po, title, amount, state]) => <article key={po}><div><strong>{po}</strong><span>{title}</span></div><div><b>{amount}</b><small className={state === 'Delivered' ? 'delivered' : 'in-progress'}>{state}</small></div></article>)}</div></Card>,
+    users: <DashboardPanel title="Top Categories"><div className="supplier-category-list">{categories.slice(0, 4).map(([label, value]) => <div key={label}><div><span>{label}</span><b>{value}%</b></div><i><em style={{ width: `${value * 3}%` }} /></i></div>)}</div></DashboardPanel>,
+    recent: <DashboardPanel title="Purchase Order Summary"><div className="supplier-order-list">{orders.map(([po, title, amount, state]) => <article key={po}><div><strong>{po}</strong><span>{title}</span></div><div><b>{amount}</b><small className={state === 'Delivered' ? 'delivered' : 'in-progress'}>{state}</small></div></article>)}</div></DashboardPanel>,
     accounts: <AccountOverview title="Supplier Portfolio" stats={{ totalUsers: 12, activeUsers: 3, pendingActivation: 1, inactiveUsers: 8, configuredRoles: 0 }} segmentsOverride={[{ label: 'Active contracts', value: 3, color: '#4cc777' }, { label: 'Open orders', value: 1, color: '#deb251' }, { label: 'Delivered orders', value: 8, color: '#eb6a82' }]} centerValue="12" centerLabel="supplier records" unitLabel="records" />,
-    configuration: <Card title="Supplier Summary"><div className="supplier-summary"><div><LuPackageCheck /><span>Active contracts</span><b>3</b></div><div><LuShoppingCart /><span>Open purchase orders</span><b>1</b></div><div><LuTruck /><span>Completed deliveries</span><b>8</b></div></div><h3 className="supplier-performance-heading">Performance Overview</h3><div className="supplier-performance">{[['92%', 'On-time delivery'], ['88%', 'Quality compliance'], ['95%', 'Contract completion']].map(([value, label]) => <div key={label}><span className="supplier-gauge" style={{ '--gauge-value': value } as CSSProperties}><b>{value}</b></span><small>{label}</small></div>)}</div></Card>,
+    configuration: <DashboardPanel title="Supplier Summary"><div className="supplier-summary"><div><LuPackageCheck /><span>Active contracts</span><b>3</b></div><div><LuShoppingCart /><span>Open purchase orders</span><b>1</b></div><div><LuTruck /><span>Completed deliveries</span><b>8</b></div></div><h3 className="supplier-performance-heading">Performance Overview</h3><div className="supplier-performance">{[['92%', 'On-time delivery'], ['88%', 'Quality compliance'], ['95%', 'Contract completion']].map(([value, label]) => <div key={label}><span className="supplier-gauge" style={{ '--gauge-value': value } as CSSProperties}><b>{value}</b></span><small>{label}</small></div>)}</div></DashboardPanel>,
   }} />;
 }

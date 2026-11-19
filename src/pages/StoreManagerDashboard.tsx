@@ -8,16 +8,17 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { LuArrowUpRight } from 'react-icons/lu';
-import { Card } from '../components/ui/Card.tsx';
+import { DashboardPanel, PanelLink } from '../components/dashboard/index.ts';
 import { OverviewStatusChart } from '../components/layout/OverviewCharts.tsx';
 import { RoleDashboardLayout } from '../components/layout/RoleDashboardLayout.tsx';
 import type { Navigate } from '../types';
+import { CHART_COLOURS, seriesColour } from '../lib/chart/colours.ts';
+import { DataTable } from '../components/data/index.ts';
 
 const stockStatus = [
-  { name: 'Available', value: 1102, colour: '#4caf73' },
-  { name: 'Low stock', value: 18, colour: '#f5bd4f' },
-  { name: 'Out of stock', value: 6, colour: '#f58c70' },
+  { name: 'Available', value: 1102, colour: CHART_COLOURS.green },
+  { name: 'Low stock', value: 18, colour: CHART_COLOURS.amber },
+  { name: 'Out of stock', value: 6, colour: CHART_COLOURS.coral },
 ];
 
 const categoryData = [
@@ -27,12 +28,11 @@ const categoryData = [
   { category: 'ICT', quantity: 128 },
   { category: 'Cleaning', quantity: 74 },
 ];
-const chartColors = ['#8d75ed', '#56a3d9', '#f5bd4f', '#4caf73', '#f58c70'];
 
 const deliveryStatus = [
-  { name: 'Scheduled', value: 3, colour: '#56a3d9' },
-  { name: 'In transit', value: 2, colour: '#8d75ed' },
-  { name: 'Awaiting inspection', value: 2, colour: '#f5bd4f' },
+  { name: 'Scheduled', value: 3, colour: CHART_COLOURS.blue },
+  { name: 'In transit', value: 2, colour: CHART_COLOURS.purple },
+  { name: 'Awaiting inspection', value: 2, colour: CHART_COLOURS.amber },
 ];
 
 const recentMovements = [
@@ -53,16 +53,16 @@ export function StoreManagerDashboard({ navigate }: { navigate: Navigate }) {
       metrics={[]}
     >
       <div className="overview-charts grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <Card title="Stock Status" className="min-h-[250px]">
+        <DashboardPanel title="Stock Status" className="min-h-[250px]">
           <OverviewStatusChart
             label="Inventory stock status distribution"
             value="1,126"
             caption="items"
             items={stockStatus}
           />
-        </Card>
+        </DashboardPanel>
 
-        <Card title="Inventory by Category" className="min-h-[250px]">
+        <DashboardPanel title="Inventory by Category" className="min-h-[250px]">
           <p className="mb-2 mt-0 text-[10px] text-muted">quantities by store category.</p>
           <div className="h-[190px] w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -72,50 +72,41 @@ export function StoreManagerDashboard({ navigate }: { navigate: Navigate }) {
                 <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: 'var(--muted)' }} axisLine={false} tickLine={false} />
                 <Tooltip formatter={(value) => [value, 'Items']} />
                 <Bar dataKey="quantity" name="Items" radius={[5, 5, 0, 0]} maxBarSize={40}>
-                  {categoryData.map((item, index) => <Cell key={item.category} fill={chartColors[index % chartColors.length]} />)}
+                  {categoryData.map((item, index) => <Cell key={item.category} fill={seriesColour(index)} />)}
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
           </div>
-        </Card>
+        </DashboardPanel>
 
-        <Card title="Delivery Status" className="min-h-[250px]">
+        <DashboardPanel title="Delivery Status" className="min-h-[250px]">
           <OverviewStatusChart
             label="Store delivery status distribution"
             value="7"
             caption="deliveries"
             items={deliveryStatus}
           />
-        </Card>
+        </DashboardPanel>
       </div>
 
       <div className="overview-bottom grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]">
-        <Card title="Recent Stock Movements" action={<button type="button" onClick={() => navigate('Inventory & Stock')} className="text-xs font-semibold text-emerald-800 hover:underline">View all <LuArrowUpRight className="inline" size={13} /></button>}>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[480px] text-left text-xs">
-              <thead>
-                <tr className="border-b border-line text-muted">
-                  <th className="py-2 font-medium">Item</th>
-                  <th className="py-2 font-medium">status</th>
-                  <th className="py-2 font-medium">Quantity</th>
-                  <th className="py-2 font-medium">Date</th>
-                </tr>
-              </thead>
-              <tbody>
-                {recentMovements.map((movement) => (
-                  <tr key={`${movement.item}-${movement.date}`} className="border-b border-line last:border-0">
-                    <td className="py-3 pr-3 font-medium text-content">{movement.item}</td>
-                    <td className="py-3 pr-3 text-muted">{movement.movement}</td>
-                    <td className="py-3 pr-3 text-content">{movement.quantity}</td>
-                    <td className="py-3 text-muted">{movement.date}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
+        <DashboardPanel title="Recent Stock Movements" action={<PanelLink onClick={() => navigate('Inventory & Stock')} />}>
+          <DataTable
+            label="Recent stock movements"
+            framed={false}
+            minWidthClass="min-w-120"
+            rows={recentMovements}
+            rowKey={(movement) => `${movement.item}-${movement.date}`}
+            columns={[
+              { key: 'item', header: 'Item', className: 'font-medium', cell: (movement) => movement.item },
+              { key: 'movement', header: 'Movement', className: 'text-muted', cell: (movement) => movement.movement },
+              { key: 'quantity', header: 'Quantity', align: 'end', cell: (movement) => movement.quantity },
+              { key: 'date', header: 'Date', className: 'text-muted', cell: (movement) => movement.date },
+            ]}
+          />
+        </DashboardPanel>
 
-        <Card title="Store Tasks" action={<button type="button" onClick={() => navigate('Delivery & Inspection')} className="text-xs font-semibold text-emerald-800 hover:underline">View all <LuArrowUpRight className="inline" size={13} /></button>}>
+        <DashboardPanel title="Store Tasks" action={<PanelLink onClick={() => navigate('Delivery & Inspection')} />}>
           <div className="divide-y divide-line">
             {[
               { title: 'Inspect incoming deliveries', count: '3', page: 'Delivery & Inspection', detail: 'Awaiting inspection' },
@@ -132,7 +123,7 @@ export function StoreManagerDashboard({ navigate }: { navigate: Navigate }) {
               </button>
             ))}
           </div>
-        </Card>
+        </DashboardPanel>
       </div>
     </RoleDashboardLayout>
   );

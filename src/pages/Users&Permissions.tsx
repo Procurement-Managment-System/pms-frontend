@@ -1,7 +1,7 @@
 import { useApiCollection } from '../hooks/useApiCollection.ts';
 import { ApiFeedback } from '../components/ui/ApiFeedback.tsx';
 import { request } from '../api/client.ts';
-import { MetricCard } from '../components/ui/MetricCard.tsx';
+import { StatCard } from '../components/dashboard/index.ts';
 import { useMemo, useState } from 'react';
 import {
   LuArrowRight as ArrowRight,
@@ -294,32 +294,32 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
       </div>
       {/* Summary cards */}
       <div className="metric-grid" aria-label="Staff account statistics">
-        <MetricCard
+        <StatCard look="tinted"
           label="Total staff"
           value={staff.length}
-          note="Staff accounts in the school"
-          color="purple"
+          detail="Staff accounts in the school"
+          colour="purple"
           icon={Users}
         />
-        <MetricCard
+        <StatCard look="tinted"
           label="Active access"
           value={activeCount}
-          note="Active users"
-          color="green"
+          detail="Active users"
+          colour="green"
           icon={ShieldCheck}
         />
-        <MetricCard
+        <StatCard look="tinted"
           label="Pending access"
           value={pendingCount}
-          note="Awaiting account or access setup"
-          color="yellow"
+          detail="Awaiting account or access setup"
+          colour="yellow"
           icon={CircleUserRound}
         />
-        <MetricCard
+        <StatCard look="tinted"
           label="Suspended access"
           value={suspendedCount}
-          note="Accounts with access suspended"
-          color="lavender"
+          detail="Accounts with access suspended"
+          colour="lavender"
           icon={KeyRound}
         />
       </div>

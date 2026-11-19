@@ -16,6 +16,8 @@ import '../styles/budget-holder/dashboard.css';
 import { formatDate, formatMoney } from '../lib/format/index.ts';
 import { requisitionStatus } from '../lib/status/index.ts';
 import { StatusBadge } from '../components/status/StatusBadge.tsx';
+import { CHART_COLOURS } from '../lib/chart/colours.ts';
+import { DashboardPanel, PanelLink } from '../components/dashboard/index.ts';
 
 type DashboardProps = {
   onOpenApprovals: () => void;
@@ -246,29 +248,23 @@ export function BudgetHolderDashboardPage({
         </div>
       )}
       <section className="overview-charts bho-charts" aria-label="Spend and request charts">
-        <article className="bho-panel bho-status-panel">
-          <div className="bho-panel-heading">
-            <h2>Request status</h2>
-          </div>
+        <DashboardPanel title="Request status" className="bho-status-panel">
           <OverviewStatusChart
             label="Request status distribution"
             value={statusTotal ? `${approvedPercent}%` : '—'}
             items={[
-              { name: 'Pending', value: pendingStatus, colour: '#f5bd4f' },
-              { name: 'Approved', value: approved, colour: '#9980fa' },
-              { name: 'Rejected', value: rejected, colour: '#ff9b7b' },
+              { name: 'Pending', value: pendingStatus, colour: CHART_COLOURS.amber },
+              { name: 'Approved', value: approved, colour: CHART_COLOURS.purple },
+              { name: 'Rejected', value: rejected, colour: CHART_COLOURS.coral },
             ]}
           />
-        </article>
+        </DashboardPanel>
 
-        <article className="bho-panel bho-department-panel">
-          <div className="bho-panel-heading">
-            <div>
-              <h2>Spend by department</h2>
-              <p>Top 3 departments by spend, with share of budget used.</p>
-            </div>
-            <span className="bho-top-three">TOP<br />3</span>
-          </div>
+        <DashboardPanel
+          title="Spend by department"
+          description="Top 3 departments by spend, with share of budget used."
+          className="bho-department-panel"
+        >
           {departmentChart.length ? (
             <div className="bho-column-chart">
               <div className="bho-axis">
@@ -324,14 +320,9 @@ export function BudgetHolderDashboardPage({
               <span><i className="bho-remaining" />Remaining</span>
             </div>
           )}
-        </article>
+        </DashboardPanel>
 
-        <article className="bho-panel bho-utilization-panel">
-          <div className="bho-panel-heading">
-            <div>
-              <h2>Budget utilization</h2>
-            </div>
-          </div>
+        <DashboardPanel title="Budget utilization" className="bho-utilization-panel">
           <OverviewGauge
             percent={utilization}
             caption="Utilised"
@@ -342,17 +333,15 @@ export function BudgetHolderDashboardPage({
             }}
             right={{ value: formatMoney(allocated), label: 'Total' }}
           />
-        </article>
+        </DashboardPanel>
       </section>
 
       <section className="overview-bottom bho-lower-grid">
-        <article className="bho-panel bho-requests-panel">
-          <div className="bho-panel-heading">
-            <h2>Recent requests</h2>
-            <button type="button" onClick={onOpenRequests}>
-              View all →
-            </button>
-          </div>
+        <DashboardPanel
+          title="Recent requests"
+          action={<PanelLink onClick={onOpenRequests} />}
+          className="bho-requests-panel"
+        >
           <div className="bho-table-scroll">
             <table className="bho-table">
               <thead>
@@ -397,14 +386,12 @@ export function BudgetHolderDashboardPage({
               </tbody>
             </table>
           </div>
-        </article>
-        <article className="bho-panel bho-tasks-panel">
-          <div className="bho-panel-heading">
-            <h2>My tasks</h2>
-            <button type="button" onClick={onOpenApprovals}>
-              View all →
-            </button>
-          </div>
+        </DashboardPanel>
+        <DashboardPanel
+          title="My tasks"
+          action={<PanelLink onClick={onOpenApprovals} />}
+          className="bho-tasks-panel"
+        >
           {pending.length ? (
             <>
               <button type="button" className="bho-task-summary" onClick={onOpenApprovals}>
@@ -449,7 +436,7 @@ export function BudgetHolderDashboardPage({
               </div>
             </div>
           )}
-        </article>
+        </DashboardPanel>
       </section>
     </RoleDashboardLayout>
   );
