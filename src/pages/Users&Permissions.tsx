@@ -1,7 +1,7 @@
 import { useApiCollection } from '../hooks/useApiCollection.ts';
 import { ApiFeedback } from '../components/ui/ApiFeedback.tsx';
 import { request } from '../api/client.ts';
-import { MetricCard } from '../components/ui/MetricCard.tsx';
+import { StatCard } from '../components/dashboard/index.ts';
 import { useMemo, useState } from 'react';
 import {
   LuArrowRight as ArrowRight,
@@ -26,6 +26,7 @@ import UserFormDialog from '../components/users/UserFormDialog.tsx';
 import { UserOrganisationAssignments } from '../components/users/UserOrganisationAssignments.tsx';
 import type { UserFormData } from '../types/user.ts';
 import type { CampusApiRecord } from '../api/organisations/campuses.ts';
+import { Input, Select } from '../design-system/ui/index.ts';
 type AccessStatus = 'Active' | 'Pending' | 'Suspended';
 
 interface PMSUser {
@@ -294,32 +295,32 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
       </div>
       {/* Summary cards */}
       <div className="metric-grid" aria-label="Staff account statistics">
-        <MetricCard
+        <StatCard look="tinted"
           label="Total staff"
           value={staff.length}
-          note="Staff accounts in the school"
-          color="purple"
+          detail="Staff accounts in the school"
+          colour="purple"
           icon={Users}
         />
-        <MetricCard
+        <StatCard look="tinted"
           label="Active access"
           value={activeCount}
-          note="Active users"
-          color="green"
+          detail="Active users"
+          colour="green"
           icon={ShieldCheck}
         />
-        <MetricCard
+        <StatCard look="tinted"
           label="Pending access"
           value={pendingCount}
-          note="Awaiting account or access setup"
-          color="yellow"
+          detail="Awaiting account or access setup"
+          colour="yellow"
           icon={CircleUserRound}
         />
-        <MetricCard
+        <StatCard look="tinted"
           label="Suspended access"
           value={suspendedCount}
-          note="Accounts with access suspended"
-          color="lavender"
+          detail="Accounts with access suspended"
+          colour="lavender"
           icon={KeyRound}
         />
       </div>
@@ -381,32 +382,28 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-[minmax(220px,1fr)_190px_190px_170px]">
               <label className="relative block">
                 <Search size={17} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-                <input
+                <Input
                   value={search}
                   onChange={(event) => {
                     setSearch(event.target.value);
                     resetPage();
                   }}
-                  placeholder="Search staff name or email..."
-                  className="w-full rounded-lg border border-line bg-surface py-2.5 pl-9 pr-3 text-sm text-content outline-none placeholder:text-muted focus:border-accent"
-                />
+                  placeholder="Search staff name or email..." className="w-full" />
               </label>
 
               <label className="relative block">
-                <select
+                <Select
                   value={roleFilter}
                   onChange={(event) => {
                     setRoleFilter(event.target.value);
                     resetPage();
-                  }}
-                  className="w-full appearance-none rounded-lg border border-line bg-surface px-3 py-2.5 pr-9 text-sm text-content outline-none focus:border-accent"
-                >
+                  }} className="w-full">
                   <option>All roles</option>
                   {availableRoles.map((role) => (
                     <option key={role}>{role}</option>
                   ))}
                   <option>Not assigned</option>
-                </select>
+                </Select>
                 <ChevronDown
                   size={15}
                   className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted"
@@ -414,18 +411,16 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
               </label>
 
               <label className="relative block">
-                <select
+                <Select
                   value={campusFilter}
                   onChange={(event) => {
                     setCampusFilter(event.target.value);
                     resetPage();
-                  }}
-                  className="w-full appearance-none rounded-lg border border-line bg-surface px-3 py-2.5 pr-9 text-sm text-content outline-none focus:border-accent"
-                >
+                  }} className="w-full">
                   {campuses.map((campus) => (
                     <option key={campus}>{campus}</option>
                   ))}
-                </select>
+                </Select>
                 <ChevronDown
                   size={15}
                   className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted"
@@ -433,19 +428,17 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
               </label>
 
               <label className="relative block">
-                <select
+                <Select
                   value={statusFilter}
                   onChange={(event) => {
                     setStatusFilter(event.target.value);
                     resetPage();
-                  }}
-                  className="w-full appearance-none rounded-lg border border-line bg-surface px-3 py-2.5 pr-9 text-sm text-content outline-none focus:border-accent"
-                >
+                  }} className="w-full">
                   <option>All statuses</option>
                   <option>Active</option>
                   <option>Pending</option>
                   <option>Suspended</option>
-                </select>
+                </Select>
                 <ChevronDown
                   size={15}
                   className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted"
@@ -852,19 +845,17 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
                 >
                   Campus or access scope
                 </label>
-                <select
+                <Select
                   id="access-scope"
                   value={draftScope}
-                  onChange={(event) => setDraftScope(event.target.value)}
-                  className="w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-content outline-none focus:border-accent"
-                >
+                  onChange={(event) => setDraftScope(event.target.value)} className="w-full">
                   <option value="">Select scope</option>
                   {campuses.slice(1).map((campus) => (
                     <option key={campus} value={campus}>
                       {campus}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               <div>
@@ -874,16 +865,14 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
                 >
                   Account access status
                 </label>
-                <select
+                <Select
                   id="access-status"
                   value={draftStatus}
-                  onChange={(event) => setDraftStatus(event.target.value as AccessStatus)}
-                  className="w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-content outline-none focus:border-accent"
-                >
+                  onChange={(event) => setDraftStatus(event.target.value as AccessStatus)} className="w-full">
                   <option value="Active">Active</option>
                   <option value="Pending">Pending</option>
                   <option value="Suspended">Suspended</option>
-                </select>
+                </Select>
               </div>
             </div>
 

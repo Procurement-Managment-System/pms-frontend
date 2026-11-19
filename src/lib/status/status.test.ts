@@ -6,6 +6,9 @@ import {
   purchaseOrderStatus,
   requisitionDisplayStatus,
   requisitionStatus,
+  quotationStatus,
+  supplierAwardStatus,
+  supplierDeliveryStatus,
   supportTicketStatus,
 } from './index.ts';
 
@@ -39,5 +42,14 @@ describe('other record types', () => {
     expect(contractStatus('Expired').tone).toBe('danger');
     expect(supportTicketStatus('In Progress').label).toBe('In progress');
     expect(budgetHealthStatus('over-budget')).toEqual({ label: 'Over budget', tone: 'danger' });
+  });
+});
+
+describe('supplier portal statuses', () => {
+  it('names quotation, award and delivery states with a tone', () => {
+    expect(quotationStatus('Not Awarded')).toEqual({ label: 'Not awarded', tone: 'neutral' });
+    expect(supplierAwardStatus('Expiring Soon').tone).toBe('warning');
+    expect(supplierDeliveryStatus('Delayed')).toEqual({ label: 'Delayed', tone: 'danger' });
+    expect(supplierDeliveryStatus('Lost')).toEqual({ label: 'Lost', tone: 'neutral' });
   });
 });

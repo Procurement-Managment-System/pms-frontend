@@ -5,6 +5,7 @@ import { DashboardPageLayout } from '../../components/layout/DashboardPageLayout
 import { ProcurementWorkflowStages } from '../../components/procurement/ProcurementWorkflowStages.tsx';
 import { requestCode } from '../../utils/recordCodes.ts';
 import { formatDate, formatMoney } from '../../lib/format/index.ts';
+import { Select } from '../../design-system/ui/index.ts';
 
 type Comparison = { solicitation: ProcurementSolicitationRecord; quotes: SupplierQuoteRecord[] };
 
@@ -70,10 +71,10 @@ export function SupplierEvaluationPage({ onBack, onNavigateStage }: { onBack: ()
     <section className="overflow-hidden rounded-xl border border-line bg-panel shadow-sm">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line p-4">
         <label className="block min-w-[260px] flex-1 text-xs font-semibold text-muted">Closed solicitation
-          <select value={selectedId ?? ''} onChange={(event) => setSelectedId(event.target.value ? Number(event.target.value) : null)} disabled={loading || !comparisons.length} className="mt-1.5 block w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-content">
+          <Select value={selectedId ?? ''} onChange={(event) => setSelectedId(event.target.value ? Number(event.target.value) : null)} disabled={loading || !comparisons.length} className="mt-1.5 w-full">
             {comparisons.length === 0 && <option value="">{loading ? 'Loading closed solicitations…' : 'No closed solicitations'}</option>}
             {comparisons.map(({ solicitation }) => <option key={solicitation.id} value={solicitation.id}>{requestCode(solicitation.requisition)} · {solicitation.requisition_title} · {solicitation.kind}</option>)}
-          </select>
+          </Select>
         </label>
         <button type="button" onClick={() => onNavigateStage('Committee')} className="rounded-lg border border-line bg-surface px-3 py-2.5 text-xs font-semibold text-content hover:border-accent">Continue to Bid Evaluation</button>
       </div>

@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LuArrowDownToLine, LuCalendarDays, LuCheck, LuCircleCheck, LuCircleX, LuClock3, LuFileText, LuFilter, LuLandmark, LuSearch, LuUserRound, LuWallet, LuX } from 'react-icons/lu';
+import { LuArrowDownToLine, LuCalendarDays, LuCheck, LuCircleCheck, LuCircleX, LuClock3, LuFileText, LuFilter, LuLandmark, LuUserRound, LuWallet, LuX } from 'react-icons/lu';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import '../styles/finance-request-review.css';
 import { FinanceStatusBadge } from '../components/finance/FinanceStatusBadge.tsx';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { downloadCsv } from '../api/reports/tabularExport.ts';
 import { formatDate, formatMoney } from '../lib/format/index.ts';
+import { DataTable } from '../components/data/index.ts';
+import { SearchInput } from '../design-system/ui/index.ts';
 
 type ReviewState = 'In Review' | 'Verified' | 'Returned';
 type RequestRow = { record: RequisitionRecord; id: string; description: string; department: string; value: number; budget: string; state: ReviewState; date: string; requester: string };
@@ -143,9 +145,9 @@ export function FinanceRequestReviewPage() {
       {tabs.map((tab) => <button key={tab} type="button" role="tab" aria-selected={activeTab === tab} className={activeTab === tab ? 'is-active' : ''} onClick={() => setActiveTab(tab)}>{tab} ({counts[tab]})</button>)}
     </div>
     <div className="frr-review-layout">
-      <section className="frr-list-panel" aria-label="Finance requests">
+      <div className="frr-list-panel">
         <div className="frr-filters">
-          <label className="frr-search"><LuSearch size={14}/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search requests…" aria-label="Search requests"/></label>
+          <div className="min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder="Search requests…" aria-label="Search requests" /></div>
           <select value={department} onChange={(event) => setDepartment(event.target.value)} aria-label="Filter department"><option>All departments</option>{[...new Set(rows.map((item) => item.department).filter((item) => item !== '—'))].map((item) => <option key={item}>{item}</option>)}</select>
           <select value={budgetStatus} onChange={(event) => setBudgetStatus(event.target.value)} aria-label="Filter budget status"><option>All statuses</option><option>Within Budget</option><option>Over Budget</option><option>Pending check</option></select>
           <button className="frr-filter-button" type="button" aria-label="More filters" aria-expanded={showAdvancedFilters} aria-controls="frr-advanced-filters" onClick={() => setShowAdvancedFilters((visible) => !visible)}><LuFilter size={14}/></button>
@@ -155,12 +157,26 @@ export function FinanceRequestReviewPage() {
           <label>Submitted to<input type="date" value={toDate} min={fromDate || undefined} onChange={(event) => setToDate(event.target.value)} /></label>
           {(fromDate || toDate) && <button type="button" onClick={() => { setFromDate(''); setToDate(''); }}>Clear dates</button>}
         </div>}
-        <div className="frr-table-wrap"><table className="frr-table"><thead><tr><th><input type="checkbox" aria-label="Select all requests"/></th><th>Request No.</th><th>Description</th><th>Department</th><th>Value (UGX)</th><th>Budget Status</th><th>Status</th><th>Received</th></tr></thead><tbody>
-          {filtered.map((row) => <tr key={row.id} className={selected?.id === row.id ? 'is-selected' : ''} onClick={() => void openRequest(row)}><td><input type="checkbox" aria-label={`Select ${row.id}`} onClick={(event) => event.stopPropagation()}/></td><td><button type="button" className="frr-request-link" onClick={(event) => { event.stopPropagation(); void openRequest(row); }}>{row.id}</button></td><td>{row.description}</td><td>{row.department}</td><td>{formatMoney(row.value)}</td><td><FinanceStatusBadge status={row.budget}/></td><td><FinanceStatusBadge status={row.state}/></td><td>{row.date}</td></tr>)}
-          {!filtered.length && <tr><td colSpan={8} className="frr-empty">{loading ? 'Loading Finance requests…' : 'No Finance requests match this view.'}</td></tr>}
-        </tbody></table></div>
-        <footer className="frr-pagination"><span>{loading ? 'Loading requests…' : `Showing ${filtered.length ? 1 : 0}–${filtered.length} of ${filtered.length} requests`}</span></footer>
-      </section>
+        <DataTable
+          label="Finance requests"
+          minWidthClass="min-w-200"
+          loading={loading && !filtered.length}
+          rows={filtered}
+          rowKey={(row) => row.id}
+          activeRow={{ activeKey: selected?.id, onActivate: (row) => void openRequest(row) }}
+          empty={{ title: 'No Finance requests match this view.' }}
+          summary={`Showing ${filtered.length ? 1 : 0}–${filtered.length} of ${filtered.length} requests`}
+          columns={[
+            { key: 'request-no', header: 'Request No.', className: 'font-semibold text-accent', cell: (row) => row.id },
+            { key: 'description', header: 'Description', className: 'max-w-56', cell: (row) => row.description },
+            { key: 'department', header: 'Department', cell: (row) => row.department },
+            { key: 'value', header: 'Value (UGX)', align: 'end', cell: (row) => formatMoney(row.value) },
+            { key: 'budget', header: 'Budget Status', cell: (row) => <FinanceStatusBadge status={row.budget}/> },
+            { key: 'status', header: 'Status', cell: (row) => <FinanceStatusBadge status={row.state}/> },
+            { key: 'received', header: 'Received', className: 'whitespace-nowrap text-muted', cell: (row) => row.date },
+          ]}
+        />
+      </div>
     </div>
     {selected && <div className="frr-modal-backdrop" onMouseDown={() => { setSelected(null); setDetail(null); setPreviewDocument(null); }}><aside className="frr-detail frr-detail-modal" role="dialog" aria-modal="true" aria-labelledby="frr-detail-title" onMouseDown={(event) => event.stopPropagation()}>
         <header><div><h2 id="frr-detail-title">Request Details</h2><FinanceStatusBadge status="In Review">{detailLoading ? 'Loading…' : 'For Review'}</FinanceStatusBadge></div><button type="button" aria-label="Close request details" onClick={() => { setSelected(null); setDetail(null); }}><LuX size={15}/></button></header>

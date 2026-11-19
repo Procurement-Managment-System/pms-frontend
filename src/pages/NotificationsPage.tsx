@@ -33,6 +33,7 @@ import {
   LuX,
 } from 'react-icons/lu';
 import { formatDateTime } from '../lib/format/index.ts';
+import { Input } from '../design-system/ui/index.ts';
 
 export function OrganisationApprovalRequests({
   catalogueOnly = false,
@@ -133,11 +134,10 @@ export function OrganisationApprovalRequests({
             <div className="mt-4 grid gap-3">
               <label className="grid gap-2">
                 Review note
-                <input
-                  className="rounded border border-line bg-surface p-2"
+                <Input
+                 
                   value={notes[change.id] || ''}
-                  onChange={(event) => setNotes({ ...notes, [change.id]: event.target.value })}
-                />
+                  onChange={(event) => setNotes({ ...notes, [change.id]: event.target.value })} />
               </label>
               <div className="flex flex-wrap gap-3">
                 <button

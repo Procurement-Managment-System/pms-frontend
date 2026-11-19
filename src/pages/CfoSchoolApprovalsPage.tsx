@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { LuBuilding2, LuCheck, LuClock, LuRefreshCw, LuSearch, LuX } from 'react-icons/lu';
+import { LuBuilding2, LuCheck, LuClock, LuRefreshCw, LuX } from 'react-icons/lu';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import { useApiCollection } from '../hooks/useApiCollection.ts';
 import {
@@ -7,6 +7,7 @@ import {
   type AdminConfigurationChange,
 } from '../api/settings/systemSettings.ts';
 import { notifyNotificationsChanged } from '../api/activity/notifications.ts';
+import { SearchInput, Select, Textarea } from '../design-system/ui/index.ts';
 
 type Props = { onOpenSchools: () => void; onOpenConfigurations: () => void };
 
@@ -127,29 +128,19 @@ export function CfoSchoolApprovalsPage({ onOpenSchools, onOpenConfigurations }: 
             <h2 className="m-0 text-lg font-semibold">School submissions</h2>
             <span className="text-xs text-muted">{visible.length} schools</span>
           </div>
-          <label className="mb-4 flex items-center gap-2 rounded-lg border border-line bg-surface px-3">
-            <LuSearch aria-hidden="true" />
-            <input
-              aria-label="Search school submissions"
-              className="min-h-10 min-w-0 w-full bg-transparent text-sm"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="School name, code or added by"
-            />
-          </label>
+          <div className="min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder="School name, code or added by" aria-label="Search school submissions" /></div>
           <label className="mb-4 flex items-center gap-3 text-sm">
             Status
-            <select
+            <Select
               aria-label="Filter school status"
-              className="min-h-10 min-w-0 rounded-lg border border-line bg-surface px-3"
+             
               value={status}
-              onChange={(event) => setStatus(event.target.value)}
-            >
+              onChange={(event) => setStatus(event.target.value)} className="min-w-0">
               <option value="">All decisions</option>
               <option>Pending review</option>
               <option>Approved</option>
               <option>Rejected</option>
-            </select>
+            </Select>
           </label>
           {api.loading && (
             <p role="status" className="text-sm text-muted">
@@ -241,14 +232,13 @@ export function CfoSchoolApprovalsPage({ onOpenSchools, onOpenConfigurations }: 
                 <div className="border-t border-line pt-5">
                   <label className="grid gap-2 text-sm">
                     Review note
-                    <textarea
+                    <Textarea
                       rows={4}
                       disabled={api.busy}
-                      className="w-full min-w-0 rounded-lg border border-line bg-surface p-3"
+                     
                       value={note}
                       onChange={(event) => setNote(event.target.value)}
-                      placeholder="Required when rejecting. Explain what needs to change."
-                    />
+                      placeholder="Required when rejecting. Explain what needs to change." className="w-full min-w-0" />
                   </label>
                   <p className="text-xs text-muted">
                     Approval makes this school available to users. Rejection sends your reason back

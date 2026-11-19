@@ -14,6 +14,7 @@ import { DepartmentHeadFrame } from '../../components/layout/DepartmentHeadFrame
 import { emptyUserProfile, readUserProfile, saveUserProfile } from '../../services/profileStore.ts';
 import { ApiError, request } from '../../api/client.ts';
 import { SearchInput } from '../../design-system/ui/index.ts';
+import { email, phone, validate } from '../../lib/forms/index.ts';
 
 type ProfileDetails = {
   username: string;
@@ -164,9 +165,7 @@ export function DepartmentHeadProfilePage({
   }
 
   function validateProfile() {
-    const next: typeof errors = {};
-    if (profile.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profile.email.trim())) next.email = 'Enter a valid email address.';
-    if (profile.mobile.trim() && !/^[+\d][\d\s()-]{6,}$/.test(profile.mobile.trim())) next.mobile = 'Enter a valid phone number.';
+    const next: typeof errors = validate(profile, { email: [email()], mobile: [phone()] });
     setErrors(next);
     return Object.keys(next).length === 0;
   }

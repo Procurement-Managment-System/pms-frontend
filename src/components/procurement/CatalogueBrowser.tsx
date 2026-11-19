@@ -11,6 +11,7 @@ import {
 } from 'react-icons/lu';
 import { catalogueCategories } from '../../utils/catalogueCategories.ts';
 import './catalogueBrowser.css';
+import { SearchInput } from '../../design-system/ui/index.ts';
 
 export interface CatalogueBrowserItem {
   id: number;
@@ -96,16 +97,7 @@ export function CatalogueBrowser({
           <LuLayers size={18} aria-hidden="true" />
           Categories <small>{groups.length}</small>
         </h2>
-        <label className="catalogue-browser-search">
-          <LuSearch size={16} aria-hidden="true" />
-          <input
-            type="search"
-            aria-label="Find a catalogue category"
-            placeholder="Find a category"
-            value={categorySearch}
-            onChange={(event) => setCategorySearch(event.target.value)}
-          />
-        </label>
+        <div className="min-w-0"><SearchInput value={categorySearch} onValueChange={setCategorySearch} placeholder="Find a category" aria-label="Find a catalogue category" /></div>
         <nav aria-label="Browse catalogue categories">
           <button
             type="button"

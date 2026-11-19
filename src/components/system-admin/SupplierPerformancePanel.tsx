@@ -14,6 +14,7 @@ import {
 } from 'recharts';
 import { request } from '../../api/client.ts';
 import { listRecords } from '../../hooks/useApiCollection.ts';
+import { Input, Select } from '../../design-system/ui/index.ts';
 
 type Supplier = { id: number; name: string };
 type Performance = {
@@ -118,39 +119,36 @@ export function SupplierPerformancePanel({ scope }: { scope: string }) {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <label className="grid min-w-0 gap-1 text-sm">
           Supplier
-          <select
-            className="w-full rounded border border-line bg-surface px-3 py-2"
+          <Select
+           
             value={supplier}
-            onChange={(event) => setSupplier(event.target.value)}
-          >
+            onChange={(event) => setSupplier(event.target.value)} className="w-full">
             <option value="">All suppliers</option>
             {suppliers.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label className="grid min-w-0 gap-1 text-sm">
           Dispatched from
-          <input
-            className="w-full rounded border border-line bg-surface px-3 py-2"
+          <Input
+           
             type="date"
             value={from}
             max={to}
-            onChange={(event) => setFrom(event.target.value)}
-          />
+            onChange={(event) => setFrom(event.target.value)} className="w-full" />
         </label>
         <label className="grid min-w-0 gap-1 text-sm">
           Dispatched to
-          <input
-            className="w-full rounded border border-line bg-surface px-3 py-2"
+          <Input
+           
             type="date"
             value={to}
             min={from}
             max={today()}
-            onChange={(event) => setTo(event.target.value)}
-          />
+            onChange={(event) => setTo(event.target.value)} className="w-full" />
         </label>
       </div>
       <p className="text-sm text-muted">

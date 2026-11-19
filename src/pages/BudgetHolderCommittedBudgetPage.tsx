@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { LuChartColumn, LuClock3, LuSearch, LuWallet } from 'react-icons/lu';
+import { LuChartColumn, LuClock3, LuWallet } from 'react-icons/lu';
 import { BudgetMetricCard } from '../components/budget-holder/BudgetMetricCard.tsx';
 import { newestFinancialYearsFirst } from '../components/budget-holder/financialYearOptions.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
@@ -9,6 +9,8 @@ import { systemSettingsApi, type FinancialPeriodRecord } from '../api/settings/s
 import '../styles/budget-holder/allocated-budget.css';
 import '../styles/budget-holder/committed-budget.css';
 import { formatMoney } from '../lib/format/index.ts';
+import { DataTable } from '../components/data/index.ts';
+import { SearchInput } from '../design-system/ui/index.ts';
 
 type CommitmentRow = {
   id: string;
@@ -146,21 +148,27 @@ export function BudgetHolderCommittedBudgetPage({ onToolbarActionsChange }: {
       <BudgetMetricCard label="Pending approval" value={loading ? 'Loading…' : formatMoney(pendingApproval)} detail="Requests not yet committed" icon={LuClock3} tone="amber" />
       <BudgetMetricCard label="Utilisation" value={loading ? 'Loading…' : utilization == null ? '—' : `${utilization.toFixed(0)}%`} detail="Committed plus spent against allocated" icon={LuChartColumn} tone="violet" />
     </section>
-    <section className="bha-table-panel" aria-label="Committed budget by cost centre">
-      <div className="bha-filters">
-        <label className="bha-search"><LuSearch size={15}/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search cost centre or budget line…" aria-label="Search cost centre or budget line"/></label>
-      </div>
-      <div className="overflow-x-auto"><table className="bha-table bhc-table"><thead><tr><th>Cost Centre</th><th>Department</th><th>Budget Line</th><th>Allocated</th><th>Pending Approval</th><th>Committed</th><th>Spent</th><th>Purchase Orders</th></tr></thead><tbody>
-        {rows.map((row) => <tr key={row.id}>
-          <td><strong className="bha-code">{row.costCentreCode}</strong><small className="bha-secondary">{row.costCentreName}</small></td>
-          <td>{row.department}</td><td>{row.budgetLine}</td><td>{formatMoney(row.allocated)}</td>
-          <td>{row.pending == null ? '—' : formatMoney(row.pending)}</td><td>{row.committed == null ? '—' : formatMoney(row.committed)}</td>
-          <td>{row.spent == null ? '—' : formatMoney(row.spent)}</td><td>{row.purchaseOrders == null ? '—' : row.purchaseOrders}</td>
-        </tr>)}
-        {!loading && !rows.length && <tr><td colSpan={8} className="bha-empty">{error || 'No cost centre commitments are available.'}</td></tr>}
-      </tbody></table></div>
-      <footer><span>Showing {rows.length} cost centre{rows.length === 1 ? '' : 's'}</span><span>{budgets[0]?.financialYear?.name ?? 'Current financial year'}{periodId ? ` · ${yearPeriods.find((period) => period.id === periodId)?.name ?? ''}` : ''}{displayedDepartment ? ` · ${displayedDepartment}` : ''}</span></footer>
-    </section>
+    <DataTable
+      label="Committed budget by cost centre"
+      minWidthClass="min-w-220"
+      loading={loading}
+      toolbar={<div className="max-w-sm"><SearchInput value={search} onValueChange={setSearch} placeholder="Search cost centre or budget line…" aria-label="Search cost centre or budget line" /></div>}
+      rows={rows}
+      rowKey={(row) => row.id}
+      empty={{ title: error || 'No cost centre commitments are available.' }}
+      summary={`Showing ${rows.length} cost centre${rows.length === 1 ? '' : 's'}`}
+      footerNote={`${budgets[0]?.financialYear?.name ?? 'Current financial year'}${periodId ? ` · ${yearPeriods.find((period) => period.id === periodId)?.name ?? ''}` : ''}${displayedDepartment ? ` · ${displayedDepartment}` : ''}`}
+      columns={[
+        { key: 'cost-centre', header: 'Cost Centre', cell: (row) => <><strong className="block text-content">{row.costCentreCode}</strong><small className="text-muted">{row.costCentreName}</small></> },
+        { key: 'department', header: 'Department', cell: (row) => row.department },
+        { key: 'budget-line', header: 'Budget Line', cell: (row) => row.budgetLine },
+        { key: 'allocated', header: 'Allocated', align: 'end', cell: (row) => formatMoney(row.allocated) },
+        { key: 'pending', header: 'Pending Approval', align: 'end', cell: (row) => row.pending == null ? '—' : formatMoney(row.pending) },
+        { key: 'committed', header: 'Committed', align: 'end', className: 'font-semibold', cell: (row) => row.committed == null ? '—' : formatMoney(row.committed) },
+        { key: 'spent', header: 'Spent', align: 'end', cell: (row) => row.spent == null ? '—' : formatMoney(row.spent) },
+        { key: 'purchase-orders', header: 'Purchase Orders', align: 'end', cell: (row) => row.purchaseOrders == null ? '—' : row.purchaseOrders },
+      ]}
+    />
     <p className="bhc-data-note">Approved requisitions do not count as commitments. Confirmed PO records are not yet exposed by the connected budget service, so committed totals remain zero until Procurement PO tracking is connected.</p>
   </DashboardPageLayout>;
 }

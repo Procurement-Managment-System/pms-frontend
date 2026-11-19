@@ -7,6 +7,7 @@ import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/req
 import { FinanceAlert } from '../components/finance/FinanceAlert.tsx';
 import { FinanceStatusBadge } from '../components/finance/FinanceStatusBadge.tsx';
 import { formatDateTime } from '../lib/format/index.ts';
+import { Input, Select } from '../design-system/ui/index.ts';
 
 type Tab = 'notifications' | 'actions';
 type AgeFilter = 'all' | 'today' | '1-3-days' | 'over-3-days';
@@ -275,11 +276,11 @@ export function FinanceNotificationsPage({
       </div>
 
       <section className="grid gap-3 rounded-xl border border-line bg-panel p-3 sm:grid-cols-2 xl:grid-cols-5" aria-label="Filter Finance work">
-        <label className="grid gap-1 text-[10px] font-semibold text-muted">Search<input className="h-9 rounded-lg border border-line bg-surface px-3 text-xs text-content" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Request, department, message"/></label>
-        <label className="grid gap-1 text-[10px] font-semibold text-muted">Urgency<select className="h-9 rounded-lg border border-line bg-surface px-3 text-xs text-content" value={urgencyFilter} onChange={(event) => setUrgencyFilter(event.target.value as UrgencyFilter)}><option value="all">All urgency</option><option value="urgent">Emergency / urgent</option><option value="standard">Standard</option></select></label>
-        <label className="grid gap-1 text-[10px] font-semibold text-muted">Age<select className="h-9 rounded-lg border border-line bg-surface px-3 text-xs text-content" value={ageFilter} onChange={(event) => setAgeFilter(event.target.value as AgeFilter)}>{ageOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
-        <label className="grid gap-1 text-[10px] font-semibold text-muted">Department<select className="h-9 rounded-lg border border-line bg-surface px-3 text-xs text-content" value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)}><option value="all">All departments</option>{departments.map((department) => <option key={department} value={department}>{department}</option>)}</select></label>
-        <label className="grid gap-1 text-[10px] font-semibold text-muted">Status<select className="h-9 rounded-lg border border-line bg-surface px-3 text-xs text-content" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as StatusFilter)}>{statusOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
+        <label className="grid gap-1 text-[10px] font-semibold text-muted">Search<Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Request, department, message" /></label>
+        <label className="grid gap-1 text-[10px] font-semibold text-muted">Urgency<Select value={urgencyFilter} onChange={(event) => setUrgencyFilter(event.target.value as UrgencyFilter)}><option value="all">All urgency</option><option value="urgent">Emergency / urgent</option><option value="standard">Standard</option></Select></label>
+        <label className="grid gap-1 text-[10px] font-semibold text-muted">Age<Select value={ageFilter} onChange={(event) => setAgeFilter(event.target.value as AgeFilter)}>{ageOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</Select></label>
+        <label className="grid gap-1 text-[10px] font-semibold text-muted">Department<Select value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)}><option value="all">All departments</option>{departments.map((department) => <option key={department} value={department}>{department}</option>)}</Select></label>
+        <label className="grid gap-1 text-[10px] font-semibold text-muted">Status<Select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as StatusFilter)}>{statusOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</Select></label>
       </section>
 
       {tab === 'notifications' ? (

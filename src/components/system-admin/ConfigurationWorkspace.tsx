@@ -49,6 +49,7 @@ import { notifyNotificationsChanged } from '../../api/activity/notifications.ts'
 import type { Navigate } from '../../types';
 import './workspace.css';
 import { formatDateTime, formatMoney } from '../../lib/format/index.ts';
+import { SearchInput, Textarea } from '../../design-system/ui/index.ts';
 
 type Area = (typeof referenceSections)[number]['id'];
 const normalizeArea = (area: Area | 'workflows' | 'suppliers'): Area =>
@@ -1125,15 +1126,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               </div>
             )}
             <div className="sa-toolbar">
-              <label className="sa-search">
-                <LuSearch />
-                <input
-                  placeholder={`Search ${tab.toLowerCase()}…`}
-                  aria-label={`Search ${tab}`}
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                />
-              </label>
+              <div className="min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder={`Search ${tab.toLowerCase()}…`} aria-label={`Search ${tab}`} /></div>
               <select
                 aria-label="Filter configuration status"
                 value={status}
@@ -2950,15 +2943,7 @@ function NotificationTemplates({ onSave }: { onSave: (row: RecordItem) => void }
               </button>
             }
           >
-            <label className="sa-search mb-4">
-              <LuSearch />
-              <input
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search templates…"
-                aria-label="Search notification templates"
-              />
-            </label>
+            <div className="min-w-0"><SearchInput value={query} onValueChange={setQuery} placeholder="Search templates…" aria-label="Search notification templates" /></div>
             <div className="sa-event-list">
               {templates
                 .filter((template) => template.name.toLowerCase().includes(query.toLowerCase()))
@@ -3014,12 +2999,11 @@ function NotificationTemplates({ onSave }: { onSave: (row: RecordItem) => void }
           >
             <label className="sa-field">
               Placeholder values (JSON)
-              <textarea
-                className="min-h-32 rounded-lg border border-line bg-surface p-3"
+              <Textarea
+               
                 value={contextText}
                 onChange={(event) => setContextText(event.target.value)}
-                placeholder='{"recipient_name": "Your name"}'
-              />
+                placeholder='{"recipient_name": "Your name"}' />
             </label>
             <button
               className="sa-button mt-4 w-full"
@@ -3326,15 +3310,7 @@ function ProcurementSteps({
           }
         >
           <div className="sa-toolbar">
-            <label className="sa-search">
-              <LuSearch />
-              <input
-                aria-label="Search purchase rules"
-                placeholder="Search rules"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-              />
-            </label>
+            <div className="min-w-0"><SearchInput value={query} onValueChange={setQuery} placeholder="Search rules" aria-label="Search purchase rules" /></div>
             <select
               aria-label="Rule status"
               value={status}

@@ -1,6 +1,11 @@
 import { useMemo, useState } from 'react';
 import { LuCheck, LuDownload, LuFileText, LuMessageSquare, LuTruck, LuArrowLeft } from 'react-icons/lu';
 import { formatMoney } from '../lib/format/index.ts';
+import { DashboardPanel } from '../components/dashboard/index.ts';
+import { DataTable } from '../components/data/index.ts';
+import { StatusBadge } from '../components/status/StatusBadge.tsx';
+import { Button } from '../design-system/ui/index.ts';
+import { purchaseOrderStatus } from '../lib/status/index.ts';
 
 type OrderStatus = 'In Progress' | 'Delivered';
 type OrderItem = { description: string; quantity: number; unitPrice: number; delivery: 'Delivered' | 'Pending' };
@@ -65,13 +70,25 @@ export function SupplierPurchaseOrdersPage() {
       {(['All Purchase Orders', 'In Progress', 'Delivered'] as const).map((tab) => <button key={tab} type="button" role="tab" aria-selected={filter === tab} className={filter === tab ? 'active' : ''} onClick={() => { setFilter(tab); const firstVisible = orders.find((order) => tab === 'All Purchase Orders' || order.status === tab); if (firstVisible) setSelectedNumber(firstVisible.number); }}>{tab}</button>)}
     </div>
     {notice && <div className="supplier-po-notice" role="status">{notice}<button type="button" onClick={() => setNotice('')} aria-label="Dismiss">×</button></div>}
-    <section className="supplier-po-list-card" aria-label="Issued purchase orders">
-      <header><h2>Issued Purchase Orders (PO)</h2><span>{confirmCount} Pending Delivery Confirms</span></header>
-      <div className="supplier-po-table-scroll"><table><thead><tr>{['PO Number','RFQ Number','PO Contract Value','Issue Date','Expected Delivery','Status','Action'].map((heading) => <th key={heading}>{heading}</th>)}</tr></thead><tbody>
-        {visibleOrders.map((order) => <tr key={order.number} className={selectedNumber === order.number ? 'selected' : ''} onClick={() => setSelectedNumber(order.number)}><td className="supplier-po-number">{order.number}</td><td>{order.rfq}</td><td>{formatMoney(order.value)}</td><td>{order.issued}</td><td>{order.expected}</td><td><span className={`supplier-po-status ${order.status === 'Delivered' ? 'delivered' : 'in-progress'}`}>{order.status}</span></td><td><button type="button" onClick={(event) => { event.stopPropagation(); setSelectedNumber(order.number); setDetailOpen(true); }}>View PO</button></td></tr>)}
-        {!visibleOrders.length && <tr><td colSpan={7} className="supplier-po-empty">No purchase orders in this category.</td></tr>}
-      </tbody></table></div>
-    </section></>}
+    <DashboardPanel title="Issued Purchase Orders (PO)" action={<span className="text-xs text-muted">{confirmCount} Pending Delivery Confirms</span>}>
+      <DataTable
+        label="Issued purchase orders"
+        framed={false}
+        rows={visibleOrders}
+        rowKey={(order) => order.number}
+        activeRow={{ activeKey: selectedNumber, onActivate: (order) => setSelectedNumber(order.number) }}
+        empty={{ title: 'No purchase orders in this category.' }}
+        columns={[
+          { key: 'number', header: 'PO Number', className: 'font-semibold', cell: (order) => order.number },
+          { key: 'rfq', header: 'RFQ Number', cell: (order) => order.rfq },
+          { key: 'value', header: 'PO Contract Value', align: 'end', cell: (order) => formatMoney(order.value) },
+          { key: 'issued', header: 'Issue Date', className: 'whitespace-nowrap', cell: (order) => order.issued },
+          { key: 'expected', header: 'Expected Delivery', className: 'whitespace-nowrap', cell: (order) => order.expected },
+          { key: 'status', header: 'Status', cell: (order) => <StatusBadge status={purchaseOrderStatus(order.status)} /> },
+          { key: 'action', header: 'Action', cell: (order) => <Button size="sm" variant="outline" onClick={(event) => { event.stopPropagation(); setSelectedNumber(order.number); setDetailOpen(true); }}>View PO</Button> },
+        ]}
+      />
+    </DashboardPanel></>}
     {selected && detailOpen && <>
       <button type="button" className="supplier-po-back" onClick={() => setDetailOpen(false)}><LuArrowLeft size={12}/>Back to purchase orders</button>
       <div className="supplier-po-detail-title"><div><h2>{selected.number}</h2><p>Purchase Order Detail</p></div><span className={`supplier-po-status ${selected.status === 'Delivered' ? 'delivered' : 'in-progress'}`}>{selected.status}</span></div>

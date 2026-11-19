@@ -12,7 +12,6 @@ import {
   LuFolderOpen,
   LuPlus,
   LuRefreshCw,
-  LuSearch,
   LuShieldCheck,
   LuX,
 } from 'react-icons/lu';
@@ -34,6 +33,7 @@ import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.ts
 import type { Navigate } from '../types';
 import { contractPreviewData } from '../data/contractPreviewData.ts';
 import { formatMoney } from '../lib/format/index.ts';
+import { SearchInput } from '../design-system/ui/index.ts';
 
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Kampala' });
 const daysLeft = (date: string) =>
@@ -902,15 +902,7 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
                 ))}
               </nav>
               <div className="operations-toolbar">
-                <label className="operations-search">
-                  <LuSearch size={17} />
-                  <input
-                    aria-label="Search contracts"
-                    placeholder="Find a contract, supplier or department"
-                    value={query}
-                    onChange={(event) => setQuery(event.target.value)}
-                  />
-                </label>
+                <div className="min-w-0"><SearchInput value={query} onValueChange={setQuery} placeholder="Find a contract, supplier or department" aria-label="Search contracts" /></div>
                 <select
                   aria-label="Filter contract status"
                   value={status}

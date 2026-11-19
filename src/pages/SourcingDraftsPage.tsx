@@ -4,6 +4,8 @@ import type { SolicitationRecord } from '../api/procurement/solicitations.ts';
 import { LuArrowLeft, LuSearch } from 'react-icons/lu';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { requestCode } from '../utils/recordCodes.ts';
+import { DataTable } from '../components/data/index.ts';
+import { Badge, Button, Input } from '../design-system/ui/index.ts';
 
 export type SourcingDraftRoute = 'RFQ' | 'RFP' | 'Tender' | 'Single-source';
 
@@ -162,59 +164,30 @@ export default function SourcingDraftsPage({
           <label className="relative block w-full sm:max-w-[280px]">
             <span className="sr-only">Search drafts by title or requisition</span>
             <LuSearch size={14} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-            <input
+            <Input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search by title or requisition"
-              className="h-9 w-full rounded-lg border border-line bg-surface pl-9 pr-3 text-xs text-content"
-            />
+              placeholder="Search by title or requisition" className="w-full" />
           </label>
         </div>
 
-        {error && <p className="m-4 rounded-lg border border-rose-500/20 bg-rose-500/10 p-3 text-xs text-rose-700" role="alert">{error}</p>}
-        {loading ? (
-          <p className="m-0 p-6 text-sm text-muted" role="status">Loading sourcing drafts…</p>
-        ) : !error && visibleDrafts.length === 0 ? (
-          <p className="m-0 p-6 text-sm text-muted">
-            {search || routeFilter ? 'No drafts match these filters.' : 'No sourcing drafts yet. Use Create Sourcing to get started.'}
-          </p>
-        ) : !error && (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] border-collapse text-left text-xs">
-              <thead className="bg-table text-[10px] uppercase tracking-wide text-muted">
-                <tr>
-                  <th scope="col" className="px-4 py-3">Draft</th>
-                  <th scope="col" className="px-4 py-3">Route</th>
-                  <th scope="col" className="px-4 py-3">What is missing</th>
-                  <th scope="col" className="px-4 py-3">Last saved</th>
-                  <th scope="col" className="px-4 py-3">Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {visibleDrafts.map(({ record, route, missing }) => (
-                  <tr key={record.id} className="border-t border-line text-content">
-                    <td className="px-4 py-3">
-                      <strong className="block">{record.title || 'Untitled sourcing draft'}</strong>
-                      <span className="mt-1 block text-[10px] text-muted">{requestCode(record.id)}</span>
-                    </td>
-                    <td className="px-4 py-3">{route}</td>
-                    <td className="px-4 py-3">
-                      <span className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold ${missing.length ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-800'}`}>
-                        {missing.length ? `Needs ${missing.join(', ')}` : 'Ready to publish'}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3">{savedLabel(record.updated_at, now)}</td>
-                    <td className="px-4 py-3">
-                      <button type="button" onClick={() => onContinue(record.id)} className="rounded-lg bg-brand-500 px-4 py-2 text-xs font-semibold text-white hover:bg-[#5d3de0]">
-                        Continue
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <DataTable
+          label="Sourcing drafts"
+          framed={false}
+          minWidthClass="min-w-180"
+          loading={loading}
+          error={error}
+          rows={visibleDrafts}
+          rowKey={({ record }) => record.id}
+          empty={{ title: search || routeFilter ? 'No drafts match these filters.' : 'No sourcing drafts yet. Use Create Sourcing to get started.' }}
+          columns={[
+            { key: 'draft', header: 'Draft', cell: ({ record }) => <><strong className="block">{record.title || 'Untitled sourcing draft'}</strong><span className="mt-1 block text-[10px] text-muted">{requestCode(record.id)}</span></> },
+            { key: 'route', header: 'Route', cell: ({ route }) => route },
+            { key: 'missing', header: 'What is missing', cell: ({ missing }) => <Badge tone={missing.length ? 'warning' : 'success'}>{missing.length ? `Needs ${missing.join(', ')}` : 'Ready to publish'}</Badge> },
+            { key: 'saved', header: 'Last saved', className: 'text-muted', cell: ({ record }) => savedLabel(record.updated_at, now) },
+            { key: 'action', header: 'Action', cell: ({ record }) => <Button size="sm" onClick={() => onContinue(record.id)}>Continue</Button> },
+          ]}
+        />
       </section>
 
       <div className="grid gap-3 sm:grid-cols-2">

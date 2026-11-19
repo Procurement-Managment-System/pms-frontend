@@ -18,15 +18,19 @@
   font-size: 12px;
 }
 
-.purchase-screen button,
-.purchase-screen input,
-.purchase-screen select,
-.purchase-screen textarea {
-  font: inherit;
-}
+/* Resets, in @layer base so a colour or font class on the element itself still wins
+   (unlayered, they turned the design-system Button's white text dark). */
+@layer base {
+  .purchase-screen button,
+  .purchase-screen input,
+  .purchase-screen select,
+  .purchase-screen textarea {
+    font: inherit;
+  }
 
-.purchase-screen button {
-  color: inherit;
+  .purchase-screen button {
+    color: inherit;
+  }
 }
 
 .purchase-screen button:focus-visible,

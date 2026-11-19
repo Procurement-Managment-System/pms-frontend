@@ -1,5 +1,9 @@
 import { useMemo, useRef, useState } from 'react';
-import { LuArchive, LuChevronLeft, LuChevronRight, LuClock3, LuFileText, LuFilter, LuSearch, LuShieldCheck, LuUpload, LuX } from 'react-icons/lu';
+import { LuArchive, LuClock3, LuEllipsisVertical, LuFileText, LuFilter, LuShieldCheck, LuUpload, LuX } from 'react-icons/lu';
+import { DataTable } from '../components/data/index.ts';
+import { StatusBadge } from '../components/status/StatusBadge.tsx';
+import { IconButton, SearchInput } from '../design-system/ui/index.ts';
+import { supplierDocumentStatus } from '../lib/status/index.ts';
 
 type DocumentStatus = 'Verified' | 'Expiring Soon' | 'Submitted' | 'Review Required' | 'Active' | 'Accepted';
 type DocumentRecord = { id: string; name: string; category: string; owner: string; status: DocumentStatus; version: string; updated: string; expiry: string };
@@ -40,12 +44,6 @@ const documentRecords = categories.flatMap(([category, total]) => {
   return [...existing, ...additional];
 });
 
-function statusStyle(status: DocumentStatus) {
-  return ({
-    Verified: 'verified', 'Expiring Soon': 'expiring', Submitted: 'submitted',
-    'Review Required': 'review', Active: 'active', Accepted: 'accepted',
-  })[status];
-}
 
 export function SupplierDocumentsPage() {
   const [selectedCategory, setSelectedCategory] = useState('All documents');
@@ -83,10 +81,27 @@ export function SupplierDocumentsPage() {
         <section className="supplier-document-storage"><h2>Storage</h2><p><strong>188 MB</strong> used <span>of 1 GB</span></p><i><b style={{ width: '18.8%' }}/></i><small>Procurement records are retained for seven years after contract completion.</small></section>
       </aside>
       <section className="supplier-document-table-panel" aria-label="Document list">
-        <div className="supplier-document-controls"><label><LuSearch size={12}/><input value={search} onChange={(event) => { setSearch(event.target.value); resetPage(); }} placeholder="Search by document name or reference" aria-label="Search documents"/></label><select aria-label="Filter by category" value={selectedCategory} onChange={(event) => { setSelectedCategory(event.target.value); resetPage(); }}><option value="All documents">All categories</option>{categories.map(([name]) => <option key={name}>{name}</option>)}</select><select aria-label="Filter by status" value={status} onChange={(event) => { setStatus(event.target.value); resetPage(); }}><option>All status</option>{(['Verified','Expiring Soon','Submitted','Review Required','Active','Accepted'] as DocumentStatus[]).map((item) => <option key={item}>{item}</option>)}</select><button type="button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)}><LuFilter size={11}/>Filters</button></div>
+        <div className="supplier-document-controls"><SearchInput value={search} onValueChange={(value) => { setSearch(value); resetPage(); }} placeholder="Search by document name or reference" aria-label="Search documents" /><select aria-label="Filter by category" value={selectedCategory} onChange={(event) => { setSelectedCategory(event.target.value); resetPage(); }}><option value="All documents">All categories</option>{categories.map(([name]) => <option key={name}>{name}</option>)}</select><select aria-label="Filter by status" value={status} onChange={(event) => { setStatus(event.target.value); resetPage(); }}><option>All status</option>{(['Verified','Expiring Soon','Submitted','Review Required','Active','Accepted'] as DocumentStatus[]).map((item) => <option key={item}>{item}</option>)}</select><button type="button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)}><LuFilter size={11}/>Filters</button></div>
         {filtersOpen && <div className="supplier-document-extra-filter"><span>Showing records by selected category and status.</span><button type="button" onClick={() => { setSelectedCategory('All documents'); setStatus('All status'); setSearch(''); resetPage(); }}>Reset filters</button></div>}
-        <div className="supplier-document-table-scroll"><table><thead><tr>{['Document','Status','Version','Updated','Expiry',''].map((heading) => <th key={heading}>{heading}</th>)}</tr></thead><tbody>{rows.map((document) => <tr key={document.id} onClick={() => setSelectedDocument(document)}><td><div className="supplier-document-title-cell"><span className="supplier-document-file-icon"><LuFileText/></span><span className="supplier-document-name">{document.name}<small>{document.category} · {document.owner}</small></span></div></td><td><span className={`supplier-document-status ${statusStyle(document.status)}`}>{document.status}</span></td><td>{document.version}</td><td>{document.updated}</td><td>{document.expiry}</td><td><button type="button" aria-label={`View ${document.name}`} onClick={(event) => { event.stopPropagation(); setSelectedDocument(document); }}>⋮</button></td></tr>)}{!rows.length && <tr><td colSpan={6} className="supplier-document-empty">No documents match these filters.</td></tr>}</tbody></table></div>
-        <footer className="supplier-document-pagination"><span>Showing {rows.length ? (currentPage - 1) * 7 + 1 : 0}-{Math.min(currentPage * 7, filtered.length)} of {filtered.length} documents</span><div><button type="button" aria-label="Previous page" disabled={currentPage === 1} onClick={() => setPage((value) => Math.max(1, value - 1))}><LuChevronLeft size={11}/></button>{Array.from({ length: pages }, (_, index) => index + 1).slice(0, 3).map((number) => <button key={number} type="button" className={currentPage === number ? 'current' : ''} onClick={() => setPage(number)}>{number}</button>)}<button type="button" aria-label="Next page" disabled={currentPage === pages} onClick={() => setPage((value) => Math.min(pages, value + 1))}><LuChevronRight size={11}/></button></div></footer>
+        <DataTable
+          label="Documents"
+          framed={false}
+          minWidthClass="min-w-150"
+          rows={rows}
+          rowKey={(document) => document.id}
+          activeRow={{ activeKey: selectedDocument?.id, onActivate: setSelectedDocument }}
+          empty={{ title: 'No documents match these filters.' }}
+          summary={`Showing ${rows.length ? (currentPage - 1) * 7 + 1 : 0}–${Math.min(currentPage * 7, filtered.length)} of ${filtered.length} documents`}
+          pagination={{ page: currentPage, pageCount: pages, onPageChange: setPage }}
+          columns={[
+            { key: 'document', header: 'Document', cell: (document) => <div className="flex items-center gap-2"><span className="grid size-7 shrink-0 place-items-center rounded-md bg-brand-50 text-accent dark:bg-brand-900/30"><LuFileText aria-hidden="true" /></span><span className="min-w-0"><strong className="block truncate text-content">{document.name}</strong><small className="text-muted">{document.category} · {document.owner}</small></span></div> },
+            { key: 'status', header: 'Status', cell: (document) => <StatusBadge status={supplierDocumentStatus(document.status)} /> },
+            { key: 'version', header: 'Version', cell: (document) => document.version },
+            { key: 'updated', header: 'Updated', className: 'whitespace-nowrap', cell: (document) => document.updated },
+            { key: 'expiry', header: 'Expiry', className: 'whitespace-nowrap', cell: (document) => document.expiry },
+            { key: 'view', header: <span className="sr-only">Actions</span>, cell: (document) => <IconButton size="sm" icon={<LuEllipsisVertical />} aria-label={`View ${document.name}`} onClick={(event) => { event.stopPropagation(); setSelectedDocument(document); }} /> },
+          ]}
+        />
       </section>
     </div>
     {selectedDocument && <div className="supplier-document-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedDocument(null); }}><section className="supplier-document-modal" role="dialog" aria-modal="true" aria-labelledby="supplier-document-modal-title"><button type="button" aria-label="Close document details" onClick={() => setSelectedDocument(null)}>×</button><h2 id="supplier-document-modal-title">{selectedDocument.name}</h2><dl>{[['Category',selectedDocument.category],['Status',selectedDocument.status],['Version',selectedDocument.version],['Updated',selectedDocument.updated],['Expiry',selectedDocument.expiry],['Record reference',selectedDocument.id]].map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></section></div>}

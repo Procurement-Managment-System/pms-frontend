@@ -1,13 +1,14 @@
 import { adminConfigurationApi } from '../../../api/settings/systemSettings.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { LuCirclePlus, LuSearch } from 'react-icons/lu';
+import { LuCirclePlus } from 'react-icons/lu';
 import type { CostCenter, Department, User } from '../../../types';
 import {
   buildCostCenter,
   filterCostCenters,
   type CostCenterForm,
 } from '../../../utils/costCenterUtils.ts';
+import { SearchInput } from '../../../design-system/ui/index.ts';
 
 interface Props {
   costCenters: CostCenter[];
@@ -177,18 +178,10 @@ export function CostCenterManagement({
           </div>
 
           <div className="cost-centre-filters">
-            <label className="department-search">
-              <LuSearch size={18} aria-hidden="true" />
-              <input
-                aria-label="Search cost centre, code or owner"
-                placeholder="Search name, code or owner"
-                value={query}
-                onChange={(event) => {
-                  setQuery(event.target.value);
+            <div className="min-w-0"><SearchInput value={query} onValueChange={(value) => {
+                  setQuery(value);
                   setPage(0);
-                }}
-              />
-            </label>
+                }} placeholder="Search name, code or owner" aria-label="Search cost centre, code or owner" /></div>
             <select
               aria-label="Filter cost centres by campus"
               value={campusFilter}

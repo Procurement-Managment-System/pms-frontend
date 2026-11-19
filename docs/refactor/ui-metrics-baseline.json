@@ -3,18 +3,19 @@
   "updated": "2026-11-19",
   "enforced": {
     "hexColorsDistinctInCss": 1318,
-    "hexColorOccurrences": 2614,
+    "hexColorOccurrences": 2568,
     "spacingPxValuesDistinct": 39,
-    "tailwindArbitraryValues": 1157,
-    "inlineStyleBlocks": 88,
-    "localFormatters": 44,
-    "filesOver400Lines": 35
+    "tailwindArbitraryValues": 1079,
+    "inlineStyleBlocks": 84,
+    "localFormatters": 43,
+    "filesWithTables": 48,
+    "rawFormControls": 568,
+    "filesOver400Lines": 33
   },
   "tracked": {
-    "filesWithTables": 74,
     "filesWithDialogs": 51,
-    "filesWithPagination": 16,
+    "filesWithPagination": 18,
     "cssFiles": 58,
-    "cssLines": 23491
+    "cssLines": 23495
   }
 }

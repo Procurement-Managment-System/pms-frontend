@@ -5,6 +5,7 @@ import type { BudgetToolbarActions } from '../components/budget-holder/BudgetToo
 import { budgetsApi, type DepartmentBudgetSnapshot } from '../api/budgets/budgets.ts';
 import { requisitionsApi, type RequisitionRecord, type RequisitionTracking } from '../api/requisitions/requisitions.ts';
 import { formatDateTime, formatMoney } from '../lib/format/index.ts';
+import { Select, Textarea } from '../design-system/ui/index.ts';
 
 function amountOf(record: RequisitionRecord): number | null {
   if (record.estimated_total != null && Number.isFinite(Number(record.estimated_total))) return Number(record.estimated_total);
@@ -147,10 +148,10 @@ export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
 
     <section className="rounded-xl border border-line bg-panel p-4" aria-labelledby="exception-request-select">
       <label id="exception-request-select" className="grid gap-2 text-xs font-semibold">Request from your review queue
-        <select className="rounded-md border border-line bg-surface px-3 py-2.5 text-xs text-content" value={selectedId ?? ''} onChange={(event) => setSelectedId(event.target.value ? Number(event.target.value) : null)} disabled={loading || records.length === 0}>
+        <Select value={selectedId ?? ''} onChange={(event) => setSelectedId(event.target.value ? Number(event.target.value) : null)} disabled={loading || records.length === 0}>
           {records.length === 0 && <option value="">{loading ? 'Loading review queue…' : 'No requests available'}</option>}
           {records.map((record) => <option key={record.id} value={record.id}>REQ-{String(record.id).padStart(4, '0')} · {record.title} · {record.status_display || record.status}</option>)}
-        </select>
+        </Select>
       </label>
     </section>
 
@@ -184,14 +185,14 @@ export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
 
         <section className="rounded-xl border border-line bg-panel p-4" aria-labelledby="resolution-options">
           <div className="mb-3"><h2 id="resolution-options" className="m-0 text-sm font-bold">Proposed Resolution</h2><p className="mb-0 mt-1 text-[10px] text-muted">This is a preview. Your proposal has not been submitted.</p></div>
-          <label className="grid gap-1.5 text-[10px] font-semibold text-muted"><span>Proposed action</span><select className="rounded-md border border-line bg-surface px-3 py-2.5 text-xs text-content" value={resolution} onChange={(event) => setResolution(event.target.value)}><option value="reallocate">Reallocate budget (proposal only)</option><option value="adjust">Adjust request (proposal only)</option><option value="supplement">Request extra funds (not available yet)</option></select></label>
-          <label className="mt-3 grid gap-1.5 text-[10px] font-semibold text-muted"><span>Reason / notes (not submitted)</span><textarea className="min-h-20 resize-y rounded-md border border-line bg-surface p-3 text-xs font-normal text-content" value={reason} onChange={(event) => setReason(event.target.value)} maxLength={1000} placeholder="Add notes for your own reference."/><small className="text-right font-normal">{reason.length} / 1000</small></label>
+          <label className="grid gap-1.5 text-[10px] font-semibold text-muted"><span>Proposed action</span><Select value={resolution} onChange={(event) => setResolution(event.target.value)}><option value="reallocate">Reallocate budget (proposal only)</option><option value="adjust">Adjust request (proposal only)</option><option value="supplement">Request extra funds (not available yet)</option></Select></label>
+          <label className="mt-3 grid gap-1.5 text-[10px] font-semibold text-muted"><span>Reason / notes (not submitted)</span><Textarea value={reason} onChange={(event) => setReason(event.target.value)} maxLength={1000} placeholder="Add notes for your own reference." /><small className="text-right font-normal">{reason.length} / 1000</small></label>
           <p role="status" className="mb-0 mt-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-[10px] text-amber-900">Finance or an administrator must authorize exceptions. You can review requests assigned to you.</p>
           {decisionMessage && <p role="status" className="mt-3 text-xs text-emerald-700">{decisionMessage}</p>}
           {decisionError && <p role="alert" className="mt-3 text-xs text-rose-700">{decisionError}</p>}
           {selected?.status === 'SUBMITTED' && selected.can_review && <div className="mt-3 border-t border-line pt-3">
             <h3 className="m-0 text-xs font-bold">Available review decision</h3>
-            <label className="mt-2 grid gap-1.5 text-[10px] font-semibold text-muted"><span>Reason for return or rejection</span><textarea className="min-h-16 resize-y rounded-md border border-line bg-surface p-3 text-xs font-normal text-content" value={decisionReason} onChange={(event) => setDecisionReason(event.target.value)} maxLength={1000} placeholder="Required for return or rejection." /></label>
+            <label className="mt-2 grid gap-1.5 text-[10px] font-semibold text-muted"><span>Reason for return or rejection</span><Textarea value={decisionReason} onChange={(event) => setDecisionReason(event.target.value)} maxLength={1000} placeholder="Required for return or rejection." /></label>
             <div className="mt-3 flex flex-wrap justify-end gap-2"><button type="button" disabled={decisionBusy} onClick={() => void decide('return')} className="rounded-md border border-line px-3 py-2 text-[10px] font-semibold disabled:opacity-50">Return</button><button type="button" disabled={decisionBusy} onClick={() => void decide('reject')} className="rounded-md border border-line px-3 py-2 text-[10px] font-semibold disabled:opacity-50">Reject</button><button type="button" disabled={decisionBusy || selected.can_approve === false} onClick={() => void decide('approve')} className="rounded-md bg-accent px-3 py-2 text-[10px] font-semibold text-white disabled:opacity-50">Approve</button></div>
           </div>}
         </section>

@@ -1,7 +1,7 @@
 import { CatalogueManagement } from '../components/system-admin/CatalogueManagement.tsx';
 import { OrganisationApprovalRequests } from './NotificationsPage.tsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { LuCheck, LuChevronDown, LuChevronRight, LuFileText, LuRefreshCw, LuSearch, LuSlidersHorizontal } from 'react-icons/lu';
+import { LuCheck, LuChevronDown, LuChevronRight, LuFileText, LuRefreshCw, LuSlidersHorizontal } from 'react-icons/lu';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import RequestDetailsPage from './RequestDetailsPage.tsx';
@@ -9,16 +9,13 @@ import '../styles/financeApprovalQueue.css';
 import { FinanceAlert } from '../components/finance/FinanceAlert.tsx';
 import { FinanceStatusBadge } from '../components/finance/FinanceStatusBadge.tsx';
 import { formatDateTime, formatMoney } from '../lib/format/index.ts';
+import { requisitionLinesTotal } from '../lib/requisitions/index.ts';
+import { SearchInput, Textarea } from '../design-system/ui/index.ts';
 
 type Decision = 'approve' | 'reject' | 'return';
 type FinanceOutcome = 'Approved' | 'Rejected' | 'Returned';
 type FinanceFilter = 'Pending' | 'Approved' | 'Rejected' | 'Returned' | 'All';
 
-function amountFor(record: RequisitionRecord): number | null {
-  if (!record.items.length || record.items.some((item) => item.unit_price == null || item.unit_price === '')) return null;
-  const values = record.items.map((item) => Number(item.unit_price) * item.quantity);
-  return values.every(Number.isFinite) ? values.reduce((sum, value) => sum + value, 0) : null;
-}
 
 function requestCode(id: number) { return `REQ-${String(id).padStart(4, '0')}`; }
 export function FinanceApprovalQueuePage({ includeSupplementalApprovals = true }: { includeSupplementalApprovals?: boolean } = {}) {
@@ -99,7 +96,7 @@ export function FinanceApprovalQueuePage({ includeSupplementalApprovals = true }
   const pendingShare = statusTotal ? (pending.length / statusTotal) * 100 : 0;
   const inProgressShare = statusTotal ? (inProgressCount / statusTotal) * 100 : 0;
   const completionShare = statusTotal ? (completeCount / statusTotal) * 100 : 0;
-  const pendingAmounts = pending.map(amountFor);
+  const pendingAmounts = pending.map(requisitionLinesTotal);
   const pendingValue = pendingAmounts.every((value) => value != null)
     ? pendingAmounts.reduce<number>((sum, value) => sum + (value ?? 0), 0)
     : null;
@@ -195,7 +192,7 @@ export function FinanceApprovalQueuePage({ includeSupplementalApprovals = true }
     description="Review requests currently assigned to Finance, then record an approval or rejection."
     className="finance-dashboard"
     controls={<>
-      <label className="executive-search !h-9 !w-56 !justify-self-auto"><LuSearch size={15} aria-hidden="true"/><input aria-label="Search approvals" placeholder="Search by title or ID" value={search} onChange={(event) => setSearch(event.target.value)}/></label>
+      <div className="w-56 min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder="Search by title or ID" aria-label="Search approvals" /></div>
       <button type="button" className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-xs font-semibold" onClick={() => setRevision((value) => value + 1)} disabled={loading}><LuRefreshCw className={loading ? 'animate-spin' : ''} size={14}/>{loading ? 'Refreshing' : 'Refresh'}</button>
     </>}
   >
@@ -225,7 +222,7 @@ export function FinanceApprovalQueuePage({ includeSupplementalApprovals = true }
       <div className="flex items-center justify-between border-b border-line bg-surface/60 px-4 py-2 text-[10px] text-muted"><span>Showing {statusFilter.toLowerCase()} requests</span><button type="button" className="inline-flex items-center gap-1 font-semibold" onClick={() => setOldestFirst((value) => !value)}><LuSlidersHorizontal size={12}/>{oldestFirst ? 'Oldest first' : 'Newest first'}<LuChevronDown size={12}/></button></div>
       <div className="divide-y divide-line">
         {displayed.map((record) => {
-          const total = amountFor(record);
+          const total = requisitionLinesTotal(record);
           const budgetRecord = reviewDetails[record.id] ?? record;
           const budget = budgetRecord.department_budget;
           const outcome = outcomes[record.id];
@@ -248,7 +245,7 @@ export function FinanceApprovalQueuePage({ includeSupplementalApprovals = true }
               <div className="flex flex-wrap gap-2"><FinanceStatusBadge status={budgetStatus}>{budgetStatus}</FinanceStatusBadge><FinanceStatusBadge status={record.current_level_name || 'Finance approval stage'} /> <FinanceStatusBadge status={total == null ? 'Pending' : 'Priced'}>{total == null ? 'Item pricing incomplete' : `${record.items.length} priced item${record.items.length === 1 ? '' : 's'}`}</FinanceStatusBadge></div>
               {utilization != null && <><div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"><div className="h-full rounded-full bg-emerald-600" style={{ width: `${utilization}%` }}/></div><p className="mb-0 mt-1 text-right text-[9px] text-muted">{utilization}% budget committed or spent</p></>}
             </div>
-            {reasonFor === record.id && <div className="mt-3 grid gap-2">{actionError && <FinanceAlert tone="error">{actionError}</FinanceAlert>}<label className="text-[10px] font-semibold text-muted">Reason for rejection<textarea className="mt-1 min-h-20 w-full rounded-lg border border-line bg-panel p-2 text-xs text-content" value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Explain why the request is being returned or rejected."/></label></div>}
+            {reasonFor === record.id && <div className="mt-3 grid gap-2">{actionError && <FinanceAlert tone="error">{actionError}</FinanceAlert>}<label className="text-[10px] font-semibold text-muted">Reason for rejection<Textarea value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Explain why the request is being returned or rejected." className="mt-1 w-full" /></label></div>}
             <div className="finance-approval-item-footer mt-3 flex flex-wrap items-center justify-between gap-2"><button type="button" className="inline-flex items-center gap-1 text-[10px] font-semibold text-accent hover:underline" onClick={() => { setActionError(''); setDetailId(record.id); }}>Review request <LuChevronRight size={12}/></button>{outcome ? <span className="text-[10px] font-semibold text-muted">Finance stage decision: {outcome}</span> : votedIds.includes(record.id) ? <span className="text-[10px] text-muted">Your approval was recorded; awaiting the next workflow stage.</span> : !record.can_review ? <span className="text-[10px] text-muted">Awaiting an eligible Finance approver</span> : <div className="flex flex-wrap gap-2">{reasonFor === record.id ? <><button type="button" className="rounded-md border border-line bg-panel px-3 py-1.5 text-[10px] font-semibold" onClick={() => { setReasonFor(null); setReason(''); setActionError(''); }}>Cancel</button><button type="button" disabled={!reason.trim() || savingId === record.id} onClick={() => void decide(record, 'return')} className="rounded-md border border-line bg-panel px-3 py-1.5 text-[10px] font-semibold disabled:opacity-40">Return for clarification</button><button type="button" disabled={!reason.trim() || savingId === record.id} onClick={() => void decide(record, 'reject')} className="rounded-md border border-line bg-panel px-3 py-1.5 text-[10px] font-semibold disabled:opacity-40">Reject</button></> : <><button type="button" disabled={savingId === record.id || total == null} onClick={() => void decide(record, 'approve')} className="inline-flex items-center gap-1 rounded-md bg-accent px-3 py-1.5 text-[10px] font-semibold text-white hover:brightness-110 disabled:opacity-40">{savingId === record.id ? <LuRefreshCw className="animate-spin" size={12}/> : <LuCheck size={12}/>}Approve</button><button type="button" disabled={savingId === record.id} onClick={() => { setReasonFor(record.id); setActionError(''); }} className="rounded-md border border-line bg-panel px-3 py-1.5 text-[10px] font-semibold disabled:opacity-40">Return / reject</button></>}</div>}</div>
           </article>;
         })}

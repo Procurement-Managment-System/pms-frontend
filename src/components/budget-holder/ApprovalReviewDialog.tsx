@@ -3,6 +3,7 @@ import { LuCheck, LuDownload, LuX } from 'react-icons/lu';
 import type { RequisitionRecord } from '../../api/requisitions/requisitions.ts';
 import { ApprovalConfirmation } from '../Requests/ApprovalConfirmation.tsx';
 import { formatDate, formatMoney } from '../../lib/format/index.ts';
+import { Textarea } from '../../design-system/ui/index.ts';
 
 export function ApprovalReviewDialog({
   record,
@@ -85,7 +86,7 @@ export function ApprovalReviewDialog({
         </>}
 
         {reasonMode === 'reject' && <label className="mt-3 grid gap-1 text-sm font-medium">Reason for rejection
-          <textarea rows={3} value={reason} disabled={saving} onChange={(event) => setReason(event.target.value)} placeholder="Explain why this request is being rejected" className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm" />
+          <Textarea rows={3} value={reason} disabled={saving} onChange={(event) => setReason(event.target.value)} placeholder="Explain why this request is being rejected" className="w-full" />
         </label>}
         {error && <p role="alert" className="mb-0 mt-3 text-sm text-rose-600">{error}</p>}
 

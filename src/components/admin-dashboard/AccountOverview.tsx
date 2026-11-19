@@ -1,21 +1,22 @@
 ﻿import type { DashboardData } from '../../types';
-import { Card } from '../ui/Card.tsx';
+import { DashboardPanel } from '../dashboard/index.ts';
 import { useState } from 'react';
 import { ChartTooltip } from './ChartTooltip.tsx';
+import { CHART_COLOURS } from '../../lib/chart/colours.ts';
 
 export function AccountOverview({ stats, procurementView = false, procurementApprovedCount = null, title, segmentsOverride, centerValue, centerLabel, unitLabel = 'users' }: { stats: DashboardData['stats']; procurementView?: boolean; procurementApprovedCount?: number | null; title?: string; segmentsOverride?: { label: string; value: number; color: string }[]; centerValue?: string | number; centerLabel?: string; unitLabel?: string }) {
   const [hovered, setHovered] = useState<number | null>(null);
   const segments = segmentsOverride ?? [
-    { label: 'Active', value: stats.activeUsers, color: '#4cc777' },
-    { label: 'Pending', value: stats.pendingActivation, color: '#deb251' },
-    { label: 'Inactive', value: stats.inactiveUsers, color: '#eb6a82' },
+    { label: 'Active', value: stats.activeUsers, color: CHART_COLOURS.green },
+    { label: 'Pending', value: stats.pendingActivation, color: CHART_COLOURS.amber },
+    { label: 'Inactive', value: stats.inactiveUsers, color: CHART_COLOURS.coral },
   ];
   const total = segments.reduce((sum, segment) => sum + segment.value, 0);
   const radius = 62;
   const circumference = 2 * Math.PI * radius;
   let offset = 0;
   return (
-    <Card title={title ?? (procurementView ? 'Procurement KPIs' : 'Account overview')} className="dashboard-account-card">
+    <DashboardPanel title={title ?? (procurementView ? 'Procurement KPIs' : 'Account overview')} className="dashboard-account-card">
       {!procurementView && !segmentsOverride && <p className="dashboard-panel-note">Account status distribution</p>}
       <div
         className="dashboard-account-chart dashboard-chart-interactive"
@@ -96,6 +97,6 @@ export function AccountOverview({ stats, procurementView = false, procurementApp
           </div>
         ))}
       </div>
-    </Card>
+    </DashboardPanel>
   );
 }

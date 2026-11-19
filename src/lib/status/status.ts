@@ -69,6 +69,7 @@ export const purchaseOrderStatus = lookup({
   'Awaiting signature': { label: 'Awaiting signature', tone: 'warning' },
   Signed: { label: 'Signed', tone: 'info' },
   'Sent to supplier': { label: 'Sent to supplier', tone: 'brand' },
+  'In Progress': { label: 'In progress', tone: 'info' },
   Delivered: { label: 'Delivered', tone: 'success' },
 });
 
@@ -92,4 +93,49 @@ export const budgetHealthStatus = lookup({
   'near-limit': { label: 'Near limit', tone: 'warning' },
   'over-budget': { label: 'Over budget', tone: 'danger' },
   unavailable: { label: 'Allocation unavailable', tone: 'neutral' },
+});
+
+/** Supplier portal: a supplier's quotations. */
+export const quotationStatus = lookup({
+  Draft: { label: 'Draft', tone: 'neutral' },
+  Submitted: { label: 'Submitted', tone: 'info' },
+  Received: { label: 'Received', tone: 'info' },
+  'Under Review': { label: 'Under review', tone: 'warning' },
+  Evaluation: { label: 'In evaluation', tone: 'brand' },
+  Awarded: { label: 'Awarded', tone: 'success' },
+  'Not Awarded': { label: 'Not awarded', tone: 'neutral' },
+  Withdrawn: { label: 'Withdrawn', tone: 'danger' },
+});
+
+/** Supplier portal: awards and contracts on one list. */
+export const supplierAwardStatus = lookup({
+  Awarded: { label: 'Awarded', tone: 'success' },
+  Pending: { label: 'Pending', tone: 'warning' },
+  Active: { label: 'Active', tone: 'success' },
+  'Expiring Soon': { label: 'Expiring soon', tone: 'warning' },
+  Completed: { label: 'Completed', tone: 'neutral' },
+});
+
+/** Supplier portal: deliveries. */
+export const supplierDeliveryStatus = lookup({
+  Delivered: { label: 'Delivered', tone: 'success' },
+  'In Transit': { label: 'In transit', tone: 'info' },
+  Pending: { label: 'Pending', tone: 'warning' },
+  Delayed: { label: 'Delayed', tone: 'danger' },
+});
+
+/** Supplier portal: compliance documents. */
+export const supplierDocumentStatus = lookup({
+  Verified: { label: 'Verified', tone: 'success' },
+  Accepted: { label: 'Accepted', tone: 'success' },
+  Active: { label: 'Active', tone: 'success' },
+  Submitted: { label: 'Submitted', tone: 'info' },
+  'Expiring Soon': { label: 'Expiring soon', tone: 'warning' },
+  'Review Required': { label: 'Review required', tone: 'danger' },
+});
+
+/** A supplier's access to the supplier portal. */
+export const supplierPortalStatus = lookup({
+  Active: { label: 'Active', tone: 'success' },
+  Suspended: { label: 'Suspended', tone: 'warning' },
 });

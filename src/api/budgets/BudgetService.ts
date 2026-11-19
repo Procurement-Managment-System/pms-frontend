@@ -2,7 +2,7 @@ import { listRecords } from '../../hooks/useApiCollection.ts';
 import { request, requestWithoutAuth } from '../client.ts';
 import { getPreviewUserId } from '../../access/previewIdentity.ts';
 import type { CostCenterApiRecord } from '../organisations/costCenters.ts';
-import { requisitionsApi, type RequisitionRecord } from '../requisitions/requisitions.ts';
+import { requisitionsApi } from '../requisitions/requisitions.ts';
 import type {
   BudgetAllocationInput,
   BudgetAllocationRecord,
@@ -10,6 +10,7 @@ import type {
   DepartmentBudgetSnapshot,
   FinancialYearRecord,
 } from './budgetTypes.ts';
+import { requisitionLinesTotal } from '../../lib/requisitions/index.ts';
 
 interface ApiBudgetSummary {
   department: { id: number; name: string; code: string };
@@ -48,10 +49,6 @@ function reservedStatus(status: string) {
   return ['SUBMITTED', 'APPROVED', 'RECEIVED', 'DELIVERED', 'VERIFIED', 'DISPUTED'].includes(status.toUpperCase());
 }
 
-function requestAmount(record: RequisitionRecord): number | null {
-  if (!record.items.length || record.items.some((item) => item.unit_price == null)) return null;
-  return record.items.reduce((sum, item) => sum + Number(item.unit_price) * item.quantity, 0);
-}
 
 export class BudgetService {
   async getAssignedDepartmentIds(signal?: AbortSignal): Promise<number[]> {
@@ -149,7 +146,7 @@ export class BudgetService {
         requester: record.requester_name || 'Unknown',
         costCentre: costCenterLabel(record.cost_centre ?? ''),
         status: record.status_display || record.status,
-        amount: requestAmount(record),
+        amount: requisitionLinesTotal(record),
         date: record.submitted_at || record.updated_at,
       }));
 

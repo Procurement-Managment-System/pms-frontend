@@ -19,6 +19,7 @@ import type { SupportMessage } from '../../utils/supportUtils.ts';
 import { formatDate } from '../../lib/format/index.ts';
 import { supportTicketStatus } from '../../lib/status/index.ts';
 import { StatusBadge } from '../../components/status/StatusBadge.tsx';
+import { Input, Textarea } from '../../design-system/ui/index.ts';
 
 type FormErrors = Partial<Record<'subject' | 'description' | 'draft', string>>;
 
@@ -224,10 +225,10 @@ export function DepartmentHeadHelpSupportPage({
                 <section ref={formRef} className={`${cardClass} scroll-mt-3 p-3`} aria-labelledby="help-form-title">
                   <div className="flex items-start justify-between gap-2"><div><h2 id="help-form-title" className={`m-0 ${panelHeadingClass}`}>Submit Support Request</h2><p className={panelSubheadingClass}>Capture the details so the support team can review your issue.</p></div>{draft && <button className="shrink-0 text-[7px] font-semibold text-emerald-700 underline dark:text-emerald-300" type="button" onClick={resumeDraft}>Resume draft</button>}</div>
                   <form className="mt-2 grid gap-1.5" onSubmit={(event) => void submitSupportRequest(event)}>
-                    <label className="grid gap-1 text-[7px] font-semibold text-muted">SUBJECT<input ref={subjectRef} className="h-7 rounded-md border border-line bg-panel px-2 text-[8px] font-normal text-content placeholder:text-subtle" value={subject} onChange={(event) => setSubject(event.target.value)} placeholder="Enter a clear subject" maxLength={150} aria-required="true" aria-invalid={Boolean(errors.subject)} /></label>
+                    <label className="grid gap-1 text-[7px] font-semibold text-muted">SUBJECT<Input ref={subjectRef} value={subject} onChange={(event) => setSubject(event.target.value)} placeholder="Enter a clear subject" maxLength={150} aria-required="true" aria-invalid={Boolean(errors.subject)} /></label>
                     {errors.subject && <p className="m-0 text-[7px] text-red-600" role="alert">{errors.subject}</p>}
-                    <label className="grid gap-1 text-[7px] font-semibold text-muted">CATEGORY<input className="h-7 rounded-md border border-line bg-panel px-2 text-[8px] font-normal text-content" value={category} onChange={(event) => setCategory(event.target.value)} placeholder="General" maxLength={80} /></label>
-                    <label className="grid gap-1 text-[7px] font-semibold text-muted">DESCRIPTION<textarea className="min-h-[54px] resize-y rounded-md border border-line bg-panel px-2 py-1.5 text-[8px] font-normal text-content placeholder:text-subtle" value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Describe the issue, the request ID, and the expected outcome." maxLength={2000} aria-required="true" aria-invalid={Boolean(errors.description)} /></label>
+                    <label className="grid gap-1 text-[7px] font-semibold text-muted">CATEGORY<Input value={category} onChange={(event) => setCategory(event.target.value)} placeholder="General" maxLength={80} /></label>
+                    <label className="grid gap-1 text-[7px] font-semibold text-muted">DESCRIPTION<Textarea value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Describe the issue, the request ID, and the expected outcome." maxLength={2000} aria-required="true" aria-invalid={Boolean(errors.description)} /></label>
                     {errors.description && <p className="m-0 text-[7px] text-red-600" role="alert">{errors.description}</p>}
                     {errors.draft && <p className="m-0 text-[7px] text-red-600" role="alert">{errors.draft}</p>}
                     <div className="flex flex-wrap gap-1.5 pt-0.5"><button className="inline-flex h-7 items-center gap-1 rounded-md bg-[#187553] px-2 text-[8px] font-semibold text-white hover:bg-[#126347] disabled:cursor-wait disabled:opacity-60" type="submit" disabled={submitting}><LuSend size={10} />{submitting ? 'Submitting…' : 'Submit Request'}</button><button className="inline-flex h-7 items-center gap-1 rounded-md border border-line bg-panel px-2 text-[8px] font-medium text-content hover:bg-table" type="button" onClick={saveDraft}><LuSave size={10} />Save Draft</button></div>
