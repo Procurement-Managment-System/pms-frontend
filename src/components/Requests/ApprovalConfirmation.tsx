@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { RequisitionRecord } from '../../api/requisitions/requisitions.ts';
 import { formatDate, formatMoney } from '../../lib/format/index.ts';
+import { Textarea } from '../../design-system/ui/index.ts';
 
 interface ApprovalConfirmationProps {
   busy: boolean;
@@ -55,7 +56,7 @@ export function ApprovalConfirmation({ busy, error, record, onConfirm, onCancel 
         </p>
         {record && <label className="mt-3 block text-xs font-medium" htmlFor="approval-confirmation-comment">
           Comment (optional)
-          <textarea id="approval-confirmation-comment" rows={3} maxLength={500} value={comment} disabled={busy} onChange={(event) => setComment(event.target.value)} placeholder="Add a note for the requester and procurement, such as conditions" className="mt-1.5 block w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm font-normal text-content outline-none focus:border-accent disabled:opacity-60" />
+          <Textarea id="approval-confirmation-comment" rows={3} maxLength={500} value={comment} disabled={busy} onChange={(event) => setComment(event.target.value)} placeholder="Add a note for the requester and procurement, such as conditions" className="mt-1.5 w-full" />
         </label>}
         {error && <p className="mt-3 text-sm text-rose-600 dark:text-rose-300" role="alert">{error}</p>}
         <div className="mt-5 flex justify-end gap-2">

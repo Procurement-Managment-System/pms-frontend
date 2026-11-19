@@ -3,12 +3,13 @@
   "updated": "2026-11-19",
   "enforced": {
     "hexColorsDistinctInCss": 1318,
-    "hexColorOccurrences": 2575,
+    "hexColorOccurrences": 2568,
     "spacingPxValuesDistinct": 39,
-    "tailwindArbitraryValues": 1103,
+    "tailwindArbitraryValues": 1079,
     "inlineStyleBlocks": 84,
     "localFormatters": 43,
     "filesWithTables": 48,
+    "rawFormControls": 568,
     "filesOver400Lines": 33
   },
   "tracked": {

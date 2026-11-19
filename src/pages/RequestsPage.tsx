@@ -5,11 +5,11 @@ import {
   LuClipboardList,
   LuRotateCcw,
   LuTruck,
-  LuSearch,
-} from 'react-icons/lu';
+  } from 'react-icons/lu';
 import { requisitionsApi, resolveRequesterVisibleStatuses, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import '../styles/requests/requests.css';
 import { RequestListTable } from '../components/Requests/RequestListTable.tsx';
+import { SearchInput } from '../design-system/ui/index.ts';
 
 interface RequestsPageProps {
   onViewRequest: (id: number) => void;
@@ -160,7 +160,7 @@ export function RequestsPage({ onViewRequest, requestTitle = 'Requests', finance
         <div className="requests-finance-tabs" role="tablist" aria-label="Request status">
           {[['All', 'All statuses', requests.length], ['Pending', 'Under review', pendingCount], ['Approved', 'Approved', approvedCount], ['Declined', 'Rejected', declinedCount]].map(([label, value, count]) => <button type="button" key={label} className={status === value ? 'is-active' : ''} onClick={() => setStatus(String(value))}>{label} ({count})</button>)}
         </div>
-        <label className="requests-search"><LuSearch size={16} aria-hidden="true" /><span className="sr-only">Search requisitions</span><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search requisitions…" /></label>
+        <div className="min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder="Search requisitions…" aria-label="Search requisitions" /></div>
         <label className="requests-finance-department"><span className="sr-only">Filter by department</span><select value={department} onChange={(event) => setDepartment(event.target.value)}><option>All Departments</option>{departments.map((name) => <option key={name}>{name}</option>)}</select></label>
       </section> : <section className="requests-filter-panel" aria-label="Filter requests">
         <div className="requests-filter-heading">
@@ -177,16 +177,7 @@ export function RequestsPage({ onViewRequest, requestTitle = 'Requests', finance
             Reset filters
           </button>
         </div>
-        <label className="requests-search">
-          <LuSearch size={16} aria-hidden="true" />
-          <span className="sr-only">Search requests</span>
-          <input
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search request ID, item or department"
-          />
-        </label>
+        <div className="min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder="Search request ID, item or department" aria-label="Search requests" /></div>
         <label>
           <span className="sr-only">Filter by status</span>
           <select value={status} onChange={(event) => setStatus(event.target.value)}>

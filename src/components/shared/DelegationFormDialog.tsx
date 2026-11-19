@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { LuLoaderCircle, LuX } from 'react-icons/lu';
 import { request } from '../../api/client.ts';
+import { Input, Select, Textarea } from '../../design-system/ui/index.ts';
 
 type StaffMember = { id: number; full_name: string; username?: string };
 type StaffResponse = StaffMember[] | { results?: StaffMember[] };
@@ -77,23 +78,23 @@ export function DelegationFormDialog({ onClose }: { onClose: () => void }) {
           <form onSubmit={(event) => void submit(event)} className="grid gap-4">
             {error && <p role="alert" className="m-0 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">{error}</p>}
             <label className="grid gap-1.5 text-xs font-semibold text-content">Delegating user
-              <select required value={delegatorId} onChange={(event) => setDelegatorId(event.target.value)} disabled={loading || staff.length === 0} className="h-10 rounded-md border border-line bg-panel px-3 font-normal">
+              <Select required value={delegatorId} onChange={(event) => setDelegatorId(event.target.value)} disabled={loading || staff.length === 0}>
                 <option value="">{loading ? 'Loading users…' : 'Select a user'}</option>
                 {staff.map((member) => <option key={member.id} value={member.id}>{member.full_name || member.username}</option>)}
-              </select>
+              </Select>
             </label>
             <label className="grid gap-1.5 text-xs font-semibold text-content">Covering user
-              <select required value={delegateId} onChange={(event) => setDelegateId(event.target.value)} disabled={loading || staff.length === 0} className="h-10 rounded-md border border-line bg-panel px-3 font-normal">
+              <Select required value={delegateId} onChange={(event) => setDelegateId(event.target.value)} disabled={loading || staff.length === 0}>
                 <option value="">{loading ? 'Loading users…' : 'Select a covering user'}</option>
                 {staff.filter((member) => String(member.id) !== delegatorId).map((member) => <option key={member.id} value={member.id}>{member.full_name || member.username}</option>)}
-              </select>
+              </Select>
             </label>
             <label className="grid gap-1.5 text-xs font-semibold text-content">Reason for delegation
-              <textarea required rows={3} value={reason} onChange={(event) => setReason(event.target.value)} className="resize-y rounded-md border border-line bg-panel px-3 py-2 font-normal" />
+              <Textarea required rows={3} value={reason} onChange={(event) => setReason(event.target.value)} />
             </label>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <label className="grid gap-1.5 text-xs font-semibold text-content">Start date<input type="date" required value={startDate} onChange={(event) => setStartDate(event.target.value)} className="h-10 rounded-md border border-line bg-panel px-3 font-normal" /></label>
-              <label className="grid gap-1.5 text-xs font-semibold text-content">End date<input type="date" required min={startDate || undefined} value={endDate} onChange={(event) => setEndDate(event.target.value)} className="h-10 rounded-md border border-line bg-panel px-3 font-normal" /></label>
+              <label className="grid gap-1.5 text-xs font-semibold text-content">Start date<Input type="date" required value={startDate} onChange={(event) => setStartDate(event.target.value)} /></label>
+              <label className="grid gap-1.5 text-xs font-semibold text-content">End date<Input type="date" required min={startDate || undefined} value={endDate} onChange={(event) => setEndDate(event.target.value)} /></label>
             </div>
             {!loading && staff.length === 0 && !error && <p role="status" className="m-0 text-xs text-muted">No eligible users are available.</p>}
             <footer className="flex justify-end gap-2 border-t border-line pt-4">

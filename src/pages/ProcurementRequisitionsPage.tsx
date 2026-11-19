@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LuDownload, LuEye, LuFilter, LuPlus, LuRotateCcw, LuSearch } from 'react-icons/lu';
+import { LuDownload, LuEye, LuFilter, LuPlus, LuRotateCcw } from 'react-icons/lu';
 import type { ProcurementRuleRecord } from '../api/configuration/procurementRules.ts';
 import type { RequisitionApprovalHistory, RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
@@ -16,7 +16,7 @@ import { formatDate, formatMoney } from '../lib/format/index.ts';
 import { requisitionStatus } from '../lib/status/index.ts';
 import { StatusBadge } from '../components/status/StatusBadge.tsx';
 import { DataTable } from '../components/data/index.ts';
-import { Button, IconButton } from '../design-system/ui/index.ts';
+import { Button, IconButton, SearchInput, Select } from '../design-system/ui/index.ts';
 import { requisitionAmount } from '../lib/requisitions/index.ts';
 
 const PAGE_SIZE = 5;
@@ -245,11 +245,11 @@ export function ProcurementRequisitionsPage({ onNavigate, initialWorkflowStage }
       minWidthClass="min-w-190"
       loading={loading && !visible.length}
       toolbar={<div className="flex flex-wrap items-center gap-2">
-        <label className="flex h-9 min-w-[190px] flex-1 items-center gap-2 rounded-lg border border-line bg-panel px-2.5 text-muted"><LuSearch size={14}/><input className="min-w-0 flex-1 bg-transparent text-xs text-content outline-none placeholder:text-muted" value={search} onChange={(event) => {setSearch(event.target.value);setPage(1);}} placeholder="Search by reference, description…" aria-label="Search requisitions"/></label>
-        <label className="sr-only" htmlFor="requisition-department-filter">Department</label><select id="requisition-department-filter" className="h-9 min-w-[180px] rounded-lg border border-line bg-panel px-3 text-xs text-content" value={departmentFilter} onChange={(event) => {setDepartmentFilter(event.target.value);setPage(1);}}><option value="all">All Departments</option>{departments.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
+        <div className="min-w-0 min-w-[190px] flex-1"><SearchInput value={search} onValueChange={(value) => {setSearch(value);setPage(1);}} placeholder="Search by reference, description…" aria-label="Search requisitions" /></div>
+        <label className="sr-only" htmlFor="requisition-department-filter">Department</label><Select id="requisition-department-filter" value={departmentFilter} onChange={(event) => {setDepartmentFilter(event.target.value);setPage(1);}} className="min-w-[180px]"><option value="all">All Departments</option>{departments.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</Select>
         <button type="button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)} className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-muted hover:text-content"><LuFilter size={13}/>Filters</button>
         {filtersOpen && <>
-          <label className="grid min-w-[145px] flex-1 gap-1 text-[9px] font-semibold text-muted"><span>Value Range</span><select className="h-9 rounded-lg border border-line bg-panel px-2 text-xs font-normal text-content" value={valueFilter} onChange={(event) => {setValueFilter(event.target.value);setPage(1);}}><option value="all">All</option>{rules.map((rule) => <option key={rule.id} value={String(rule.id)}>{rule.name} · {rangeLabel(rule)}</option>)}</select></label>
+          <label className="grid min-w-[145px] flex-1 gap-1 text-[9px] font-semibold text-muted"><span>Value Range</span><Select value={valueFilter} onChange={(event) => {setValueFilter(event.target.value);setPage(1);}}><option value="all">All</option>{rules.map((rule) => <option key={rule.id} value={String(rule.id)}>{rule.name} · {rangeLabel(rule)}</option>)}</Select></label>
           <button type="button" className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-muted hover:text-content" onClick={resetFilters}><LuRotateCcw size={13}/>Reset</button>
         </>}
       </div>}

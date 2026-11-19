@@ -3,6 +3,7 @@ import { LuArrowLeft, LuCheck, LuCircleAlert, LuPackageCheck, LuTruck } from 're
 import { deliveriesApi, type DeliveryRecord } from '../api/requests/deliveries.ts';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { formatDateTime } from '../lib/format/index.ts';
+import { Textarea } from '../design-system/ui/index.ts';
 
 interface DeliveryDetailsPageProps {
   requisitionId: number;
@@ -267,16 +268,15 @@ export function DeliveryDetailsPage({
                   <label htmlFor="delivery-problem" className="block text-sm font-medium">
                     Describe the problem <span aria-hidden="true">*</span>
                   </label>
-                  <textarea
+                  <Textarea
                     id="delivery-problem"
                     required
                     rows={4}
                     maxLength={2000}
                     value={problemReason}
                     onChange={(event) => setProblemReason(event.target.value)}
-                    className="w-full rounded-lg border border-slate-300 bg-white p-3 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-600 dark:bg-[#171B2B] dark:text-white"
-                    placeholder="For example, an item is missing or damaged."
-                  />
+                   
+                    placeholder="For example, an item is missing or damaged." className="w-full" />
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="submit"

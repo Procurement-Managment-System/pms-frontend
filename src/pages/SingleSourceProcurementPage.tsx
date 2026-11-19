@@ -12,6 +12,7 @@ import type { SourcingDraftRoute } from './SourcingDraftsPage.tsx';
 import type { Navigate } from '../types';
 import { requestCode } from '../utils/recordCodes.ts';
 import { formatDate, formatDateTime, formatMoney } from '../lib/format/index.ts';
+import { Input, Select } from '../design-system/ui/index.ts';
 
 const MAX_DOCUMENT_SIZE = 10 * 1024 * 1024;
 const allowedDocumentTypes = ['application/pdf', 'image/jpeg', 'image/png'];
@@ -1053,13 +1054,11 @@ export function SingleSourceProcurementPage({
             <label className="relative block w-full sm:max-w-[320px]" htmlFor="sourcing-overview-search">
               <span className="sr-only">Search sourcing records</span>
               <LuSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" size={15} />
-              <input
+              <Input
                 id="sourcing-overview-search"
                 value={overviewSearch}
                 onChange={(event) => setOverviewSearch(event.target.value)}
-                placeholder="Search by reference, description…"
-                className="h-10 w-full rounded-lg border border-line bg-surface pl-9 pr-3 text-xs text-content placeholder:text-muted"
-              />
+                placeholder="Search by reference, description…" className="w-full" />
             </label>
           </div>
           <div className="flex gap-5 overflow-x-auto border-b border-line px-4" role="tablist" aria-label="Sourcing record views">
@@ -1529,7 +1528,7 @@ export function SingleSourceProcurementPage({
                     return <Fragment key={row.record.id}>
                       <tr className="align-middle">
                         <td className="px-3 py-2.5 text-muted">{index + 1}</td>
-                        <td className="min-w-[220px] px-3 py-2.5"><label className="sr-only" htmlFor={`batch-rfq-title-${row.record.id}`}>RFQ {index + 1} title</label><input id={`batch-rfq-title-${row.record.id}`} className="w-full rounded-md border border-line bg-panel px-2.5 py-2 text-xs text-content" maxLength={150} value={row.title} onChange={(event) => setBatchRfqTitles((current) => ({ ...current, [row.record.id]: event.target.value }))} /></td>
+                        <td className="min-w-[220px] px-3 py-2.5"><label className="sr-only" htmlFor={`batch-rfq-title-${row.record.id}`}>RFQ {index + 1} title</label><Input id={`batch-rfq-title-${row.record.id}`} maxLength={150} value={row.title} onChange={(event) => setBatchRfqTitles((current) => ({ ...current, [row.record.id]: event.target.value }))} className="w-full" /></td>
                         <td className="whitespace-nowrap px-3 py-2.5 text-content">{requestCode(row.record.id)}</td>
                         <td className="whitespace-nowrap px-3 py-2.5 text-content">{row.closing ? eatDate(row.closing) : 'Not set'}<span className="mt-0.5 block text-[10px] text-muted">{row.override.closingAt ? 'Overridden' : 'Shared'}</span></td>
                         <td className="px-3 py-2.5 text-content">{row.supplierIds.length}<span className="mt-0.5 block text-[10px] text-muted">{supplierSource}</span></td>
@@ -1765,17 +1764,16 @@ export function SingleSourceProcurementPage({
           >
             Select option
           </label>
-          <select
+          <Select
             id="sourcing-route"
-            className="w-full rounded-lg border border-line bg-panel px-3 py-3 text-sm text-content"
+           
             value={sourcingRoute}
-            onChange={(event) => setSourcingRoute(event.target.value)}
-          >
+            onChange={(event) => setSourcingRoute(event.target.value)} className="w-full">
             <option value="restricted_tender">Restricted tender</option>
             <option value="rfq_rfp">Request for quotation</option>
             <option value="rfp">Request for proposal</option>
             <option value="single_source">Single-source procurement</option>
-          </select>
+          </Select>
           {sourcingRoute === 'restricted_tender' && (
             <>
               <div className="mt-4 rounded-lg border border-line bg-surface p-4 text-sm leading-6 text-content">Prepare the tender scope, closing date, documents, and evaluation criteria for selected suppliers.</div>

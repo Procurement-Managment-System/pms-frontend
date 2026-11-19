@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LuSearch, LuUsers, LuX } from 'react-icons/lu';
+import { LuUsers, LuX } from 'react-icons/lu';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import RequestDetailsPage from './RequestDetailsPage.tsx';
 import { FinanceAlert } from '../components/finance/FinanceAlert.tsx';
 import { formatDate, formatMoney } from '../lib/format/index.ts';
 import { DataTable } from '../components/data/index.ts';
+import { SearchInput, Select } from '../design-system/ui/index.ts';
 
 type QueueTab = 'Awaiting decision' | 'Exceptions' | 'Approved' | 'Returned' | 'Rejected' | 'All';
 const tabs: QueueTab[] = ['Awaiting decision', 'Exceptions', 'Approved', 'Returned', 'Rejected', 'All'];
@@ -73,44 +74,31 @@ export function CfoApprovalQueuePage() {
       rowKey={(record) => record.id}
       toolbar={
         <div className="grid gap-2 lg:grid-cols-[minmax(220px,1fr)_160px_170px]">
-          <label className="flex min-h-9 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-muted">
-            <LuSearch size={14} />
-            <span className="sr-only">Search requests</span>
-            <input
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search requests…"
-              className="min-w-0 flex-1 bg-transparent text-xs text-content outline-none"
-            />
-          </label>
+          <SearchInput value={search} onValueChange={setSearch} placeholder="Search requests…" aria-label="Search requests" />
           <label className="sr-only" htmlFor="cfo-queue-department">
             Department
           </label>
-          <select
+          <Select
             id="cfo-queue-department"
             value={department}
-            onChange={(event) => setDepartment(event.target.value)}
-            className="min-h-9 rounded-lg border border-line bg-surface px-3 text-xs text-content"
-          >
+            onChange={(event) => setDepartment(event.target.value)}>
             <option>All departments</option>
             {departments.map((item) => (
               <option key={item}>{item}</option>
             ))}
-          </select>
+          </Select>
           <label className="sr-only" htmlFor="cfo-queue-budget">
             Budget status
           </label>
-          <select
+          <Select
             id="cfo-queue-budget"
             value={budgetStatus}
-            onChange={(event) => setBudgetStatus(event.target.value)}
-            className="min-h-9 rounded-lg border border-line bg-surface px-3 text-xs text-content"
-          >
+            onChange={(event) => setBudgetStatus(event.target.value)}>
             <option>All budget statuses</option>
             {budgetStatuses.map((item) => (
               <option key={item}>{item}</option>
             ))}
-          </select>
+          </Select>
         </div>
       }
       empty={{

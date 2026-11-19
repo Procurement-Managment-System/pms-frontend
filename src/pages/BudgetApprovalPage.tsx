@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   LuFileText,
   LuRefreshCw,
-  LuSearch,
   LuTriangleAlert,
   LuUsersRound,
   LuCircleCheck,
@@ -25,6 +24,7 @@ import { DelegationFormDialog } from '../components/shared/DelegationFormDialog.
 import '../styles/budget-holder/approval-queue.css';
 import { formatDate, formatDateTime, formatMoney, formatMoneyCompact } from '../lib/format/index.ts';
 import { DataTable } from '../components/data/index.ts';
+import { SearchInput, Textarea } from '../design-system/ui/index.ts';
 
 type RequestFilter = 'All' | 'Approved' | 'Pending' | 'Returned' | 'Rejected';
 type Decision = 'approve' | 'reject' | 'return';
@@ -640,11 +640,7 @@ export function BudgetApprovalPage({
         </div>
 
         <div className="review-filter-row">
-          <label className="review-search-field">
-            <LuSearch size={17} aria-hidden="true" />
-            <span className="sr-only">Search requests</span>
-            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search requests…" />
-          </label>
+          <div className="min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder="Search requests…" aria-label="Search requests" /></div>
           <label className="review-select-field">
             <span className="sr-only">Filter by department</span>
             <select value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)}>
@@ -1164,7 +1160,7 @@ export function BudgetApprovalPage({
                 </dl>
                 <div className="mt-3 text-[10px]"><h3 className="mb-1 text-[10px] font-medium text-muted">Attachments</h3>{detail.attachments?.length ? <ul className="m-0 grid list-none gap-1 p-0">{detail.attachments.map((attachment) => <li key={attachment.id}><a className="text-sky-800 underline" href={attachment.file} target="_blank" rel="noreferrer">{attachment.original_name || 'Open attachment'}</a></li>)}</ul> : <p className="m-0 text-muted">No attachments</p>}</div>
                 <label className="mt-3 grid gap-1 text-[10px] text-muted">Reason or comment (required to reject or return)
-                  <textarea rows={3} value={decisionNotes[selected.id] ?? ''} onChange={(event) => setDecisionNotes((current) => ({ ...current, [selected.id]: event.target.value }))} className="w-full rounded-lg border border-line bg-panel px-3 py-2 text-xs text-content" />
+                  <Textarea rows={3} value={decisionNotes[selected.id] ?? ''} onChange={(event) => setDecisionNotes((current) => ({ ...current, [selected.id]: event.target.value }))} className="w-full" />
                 </label>
                 {detail.department_budget?.exceeds_available && <p role="alert" className="mb-0 mt-2 text-[10px] font-semibold text-rose-700">This request exceeds the remaining department budget by {formatMoney(Math.abs(after ?? 0))}.</p>}
                 <div className="mt-3 grid grid-cols-3 gap-2">
@@ -1258,7 +1254,7 @@ export function BudgetApprovalPage({
                   <div className="mt-2 rounded-md border border-line bg-surface p-3">
                     <label className="flex flex-col gap-1 text-[10px] font-medium text-muted">
                       <span>{noteAction === 'reject' ? 'Reason for rejection (required)' : 'Reason for requesting changes (required)'}</span>
-                      <textarea required aria-label={noteAction === 'reject' ? 'Required rejection reason' : 'Required reason for changes'} className="w-full rounded-md border border-line bg-panel px-3 py-2 text-xs text-content" rows={2} value={decisionNotes[record.id] ?? ''} onChange={(event) => setDecisionNotes((current) => ({ ...current, [record.id]: event.target.value }))} placeholder={noteAction === 'reject' ? 'Explain why this request cannot be approved' : 'Explain what the requester needs to correct'} />
+                      <Textarea required aria-label={noteAction === 'reject' ? 'Required rejection reason' : 'Required reason for changes'} rows={2} value={decisionNotes[record.id] ?? ''} onChange={(event) => setDecisionNotes((current) => ({ ...current, [record.id]: event.target.value }))} placeholder={noteAction === 'reject' ? 'Explain why this request cannot be approved' : 'Explain what the requester needs to correct'} className="w-full" />
                       {noteAction === 'reject' && <span className="font-normal text-muted">The requester will receive this reason in a notification.</span>}
                     </label>
                     <div className="mt-2 flex justify-end"><button type="button" className={noteAction === 'reject' ? 'danger-button !px-3 !py-1.5' : 'secondary-button !px-3 !py-1.5'} disabled={!(decisionNotes[record.id] ?? '').trim() || savingId === record.id} onClick={() => void decide(record, noteAction)}>{savingId === record.id ? 'Saving…' : noteAction === 'reject' ? 'Confirm rejection' : 'Send back with reason'}</button></div>

@@ -7,6 +7,7 @@ import { LuTriangleAlert } from 'react-icons/lu';
 import { formatDate, formatMoney } from '../../../lib/format/index.ts';
 import { budgetHealthStatus } from '../../../lib/status/index.ts';
 import { StatusBadge } from '../../status/StatusBadge.tsx';
+import { Select } from '../../../design-system/ui/index.ts';
 
 export function BudgetPageHeader({ title, departmentName, onBack, backLabel = 'Requests' }: { title: string; departmentName?: string; onBack: () => void; backLabel?: string }) {
   return <div className="flex min-w-0 flex-col gap-1">
@@ -69,7 +70,7 @@ export function BudgetCommitmentsTable({ items, onViewRequest }: { items: Budget
 }
 
 export function BudgetPeriodSelector({ value, periods, onChange }: { value: string; periods: string[]; onChange: (period: string) => void }) {
-  return <label className="block w-full sm:w-auto"><span className="sr-only">Budget period</span><select className="min-h-9 w-full min-w-0 rounded-lg border border-line bg-panel px-3 py-2 text-[11px] text-content sm:min-w-[150px]" value={value} onChange={(event) => onChange(event.target.value)}><option value="all">All periods</option>{periods.map((period) => <option key={period} value={period}>{labelPeriod(period)}</option>)}</select></label>;
+  return <label className="block w-full sm:w-auto"><span className="sr-only">Budget period</span><Select value={value} onChange={(event) => onChange(event.target.value)} className="w-full min-w-0 sm:min-w-[150px]"><option value="all">All periods</option>{periods.map((period) => <option key={period} value={period}>{labelPeriod(period)}</option>)}</Select></label>;
 }
 
 export function BudgetErrorState({ status, message, onRetry }: { status?: number; message: string; onRetry: () => void }) {

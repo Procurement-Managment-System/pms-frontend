@@ -5,6 +5,7 @@ import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.ts
 import { requestCode } from '../utils/recordCodes.ts';
 import { DataTable, ProgressCell } from '../components/data/index.ts';
 import { formatDate } from '../lib/format/index.ts';
+import { Input, Select } from '../design-system/ui/index.ts';
 
 type Status = 'Expected' | 'In Transit' | 'Partially Delivered' | 'Delivered' | 'Overdue';
 type Filter = 'All Deliveries' | 'Expected Deliveries' | 'In Transit' | 'Partially Delivered' | 'Delivered' | 'Overdue';
@@ -113,10 +114,10 @@ export function ProcurementDeliveriesPage() {
       {tabs.map((tab) => <button key={tab.label} type="button" role="tab" aria-selected={filter === tab.label} onClick={() => { setFilter(tab.label); setStatusFilter(tab.label); }} className={`flex shrink-0 items-center gap-2 rounded-t-lg px-3 py-2.5 text-[11px] font-semibold ${filter === tab.label ? 'bg-violet-600 text-white' : 'text-muted hover:bg-surface hover:text-content'}`}>{tab.label}{tab.count !== undefined && <span className="rounded-full bg-white/15 px-1.5 py-0.5">{tab.count}</span>}</button>)}
     </div>
     <div className="flex flex-wrap items-center gap-2">
-      <label className="relative min-w-[230px] flex-1"><span className="sr-only">Search purchase orders, supplier or items</span><LuSearch size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted"/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by PO, supplier, item…" className="h-10 w-full rounded-lg border border-line bg-panel pl-9 pr-3 text-xs text-content"/></label>
-      <select aria-label="Campus" value={campusFilter} className="h-10 rounded-lg border border-line bg-panel px-3 text-xs text-content" onChange={(event) => setCampusFilter(event.target.value)}><option value="">All Campuses</option>{[...new Set(records.map((record) => record.campus).filter(Boolean))].map((campus) => <option key={campus} value={campus}>{campus}</option>)}</select>
-      <select aria-label="Supplier" value={supplierFilter} className="h-10 rounded-lg border border-line bg-panel px-3 text-xs text-content" onChange={(event) => setSupplierFilter(event.target.value)}><option value="">All Suppliers</option>{[...new Set(records.map((record) => record.proposed_supplier).filter(Boolean))].map((supplier) => <option key={supplier} value={supplier}>{supplier}</option>)}</select>
-      <select aria-label="Status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as Filter)} className="h-10 rounded-lg border border-line bg-panel px-3 text-xs text-content">{tabs.map((tab) => <option key={tab.label}>{tab.label}</option>)}</select>
+      <label className="relative min-w-[230px] flex-1"><span className="sr-only">Search purchase orders, supplier or items</span><LuSearch size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted"/><Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by PO, supplier, item…" className="w-full" /></label>
+      <Select aria-label="Campus" value={campusFilter} onChange={(event) => setCampusFilter(event.target.value)}><option value="">All Campuses</option>{[...new Set(records.map((record) => record.campus).filter(Boolean))].map((campus) => <option key={campus} value={campus}>{campus}</option>)}</Select>
+      <Select aria-label="Supplier" value={supplierFilter} onChange={(event) => setSupplierFilter(event.target.value)}><option value="">All Suppliers</option>{[...new Set(records.map((record) => record.proposed_supplier).filter(Boolean))].map((supplier) => <option key={supplier} value={supplier}>{supplier}</option>)}</Select>
+      <Select aria-label="Status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as Filter)}>{tabs.map((tab) => <option key={tab.label}>{tab.label}</option>)}</Select>
       <button type="button" onClick={() => { setQuery(''); setCampusFilter(''); setSupplierFilter(''); setFilter('All Deliveries'); setStatusFilter('All Deliveries'); }} className="h-10 rounded-lg border border-line px-3 text-xs font-semibold text-content">Reset</button>
     </div>
     <DataTable

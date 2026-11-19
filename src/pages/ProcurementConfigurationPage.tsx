@@ -2,9 +2,10 @@ import { useApiCollection } from '../hooks/useApiCollection.ts';
 import { catalogueCategories } from '../utils/catalogueCategories.ts';
 import { ApiFeedback } from '../components/ui/ApiFeedback.tsx';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import { LuArrowRight, LuSearch, LuTrash2, LuX } from 'react-icons/lu';
+import { LuArrowRight, LuTrash2, LuX } from 'react-icons/lu';
 import { ProcurementCategoriesSection } from '../components/procurement/ProcurementCategoriesSection.tsx';
 import { SupplierManagementWorkspace } from '../components/procurement/SupplierManagementWorkspace.tsx';
+import { SearchInput } from '../design-system/ui/index.ts';
 
 type ItemType = 'Goods' | 'Service';
 type ItemStatus = 'Approved' | 'Submitted to Finance' | 'Under review' | 'Rejected';
@@ -167,14 +168,7 @@ export function ProcurementConfigurationPage({
       {tab === 'Catalogue' ? (
         <>
           <div className="catalogue-filters">
-            <label className="search-box">
-              <LuSearch size={17} aria-hidden="true" />
-              <input
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search item or catalogue code"
-              />
-            </label>
+            <div className="min-w-0"><SearchInput value={query} onValueChange={setQuery} placeholder="Search item or catalogue code" /></div>
             <select
               aria-label="Filter by category"
               value={category}

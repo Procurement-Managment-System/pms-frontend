@@ -32,7 +32,7 @@ import { formatDate, formatMoney } from '../lib/format/index.ts';
 import { requisitionStatus } from '../lib/status/index.ts';
 import { StatusBadge } from '../components/status/StatusBadge.tsx';
 import { CHART_COLOURS, seriesColour } from '../lib/chart/colours.ts';
-import { Button } from '../design-system/ui/index.ts';
+import { Button, Select } from '../design-system/ui/index.ts';
 import { DataTable } from '../components/data/index.ts';
 
 const statusColors: Record<string, string> = {
@@ -162,7 +162,7 @@ export function ProcurementOfficerDashboard({ navigate }: { navigate: Navigate }
           )}
         </DashboardPanel>
 
-        <DashboardPanel title="Requests by Department" action={<label className="flex items-center gap-2 text-[10px] text-muted"><span className="sr-only">Graph period</span><select aria-label="Requests by department period" value={periodDays} onChange={(event) => setPeriodDays(Number(event.target.value))} className="rounded-md border border-line bg-panel px-2 py-1.5 text-content"><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option><option value={365}>Last 12 months</option></select></label>}>
+        <DashboardPanel title="Requests by Department" action={<label className="flex items-center gap-2 text-[10px] text-muted"><span className="sr-only">Graph period</span><Select aria-label="Requests by department period" value={periodDays} onChange={(event) => setPeriodDays(Number(event.target.value))}><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option><option value={365}>Last 12 months</option></Select></label>}>
           <p className="mb-2 mt-0 text-[10px] text-muted">Requisition counts by department, based on creation date.</p>
           {loading ? <p className="text-xs text-muted">Loading department requests…</p> : departmentData.length === 0 ? <p className="py-10 text-center text-xs text-muted">No department requests in this period.</p> : (
             <div className="h-[190px] w-full"><ResponsiveContainer width="100%" height="100%"><BarChart data={departmentData} margin={{ top: 8, right: 8, left: -18, bottom: 4 }}><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--line)" /><XAxis dataKey="department" tick={{ fontSize: 10, fill: 'var(--muted)' }} axisLine={{ stroke: 'var(--line)' }} tickLine={false} interval={0} angle={departmentData.length > 4 ? -15 : 0} textAnchor={departmentData.length > 4 ? 'end' : 'middle'} height={departmentData.length > 4 ? 45 : 30} /><YAxis allowDecimals={false} tick={{ fontSize: 10, fill: 'var(--muted)' }} axisLine={false} tickLine={false} /><Tooltip formatter={(value) => [value, 'Requests']} /><Bar dataKey="requests" name="Requests" radius={[5, 5, 0, 0]} maxBarSize={48}>{departmentData.map((item, index) => <Cell key={item.department} fill={seriesColour(index)} />)}</Bar></BarChart></ResponsiveContainer></div>

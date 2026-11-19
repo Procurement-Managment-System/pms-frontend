@@ -1,10 +1,11 @@
 import { adminConfigurationApi } from '../../../api/settings/systemSettings.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { LuCirclePlus, LuSearch } from 'react-icons/lu';
+import { LuCirclePlus } from 'react-icons/lu';
 import type { Department, User } from '../../../types';
 import { buildDepartment, filterDepartments } from '../../../utils/departmentUtils.ts';
 import { sequentialRecordCode } from '../../../utils/recordCodes.ts';
+import { SearchInput } from '../../../design-system/ui/index.ts';
 
 interface DepartmentManagementProps {
   departments: Department[];
@@ -274,18 +275,10 @@ export function DepartmentManagement({
               </div>
 
               <div className="department-filters">
-                <label className="department-search">
-                  <LuSearch size={18} aria-hidden="true" />
-                  <input
-                    aria-label="Search department or head"
-                    placeholder="Search department or head"
-                    value={query}
-                    onChange={(event) => {
-                      setQuery(event.target.value);
+                <div className="min-w-0"><SearchInput value={query} onValueChange={(value) => {
+                      setQuery(value);
                       setPage(0);
-                    }}
-                  />
-                </label>
+                    }} placeholder="Search department or head" aria-label="Search department or head" /></div>
                 <select
                   aria-label="Filter departments by campus"
                   value={campusFilter}

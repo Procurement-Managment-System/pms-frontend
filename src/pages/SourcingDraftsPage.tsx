@@ -5,7 +5,7 @@ import { LuArrowLeft, LuSearch } from 'react-icons/lu';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { requestCode } from '../utils/recordCodes.ts';
 import { DataTable } from '../components/data/index.ts';
-import { Badge, Button } from '../design-system/ui/index.ts';
+import { Badge, Button, Input } from '../design-system/ui/index.ts';
 
 export type SourcingDraftRoute = 'RFQ' | 'RFP' | 'Tender' | 'Single-source';
 
@@ -164,12 +164,10 @@ export default function SourcingDraftsPage({
           <label className="relative block w-full sm:max-w-[280px]">
             <span className="sr-only">Search drafts by title or requisition</span>
             <LuSearch size={14} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-            <input
+            <Input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search by title or requisition"
-              className="h-9 w-full rounded-lg border border-line bg-surface pl-9 pr-3 text-xs text-content"
-            />
+              placeholder="Search by title or requisition" className="w-full" />
           </label>
         </div>
 

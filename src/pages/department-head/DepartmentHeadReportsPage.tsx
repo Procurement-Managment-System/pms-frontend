@@ -5,7 +5,6 @@ import {
   LuFileText,
   LuListFilter,
   LuRefreshCw,
-  LuSearch,
   LuX,
 } from 'react-icons/lu';
 import { DepartmentHeadFrame } from '../../components/layout/DepartmentHeadFrame.tsx';
@@ -16,6 +15,7 @@ import type { SavedRequisition } from '../../api/requisitions/RequisitionService
 import '../../styles/department-head/createPurchaseRequest.css';
 import '../../styles/department-head/compactWorkspaceTypography.css';
 import { formatDate } from '../../lib/format/index.ts';
+import { SearchInput } from '../../design-system/ui/index.ts';
 
 type RequisitionStatus = SavedRequisition['status'];
 type ReportKind = 'requests' | 'spending' | 'procurement_activity';
@@ -278,7 +278,7 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme }: {
         </section>
 
         <section className="dh-reports-toolbar" aria-label="Report filters">
-          <label className="dh-reports-search"><LuSearch size={14} aria-hidden="true" /><span className="sr-only">Search reports</span><input type="search" value={reportSearch} onChange={(event) => setReportSearch(event.target.value)} placeholder="Search report name or record..." /></label>
+          <div className="min-w-0"><SearchInput value={reportSearch} onValueChange={setReportSearch} placeholder="Search report name or record..." aria-label="Search reports" /></div>
           <label className="sr-only" htmlFor="reports-period">Reporting period</label>
           <div className="dh-reports-select-wrap"><LuCalendarDays size={13} aria-hidden="true" /><select id="reports-period" value={period} onChange={(event) => setPeriod(event.target.value as ReportPeriod)}><option value="all">All periods</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="year">Last year</option></select></div>
           <label className="sr-only" htmlFor="reports-department">Department</label>

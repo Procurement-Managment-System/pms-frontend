@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { LuActivity, LuCalendarDays, LuCheck, LuDownload, LuFileText, LuRefreshCw, LuSearch, LuTriangleAlert, LuX } from 'react-icons/lu';
+import { LuActivity, LuCalendarDays, LuCheck, LuDownload, LuFileText, LuRefreshCw, LuTriangleAlert, LuX } from 'react-icons/lu';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import { activityApi, type AuditActivityRecord, type AuditLogFilters } from '../api/activity.ts';
 import { FinanceAlert } from '../components/finance/FinanceAlert.tsx';
@@ -8,6 +8,7 @@ import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/req
 import '../styles/finance-audit-trail.css';
 import { formatDateTime, formatMoney } from '../lib/format/index.ts';
 import { DataTable } from '../components/data/index.ts';
+import { Input, SearchInput } from '../design-system/ui/index.ts';
 
 const PAGE_SIZE = 10;
 const dateValue = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -149,11 +150,11 @@ export function FinanceAuditTrailPage({ audience = 'Finance' }: { audience?: str
       loading={loading}
       toolbar={<div className="grid gap-3">
         <div className="grid gap-3 xl:grid-cols-[minmax(220px,1.5fr)_minmax(170px,.8fr)_repeat(4,minmax(120px,.7fr))]">
-        <label className="flex min-h-9 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-muted"><LuSearch size={14}/><input className="min-w-0 flex-1 bg-transparent text-xs text-content outline-none placeholder:text-muted" aria-label="Search audit records" placeholder="Search by reference or transaction ID…" value={search} onChange={(event) => {setSearch(event.target.value);setPage(1);}}/></label>
+        <SearchInput value={search} onValueChange={(value) => {setSearch(value);setPage(1);}} placeholder="Search by reference or transaction ID…" aria-label="Search audit records" />
         <label className="flex min-h-9 items-center gap-2 rounded-lg border border-line bg-surface px-2 text-muted"><LuCalendarDays size={13}/><input aria-label="Date from" className="w-full min-w-0 bg-transparent text-[10px] text-content" type="date" value={dateFrom} onChange={(event) => {setDateFrom(event.target.value);setPage(1);}}/><span className="text-muted">–</span><input aria-label="Date to" className="w-full min-w-0 bg-transparent text-[10px] text-content" type="date" value={dateTo} onChange={(event) => {setDateTo(event.target.value);setPage(1);}}/></label>
         <TextFilter label="Activity Type" value={activityType} onChange={(value) => {setActivityType(value);setPage(1);}}/>
         <TextFilter label="Module" value={module} onChange={(value) => {setModule(value);setPage(1);}}/>
-        <label className="grid min-w-0 gap-1 text-[8px] font-semibold text-muted"><span>User</span><input aria-label="User ID" className="h-9 min-w-0 rounded-lg border border-line bg-surface px-2 text-[10px] font-normal text-content" inputMode="numeric" placeholder="Any user" value={user} onChange={(event) => {setUser(event.target.value.replace(/\D/g, ''));setPage(1);}}/></label>
+        <label className="grid min-w-0 gap-1 text-[8px] font-semibold text-muted"><span>User</span><Input aria-label="User ID" inputMode="numeric" placeholder="Any user" value={user} onChange={(event) => {setUser(event.target.value.replace(/\D/g, ''));setPage(1);}} className="min-w-0" /></label>
         <div className="flex gap-2"><div className="min-w-0 flex-1"><TextFilter label="Status" value={status} onChange={(value) => {setStatus(value);setPage(1);}}/></div><button type="button" onClick={clearFilters} className="inline-flex items-center gap-1 self-end whitespace-nowrap rounded-lg px-2 py-2 text-[10px] font-semibold text-accent hover:bg-surface"><LuX size={12}/>Clear</button></div>
       </div>
         <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-muted"><span>{statusMatches ? 'Showing all matching records.' : 'Filters apply to all records.'}</span><button type="button" onClick={() => void exportCsv()} disabled={loading || !count} className="inline-flex items-center gap-1 rounded-md border border-line bg-panel px-2.5 py-1.5 font-semibold text-content disabled:opacity-50"><LuDownload size={12}/>Export all filtered CSV</button></div>
@@ -225,7 +226,7 @@ function SummaryCard({label,value,note,icon,tone}:{label:string;value:string;not
   return <article className="rounded-xl border border-line bg-panel p-3"><div className="flex items-center gap-3"><span className={`grid size-10 shrink-0 place-items-center rounded-lg ${tone==='success'?'bg-emerald-500/10 text-emerald-600 dark:text-emerald-300':tone==='warning'?'bg-amber-500/10 text-amber-700 dark:text-amber-300':'bg-accent/10 text-accent'}`}>{icon}</span><div className="min-w-0"><p className="m-0 text-[9px] font-semibold uppercase tracking-wide text-muted">{label}</p><strong className="mt-1 block text-xl font-bold text-content">{value}</strong><small className="mt-1 block text-[9px] text-muted">{note}</small></div></div></article>;
 }
 function TextFilter({label,value,onChange}:{label:string;value:string;onChange:(value:string)=>void}){
-  return <label className="grid min-w-0 gap-1 text-[8px] font-semibold text-muted"><span>{label}</span><input className="h-9 min-w-0 rounded-lg border border-line bg-surface px-2 text-[10px] font-normal text-content" value={value} onChange={(event)=>onChange(event.target.value)} placeholder={`All ${label.toLocaleLowerCase()}s`}/></label>;
+  return <label className="grid min-w-0 gap-1 text-[8px] font-semibold text-muted"><span>{label}</span><Input value={value} onChange={(event)=>onChange(event.target.value)} placeholder={`All ${label.toLocaleLowerCase()}s`} className="min-w-0" /></label>;
 }
 
 function DetailSection({title,children}:{title:string;children:ReactNode}){
