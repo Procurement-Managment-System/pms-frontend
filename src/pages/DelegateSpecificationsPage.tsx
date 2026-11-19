@@ -13,6 +13,7 @@ import {
   type DelegatedSpecificationRequest,
 } from '../utils/delegationStore.ts';
 import '../styles/department-head/createPurchaseRequest.css';
+import { SearchInput } from '../design-system/ui/index.ts';
 
 type LoadStatus = 'loading' | 'empty' | 'error' | 'success';
 
@@ -118,7 +119,6 @@ export function DelegateSpecificationsPage({
       activePage="requests"
       // Delegated specifications sit under Purchase requests, so that item still opens the list.
       onReselect={() => onNavigate('Purchase Requests')}
-      header={{ searchPlaceholder: 'Search assigned requests...', searchValue: search, onSearch: setSearch }}
       mainClassName="purchase-main delegate-main"
     >
           <div className="purchase-heading">
@@ -137,6 +137,14 @@ export function DelegateSpecificationsPage({
               </p>
             </div>
           </div>
+
+          <SearchInput
+            className="delegate-search max-w-[420px]"
+            aria-label="Search assigned requests"
+            placeholder="Search assigned requests..."
+            value={search}
+            onValueChange={setSearch}
+          />
 
           {notice && (
             <p

@@ -85,7 +85,6 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme }: {
   dark: boolean;
   toggleTheme: () => void;
 }) {
-  const [workspaceSearch, setWorkspaceSearch] = useState('');
   const [types, setTypes] = useState<ReportType[]>([]);
   const [history, setHistory] = useState<ReportHistoryItem[]>([]);
   const [departmentSummary, setDepartmentSummary] = useState<DepartmentDashboardResponse | null>(null);
@@ -270,7 +269,6 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme }: {
     activePage="reports"
     className="dh-reports-screen"
     contentClassName="min-w-0"
-    header={{ onNotice: (message) => { setReportMessage(message); setReportMessageKind('info'); }, searchValue: workspaceSearch, onSearch: setWorkspaceSearch }}
     mainClassName="purchase-main department-head-requests flex min-w-0 flex-col gap-4 dh-reports-main"
   >
         <section className="dh-reports-page-heading" aria-labelledby="department-reports-title">

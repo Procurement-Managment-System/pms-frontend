@@ -34,7 +34,6 @@ export function DepartmentHeadPurchaseRequestsPage({ onCreateRequest, onViewRequ
     activePage="requests"
     approvalCount={requests.approvalCount}
     className="dh-purchase-requests-page"
-    header={{ demoMode, onNotice: requests.setNotice, searchValue: requests.search, onSearch: requests.updateSearch }}
     mainClassName="purchase-main department-head-requests"
   >
         <div className="purchase-heading">

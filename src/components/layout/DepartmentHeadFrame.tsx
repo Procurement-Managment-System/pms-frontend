@@ -1,8 +1,20 @@
 import { useState, type ReactNode } from 'react';
 import { cx } from '../../lib/cx.ts';
-import { DepartmentHeadHeader, type DepartmentHeadHeaderProps } from './DepartmentHeadHeader.tsx';
+import './departmentHeadFrame.css';
 import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from './DepartmentHeadSidebar.tsx';
-import { useDepartmentHeadNavigation } from './departmentHeadNavigation.ts';
+import { Header } from './Header.tsx';
+import {
+  useDepartmentHeadNavigation,
+  useDepartmentHeadTopBar,
+  type DepartmentHeadTopBarActions,
+} from './departmentHeadNavigation.ts';
+
+const NO_TOP_BAR_ACTIONS: DepartmentHeadTopBarActions = {
+  openPage: () => {},
+  openRequest: () => {},
+  openApprovalRequest: () => {},
+  checkoutCart: () => {},
+};
 
 /**
  * - `page`: the usual Department Head page (sidebar, then a column with the top bar and content).
@@ -11,16 +23,22 @@ import { useDepartmentHeadNavigation } from './departmentHeadNavigation.ts';
  */
 export type DepartmentHeadFrameLayout = 'page' | 'full-height' | 'app';
 
-const FRAME: Record<DepartmentHeadFrameLayout, { root: string; content: string }> = {
-  page: { root: 'purchase-screen department-head-screen', content: 'purchase-content' },
+/** The shared app shell around every Department Head page, as for the other roles. */
+const SHELL =
+  'app app-shell operations-shell grid grid-cols-1 sm:grid-cols-[max-content_minmax(0,1fr)]';
+
+/**
+ * The column beside the sidebar carries the Department Head page styles (`outer`), and the
+ * element inside it lays out the top bar above the scrolling page (`inner`), as before.
+ */
+const CONTENT: Record<DepartmentHeadFrameLayout, { outer: string; inner: string }> = {
+  page: { outer: 'purchase-screen department-head-screen', inner: 'purchase-content' },
   'full-height': {
-    root: 'department-head-screen grid h-screen min-h-0 w-full grid-cols-[200px_minmax(0,1fr)] overflow-hidden bg-surface font-sans text-content max-[760px]:grid-cols-1',
-    content: 'grid h-full min-h-0 min-w-0 grid-rows-[56px_minmax(0,1fr)] overflow-hidden',
+    outer:
+      'department-head-screen h-screen min-h-0 overflow-hidden bg-surface font-sans text-content',
+    inner: 'grid h-full min-h-0 min-w-0 grid-rows-[56px_minmax(0,1fr)] overflow-hidden',
   },
-  app: {
-    root: 'app app-shell operations-shell grid grid-cols-1 sm:grid-cols-[max-content_minmax(0,1fr)]',
-    content: 'purchase-content',
-  },
+  app: { outer: '', inner: 'purchase-content' },
 };
 
 interface DepartmentHeadFrameProps {
@@ -35,8 +53,6 @@ interface DepartmentHeadFrameProps {
   hidePurchaseRequests?: boolean;
   /** Replaces the workspace's sidebar navigation, for pages that need their own. */
   onNavigate?: (page: DepartmentHeadNavPage) => void;
-  /** Top bar settings. The frame supplies the menu button, and the settings button opens Profile by default. */
-  header?: Omit<DepartmentHeadHeaderProps, 'onOpenMenu'>;
   layout?: DepartmentHeadFrameLayout;
   /** Extra classes on the outer element, usually a page name such as `dh-budget-page`. */
   className?: string;
@@ -55,7 +71,6 @@ export function DepartmentHeadFrame({
   approvalCount,
   hidePurchaseRequests,
   onNavigate,
-  header,
   layout = 'page',
   className,
   contentClassName,
@@ -64,6 +79,7 @@ export function DepartmentHeadFrame({
 }: DepartmentHeadFrameProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const workspaceNavigate = useDepartmentHeadNavigation();
+  const topBar = useDepartmentHeadTopBar() ?? NO_TOP_BAR_ACTIONS;
   const theme =
     layout === 'app' ? (dark ? 'dark' : 'light') : dark ? 'theme-dark dark' : 'theme-light';
   function navigate(page: DepartmentHeadNavPage) {
@@ -73,7 +89,7 @@ export function DepartmentHeadFrame({
     else workspaceNavigate?.(page);
   }
   return (
-    <div className={cx(FRAME[layout].root, className, theme)}>
+    <div className={cx(SHELL, dark ? 'dark' : 'light')}>
       <DepartmentHeadSidebar
         activePage={activePage}
         activeRequestItem={activeRequestItem}
@@ -85,13 +101,27 @@ export function DepartmentHeadFrame({
         onCloseMobile={() => setMenuOpen(false)}
         onNavigate={navigate}
       />
-      <div className={cx(FRAME[layout].content, contentClassName)}>
-        <DepartmentHeadHeader
-          onOpenProfile={() => navigate('profile')}
-          {...header}
-          onOpenMenu={() => setMenuOpen((open) => !open)}
-        />
-        <main className={mainClassName}>{children}</main>
+      <div
+        className={cx(
+          'app-shell-content dh-shell-content min-w-0',
+          CONTENT[layout].outer,
+          className,
+          layout !== 'app' && theme,
+        )}
+      >
+        <div className={cx(CONTENT[layout].inner, contentClassName)}>
+          <Header
+            data={null}
+            navigate={topBar.openPage}
+            openSidebar={() => setMenuOpen((open) => !open)}
+            onOpenRequest={topBar.openRequest}
+            onOpenApprovalRequest={topBar.openApprovalRequest}
+            onOpenDelivery={topBar.openRequest}
+            onOpenConfigurationChange={() => topBar.openPage('Notifications')}
+            onCheckoutCart={topBar.checkoutCart}
+          />
+          <main className={mainClassName}>{children}</main>
+        </div>
       </div>
     </div>
   );

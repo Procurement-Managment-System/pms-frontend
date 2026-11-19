@@ -284,7 +284,6 @@ export function DepartmentHeadApprovalsPage({
       hidePurchaseRequests
       approvalCount={pending.length}
       className="approvals-workspace"
-      header={{ showSearchIcon: true, searchPlaceholder: 'Search by name, request ID, supplier...' }}
       mainClassName="purchase-main approval-main"
     >
           <header className="approval-page-heading">

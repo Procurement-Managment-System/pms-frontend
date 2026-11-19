@@ -189,13 +189,6 @@ export function DepartmentHeadHelpSupportPage({
       toggleTheme={toggleTheme}
       activePage="help"
       className="help-support-page"
-      header={{
-        showSearchIcon: true,
-        searchPlaceholder: 'Search by name, request ID, supplier...',
-        searchValue: search,
-        onSearch: setSearch,
-        onNotice: setNotice,
-      }}
       mainClassName="min-h-0 overflow-y-auto overscroll-contain bg-surface px-3 py-3.5 lg:px-4"
     >
           <div className="mx-auto grid max-w-[1420px] gap-3">
