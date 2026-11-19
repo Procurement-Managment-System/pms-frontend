@@ -1035,3 +1035,49 @@ Dashboards that showed the backend's own status text, or the raw code (the Depar
 **Checks:** lint (0 errors, 125 existing warnings), check:ui (baseline locks in 34 fewer hex colours and 31 fewer arbitrary values), check:boundaries, `npm test` (190), `test:ui` (191), build, e2e (112).
 
 **Phase 4 is complete.** Next: Phase 5, the two dashboard templates. The plan goes here for approval first.
+
+## Working mode from 2026-11-19: "go fast"
+
+Asked for: all remaining phases, without lowering quality. From Phase 5 on:
+
+- One PR per phase.
+- I take the recommended option and record each decision here instead of asking first. I only stop for something hard to undo.
+- Branches are stacked, so they can be merged in order.
+- Each PR still carries before/after screenshots and the full set of checks.
+
+## Phase 5 — dashboards
+
+### Decisions
+
+- Keep both templates and their own looks: workspace panels (System Admin, General User, Supplier) and role overview (every other role). Share the building blocks underneath instead of merging the layouts.
+- Panels keep the `card` / `card-heading` class names, so each template's existing styling still applies. Only the markup and behaviour are shared.
+- Chart colours: one palette (`--chart-purple/amber/coral/green/blue/lilac`). Near-duplicate shades are merged. The admin activity charts keep their own purple gradient, which is part of the workspace template's look.
+- "View all" links and "New Request" buttons are brand purple instead of dark green.
+
+### Results
+
+**Added**
+
+- `components/dashboard/`: `DashboardPanel`, `PanelLink` and `StatCard` (plain and tinted looks). 4 tests replace the old `ui/Card` tests.
+- `lib/chart/colours` and the `--chart-*` tokens.
+- `DataTable framed={false}`, for tables inside panels.
+
+**Replaced**
+
+- `components/ui/Card` (12 files) and `components/ui/MetricCard` are deleted.
+- The `RoleDashboardLayout` inline metric card is now `StatCard`.
+- The CFO and Budget Holder hand-built panels are `DashboardPanel`.
+- Recent-records tables on the procurement, store manager, Department Head and Finance overviews are `DataTable`s.
+- Chart hex values in six dashboard files now come from the shared palette.
+
+**Also fixed:** the Department Head `.purchase-screen` button and field resets now sit in `@layer base`. Unlayered, they turned the design-system Button's text dark on purple. Department Head buttons that set their own colour or weight (Approvals history, Reports, the new-request form) now show it.
+
+**Screens:** `5-dashboards-1.png` and `5-dashboards-2.png` show the CFO, Budget Holder, procurement, store manager, Department Head and Finance overviews.
+
+- The panels are slightly tighter.
+- Tables have the shared header row and right-aligned amounts.
+- Empty and error states are the shared ones.
+- View all and New Request are purple.
+- The workspace-template screens are unchanged.
+
+**Checks:** lint (0 errors, 125 existing warnings), check:ui (baseline locks in fewer hex colours and arbitrary values), check:boundaries, `npm test` (190), `test:ui` (191), build, e2e (112).
