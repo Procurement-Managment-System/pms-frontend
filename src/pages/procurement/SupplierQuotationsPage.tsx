@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
-import { LuArrowLeft, LuExternalLink, LuFilter, LuSearch } from 'react-icons/lu';
+import { LuArrowLeft, LuExternalLink, LuFilter } from 'react-icons/lu';
 import { DashboardPageLayout } from '../../components/layout/DashboardPageLayout.tsx';
 import { ProcurementWorkflowStages } from '../../components/procurement/ProcurementWorkflowStages.tsx';
 import { SupplierQuotationDetailsPage } from './SupplierQuotationDetailsPage.tsx';
 import { formatAmount } from '../../lib/format/index.ts';
 import { DataTable } from '../../components/data/index.ts';
-import { Badge, Button } from '../../design-system/ui/index.ts';
+import { Badge, Button, SearchInput } from '../../design-system/ui/index.ts';
 
 type QuoteStatus = 'Completed' | 'Not assigned';
 type QuoteTab = 'All' | 'Opened' | 'Unopened';
@@ -85,7 +85,7 @@ export function SupplierQuotationsPage({ onBack, onNavigateStage, requisitionVie
       minWidthClass="min-w-240"
       toolbar={<div className="grid gap-3">
         <div className="flex flex-wrap items-center gap-2">
-        <label className="flex h-9 min-w-[190px] flex-1 items-center gap-2 rounded-lg border border-line bg-panel px-2.5 text-muted"><LuSearch size={14}/><input className="min-w-0 flex-1 bg-transparent text-xs text-content outline-none placeholder:text-muted" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by reference, supplier…" aria-label="Search supplier quotations"/></label>
+        <div className="min-w-0 min-w-[190px] flex-1"><SearchInput value={search} onValueChange={setSearch} placeholder="Search by reference, supplier…" aria-label="Search supplier quotations" /></div>
         <button type="button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-muted transition-colors hover:border-accent hover:bg-accent hover:text-white"><LuFilter size={13}/>Filters</button>
         {filtersOpen && <label className="flex h-9 items-center gap-2 rounded-lg border border-line bg-panel px-2 text-[10px] text-muted"><span>Status</span><select aria-label="Filter quotations by status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as 'all' | QuoteStatus)} className="bg-transparent text-xs text-content"><option value="all">All statuses</option><option value="Completed">Completed</option><option value="Not assigned">Not assigned</option></select></label>}
       </div>

@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { LuCheck, LuPackage, LuPlus, LuSearch, LuX } from 'react-icons/lu';
+import { LuCheck, LuPackage, LuPlus, LuX } from 'react-icons/lu';
 import type { LookupOption } from '../../api/requisitions/LookupService.ts';
 import './catalogueItemPicker.css';
+import { SearchInput } from '../../design-system/ui/index.ts';
 
 export function CatalogueItemPicker({
   items,
@@ -51,20 +52,10 @@ export function CatalogueItemPicker({
           <LuX size={18} />
         </button>
       </header>
-      <label className="requisition-catalogue-search">
-        <LuSearch size={17} aria-hidden="true" />
-        <input
-          autoFocus
-          type="search"
-          aria-label="Search catalogue items"
-          placeholder="Search by name, code or category"
-          value={query}
-          onChange={(event) => {
-            setQuery(event.target.value);
+      <div className="min-w-0"><SearchInput value={query} onValueChange={(value) => {
+            setQuery(value);
             setLimit(20);
-          }}
-        />
-      </label>
+          }} placeholder="Search by name, code or category" aria-label="Search catalogue items" autoFocus /></div>
       {loading ? (
         <p role="status">Loading catalogue...</p>
       ) : error && !items.length ? (

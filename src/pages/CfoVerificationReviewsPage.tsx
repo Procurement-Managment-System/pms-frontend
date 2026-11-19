@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LuTriangle, LuClock3, LuDownload, LuFileText, LuSearch, LuX } from 'react-icons/lu';
+import { LuTriangle, LuClock3, LuDownload, LuFileText, LuX } from 'react-icons/lu';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import { formatAmount, formatDate, formatMoney } from '../lib/format/index.ts';
 import { DataTable } from '../components/data/index.ts';
+import { SearchInput, Select } from '../design-system/ui/index.ts';
 
 type ReviewLane = 'Verification queue' | 'Finance review';
 type Row = { record: RequisitionRecord; ref: string; name: string; amount: number; lane: ReviewLane; budgetLabel: string; exception: boolean };
@@ -75,44 +76,31 @@ export function CfoVerificationReviewsPage() {
       rowKey={(row) => row.record.id}
       toolbar={
         <div className="grid gap-2 lg:grid-cols-[minmax(230px,1fr)_170px_180px]">
-          <label className="flex min-h-9 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-muted">
-            <LuSearch size={14} />
-            <span className="sr-only">Search requests</span>
-            <input
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search requests…"
-              className="min-w-0 flex-1 bg-transparent text-xs text-content outline-none"
-            />
-          </label>
+          <SearchInput value={search} onValueChange={setSearch} placeholder="Search requests…" aria-label="Search requests" />
           <label className="sr-only" htmlFor="cfo-vr-department">
             Department
           </label>
-          <select
+          <Select
             id="cfo-vr-department"
             value={department}
-            onChange={(event) => setDepartment(event.target.value)}
-            className="min-h-9 rounded-lg border border-line bg-surface px-3 text-xs text-content"
-          >
+            onChange={(event) => setDepartment(event.target.value)}>
             <option>All departments</option>
             {departments.map((item) => (
               <option key={item}>{item}</option>
             ))}
-          </select>
+          </Select>
           <label className="sr-only" htmlFor="cfo-vr-budget">
             Budget check
           </label>
-          <select
+          <Select
             id="cfo-vr-budget"
             value={budgetCheck}
-            onChange={(event) => setBudgetCheck(event.target.value)}
-            className="min-h-9 rounded-lg border border-line bg-surface px-3 text-xs text-content"
-          >
+            onChange={(event) => setBudgetCheck(event.target.value)}>
             <option>All budget checks</option>
             {[...new Set(rows.map((row) => row.budgetLabel))].map((item) => (
               <option key={item}>{item}</option>
             ))}
-          </select>
+          </Select>
         </div>
       }
       empty={{

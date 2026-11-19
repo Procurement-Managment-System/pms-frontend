@@ -1144,3 +1144,42 @@ Asked for: all remaining phases, without lowering quality. From Phase 5 on:
 - `test:ui`: 205.
 - build.
 - e2e: 112.
+
+## Phase 7 — forms
+
+### Decisions
+
+- **One way to check a form.** `lib/forms` holds the field rules (`required`, `email`, `phone`, `maxLength`, `positiveNumber`, `notBefore`) and `useForm`. Errors appear after the first submit and then update as the person types, and a failed submit moves focus to the first field with an error. Error messages sit under the field through `FormField`, which also sets `aria-invalid` and `aria-describedby`.
+- **Swap the controls, keep the layouts.** Hand-styled Tailwind fields became the design-system `Input`, `Select`, `Textarea` and `SearchInput`, keeping only their layout classes (width, grid placement). Fields that are styled by legacy CSS classes were left alone. Swapping those now would mix two looks on one control, so they go with the Phase 9 CSS cleanup.
+- **The login page keeps its own field styling.** It is a branded screen.
+- **The raw field count is now enforced** by `check:ui` (568 left, down from 693).
+
+### Results
+
+**Added**
+
+- `lib/forms`: the rules, `validate` and `useForm`, with 7 tests.
+
+**Converted**
+
+- **Search boxes:** 47 hand-built search boxes in 39 files are now `SearchInput`. Each has a clear button, Escape clears it, and it has a proper accessible name.
+- **Other fields:** 125 Tailwind-styled selects, text fields and text areas in 40 files are now design-system controls. They cover filters on the CFO, Finance, Procurement, Supplier and Department Head pages, plus the user, delegation, contract, purchase-order, exception and support forms.
+- **Supplier registration:** both the manual form and the invite form use `FormField` and `useForm`. The company name and email are required, and the email and phone are checked before anything is sent. Covered by 2 tests.
+- **Archive & retention filters:** these are now `FormField`s. The search text no longer sits under its icon, and the status filter shows readable labels ("Approved" instead of "APPROVED").
+- **Department Head profile:** it uses the shared email and phone rules instead of its own patterns.
+
+**Screens:** `7-forms-1.png` and `7-forms-2.png` show Archive & retention, Requests, Department Head Reports, Budget availability, CFO Purchase orders and Help & Support, before and after.
+
+- The fields share one height, border and focus ring.
+- Search boxes have a clear button.
+- Nothing else moved.
+
+**Checks**
+
+- lint: 0 errors, 125 existing warnings.
+- `check:ui`: the baseline also locks in 24 fewer arbitrary values.
+- `check:boundaries`.
+- `npm test`: 191.
+- `test:ui`: 214.
+- build.
+- e2e: 112.

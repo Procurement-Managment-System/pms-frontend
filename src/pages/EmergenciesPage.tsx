@@ -4,13 +4,13 @@ import {
   LuArrowUpRight,
   LuClipboardList,
   LuFileClock,
-  LuSearch,
   LuTriangleAlert,
   LuTruck,
 } from 'react-icons/lu';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import '../styles/requests/requests.css';
 import { RequestListTable } from '../components/Requests/RequestListTable.tsx';
+import { SearchInput } from '../design-system/ui/index.ts';
 
 interface EmergenciesPageProps {
   onViewRequest: (id: number) => void;
@@ -157,16 +157,7 @@ export function EmergenciesPage({ onViewRequest }: EmergenciesPageProps) {
             Reset filters
           </button>
         </div>
-        <label className="requests-search">
-          <LuSearch size={16} aria-hidden="true" />
-          <span className="sr-only">Search emergency requisitions</span>
-          <input
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search ID, item, department or reason"
-          />
-        </label>
+        <div className="min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder="Search ID, item, department or reason" aria-label="Search emergency requisitions" /></div>
         <label>
           <span className="sr-only">Filter by status</span>
           <select

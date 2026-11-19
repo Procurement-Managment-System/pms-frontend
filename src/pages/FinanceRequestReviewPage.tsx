@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LuArrowDownToLine, LuCalendarDays, LuCheck, LuCircleCheck, LuCircleX, LuClock3, LuFileText, LuFilter, LuLandmark, LuSearch, LuUserRound, LuWallet, LuX } from 'react-icons/lu';
+import { LuArrowDownToLine, LuCalendarDays, LuCheck, LuCircleCheck, LuCircleX, LuClock3, LuFileText, LuFilter, LuLandmark, LuUserRound, LuWallet, LuX } from 'react-icons/lu';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import '../styles/finance-request-review.css';
 import { FinanceStatusBadge } from '../components/finance/FinanceStatusBadge.tsx';
@@ -7,6 +7,7 @@ import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/req
 import { downloadCsv } from '../api/reports/tabularExport.ts';
 import { formatDate, formatMoney } from '../lib/format/index.ts';
 import { DataTable } from '../components/data/index.ts';
+import { SearchInput } from '../design-system/ui/index.ts';
 
 type ReviewState = 'In Review' | 'Verified' | 'Returned';
 type RequestRow = { record: RequisitionRecord; id: string; description: string; department: string; value: number; budget: string; state: ReviewState; date: string; requester: string };
@@ -146,7 +147,7 @@ export function FinanceRequestReviewPage() {
     <div className="frr-review-layout">
       <div className="frr-list-panel">
         <div className="frr-filters">
-          <label className="frr-search"><LuSearch size={14}/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search requests…" aria-label="Search requests"/></label>
+          <div className="min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder="Search requests…" aria-label="Search requests" /></div>
           <select value={department} onChange={(event) => setDepartment(event.target.value)} aria-label="Filter department"><option>All departments</option>{[...new Set(rows.map((item) => item.department).filter((item) => item !== '—'))].map((item) => <option key={item}>{item}</option>)}</select>
           <select value={budgetStatus} onChange={(event) => setBudgetStatus(event.target.value)} aria-label="Filter budget status"><option>All statuses</option><option>Within Budget</option><option>Over Budget</option><option>Pending check</option></select>
           <button className="frr-filter-button" type="button" aria-label="More filters" aria-expanded={showAdvancedFilters} aria-controls="frr-advanced-filters" onClick={() => setShowAdvancedFilters((visible) => !visible)}><LuFilter size={14}/></button>

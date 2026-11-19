@@ -99,6 +99,14 @@ const metrics = {
       label: 'Files with hand-written <table>',
       value: filesMatching(tsx, /<table/),
     },
+    // Phase 7: fields use the design-system Input, Select, Textarea and SearchInput.
+    rawFormControls: {
+      label: 'Raw <input>/<select>/<textarea> outside the design system',
+      value: count(
+        tsx.filter((f) => !f.path.startsWith('src/design-system/')),
+        /<(?:input|select|textarea)\b/g,
+      ),
+    },
     filesOver400Lines: {
       label: `TS/TSX files over ${LARGE_FILE_LINES} lines`,
       value: code.filter((f) => lineCount(f.text) > LARGE_FILE_LINES).length,

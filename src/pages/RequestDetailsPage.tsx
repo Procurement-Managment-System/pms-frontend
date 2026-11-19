@@ -20,6 +20,7 @@ import '../styles/finance-review-request.css';
 import { formatDate, formatDateTime, formatMoney } from '../lib/format/index.ts';
 import { requisitionStatus } from '../lib/status/index.ts';
 import { StatusBadge } from '../components/status/StatusBadge.tsx';
+import { Textarea } from '../design-system/ui/index.ts';
 
 interface Props {
   requestId: string;
@@ -508,7 +509,7 @@ export default function RequestDetailsPage({
         </div>
 
         {confirmApproval && <ApprovalConfirmation busy={reviewing} error={actionError} onCancel={() => setConfirmApproval(false)} onConfirm={() => void decide('APPROVED')}/>}
-        {returnDialogOpen && canReturnRequest && (request.can_return || approvalReviewDesign) && request.status === 'SUBMITTED' && <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" role="presentation"><section role="dialog" aria-modal="true" aria-labelledby="return-revision-title" className="w-full max-w-lg rounded-xl border border-line bg-panel p-5 text-content shadow-xl"><h2 id="return-revision-title" className="text-lg font-semibold">Return for Clarification</h2><p className="mt-2 text-sm text-muted">Explain what the requester needs to correct.</p><label htmlFor="return-revision-reason" className="mt-4 block text-sm font-medium">Reason (at least 10 characters)</label><textarea id="return-revision-reason" value={returnReason} onChange={(event) => setReturnReason(event.target.value)} rows={4} maxLength={1000} disabled={reviewing} className="mt-1 w-full rounded-lg border border-line bg-surface p-3 text-content disabled:opacity-60"/>{actionError && <p role="alert" className="mt-3 text-sm text-rose-600 dark:text-rose-300">{actionError}</p>}<div className="mt-4 flex justify-end gap-2"><button type="button" className="rounded-lg border border-line px-4 py-2 text-sm" disabled={reviewing} onClick={() => setReturnDialogOpen(false)}>Cancel</button><button type="button" className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white" disabled={reviewing || returnReason.trim().length < 10} onClick={() => void decide('RETURNED', returnReason)}>Return request</button></div></section></div>}
+        {returnDialogOpen && canReturnRequest && (request.can_return || approvalReviewDesign) && request.status === 'SUBMITTED' && <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" role="presentation"><section role="dialog" aria-modal="true" aria-labelledby="return-revision-title" className="w-full max-w-lg rounded-xl border border-line bg-panel p-5 text-content shadow-xl"><h2 id="return-revision-title" className="text-lg font-semibold">Return for Clarification</h2><p className="mt-2 text-sm text-muted">Explain what the requester needs to correct.</p><label htmlFor="return-revision-reason" className="mt-4 block text-sm font-medium">Reason (at least 10 characters)</label><Textarea id="return-revision-reason" value={returnReason} onChange={(event) => setReturnReason(event.target.value)} rows={4} maxLength={1000} disabled={reviewing} className="mt-1 w-full" />{actionError && <p role="alert" className="mt-3 text-sm text-rose-600 dark:text-rose-300">{actionError}</p>}<div className="mt-4 flex justify-end gap-2"><button type="button" className="rounded-lg border border-line px-4 py-2 text-sm" disabled={reviewing} onClick={() => setReturnDialogOpen(false)}>Cancel</button><button type="button" className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white" disabled={reviewing || returnReason.trim().length < 10} onClick={() => void decide('RETURNED', returnReason)}>Return request</button></div></section></div>}
       </div>
     );
   }
@@ -792,13 +793,11 @@ export default function RequestDetailsPage({
               Saving review decision…
             </p>
           )}
-          <textarea
+          <Textarea
             id="review-comment"
             value={comment}
             onChange={(event) => setComment(event.target.value)}
-            rows={3}
-            className="mt-1 w-full rounded-lg border border-line bg-surface p-3 text-content"
-          />
+            rows={3} className="mt-1 w-full" />
           {actionError && (
             <p role="alert" className="mt-2 text-sm text-rose-600 dark:text-rose-300">
               {actionError}
@@ -857,16 +856,15 @@ export default function RequestDetailsPage({
             <label htmlFor="return-revision-reason" className="mt-4 block text-sm font-medium">
               Reason (at least 10 characters)
             </label>
-            <textarea
+            <Textarea
               id="return-revision-reason"
               value={returnReason}
               onChange={(event) => setReturnReason(event.target.value)}
               rows={4}
               maxLength={1000}
               disabled={reviewing}
-              className="mt-1 w-full rounded-lg border border-line bg-surface p-3 text-content disabled:opacity-60"
-              aria-describedby="return-revision-help"
-            />
+             
+              aria-describedby="return-revision-help" className="mt-1 w-full" />
             <p id="return-revision-help" className="mt-1 text-xs text-muted">
               {returnReason.trim().length < 10
                 ? `${10 - returnReason.trim().length} more characters required.`

@@ -5,6 +5,7 @@ import { loadFinanceBudgetDashboard, type FinanceBudgetDashboard, type FinanceMo
 import { systemSettingsApi, type FinancialPeriodRecord } from '../api/settings/systemSettings.ts';
 import { formatAmount, formatDate, formatMoney } from '../lib/format/index.ts';
 import { DataTable } from '../components/data/index.ts';
+import { Select } from '../design-system/ui/index.ts';
 
 const amount = (value: FinanceMoney | undefined) => {
   const parsed = Number(value ?? 0);
@@ -61,7 +62,7 @@ export function CfoBudgetOversightPage() {
   const selectedPeriod = yearPeriods.find((item) => item.id === period) ?? yearPeriods.find((item) => item.status === 'active') ?? yearPeriods[0];
   const rows = data?.department_budgets ?? [];
 
-  return <DashboardPageLayout eyebrow="Home / Finance / Budget oversight" title="Budget oversight" description="Follow budget use by department and manage the financial year and budget periods." className="cfo-budget-oversight" controls={<div className="flex flex-wrap items-center gap-2"><label className="sr-only" htmlFor="cfo-budget-year">Financial year</label><select id="cfo-budget-year" className="min-h-9 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-content" value={year} onChange={(event) => setYear(event.target.value)}><option value="">All financial years</option>{years.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select><span className="rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-content">{selectedPeriod?.name ?? "No period"}</span><button type="button" className="cfo-refresh-button inline-flex min-h-9 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-content" onClick={() => setRefreshKey((value) => value + 1)} disabled={loading}><LuRefreshCw size={14} aria-hidden="true"/>Refresh</button></div>}>
+  return <DashboardPageLayout eyebrow="Home / Finance / Budget oversight" title="Budget oversight" description="Follow budget use by department and manage the financial year and budget periods." className="cfo-budget-oversight" controls={<div className="flex flex-wrap items-center gap-2"><label className="sr-only" htmlFor="cfo-budget-year">Financial year</label><Select id="cfo-budget-year" value={year} onChange={(event) => setYear(event.target.value)}><option value="">All financial years</option>{years.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</Select><span className="rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-content">{selectedPeriod?.name ?? "No period"}</span><button type="button" className="cfo-refresh-button inline-flex min-h-9 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-content" onClick={() => setRefreshKey((value) => value + 1)} disabled={loading}><LuRefreshCw size={14} aria-hidden="true"/>Refresh</button></div>}>
     {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
     <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Budget summary">
       {[

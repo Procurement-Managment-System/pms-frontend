@@ -1,8 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
-import { LuArchive, LuClock3, LuEllipsisVertical, LuFileText, LuFilter, LuSearch, LuShieldCheck, LuUpload, LuX } from 'react-icons/lu';
+import { LuArchive, LuClock3, LuEllipsisVertical, LuFileText, LuFilter, LuShieldCheck, LuUpload, LuX } from 'react-icons/lu';
 import { DataTable } from '../components/data/index.ts';
 import { StatusBadge } from '../components/status/StatusBadge.tsx';
-import { IconButton } from '../design-system/ui/index.ts';
+import { IconButton, SearchInput } from '../design-system/ui/index.ts';
 import { supplierDocumentStatus } from '../lib/status/index.ts';
 
 type DocumentStatus = 'Verified' | 'Expiring Soon' | 'Submitted' | 'Review Required' | 'Active' | 'Accepted';
@@ -81,7 +81,7 @@ export function SupplierDocumentsPage() {
         <section className="supplier-document-storage"><h2>Storage</h2><p><strong>188 MB</strong> used <span>of 1 GB</span></p><i><b style={{ width: '18.8%' }}/></i><small>Procurement records are retained for seven years after contract completion.</small></section>
       </aside>
       <section className="supplier-document-table-panel" aria-label="Document list">
-        <div className="supplier-document-controls"><label><LuSearch size={12}/><input value={search} onChange={(event) => { setSearch(event.target.value); resetPage(); }} placeholder="Search by document name or reference" aria-label="Search documents"/></label><select aria-label="Filter by category" value={selectedCategory} onChange={(event) => { setSelectedCategory(event.target.value); resetPage(); }}><option value="All documents">All categories</option>{categories.map(([name]) => <option key={name}>{name}</option>)}</select><select aria-label="Filter by status" value={status} onChange={(event) => { setStatus(event.target.value); resetPage(); }}><option>All status</option>{(['Verified','Expiring Soon','Submitted','Review Required','Active','Accepted'] as DocumentStatus[]).map((item) => <option key={item}>{item}</option>)}</select><button type="button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)}><LuFilter size={11}/>Filters</button></div>
+        <div className="supplier-document-controls"><SearchInput value={search} onValueChange={(value) => { setSearch(value); resetPage(); }} placeholder="Search by document name or reference" aria-label="Search documents" /><select aria-label="Filter by category" value={selectedCategory} onChange={(event) => { setSelectedCategory(event.target.value); resetPage(); }}><option value="All documents">All categories</option>{categories.map(([name]) => <option key={name}>{name}</option>)}</select><select aria-label="Filter by status" value={status} onChange={(event) => { setStatus(event.target.value); resetPage(); }}><option>All status</option>{(['Verified','Expiring Soon','Submitted','Review Required','Active','Accepted'] as DocumentStatus[]).map((item) => <option key={item}>{item}</option>)}</select><button type="button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)}><LuFilter size={11}/>Filters</button></div>
         {filtersOpen && <div className="supplier-document-extra-filter"><span>Showing records by selected category and status.</span><button type="button" onClick={() => { setSelectedCategory('All documents'); setStatus('All status'); setSearch(''); resetPage(); }}>Reset filters</button></div>}
         <DataTable
           label="Documents"

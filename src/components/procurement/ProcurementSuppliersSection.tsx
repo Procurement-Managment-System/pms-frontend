@@ -7,9 +7,9 @@ import {
   LuChevronRight,
   LuDownload,
   LuFilter,
-  LuSearch,
   LuX,
 } from 'react-icons/lu';
+import { SearchInput, Select } from '../../design-system/ui/index.ts';
 
 type Qualification = 'Qualified' | 'Under review' | 'Documents expired' | 'Not recorded';
 type PortalAccess = 'Active' | 'Suspended' | 'Inactive';
@@ -157,14 +157,11 @@ export function ProcurementSuppliersSection({ createRequest }: { createRequest: 
       )}
       <section className="card supplier-card">
         <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
-          <label className="flex h-9 min-w-[190px] flex-1 items-center gap-2 rounded-lg border border-line bg-panel px-2.5 text-muted">
-            <LuSearch size={15} />
-            <input className="min-w-0 flex-1 bg-transparent text-xs text-content outline-none placeholder:text-muted" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder="Search by reference, description…" aria-label="Search suppliers" />
-          </label>
+          <div className="min-w-0 min-w-[190px] flex-1"><SearchInput value={query} onValueChange={(value) => { setQuery(value); setPage(1); }} placeholder="Search by reference, description…" aria-label="Search suppliers" /></div>
           <button type="button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-content transition-colors hover:border-accent hover:bg-accent hover:text-white"><LuFilter size={14}/>Filters</button>
           {filtersOpen && <>
-            <select className="h-9 rounded-lg border border-line bg-panel px-2 text-xs text-content" value={qualification} onChange={(event) => { setQualification(event.target.value); setPage(1); }} aria-label="Filter qualifications"><option>All qualifications</option><option>Qualified</option><option>Under review</option><option>Documents expired</option></select>
-            <select className="h-9 rounded-lg border border-line bg-panel px-2 text-xs text-content" value={accountStatus} onChange={(event) => { setAccountStatus(event.target.value); setPage(1); }} aria-label="Filter account status"><option>All account statuses</option><option>Active</option><option>Inactive</option><option>Suspended</option></select>
+            <Select value={qualification} onChange={(event) => { setQualification(event.target.value); setPage(1); }} aria-label="Filter qualifications"><option>All qualifications</option><option>Qualified</option><option>Under review</option><option>Documents expired</option></Select>
+            <Select value={accountStatus} onChange={(event) => { setAccountStatus(event.target.value); setPage(1); }} aria-label="Filter account status"><option>All account statuses</option><option>Active</option><option>Inactive</option><option>Suspended</option></Select>
           </>}
         </div>
         <div className="flex gap-1 overflow-x-auto border-b border-line px-3 pt-2" role="tablist" aria-label="Supplier status">

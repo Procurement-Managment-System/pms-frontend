@@ -5,6 +5,7 @@ import { formatDate, formatMoney } from '../lib/format/index.ts';
 import { contractStatus } from '../lib/status/index.ts';
 import { StatusBadge } from '../components/status/StatusBadge.tsx';
 import { DataTable } from '../components/data/index.ts';
+import { Input, Select } from '../design-system/ui/index.ts';
 
 type ContractStatus = 'Active' | 'Expiring Soon' | 'Expired';
 type ContractFilter = 'All Contracts' | ContractStatus | 'By Supplier';
@@ -111,10 +112,10 @@ export function ProcurementContractsPage() {
       {tabs.map((tab) => <button key={tab} type="button" role="tab" aria-selected={filter === tab} onClick={() => setFilter(tab)} className={`shrink-0 border-b-2 px-1 py-3 text-[11px] font-semibold ${filter === tab ? 'border-amber-400 text-content' : 'border-transparent text-muted hover:text-content'}`}>{tab}</button>)}
     </nav>
     <div className="flex flex-wrap items-center gap-2">
-      <label className="relative min-w-[200px] flex-1"><span className="sr-only">Search by contract ID, supplier or PO</span><LuSearch size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted"/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by contract ID, supplier or PO…" className="h-10 w-full rounded-lg border border-line bg-panel pl-9 pr-3 text-xs text-content"/></label>
-      <select aria-label="Status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="h-10 rounded-lg border border-line bg-panel px-3 text-xs text-content"><option>All</option><option>Active</option><option>Expiring Soon</option><option>Expired</option></select>
-      <select aria-label="Supplier" value={supplierFilter} onChange={(event) => setSupplierFilter(event.target.value)} className="h-10 rounded-lg border border-line bg-panel px-3 text-xs text-content"><option>All</option>{[...new Set(sampleContracts.map((item) => item.supplier))].map((supplier) => <option key={supplier}>{supplier}</option>)}</select>
-      <select aria-label="Contract period" value={periodFilter} onChange={(event) => setPeriodFilter(event.target.value)} className="h-10 rounded-lg border border-line bg-panel px-3 text-xs text-content"><option>All</option><option>Ending this year</option></select>
+      <label className="relative min-w-[200px] flex-1"><span className="sr-only">Search by contract ID, supplier or PO</span><LuSearch size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted"/><Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by contract ID, supplier or PO…" className="w-full" /></label>
+      <Select aria-label="Status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option>All</option><option>Active</option><option>Expiring Soon</option><option>Expired</option></Select>
+      <Select aria-label="Supplier" value={supplierFilter} onChange={(event) => setSupplierFilter(event.target.value)}><option>All</option>{[...new Set(sampleContracts.map((item) => item.supplier))].map((supplier) => <option key={supplier}>{supplier}</option>)}</Select>
+      <Select aria-label="Contract period" value={periodFilter} onChange={(event) => setPeriodFilter(event.target.value)}><option>All</option><option>Ending this year</option></Select>
       <button type="button" onClick={exportContracts} className="inline-flex h-10 items-center gap-2 rounded-lg border border-line px-3 text-xs font-semibold text-content"><LuDownload size={14}/>Export</button>
       <button type="button" onClick={() => { setFilter('All Contracts'); setSearch(''); setStatusFilter('All'); setSupplierFilter('All'); setPeriodFilter('All'); }} className="h-10 rounded-lg border border-line px-3 text-xs font-semibold text-content">Reset</button>
     </div>

@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
-import { LuCheck, LuDownload, LuPackageCheck, LuPenLine, LuSearch, LuSend, LuX } from 'react-icons/lu';
+import { LuCheck, LuDownload, LuPackageCheck, LuPenLine, LuSend, LuX } from 'react-icons/lu';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import { formatAmount, formatMoney } from '../lib/format/index.ts';
 import { purchaseOrderStatus } from '../lib/status/index.ts';
 import { StatusBadge } from '../components/status/StatusBadge.tsx';
 import { DataTable } from '../components/data/index.ts';
+import { SearchInput, Select } from '../design-system/ui/index.ts';
 
 type OrderStatus = 'Awaiting signature' | 'Signed' | 'Sent to supplier' | 'Delivered';
 type Order = { id:string; supplier:string; item:string; requisition:string; department:string; value:number; status:OrderStatus; updated:string; delivery?:string };
@@ -37,44 +38,31 @@ export function CfoPurchaseOrdersPage(){
         minWidthClass="min-w-190"
         toolbar={
           <div className="grid gap-2 lg:grid-cols-[minmax(240px,1fr)_170px_170px]">
-            <label className="flex min-h-9 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-muted">
-              <LuSearch size={14} />
-              <span className="sr-only">Search purchase orders</span>
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search PO number, supplier or requisition…"
-                className="min-w-0 flex-1 bg-transparent text-xs text-content outline-none"
-              />
-            </label>
+            <SearchInput value={query} onValueChange={setQuery} placeholder="Search PO number, supplier or requisition…" aria-label="Search purchase orders" />
             <label className="sr-only" htmlFor="cfo-po-department">
               Department
             </label>
-            <select
+            <Select
               id="cfo-po-department"
               value={department}
-              onChange={(e) => setDepartment(e.target.value)}
-              className="min-h-9 rounded-lg border border-line bg-surface px-3 text-xs text-content"
-            >
+              onChange={(e) => setDepartment(e.target.value)}>
               <option>All departments</option>
               {departments.map((d) => (
                 <option key={d}>{d}</option>
               ))}
-            </select>
+            </Select>
             <label className="sr-only" htmlFor="cfo-po-supplier">
               Supplier
             </label>
-            <select
+            <Select
               id="cfo-po-supplier"
               value={supplier}
-              onChange={(e) => setSupplier(e.target.value)}
-              className="min-h-9 rounded-lg border border-line bg-surface px-3 text-xs text-content"
-            >
+              onChange={(e) => setSupplier(e.target.value)}>
               <option>All suppliers</option>
               {suppliers.map((s) => (
                 <option key={s}>{s}</option>
               ))}
-            </select>
+            </Select>
           </div>
         }
         rows={visible}

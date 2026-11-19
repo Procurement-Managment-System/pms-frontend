@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { useDepartmentBudget } from '../../hooks/department-head/budgets/useDepartmentBudget.ts';
-import { LuSearch } from 'react-icons/lu';
 import { DepartmentHeadFrame } from '../../components/layout/DepartmentHeadFrame.tsx';
 import { BudgetEmptyState, BudgetPageHeader, BudgetSummaryCards } from '../../components/department-head/budgets/BudgetComponents.tsx';
 import type { BudgetMetric, DepartmentBudgetSnapshot } from '../../api/budgets/budgetTypes.ts';
 import '../../styles/department-head/budgets/budgets.css';
 import '../../styles/department-head/compactWorkspaceTypography.css';
 import { formatDate, formatMoney } from '../../lib/format/index.ts';
+import { SearchInput } from '../../design-system/ui/index.ts';
 
 function BudgetCommitmentsTable({ items }: { items: DepartmentBudgetSnapshot['commitments'] }) {
   return <section className="overflow-hidden rounded-xl border border-line bg-panel text-content shadow-sm">
@@ -51,7 +51,7 @@ export function DepartmentHeadBudgetsPage({
         <BudgetPageHeader title="Department budgets" departmentName={budget ? `${budget.department.name} · ${budget.financialYear?.name ?? 'Current financial year'}` : undefined} onBack={onBack} backLabel="Overview" />
         <section className="dh-budget-preview-note" role={error ? "alert" : "status"}><span>{loading ? "Loading department budget..." : error ? error.message : budget?.allocationUnavailableReason || "Live approved department budget"}</span><button type="button" onClick={reload} disabled={loading}>Refresh</button></section>
         <BudgetSummaryCards allocation={budget?.allocation ?? null} available={available} commitments={commitmentTotal} utilization={utilization} onOpen={onOpenDetails} interactive={Boolean(budget)} />
-        <div className="dh-budget-commitments-toolbar"><div><h2>Commitment activity</h2><p>{budget?.commitments.length ?? 0} budget reservations and requests</p></div><label><LuSearch aria-hidden="true"/><span className="sr-only">Search commitments</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search request, requester or cost centre" /></label></div>
+        <div className="dh-budget-commitments-toolbar"><div><h2>Commitment activity</h2><p>{budget?.commitments.length ?? 0} budget reservations and requests</p></div><SearchInput value={search} onValueChange={setSearch} placeholder="Search request, requester or cost centre" aria-label="Search commitments" /></div>
         {filteredCommitments.length ? <BudgetCommitmentsTable items={filteredCommitments} /> : <BudgetEmptyState title="No matching commitments" detail="Try a different request, requester or cost centre search." />}
   </DepartmentHeadFrame>;
 }

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { LuArrowRight, LuBuilding2, LuCheck, LuFileText, LuMail, LuSend, LuX } from 'react-icons/lu';
 import { request } from '../../api/client.ts';
+import { Button, FormField, Input, Select, Textarea } from '../../design-system/ui/index.ts';
+import { email, maxLength, phone, required, useForm } from '../../lib/forms/index.ts';
 
 type RegistrationDraft = {
   name: string;
@@ -12,6 +14,8 @@ type RegistrationDraft = {
   address: string;
 };
 
+const INVITE_CATEGORIES = ['Office Supplies', 'ICT & Electronics', 'Furniture & Fittings', 'Food & Provisions', 'Building Materials', 'Other'];
+
 const emptyDraft: RegistrationDraft = {
   name: '', registration_number: '', tax_id: '', contact_person: '', email: '', phone: '', address: '',
 };
@@ -19,23 +23,26 @@ const emptyDraft: RegistrationDraft = {
 export function SupplierRegistrationWorkspace({ onSaved }: { onSaved: () => void }) {
   const [mode, setMode] = useState<'choose' | 'manual'>('choose');
   const [inviteOpen, setInviteOpen] = useState(false);
-  const [inviteEmail, setInviteEmail] = useState('');
-  const [inviteName, setInviteName] = useState('');
-  const [inviteCategory, setInviteCategory] = useState('');
   const [inviteMessage, setInviteMessage] = useState('');
-  const [draft, setDraft] = useState(emptyDraft);
+  const form = useForm(emptyDraft, {
+    name: [required('Enter the company name.'), maxLength(255)],
+    email: [required('Enter the supplier’s email address.'), email()],
+    phone: [phone()],
+  });
+  const invite = useForm({ email: '', name: '', category: '' }, {
+    email: [required('Enter the supplier’s email address.'), email()],
+  });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
-  async function submitManual(event: React.FormEvent) {
-    event.preventDefault();
+  async function submitManual(draft: RegistrationDraft) {
     setBusy(true);
     setError('');
     setSuccess('');
     try {
       await request('/api/suppliers/', { method: 'POST', body: JSON.stringify(draft) });
-      setDraft(emptyDraft);
+      form.reset();
       setMode('choose');
       setSuccess('Supplier registered successfully.');
       onSaved();
@@ -46,8 +53,7 @@ export function SupplierRegistrationWorkspace({ onSaved }: { onSaved: () => void
     }
   }
 
-  function submitInvite(event: React.FormEvent) {
-    event.preventDefault();
+  function submitInvite() {
     setInviteMessage('Supplier invitations are not available yet. No invitation was sent.');
   }
 
@@ -79,15 +85,15 @@ export function SupplierRegistrationWorkspace({ onSaved }: { onSaved: () => void
 
       {mode === 'manual' && <section className="rounded-xl border border-line bg-panel p-4">
         <div className="mb-3 flex items-center gap-2"><LuBuilding2 size={16} className="text-accent"/><h3 className="m-0 text-sm font-bold text-content">Supplier details</h3></div>
-        <form onSubmit={submitManual} className="grid gap-3 sm:grid-cols-2">
-          <label className="grid gap-1 text-xs text-muted">Company name<input required maxLength={255} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} className="rounded-lg border border-line bg-surface px-3 py-2 text-content"/></label>
-          <label className="grid gap-1 text-xs text-muted">Email<input required type="email" value={draft.email} onChange={(event) => setDraft({ ...draft, email: event.target.value })} className="rounded-lg border border-line bg-surface px-3 py-2 text-content"/></label>
-          <label className="grid gap-1 text-xs text-muted">Contact person<input value={draft.contact_person} onChange={(event) => setDraft({ ...draft, contact_person: event.target.value })} className="rounded-lg border border-line bg-surface px-3 py-2 text-content"/></label>
-          <label className="grid gap-1 text-xs text-muted">Phone<input type="tel" value={draft.phone} onChange={(event) => setDraft({ ...draft, phone: event.target.value })} className="rounded-lg border border-line bg-surface px-3 py-2 text-content"/></label>
-          <label className="grid gap-1 text-xs text-muted">Registration number<input value={draft.registration_number} onChange={(event) => setDraft({ ...draft, registration_number: event.target.value })} className="rounded-lg border border-line bg-surface px-3 py-2 text-content"/></label>
-          <label className="grid gap-1 text-xs text-muted">Tax ID<input value={draft.tax_id} onChange={(event) => setDraft({ ...draft, tax_id: event.target.value })} className="rounded-lg border border-line bg-surface px-3 py-2 text-content"/></label>
-          <label className="grid gap-1 text-xs text-muted sm:col-span-2">Address<textarea rows={2} value={draft.address} onChange={(event) => setDraft({ ...draft, address: event.target.value })} className="resize-y rounded-lg border border-line bg-surface px-3 py-2 text-content"/></label>
-          <div className="flex gap-2 sm:col-span-2"><button type="submit" disabled={busy} className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white disabled:opacity-60">{busy ? 'Registering…' : 'Register Supplier'}</button><button type="button" onClick={() => setMode('choose')} className="rounded-lg border border-line px-4 py-2 text-xs font-semibold text-content">Cancel</button></div>
+        <form onSubmit={form.handleSubmit(submitManual)} noValidate className="grid gap-3 sm:grid-cols-2">
+          <FormField label="Company name" required error={form.errors.name}><Input {...form.field('name')} maxLength={255} autoComplete="organization" /></FormField>
+          <FormField label="Email" required error={form.errors.email}><Input {...form.field('email')} type="email" autoComplete="email" /></FormField>
+          <FormField label="Contact person"><Input {...form.field('contact_person')} autoComplete="name" /></FormField>
+          <FormField label="Phone" error={form.errors.phone}><Input {...form.field('phone')} type="tel" autoComplete="tel" /></FormField>
+          <FormField label="Registration number"><Input {...form.field('registration_number')} /></FormField>
+          <FormField label="Tax ID"><Input {...form.field('tax_id')} /></FormField>
+          <FormField label="Address" className="sm:col-span-2"><Textarea {...form.field('address')} rows={2} /></FormField>
+          <div className="flex gap-2 sm:col-span-2"><Button type="submit" loading={busy}>{busy ? 'Registering…' : 'Register Supplier'}</Button><Button variant="outline" onClick={() => setMode('choose')}>Cancel</Button></div>
         </form>
       </section>}
 
@@ -101,12 +107,12 @@ export function SupplierRegistrationWorkspace({ onSaved }: { onSaved: () => void
           <header className="flex items-center justify-between border-b border-line px-4 py-3"><h3 id="invite-supplier-title" className="m-0 text-sm font-bold">Invite Supplier for Registration</h3><button type="button" aria-label="Close invitation dialog" onClick={() => setInviteOpen(false)} className="rounded p-1 text-muted hover:bg-surface hover:text-content"><LuX size={18}/></button></header>
           <div className="grid md:grid-cols-[.9fr_1.1fr]">
             <div className="grid content-center justify-items-center bg-accent/5 p-5 text-center"><span className="grid size-14 place-items-center rounded-xl bg-accent text-white"><LuMail size={30}/></span><h4 className="mb-0 mt-3 text-sm font-bold">Supplier Invitation</h4><p className="mb-0 mt-2 max-w-xs text-[11px] leading-5 text-muted">The supplier will receive an email with a secure registration link and an OTP to verify their email.</p></div>
-            <form onSubmit={submitInvite} className="grid content-start gap-3 p-4">
-              <label className="grid gap-1 text-[11px] font-semibold">Supplier Email <input required type="email" autoFocus value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} placeholder="e.g. supplier@company.com" className="rounded-lg border border-line bg-surface px-3 py-2.5 text-xs text-content outline-none placeholder:text-muted focus:border-accent"/></label>
-              <label className="grid gap-1 text-[11px] font-semibold">Supplier Name (Optional)<input value={inviteName} onChange={(event) => setInviteName(event.target.value)} placeholder="e.g. Brightline Furnishers Ltd" className="rounded-lg border border-line bg-surface px-3 py-2.5 text-xs text-content outline-none placeholder:text-muted focus:border-accent"/></label>
-              <label className="grid gap-1 text-[11px] font-semibold">Category (Optional)<select value={inviteCategory} onChange={(event) => setInviteCategory(event.target.value)} className="rounded-lg border border-line bg-surface px-3 py-2.5 text-xs text-content outline-none focus:border-accent"><option value="">Select category</option><option>Office Supplies</option><option>ICT &amp; Electronics</option><option>Furniture &amp; Fittings</option><option>Food &amp; Provisions</option><option>Building Materials</option><option>Other</option></select></label>
-              {inviteMessage && <p role="alert" className="m-0 rounded-md bg-amber-400/10 px-2.5 py-2 text-[10px] text-amber-200">{inviteMessage}</p>}
-              <div className="mt-1 flex justify-end gap-2"><button type="button" onClick={() => setInviteOpen(false)} className="rounded-lg border border-line px-3 py-2 text-xs font-semibold text-content hover:bg-surface">Cancel</button><button type="submit" className="inline-flex items-center gap-2 rounded-lg bg-amber-400 px-3 py-2 text-xs font-bold text-slate-950"><LuSend size={13}/>Send Invitation</button></div>
+            <form onSubmit={invite.handleSubmit(submitInvite)} noValidate className="grid content-start gap-3 p-4">
+              <FormField label="Supplier email" required error={invite.errors.email}><Input {...invite.field('email')} type="email" autoFocus placeholder="e.g. supplier@company.com" /></FormField>
+              <FormField label="Supplier name (optional)"><Input {...invite.field('name')} placeholder="e.g. Brightline Furnishers Ltd" /></FormField>
+              <FormField label="Category (optional)"><Select {...invite.field('category')} placeholder="Select category" options={INVITE_CATEGORIES.map((category) => ({ value: category, label: category }))} /></FormField>
+              {inviteMessage && <p role="alert" className="m-0 rounded-md bg-warning-bg px-2.5 py-2 text-xs text-warning-text">{inviteMessage}</p>}
+              <div className="mt-1 flex justify-end gap-2"><Button variant="outline" onClick={() => setInviteOpen(false)}>Cancel</Button><Button type="submit" iconStart={<LuSend aria-hidden="true" />}>Send Invitation</Button></div>
             </form>
           </div>
         </section>

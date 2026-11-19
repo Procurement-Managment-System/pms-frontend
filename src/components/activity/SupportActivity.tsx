@@ -2,7 +2,7 @@ import { useApiCollection } from '../../hooks/useApiCollection.ts';
 import { ApiFeedback } from '../ui/ApiFeedback.tsx';
 import { request } from '../../api/client.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { LuArrowRight, LuDownload, LuRefreshCw, LuSearch, LuX } from 'react-icons/lu';
+import { LuArrowRight, LuDownload, LuRefreshCw, LuX } from 'react-icons/lu';
 import { activityApi, type AuditActivityRecord, type SystemActivitySummary } from '../../api/activity.ts';
 import {
   filterSupportMessages,
@@ -10,6 +10,7 @@ import {
   type SupportMessageFilter,
   type SupportStatus,
 } from '../../utils/supportUtils.ts';
+import { SearchInput } from '../../design-system/ui/index.ts';
 
 type Tab = 'Support inbox' | 'System activity';
 
@@ -232,15 +233,7 @@ export function SupportActivity({
       {tab === 'Support inbox' ? (
         <>
           <div className="support-filters">
-            <label className="support-search">
-              <LuSearch size={18} aria-hidden="true" />
-              <input
-                aria-label="Search messages"
-                placeholder="Search message, staff member or ticket"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-              />
-            </label>
+            <div className="min-w-0"><SearchInput value={query} onValueChange={setQuery} placeholder="Search message, staff member or ticket" aria-label="Search messages" /></div>
             <select
               aria-label="Filter by campus"
               value={campus}
@@ -362,18 +355,10 @@ export function SupportActivity({
           {summaryError && <p className="mb-3 text-sm text-amber-300">{summaryError}</p>}
 
           <div className="support-filters support-activity-filters">
-            <label className="support-search">
-              <LuSearch size={18} aria-hidden="true" />
-              <input
-                aria-label="Search audit activity"
-                placeholder="Search activity details"
-                value={activityQuery}
-                onChange={(event) => {
-                  setActivityQuery(event.target.value);
+            <div className="min-w-0"><SearchInput value={activityQuery} onValueChange={(value) => {
+                  setActivityQuery(value);
                   setActivityPage(1);
-                }}
-              />
-            </label>
+                }} placeholder="Search activity details" aria-label="Search audit activity" /></div>
             <input
               aria-label="Filter activity module"
               placeholder="Module"
