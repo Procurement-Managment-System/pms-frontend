@@ -831,3 +831,44 @@ PR 3d-3 was larger than planned: 14 Department Head pages each built their own s
 **Checks:** lint (0 errors, 125 existing warnings), check:ui, check:boundaries, `npm test` (190), `test:ui` (157), build, e2e roles + addresses + errors + Department Head (111).
 
 **Next:** PR 3d-3b. Before/after screenshots of the Department Head in the shared shell with the shared top bar come first, for approval.
+
+### PR 3d-3b results — the Department Head in the shared shell
+
+**Approved before building (2026-11-19):**
+
+- The top bar always uses the shared workspace search. Pages that filter a list get their own search box.
+- Use the shared icon order, notifications panel and sidebar spacing.
+- Keep the Approvals scope note as page text.
+
+**Changed**
+
+- `DepartmentHeadFrame` draws the same app shell, sidebar look and top bar (`Header`) as every other role. The Department Head page styles (`purchase-screen`, `department-head-screen`, page classes, theme) move to the column beside the sidebar, so the pages keep their own look.
+- `DepartmentHeadTopBarContext`: the workspace supplies the top bar's actions (open a page by name, open a request or approval, check out the cart). `AccessProvider` supplies the Department Head access profile.
+- New page search boxes: technical specifications, budget details and profile settings. Purchase requests, budgets and Help & Support already had one.
+- Removed:
+  - the frame's `header` option, and every page's top-bar settings;
+  - the unused top-bar search on Reports;
+  - the notice on request details that only the old top bar set;
+  - the `budgets.css` rules that laid out the old Department Head frame.
+- `departmentHeadFrame.css` resets the remaining frame rules to one column.
+- The Approvals scope note is a `div`, so the shell's "hide page footers" rule no longer hides it.
+
+**What you see (approved from the before/after sheets)**
+
+- Every Department Head page has the shared top bar and sidebar spacing.
+- Overview uses the operations dashboard styling, and its dark-mode card icons now show.
+- The Create requisition buttons sit directly under the form.
+- The technical specifications footer ("Greenhill Schools · Procurement Management System") is hidden, as on every other role.
+- No other role changed: the 141 role screenshots match 3d-3a, apart from Budget Holder budget pages changed by the separate budget work merged into `dev` the same night.
+
+**Rebased onto `dev` after** "Show live item budgets and budget exception reviews". One conflict, in `DepartmentHeadBudgetDetailsPage.tsx`: both the new search box and `ItemBudgetsTable` are kept.
+
+**Still to clean up (Phase 9):**
+
+- `DepartmentHeadHeader`, `PurchaseRequestsHeader` and the `components/department-head/DepartmentHeadHeader.tsx` re-export are now used only by the two unused pages.
+- Their `.department-head-header` styles.
+- The old frame rules in `typography.css` and `responsiveShell.css`, which `departmentHeadFrame.css` overrides.
+
+**Checks:** lint (0 errors, 125 existing warnings), check:ui, check:boundaries, `npm test` (190), `test:ui` (164), build, e2e roles + addresses + Department Head + errors + login (112).
+
+**Phase 3 is complete.** Next: Phase 4, shared composites (status badges, money formatting, data table). The plan goes here for approval first.
