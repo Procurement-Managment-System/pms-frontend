@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { LuArchive, LuRotateCcw, LuShieldAlert, LuRefreshCw, LuX } from 'react-icons/lu';
+import { LuArchive, LuRotateCcw, LuShieldAlert, LuRefreshCw } from 'react-icons/lu';
 import { ApiError } from '../api/client.ts';
 import { archiveApi, type ArchivedRequisition, type RetentionPolicy } from '../api/configuration/archive.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import { formatDate, formatDateTime } from '../lib/format/index.ts';
 import { DataTable } from '../components/data/index.ts';
-import { Button, Checkbox, FormField, SearchInput, Select } from '../design-system/ui/index.ts';
+import { Button, Checkbox, Dialog, FormField, SearchInput, Select } from '../design-system/ui/index.ts';
 import { requisitionStatus } from '../lib/status/index.ts';
 
 type View = 'eligible' | 'archived';
@@ -130,14 +130,13 @@ export function ArchiveManagementPage() {
       />
     </section>
 
-    {selected && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null); }}>
-      <section role="dialog" aria-modal="true" aria-labelledby="archive-detail-title" className="max-h-[90vh] w-full max-w-2xl overflow-auto rounded-2xl border border-line bg-panel p-5 shadow-xl">
-        <header className="flex items-start justify-between gap-4"><div><p className="m-0 text-xs font-semibold text-muted">Requisition #{selected.id}</p><h2 id="archive-detail-title" className="mb-0 mt-1 text-xl font-bold">{selected.title}</h2></div><button className={button} type="button" aria-label="Close details" onClick={() => setSelected(null)}><LuX/></button></header>
-        <dl className="mt-5 grid gap-4 sm:grid-cols-2">{[['Requester', selected.requester_name], ['Department', selected.department_name], ['Status', selected.status_display || selected.status], ['Payment', selected.payment_status_display || selected.payment_status], ['Created', formatDateTime(selected.created_at)], ['Last updated', formatDateTime(selected.updated_at)], ['Retention period', selected.retention_days == null ? '—' : `${selected.retention_days} days`], ['Eligible on', formatDate(selected.eligible_on)], ['Archived by', selected.archived_by_name], ['Archived date', formatDateTime(selected.archived_at)], ['Archive reason', selected.archive_reason], ['Legal hold', selected.is_legal_hold ? selected.legal_hold_reason || 'Yes' : 'No']].map(([label, value]) => <div key={label}><dt className="text-xs font-semibold uppercase text-muted">{label}</dt><dd className="mb-0 mt-1 text-sm">{value || '—'}</dd></div>)}</dl>
+    {selected && (
+<Dialog open onClose={() => setSelected(null)} title={selected.title} description={<>Requisition #{selected.id}</>} closeLabel="Close details" size="lg">
+<dl className="mt-5 grid gap-4 sm:grid-cols-2">{[['Requester', selected.requester_name], ['Department', selected.department_name], ['Status', selected.status_display || selected.status], ['Payment', selected.payment_status_display || selected.payment_status], ['Created', formatDateTime(selected.created_at)], ['Last updated', formatDateTime(selected.updated_at)], ['Retention period', selected.retention_days == null ? '—' : `${selected.retention_days} days`], ['Eligible on', formatDate(selected.eligible_on)], ['Archived by', selected.archived_by_name], ['Archived date', formatDateTime(selected.archived_at)], ['Archive reason', selected.archive_reason], ['Legal hold', selected.is_legal_hold ? selected.legal_hold_reason || 'Yes' : 'No']].map(([label, value]) => <div key={label}><dt className="text-xs font-semibold uppercase text-muted">{label}</dt><dd className="mb-0 mt-1 text-sm">{value || '—'}</dd></div>)}</dl>
         {selected.reasons?.length ? <div className="mt-5 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm"><strong>Archive eligibility</strong><ul className="mb-0 mt-2 list-disc pl-5">{selected.reasons.map((item) => <li key={item}>{item}</li>)}</ul></div> : null}
         <p className="mb-0 mt-5 text-xs text-muted">Archived records are kept for reference. No removal date is available.</p>
-      </section>
-    </div>}
+</Dialog>
+)}
 
     {pending && <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4"><section role="dialog" aria-modal="true" aria-labelledby="archive-action-title" className="w-full max-w-lg rounded-2xl border border-line bg-panel p-5 shadow-xl">
       <h2 id="archive-action-title" className="m-0 text-xl font-bold">{pending.type === 'archive' ? 'Archive requisition?' : pending.type === 'restore' ? 'Restore requisition?' : `${pending.policy.is_active ? 'Pause' : 'Activate'} retention policy?`}</h2>

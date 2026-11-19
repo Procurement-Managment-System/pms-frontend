@@ -11,7 +11,19 @@ export interface DataTableColumn<Row> {
   align?: 'start' | 'end';
   /** Extra classes on this column's cells, e.g. `whitespace-nowrap`. */
   className?: string;
+  /** Hide a less important column on narrower screens, so the actions stay in view. */
+  hideBelow?: 'md' | 'lg' | 'xl' | '2xl';
 }
+
+// Full class names, so Tailwind can find them.
+const hidden = {
+  md: 'hidden md:table-cell',
+  lg: 'hidden lg:table-cell',
+  xl: 'hidden xl:table-cell',
+  '2xl': 'hidden 2xl:table-cell',
+} as const;
+const visibility = (column: { hideBelow?: keyof typeof hidden }) =>
+  column.hideBelow ? hidden[column.hideBelow] : undefined;
 
 export interface DataTableProps<Row> {
   /** Names the table for screen readers ("Purchase orders"). */
@@ -192,7 +204,12 @@ export function DataTable<Row>({
           {columns.map((column) => (
             <td
               key={column.key}
-              className={cx(cellPadding, column.align === 'end' && 'text-right', column.className)}
+              className={cx(
+                cellPadding,
+                column.align === 'end' && 'text-right',
+                visibility(column),
+                column.className,
+              )}
             >
               {column.cell(row)}
             </td>
@@ -232,7 +249,11 @@ export function DataTable<Row>({
                 <th
                   key={column.key}
                   scope="col"
-                  className={cx('px-3 py-2 font-semibold', column.align === 'end' && 'text-right')}
+                  className={cx(
+                    'px-3 py-2 font-semibold',
+                    column.align === 'end' && 'text-right',
+                    visibility(column),
+                  )}
                 >
                   {column.header}
                 </th>
@@ -256,7 +277,11 @@ export function DataTable<Row>({
                       columns.slice(first).map((column) => (
                         <td
                           key={column.key}
-                          className={cx(cellPadding, column.align === 'end' && 'text-right')}
+                          className={cx(
+                            cellPadding,
+                            column.align === 'end' && 'text-right',
+                            visibility(column),
+                          )}
                         >
                           {total.values[column.key]}
                         </td>

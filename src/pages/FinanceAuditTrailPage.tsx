@@ -8,7 +8,8 @@ import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/req
 import '../styles/finance-audit-trail.css';
 import { formatDateTime, formatMoney } from '../lib/format/index.ts';
 import { DataTable } from '../components/data/index.ts';
-import { Input, SearchInput } from '../design-system/ui/index.ts';
+import { Drawer, Input, SearchInput } from '../design-system/ui/index.ts';
+import { DetailItem, DetailList, DetailSection } from '../components/detail/index.ts';
 
 const PAGE_SIZE = 10;
 const dateValue = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -176,32 +177,29 @@ export function FinanceAuditTrailPage({ audience = 'Finance' }: { audience?: str
       ]}
     />
 
-    {selected && <div className="fixed inset-0 z-50 flex justify-end bg-black/40" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeDetails(); }}>
-      <aside role="dialog" aria-modal="true" aria-labelledby="audit-detail-title" className="finance-audit-detail h-full w-full max-w-md overflow-y-auto border-l border-line bg-panel p-4 text-content shadow-2xl">
-        <div className="flex items-start justify-between gap-3">
-          <div><p className="mb-1 text-[9px] font-semibold uppercase tracking-wide text-muted">Audit Record Details</p><h2 id="audit-detail-title" className="m-0 text-base font-bold">{selected.object_repr || selected.action}</h2></div>
-          <button type="button" aria-label="Close audit details" onClick={closeDetails} className="rounded-md border border-line p-1.5 text-muted hover:bg-surface"><LuX size={15}/></button>
-        </div>
-        <div className="mt-4 flex items-center gap-3 rounded-lg border border-line bg-surface p-3">
+    {selected && (
+<Drawer open onClose={closeDetails} title={selected.object_repr || selected.action} description="Audit Record Details" closeLabel="Close audit details">
+<div className="mt-4 flex items-center gap-3 rounded-lg border border-line bg-surface p-3">
           <span className={`grid size-10 place-items-center rounded-lg ${toneFor(selected.status) === 'success' ? 'bg-emerald-500/15 text-emerald-600' : 'bg-accent/10 text-accent'}`}><LuFileText size={19}/></span>
           <div className="min-w-0 flex-1"><strong className="block truncate text-xs">{selected.action}</strong><small className="text-[9px] text-muted">Audit record AUD-{selected.id}</small></div>
           <span className={`finance-audit-status ${toneFor(selected.status)}`}>{selected.status || 'Recorded'}</span>
         </div>
         <DetailSection title="Activity Information">
-          <Detail label="Audit record ID" value={`AUD-${selected.id}`}/><Detail label="Activity" value={selected.action}/><Detail label="Performed by" value={selected.actor_name || 'System'}/><Detail label="Role" value={selected.actor_role || 'Not available'}/><Detail label="Module" value={selected.module || '—'}/><Detail label="Reference ID" value={selected.object_id || selected.object_repr || '—'}/><Detail label="Date & Time" value={formatDateTime(selected.created_at)}/><Detail label="IP address" value={selected.ip_address || 'Not provided'}/>
+          <DetailList>
+          <DetailItem label="Audit record ID" value={`AUD-${selected.id}`}/><DetailItem label="Activity" value={selected.action}/><DetailItem label="Performed by" value={selected.actor_name || 'System'}/><DetailItem label="Role" value={selected.actor_role || 'Not available'}/><DetailItem label="Module" value={selected.module || '—'}/><DetailItem label="Reference ID" value={selected.object_id || selected.object_repr || '—'}/><DetailItem label="Date & Time" value={formatDateTime(selected.created_at)}/><DetailItem label="IP address" value={selected.ip_address || 'Not provided'}/></DetailList>
         </DetailSection>
         {(requestDetailLoading || requestDetailError || selectedRequest) && <DetailSection title="Related Requisition">
           {requestDetailLoading && <p role="status" className="mb-0 text-[10px] text-muted">Loading linked requisition details…</p>}
           {requestDetailError && <p role="alert" className="mb-0 text-[10px] text-rose-700">{requestDetailError}</p>}
           {selectedRequest && <>
-            <div className="grid grid-cols-2 gap-3 rounded-lg border border-line bg-surface p-3">
-              <Detail label="Request" value={selectedRequest.title || `REQ-${selectedRequest.id}`}/>
-              <Detail label="Status" value={selectedRequest.status_display || selectedRequest.status}/>
-              <Detail label="Requested by" value={selectedRequest.requester_name || '—'}/>
-              <Detail label="Department" value={selectedRequest.department_name || '—'}/>
-              <Detail label="Submitted" value={selectedRequest.submitted_at ? formatDateTime(selectedRequest.submitted_at) : formatDateTime(selectedRequest.created_at)}/>
-              <Detail label="Required date" value={selectedRequest.required_date || '—'}/>
-            </div>
+            <DetailList columns={2} className="rounded-lg border border-line bg-surface p-3">
+              <DetailItem label="Request" value={selectedRequest.title || `REQ-${selectedRequest.id}`}/>
+              <DetailItem label="Status" value={selectedRequest.status_display || selectedRequest.status}/>
+              <DetailItem label="Requested by" value={selectedRequest.requester_name || '—'}/>
+              <DetailItem label="Department" value={selectedRequest.department_name || '—'}/>
+              <DetailItem label="Submitted" value={selectedRequest.submitted_at ? formatDateTime(selectedRequest.submitted_at) : formatDateTime(selectedRequest.created_at)}/>
+              <DetailItem label="Required date" value={selectedRequest.required_date || '—'}/>
+            </DetailList>
             <div className="grid gap-2">
               {selectedRequest.items.map((item) => <div key={item.id} className="flex items-start justify-between gap-3 rounded-lg border border-line bg-surface p-3 text-[10px]">
                 <span className="min-w-0"><strong className="block break-words">{item.custom_name || item.catalogue_item_name || item.item_name || 'Request item'}</strong><small className="text-muted">Quantity: {item.quantity}{item.unit ? ` ${item.unit}` : ''}</small></span>
@@ -215,10 +213,10 @@ export function FinanceAuditTrailPage({ audience = 'Finance' }: { audience?: str
           <div className="rounded-lg border border-line bg-surface p-3"><span className="text-[9px] font-semibold uppercase text-muted">Reason or comments</span><p className="mb-0 mt-2 whitespace-pre-wrap text-[10px] leading-relaxed">{selected.details || 'No reason or comments recorded.'}</p></div>
           {Object.entries(selected.changes ?? {}).length ? <div className="mt-2 grid gap-2">{Object.entries(selected.changes ?? {}).map(([field, raw]) => {const change = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {};return <div key={field} className="grid grid-cols-2 gap-2 rounded-lg bg-surface p-3"><div><span className="block text-[9px] text-muted">{field.replace(/_/g, ' ')} · previous</span><strong className="mt-1 block break-words text-[10px]">{printValue(change.from)}</strong></div><div><span className="block text-[9px] text-muted">{field.replace(/_/g, ' ')} · new</span><strong className="mt-1 block break-words text-[10px]">{printValue(change.to)}</strong></div></div>;})}</div> : <p className="mb-0 mt-2 text-[10px] text-muted">No changes are recorded for this activity.</p>}
         </DetailSection>
-        <DetailSection title="System Information"><Detail label="Object type" value={selected.object_type || '—'}/><Detail label="User agent" value={selected.user_agent || 'Not provided'}/></DetailSection>
+        <DetailSection title="System Information"><DetailItem label="Object type" value={selected.object_type || '—'}/><DetailItem label="User agent" value={selected.user_agent || 'Not provided'}/></DetailSection>
         <button type="button" onClick={closeDetails} className="mt-4 w-full rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-content hover:bg-surface">Close</button>
-      </aside>
-    </div>}
+</Drawer>
+)}
   </DashboardPageLayout>;
 }
 
@@ -229,10 +227,4 @@ function TextFilter({label,value,onChange}:{label:string;value:string;onChange:(
   return <label className="grid min-w-0 gap-1 text-[8px] font-semibold text-muted"><span>{label}</span><Input value={value} onChange={(event)=>onChange(event.target.value)} placeholder={`All ${label.toLocaleLowerCase()}s`} className="min-w-0" /></label>;
 }
 
-function DetailSection({title,children}:{title:string;children:ReactNode}){
-  return <section className="mt-4 border-t border-line pt-4"><h3 className="mb-3 mt-0 text-[10px] font-bold uppercase tracking-wide text-muted">{title}</h3><div className="grid gap-3">{children}</div></section>;
-}
 
-function Detail({label,value}:{label:string;value:string}){
-  return <div><span className="block text-[9px] text-muted">{label}</span><strong className="mt-1 block break-words text-[10px] font-medium text-content">{value}</strong></div>;
-}

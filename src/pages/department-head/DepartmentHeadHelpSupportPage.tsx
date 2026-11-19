@@ -19,7 +19,7 @@ import type { SupportMessage } from '../../utils/supportUtils.ts';
 import { formatDate } from '../../lib/format/index.ts';
 import { supportTicketStatus } from '../../lib/status/index.ts';
 import { StatusBadge } from '../../components/status/StatusBadge.tsx';
-import { Input, Textarea } from '../../design-system/ui/index.ts';
+import { Dialog, Input, Textarea } from '../../design-system/ui/index.ts';
 
 type FormErrors = Partial<Record<'subject' | 'description' | 'draft', string>>;
 
@@ -253,14 +253,13 @@ export function DepartmentHeadHelpSupportPage({
             <footer className="flex flex-wrap items-center justify-between gap-2 pb-1 text-[8px] text-subtle"><span>GreenHill PMS · Help &amp; Support</span><span>Support information may be limited by your assigned role and permissions.</span></footer>
           </div>
 
-      {selectedRequest && <div className="fixed inset-0 z-[80] grid place-items-center bg-black/45 p-3" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedRequest(null); }}>
-        <section className="max-h-[min(90vh,640px)] w-full max-w-lg overflow-y-auto rounded-xl border border-line bg-panel p-4 text-content shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="help-request-details-title" onKeyDown={(event) => { if (event.key === 'Escape') setSelectedRequest(null); }}>
-          <div className="flex items-start justify-between gap-3"><div><p className="m-0 text-[9px] text-muted">{selectedRequest.id} · {selectedRequest.category}</p><h2 id="help-request-details-title" className="mt-1 text-sm font-semibold">{selectedRequest.subject}</h2></div><button className="rounded-md p-1 text-muted hover:bg-table" type="button" aria-label="Close request details" onClick={() => setSelectedRequest(null)}><LuX size={16} /></button></div>
-          <div className="mt-3 flex flex-wrap items-center gap-2 text-[9px] text-muted"><StatusBadge status={supportTicketStatus(selectedRequest.status)} /><span>Submitted {formatDate(selectedRequest.createdAt)}</span>{selectedRequest.requester && <span>By {selectedRequest.requester}</span>}</div>
+      {selectedRequest && (
+<Dialog open onClose={() => setSelectedRequest(null)} title={selectedRequest.subject} description={<>{selectedRequest.id} · {selectedRequest.category}</>} closeLabel="Close request details">
+<div className="mt-3 flex flex-wrap items-center gap-2 text-[9px] text-muted"><StatusBadge status={supportTicketStatus(selectedRequest.status)} /><span>Submitted {formatDate(selectedRequest.createdAt)}</span>{selectedRequest.requester && <span>By {selectedRequest.requester}</span>}</div>
           <p className="mt-3 whitespace-pre-wrap rounded-lg bg-surface p-3 text-[10px] leading-relaxed text-muted">{selectedRequest.description}</p>
           <h3 className="mt-4 text-[10px] font-semibold">Updates</h3><ul className="mt-2 grid gap-2 text-[9px] text-muted">{selectedRequest.history.map((item, index) => <li className="flex items-start gap-2" key={`${selectedRequest.id}-${index}`}><LuClock3 className="mt-0.5 shrink-0 text-emerald-700" size={12} />{item}</li>)}</ul>
-        </section>
-      </div>}
+</Dialog>
+)}
 
     </DepartmentHeadFrame>
   );

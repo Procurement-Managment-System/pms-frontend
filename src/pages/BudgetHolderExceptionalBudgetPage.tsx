@@ -6,6 +6,7 @@ import { budgetsApi, type DepartmentBudgetSnapshot } from '../api/budgets/budget
 import { requisitionsApi, type RequisitionRecord, type RequisitionTracking } from '../api/requisitions/requisitions.ts';
 import { formatDateTime, formatMoney } from '../lib/format/index.ts';
 import { Select, Textarea } from '../design-system/ui/index.ts';
+import { DetailItem, DetailList } from '../components/detail/index.ts';
 
 function amountOf(record: RequisitionRecord): number | null {
   if (record.estimated_total != null && Number.isFinite(Number(record.estimated_total))) return Number(record.estimated_total);
@@ -167,12 +168,12 @@ export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
         <section className="rounded-xl border border-line bg-panel p-4" aria-labelledby="exception-budget-details">
           <div className="mb-4"><h2 id="exception-budget-details" className="m-0 text-sm font-bold">Request and Budget Details</h2><p className="mb-0 mt-1 text-[10px] text-muted">Review the request and its department budget.</p></div>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Detail label="Request reference" value={selected ? `REQ-${String(selected.id).padStart(4, '0')}` : '—'} />
-            <Detail label="Request title" value={selected?.title || '—'} />
-            <Detail label="Department" value={budget?.department.name ?? selected?.department_name ?? '—'} />
-            <Detail label="Requested by" value={selected?.requester_name || (selected ? `User ${selected.requester}` : '—')} />
-            <Detail label="Request cost centre" value={selected?.cost_centre || '—'} />
-            <Detail label="Financial year" value={yearLabel} />
+            <DetailItem label="Request reference" value={selected ? `REQ-${String(selected.id).padStart(4, '0')}` : '—'} />
+            <DetailItem label="Request title" value={selected?.title || '—'} />
+            <DetailItem label="Department" value={budget?.department.name ?? selected?.department_name ?? '—'} />
+            <DetailItem label="Requested by" value={selected?.requester_name || (selected ? `User ${selected.requester}` : '—')} />
+            <DetailItem label="Request cost centre" value={selected?.cost_centre || '—'} />
+            <DetailItem label="Financial year" value={yearLabel} />
           </div>
           <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">{[
             ['Allocated', formatMoney(budget?.allocation ?? 0)],
@@ -209,7 +210,7 @@ export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
           </ol>}
           {!trackingLoading && !tracking && !trackingError && <p className="text-xs text-muted">Select a request to view its timeline.</p>}
         </section>
-        <section className="rounded-xl border border-line bg-panel p-4"><h2 className="m-0 text-sm font-bold">Available Actions</h2><dl className="mt-3 grid gap-3 text-[10px]"><Detail label="Current stage" value={tracking?.current_level_name || selected?.current_level_name || '—'} /><Detail label="Workflow route" value={tracking?.workflow_route_name || selected?.workflow_route_name || '—'} /><Detail label="Next step" value={selected?.can_review ? 'Use the review queue to approve, return, or reject if permitted.' : 'No Budget Holder decision is currently available.'} /></dl><p className="mb-0 mt-3 border-t border-line pt-3 text-[10px] text-muted">You can view budget balances and track requests. Uploads, draft saving, escalation and extra-fund requests are not available here yet.</p></section>
+        <section className="rounded-xl border border-line bg-panel p-4"><h2 className="m-0 text-sm font-bold">Available Actions</h2><DetailList className="mt-3"><DetailItem label="Current stage" value={tracking?.current_level_name || selected?.current_level_name || '—'} /><DetailItem label="Workflow route" value={tracking?.workflow_route_name || selected?.workflow_route_name || '—'} /><DetailItem label="Next step" value={selected?.can_review ? 'Use the review queue to approve, return, or reject if permitted.' : 'No Budget Holder decision is currently available.'} /></DetailList><p className="mb-0 mt-3 border-t border-line pt-3 text-[10px] text-muted">You can view budget balances and track requests. Uploads, draft saving, escalation and extra-fund requests are not available here yet.</p></section>
       </aside>
     </div>
   </DashboardPageLayout>;
@@ -219,9 +220,6 @@ function SummaryCard({ label, value, note, icon, warning = false }: { label: str
   return <article className="rounded-xl border border-line bg-panel p-3"><div className="flex items-start justify-between gap-2"><div><p className="m-0 text-[10px] font-bold uppercase tracking-wide text-muted">{label}</p><strong className={`mt-1 block text-[clamp(18px,1.8vw,25px)] font-bold leading-tight ${warning ? 'text-amber-700 dark:text-amber-300' : 'text-content'}`}>{value}</strong><small className="mt-1 block text-[10px] text-muted">{note}</small></div><span className={`rounded-md p-2 ${warning ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-200' : 'bg-surface text-accent'}`}>{icon}</span></div></article>;
 }
 
-function Detail({ label, value }: { label: string; value: string }) {
-  return <div><dt className="text-[9px] font-semibold uppercase tracking-wide text-muted">{label}</dt><dd className="mb-0 mt-1 text-[10px] font-medium text-content">{value}</dd></div>;
-}
 
 function TimelineItem({ title, detail, done = false, current = false }: { title: string; detail: string; done?: boolean; current?: boolean }) {
   return <li className="relative"><span className={`absolute -left-[21px] top-0.5 grid size-3 place-items-center rounded-full ring-4 ring-panel ${done ? 'bg-emerald-600 text-white' : current ? 'bg-amber-500' : 'border border-muted bg-panel'}`}>{done && <LuCheck size={8}/>}</span><strong className={current ? 'text-amber-700 dark:text-amber-300' : 'text-content'}>{title}</strong><p className="mb-0 mt-1 text-[9px] text-muted">{detail}</p></li>;

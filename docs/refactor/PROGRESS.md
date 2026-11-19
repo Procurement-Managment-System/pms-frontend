@@ -1183,3 +1183,48 @@ Asked for: all remaining phases, without lowering quality. From Phase 5 on:
 - `test:ui`: 214.
 - build.
 - e2e: 112.
+
+## Phase 8 — details and dialogs
+
+### Decisions
+
+- **Dialogs use the design-system `Dialog` and `Drawer`** (native `<dialog>`). That gives the page blocking, a focus trap, Escape to close, and focus back on the button that opened it. Pages may still mount a dialog only while it is open (`{selected && <Dialog open …>}`), and `ModalShell` now returns focus in that case too.
+- **Only plain Tailwind dialogs are converted.** Dialogs whose inner layout is drawn by legacy class names (the `frr-`, `supplier-`, `bho-` and `department-head-` dialogs, and a few one-off designs such as the "Requisition submitted" screen) keep their markup. Moving them now would break their scoped CSS, so they go with Phase 9.
+- **Label/value details have one component.** `DetailList`, `DetailItem` and `DetailSection` (`components/detail`) replace four local `Detail` helpers and the inline `<dl>` maps. They use real `<dl>`/`<dt>`/`<dd>` markup, and a missing value shows a dash.
+- **Tables can drop a column on narrower screens** (`hideBelow`), so the actions stay in view.
+
+### Results
+
+**Dialogs converted (14):**
+
+| Role | Dialogs |
+| --- | --- |
+| CFO | approval-queue delegation, purchase-order details, budget-period info, verification review |
+| Finance | audit record (now a `Drawer`), invoice decision (its form submits from the footer) |
+| Procurement | delivery details |
+| Supplier registration | invite |
+| Admin | user management, archive record details |
+| Department Head | Help & Support |
+| Budget Holder | delegation form |
+
+**Details:** the Finance audit drawer, invoice verification, Budget Holder exceptions, CFO purchase orders and verification reviews, supplier quotation details and supplier verification now use `DetailList`.
+
+**Fixed:** the CFO Purchase orders "View" link was cut off on rows that also had "Sign PO". This had been open since Phase 5. The Updated column now shows from 2xl screens up and is still in the details dialog.
+
+**Tests:**
+
+- a dialog that is removed by the page still returns focus;
+- `DetailList` and `DetailItem` semantics;
+- `hideBelow`.
+
+**Screens:** `8-details-dialogs.png` shows CFO Purchase orders before and after, and the details dialog.
+
+**Checks**
+
+- lint: 0 errors, 125 existing warnings.
+- `check:ui`: dialog files tracked at 50.
+- `check:boundaries`.
+- `npm test`: 191.
+- `test:ui`: 218.
+- build.
+- e2e: 112.

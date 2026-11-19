@@ -4,6 +4,7 @@ import { DashboardPageLayout } from '../../components/layout/DashboardPageLayout
 import { ProcurementWorkflowStages } from '../../components/procurement/ProcurementWorkflowStages.tsx';
 import type { SupplierQuotation } from './SupplierQuotationsPage.tsx';
 import { formatAmount, formatMoney } from '../../lib/format/index.ts';
+import { DetailItem, DetailList } from '../../components/detail/index.ts';
 
 const sampleItems = [
   { name: 'A4 copier paper, 80gsm (ream)', quantity: 40, unitPrice: 22_000 },
@@ -113,7 +114,7 @@ export function SupplierQuotationDetailsPage({
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <section className="rounded-xl border border-line bg-panel p-4" aria-label="Commercial terms"><h2 className="mb-3 mt-0 text-sm font-bold text-content">Commercial terms</h2><dl className="grid gap-2.5 text-xs">{[['Delivery time', quote.delivery], ['Validity', quote.validity], ['Payment terms', isKampalaSample ? 'Net 30 days' : 'Not provided'], ['Warranty', isKampalaSample ? '12 months' : 'Not provided'], ['Delivery location', isKampalaSample ? 'Main Campus store' : 'Not provided']].map(([label, value]) => <div key={label} className="flex justify-between gap-3 border-b border-line/70 pb-2 last:border-0 last:pb-0"><dt className="text-muted">{label}</dt><dd className="m-0 text-right font-semibold text-content">{value}</dd></div>)}</dl></section>
+        <section className="rounded-xl border border-line bg-panel p-4" aria-label="Commercial terms"><h2 className="mb-3 mt-0 text-sm font-bold text-content">Commercial terms</h2><DetailList columns={1}>{[['Delivery time', quote.delivery], ['Validity', quote.validity], ['Payment terms', isKampalaSample ? 'Net 30 days' : 'Not provided'], ['Warranty', isKampalaSample ? '12 months' : 'Not provided'], ['Delivery location', isKampalaSample ? 'Main Campus store' : 'Not provided']].map(([label, value]) => <DetailItem key={label} label={label} value={value} />)}</DetailList></section>
 
         <section className="overflow-hidden rounded-xl border border-line bg-panel" aria-label="Quotation documents"><header className="flex items-center justify-between border-b border-line px-4 py-3"><h2 className="m-0 text-sm font-bold text-content">Documents</h2><span className="text-[10px] text-muted">{isKampalaSample ? '3 preview files' : 'Unavailable'}</span></header>{isKampalaSample ? <ul className="m-0 grid list-none gap-1 p-2">{previewDocuments.map((document) => <li key={document.name} className="flex items-center gap-2 rounded-lg px-2 py-2"><LuFileText size={17} className="shrink-0 text-accent"/><div className="min-w-0 flex-1"><strong className="block truncate text-[10px] text-content">{document.name}</strong><span className="text-[9px] text-muted">{document.size} · preview only</span></div><button type="button" disabled title="Preview file is not connected to a stored document" className="inline-flex items-center gap-1 text-[9px] font-semibold text-muted disabled:cursor-not-allowed"><LuDownload size={12}/>Download</button></li>)}</ul> : <p className="m-0 p-4 text-xs text-muted">No document metadata is available for this quotation preview.</p>}</section>
 

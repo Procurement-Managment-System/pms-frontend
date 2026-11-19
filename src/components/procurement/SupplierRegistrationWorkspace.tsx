@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { LuArrowRight, LuBuilding2, LuCheck, LuFileText, LuMail, LuSend, LuX } from 'react-icons/lu';
+import { LuArrowRight, LuBuilding2, LuCheck, LuFileText, LuMail, LuSend } from 'react-icons/lu';
 import { request } from '../../api/client.ts';
-import { Button, FormField, Input, Select, Textarea } from '../../design-system/ui/index.ts';
+import { Button, Dialog, FormField, Input, Select, Textarea } from '../../design-system/ui/index.ts';
 import { email, maxLength, phone, required, useForm } from '../../lib/forms/index.ts';
 
 type RegistrationDraft = {
@@ -102,10 +102,9 @@ export function SupplierRegistrationWorkspace({ onSaved }: { onSaved: () => void
         <div className="grid min-h-20 place-items-center px-4 py-5 text-center text-xs text-muted">Invitation history is unavailable.</div>
       </section>
 
-      {inviteOpen && <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/60 p-4 backdrop-blur-[2px]" role="presentation" onMouseDown={() => setInviteOpen(false)}>
-        <section role="dialog" aria-modal="true" aria-labelledby="invite-supplier-title" onMouseDown={(event) => event.stopPropagation()} className="w-full max-w-xl overflow-hidden rounded-xl border border-line bg-panel text-content shadow-2xl">
-          <header className="flex items-center justify-between border-b border-line px-4 py-3"><h3 id="invite-supplier-title" className="m-0 text-sm font-bold">Invite Supplier for Registration</h3><button type="button" aria-label="Close invitation dialog" onClick={() => setInviteOpen(false)} className="rounded p-1 text-muted hover:bg-surface hover:text-content"><LuX size={18}/></button></header>
-          <div className="grid md:grid-cols-[.9fr_1.1fr]">
+      {inviteOpen && (
+<Dialog open onClose={() => setInviteOpen(false)} title="Invite Supplier for Registration" closeLabel="Close invitation dialog">
+<div className="grid md:grid-cols-[.9fr_1.1fr]">
             <div className="grid content-center justify-items-center bg-accent/5 p-5 text-center"><span className="grid size-14 place-items-center rounded-xl bg-accent text-white"><LuMail size={30}/></span><h4 className="mb-0 mt-3 text-sm font-bold">Supplier Invitation</h4><p className="mb-0 mt-2 max-w-xs text-[11px] leading-5 text-muted">The supplier will receive an email with a secure registration link and an OTP to verify their email.</p></div>
             <form onSubmit={invite.handleSubmit(submitInvite)} noValidate className="grid content-start gap-3 p-4">
               <FormField label="Supplier email" required error={invite.errors.email}><Input {...invite.field('email')} type="email" autoFocus placeholder="e.g. supplier@company.com" /></FormField>
@@ -115,8 +114,8 @@ export function SupplierRegistrationWorkspace({ onSaved }: { onSaved: () => void
               <div className="mt-1 flex justify-end gap-2"><Button variant="outline" onClick={() => setInviteOpen(false)}>Cancel</Button><Button type="submit" iconStart={<LuSend aria-hidden="true" />}>Send Invitation</Button></div>
             </form>
           </div>
-        </section>
-      </div>}
+</Dialog>
+)}
     </div>
   );
 }
