@@ -100,7 +100,7 @@
   min-width: 0;
   --dashboard-gap: 18px;
   --dashboard-card-padding: 18px;
-  --dashboard-filter-height: 111px;
+  --dashboard-filter-height: 128px;
   --dashboard-panel-height: 268px;
   --dashboard-chart-height: 270px;
   --card-radius: 8px;
@@ -165,6 +165,9 @@
 }
 .non-approver-dashboard .dashboard-filters--fit {
   box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 .non-approver-dashboard .dashboard-filters h2 {
   margin: 0 0 8px;
