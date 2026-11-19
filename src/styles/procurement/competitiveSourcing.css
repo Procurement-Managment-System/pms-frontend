@@ -90,20 +90,6 @@
   gap: 16px;
   margin-block: 20px;
 }
-.sourcing-search {
-  position: relative;
-  margin: 16px 0;
-  max-width: 440px;
-}
-.sourcing-search > svg {
-  position: absolute;
-  left: 12px;
-  top: 14px;
-  color: var(--muted);
-}
-.sourcing-search input {
-  padding-left: 36px !important;
-}
 .sourcing-actions {
   display: flex;
   gap: 7px;

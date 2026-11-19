@@ -108,12 +108,6 @@
 .app.app-shell .uniform-page :is(.text-2xl, .text-3xl, .text-4xl) {
   font-size: var(--font-metric);
 }
-.app.app-shell .requester-dashboard-stats .requester-kpi > div:first-child > p {
-  font-size: var(--font-label);
-}
-.app.app-shell .requester-dashboard-stats .requester-kpi > div:first-child {
-  display: contents;
-}
 .app.app-shell .uniform-page h1,
 .app.app-shell .uniform-page h1[class] {
   font-size: var(--font-page-title);
@@ -188,17 +182,6 @@
   button {
   font-size: var(--font-body);
   padding: 10px 12px;
-}
-.app.app-shell .uniform-page .workflow-summary {
-  min-height: var(--metric-height);
-  padding: 10px 16px;
-  border-radius: var(--card-radius);
-}
-.app.app-shell .uniform-page .workflow-summary strong {
-  font-size: var(--font-metric);
-}
-.app.app-shell .uniform-page .workflow-summary span {
-  font-size: var(--font-label);
 }
 .app.app-shell
   .uniform-page
@@ -355,257 +338,8 @@
 }
 
 /* Finance and CFO sidebar text follows the Admin sidebar scale. */
-.app.app-shell .app-sidebar--executive .nav-item {
-  font-size: 14px;
-  font-weight: 500;
-}
-.app.app-shell .app-sidebar--executive .sidebar-bottom button {
-  font-size: 13px;
-}
-.app.app-shell .app-sidebar--executive .nav-group-toggle {
-  font-size: 13px;
-  font-weight: 600;
-}
-.app.app-shell .app-sidebar--executive .executive-sidebar-user small {
-  font-size: 13px;
-  font-weight: 400;
-}
-.app.app-shell .app-sidebar--executive .executive-sidebar-user strong {
-  font-size: 14px;
-  font-weight: 600;
-}
 
 /* Finance and CFO keep the reference blue state on every selected module. */
-.app:not(.light) .app-sidebar--module-active .nav-item.selected,
-.app:not(.light) .app-sidebar--module-active .nav-item.selected span,
-.app:not(.light) .app-sidebar--module-active .nav-item.selected svg {
-  background: var(--color-brand-500);
-  color: #fff;
-}
-.app:not(.light) .app-sidebar--module-active .nav-item.selected {
-  border-radius: 8px;
-  box-shadow: none;
-}
-.app.light .app-sidebar--module-active .nav-item.selected,
-.app.light .app-sidebar--module-active .nav-item.selected span,
-.app.light .app-sidebar--module-active .nav-item.selected svg {
-  background: var(--color-brand-500);
-  color: #fff;
-}
-.app.light .app-sidebar--module-active .nav-item.selected {
-  border-radius: 8px;
-  box-shadow: none;
-}
-
-.app.app-shell .app-sidebar--budget-holder {
-  width: 206px;
-  padding: 14px 10px;
-  border-right: 1px solid #d9e3ef;
-  background: #eaf2fa;
-  color: #334155;
-}
-.app.app-shell .app-sidebar--budget-holder .brand {
-  margin: 0 4px 22px;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
-.app.app-shell .app-sidebar--budget-holder .brand-identity {
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  padding: 4px 0;
-  text-align: center;
-}
-.app.app-shell .app-sidebar--budget-holder .brand-identity-logo {
-  width: 60px;
-  height: 60px;
-}
-.app.app-shell .app-sidebar--budget-holder .brand-identity-statement {
-  color: #173b63;
-  font-size: 14px;
-  font-weight: 500;
-  letter-spacing: 0;
-  text-transform: none;
-}
-.app.app-shell .app-sidebar--budget-holder .sidebar-heading {
-  padding-top: 4px;
-}
-.budget-holder-sidebar-profile {
-  display: flex;
-  min-height: 56px;
-  flex-direction: column;
-  justify-content: center;
-  gap: 3px;
-  margin: 0 2px 0;
-  padding: 9px 12px;
-  border-radius: 8px;
-  background: #f8fafc;
-}
-.budget-holder-sidebar-profile small {
-  color: #64748b;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-.budget-holder-sidebar-profile strong {
-  overflow: hidden;
-  color: #1e293b;
-  font-size: 14px;
-  font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.app.app-shell .app-sidebar--budget-holder .requester-workspace-heading {
-  display: block;
-  margin: 0 12px 6px;
-  color: #64748b;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-}
-.app.app-shell .app-sidebar--budget-holder .nav-item {
-  min-height: 30px;
-  margin: 1px 0;
-  padding: 6px 9px;
-  gap: 8px;
-  border-radius: 6px;
-  color: #64748b;
-  font-size: 12px;
-  font-weight: 500;
-}
-.app.app-shell .app-sidebar--budget-holder .nav-item svg {
-  width: 13px;
-  height: 13px;
-}
-.app.light .app-sidebar--budget-holder .nav-item.selected,
-.app.light .app-sidebar--budget-holder .nav-item.selected span,
-.app.light .app-sidebar--budget-holder .nav-item.selected svg {
-  background: #214c77;
-  color: #fff;
-}
-.app.app-shell .app-sidebar--budget-holder .sidebar-footer {
-  grid-template-rows: auto auto auto;
-  gap: 0.375rem;
-}
-.app.app-shell .app-sidebar--budget-holder .sidebar-navigation {
-  min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  scrollbar-color: #aab8c8 transparent;
-  scrollbar-width: thin;
-}
-.app.app-shell .app-sidebar--budget-holder .sidebar-bottom {
-  grid-row: 1;
-  display: block;
-  margin: 0 4px;
-  padding: 8px 6px 0;
-  border-top: 1px solid #94a3b8;
-}
-.app.app-shell .app-sidebar--budget-holder .sidebar-bottom button {
-  min-height: 30px;
-  padding: 6px 2px;
-  color: #334155;
-  font-size: 13px;
-  font-weight: 500;
-}
-.app.app-shell .app-sidebar--budget-holder .sidebar-bottom svg {
-  width: 15px;
-  height: 15px;
-  color: #334155;
-}
-.app.app-shell .app-sidebar--budget-holder .sidebar-bottom .toggle {
-  width: 15px;
-  height: 9px;
-  padding: 1px;
-}
-.app.app-shell .app-sidebar--budget-holder .sidebar-bottom .toggle i {
-  width: 7px;
-  height: 7px;
-}
-.app.app-shell .app-sidebar--budget-holder .sidebar-bottom .toggle.on i {
-  margin-left: 6px;
-}
-.app.app-shell .app-sidebar--budget-holder .budget-holder-sidebar-profile {
-  grid-row: 3;
-  min-height: 48px;
-  padding: 7px 12px;
-}
-.app.app-shell .app-sidebar--budget-holder .shell-help {
-  grid-row: 2;
-  min-height: 52px;
-  margin: 0 8px;
-  padding: 8px 14px;
-}
-.app:not(.light) .app-sidebar--budget-holder {
-  border-right-color: #343b50;
-  background: #202638;
-  color: #f3f3fb;
-}
-.app:not(.light) .budget-holder-sidebar-profile {
-  background: #23293b;
-}
-.app:not(.light) .app-sidebar--budget-holder .sidebar-bottom {
-  border-top-color: #475569;
-}
-.app:not(.light) .app-sidebar--budget-holder .sidebar-bottom button,
-.app:not(.light) .app-sidebar--budget-holder .sidebar-bottom svg {
-  color: #c3c6d3;
-}
-.app:not(.light) .app-sidebar--budget-holder .nav-item.selected,
-.app:not(.light) .app-sidebar--budget-holder .nav-item.selected span,
-.app:not(.light) .app-sidebar--budget-holder .nav-item.selected svg {
-  background: #214c77;
-  color: #fff;
-}
-.app:not(.light) .budget-holder-sidebar-profile small,
-.app:not(.light) .app-sidebar--budget-holder .requester-workspace-heading {
-  color: #aab1c5;
-}
-.app:not(.light) .budget-holder-sidebar-profile strong {
-  color: #f3f3fb;
-}
-.app:not(.light) .app-sidebar--budget-holder .brand-identity-statement {
-  color: #f3f3fb;
-}
-
-@media (max-height: 700px) {
-  .app.app-shell .app-sidebar--budget-holder .brand {
-    margin-bottom: 12px;
-  }
-  .app.app-shell .app-sidebar--budget-holder .brand-identity {
-    gap: 7px;
-  }
-  .app.app-shell .app-sidebar--budget-holder .brand-identity-logo {
-    width: 48px;
-    height: 48px;
-  }
-  .app.app-shell .app-sidebar--budget-holder .requester-workspace-heading {
-    margin-bottom: 4px;
-  }
-  .app.app-shell .app-sidebar--budget-holder .nav-item {
-    min-height: 26px;
-    margin: 0;
-    padding: 4px 7px;
-    gap: 7px;
-  }
-  .app.app-shell .app-sidebar--budget-holder .sidebar-footer {
-    gap: 0.25rem;
-  }
-  .app.app-shell .app-sidebar--budget-holder .sidebar-bottom button {
-    min-height: 25px;
-    padding-block: 4px;
-  }
-  .app.app-shell .app-sidebar--budget-holder .shell-help {
-    min-height: 42px;
-    padding-block: 7px;
-  }
-  .app.app-shell .app-sidebar--budget-holder .budget-holder-sidebar-profile {
-    min-height: 42px;
-    padding-block: 6px;
-  }
-}
 
 .app:not(.light) .budget-approval-warning {
   border-color: #705c32;
@@ -617,43 +351,6 @@
 }
 
 /* Budget Holder navigation follows the taller, even rhythm of the sidebar reference. */
-.app.app-shell .app-sidebar--budget-holder .nav-item {
-  min-height: 38px !important;
-  margin: 2px 0 !important;
-  gap: 9px !important;
-  padding: 8px 8px !important;
-  font-size: 13px !important;
-  line-height: 16px !important;
-}
-.app.app-shell .app-sidebar--budget-holder .nav-item span {
-  font-size: 13px !important;
-  line-height: 16px !important;
-}
-.app.app-shell .app-sidebar--budget-holder .nav-item svg {
-  width: 16px !important;
-  height: 16px !important;
-}
-.app.app-shell .app-sidebar--budget-holder .sidebar-navigation > .requester-workspace-heading {
-  margin: 0 12px 7px !important;
-}
-.app.app-shell .app-sidebar--budget-holder .sidebar-navigation > .requester-workspace-heading + #budget-holder-workspace-navigation {
-  margin-top: 28px !important;
-}
-.app.app-shell .app-sidebar--budget-holder #budget-holder-workspace-navigation > .requester-workspace-heading:first-child {
-  margin: 0 12px 7px !important;
-}
-.app.app-shell .app-sidebar--budget-holder #budget-holder-workspace-navigation > .requester-workspace-heading:not(:first-child),
-.app.app-shell .app-sidebar--budget-holder #budget-holder-workspace-navigation + .requester-workspace-heading {
-  margin: 14px 12px 7px !important;
-}
-.app.app-shell .app-sidebar--budget-holder .sidebar-bottom button {
-  min-height: 34px !important;
-  padding: 6px 2px !important;
-}
-.app.app-shell .app-sidebar--budget-holder .budget-holder-sidebar-profile {
-  min-height: 56px !important;
-  padding: 8px 10px !important;
-}
 
 /* Match control space to the shared font, including compact page overrides.
    Design-system controls ([data-ds]) size themselves from the tokens. */
@@ -755,9 +452,6 @@
 }
 #root .app.app-shell.non-approver-shell.light .text-warning {
   color: #876b06;
-}
-#root .app.app-shell.non-approver-shell.light .text-success {
-  color: #18754c;
 }
 
 

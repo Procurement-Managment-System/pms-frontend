@@ -8,9 +8,7 @@
 .department-head-screen .procurement-role-dashboard .workspace-dashboard-header h1+p{margin-top:5px}
 .department-head-screen .procurement-role-dashboard .proc-dashboard-content{gap:14px}
 .department-head-screen .procurement-role-dashboard .proc-dashboard-content>.grid:first-child>.card{min-height:220px}
-.department-head-screen .procurement-role-dashboard .proc-dashboard-content>.grid:first-child>.card .proc-status-chart,
-.department-head-screen .procurement-role-dashboard .proc-dashboard-content>.grid:first-child>.card .proc-bar-chart,
-.department-head-screen .procurement-role-dashboard .proc-dashboard-content>.grid:first-child>.card .proc-budget-card{min-height:160px}
+.department-head-screen .procurement-role-dashboard .proc-dashboard-content>.grid:first-child>.card .proc-bar-chart{min-height:160px}
 .proc-dashboard-content{display:grid;min-width:0;gap:16px}
 .proc-bar-chart{position:relative;display:flex;box-sizing:border-box;height:190px;align-items:stretch;padding:8px 8px 14px 38px;background:repeating-linear-gradient(to bottom,transparent 0,transparent 43px,var(--line) 44px)}
 .proc-bar-chart .axis{position:absolute;inset:0 auto 24px 0;display:flex;flex-direction:column;justify-content:space-between;color:var(--muted);font-size:10px}
@@ -22,17 +20,4 @@
 .proc-bar-tooltip small{margin-top:2px;color:var(--muted);font-size:9px}
 .proc-bar:hover .proc-bar-tooltip,.proc-bar:focus-visible .proc-bar-tooltip{display:block}
 .proc-bar-wrap small{position:absolute;bottom:-20px;color:var(--muted);font-size:10px;white-space:nowrap}
-.proc-project-table{border-collapse:collapse;white-space:nowrap}
-.proc-project-table th{padding:8px 5px;font-size:10px;font-weight:500}
-.proc-project-table td{padding:9px 5px;color:var(--content);font-size:11px}
-.proc-project-table td:first-child{align-items:center}
 .proc-project-code{display:inline-grid;width:26px;height:26px;margin-right:8px;place-items:center;border-radius:7px;background:#efebff;color:#4b398b;font-size:9px}
-.proc-pill{display:inline-flex;align-items:center;gap:5px;border-radius:20px;padding:4px 8px;font-size:10px}
-.proc-pill i{width:7px;height:7px;border-radius:50%}.proc-pill.green{background:#e9f7eb;color:#226331}.proc-pill.green i{background:#23843d}.proc-pill.amber{background:#fff4dc;color:#79531a}.proc-pill.amber i{background:#eaa927}
-.proc-more{border:0;background:transparent;color:var(--muted);font-size:17px}
-.proc-task-row{display:flex;align-items:flex-start;gap:12px;padding:12px 0;color:var(--content);font-size:11px}
-.proc-task-row>span{display:grid;gap:4px}.proc-task-row small{color:var(--muted);font-size:10px}
-.proc-task-row.completed>span{text-decoration:line-through;color:var(--muted)}
-.proc-checkbox{display:grid;width:16px;height:16px;flex:none;place-items:center;margin-top:1px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:#fff;cursor:pointer}
-.proc-checkbox svg{width:12px;height:12px}.proc-task-row.completed .proc-checkbox{border-color:#278237;background:#278237}
-@media(max-width:639px){.proc-project-table{min-width:500px}}

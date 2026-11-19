@@ -232,14 +232,7 @@ export function AdminApp({
           requestItems,
           showDashboard: access.pages.includes('Dashboard'),
           role: access.id,
-          profileName:
-            access.id === 'finance'
-              ? 'Suzan'
-              : access.id === 'cfo'
-                ? 'Amina N.'
-                : access.id === 'budget-holder'
-                  ? 'Precious'
-                  : data.profile.name,
+          profileName: data.profile.name,
           profileRole: access.label,
           showCreateRequisition: can(access, 'createRequisition'),
           onCreateRequisition: openNewRequisition,
