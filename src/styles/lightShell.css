@@ -1,7 +1,7 @@
 /* Keep navigation distinct from the page in every light workspace. */
 #root :is(.app.app-shell.light, .department-head-screen.theme-light) .app-sidebar {
-  --shell: #e1e8f2;
+  --shell: #f3f5f9;
   background: var(--shell) !important;
-  border-right: 1px solid #bfccde !important;
-  box-shadow: 3px 0 12px rgb(36 52 90 / 5%);
+  border-right: 1px solid #e1e5ec !important;
+  box-shadow: none;
 }

@@ -115,7 +115,7 @@
 .payment-processing-page { gap: 12px; }
 .payment-summary-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 12px;
 }
 .payment-summary-card,
@@ -180,7 +180,8 @@
 .payment-budget-bars { display: flex; height: 40px; align-items: end; gap: 5px; padding: 0 4px; }
 .payment-budget-bars i { width: 10px; border-radius: 3px 3px 0 0; background: #dce8f1; }
 .payment-budget-bars i:nth-child(1) { height: 38%; }.payment-budget-bars i:nth-child(2) { height: 68%; }.payment-budget-bars i:nth-child(3) { height: 52%; }.payment-budget-bars i:nth-child(4) { height: 88%; }.payment-budget-bars i:nth-child(5) { height: 74%; background: #4f7996; }
-.payment-budget-checks { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.payment-budget-checks { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.payment-budget-checks > * { min-width: 0; }
 .payment-check-gauge { position: relative; display: grid; width: 115px; height: 58px; align-content: end; justify-items: center; padding-bottom: 2px; }
 .payment-check-gauge strong { color: var(--content); font-size: 14px; line-height: 1; }
 .payment-check-gauge small { margin-top: 2px; color: var(--subtle); font-size: 12px; }

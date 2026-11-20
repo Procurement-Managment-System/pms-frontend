@@ -872,8 +872,8 @@
 
 .supplier-deliveries-page { display:grid; min-width:0; align-content:start; gap:10px; color:var(--content); }
 .supplier-deliveries-page > header p { margin:0; color:var(--muted); font-size:8px; }
-.supplier-delivery-kpis { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; }
-.supplier-delivery-kpis article { display:grid; min-width:0; min-height:52px; grid-template-columns:22px 1fr; align-content:center; column-gap:7px; padding:8px 10px; border:1px solid var(--line); border-radius:7px; background:var(--panel); }
+.supplier-delivery-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:8px; }
+.supplier-delivery-kpis article { display:grid; min-width:0; min-height:52px; grid-template-columns:22px minmax(0,1fr); align-content:center; column-gap:7px; padding:8px 10px; border:1px solid var(--line); border-radius:7px; background:var(--panel); }
 .supplier-delivery-kpis article svg { grid-row:span 2; align-self:center; width:20px; height:20px; padding:4px; border-radius:5px; background:color-mix(in srgb,currentColor 15%,var(--panel)); }
 .supplier-delivery-kpis article strong { font-size:13px; line-height:1.1; }.supplier-delivery-kpis article span { color:var(--content); font-size:7px; }
 .supplier-delivery-kpis .all { color:#8b73f5; }.supplier-delivery-kpis .done { color:#18bb70; }.supplier-delivery-kpis .transit { color:#238fd1; }.supplier-delivery-kpis .pending { color:#d79812; }.supplier-delivery-kpis .delayed { color:#dd4660; }
