@@ -22,6 +22,8 @@ export interface RequisitionAttachment {
   original_name: string;
   uploaded_by: number | null;
   uploaded_at: string;
+  /** API path that returns the file to people who can see the request (once the backend adds it). */
+  download_url?: string;
 }
 
 export interface RequisitionReviewEvent {

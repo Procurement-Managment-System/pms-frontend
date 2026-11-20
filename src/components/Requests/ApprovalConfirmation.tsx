@@ -14,11 +14,6 @@ interface ApprovalConfirmationProps {
 
 export function ApprovalConfirmation({ busy, error, record, onConfirm, onCancel }: ApprovalConfirmationProps) {
   const [comment, setComment] = useState('');
-  const requestTotal = record?.estimated_total ?? record?.items.reduce(
-    (total, item) => total + Number(item.unit_price || 0) * item.quantity,
-    0,
-  );
-  const totalLabel = requestTotal == null ? '—' : formatMoney(Number(requestTotal));
   return (
     <div className="fixed inset-0 z-[120] grid place-items-center bg-slate-950/55 p-4">
       <section
@@ -34,20 +29,7 @@ export function ApprovalConfirmation({ busy, error, record, onConfirm, onCancel 
           </div>
           <button type="button" aria-label="Close approval confirmation" disabled={busy} onClick={onCancel} className="rounded-md p-1 text-muted hover:bg-surface disabled:opacity-50"><LuX size={16} aria-hidden="true" /></button>
         </header>
-        {record && <>
-          <section className="mt-5 rounded-xl border border-line px-4" aria-label="Requisition summary">
-            <div className="flex items-center gap-4 py-4">
-              <span className="grid h-12 w-12 flex-none place-items-center rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-900/40 dark:text-brand-200"><LuFileText size={22} aria-hidden="true" /></span>
-              <div className="min-w-0 flex-1"><p className="m-0 truncate text-base font-bold text-content">{record.title || 'Purchase request'}</p><p className="mb-0 mt-1 text-xs text-muted">REQ-{String(record.id).padStart(4, '0')} <span aria-hidden="true">·</span> {record.department_name || 'Department not listed'}</p></div>
-              <span className="flex-none self-start rounded-full bg-warning-bg px-3 py-1 text-xs font-semibold text-warning-text">{record.status_display || 'Pending'}</span>
-            </div>
-            <dl className="mb-0 grid grid-cols-1 gap-3 border-t border-line py-4 text-sm sm:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)] sm:gap-0">
-              <div className="min-w-0 sm:pr-4"><dt className="text-xs text-muted">Requested by</dt><dd className="mb-0 mt-1.5 flex min-w-0 items-center gap-2 font-semibold"><LuUserRound size={16} className="flex-none text-muted" aria-hidden="true" /><span className="min-w-0 break-words">{record.requester_name || '—'}</span></dd></div>
-              <div className="min-w-0 sm:border-l sm:border-line sm:px-4"><dt className="text-xs text-muted">Estimated cost</dt><dd className="mb-0 mt-1.5 flex min-w-0 items-center gap-2 font-semibold"><LuBanknote size={16} className="flex-none text-muted" aria-hidden="true" /><span className="min-w-0 break-words">{totalLabel}</span></dd></div>
-              <div className="min-w-0 sm:border-l sm:border-line sm:pl-4"><dt className="text-xs text-muted">Required by</dt><dd className="mb-0 mt-1.5 flex min-w-0 items-center gap-2 font-semibold"><LuCalendarDays size={16} className="flex-none text-muted" aria-hidden="true" /><span className="min-w-0 break-words">{formatDate(record.required_date)}</span></dd></div>
-            </dl>
-          </section>
-        </>}
+        {record && <RequisitionDialogSummary record={record} />}
         {record && <label className="mt-5 block text-sm font-semibold" htmlFor="approval-confirmation-comment">
           Comments (optional)
           <Textarea id="approval-confirmation-comment" rows={3} maxLength={500} value={comment} disabled={busy} onChange={(event) => setComment(event.target.value)} placeholder="Add a comment (e.g., approval note, conditions, etc.)" className="mt-2 min-h-21 w-full resize-none font-normal" />
@@ -73,5 +55,28 @@ export function ApprovalConfirmation({ busy, error, record, onConfirm, onCancel 
         </div>
       </section>
     </div>
+  );
+}
+
+/** The request summary shown at the top of the Approve and Decline dialogs. */
+export function RequisitionDialogSummary({ record }: { record: RequisitionRecord }) {
+  const requestTotal = record.estimated_total ?? record.items.reduce(
+    (total, item) => total + Number(item.unit_price || 0) * item.quantity,
+    0,
+  );
+  const totalLabel = requestTotal == null ? '—' : formatMoney(Number(requestTotal));
+  return (
+    <section className="mt-5 rounded-xl border border-line px-4" aria-label="Requisition summary">
+      <div className="flex items-center gap-4 py-4">
+        <span className="grid h-12 w-12 flex-none place-items-center rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-900/40 dark:text-brand-200"><LuFileText size={22} aria-hidden="true" /></span>
+        <div className="min-w-0 flex-1"><p className="m-0 truncate text-base font-bold text-content">{record.title || 'Purchase request'}</p><p className="mb-0 mt-1 text-xs text-muted">REQ-{String(record.id).padStart(4, '0')} <span aria-hidden="true">·</span> {record.department_name || 'Department not listed'}</p></div>
+        <span className="flex-none self-start rounded-full bg-warning-bg px-3 py-1 text-xs font-semibold text-warning-text">{record.status_display || 'Pending'}</span>
+      </div>
+      <dl className="mb-0 grid grid-cols-1 gap-3 border-t border-line py-4 text-sm sm:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)] sm:gap-0">
+        <div className="min-w-0 sm:pr-4"><dt className="text-xs text-muted">Requested by</dt><dd className="mb-0 mt-1.5 flex min-w-0 items-center gap-2 font-semibold"><LuUserRound size={16} className="flex-none text-muted" aria-hidden="true" /><span className="min-w-0 break-words">{record.requester_name || '—'}</span></dd></div>
+        <div className="min-w-0 sm:border-l sm:border-line sm:px-4"><dt className="text-xs text-muted">Estimated cost</dt><dd className="mb-0 mt-1.5 flex min-w-0 items-center gap-2 font-semibold"><LuBanknote size={16} className="flex-none text-muted" aria-hidden="true" /><span className="min-w-0 break-words">{totalLabel}</span></dd></div>
+        <div className="min-w-0 sm:border-l sm:border-line sm:pl-4"><dt className="text-xs text-muted">Required by</dt><dd className="mb-0 mt-1.5 flex min-w-0 items-center gap-2 font-semibold"><LuCalendarDays size={16} className="flex-none text-muted" aria-hidden="true" /><span className="min-w-0 break-words">{formatDate(record.required_date)}</span></dd></div>
+      </dl>
+    </section>
   );
 }

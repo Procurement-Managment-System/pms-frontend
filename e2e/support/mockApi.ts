@@ -99,7 +99,8 @@ export async function freezeTime(page: Page, iso = '2026-11-18T09:00:00+03:00') 
 export async function setTheme(page: Page, theme: 'light' | 'dark') {
   await page.addInitScript(
     ({ key, value }) => {
-      window.localStorage.setItem(key, value);
+      // Init scripts also run in embedded frames (such as a PDF preview), which have no storage.
+      window.localStorage?.setItem(key, value);
     },
     { key: THEME_STORAGE_KEY, value: theme },
   );

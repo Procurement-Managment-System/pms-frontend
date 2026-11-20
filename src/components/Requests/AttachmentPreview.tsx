@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  LuDownload,
   LuExternalLink,
   LuFileImage,
   LuFileSpreadsheet,
@@ -27,6 +28,10 @@ export interface PreviewFile {
   type?: string;
   /** Address the browser can load (an object URL for local files). Without it only the icon shows. */
   url?: string | null;
+  /** Shows a download button when the list has `onDownload`. */
+  downloadable?: boolean;
+  /** The preview is still being fetched. */
+  loading?: boolean;
 }
 
 export type PreviewKind = 'image' | 'pdf' | 'spreadsheet' | 'document';
@@ -77,6 +82,14 @@ function kindLabel(kind: PreviewKind, name: string) {
 }
 
 function Thumbnail({ file, kind }: { file: PreviewFile; kind: PreviewKind }) {
+  if (file.loading) {
+    return (
+      <span className="attachment-preview-thumb-icon">
+        <KindIcon kind={kind} />
+        <small>Loading preview…</small>
+      </span>
+    );
+  }
   if (file.url && kind === 'image') {
     return <img className="attachment-preview-thumb-image" src={file.url} alt="" loading="lazy" />;
   }
@@ -105,10 +118,12 @@ interface AttachmentPreviewListProps {
   files: PreviewFile[];
   /** Shows a remove button on each card. */
   onRemove?: (index: number) => void;
+  /** Shows a download button on cards marked `downloadable`. */
+  onDownload?: (index: number) => void;
   className?: string;
 }
 
-export function AttachmentPreviewList({ files, onRemove, className }: AttachmentPreviewListProps) {
+export function AttachmentPreviewList({ files, onRemove, onDownload, className }: AttachmentPreviewListProps) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const opened = openIndex === null ? null : files[openIndex];
   const openedKind = opened ? previewKind(opened.name, opened.type) : null;
@@ -142,6 +157,16 @@ export function AttachmentPreviewList({ files, onRemove, className }: Attachment
                   <p className="attachment-preview-name" title={file.name}>{file.name}</p>
                   {details && <p className="attachment-preview-details">{details}</p>}
                 </div>
+                {onDownload && file.downloadable && (
+                  <button
+                    type="button"
+                    className="attachment-preview-download"
+                    onClick={() => onDownload(index)}
+                    aria-label={`Download ${file.name}`}
+                  >
+                    <LuDownload size={15} aria-hidden="true" />
+                  </button>
+                )}
                 {onRemove && (
                   <button
                     type="button"

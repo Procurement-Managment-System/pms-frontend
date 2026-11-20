@@ -106,6 +106,21 @@ button.attachment-preview-thumb:focus-visible { outline: 2px solid var(--color-b
 
 .attachment-preview-remove:hover { background: var(--color-danger-bg); }
 
+.attachment-preview-download {
+  display: grid;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.attachment-preview-download:hover { background: var(--surface); color: var(--content); }
+
 .attachment-preview-dialog { max-width: 960px; height: var(--modal-max-height); }
 
 .attachment-preview-full-image {
