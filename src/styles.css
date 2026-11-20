@@ -3940,18 +3940,6 @@
 .cfo-budget-oversight .cfo-budget-icon--violet { background: #efebff; color: #704cf3; }
 .cfo-budget-oversight .cfo-budget-icon--amber { background: #fff2da; color: #9a6712; }
 
-/* The CFO School approvals refresh action follows its selected purple tab. */
-#root .app.app-shell .cfo-approvals-page .cfo-school-refresh-button {
-  border-color: #704cf3 !important;
-  background: #704cf3 !important;
-  color: #fff !important;
-}
-#root .app.app-shell .cfo-approvals-page .cfo-school-refresh-button:hover {
-  border-color: #5d3be0 !important;
-  background: #5d3be0 !important;
-  color: #fff !important;
-}
-
 .cfo-purchase-orders .cfo-po-icon { background: #fff2da; color: #9a6712; }
 .cfo-purchase-orders .cfo-po-icon--blue { background: #e8f2ff; color: #1764ba; }
 .cfo-purchase-orders .cfo-po-icon--violet { background: #efebff; color: #704cf3; }

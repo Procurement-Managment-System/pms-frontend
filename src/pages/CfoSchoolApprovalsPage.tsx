@@ -8,9 +8,13 @@ import {
 } from '../api/settings/systemSettings.ts';
 import { notifyNotificationsChanged } from '../api/activity/notifications.ts';
 
-type Props = { onOpenSchools: () => void; onOpenConfigurations: () => void };
+type Props = {
+  onOpenSchools: () => void;
+  onOpenConfigurations: () => void;
+  showHeader?: boolean;
+};
 
-export function CfoSchoolApprovalsPage({ onOpenSchools, onOpenConfigurations }: Props) {
+export function CfoSchoolApprovalsPage({ onOpenSchools, onOpenConfigurations, showHeader = true }: Props) {
   const api = useApiCollection<AdminConfigurationChange>(
     '/api/configuration/changes/?assigned=true&include_reviewed=true&kind=School',
   );
@@ -63,10 +67,11 @@ export function CfoSchoolApprovalsPage({ onOpenSchools, onOpenConfigurations }: 
   }
   return (
     <DashboardPageLayout
+      showHeader={showHeader}
       eyebrow="Chief Financial Officer / Approvals"
       title="School approvals"
       description="Review schools submitted by the system administrator. Approved schools become available throughout GreenHill."
-      className="cfo-approvals-page"
+      className={`cfo-approvals-page ${showHeader ? '' : '!p-0'}`}
       controls={
         <button
           type="button"
@@ -78,6 +83,18 @@ export function CfoSchoolApprovalsPage({ onOpenSchools, onOpenConfigurations }: 
         </button>
       }
     >
+      {!showHeader && (
+        <div className="flex justify-end">
+          <button
+            type="button"
+            className="cfo-school-refresh-button cfo-refresh-button secondary-button !inline-flex items-center gap-2 disabled:opacity-50"
+            disabled={api.busy || api.loading}
+            onClick={api.reload}
+          >
+            <LuRefreshCw aria-hidden="true" /> Refresh
+          </button>
+        </div>
+      )}
       <div className="cfo-approval-tabs" aria-label="Approval type">
         <button type="button" aria-current="page" className="cfo-approval-tab" onClick={onOpenSchools}>School approvals</button>
         <button type="button" className="cfo-approval-tab" onClick={onOpenConfigurations}>Configuration approvals</button>

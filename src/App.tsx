@@ -954,8 +954,7 @@ export function AdminApp({
             <FinanceCatalogueApprovalsPage />
           ) : access.id === 'cfo' && page === 'Approval' ? (
             <CfoApprovalModulePage
-              onOpenSchoolApprovals={() => navigate('School approvals')}
-              onOpenApprovalQueue={() => navigate('Approval queue')}
+              onOpenConfigurations={() => navigate('Configuration approvals')}
             />
           ) : access.id === 'cfo' && page === 'School approvals' ? (
             <CfoSchoolApprovalsPage onOpenSchools={() => navigate('School approvals')} onOpenConfigurations={() => navigate('Configuration approvals')} />
