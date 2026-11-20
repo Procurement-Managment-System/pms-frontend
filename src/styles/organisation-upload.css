@@ -75,6 +75,7 @@
   margin-top: 7px;
 }
 .sa-workspace .org-upload__dropzone {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -89,6 +90,10 @@
   transition:
     border-color 0.15s,
     opacity 0.15s;
+}
+.sa-workspace .org-upload__dropzone input[type='file'].sr-only {
+  top: 50%;
+  left: 50%;
 }
 .org-upload__dropzone:focus-within {
   outline: 2px solid currentColor;
