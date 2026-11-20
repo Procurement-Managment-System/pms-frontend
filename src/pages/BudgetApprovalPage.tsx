@@ -107,8 +107,11 @@ export function BudgetApprovalPage({
   initialAction,
   onViewBudget = () => undefined,
   onBackToQueue,
+  hideTitle = false,
 }: {
   title?: string;
+  /** Inside the Approval page's tabs the tab names the page, so the big title is left out. */
+  hideTitle?: boolean;
   focusRequestId?: number | null;
   openFirstPending?: boolean;
   initialAction?: 'approve' | 'return';
@@ -541,10 +544,10 @@ export function BudgetApprovalPage({
   if (title === 'Review Requests') {
     const reviewTabs: { key: RequestFilter; count: number }[] = [
       { key: 'All', count: records.length },
-      { key: 'Approved', count: counts.approved },
       { key: 'Pending', count: counts.pending },
-      { key: 'Returned', count: counts.returned },
+      { key: 'Approved', count: counts.approved },
       { key: 'Rejected', count: counts.rejected },
+      { key: 'Returned', count: counts.returned },
     ];
     const exportReviewRequests = () => {
       const rows = reviewDisplayed.map((record) => {
@@ -594,7 +597,7 @@ export function BudgetApprovalPage({
           </>
         }
       >
-        {(error || actionError) && <div role="alert" className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">{error || actionError}</div>}
+        {(error || actionError) && <div role="alert" className="rounded-md border border-danger-border bg-danger-bg px-3 py-2 text-xs text-danger-text">{error || actionError}</div>}
         <section className="review-summary-grid" aria-label="Request summary">
           <article className="review-summary-card review-summary-approved">
             <span className="review-summary-icon"><LuCircleCheck size={19} aria-hidden="true" /></span>
@@ -871,10 +874,10 @@ export function BudgetApprovalPage({
 
   const tabs: { key: RequestFilter; count: number }[] = [
     { key: 'All', count: records.length },
-    { key: 'Approved', count: counts.approved },
     { key: 'Pending', count: counts.pending },
-    { key: 'Returned', count: counts.returned },
+    { key: 'Approved', count: counts.approved },
     { key: 'Rejected', count: counts.rejected },
+    { key: 'Returned', count: counts.returned },
   ];
 
   return (
@@ -882,6 +885,7 @@ export function BudgetApprovalPage({
       eyebrow={title === 'Review Requests' ? 'Budget Holder / Review Requests' : 'Budget Holder / Approval'}
       title={title}
       description=""
+      hideTitle={hideTitle}
       className="budget-approval-page"
       controls={
         <>
@@ -895,16 +899,16 @@ export function BudgetApprovalPage({
       }
     >
       {(error || actionError) && (
-        <div role="alert" className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
+        <div role="alert" className="rounded-md border border-danger-border bg-danger-bg px-3 py-2 text-xs text-danger-text">
           {error || actionError}
         </div>
       )}
       {previewData && (
-        <div role="status" className="rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-900">
+        <div role="status" className="rounded-md border border-blue-200 dark:border-sky-800 bg-blue-50 dark:bg-sky-950/40 px-3 py-2 text-xs text-blue-900 dark:text-sky-200">
           Preview sample requests are shown. Live decisions require connected request and budget data.
         </div>
       )}
-      {notice && <div role="status" className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">{notice}</div>}
+      {notice && <div role="status" className="rounded-md border border-success-border bg-success-bg px-3 py-2 text-xs text-success-text">{notice}</div>}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2" role="tablist" aria-label="Approval status">
@@ -1000,7 +1004,7 @@ export function BudgetApprovalPage({
                   y1={tick.y1}
                   x2={tick.x2}
                   y2={tick.y2}
-                  stroke={tick.complete ? '#526b57' : '#e7ecea'}
+                  stroke={tick.complete ? '#526b57' : 'var(--line)'}
                   strokeLinecap="round"
                   strokeWidth="6"
                 />
@@ -1038,14 +1042,14 @@ export function BudgetApprovalPage({
                     const latest = [...(record.reviews ?? [])].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())[0];
                     const active = selectedReadOnlyId === record.id;
                     const statusLabel = filter === 'All' ? (record.status === 'APPROVED' ? 'Approved' : record.status === 'REJECTED' ? 'Rejected' : record.status === 'RETURNED_FOR_REVISION' ? 'Returned' : record.status === 'SUBMITTED' ? 'Pending' : record.status_display || 'Pending') : filter;
-                    const statusColor = statusLabel === 'Approved' ? 'bg-emerald-100 text-emerald-800' : statusLabel === 'Rejected' ? 'bg-rose-100 text-rose-800' : statusLabel === 'Returned' ? 'bg-violet-100 text-violet-800' : 'bg-amber-100 text-amber-900';
+                    const statusColor = statusLabel === 'Approved' ? 'bg-success-bg text-success-text' : statusLabel === 'Rejected' ? 'bg-danger-bg text-danger-text' : statusLabel === 'Returned' ? 'bg-brand-50 dark:bg-brand-900/40 text-brand-700 dark:text-brand-200' : 'bg-warning-bg text-warning-text';
                     const selectRecord = () => filter === 'Approved' ? setApprovedSelectedId(record.id) : filter === 'Returned' ? setReturnedSelectedId(record.id) : filter === 'Rejected' ? setRejectedSelectedId(record.id) : setAllSelectedId(record.id);
-                    return <tr key={record.id} tabIndex={0} aria-selected={active} onClick={selectRecord} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectRecord(); } }} className={`cursor-pointer border-t border-line ${active ? 'bg-violet-50/80' : 'hover:bg-surface'}`}>
+                    return <tr key={record.id} tabIndex={0} aria-selected={active} onClick={selectRecord} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectRecord(); } }} className={`cursor-pointer border-t border-line ${active ? 'bg-brand-50/80 dark:bg-brand-900/40' : 'hover:bg-surface'}`}>
                       <td className="px-3 py-3"><strong className="block text-content">{record.title || 'Purchase request'}</strong><span className="mt-1 block text-muted">{requestReference(record.id)} · {record.requester_name || 'Requester'}</span></td>
                       <td className="px-3 py-3">{record.department_name || '—'}</td>
                       <td className="px-3 py-3">{record.cost_centre || '—'}</td>
                       <td className="px-3 py-3 font-bold">{amountIsComplete(record) ? formatMoney(requestAmount(record)) : 'Price pending'}</td>
-                      <td className="px-3 py-3"><span className={`rounded-full px-2 py-1 font-semibold ${statusColor}`}>{filter}</span></td>
+                      <td className="px-3 py-3"><span className={`whitespace-nowrap rounded-full px-2 py-1 font-semibold ${statusColor}`}>{statusLabel}</span></td>
                       <td className="px-3 py-3 text-muted">{formatDate((filter === 'All' ? record.updated_at : latest?.created_at) || record.updated_at)}</td>
                     </tr>;
                   })}</tbody>
@@ -1067,13 +1071,13 @@ export function BudgetApprovalPage({
                   <div><dt className="text-muted">Department</dt><dd className="mb-0 mt-1 font-bold">{detail.department_name || 'Not provided'}</dd></div>
                   <div><dt className="text-muted">Cost centre</dt><dd className="mb-0 mt-1 font-bold">{detail.cost_centre || 'Not provided'}</dd></div>
                 </dl>
-                <div className="mt-3 text-[10px]"><h3 className="mb-1 text-[10px] font-medium text-muted">Attachments</h3>{detail.attachments?.length ? <ul className="m-0 grid list-none gap-1 p-0">{detail.attachments.map((attachment) => <li key={attachment.id}><a className="text-sky-800 underline" href={attachment.file} target="_blank" rel="noreferrer">{attachment.original_name || 'Open attachment'}</a></li>)}</ul> : <p className="m-0 text-muted">No attachments</p>}</div>
-                <div className="mt-3 text-[10px]"><h3 className="mb-1 text-[10px] font-medium text-muted">Decision</h3><span className={`rounded-full px-2 py-1 font-semibold ${detail.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-800' : detail.status === 'REJECTED' ? 'bg-rose-100 text-rose-800' : detail.status === 'RETURNED_FOR_REVISION' ? 'bg-violet-100 text-violet-800' : 'bg-amber-100 text-amber-900'}`}>{detail.status === 'SUBMITTED' ? 'Pending' : detail.status_display || (detail.status === 'APPROVED' ? 'Approved' : detail.status === 'REJECTED' ? 'Rejected' : detail.status === 'RETURNED_FOR_REVISION' ? 'Returned' : 'Pending')}</span></div>
-                <div className="mt-3 text-[10px]"><h3 className="mb-1 text-[10px] font-medium text-muted">{filter === 'Approved' ? 'Approval comment' : filter === 'Returned' ? 'Return reason' : filter === 'Rejected' ? 'Rejection reason' : 'Notes'}</h3><p className={`m-0 rounded-lg p-2 text-content ${detail.status === 'APPROVED' ? 'bg-emerald-50' : detail.status === 'REJECTED' ? 'bg-rose-50' : detail.status === 'RETURNED_FOR_REVISION' ? 'bg-violet-50' : 'bg-amber-50'}`}>{filter === 'Approved' ? latest?.comment || 'No approval comment recorded.' : filter === 'Returned' ? detail.return_reason || latest?.comment || 'No return reason recorded.' : filter === 'Rejected' ? detail.rejection_reason || latest?.comment || 'No rejection reason recorded.' : detail.comments || detail.justification || latest?.comment || 'No notes recorded.'}</p></div>
+                <div className="mt-3 text-[10px]"><h3 className="mb-1 text-[10px] font-medium text-muted">Attachments</h3>{detail.attachments?.length ? <ul className="m-0 grid list-none gap-1 p-0">{detail.attachments.map((attachment) => <li key={attachment.id}><a className="text-sky-800 dark:text-sky-300 underline" href={attachment.file} target="_blank" rel="noreferrer">{attachment.original_name || 'Open attachment'}</a></li>)}</ul> : <p className="m-0 text-muted">No attachments</p>}</div>
+                <div className="mt-3 text-[10px]"><h3 className="mb-1 text-[10px] font-medium text-muted">Decision</h3><span className={`whitespace-nowrap rounded-full px-2 py-1 font-semibold ${detail.status === 'APPROVED' ? 'bg-success-bg text-success-text' : detail.status === 'REJECTED' ? 'bg-danger-bg text-danger-text' : detail.status === 'RETURNED_FOR_REVISION' ? 'bg-brand-50 dark:bg-brand-900/40 text-brand-700 dark:text-brand-200' : 'bg-warning-bg text-warning-text'}`}>{detail.status === 'SUBMITTED' ? 'Pending' : detail.status_display || (detail.status === 'APPROVED' ? 'Approved' : detail.status === 'REJECTED' ? 'Rejected' : detail.status === 'RETURNED_FOR_REVISION' ? 'Returned' : 'Pending')}</span></div>
+                <div className="mt-3 text-[10px]"><h3 className="mb-1 text-[10px] font-medium text-muted">{filter === 'Approved' ? 'Approval comment' : filter === 'Returned' ? 'Return reason' : filter === 'Rejected' ? 'Rejection reason' : 'Notes'}</h3><p className={`m-0 rounded-lg p-2 text-content ${detail.status === 'APPROVED' ? 'bg-success-bg' : detail.status === 'REJECTED' ? 'bg-danger-bg' : detail.status === 'RETURNED_FOR_REVISION' ? 'bg-brand-50 dark:bg-brand-900/40' : 'bg-warning-bg'}`}>{filter === 'Approved' ? latest?.comment || 'No approval comment recorded.' : filter === 'Returned' ? detail.return_reason || latest?.comment || 'No return reason recorded.' : filter === 'Rejected' ? detail.rejection_reason || latest?.comment || 'No rejection reason recorded.' : detail.comments || detail.justification || latest?.comment || 'No notes recorded.'}</p></div>
               </aside>;
             })()}
           </div>
-        ) : <div className="rounded-xl border border-line bg-panel px-4 py-12 text-center"><p className="m-0 text-sm font-semibold">No {filter.toLocaleLowerCase()} requests</p><p className="mb-0 mt-1 text-xs text-muted">Requests you have {filter.toLocaleLowerCase()} will appear here.</p></div>
+        ) : <div className="rounded-xl border border-line bg-panel px-4 py-12 text-center"><p className="m-0 text-sm font-semibold">{filter === 'All' ? 'No requests yet' : `No ${filter.toLocaleLowerCase()} requests`}</p><p className="mb-0 mt-1 text-xs text-muted">{filter === 'All' ? 'Requests assigned to your budget approval queue will appear here.' : `Requests you have ${filter.toLocaleLowerCase()} will appear here.`}</p></div>
       ) : filter === 'Pending' ? (
         loading ? <p className="py-10 text-center text-sm text-muted" role="status">Loading pending requests…</p> : displayed.length ? (
           <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1.7fr)_minmax(270px,1fr)]">
@@ -1127,7 +1131,7 @@ export function BudgetApprovalPage({
                         : 'Select to check';
                     return (
                       <span
-                        className={`rounded-full px-2 py-1 font-semibold ${budgetStatus === 'Budget available' && (availableAfter ?? -1) >= 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'}`}
+                        className={`whitespace-nowrap rounded-full px-2 py-1 font-semibold ${budgetStatus === 'Budget available' && (availableAfter ?? -1) >= 0 ? 'bg-success-bg text-success-text' : 'bg-warning-bg text-warning-text'}`}
                       >
                         {budgetStatus}
                       </span>
@@ -1158,11 +1162,11 @@ export function BudgetApprovalPage({
                   <div><dt className="text-muted">Department</dt><dd className="mb-0 mt-1 font-bold">{detail.department_name || 'Not provided'}</dd></div>
                   <div><dt className="text-muted">Cost centre</dt><dd className="mb-0 mt-1 font-bold">{detail.cost_centre || 'Not provided'}</dd></div>
                 </dl>
-                <div className="mt-3 text-[10px]"><h3 className="mb-1 text-[10px] font-medium text-muted">Attachments</h3>{detail.attachments?.length ? <ul className="m-0 grid list-none gap-1 p-0">{detail.attachments.map((attachment) => <li key={attachment.id}><a className="text-sky-800 underline" href={attachment.file} target="_blank" rel="noreferrer">{attachment.original_name || 'Open attachment'}</a></li>)}</ul> : <p className="m-0 text-muted">No attachments</p>}</div>
+                <div className="mt-3 text-[10px]"><h3 className="mb-1 text-[10px] font-medium text-muted">Attachments</h3>{detail.attachments?.length ? <ul className="m-0 grid list-none gap-1 p-0">{detail.attachments.map((attachment) => <li key={attachment.id}><a className="text-sky-800 dark:text-sky-300 underline" href={attachment.file} target="_blank" rel="noreferrer">{attachment.original_name || 'Open attachment'}</a></li>)}</ul> : <p className="m-0 text-muted">No attachments</p>}</div>
                 <label className="mt-3 grid gap-1 text-[10px] text-muted">Reason or comment (required to reject or return)
                   <Textarea rows={3} value={decisionNotes[selected.id] ?? ''} onChange={(event) => setDecisionNotes((current) => ({ ...current, [selected.id]: event.target.value }))} className="w-full" />
                 </label>
-                {detail.department_budget?.exceeds_available && <p role="alert" className="mb-0 mt-2 text-[10px] font-semibold text-rose-700">This request exceeds the remaining department budget by {formatMoney(Math.abs(after ?? 0))}.</p>}
+                {detail.department_budget?.exceeds_available && <p role="alert" className="mb-0 mt-2 text-[10px] font-semibold text-danger-text">This request exceeds the remaining department budget by {formatMoney(Math.abs(after ?? 0))}.</p>}
                 <div className="mt-3 grid grid-cols-3 gap-2">
                   <button type="button" className="budget-holder-decision-button rounded-lg border px-2 py-2 text-[10px] font-semibold text-white disabled:opacity-50" disabled={savingId === selected.id} onClick={() => openApprovalDialog(reviewDetails[selected.id] ?? selected)}>Approve</button>
                   <button type="button" className="budget-holder-decision-button rounded-lg border px-2 py-2 text-[10px] font-semibold text-white disabled:opacity-50" disabled={savingId === selected.id} onClick={() => { setActionError(''); setActionPage({ type: 'return', record: selected }); }}>Return for correction</button>
@@ -1202,7 +1206,7 @@ export function BudgetApprovalPage({
                     <div className="min-w-0">
                       <h2 className="m-0 truncate text-sm font-semibold">{record.title || 'Purchase request'} <span className="font-normal text-muted">• {requestReference(record.id)}</span></h2>
                       <p className="mb-0 mt-1 text-[10px] text-muted">Requester · {record.department_name || 'Department not set'}</p>
-                      <span className={`mt-1.5 inline-flex rounded-full px-2.5 py-1 text-[9px] font-semibold ${record.is_emergency ? 'bg-orange-100 text-orange-800' : 'bg-orange-50 text-orange-800'}`}>{record.is_emergency ? 'Priority review' : 'Budget review'}</span>
+                      <span className={`mt-1.5 inline-flex rounded-full px-2.5 py-1 text-[9px] font-semibold ${record.is_emergency ? 'bg-warning-bg text-warning-text' : 'bg-warning-bg text-warning-text'}`}>{record.is_emergency ? 'Priority review' : 'Budget review'}</span>
                     </div>
                   </div>
                   <div className="text-right">
@@ -1216,8 +1220,8 @@ export function BudgetApprovalPage({
 
                 <div className="budget-approval-workflow mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-surface px-3 py-2 text-[9px]" aria-label={`Workflow for ${requestReference(record.id)}`}>
                   {workflowStages.map((stage, index) => <span key={stage} className="contents">
-                    {index > 0 && <span className={`px-1 font-bold ${index <= activeStage ? 'text-emerald-700' : 'text-slate-400'}`} aria-hidden="true">→</span>}
-                    <span className={`rounded-full px-3 py-1.5 text-center ${index < activeStage || approvedRecord ? 'bg-emerald-100 font-semibold text-emerald-800' : index === activeStage && !rejectedRecord ? index === 0 ? 'bg-emerald-100 font-semibold text-emerald-800' : 'bg-orange-100 font-semibold text-orange-800' : 'bg-slate-100 font-semibold text-slate-500'}`}>
+                    {index > 0 && <span className={`px-1 font-bold ${index <= activeStage ? 'text-success-text' : 'text-subtle'}`} aria-hidden="true">→</span>}
+                    <span className={`rounded-full px-3 py-1.5 text-center ${index < activeStage || approvedRecord ? 'bg-success-bg font-semibold text-success-text' : index === activeStage && !rejectedRecord ? index === 0 ? 'bg-success-bg font-semibold text-success-text' : 'bg-warning-bg font-semibold text-warning-text' : 'bg-surface font-semibold text-muted'}`}>
                       {index === 0 ? `${index === activeStage && waitingDecision ? '✓ ' : ''}${stage}` : index === 1 ? '2 Finance' : index === 2 ? '3 CFO' : stage}
                     </span>
                     {index === 0 && <span className="text-muted">Submitted</span>}
@@ -1226,7 +1230,7 @@ export function BudgetApprovalPage({
                 </div>
 
                 <div className="mt-1.5 flex items-center gap-3 rounded-lg border border-line px-3 py-2 text-[9px]">
-                  <span className="grid size-6 shrink-0 place-items-center rounded-md bg-violet-50 text-sm font-bold text-violet-500" aria-hidden="true">✣</span>
+                  <span className="grid size-6 shrink-0 place-items-center rounded-md bg-brand-50 dark:bg-brand-900/40 text-sm font-bold text-violet-500" aria-hidden="true">✣</span>
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold">Department budget{requestBudget?.financial_year?.name ? ` · ${requestBudget.financial_year.name}` : ''}</span>
                     <span className="block text-muted">Request cost centre: {record.cost_centre || 'Not specified'}</span>
@@ -1261,8 +1265,8 @@ export function BudgetApprovalPage({
                   </div>
                 )}
 
-                {requestBudget?.has_budget && requestBudget.exceeds_available && <p role="alert" className="mb-0 mt-2 rounded-md border border-rose-300 bg-rose-50 px-3 py-2 text-[10px] font-semibold text-rose-800">Insufficient department budget: this request exceeds the available balance by {formatMoney(Math.abs(after ?? 0))}. Budget Holder approval is blocked.</p>}
-                {requestBudget && !requestBudget.has_budget && <p role="alert" className="mb-0 mt-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-[10px] font-semibold text-amber-900">No department budget is available for this financial year. Budget Holder approval is blocked.</p>}
+                {requestBudget?.has_budget && requestBudget.exceeds_available && <p role="alert" className="mb-0 mt-2 rounded-md border border-danger-border bg-danger-bg px-3 py-2 text-[10px] font-semibold text-danger-text">Insufficient department budget: this request exceeds the available balance by {formatMoney(Math.abs(after ?? 0))}. Budget Holder approval is blocked.</p>}
+                {requestBudget && !requestBudget.has_budget && <p role="alert" className="mb-0 mt-2 rounded-md border border-warning-border bg-warning-bg px-3 py-2 text-[10px] font-semibold text-warning-text">No department budget is available for this financial year. Budget Holder approval is blocked.</p>}
 
                 {expandedRequestId === record.id && (
                   <section className="mt-3 rounded-md border border-line bg-surface p-3" aria-label={`Details for ${requestReference(record.id)}`}>
@@ -1273,7 +1277,7 @@ export function BudgetApprovalPage({
                         <div><h3 className="m-0 text-xs font-semibold">Justification</h3><p className="mb-0 mt-1 whitespace-pre-wrap text-muted">{detail.justification || detail.emergency_justification || 'No justification was provided.'}</p></div>
                         <div><h3 className="m-0 text-xs font-semibold">Items</h3>{detail.items.length ? <div className="mt-1 overflow-x-auto"><table className="w-full min-w-[420px] text-left"><thead><tr className="border-b border-line text-[10px] text-muted"><th className="py-1.5 pr-3">Item</th><th className="px-2 py-1.5 text-right">Quantity</th><th className="px-2 py-1.5 text-right">Unit cost</th><th className="py-1.5 pl-2 text-right">Line total</th></tr></thead><tbody>{detail.items.map((item, index) => { const unitCost = item.unit_price == null ? null : Number(item.unit_price); const lineTotal = unitCost == null ? null : unitCost * item.quantity; return <tr key={item.id || index} className="border-b border-line last:border-0"><td className="py-2 pr-3">{item.item_name || item.custom_name || item.catalogue_item_name || 'Request item'}{item.custom_details && <small className="block text-muted">{item.custom_details}</small>}</td><td className="px-2 py-2 text-right">{item.quantity} {item.unit || ''}</td><td className="px-2 py-2 text-right">{unitCost == null ? 'Price pending' : formatMoney(unitCost)}</td><td className="py-2 pl-2 text-right">{lineTotal == null ? '—' : formatMoney(lineTotal)}</td></tr>; })}</tbody></table></div> : <p className="mb-0 mt-1 text-muted">No items listed.</p>}</div>
                         {detail.technical_specifications && <div><h3 className="m-0 text-xs font-semibold">Specifications</h3><p className="mb-0 mt-1 whitespace-pre-wrap text-muted">{detail.technical_specifications}</p></div>}
-                        <div><h3 className="m-0 text-xs font-semibold">Supporting documents</h3>{detail.attachments?.length ? <ul className="mb-0 mt-1 grid list-none gap-1 p-0">{detail.attachments.map((attachment) => <li key={attachment.id}><a className="text-sky-800 underline" href={attachment.file} target="_blank" rel="noreferrer">{attachment.original_name || 'Open attachment'}</a></li>)}</ul> : <p className="mb-0 mt-1 text-muted">No supporting documents attached.</p>}</div>
+                        <div><h3 className="m-0 text-xs font-semibold">Supporting documents</h3>{detail.attachments?.length ? <ul className="mb-0 mt-1 grid list-none gap-1 p-0">{detail.attachments.map((attachment) => <li key={attachment.id}><a className="text-sky-800 dark:text-sky-300 underline" href={attachment.file} target="_blank" rel="noreferrer">{attachment.original_name || 'Open attachment'}</a></li>)}</ul> : <p className="mb-0 mt-1 text-muted">No supporting documents attached.</p>}</div>
                         {detail.reviews?.length ? <div><h3 className="m-0 text-xs font-semibold">Decision history</h3><ol className="mb-0 mt-1 grid list-none gap-2 p-0">{detail.reviews.map((review) => <li key={review.id} className="rounded-md border border-line bg-panel p-2"><p className="m-0 font-medium">{review.decision_display} · {review.level_name || 'Approval stage'}</p><p className="mb-0 mt-1 text-muted">{review.reviewer_name || 'Reviewer'} · {formatDateTime(review.created_at)}</p>{review.comment && <p className="mb-0 mt-1 whitespace-pre-wrap text-muted">{review.comment}</p>}</li>)}</ol></div> : null}
                       </div>;
                     })()}

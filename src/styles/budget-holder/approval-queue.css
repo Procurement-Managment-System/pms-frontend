@@ -372,3 +372,23 @@
   .review-requests-page .review-status-tab { padding: 0 10px; font-size: 11px; }
   .review-table-footer { align-items: flex-start; flex-direction: column; }
 }
+
+/* Dark theme: the light tints above are too bright on a dark page; use the theme's status colours. */
+:where(.dark) .budget-approval-page .approval-queue-utility-button:hover:not(:disabled),
+:where(.dark) .budget-approval-page [role="tab"]:hover:not([aria-selected="true"]),
+:where(.dark) .budget-approval-page button:hover:not(:disabled):not([aria-selected="true"]),
+:where(.dark) .review-requests-page summary:hover {
+  background: color-mix(in srgb, var(--color-brand-500) 22%, transparent);
+  color: var(--color-brand-200);
+}
+:where(.dark) .review-summary-approved .review-summary-icon,
+:where(.dark) .review-status-badge:is(.is-within-budget, .is-approved) { background: var(--color-success-bg); color: var(--color-success-text); }
+:where(.dark) .review-summary-pending .review-summary-icon,
+:where(.dark) .review-status-badge.is-pending { background: var(--color-warning-bg); color: var(--color-warning-text); }
+:where(.dark) .review-summary-rejected .review-summary-icon,
+:where(.dark) .review-status-badge:is(.is-over-budget, .is-rejected) { background: var(--color-danger-bg); color: var(--color-danger-text); }
+:where(.dark) .review-summary-returned .review-summary-icon,
+:where(.dark) .review-status-badge.is-returned { background: color-mix(in srgb, var(--color-brand-500) 22%, transparent); color: var(--color-brand-200); }
+:where(.dark) .review-summary-value .review-summary-icon { background: color-mix(in srgb, var(--color-brand-500) 22%, transparent); color: var(--color-brand-200); }
+:where(.dark) .review-due-date { color: var(--color-warning-text); }
+
