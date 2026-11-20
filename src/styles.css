@@ -935,7 +935,7 @@
     @apply min-w-0 flex-1 appearance-none border-0 bg-transparent p-0;
     background-image: none;
   }
-  .reports-page .report-label select[aria-label='Report type'] {
+  .budget-holder-reports-page .report-label select[aria-label='Report type'] {
     @apply min-h-10 rounded-md border border-line bg-table px-3;
   }
   .reports-page .report-input select {

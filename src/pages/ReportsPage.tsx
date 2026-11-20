@@ -55,6 +55,7 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
   const dateRangeSelectRef = useRef<HTMLSelectElement>(null);
   const scopeSelectRef = useRef<HTMLSelectElement>(null);
   const formatSelectRef = useRef<HTMLSelectElement>(null);
+  const reportTypeSelectRef = useRef<HTMLSelectElement>(null);
   const [renderedAt] = useState(() => new Date());
   const [types, setTypes] = useState<ReportType[]>([]);
   const [overview, setOverview] = useState<ReportOverview | null>(null);
@@ -359,10 +360,10 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
         </div>
         <div className={`mt-4 grid gap-3 ${audience === 'finance' ? 'xl:grid-cols-[1fr_1fr_auto]' : 'xl:grid-cols-[1.1fr_1.2fr_1fr_.7fr_auto]'}`}>
           <label className="report-label">Report type
-            <select aria-label="Report type" value={selectedType} disabled={!types.length} onChange={(event) => setSelectedType(event.target.value)}>
+            <span className="report-input cursor-pointer" onClick={(event) => { if (types.length && event.target !== reportTypeSelectRef.current) reportTypeSelectRef.current?.showPicker(); }}><select ref={reportTypeSelectRef} aria-label="Report type" value={selectedType} disabled={!types.length} onChange={(event) => setSelectedType(event.target.value)}>
               {!types.length && <option value="">{loading ? 'Loading report types…' : 'No report types available'}</option>}
               {types.map((item) => <option key={item.report_type} value={item.report_type}>{item.name}</option>)}
-            </select>
+            </select><LuChevronDown size={14} /></span>
           </label>
           {audience !== 'finance' && <label className="report-label">Date range
             <span className="report-input flex cursor-pointer items-center gap-2" onClick={(event) => { if (event.target !== dateRangeSelectRef.current) dateRangeSelectRef.current?.showPicker(); }}><LuCalendarDays size={16} /><select ref={dateRangeSelectRef} value={range} onChange={(event) => chooseRange(event.target.value)}>

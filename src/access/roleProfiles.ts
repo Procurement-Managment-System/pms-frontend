@@ -162,6 +162,8 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
     screenStatus: 'ready',
     pages: [
       ...executiveNavigation.map((item) => item.label),
+      'Approval queue',
+      'School approvals',
       'Configuration approvals',
       'Reports',
       'Create Requisition',
@@ -239,7 +241,7 @@ export function accessProfileForRoles(roles: readonly string[]): AccessProfile |
     return roleProfiles.supplier;
   if (['contract officer', 'contracts officer', 'contract manager'].some((name) => names.has(name)))
     return roleProfiles['contract-officer'];
-  if (['cfo', 'chief financial officer'].some((name) => names.has(name)))
+  if (['cfo', 'chief financial officer', 'executive'].some((name) => names.has(name)))
     return roleProfiles.cfo;
   if (['finance', 'finance officer', 'finance-officer', 'finance_officer'].some((name) =>
     names.has(name),

@@ -57,6 +57,7 @@ import { ConfigurationWorkspace, ConfigurationProvider } from './components/syst
 import { isConfigurationPage, normalizeConfigurationPage } from './data/system-admin/navigation.ts';
 import { ExecutiveDashboardPage } from './pages/ExecutiveDashboardPage.tsx';
 import { CfoSchoolApprovalsPage } from './pages/CfoSchoolApprovalsPage.tsx';
+import { CfoApprovalModulePage } from './pages/CfoApprovalModulePage.tsx';
 import { CfoVerificationReviewsPage } from './pages/CfoVerificationReviewsPage.tsx';
 import { CfoApprovalQueuePage } from './pages/CfoApprovalQueuePage.tsx';
 import { CfoConfigurationApprovalsPage } from './pages/CfoConfigurationApprovalsPage.tsx';
@@ -721,6 +722,7 @@ export function AdminApp({
             page !== 'Bid Evaluation' &&
             page !== 'Dashboard' &&
             page !== 'Executive Dashboard' &&
+            page !== 'Approval' &&
             page !== 'School approvals' &&
             page !== 'Catalogue approvals' &&
             page !== 'Finance Dashboard' &&
@@ -950,6 +952,11 @@ export function AdminApp({
             <PurchaseOrdersPage navigate={navigate} />
           ) : access.id === 'finance' && page === 'Catalogue approvals' ? (
             <FinanceCatalogueApprovalsPage />
+          ) : access.id === 'cfo' && page === 'Approval' ? (
+            <CfoApprovalModulePage
+              onOpenSchoolApprovals={() => navigate('School approvals')}
+              onOpenApprovalQueue={() => navigate('Approval queue')}
+            />
           ) : access.id === 'cfo' && page === 'School approvals' ? (
             <CfoSchoolApprovalsPage onOpenSchools={() => navigate('School approvals')} onOpenConfigurations={() => navigate('Configuration approvals')} />
           ) : access.id === 'cfo' && page === 'Verification reviews' ? (
