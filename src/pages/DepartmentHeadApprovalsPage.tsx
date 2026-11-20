@@ -3,6 +3,7 @@ import {
   LuArrowUpDown,
   LuCheck,
   LuDownload,
+  LuEye,
   LuFileText,
   LuFilter,
   LuHistory,
@@ -16,6 +17,7 @@ import { acquireApprovalDecisionLock, getReviewableApprovals } from '../utils/de
 import '../styles/department-head/createPurchaseRequest.css';
 import '../styles/department-head/departmentApprovals.css';
 import { formatDateTime, formatMoney } from '../lib/format/index.ts';
+import { ApprovalConfirmation } from '../components/Requests/ApprovalConfirmation.tsx';
 
 type Tab = 'pending' | 'approved' | 'rejected' | 'returned' | 'all';
 type Sort = 'oldest' | 'newest' | 'highest' | 'lowest' | 'priority';
@@ -169,12 +171,12 @@ export function DepartmentHeadApprovalsPage({
     }
   }
 
-  async function submitApproval() {
+  async function submitApproval(comment = '') {
     if (!approvalTarget || !acquireApprovalDecisionLock(decisionInFlight)) return;
     setDecisionBusy(true);
     setDecisionError('');
     try {
-      const updated = await requisitionsApi.approve(approvalTarget.id);
+      const updated = await requisitionsApi.approve(approvalTarget.id, false, comment.trim());
       setRecords((current) => current.map((record) => record.id === updated.id ? updated : record));
       setSessionDecidedIds((current) => current.includes(updated.id) ? current : [...current, updated.id]);
       emitToast(updated.approval_completes_workflow
@@ -263,7 +265,7 @@ export function DepartmentHeadApprovalsPage({
       <span className="approval-amount">{formatMoney(requestAmount(record))}</span>
       <span className={`approval-priority priority-${urgency(record).toLowerCase()}`}>{urgency(record)}</span>
       {!compact && <span className="approval-submitted">{submittedLabel(record)}</span>}
-      {record.status === 'SUBMITTED' && record.can_review === true && !sessionDecidedIds.includes(record.id) && <div className="approval-actions"><button className="approval-button-primary" type="button" disabled={decisionBusy} onClick={() => { setDecisionError(''); setApprovalTarget(record); }}><LuCheck size={14} />Approve</button><button className="approval-button-secondary" type="button" disabled={decisionBusy} onClick={() => { setDecisionError(''); setRejectReason(''); setRejectTarget(record); }}>Reject</button>{record.can_return === true && <button className="approval-button-secondary approval-return-button" type="button" disabled={decisionBusy} onClick={() => { setDecisionError(''); setReturnReason(''); setReturnTarget(record); }}>Return</button>}</div>}
+      {record.status === 'SUBMITTED' && record.can_review === true && !sessionDecidedIds.includes(record.id) && <div className="approval-actions"><button className="approval-button-secondary" type="button" aria-label={`View ${requestCode(record.id)}`} onClick={() => review(record)}><LuEye size={14} />View</button><button className="approval-button-primary" type="button" disabled={decisionBusy} onClick={() => { setDecisionError(''); setApprovalTarget(record); }}><LuCheck size={14} />Approve</button><button className="approval-button-secondary" type="button" disabled={decisionBusy} onClick={() => { setDecisionError(''); setRejectReason(''); setRejectTarget(record); }}>Reject</button>{record.can_return === true && <button className="approval-button-secondary approval-return-button" type="button" disabled={decisionBusy} onClick={() => { setDecisionError(''); setReturnReason(''); setReturnTarget(record); }}>Return</button>}</div>}
       {(record.status !== 'SUBMITTED' || record.can_review === false || sessionDecidedIds.includes(record.id)) && <button className="approval-button-secondary" type="button" onClick={() => review(record)}>View</button>}
     </div>
   );
@@ -338,7 +340,13 @@ export function DepartmentHeadApprovalsPage({
 
           {/* A div, not a footer: the shared app shell hides page footers. */}
           <div className="approval-footer"><span>GreenHill PMS · Department Head Approvals</span><span>Only requests assigned to your approval authority can be reviewed.</span></div>
-        {approvalTarget && <div className="approval-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !decisionBusy) setApprovalTarget(null); }}><section className="approval-decision-modal" role="dialog" aria-modal="true" aria-labelledby="approval-confirm-title"><header><div><p>Approve request</p><h2 id="approval-confirm-title">Confirm approval</h2></div><button type="button" onClick={() => setApprovalTarget(null)} disabled={decisionBusy} aria-label="Close approval confirmation"><LuX size={18} /></button></header><p>Approve <strong>{requestCode(approvalTarget.id)} · {approvalTarget.title || itemTitle(approvalTarget)}</strong>? The request will move to the next approval stage.</p>{decisionError && <p className="approval-modal-error" role="alert">{decisionError}</p>}<footer><button className="approval-button-secondary" type="button" disabled={decisionBusy} onClick={() => setApprovalTarget(null)}>Cancel</button><button className="approval-button-primary" type="button" disabled={decisionBusy} onClick={() => void submitApproval()}>{decisionBusy ? 'Approving…' : 'Confirm approval'}</button></footer></section></div>}
+        {approvalTarget && <ApprovalConfirmation
+          busy={decisionBusy}
+          error={decisionError}
+          record={approvalTarget}
+          onCancel={() => setApprovalTarget(null)}
+          onConfirm={(comment) => void submitApproval(comment)}
+        />}
         {returnTarget && <div className="approval-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !decisionBusy) setReturnTarget(null); }}><section className="approval-decision-modal" role="dialog" aria-modal="true" aria-labelledby="approval-return-title"><header><div><p>Return request</p><h2 id="approval-return-title">Reason for return</h2></div><button type="button" onClick={() => setReturnTarget(null)} disabled={decisionBusy} aria-label="Close return dialog"><LuX size={18} /></button></header><p>Explain what needs correction for <strong>{requestCode(returnTarget.id)} · {returnTarget.title || itemTitle(returnTarget)}</strong>. The requester will see this reason with the returned status.</p><label className="approval-reason-field">Return reason<textarea autoFocus value={returnReason} maxLength={1000} rows={5} onChange={(event) => setReturnReason(event.target.value)} placeholder="Describe what needs correction…" /></label><div className="approval-reason-meta"><span>{returnReason.trim().length}/1000 characters (minimum 10)</span>{decisionError && <span role="alert">{decisionError}</span>}</div><footer><button className="approval-button-secondary" type="button" disabled={decisionBusy} onClick={() => setReturnTarget(null)}>Cancel</button><button className="approval-button-primary" type="button" disabled={decisionBusy || returnReason.trim().length < 10} onClick={() => void submitReturn()}>{decisionBusy ? 'Returning…' : 'Submit return'}</button></footer></section></div>}
         {rejectTarget && <div className="approval-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !decisionBusy) setRejectTarget(null); }}><section className="approval-decision-modal" role="dialog" aria-modal="true" aria-labelledby="approval-reject-title"><header><div><p>Reject request</p><h2 id="approval-reject-title">Reason for rejection</h2></div><button type="button" onClick={() => setRejectTarget(null)} disabled={decisionBusy} aria-label="Close rejection dialog"><LuX size={18} /></button></header><p>Explain why <strong>{requestCode(rejectTarget.id)} · {rejectTarget.title || itemTitle(rejectTarget)}</strong> is rejected. The requester will see this reason and may edit and resubmit it.</p><label className="approval-reason-field">Rejection reason<textarea autoFocus value={rejectReason} maxLength={1000} rows={5} onChange={(event) => setRejectReason(event.target.value)} placeholder="Describe why this request cannot proceed…" /></label><div className="approval-reason-meta"><span>{rejectReason.trim().length}/1000 characters (minimum 10)</span>{decisionError && <span role="alert">{decisionError}</span>}</div><footer><button className="approval-button-secondary" type="button" disabled={decisionBusy} onClick={() => setRejectTarget(null)}>Cancel</button><button className="approval-button-primary" type="button" disabled={decisionBusy || rejectReason.trim().length < 10} onClick={() => void submitReject()}>{decisionBusy ? 'Rejecting…' : 'Confirm rejection'}</button></footer></section></div>}
 

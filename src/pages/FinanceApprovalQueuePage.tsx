@@ -175,6 +175,7 @@ export function FinanceApprovalQueuePage({ includeSupplementalApprovals = true }
         canReview={records.find((record) => record.id === detailId)?.can_review === true && !votedIds.includes(detailId)}
         canReturn={records.find((record) => record.id === detailId)?.can_review === true && !votedIds.includes(detailId)}
         sharedRequestAccess
+        reviewMode={records.find((record) => record.id === detailId)?.can_review === true && !votedIds.includes(detailId)}
         showTrackingApprovalHistory
         withoutAuth={false}
         onDecisionSaved={(decision, id) => {
