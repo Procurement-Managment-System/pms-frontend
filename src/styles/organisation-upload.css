@@ -142,6 +142,22 @@
   padding-top: 12px;
   font-size: 11px;
 }
+.org-upload__file-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+.org-upload__file-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--content);
+}
 .org-upload__assurances span {
   display: inline-flex;
   align-items: center;

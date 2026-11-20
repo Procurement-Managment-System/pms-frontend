@@ -46,6 +46,7 @@ export function OrganisationUpload({ onSubmitted }: { onSubmitted: () => void })
   const [optionsRevision, setOptionsRevision] = useState(0);
   const [filename, setFilename] = useState('');
   const pending = useRef(false);
+  const fileInput = useRef<HTMLInputElement>(null);
   const school = options.schools.find((item) => String(item.id) === schoolId);
   const departments = options.departments.filter(
     (item) =>
@@ -75,10 +76,8 @@ export function OrganisationUpload({ onSubmitted }: { onSubmitted: () => void })
   function reset() {
     setRows([]);
     setFilename('');
-    setFilename('');
     setError('');
     setNotice('');
-    setFilename('');
   }
   async function read(file: File) {
     if (pending.current || !schoolId || optionsLoading || optionsError) return;
@@ -117,6 +116,7 @@ export function OrganisationUpload({ onSubmitted }: { onSubmitted: () => void })
         body: JSON.stringify({ kind, school: Number(schoolId), rows }),
       });
       setRows([]);
+      setFilename('');
       setNotice(
         `${result.sent} sent for approval. ${result.skipped} existing or repeated rows skipped.`,
       );
@@ -300,6 +300,7 @@ export function OrganisationUpload({ onSubmitted }: { onSubmitted: () => void })
                   : 'Select a school above to begin'}
               </span>
               <input
+                ref={fileInput}
                 className="sr-only"
                 type="file"
                 aria-label="Choose departments or cost centres document"
@@ -319,6 +320,16 @@ export function OrganisationUpload({ onSubmitted }: { onSubmitted: () => void })
               </span>
               <small className="text-muted">Up to 10 MB · 500 rows</small>
             </label>
+            {filename && (
+              <div className="org-upload__file-actions">
+                <button type="button" disabled={busy} onClick={() => fileInput.current?.click()}>
+                  Replace document
+                </button>
+                <button type="button" disabled={busy} onClick={reset}>
+                  <LuTrash2 aria-hidden="true" /> Remove document
+                </button>
+              </div>
+            )}
             <div className="org-upload__assurances text-muted">
               <span>
                 <LuCheck aria-hidden="true" />
