@@ -200,7 +200,7 @@ export function useRequisitionForm({
       invalidType
         ? 'Select a supported document file.'
         : tooLarge.length > 0
-          ? `${tooLarge.map((file) => file.name).join(', ')} exceeded the 10 MB per-file limit and were not added.`
+          ? `${tooLarge.map((file) => file.name).join(', ')} exceeded the 5 MB per-file limit and were not added.`
           : '',
     );
   };

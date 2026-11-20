@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { AttachmentPreviewList, useLocalFilePreviews } from '../Requests/AttachmentPreview.tsx';
 import { useCatalogueCart } from '../procurement/CatalogueCart.tsx';
 import { cartToRequisition, consumeCartSelection } from '../../utils/catalogueCart.ts';
 import {
@@ -10,7 +11,6 @@ import {
   LuPlus,
   LuSave,
   LuTriangleAlert,
-  LuTrash2,
   LuZap,
 } from 'react-icons/lu';
 import type { RequisitionPayload } from '../../types';
@@ -188,6 +188,8 @@ export function CreateRequisitionForm({
     updateItem(id, patch);
     if (patch.isCustom === true) setShowOtherRequestForm(true);
   };
+
+  const documentPreviews = useLocalFilePreviews(form.supportingDocuments);
 
   const handleDocuments = (event: ChangeEvent<HTMLInputElement>) => {
     addDocuments(Array.from(event.currentTarget.files ?? []));
@@ -677,7 +679,7 @@ export function CreateRequisitionForm({
 
                     <FormField
                       id="documents"
-                      label="Supporting documents (optional, max 10 MB per file)"
+                      label="Supporting documents (optional: PDF, image, Word or Excel, max 5 MB per file)"
                       error={documentError || getFieldError('supportingDocuments')}
                     >
                       {(control) => (
@@ -686,31 +688,13 @@ export function CreateRequisitionForm({
                           className={`${inputClass} !h-auto !min-h-12 !py-2 leading-normal file:my-0 file:mr-3 file:rounded-md file:border-0 file:bg-indigo-50 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:leading-normal file:text-indigo-700 dark:file:bg-indigo-950 dark:file:text-indigo-200`}
                           type="file"
                           multiple
+                          accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx"
                           onChange={handleDocuments}
                         />
                       )}
                     </FormField>
 
-                    {form.supportingDocuments.length > 0 && (
-                      <ul className="space-y-1">
-                        {form.supportingDocuments.map((file, index) => (
-                          <li
-                            key={`${file.name}-${file.lastModified}-${index}`}
-                            className="flex items-center justify-between gap-3 rounded-md bg-slate-100 px-3 py-2 text-xs text-slate-700 dark:bg-[#282E43] dark:text-slate-200"
-                          >
-                            <span className="truncate">{file.name}</span>
-                            <button
-                              type="button"
-                              onClick={() => removeDocument(index)}
-                              aria-label={`Remove ${file.name}`}
-                              className="shrink-0 rounded p-1 text-rose-600 hover:bg-rose-100 dark:text-rose-400 dark:hover:bg-rose-950/40"
-                            >
-                              <LuTrash2 size={15} />
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
+                    <AttachmentPreviewList files={documentPreviews} onRemove={removeDocument} />
 
                     <FormField
                       id="comments"
@@ -880,16 +864,12 @@ export function CreateRequisitionForm({
                         <div>
                           <dt className="text-sm text-muted">Supporting documents</dt>
                           <dd>
+                            {documentPreviews.length > 0 && <AttachmentPreviewList className="mt-2" files={documentPreviews} />}
                             {savedDocuments.length || form.supportingDocuments.length ? (
                               <ul>
                                 {savedDocuments.map((file) => (
                                   <li key={file.id} className="break-words">
                                     {file.original_name || 'Attached document'}
-                                  </li>
-                                ))}
-                                {form.supportingDocuments.map((file, index) => (
-                                  <li key={index} className="break-words">
-                                    {file.name}
                                   </li>
                                 ))}
                               </ul>
