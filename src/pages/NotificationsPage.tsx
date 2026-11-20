@@ -40,11 +40,14 @@ export function OrganisationApprovalRequests({
   financeVariant = false,
   departmentOnly = false,
   excludeCatalogue = false,
+  excludeDepartments = false,
 }: {
   catalogueOnly?: boolean;
   financeVariant?: boolean;
   departmentOnly?: boolean;
   excludeCatalogue?: boolean;
+  /** Leave department proposals out (they have their own Department approvals tab). */
+  excludeDepartments?: boolean;
 } = {}) {
   const api = useApiCollection<AdminConfigurationChange>(
     catalogueOnly ? '/api/configuration/changes/?assigned=true&include_reviewed=true' : '/api/configuration/changes/?assigned=true&status=Pending%20review',
@@ -76,6 +79,7 @@ export function OrganisationApprovalRequests({
     if (catalogueOnly) return change.tab === 'Catalogue & categories';
     if (departmentOnly)
       return change.tab === 'Schools & departments' && change.record.kind === 'Department';
+    if (excludeDepartments && change.tab === 'Schools & departments' && change.record.kind === 'Department') return false;
     return !excludeCatalogue || change.tab !== 'Catalogue & categories';
   });
   if (!catalogueOnly && !departmentOnly && !api.loading && !api.error && !records.length) return null;

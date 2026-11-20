@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { LuBuilding2, LuCheck, LuClock, LuRefreshCw, LuX } from 'react-icons/lu';
+import { LuBuilding2, LuCheck, LuClock, LuLayers3, LuRefreshCw, LuX } from 'react-icons/lu';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import { useApiCollection } from '../hooks/useApiCollection.ts';
 import {
@@ -11,7 +11,7 @@ import { SearchInput, Select, Textarea } from '../design-system/ui/index.ts';
 
 const departmentChangesPath = '/api/configuration/changes/?assigned=true&include_reviewed=true&kind=Department';
 
-export function BudgetHolderDepartmentApprovalsPage() {
+export function BudgetHolderDepartmentApprovalsPage({ hideTitle = false }: { hideTitle?: boolean } = {}) {
   const api = useApiCollection<AdminConfigurationChange>(departmentChangesPath);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('Pending review');
@@ -65,6 +65,7 @@ export function BudgetHolderDepartmentApprovalsPage() {
       eyebrow="Budget Holder / Approvals"
       title="Department approvals"
       description="Review department proposals assigned to you as a Head of School. Every assigned school head must approve before a multi-school proposal takes effect."
+      hideTitle={hideTitle}
       className="cfo-approvals-page"
       controls={
         <button type="button" onClick={api.reload} disabled={api.busy || api.loading} className="cfo-refresh-button secondary-button !inline-flex items-center gap-2 disabled:opacity-50">
@@ -72,15 +73,16 @@ export function BudgetHolderDepartmentApprovalsPage() {
         </button>
       }
     >
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {[
+          { label: 'All proposals', value: '', icon: LuLayers3 },
           { label: 'Awaiting review', value: 'Pending review', icon: LuClock },
           { label: 'Approved', value: 'Approved', icon: LuCheck },
           { label: 'Rejected', value: 'Rejected', icon: LuX },
         ].map(({ label, value, icon: Icon }) => (
           <button type="button" key={value} aria-pressed={status === value} onClick={() => setStatus(value)} className={`flex items-center gap-4 rounded-xl border bg-panel p-5 text-left ${status === value ? 'border-accent' : 'border-line'}`}>
             <Icon className="text-accent" size={24} aria-hidden="true" />
-            <span><span className="block text-sm text-muted">{label}</span><strong className="text-2xl">{api.loading ? '—' : departmentChanges.filter((change) => change.status === value).length}</strong></span>
+            <span><span className="block text-sm text-muted">{label}</span><strong className="text-2xl">{api.loading ? '—' : departmentChanges.filter((change) => !value || change.status === value).length}</strong></span>
           </button>
         ))}
       </div>
@@ -88,7 +90,7 @@ export function BudgetHolderDepartmentApprovalsPage() {
       {api.error && <p role="alert" className="rounded-xl border border-red-300 bg-panel p-4 text-sm text-red-600 dark:text-red-300">{api.error}</p>}
       <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(320px,0.9fr)]">
         <section className="min-w-0 rounded-xl border border-line bg-panel p-4 sm:p-5" aria-label="Department proposals">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 className="m-0 text-lg font-semibold">Department proposals</h2><span className="text-xs text-muted">{visible.length} proposals</span></div>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 className="m-0 text-lg font-semibold">Department proposals</h2><span className="text-xs text-muted">{visible.length} {visible.length === 1 ? 'proposal' : 'proposals'}</span></div>
           <div className="min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder="Department, school, code or proposer" aria-label="Search department proposals" /></div>
           <label className="mb-4 flex items-center gap-3 text-sm">Status<Select aria-label="Filter department proposal status" value={status} onChange={(event) => setStatus(event.target.value)} className="min-w-0"><option value="">All decisions</option><option>Pending review</option><option>Approved</option><option>Rejected</option></Select></label>
           {api.loading && <p role="status" className="text-sm text-muted">Loading department proposals…</p>}
