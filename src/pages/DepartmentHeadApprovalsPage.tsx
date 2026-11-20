@@ -248,11 +248,11 @@ export function DepartmentHeadApprovalsPage({
   }
 
   const tabItems: { key: Tab; label: string; count: number | string }[] = [
+    { key: 'all', label: 'All', count: allCount },
     { key: 'pending', label: 'Pending', count: pending.length },
     { key: 'approved', label: 'Approved', count: approved.length || '—' },
     { key: 'rejected', label: 'Rejected', count: rejected.length || '—' },
     { key: 'returned', label: 'Returned', count: returned.length || '—' },
-    { key: 'all', label: 'All', count: allCount },
   ];
 
   const renderRequest = (record: RequisitionRecord, compact = false) => (

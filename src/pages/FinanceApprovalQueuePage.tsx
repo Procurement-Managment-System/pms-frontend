@@ -203,7 +203,7 @@ export function FinanceApprovalQueuePage({ includeSupplementalApprovals = true }
     {notice && <FinanceAlert tone="success">{notice}</FinanceAlert>}
     <div className="flex flex-wrap items-center justify-between gap-3" aria-label="Filter finance approvals">
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Approval status">
-        {(['Pending', 'Approved', 'Rejected', 'Returned', 'All'] as FinanceFilter[]).map((tab) => {
+        {(['All', 'Pending', 'Approved', 'Rejected', 'Returned'] as FinanceFilter[]).map((tab) => {
           const count = tab === 'Pending' ? pending.length : tab === 'Approved' ? Object.values(outcomes).filter((value) => value === 'Approved').length : tab === 'Rejected' ? Object.values(outcomes).filter((value) => value === 'Rejected').length : tab === 'Returned' ? Object.values(outcomes).filter((value) => value === 'Returned').length : records.length;
           return <button key={tab} type="button" role="tab" aria-selected={statusFilter === tab} className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${statusFilter === tab ? 'border-accent bg-accent text-white' : 'border-line bg-panel text-content hover:bg-surface'}`} onClick={() => setStatusFilter(tab)}>{tab} ({count})</button>;
         })}

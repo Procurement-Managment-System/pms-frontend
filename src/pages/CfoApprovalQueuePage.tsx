@@ -9,7 +9,7 @@ import { DataTable } from '../components/data/index.ts';
 import { Dialog, SearchInput, Select } from '../design-system/ui/index.ts';
 
 type QueueTab = 'Awaiting decision' | 'Exceptions' | 'Approved' | 'Returned' | 'Rejected' | 'All';
-const tabs: QueueTab[] = ['Awaiting decision', 'Exceptions', 'Approved', 'Returned', 'Rejected', 'All'];
+const tabs: QueueTab[] = ['All', 'Awaiting decision', 'Exceptions', 'Approved', 'Rejected', 'Returned'];
 const amountFor = (record: RequisitionRecord) => {
   const explicit = Number(record.estimated_total);
   if (record.estimated_total != null && Number.isFinite(explicit)) return explicit;
