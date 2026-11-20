@@ -9,10 +9,10 @@ import {
 import '../../styles/budget-holder/submissions.css';
 import { FinanceAlert } from '../finance/FinanceAlert.tsx';
 import { FinanceStatusBadge } from '../finance/FinanceStatusBadge.tsx';
+import { ItemBudgetFields } from './ItemBudgetFields.tsx';
+import { formatDateTime, formatMoney } from '../../lib/format/index.ts';
 
 const emptyRow = (): BudgetUploadRow => ({ cost_center_code: '', name: '', amount: '' });
-const money = (amount: string | number) =>
-  `UGX ${Number(amount).toLocaleString('en-UG', { maximumFractionDigits: 2 })}`;
 const message = (reason: unknown) =>
   reason instanceof Error ? reason.message : 'The budget could not be saved. Please try again.';
 
@@ -136,7 +136,7 @@ export function BudgetSubmissions({
   }
 
   function template() {
-    const csv = 'Cost centre code,Budget line,Amount,Code,GL code\r\n';
+    const csv = 'Cost centre code,Budget line,Amount,Code,GL code,Item code,Category code,School code,Start date,End date,Unit,Unit cost,Maximum quantity\r\n';
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     const link = document.createElement('a');
     link.href = url;
@@ -366,6 +366,7 @@ export function BudgetSubmissions({
                                 )
                               }
                             />
+                            <ItemBudgetFields row={row} index={index} schools={options.schools || []} onChange={(value) => setRows((current) => current.map((entry, i) => i === index ? value : entry))} />
                           </td>
                           <td>
                             <input
@@ -430,7 +431,7 @@ export function BudgetSubmissions({
             </>
           )}
           <footer>
-            <strong>Total: {money(total)}</strong>
+            <strong>Total: {formatMoney(total)}</strong>
             <div className="budget-submissions-actions">
               {step === 2 && (
                 <button type="button" disabled={busy} onClick={() => setStep(1)}>
@@ -460,7 +461,7 @@ export function BudgetSubmissions({
                 </small>
               </span>
               <span className="budget-submission-summary">
-                <strong>{money(item.total)}</strong>
+                <strong>{formatMoney(item.total)}</strong>
                 {financeVariant ? <FinanceStatusBadge status={item.status}/> : <small>{item.status}</small>}
               </span>
             </summary>
@@ -486,7 +487,7 @@ export function BudgetSubmissions({
                         {d.name}: {d.decision}
                       </strong>
                       <small>
-                        {d.stage.replace('Pending ', '')} · {new Date(d.at).toLocaleString()}
+                        {d.stage.replace('Pending ', '')} · {formatDateTime(d.at)}
                       </small>
                       {d.note && <p>{d.note}</p>}
                     </li>
@@ -556,13 +557,24 @@ function BudgetRows({ rows }: { rows: BudgetUploadRow[] }) {
               <td>
                 {row.name}
                 <small>{row.code}</small>
+                {row.item_code && <details>
+                  <summary>Item budget</summary>
+                  <dl>
+                    <div><dt>Item</dt><dd>{row.item_code}</dd></div>
+                    <div><dt>School</dt><dd>{row.school_code}</dd></div>
+                    <div><dt>Category</dt><dd>{row.category_code}</dd></div>
+                    <div><dt>Period</dt><dd>{row.start_date} – {row.end_date}</dd></div>
+                    <div><dt>Unit cost</dt><dd>{formatMoney(row.unit_cost || '0')}</dd></div>
+                    <div><dt>Quantity limit</dt><dd>{row.maximum_quantity} {row.unit}</dd></div>
+                  </dl>
+                </details>}
                 {row.source && <details>
                   <summary>Monthly amounts</summary>
                   <small>{row.source.sheet}, row {row.source.row}</small>
-                  <dl>{Object.entries(row.source.monthly_amounts).map(([period, amount]) => <div key={period}><dt>{new Date(`${period}T00:00:00`).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</dt><dd>{money(amount)}</dd></div>)}</dl>
+                  <dl>{Object.entries(row.source.monthly_amounts).map(([period, amount]) => <div key={period}><dt>{new Date(`${period}T00:00:00`).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</dt><dd>{formatMoney(amount)}</dd></div>)}</dl>
                 </details>}
               </td>
-              <td>{money(row.amount)}</td>
+              <td>{formatMoney(row.amount)}</td>
             </tr>
           ))}
         </tbody>

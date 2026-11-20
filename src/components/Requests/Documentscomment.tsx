@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { LuEye, LuFileText } from 'react-icons/lu';
 import type { ProcurementRequest, RequestComment } from '../../types/requests.ts';
+import { formatDateTime } from '../../lib/format/index.ts';
+import { Input } from '../../design-system/ui/index.ts';
 
 interface Props {
   request: ProcurementRequest;
@@ -37,18 +39,16 @@ export default function DocumentsComments({ request, currentUser = 'You', onAddC
       <h2 className="mb-3 mt-6 text-lg font-semibold text-white">Comments</h2>
       <label htmlFor="comment" className="text-xs text-slate-400">Add a comment</label>
       <div className="mt-1 flex gap-2">
-        <input
+        <Input
           id="comment" value={text} onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && send()}
-          placeholder="Write your comment..."
-          className="flex-1 rounded-lg border border-white/10 bg-[#0f1330] px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500"
-        />
+          placeholder="Write your comment..." className="flex-1" />
         <button onClick={send} className="rounded-lg bg-purple-600 px-4 py-2 font-medium text-white hover:bg-purple-500">Send</button>
       </div>
       <ul className="mt-4 space-y-3">
         {comments.map((c) => (
           <li key={c.id}>
-            <p className="text-xs text-slate-400">{c.author} · {new Date(c.createdAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</p>
+            <p className="text-xs text-slate-400">{c.author} · {formatDateTime(c.createdAt)}</p>
             <p>{c.text}</p>
           </li>
         ))}

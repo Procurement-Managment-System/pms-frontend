@@ -71,7 +71,7 @@ export function useApiCollection<T extends { id: string | number }>(path: string
   useEffect(() => {
     const changed = (event: Event) => {
       const detail = (event as CustomEvent<{ path: string; source: symbol }>).detail;
-      if (detail?.path === path && detail.source !== instance.current) reload();
+      if (detail?.path?.split('?')[0] === path.split('?')[0] && detail.source !== instance.current) reload();
     };
     window.addEventListener('greenhill:records-changed', changed);
     return () => window.removeEventListener('greenhill:records-changed', changed);

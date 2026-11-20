@@ -4,7 +4,7 @@ import { DashboardLayout } from '../components/admin-dashboard/DashboardLayout.t
 import { useEffect, useState, type ReactNode } from 'react';
 import { LuFilter } from 'react-icons/lu';
 import type { DashboardData, Navigate } from '../types';
-import { Card } from '../components/ui/Card.tsx';
+import { DashboardPanel } from '../components/dashboard/index.ts';
 import { ActivityChart } from '../components/admin-dashboard/ActivityChart.tsx';
 import { DashboardUserActivity } from '../components/admin-dashboard/DashboardUserActivity.tsx';
 import { AccountOverview } from '../components/admin-dashboard/AccountOverview.tsx';
@@ -21,6 +21,7 @@ import { DashboardStats } from '../components/admin-dashboard/DashboardStats.tsx
 import { DashboardFilters } from '../components/admin-dashboard/DashboardFilters.tsx';
 import { AdminDashboardSummary } from '../components/system-admin/AdminDashboardSummary.tsx';
 import type { DashboardActivityFilters } from '../api/admin-dashboard/dashboard.ts';
+import { formatDate } from '../lib/format/index.ts';
 
 export interface DashboardPageProps {
   data: DashboardData;
@@ -279,7 +280,7 @@ export function DashboardPage({
             />
           ),
           users: (
-            <Card
+            <DashboardPanel
               title={procurementView ? `Approved Requisitions${procurementLoading || procurementError ? '' : ` (${approvedProcurementRecords.length})`}` : 'User directory'}
               className="dashboard-users-card"
               action={
@@ -299,10 +300,10 @@ export function DashboardPage({
                   )) : <p className="text-[10px] text-muted">No approved requisitions are available.</p>}
                 </div>
               ) : <DashboardUserActivity users={data.users.slice(0, 5)} showLastActive={false} />}
-            </Card>
+            </DashboardPanel>
           ),
           recent: (
-            <Card
+            <DashboardPanel
               title={procurementView ? 'Sourcing Deadlines' : 'Recent admin activity'}
               className="dashboard-recent-card"
               action={
@@ -321,7 +322,7 @@ export function DashboardPage({
                     <article className="dashboard-admin-event" key={record.id} title={record.details}>
                       <div className="dashboard-admin-event-heading">
                         <strong>{record.action}</strong>
-                        <time dateTime={record.date}>{new Date(record.date).toLocaleDateString('en-GB', { timeZone: 'Africa/Kampala' })}</time>
+                        <time dateTime={record.date}>{formatDate(record.date)}</time>
                       </div>
                       <div className="dashboard-admin-event-meta">
                         <span className="dashboard-admin-event-module">
@@ -339,13 +340,13 @@ export function DashboardPage({
                   <DashboardEmptyState text={procurementView ? 'No recent procurement activity matches these filters.' : 'No recent admin changes.'} />
                 )}
               </div>}
-            </Card>
+            </DashboardPanel>
           ),
           accounts: procurementView ? (
             <AccountOverview stats={data.stats} procurementView procurementApprovedCount={procurementLoading || procurementError ? null : approvedProcurementRecords.length} />
           ) : <AccountOverview stats={data.stats} />,
           configuration: (
-            <Card title={procurementView ? 'Contract & Supplier Status' : 'System configuration'} className="dashboard-config-card">
+            <DashboardPanel title={procurementView ? 'Contract & Supplier Status' : 'System configuration'} className="dashboard-config-card">
               {procurementView ? (
                 <div className="dashboard-module-summary">
                   <div><span>Active Suppliers</span><strong>{supplierError ? '—' : procurementSuppliers.length}</strong></div>
@@ -369,7 +370,7 @@ export function DashboardPage({
                 )}
               </div>
               )}
-            </Card>
+            </DashboardPanel>
           ),
         }}
       />

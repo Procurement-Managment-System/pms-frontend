@@ -10,13 +10,12 @@ import {
 import { loadFinanceBudgetDashboard, type FinanceBudgetDashboard } from '../api/budgets/financeDashboard.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import { PaymentEvidenceField } from '../components/finance/PaymentEvidenceField.tsx';
-import { formatUGX } from '../utils/currency.ts';
 import { FinanceAlert } from '../components/finance/FinanceAlert.tsx';
 import { FinanceRequiredIndicator } from '../components/finance/FinanceRequiredIndicator.tsx';
 import { FinanceStatusBadge } from '../components/finance/FinanceStatusBadge.tsx';
+import { formatDateTime, formatMoney } from '../lib/format/index.ts';
 
 const draftKey = 'greenhill.finance.payment-draft';
-const ugx = { format: formatUGX };
 const requiredPaymentFields = ['procurement_reference', 'supplier_name', 'amount', 'payment_date', 'payment_method', 'transaction_reference'];
 
 function errorMessage(reason: unknown) {
@@ -200,7 +199,7 @@ export function PaymentConfirmationPage() {
           </div>
         </article>
         <article className="payment-summary-card payment-budget-summary">
-          <div><h2>Available budget</h2><strong>{budget ? ugx.format(Number(budget.remaining) || 0) : '—'}</strong><p>{budgetError ? 'Budget balance unavailable' : `Remaining balance${budgetData?.financial_years.find((year) => year.is_current)?.name ? ` · ${budgetData.financial_years.find((year) => year.is_current)?.name}` : ''}`}</p></div>
+          <div><h2>Available budget</h2><strong>{budget ? formatMoney(Number(budget.remaining) || 0) : '—'}</strong><p>{budgetError ? 'Budget balance unavailable' : `Remaining balance${budgetData?.financial_years.find((year) => year.is_current)?.name ? ` · ${budgetData.financial_years.find((year) => year.is_current)?.name}` : ''}`}</p></div>
           <div className="payment-budget-bars" aria-hidden="true"><i /><i /><i /><i /><i /></div>
         </article>
         <article className="payment-summary-card payment-budget-checks">
@@ -242,7 +241,7 @@ export function PaymentConfirmationPage() {
             <dt>Current step</dt><dd>Payments</dd>
             <dt>Reference</dt><dd>{reference || 'Enter an approved REQ reference'}</dd>
             <dt>Payee</dt><dd>{payee || 'Enter supplier / payee'}</dd>
-            <dt>Budget status</dt><dd>{budget ? `Remaining balance · ${ugx.format(Number(budget.remaining) || 0)}` : budgetError ? 'Unavailable' : 'Loading balance…'}</dd>
+            <dt>Budget status</dt><dd>{budget ? `Remaining balance · ${formatMoney(Number(budget.remaining) || 0)}` : budgetError ? 'Unavailable' : 'Loading balance…'}</dd>
             <dt>Next action</dt><dd>{readiness === 100 ? 'Record payment' : 'Complete payment details and attach evidence'}</dd>
           </dl>
           <div className="payment-audit-note"><strong>Payment evidence</strong><p>{evidence ? evidence.name : 'A receipt or payment advice is required to record this payment.'}</p><span><LuFileText size={12} aria-hidden="true" /> Linked to payment confirmation</span></div>
@@ -254,7 +253,7 @@ export function PaymentConfirmationPage() {
         <div className="payment-related-grid">
           <div><strong>{reference || 'Approved requisition'}</strong><span>Procurement reference</span><small className={reference ? 'is-linked' : ''}>{reference ? 'Entered' : 'Required'}</small></div>
           <div><strong>{payee || 'Supplier / payee'}</strong><span>Payment recipient</span><small className={payee ? 'is-linked' : ''}>{payee ? 'Entered' : 'Required'}</small></div>
-          <div><strong>{budget ? ugx.format(Number(budget.allocated) || 0) : 'Budget allocation'}</strong><span>Finance budget</span><small className={budget ? 'is-linked' : ''}>{budget ? 'Available' : 'Unavailable'}</small></div>
+          <div><strong>{budget ? formatMoney(Number(budget.allocated) || 0) : 'Budget allocation'}</strong><span>Finance budget</span><small className={budget ? 'is-linked' : ''}>{budget ? 'Available' : 'Unavailable'}</small></div>
           <div><strong>{evidence ? 'Evidence attached' : 'Payment evidence'}</strong><span>Supporting document</span><small className={evidence ? 'is-linked' : ''}>{evidence ? 'Attached' : 'Required'}</small></div>
         </div>
       </section>
@@ -264,10 +263,10 @@ export function PaymentConfirmationPage() {
         {paymentsError && <FinanceAlert tone="error">Payment records could not be loaded. {paymentsError}</FinanceAlert>}
         {paymentsLoading ? <FinanceAlert tone="info">Loading confirmed payments…</FinanceAlert>
           : payments.length === 0 && !paymentsError ? <FinanceAlert tone="info">No confirmed payments have been recorded.</FinanceAlert>
-            : payments.length > 0 && <div className="payment-history-table-wrap"><table className="payment-history-table"><thead><tr><th>Reference</th><th>Payee</th><th>Amount</th><th>Payment date</th><th>Transaction ref.</th><th>Status</th><th>Actions</th></tr></thead><tbody>{payments.map((payment) => <tr key={payment.id}><td>{payment.procurement_reference}</td><td>{payment.supplier_name}</td><td>{ugx.format(Number(payment.amount))}</td><td>{payment.payment_date}</td><td>{payment.transaction_reference}</td><td><FinanceStatusBadge status={payment.payment_status || payment.status}/></td><td><div className="payment-history-actions"><button type="button" onClick={() => void openPaymentDetail(payment)}>View</button><button type="button" disabled={evidenceLoadingId === String(payment.id)} onClick={() => void downloadEvidence(payment)}>{evidenceLoadingId === String(payment.id) ? 'Downloading…' : 'Evidence'}</button></div></td></tr>)}</tbody></table></div>}
+            : payments.length > 0 && <div className="payment-history-table-wrap"><table className="payment-history-table"><thead><tr><th>Reference</th><th>Payee</th><th>Amount</th><th>Payment date</th><th>Transaction ref.</th><th>Status</th><th>Actions</th></tr></thead><tbody>{payments.map((payment) => <tr key={payment.id}><td>{payment.procurement_reference}</td><td>{payment.supplier_name}</td><td>{formatMoney(Number(payment.amount))}</td><td>{payment.payment_date}</td><td>{payment.transaction_reference}</td><td><FinanceStatusBadge status={payment.payment_status || payment.status}/></td><td><div className="payment-history-actions"><button type="button" onClick={() => void openPaymentDetail(payment)}>View</button><button type="button" disabled={evidenceLoadingId === String(payment.id)} onClick={() => void downloadEvidence(payment)}>{evidenceLoadingId === String(payment.id) ? 'Downloading…' : 'Evidence'}</button></div></td></tr>)}</tbody></table></div>}
         {paymentDetailLoading && <FinanceAlert tone="info">Loading payment details…</FinanceAlert>}
         {paymentDetailError && <FinanceAlert tone="error">Payment details could not be loaded. {paymentDetailError}</FinanceAlert>}
-        {selectedPayment && <article className="payment-history-detail"><div className="payment-history-detail-heading"><h3>Payment {selectedPayment.id}</h3><button type="button" onClick={() => setSelectedPayment(null)}>Close</button></div><dl><div><dt>Approved requisition</dt><dd>{selectedPayment.procurement_reference}</dd></div><div><dt>Payee</dt><dd>{selectedPayment.supplier_name}</dd></div><div><dt>Amount</dt><dd>{ugx.format(Number(selectedPayment.amount))}</dd></div><div><dt>Method</dt><dd>{selectedPayment.payment_method.replaceAll('_', ' ')}</dd></div><div><dt>Transaction reference</dt><dd>{selectedPayment.transaction_reference}</dd></div><div><dt>Confirmed</dt><dd>{new Date(selectedPayment.confirmed_at).toLocaleString()}</dd></div><div><dt>Evidence file</dt><dd>{selectedPayment.evidence_original_name || 'Unavailable'}</dd></div><div><dt>Notes</dt><dd>{selectedPayment.notes || '—'}</dd></div></dl></article>}
+        {selectedPayment && <article className="payment-history-detail"><div className="payment-history-detail-heading"><h3>Payment {selectedPayment.id}</h3><button type="button" onClick={() => setSelectedPayment(null)}>Close</button></div><dl><div><dt>Approved requisition</dt><dd>{selectedPayment.procurement_reference}</dd></div><div><dt>Payee</dt><dd>{selectedPayment.supplier_name}</dd></div><div><dt>Amount</dt><dd>{formatMoney(Number(selectedPayment.amount))}</dd></div><div><dt>Method</dt><dd>{selectedPayment.payment_method.replaceAll('_', ' ')}</dd></div><div><dt>Transaction reference</dt><dd>{selectedPayment.transaction_reference}</dd></div><div><dt>Confirmed</dt><dd>{formatDateTime(selectedPayment.confirmed_at)}</dd></div><div><dt>Evidence file</dt><dd>{selectedPayment.evidence_original_name || 'Unavailable'}</dd></div><div><dt>Notes</dt><dd>{selectedPayment.notes || '—'}</dd></div></dl></article>}
       </section>
     </DashboardPageLayout>
   );

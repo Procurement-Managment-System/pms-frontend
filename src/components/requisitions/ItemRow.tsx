@@ -1,4 +1,5 @@
 import './itemRow.css';
+import { useEffect } from 'react';
 import { LuPackage, LuWrench, LuTrash2 } from 'react-icons/lu';
 import type { RequestKind, RequisitionItem } from '../../types';
 import type { LookupOption } from '../../api/requisitions/LookupService.ts';
@@ -51,6 +52,12 @@ export function ItemRow({
   const amountKey = amountKeyFor(kind);
   const errorFor = (field: string) => getError(`items.${item.id}.${field}`);
   const idFor = (field: string) => `item-${item.id}-${field}`;
+  const catalogueUnit = catalogue.find((option) => option.id === item.catalogueItemId)?.unit;
+  useEffect(() => {
+    if (!item.isCustom && catalogueUnit && item.unit !== catalogueUnit) {
+      onChange(item.id, { unit: catalogueUnit });
+    }
+  }, [item.id, item.isCustom, item.unit, catalogueUnit, onChange]);
 
   const selectCatalogueItem = (value: string) => {
     if (value === 'other') {
@@ -62,6 +69,7 @@ export function ItemRow({
       catalogueItemId: chosen?.id ?? null,
       isCustom: false,
       name: chosen?.name ?? '',
+      unit: chosen?.unit ?? '',
     });
   };
 
@@ -174,6 +182,7 @@ export function ItemRow({
                 {...control}
                 maxLength={40}
                 value={item.unit}
+                readOnly={!item.isCustom && Boolean(catalogueUnit)}
                 onChange={(e) => onChange(item.id, { unit: e.target.value })}
                 placeholder={copy.unitPlaceholder}
               />

@@ -10,10 +10,11 @@ import {
   LuUserRound,
   LuX,
 } from 'react-icons/lu';
-import { DepartmentHeadHeader } from '../../components/layout/DepartmentHeadHeader.tsx';
-import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from '../../components/layout/DepartmentHeadSidebar.tsx';
+import { DepartmentHeadFrame } from '../../components/layout/DepartmentHeadFrame.tsx';
 import { emptyUserProfile, readUserProfile, saveUserProfile } from '../../services/profileStore.ts';
 import { ApiError, request } from '../../api/client.ts';
+import { SearchInput } from '../../design-system/ui/index.ts';
+import { email, phone, validate } from '../../lib/forms/index.ts';
 
 type ProfileDetails = {
   username: string;
@@ -93,11 +94,9 @@ function loadSettings(): ProfileSettings {
 export function DepartmentHeadProfilePage({
   dark,
   toggleTheme,
-  onNavigate,
 }: {
   dark: boolean;
   toggleTheme: () => void;
-  onNavigate: (page: DepartmentHeadNavPage) => void;
 }) {
   const initial = useMemo(loadSettings, []);
   const [profile, setProfile] = useState(initial.profile);
@@ -110,7 +109,6 @@ export function DepartmentHeadProfilePage({
   const [messageKind, setMessageKind] = useState<'success' | 'error' | 'info'>('info');
   const [errors, setErrors] = useState<{ fullName?: string; email?: string; mobile?: string }>({});
   const [search, setSearch] = useState('');
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [serverUserId, setServerUserId] = useState('');
 
   useEffect(() => {
@@ -151,11 +149,6 @@ export function DepartmentHeadProfilePage({
   const showSecurity = matches('Security Password Two-Factor Authentication Last Login Trusted Devices');
   const showDelegation = matches('Delegation Context Primary Delegate Backup Delegate Approval Scope');
 
-  function navigate(page: DepartmentHeadNavPage) {
-    setMobileNavOpen(false);
-    onNavigate(page);
-  }
-
   function updateProfile(key: keyof ProfileDetails, value: string) {
     setProfile((current) => ({ ...current, [key]: value }));
     setMessage('');
@@ -172,9 +165,7 @@ export function DepartmentHeadProfilePage({
   }
 
   function validateProfile() {
-    const next: typeof errors = {};
-    if (profile.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profile.email.trim())) next.email = 'Enter a valid email address.';
-    if (profile.mobile.trim() && !/^[+\d][\d\s()-]{6,}$/.test(profile.mobile.trim())) next.mobile = 'Enter a valid phone number.';
+    const next: typeof errors = validate(profile, { email: [email()], mobile: [phone()] });
     setErrors(next);
     return Object.keys(next).length === 0;
   }
@@ -236,11 +227,13 @@ export function DepartmentHeadProfilePage({
   ];
 
   return (
-    <div className={`department-head-screen theme-${dark ? 'dark dark' : 'light'} grid h-screen min-h-0 w-full grid-cols-[200px_minmax(0,1fr)] overflow-hidden bg-surface font-sans text-content max-[760px]:grid-cols-1`}>
-      <DepartmentHeadSidebar activePage="profile" dark={dark} toggleTheme={toggleTheme} mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} onNavigate={navigate} />
-      <div className="grid h-full min-h-0 min-w-0 grid-rows-[56px_minmax(0,1fr)] overflow-hidden">
-        <DepartmentHeadHeader showSearchIcon searchPlaceholder="Search by name, request ID, supplier..." searchValue={search} onSearch={setSearch} onOpenMenu={() => setMobileNavOpen((open) => !open)} onOpenProfile={() => { setMessage('You are viewing your profile and account settings.'); setMessageKind('info'); }} />
-        <main className="min-h-0 overflow-y-auto overscroll-contain bg-surface px-3 py-3.5 lg:px-5">
+    <DepartmentHeadFrame
+      layout="full-height"
+      dark={dark}
+      toggleTheme={toggleTheme}
+      activePage="profile"
+      mainClassName="min-h-0 overflow-y-auto overscroll-contain bg-surface px-3 py-3.5 lg:px-5"
+    >
           <div className="mx-auto grid max-w-[1420px] gap-3">
             <header className="flex flex-wrap items-start justify-between gap-3">
               <div><p className="mb-1 text-[11px] text-muted">Department Head / Profile</p><h1 className="m-0 text-[19px] font-bold leading-tight text-content">Profile &amp; Account Settings</h1><p className="mt-1 text-[11px] text-muted">Manage your personal details, role permissions, department assignment and notification preferences.</p></div>
@@ -249,6 +242,8 @@ export function DepartmentHeadProfilePage({
                 <button className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[#187553] px-2.5 text-[11px] font-semibold text-white hover:bg-[#126347] disabled:opacity-60" type="button" disabled={saving} onClick={() => saveChanges()}><LuSave size={12} />{saving ? 'Saving…' : 'Save Changes'}</button>
               </div>
             </header>
+
+            <SearchInput className="max-w-[420px]" aria-label="Search profile settings" placeholder="Search settings" value={search} onValueChange={setSearch} />
 
             {message && <div className={`flex items-start justify-between gap-3 rounded-md border border-line bg-panel px-2.5 py-2 text-[11px] ${messageKind === 'success' ? 'is-success' : messageKind === 'error' ? 'is-error' : 'text-muted'}`} role={messageKind === 'error' ? 'alert' : 'status'}><span>{message}</span><button className="rounded p-0.5 hover:bg-table" type="button" onClick={() => setMessage('')} aria-label="Dismiss message"><LuX size={12} /></button></div>}
             {normalizedSearch && !showPersonal && !showAuthorization && !showNotifications && !showSecurity && !showDelegation && <div className={`${settingsCard} text-[11px] text-muted`}>No profile settings match “{search}”.</div>}
@@ -268,7 +263,7 @@ export function DepartmentHeadProfilePage({
                 {showAuthorization && <section className={settingsCard} aria-labelledby="profile-authority-title">
                   <div className="mb-2 flex items-center gap-2"><span className="flex size-6 items-center justify-center rounded-md bg-[#edf3fa] text-[#203468] dark:bg-[#243c58] dark:text-blue-200"><LuShieldCheck size={13} /></span><div><h2 id="profile-authority-title" className="m-0 text-[13px] font-semibold">Role &amp; Authorization</h2><p className="mt-0.5 text-[10px] text-muted">Review your current role, approval limits and delegation scope.</p></div></div>
                   <div className="grid gap-1.5">
-                    <div className="grid gap-1.5">{[['Role', 'Budget Holder'], ['Approval Limit', 'UGX 150,000 per item'], ['Delegation Scope', `Acting · Precious Peace can approve up to UGX 20,000,000 while ${profile.fullName || 'the account holder'} is unavailable`], ['Last Policy Review', '03 Jan 2026']].map(([label, value]) => <div className="grid gap-1" key={label}><span className={labelClass}>{label}</span><div className="rounded-md border border-line bg-surface px-2.5 py-2 text-[11px] text-content">{value}</div></div>)}</div>
+                    <div className="grid gap-1.5">{[['Role', 'Budget Holder'], ['Approval Limit', 'UGX 150,000 per item'], ['Delegation Scope', `Acting · Demo Delegate can approve up to UGX 20,000,000 while ${profile.fullName || 'the account holder'} is unavailable`], ['Last Policy Review', '03 Jan 2026']].map(([label, value]) => <div className="grid gap-1" key={label}><span className={labelClass}>{label}</span><div className="rounded-md border border-line bg-surface px-2.5 py-2 text-[11px] text-content">{value}</div></div>)}</div>
                   </div>
                 </section>}
               </div>
@@ -286,15 +281,12 @@ export function DepartmentHeadProfilePage({
 
                 {showDelegation && <section className={settingsCard} aria-labelledby="profile-delegation-title">
                   <div className="mb-2 flex items-center gap-2"><span className="flex size-6 items-center justify-center rounded-md bg-[#edf3fa] text-[#203468] dark:bg-[#243c58] dark:text-blue-200"><LuLaptop size={13} /></span><div><h2 id="profile-delegation-title" className="m-0 text-[13px] font-semibold">Delegation Context</h2><p className="mt-0.5 text-[10px] text-muted">Review who can approve requests for this budget holder.</p></div></div>
-                  <div className="grid gap-1.5">{[['Primary Delegate', 'Precious Peace'], ['Backup Delegate', 'Not assigned'], ['Approval Scope', 'Budget approvals up to UGX 20,000,000'], ['Delegation Period', '01–31 March 2026']].map(([label, value]) => <div className="grid gap-1" key={label}><span className={labelClass}>{label}</span><div className="rounded-md border border-line bg-surface px-2.5 py-2 text-[11px] text-content">{value}</div></div>)}</div>
+                  <div className="grid gap-1.5">{[['Primary Delegate', 'Demo Delegate'], ['Backup Delegate', 'Not assigned'], ['Approval Scope', 'Budget approvals up to UGX 20,000,000'], ['Delegation Period', '01–31 March 2026']].map(([label, value]) => <div className="grid gap-1" key={label}><span className={labelClass}>{label}</span><div className="rounded-md border border-line bg-surface px-2.5 py-2 text-[11px] text-content">{value}</div></div>)}</div>
                 </section>}
               </div>
             </div>
             <footer className="flex flex-wrap items-center justify-between gap-2 pb-1 text-[10px] text-subtle"><span>GreenHill PMS · Profile &amp; Account Settings</span><span>Role and authorization changes require an administrator.</span></footer>
           </div>
-        </main>
-      </div>
-
-    </div>
+    </DepartmentHeadFrame>
   );
 }

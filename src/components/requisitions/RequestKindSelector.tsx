@@ -12,6 +12,7 @@ interface RequestKindSelectorProps {
   value: RequestKind | '';
   error?: string;
   onChange: (kind: RequestKind) => void;
+  className?: string;
 }
 
 const cardState = (selected: boolean, invalid: boolean) => {
@@ -20,9 +21,9 @@ const cardState = (selected: boolean, invalid: boolean) => {
   return 'border-slate-200 hover:border-slate-300 dark:border-[#353C55] dark:hover:border-slate-500';
 };
 
-export function RequestKindSelector({ value, error, onChange }: RequestKindSelectorProps) {
+export function RequestKindSelector({ value, error, onChange, className = '' }: RequestKindSelectorProps) {
   return (
-    <fieldset className="mt-5">
+    <fieldset className={`mt-5 ${className}`}>
       <legend className={labelClass}>Request type </legend>
       <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
         {OPTIONS.map(({ value: optionValue, label, description, Icon }) => {

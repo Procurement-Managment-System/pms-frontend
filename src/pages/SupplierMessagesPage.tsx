@@ -1,5 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { LuArrowLeft, LuChevronDown, LuEllipsisVertical, LuPlus, LuSearch, LuSend } from 'react-icons/lu';
+import { LuArrowLeft, LuChevronDown, LuEllipsisVertical, LuPlus, LuSend } from 'react-icons/lu';
+import { SearchInput } from '../design-system/ui/index.ts';
 
 type SupplierMessage = { id: number; sender: 'team' | 'supplier'; text: string; time: string };
 type SupplierConversation = { id: string; name: string; detail: string; preview: string; time: string; unread?: number; favorite?: boolean; group?: boolean; messages: SupplierMessage[] };
@@ -73,7 +74,7 @@ export function SupplierMessagesPage() {
       <aside className="supplier-conversation-sidebar" aria-label="Conversations">
         <header className="supplier-chats-heading"><h2>Chats</h2><div><button type="button" aria-label="Chat options" aria-expanded={moreChatsOpen} onClick={() => setMoreChatsOpen((open) => !open)}><LuEllipsisVertical size={16}/></button><button type="button" aria-label="Start a new chat" onClick={() => { setNewChatOpen((open) => !open); setMoreChatsOpen(false); }}><LuPlus size={17}/></button></div></header>
         {moreChatsOpen && <div className="supplier-chats-menu"><button type="button" onClick={() => { setConversations((items) => items.map((item) => ({ ...item, unread: undefined }))); setMoreChatsOpen(false); }}>Mark all as read</button></div>}
-        <label className="supplier-conversation-search"><LuSearch size={13}/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search or start a new chat" aria-label="Search or start a new chat"/></label>
+        <div className="min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder="Search or start a new chat" aria-label="Search or start a new chat" /></div>
         <nav className="supplier-chat-filters" aria-label="Filter chats">{(['All','Unread','Favorites','Groups'] as const).map((filter) => <button type="button" key={filter} className={activeFilter === filter ? 'active' : ''} onClick={() => setActiveFilter(filter)}>{filter}{filter === 'Unread' && <span>{conversations.reduce((count, item) => count + (item.unread ?? 0), 0)}</span>}{filter === 'Groups' && <span>{conversations.filter((item) => item.group).length}</span>}</button>)}<button type="button" className="supplier-chat-more-filter" aria-label="More chat filters" aria-expanded={moreChatsOpen} onClick={() => setMoreChatsOpen((open) => !open)}><LuChevronDown size={12}/></button></nav>
         {newChatOpen && <form className="supplier-new-chat-form" onSubmit={startChat}><input autoFocus value={newChatName} onChange={(event) => setNewChatName(event.target.value)} placeholder="Contact or team name" aria-label="New chat contact or team name"/><button type="submit" disabled={!newChatName.trim()}>Start</button></form>}
         <div className="supplier-conversation-list">{visibleConversations.map((conversation) => <button key={conversation.id} type="button" className={`supplier-conversation-item ${selectedId === conversation.id ? 'selected' : ''}`} onClick={() => selectConversation(conversation.id)}>

@@ -1,7 +1,6 @@
-import { useState } from 'react';
 import { CreateRequisitionForm } from '../../components/requisitions/CreateRequisitionModal.tsx';
-import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from '../../components/layout/DepartmentHeadSidebar.tsx';
-import { PurchaseRequestsHeader } from '../../components/department-head/PurchaseRequestsHeader.tsx';
+import { DepartmentHeadFrame } from '../../components/layout/DepartmentHeadFrame.tsx';
+import type { DepartmentHeadNavPage } from '../../components/layout/DepartmentHeadSidebar.tsx';
 import type { RequisitionPayload } from '../../types';
 import type { SavedRequisition } from '../../api/requisitions/RequisitionService.ts';
 
@@ -30,7 +29,6 @@ export function CreateRequisitionPage({
   onDepartmentNavigate,
   toggleTheme,
 }: CreateRequisitionPageProps) {
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const content = (
     <div className="create-requisition-page mx-auto flex h-full min-h-0 w-full max-w-[1500px] min-w-0 flex-col">
       <CreateRequisitionForm
@@ -46,30 +44,17 @@ export function CreateRequisitionPage({
 
   if (departmentHeadLayout) {
     return (
-      <div className={`purchase-screen department-head-screen ${dark ? 'theme-dark' : 'theme-light'}`}>
-        <DepartmentHeadSidebar
-          activePage="requests"
-          dark={dark}
-          approvalCount={0}
-          mobileOpen={mobileNavOpen}
-          onCloseMobile={() => setMobileNavOpen(false)}
-          toggleTheme={toggleTheme ?? (() => {})}
-          onNavigate={(page: DepartmentHeadNavPage) => {
-            setMobileNavOpen(false);
-            onDepartmentNavigate?.(page);
-          }}
-        />
-        <div className="purchase-content">
-          <PurchaseRequestsHeader
-            onOpenMenu={() => setMobileNavOpen((open) => !open)}
-            onNotice={() => {}}
-            onOpenProfile={() => {}}
-            searchValue=""
-            onSearch={() => {}}
-          />
-          <main className="purchase-main department-head-requests">{content}</main>
-        </div>
-      </div>
+      <DepartmentHeadFrame
+        dark={dark}
+        toggleTheme={toggleTheme ?? (() => {})}
+        activePage="requests"
+        approvalCount={0}
+        // Requests leaves the form for the list, so it is not treated as the current page.
+        onNavigate={(page) => onDepartmentNavigate?.(page)}
+        mainClassName="purchase-main department-head-requests"
+      >
+        {content}
+      </DepartmentHeadFrame>
     );
   }
 

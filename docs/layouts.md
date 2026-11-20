@@ -1,4 +1,4 @@
-﻿# Shared application layouts
+# Shared application layouts
 
 `AppShell` owns the standard application frame: one Sidebar, one Header, page content,
 and overlays. Its styling lives in `src/styles/shell.css`. It stays mounted during
@@ -30,3 +30,8 @@ should share the eventual approver template, with account-specific data supplied
 Shared page typography and card sizing live in `src/styles/uniformity.css`. Use its
 font, padding, radius, and metric-height tokens for new screens. Dashboard and users
 summary cards reuse `MetricCard`; tables and forms keep content-driven heights.
+
+Shared design tokens (colour, type, radius, shadow, spacing and control heights) live in
+`src/design-system/tokens.css`; `uniformity.css` keeps its existing sizes until each screen is
+refined. Templates and shared components read token values only and never define their own
+colours or pixel sizes. Dashboard templates are described in `docs/decisions/0002-two-dashboard-templates.md`.

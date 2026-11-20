@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import type { RequisitionRecord } from '../../api/requisitions/requisitions.ts';
+import { formatDate, formatMoney } from '../../lib/format/index.ts';
+import { Textarea } from '../../design-system/ui/index.ts';
 
 interface ApprovalConfirmationProps {
   busy: boolean;
@@ -9,23 +11,12 @@ interface ApprovalConfirmationProps {
   onCancel: () => void;
 }
 
-const money = new Intl.NumberFormat('en-UG', {
-  style: 'currency',
-  currency: 'UGX',
-  currencyDisplay: 'code',
-  maximumFractionDigits: 0,
-});
-
 export function ApprovalConfirmation({ busy, error, record, onConfirm, onCancel }: ApprovalConfirmationProps) {
   const [comment, setComment] = useState('');
   const requestTotal = record?.estimated_total ?? record?.items.reduce(
     (total, item) => total + Number(item.unit_price || 0) * item.quantity,
     0,
   );
-  const dateLabel = (value?: string | null) => value
-    ? new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
-    : '—';
-
   return (
     <div className="fixed inset-0 z-[120] grid place-items-center bg-slate-950/60 p-4">
       <section
@@ -49,14 +40,14 @@ export function ApprovalConfirmation({ busy, error, record, onConfirm, onCancel 
             </div>
             <dl className="mb-0 mt-3 grid grid-cols-2 gap-3 border-t border-line pt-3 text-xs">
               <div><dt className="text-muted">Requested by</dt><dd className="mb-0 mt-0.5 font-semibold">{record.requester_name || '—'}</dd></div>
-              <div><dt className="text-muted">Estimated amount</dt><dd className="mb-0 mt-0.5 font-semibold">{requestTotal == null ? '—' : money.format(Number(requestTotal))}</dd></div>
-              <div><dt className="text-muted">Date submitted</dt><dd className="mb-0 mt-0.5 font-semibold">{dateLabel(record.submitted_at || record.created_at)}</dd></div>
-              <div><dt className="text-muted">Needed by</dt><dd className="mb-0 mt-0.5 font-semibold">{dateLabel(record.required_date)}</dd></div>
+              <div><dt className="text-muted">Estimated amount</dt><dd className="mb-0 mt-0.5 font-semibold">{requestTotal == null ? '—' : formatMoney(Number(requestTotal))}</dd></div>
+              <div><dt className="text-muted">Date submitted</dt><dd className="mb-0 mt-0.5 font-semibold">{formatDate(record.submitted_at || record.created_at)}</dd></div>
+              <div><dt className="text-muted">Needed by</dt><dd className="mb-0 mt-0.5 font-semibold">{formatDate(record.required_date)}</dd></div>
             </dl>
           </section>
           <section className="mt-3 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-800" aria-label="Budget status">
             {record.department_budget?.available != null
-              ? `Budget available. ${money.format(Number(record.department_budget.available_after_request ?? record.department_budget.available))} would remain after this approval.`
+              ? `Budget available. ${formatMoney(Number(record.department_budget.available_after_request ?? record.department_budget.available))} would remain after this approval.`
               : 'Budget status is available in the request details.'}
           </section>
         </>}
@@ -65,7 +56,7 @@ export function ApprovalConfirmation({ busy, error, record, onConfirm, onCancel 
         </p>
         {record && <label className="mt-3 block text-xs font-medium" htmlFor="approval-confirmation-comment">
           Comment (optional)
-          <textarea id="approval-confirmation-comment" rows={3} maxLength={500} value={comment} disabled={busy} onChange={(event) => setComment(event.target.value)} placeholder="Add a note for the requester and procurement, such as conditions" className="mt-1.5 block w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm font-normal text-content outline-none focus:border-accent disabled:opacity-60" />
+          <Textarea id="approval-confirmation-comment" rows={3} maxLength={500} value={comment} disabled={busy} onChange={(event) => setComment(event.target.value)} placeholder="Add a note for the requester and procurement, such as conditions" className="mt-1.5 w-full" />
         </label>}
         {error && <p className="mt-3 text-sm text-rose-600 dark:text-rose-300" role="alert">{error}</p>}
         <div className="mt-5 flex justify-end gap-2">

@@ -16,47 +16,47 @@
   transition: background-color 150ms ease;
 }
 .budget-approval-page .approval-queue-utility-button:hover:not(:disabled) {
-  border-color: #704cf3;
+  border-color: var(--color-brand-500);
   background: #f2edff;
-  color: #603de6;
+  color: var(--color-brand-600);
 }
 .budget-approval-page [role="tab"][aria-selected="true"] {
-  border-color: #704cf3;
-  background: #704cf3;
+  border-color: var(--color-brand-500);
+  background: var(--color-brand-500);
   color: #fff;
 }
 .budget-approval-page [role="tab"]:hover:not([aria-selected="true"]),
 .budget-approval-page button:hover:not(:disabled):not([aria-selected="true"]) {
-  border-color: #704cf3;
+  border-color: var(--color-brand-500);
   background: #f2edff;
-  color: #603de6;
+  color: var(--color-brand-600);
 }
 .budget-approval-page .budget-holder-decision-button {
-  border-color: #704cf3;
-  background: #704cf3;
+  border-color: var(--color-brand-500);
+  background: var(--color-brand-500);
   color: #fff;
 }
 .budget-approval-page .budget-holder-decision-button:hover:not(:disabled) {
-  border-color: #603de6;
-  background: #603de6;
+  border-color: var(--color-brand-600);
+  background: var(--color-brand-600);
   color: #fff;
 }
 .budget-approval-page .danger-button,
 .budget-approval-page .secondary-button {
-  border-color: #704cf3;
-  background: #704cf3;
+  border-color: var(--color-brand-500);
+  background: var(--color-brand-500);
   color: #fff;
 }
 .budget-approval-page .danger-button:hover:not(:disabled),
 .budget-approval-page .secondary-button:hover:not(:disabled) {
-  border-color: #603de6;
-  background: #603de6;
+  border-color: var(--color-brand-600);
+  background: var(--color-brand-600);
   color: #fff;
 }
 .review-requests-page summary:hover {
-  border-color: #704cf3;
+  border-color: var(--color-brand-500);
   background: #f2edff;
-  color: #603de6;
+  color: var(--color-brand-600);
 }
 .budget-approval-page .approval-queue-utility-button:disabled {
   cursor: not-allowed;
@@ -130,7 +130,7 @@
 .review-summary-pending .review-summary-icon { background: #fff1d9; color: #a9600a; }
 .review-summary-returned .review-summary-icon { background: #e2f1ff; color: #1265b2; }
 .review-summary-rejected .review-summary-icon { background: #fde5eb; color: #bd2348; }
-.review-summary-value .review-summary-icon { background: #eee9ff; color: #704cf3; }
+.review-summary-value .review-summary-icon { background: #eee9ff; color: var(--color-brand-500); }
 
 .review-status-tabs {
   display: flex;
@@ -151,8 +151,8 @@
 }
 
 .review-requests-page .review-status-tab.is-active {
-  border-color: #704cf3;
-  background: #704cf3;
+  border-color: var(--color-brand-500);
+  background: var(--color-brand-500);
   color: #fff;
 }
 
@@ -162,7 +162,6 @@
   gap: 9px;
 }
 
-.review-search-field,
 .review-select-field,
 .review-filter-toggle {
   display: flex;
@@ -177,7 +176,6 @@
   color: var(--muted);
 }
 
-.review-search-field input,
 .review-select-field select {
   width: 100%;
   min-width: 0;
@@ -201,8 +199,8 @@
 }
 
 .review-filter-toggle.is-active {
-  border-color: #704cf3;
-  color: #704cf3;
+  border-color: var(--color-brand-500);
+  color: var(--color-brand-500);
 }
 
 .review-extra-filters {
@@ -289,7 +287,7 @@
   cursor: pointer;
 }
 
-.review-request-link:hover { color: #704cf3; }
+.review-request-link:hover { color: var(--color-brand-500); }
 .review-description { display: block; max-width: 220px; }
 .review-due-date { display: block; margin-top: 2px; color: #a9600a; font-size: 10px; }
 .review-value-cell { font-weight: 700; white-space: nowrap; }
@@ -351,7 +349,7 @@
   padding: 3px 0;
   border: 0;
   background: transparent;
-  color: #704cf3;
+  color: var(--color-brand-500);
   cursor: pointer;
   font: inherit;
 }
@@ -367,7 +365,6 @@
   .review-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .review-summary-value { grid-column: span 2; }
   .review-filter-row { grid-template-columns: minmax(0, 1fr) 38px; }
-  .review-search-field { grid-column: 1 / -1; }
   .review-select-field { grid-column: 1; }
   .review-filter-toggle { grid-column: 2; grid-row: 2 / span 2; height: auto; }
 }

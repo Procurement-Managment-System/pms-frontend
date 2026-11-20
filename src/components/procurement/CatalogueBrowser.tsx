@@ -11,6 +11,7 @@ import {
 } from 'react-icons/lu';
 import { catalogueCategories } from '../../utils/catalogueCategories.ts';
 import './catalogueBrowser.css';
+import { SearchInput } from '../../design-system/ui/index.ts';
 
 export interface CatalogueBrowserItem {
   id: number;
@@ -21,6 +22,9 @@ export interface CatalogueBrowserItem {
   type: 'Goods' | 'Service';
   code: string;
   unit: string;
+  usage?: 'Low' | 'High';
+  requestCount?: number;
+  requestedQuantity?: number;
 }
 
 export function CatalogueBrowser({
@@ -93,16 +97,7 @@ export function CatalogueBrowser({
           <LuLayers size={18} aria-hidden="true" />
           Categories <small>{groups.length}</small>
         </h2>
-        <label className="catalogue-browser-search">
-          <LuSearch size={16} aria-hidden="true" />
-          <input
-            type="search"
-            aria-label="Find a catalogue category"
-            placeholder="Find a category"
-            value={categorySearch}
-            onChange={(event) => setCategorySearch(event.target.value)}
-          />
-        </label>
+        <div className="min-w-0"><SearchInput value={categorySearch} onValueChange={setCategorySearch} placeholder="Find a category" aria-label="Find a catalogue category" /></div>
         <nav aria-label="Browse catalogue categories">
           <button
             type="button"
@@ -275,11 +270,15 @@ export function CatalogueBrowser({
                         <p>{item.description}</p>
                       </details>
                     )}
+                    <div className="flex flex-wrap gap-3 text-sm text-muted">
+                      <span>Unit: {item.unit || 'Not set'}</span>
+                      {item.usage && <span title={`${item.requestCount ?? 0} requests in 90 days`}>{item.usage} usage</span>}
+                    </div>
                     <footer>
                       <span>
                         {quantity
                           ? `${quantity} in requisition`
-                          : `${demand.get(item.id) ?? 0} requests`}
+                          : `${item.requestCount ?? demand.get(item.id) ?? 0} requests`}
                       </span>
                       {quantity > 0 && onRemove && <button type="button" className="catalogue-browser-remove" aria-label={`Remove ${item.name} from cart`} onClick={() => onRemove(item)}><LuTrash2 size={14} aria-hidden="true" />Remove</button>}
                       <button

@@ -122,14 +122,21 @@ body, button, input, select, textarea {
 .app.app-shell .sidebar-navigation:has(#administration-navigation) > #requests-navigation {
   flex: 0 0 auto;
 }
-.app.app-shell :is(p, td, li, dd) {
-  font-weight: 400;
+/* Default weight for body text. In @layer base so that a weight class such as
+   font-semibold on the element itself still wins (unlayered, this rule used to
+   override every bold class on p, td, li and dd). */
+@layer base {
+  .app.app-shell :is(p, td, li, dd) {
+    font-weight: 400;
+  }
+  .department-head-screen :is(p, td, li, dd),
+  .auth-page :is(p, td, li, dd) {
+    font-weight: 400;
+  }
 }
+/* Fields stay unlayered on purpose: layering this rule made dropdown text
+   heavy (Phase 3d plan, question 1). */
 .app.app-shell :is(input, select, textarea, input::placeholder, textarea::placeholder) {
-  font-weight: 400;
-}
-.department-head-screen :is(p, td, li, dd),
-.auth-page :is(p, td, li, dd) {
   font-weight: 400;
 }
 
@@ -142,8 +149,8 @@ body, button, input, select, textarea {
 .app.app-shell button.danger-button,
 .department-head-screen button.danger-button,
 .auth-page button.danger-button {
-  background-color: #704cf3 !important;
-  border-color: #704cf3 !important;
+  background-color: var(--color-brand-500) !important;
+  border-color: var(--color-brand-500) !important;
   color: #fff !important;
 }
 .app.app-shell .app-sidebar .nav-item.selected,
@@ -152,7 +159,7 @@ body, button, input, select, textarea {
 .department-head-screen .purchase-nav-item.is-current,
 .department-head-screen .purchase-nav-item.is-current span,
 .department-head-screen .purchase-nav-item.is-current svg {
-  background-color: #704cf3 !important;
+  background-color: var(--color-brand-500) !important;
   color: #fff !important;
 }
 /* Keep error text unmistakably red across Budget Holder, Finance, and Procurement. */
@@ -168,7 +175,6 @@ body, button, input, select, textarea {
 
 /* Wider navigation leaves room for single-line labels on every role. */
 .app.app-shell .app-sidebar,
-.department-head-screen .department-head-sidebar,
 .department-head-screen .purchase-sidebar {
   width: var(--workspace-sidebar-width) !important;
   box-sizing: border-box;
@@ -201,16 +207,11 @@ body, button, input, select, textarea {
   .department-head-screen {
     grid-template-columns: var(--workspace-sidebar-width) minmax(0, 1fr);
   }
-  .dh-purchase-requests .purchase-content {
-    margin-left: var(--workspace-sidebar-width) !important;
-    width: calc(100% - var(--workspace-sidebar-width)) !important;
-  }
 }
 @media (max-width: 760px) {
   .department-head-screen {
     grid-template-columns: minmax(0, 1fr);
   }
-  .department-head-screen .department-head-sidebar,
   .department-head-screen .purchase-sidebar {
     width: min(var(--workspace-sidebar-width), calc(100vw - 24px)) !important;
   }

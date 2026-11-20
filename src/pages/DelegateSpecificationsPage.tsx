@@ -1,5 +1,4 @@
-import { DepartmentHeadSidebar } from '../components/layout/DepartmentHeadSidebar.tsx';
-import { DepartmentHeadHeader } from '../components/layout/DepartmentHeadHeader.tsx';
+import { DepartmentHeadFrame } from '../components/layout/DepartmentHeadFrame.tsx';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   LuArrowLeft,
@@ -14,6 +13,8 @@ import {
   type DelegatedSpecificationRequest,
 } from '../utils/delegationStore.ts';
 import '../styles/department-head/createPurchaseRequest.css';
+import { SearchInput } from '../design-system/ui/index.ts';
+import { formatDateTime } from '../lib/format/index.ts';
 
 type LoadStatus = 'loading' | 'empty' | 'error' | 'success';
 
@@ -32,7 +33,6 @@ export function DelegateSpecificationsPage({
   const [selectedId, setSelectedId] = useState('');
   const [specifications, setSpecifications] = useState('');
   const [search, setSearch] = useState('');
-  const [mobileOpen, setMobileOpen] = useState(false);
   const [notice, setNotice] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -114,41 +114,14 @@ export function DelegateSpecificationsPage({
   }
 
   return (
-    <div
-      className={`purchase-screen department-head-screen ${dark ? 'theme-dark' : 'theme-light'}`}
+    <DepartmentHeadFrame
+      dark={dark}
+      toggleTheme={toggleTheme}
+      activePage="requests"
+      // Delegated specifications sit under Purchase requests, so that item still opens the list.
+      onReselect={() => onNavigate('Purchase Requests')}
+      mainClassName="purchase-main delegate-main"
     >
-      <DepartmentHeadSidebar
-        mobileOpen={mobileOpen}
-        onCloseMobile={() => setMobileOpen(false)}
-        activePage="requests"
-        dark={dark}
-        toggleTheme={toggleTheme}
-        onNavigate={(page) => {
-          if (page === 'overview') onNavigate('Dashboard');
-          else if (page === 'approvals') onNavigate('Approvals');
-          else if (page === 'requests') onNavigate('Purchase Requests');
-          else if (page === 'reports') onNavigate('Reports');
-          else if (page === 'profile') onNavigate('Profile');
-          else if (page === 'help') onNavigate('Help & Support');
-          else
-            onNavigate(
-              page === 'budgets'
-                  ? 'Budgets'
-                  : 'Purchase Requests',
-            );
-        }}
-      />
-
-      <div className="purchase-content">
-        <DepartmentHeadHeader
-          searchPlaceholder="Search assigned requests..."
-          searchValue={search}
-          onSearch={setSearch}
-          onOpenMenu={() => setMobileOpen((open) => !open)}
-          onOpenProfile={() => onNavigate('Profile')}
-        />
-
-        <main className="purchase-main delegate-main">
           <div className="purchase-heading">
             <span className="delegate-identity-select">Assigned to me</span>
             <div>
@@ -165,6 +138,14 @@ export function DelegateSpecificationsPage({
               </p>
             </div>
           </div>
+
+          <SearchInput
+            className="delegate-search max-w-[420px]"
+            aria-label="Search assigned requests"
+            placeholder="Search assigned requests..."
+            value={search}
+            onValueChange={setSearch}
+          />
 
           {notice && (
             <p
@@ -327,7 +308,7 @@ export function DelegateSpecificationsPage({
                           <p>{selected.specifications}</p>
                           <small>
                             {selected.completedAt
-                              ? `Completed ${new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(selected.completedAt))}`
+                              ? `Completed ${formatDateTime(selected.completedAt)}`
                               : 'Completed'}
                           </small>
                         </div>
@@ -352,8 +333,6 @@ export function DelegateSpecificationsPage({
             <span>Greenhill Schools</span>
             <span>Procurement Management System</span>
           </footer>
-        </main>
-      </div>
-    </div>
+    </DepartmentHeadFrame>
   );
 }

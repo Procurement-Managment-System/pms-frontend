@@ -9,10 +9,10 @@ import {
   LuChevronLeft,
   LuChevronRight,
   LuPlus,
-  LuSearch,
   LuTrash2,
   LuX,
 } from 'react-icons/lu';
+import { SearchInput } from '../../design-system/ui/index.ts';
 
 type CategoryType = 'Goods' | 'Services';
 type CategoryStatus = 'Active' | 'Inactive';
@@ -143,17 +143,10 @@ export function ProcurementCategoriesSection({
     <section className="category-section">
       <ApiFeedback {...api} />
       <div className="category-filters">
-        <label className="search-box">
-          <LuSearch size={17} />
-          <input
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value);
+        <div className="min-w-0"><SearchInput value={query} onValueChange={(value) => {
+              setQuery(value);
               setPage(1);
-            }}
-            placeholder="Search category name or code"
-          />
-        </label>
+            }} placeholder="Search category name or code" /></div>
         <select
           value={type}
           onChange={(event) => {

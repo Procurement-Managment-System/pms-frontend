@@ -13,6 +13,11 @@ import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/req
 import { OverviewGauge, OverviewStatusChart } from '../components/layout/OverviewCharts.tsx';
 import { RoleDashboardLayout } from '../components/layout/RoleDashboardLayout.tsx';
 import '../styles/budget-holder/dashboard.css';
+import { formatDate, formatMoney } from '../lib/format/index.ts';
+import { requisitionStatus } from '../lib/status/index.ts';
+import { StatusBadge } from '../components/status/StatusBadge.tsx';
+import { CHART_COLOURS } from '../lib/chart/colours.ts';
+import { DashboardPanel, PanelLink } from '../components/dashboard/index.ts';
 
 type DashboardProps = {
   onOpenApprovals: () => void;
@@ -23,9 +28,6 @@ type DashboardProps = {
   onOpenReports: () => void;
 };
 
-const money = (value: number | null) =>
-  `UGX ${new Intl.NumberFormat('en-UG', { maximumFractionDigits: 0 }).format(value ?? 0)}`;
-const moneyOrZero = (value: number | null) => money(value ?? 0);
 const numeric = (value: number | string | null | undefined) => {
   if (value == null || value === '') return null;
   const parsed = Number(value);
@@ -34,22 +36,12 @@ const numeric = (value: number | string | null | undefined) => {
 
 function requestAmount(record: RequisitionRecord) {
   const estimated = numeric(record.estimated_total);
-  if (estimated != null) return money(estimated);
+  if (estimated != null) return formatMoney(estimated);
   if (!record.items.length || record.items.some((item) => numeric(item.unit_price) == null))
     return '—';
-  return money(
+  return formatMoney(
     record.items.reduce((sum, item) => sum + (numeric(item.unit_price) ?? 0) * item.quantity, 0),
   );
-}
-
-function dateLabel(value: string) {
-  if (!value) return '—';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? '—'
-    : new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(
-        date,
-      );
 }
 
 function totalIfComplete(values: Array<number | null | undefined>) {
@@ -195,7 +187,7 @@ export function BudgetHolderDashboardPage({
       metrics={[
         {
           label: 'Budget allocated',
-          value: moneyOrZero(allocated),
+          value: formatMoney(allocated ?? 0),
           detail: 'For assigned departments',
           icon: LuWallet,
           tone: 'blue',
@@ -203,7 +195,7 @@ export function BudgetHolderDashboardPage({
         },
         {
           label: 'Total spend',
-          value: moneyOrZero(spent),
+          value: formatMoney(spent ?? 0),
           detail: 'Paid to date',
           icon: LuCoins,
           tone: 'violet',
@@ -211,7 +203,7 @@ export function BudgetHolderDashboardPage({
         },
         {
           label: 'Committed budget',
-          value: moneyOrZero(committed),
+          value: formatMoney(committed ?? 0),
           detail: 'Confirmed purchase orders only',
           icon: LuWallet,
           tone: 'green',
@@ -256,29 +248,23 @@ export function BudgetHolderDashboardPage({
         </div>
       )}
       <section className="overview-charts bho-charts" aria-label="Spend and request charts">
-        <article className="bho-panel bho-status-panel">
-          <div className="bho-panel-heading">
-            <h2>Request status</h2>
-          </div>
+        <DashboardPanel title="Request status" className="bho-status-panel">
           <OverviewStatusChart
             label="Request status distribution"
             value={statusTotal ? `${approvedPercent}%` : '—'}
             items={[
-              { name: 'Pending', value: pendingStatus, colour: '#f5bd4f' },
-              { name: 'Approved', value: approved, colour: '#9980fa' },
-              { name: 'Rejected', value: rejected, colour: '#ff9b7b' },
+              { name: 'Pending', value: pendingStatus, colour: CHART_COLOURS.amber },
+              { name: 'Approved', value: approved, colour: CHART_COLOURS.purple },
+              { name: 'Rejected', value: rejected, colour: CHART_COLOURS.coral },
             ]}
           />
-        </article>
+        </DashboardPanel>
 
-        <article className="bho-panel bho-department-panel">
-          <div className="bho-panel-heading">
-            <div>
-              <h2>Spend by department</h2>
-              <p>Top 3 departments by spend, with share of budget used.</p>
-            </div>
-            <span className="bho-top-three">TOP<br />3</span>
-          </div>
+        <DashboardPanel
+          title="Spend by department"
+          description="Top 3 departments by spend, with share of budget used."
+          className="bho-department-panel"
+        >
           {departmentChart.length ? (
             <div className="bho-column-chart">
               <div className="bho-axis">
@@ -307,7 +293,7 @@ export function BudgetHolderDashboardPage({
                       <div
                         className="bho-stack"
                         style={{ height: `${barHeight}%` }}
-                        title={`${budget.department.name}: spent ${money(spent)}, committed ${money(committed)}, remaining ${money(remaining)}, ${usedPercent}% of budget used`}
+                        title={`${budget.department.name}: spent ${formatMoney(spent)}, committed ${formatMoney(committed)}, remaining ${formatMoney(remaining)}, ${usedPercent}% of budget used`}
                       >
                         <i className="bho-remaining" style={{ height: segmentHeight(remaining) }} />
                         <i className="bho-committed" style={{ height: segmentHeight(committed) }} />
@@ -334,35 +320,28 @@ export function BudgetHolderDashboardPage({
               <span><i className="bho-remaining" />Remaining</span>
             </div>
           )}
-        </article>
+        </DashboardPanel>
 
-        <article className="bho-panel bho-utilization-panel">
-          <div className="bho-panel-heading">
-            <div>
-              <h2>Budget utilization</h2>
-            </div>
-          </div>
+        <DashboardPanel title="Budget utilization" className="bho-utilization-panel">
           <OverviewGauge
             percent={utilization}
             caption="Utilised"
             left={{
-              value: money(spent != null && committed != null ? spent + committed : null),
+              value: formatMoney(spent != null && committed != null ? spent + committed : null),
               label: 'Used',
-              description: `Spent: ${money(spent)}; Committed: ${money(committed)}; Remaining: ${money(remaining)}`,
+              description: `Spent: ${formatMoney(spent)}; Committed: ${formatMoney(committed)}; Remaining: ${formatMoney(remaining)}`,
             }}
-            right={{ value: money(allocated), label: 'Total' }}
+            right={{ value: formatMoney(allocated), label: 'Total' }}
           />
-        </article>
+        </DashboardPanel>
       </section>
 
       <section className="overview-bottom bho-lower-grid">
-        <article className="bho-panel bho-requests-panel">
-          <div className="bho-panel-heading">
-            <h2>Recent requests</h2>
-            <button type="button" onClick={onOpenRequests}>
-              View all →
-            </button>
-          </div>
+        <DashboardPanel
+          title="Recent requests"
+          action={<PanelLink onClick={onOpenRequests} />}
+          className="bho-requests-panel"
+        >
           <div className="bho-table-scroll">
             <table className="bho-table">
               <thead>
@@ -390,13 +369,9 @@ export function BudgetHolderDashboardPage({
                     <td>{record.department_name || '—'}</td>
                     <td>{requestAmount(record)}</td>
                     <td>
-                      <span
-                        className={`bho-pill ${record.status === 'APPROVED' ? 'is-approved' : record.status === 'REJECTED' ? 'is-rejected' : 'is-pending'}`}
-                      >
-                        {record.status_display || record.status}
-                      </span>
+                      <StatusBadge status={requisitionStatus(record.status)} />
                     </td>
-                    <td>{dateLabel(record.updated_at || record.created_at)}</td>
+                    <td>{formatDate(record.updated_at || record.created_at)}</td>
                   </tr>
                 ))}
                 {!recentRequests.length && (
@@ -411,14 +386,12 @@ export function BudgetHolderDashboardPage({
               </tbody>
             </table>
           </div>
-        </article>
-        <article className="bho-panel bho-tasks-panel">
-          <div className="bho-panel-heading">
-            <h2>My tasks</h2>
-            <button type="button" onClick={onOpenApprovals}>
-              View all →
-            </button>
-          </div>
+        </DashboardPanel>
+        <DashboardPanel
+          title="My tasks"
+          action={<PanelLink onClick={onOpenApprovals} />}
+          className="bho-tasks-panel"
+        >
           {pending.length ? (
             <>
               <button type="button" className="bho-task-summary" onClick={onOpenApprovals}>
@@ -463,7 +436,7 @@ export function BudgetHolderDashboardPage({
               </div>
             </div>
           )}
-        </article>
+        </DashboardPanel>
       </section>
     </RoleDashboardLayout>
   );

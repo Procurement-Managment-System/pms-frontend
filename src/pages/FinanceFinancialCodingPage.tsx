@@ -8,7 +8,6 @@ import {
   LuDownload,
   LuFileCheck2,
   LuLandmark,
-  LuSearch,
   LuX,
   LuWorkflow,
 } from 'react-icons/lu';
@@ -18,10 +17,13 @@ import { listRecords } from '../hooks/useApiCollection.ts';
 import { budgetService } from '../api/budgets/BudgetService.ts';
 import type { BudgetAllocationRecord, FinancialYearRecord } from '../api/budgets/budgetTypes.ts';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
-import { formatUGX } from '../utils/currency.ts';
 import { FinanceAlert } from '../components/finance/FinanceAlert.tsx';
 import { FinanceRequiredIndicator } from '../components/finance/FinanceRequiredIndicator.tsx';
 import { FinanceStatusBadge } from '../components/finance/FinanceStatusBadge.tsx';
+import { formatDate, formatMoney } from '../lib/format/index.ts';
+import { DataTable } from '../components/data/index.ts';
+import { Dialog, Input, SearchInput, Select, Textarea } from '../design-system/ui/index.ts';
+import { DetailItem, DetailList } from '../components/detail/index.ts';
 
 type CodingTab = 'Cost Centres' | 'Ledger Accounts' | 'Default Mappings' | 'Invoice Verification';
 type InvoiceStatus = 'Pending' | 'Verified' | 'On Hold' | 'Rejected';
@@ -75,7 +77,6 @@ const initialMappings: FinancialMapping[] = [
   { id: 8, category: 'ICT Services', campus: 'Head Office', department: 'ICT', costCentre: 'CC-HO-ICT', ledgerAccount: '6450 - IT Services', status: 'Active', description: 'IT support, subscription and maintenance services.', validFor: 'Services', createdBy: 'System Administrator', createdOn: '15 Sep 2025', updatedOn: '28 Sep 2025' },
 ];
 
-const money = { format: formatUGX };
 export function FinanceFinancialCodingPage() {
   const [activeTab, setActiveTab] = useState<CodingTab>('Invoice Verification');
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
@@ -186,7 +187,7 @@ function DefaultMappingsWorkspace() {
             <select aria-label="Filter by campus" className={selectClass} value={campusFilter} onChange={(event) => setCampusFilter(event.target.value)}><option>All Campuses</option>{campuses.map((campus) => <option key={campus}>{campus}</option>)}</select>
             <select aria-label="Filter by department" className={selectClass} value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)}><option>All Departments</option>{departments.map((department) => <option key={department}>{department}</option>)}</select>
             <select aria-label="Filter by mapping status" className={selectClass} value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option>All Statuses</option><option>Active</option><option>Inactive</option></select>
-            <label className="flex h-9 min-w-0 items-center gap-2 rounded-lg border border-line bg-panel px-2.5 text-muted"><LuSearch size={14} /><input aria-label="Search mappings" className="min-w-0 flex-1 bg-transparent text-xs text-content outline-none placeholder:text-muted" placeholder="Search mappings…" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
+            <div className="min-w-0 min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder="Search mappings…" aria-label="Search mappings" /></div>
           </div>
 
           <div className="overflow-x-auto">
@@ -237,7 +238,7 @@ function DefaultMappingsWorkspace() {
                 <MappingField label="Cost centre" value={selected.costCentre} />
                 <MappingField label="Ledger account" value={selected.ledgerAccount} />
                 <MappingField label="Valid for" value={selected.validFor} />
-                <label className="grid gap-1.5 text-xs font-semibold text-muted sm:col-span-2">Description<textarea readOnly rows={2} value={selected.description} className="resize-none rounded-lg border border-line bg-surface px-3 py-2.5 text-xs font-normal leading-relaxed text-content outline-none" /></label>
+                <label className="grid gap-1.5 text-xs font-semibold text-muted sm:col-span-2">Description<Textarea readOnly rows={2} value={selected.description} /></label>
               </div>
               <div className="rounded-xl border border-line bg-surface/60 p-3.5">
                 <h3 className="mb-2 mt-0 text-xs font-bold text-content">Record history</h3>
@@ -254,7 +255,7 @@ function DefaultMappingsWorkspace() {
 }
 
 function MappingField({ label, value }: { label: string; value: string }) {
-  return <label className="grid gap-1.5 text-xs font-semibold text-muted">{label}<input readOnly value={value} className="h-9 min-w-0 rounded-lg border border-line bg-surface px-3 text-xs font-medium text-content outline-none" /></label>;
+  return <label className="grid gap-1.5 text-xs font-semibold text-muted">{label}<Input readOnly value={value} className="min-w-0" /></label>;
 }
 
 type ReferenceRow = { id: string; values: Record<string, string>; details: Array<{ label: string; value: string }>; budget?: CostCentreBudget };
@@ -367,15 +368,14 @@ function CostCentresWorkspace() {
       Campus: centre.campus,
       Department: centre.departmentName,
       'Budget Holder': centre.ownerName || 'Unassigned',
-      'Allocated Budget': allocated == null ? '—' : money.format(allocated),
+      'Allocated Budget': allocated == null ? '—' : formatMoney(allocated),
       Status: centre.status,
     };
-    const formatDate = (value?: string) => value ? new Date(value).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Not recorded';
     const details = [
       ...Object.entries(values).filter(([label]) => label !== 'Allocated Budget').map(([label, value]) => ({ label, value })),
       { label: 'Created By', value: record.created_by_name || 'Not recorded' },
-      { label: 'Created On', value: formatDate(record.created_at) },
-      { label: 'Last Updated', value: formatDate(record.updated_at) },
+      { label: 'Created On', value: formatDate(record.created_at, { missing: 'Not recorded' }) },
+      { label: 'Last Updated', value: formatDate(record.updated_at, { missing: 'Not recorded' }) },
       { label: 'Description', value: record.description || 'No description provided.' },
     ];
     rowByCentre.set(centre.id, {
@@ -404,9 +404,9 @@ function ReferenceTableWorkspace({ title, description, columns, rows, filters, s
   return <div className="overflow-hidden rounded-xl border border-line bg-panel">
     <div className="border-b border-line px-4 py-3"><h2 className="m-0 text-base font-semibold text-content">{title}</h2><p className="mb-0 mt-1 text-xs text-muted">{description}</p></div>
     <div className="grid gap-2 border-b border-line bg-surface/50 p-3 sm:grid-cols-2 xl:grid-cols-4">
-      <label className="flex h-9 min-w-0 items-center gap-2 rounded-lg border border-line bg-panel px-2.5 text-muted"><LuSearch size={14} /><input className="min-w-0 flex-1 bg-transparent text-xs text-content outline-none placeholder:text-muted" aria-label={searchPlaceholder} placeholder={searchPlaceholder} value={search} onChange={(event) => setSearch(event.target.value)} /></label>
-      {filters.map((filter) => <select key={filter.key} aria-label={filter.label} className="h-9 min-w-0 rounded-lg border border-line bg-panel px-2.5 text-xs text-content" value={filterValues[filter.key] ?? filter.label} onChange={(event) => setFilterValues((current) => ({ ...current, [filter.key]: event.target.value }))}><option>{filter.label}</option>{filter.options.map((option) => <option key={option}>{option}</option>)}</select>)}
-      {onYearChange && <select aria-label="Financial year" className="h-9 min-w-0 rounded-lg border border-line bg-panel px-2.5 text-xs text-content" value={selectedYearId} onChange={(event) => onYearChange(event.target.value)}><option value="">Select financial year</option>{years.map((item) => <option key={item.id} value={item.id}>{item.name}{item.is_closed ? ' · Closed' : ''}</option>)}</select>}
+      <div className="min-w-0 min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder={searchPlaceholder} aria-label={searchPlaceholder} /></div>
+      {filters.map((filter) => <Select key={filter.key} aria-label={filter.label} value={filterValues[filter.key] ?? filter.label} onChange={(event) => setFilterValues((current) => ({ ...current, [filter.key]: event.target.value }))} className="min-w-0"><option>{filter.label}</option>{filter.options.map((option) => <option key={option}>{option}</option>)}</Select>)}
+      {onYearChange && <Select aria-label="Financial year" value={selectedYearId} onChange={(event) => onYearChange(event.target.value)} className="min-w-0"><option value="">Select financial year</option>{years.map((item) => <option key={item.id} value={item.id}>{item.name}{item.is_closed ? ' · Closed' : ''}</option>)}</Select>}
     </div>
     {error && <FinanceAlert tone="error"><span>{error}</span>{onRetry && <button type="button" onClick={onRetry} className="ml-3 rounded-md border border-current px-2.5 py-1.5 font-semibold">Retry</button>}</FinanceAlert>}
     {notice && <FinanceAlert tone="warning">incomplete budget : {notice}</FinanceAlert>}
@@ -419,10 +419,12 @@ function ReferenceTableWorkspace({ title, description, columns, rows, filters, s
 function RecordDetailsModal({ title, record, onClose }: { title: string; record: ReferenceRow; onClose: () => void }) {
   const budget = record.budget;
   const utilizationWidth = budget?.utilization == null ? 0 : Math.min(100, Math.max(0, budget.utilization));
-  const amount = (value: number | null | undefined) => value == null ? 'Not recorded' : money.format(value);
-  return <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/45 p-4 backdrop-blur-[2px]" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section className="my-auto w-full max-w-2xl overflow-hidden rounded-2xl border border-line bg-panel text-content shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="reference-detail-heading"><header className="flex items-start justify-between gap-4 border-b border-line bg-surface/70 px-5 py-4"><div><p className="m-0 text-[10px] font-semibold uppercase tracking-wide text-muted">Financial Coding / {title}</p><h2 id="reference-detail-heading" className="mb-0 mt-1 text-lg font-bold text-content">{record.values[Object.keys(record.values)[1]] || record.id}</h2></div><button type="button" aria-label="Close details" onClick={onClose} className="rounded-lg p-2 text-muted hover:bg-table hover:text-content"><LuX size={17} /></button></header><div className="space-y-4 p-5">
+  const amount = (value: number | null | undefined) => value == null ? 'Not recorded' : formatMoney(value);
+  return <Dialog open onClose={onClose} title={record.values[Object.keys(record.values)[1]] || record.id} description={<>Financial Coding / {title}</>} closeLabel="Close details" size="lg">
+<div className="space-y-4 p-5">
     {budget && <section className="rounded-xl border border-line bg-surface/50 p-4" aria-labelledby="budget-allocation-details"><div className="flex flex-wrap items-start justify-between gap-3"><div><h3 id="budget-allocation-details" className="m-0 text-sm font-bold text-content">Budget Allocation Details</h3><p className="mb-0 mt-1 text-xs text-muted">Financial Year · {budget.financialYear}</p></div><div className="text-right"><span className="block text-[10px] font-semibold uppercase tracking-wide text-muted">Total Allocated Budget</span><strong className="mt-1 block text-xl font-bold text-content">{amount(budget.allocated)}</strong></div></div><div className="mt-4 grid gap-2 sm:grid-cols-3"><BudgetSummaryCard label="Committed Budget" value={amount(budget.committed)} /><BudgetSummaryCard label="Actual Expenditure" value={amount(budget.spent)} /><BudgetSummaryCard label="Available Budget" value={amount(budget.available)} /></div><div className="mt-4"><div className="mb-1.5 flex items-center justify-between text-xs"><span className="font-semibold text-content">Budget Utilisation</span><span className="text-muted">{budget.utilization == null ? 'Not available' : `${budget.utilization.toFixed(1)}%`}</span></div><div className="h-2 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${utilizationWidth}%` }} /></div><p className="mb-0 mt-1.5 text-[10px] text-muted">Outstanding committed budget ÷ allocated budget. Expenditure is shown separately.</p></div></section>}
-    <section><h3 className="mb-3 mt-0 text-sm font-bold text-content">Cost Centre Information</h3><div className="grid gap-3 sm:grid-cols-2">{record.details.filter((field) => field.label !== 'Description').map((field) => <MappingField key={field.label} label={field.label} value={field.value} />)}</div><label className="mt-3 grid gap-1.5 text-xs font-semibold text-muted">Description<textarea readOnly rows={2} value={record.details.find((field) => field.label === 'Description')?.value ?? ''} className="resize-none rounded-lg border border-line bg-surface px-3 py-2.5 text-xs font-normal leading-relaxed text-content" /></label></section><div className="flex items-center justify-between gap-3 border-t border-line pt-4"><p className="m-0 text-[10px] text-muted">Read-only · no changes are made</p><button type="button" onClick={onClose} className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white">Close</button></div></div></section></div>;
+    <section><h3 className="mb-3 mt-0 text-sm font-bold text-content">Cost Centre Information</h3><div className="grid gap-3 sm:grid-cols-2">{record.details.filter((field) => field.label !== 'Description').map((field) => <MappingField key={field.label} label={field.label} value={field.value} />)}</div><label className="mt-3 grid gap-1.5 text-xs font-semibold text-muted">Description<Textarea readOnly rows={2} value={record.details.find((field) => field.label === 'Description')?.value ?? ''} /></label></section><div className="flex items-center justify-between gap-3 border-t border-line pt-4"><p className="m-0 text-[10px] text-muted">Read-only · no changes are made</p><button type="button" onClick={onClose} className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white">Close</button></div></div>
+</Dialog>;
 }
 
 function BudgetSummaryCard({ label, value }: { label: string; value: string }) {
@@ -462,16 +464,84 @@ function InvoiceVerificationWorkspace({ selectedInvoice, onSelectInvoice, onBack
     {exportNotice && <FinanceAlert tone="info">invoices unavailable.</FinanceAlert>}
     <section className="overflow-x-auto"><div className="flex min-w-[540px] gap-1" aria-label="Filter invoices by verification status">{filterTabs.map((tab) => <button key={tab} type="button" onClick={() => setActiveFilter(tab)} aria-pressed={activeFilter === tab} className={`rounded-lg border-b-2 px-4 py-2.5 text-xs font-semibold ${activeFilter === tab ? 'border-accent bg-accent text-white shadow-sm' : 'border-transparent text-muted hover:bg-surface hover:text-content'}`}>{tab} <span className="ml-1 opacity-75">({counts[tab]})</span></button>)}</div></section>
     <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(220px,1.5fr)_1fr_1fr_1fr_auto]">
-      <label className="flex h-9 min-w-0 items-center gap-2 rounded-lg border-0 bg-surface px-2.5 text-muted"><LuSearch size={14} /><input aria-label="Search invoices" className="min-w-0 flex-1 bg-transparent text-xs text-content outline-none placeholder:text-muted" placeholder="Search by invoice no., supplier or PO…" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
+      <div className="min-w-0 min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder="Search by invoice no., supplier or PO…" aria-label="Search invoices" /></div>
       <select aria-label="Filter by supplier" className={fieldClass} value={supplier} onChange={(event) => setSupplier(event.target.value)}><option>All Suppliers</option>{suppliers.map((item) => <option key={item}>{item}</option>)}</select>
       <select aria-label="Filter by status" className={fieldClass} value={status} onChange={(event) => setStatus(event.target.value)}><option>All Statuses</option>{filterTabs.slice(1).map((item) => <option key={item}>{item}</option>)}</select>
       <select aria-label="Filter by date range" className={fieldClass} value={dateRange} onChange={(event) => setDateRange(event.target.value)}><option>Any Date</option><option>Last 7 days</option><option>Last 30 days</option><option>This month</option></select>
       <button type="button" onClick={() => { setSearch(''); setSupplier('All Suppliers'); setStatus('All Statuses'); setDateRange('Any Date'); setActiveFilter('All'); setExportNotice(false); }} className="h-9 rounded-lg border-0 bg-transparent px-3 text-xs font-semibold text-content hover:bg-surface">Reset</button>
     </div>
-    <section className="overflow-hidden rounded-xl border border-line bg-panel" aria-label="Invoice verification list">
-      <div className="overflow-x-auto"><table className="w-full min-w-[900px] border-collapse text-left text-xs"><thead className="bg-surface text-[10px] font-semibold uppercase tracking-wide text-muted"><tr>{['Invoice No.', 'Supplier', 'PO Reference', 'Invoice Date', 'Amount (UGX)', 'Delivery Status', 'Verification Status', 'Action'].map((column) => <th key={column} className="px-3 py-3">{column}</th>)}</tr></thead><tbody className="divide-y divide-line">{filtered.map((invoice) => <tr key={invoice.number} className="text-content hover:bg-surface/60"><td className="whitespace-nowrap px-3 py-3"><button type="button" onClick={() => onSelectInvoice(invoice)} className="font-semibold text-accent underline-offset-2 hover:underline">{invoice.number}</button></td><td className="whitespace-nowrap px-3 py-3">{invoice.supplier}</td><td className="whitespace-nowrap px-3 py-3 text-muted">{invoice.purchaseOrder}</td><td className="whitespace-nowrap px-3 py-3 text-muted">{invoice.date}</td><td className="whitespace-nowrap px-3 py-3">{money.format(invoice.amount)}</td><td className="px-3 py-3"><DeliveryBadge status={invoice.deliveryStatus} /></td><td className="px-3 py-3"><StatusBadge status={invoice.status} /></td><td className="px-3 py-3"><button type="button" onClick={() => onSelectInvoice(invoice)} className={`rounded-md px-3 py-1.5 text-xs font-semibold ${invoice.status === 'Verified' ? 'border border-line bg-panel text-content hover:bg-surface' : 'bg-accent text-white hover:brightness-95'}`}>{invoice.status === 'Verified' ? 'View' : 'Review'}</button></td></tr>)}{!filtered.length && <tr><td colSpan={8} className="px-4 py-10 text-center text-xs text-muted">No invoices match these filters.</td></tr>}</tbody></table></div>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-3 text-[10px] text-muted"><span>Showing {filtered.length ? `1–${filtered.length}` : '0'} of 58 invoices · preview data</span><div className="flex items-center gap-2"><button type="button" disabled className="rounded border border-line px-2 py-1 opacity-50">‹</button><button type="button" className="rounded bg-accent px-2.5 py-1 font-semibold text-white">1</button><span>2&nbsp; 3&nbsp; 4&nbsp; 5&nbsp; …</span><button type="button" disabled className="rounded border border-line px-2 py-1 opacity-50">›</button><select aria-label="Rows per page" className="ml-1 rounded border border-line bg-panel px-2 py-1 text-[10px] text-content"><option>10 per page</option><option>25 per page</option></select></div></div>
-    </section>
+    <DataTable
+      label="Invoice verification list"
+      summary={`Showing ${filtered.length ? `1–${filtered.length}` : '0'} of 58 invoices · preview data`}
+      minWidthClass="min-w-225"
+      rows={filtered}
+      rowKey={(invoice) => invoice.number}
+      empty={{ title: `No invoices match these filters.` }}
+      columns={[
+        {
+          key: 'invoice-no',
+          header: 'Invoice No.',
+          className: 'whitespace-nowrap',
+          cell: (invoice) => (
+            <button
+              type="button"
+              onClick={() => onSelectInvoice(invoice)}
+              className="font-semibold text-accent underline-offset-2 hover:underline"
+            >
+              {invoice.number}
+            </button>
+          ),
+        },
+        {
+          key: 'supplier',
+          header: 'Supplier',
+          className: 'whitespace-nowrap',
+          cell: (invoice) => invoice.supplier,
+        },
+        {
+          key: 'po-reference',
+          header: 'PO Reference',
+          className: 'whitespace-nowrap text-muted',
+          cell: (invoice) => invoice.purchaseOrder,
+        },
+        {
+          key: 'invoice-date',
+          header: 'Invoice Date',
+          className: 'whitespace-nowrap text-muted',
+          cell: (invoice) => invoice.date,
+        },
+        {
+          key: 'amount-ugx',
+          header: 'Amount (UGX)',
+          align: 'end',
+          className: 'whitespace-nowrap',
+          cell: (invoice) => formatMoney(invoice.amount),
+        },
+        {
+          key: 'delivery-status',
+          header: 'Delivery Status',
+          cell: (invoice) => <DeliveryBadge status={invoice.deliveryStatus} />,
+        },
+        {
+          key: 'verification-status',
+          header: 'Verification Status',
+          cell: (invoice) => <StatusBadge status={invoice.status} />,
+        },
+        {
+          key: 'action',
+          header: 'Action',
+          cell: (invoice) => (
+            <button
+              type="button"
+              onClick={() => onSelectInvoice(invoice)}
+              className={`rounded-md px-3 py-1.5 text-xs font-semibold ${invoice.status === 'Verified' ? 'border border-line bg-panel text-content hover:bg-surface' : 'bg-accent text-white hover:brightness-95'}`}
+            >
+              {invoice.status === 'Verified' ? 'View' : 'Review'}
+            </button>
+          ),
+        },
+      ]}
+    />
   
   </div>;
 }
@@ -520,10 +590,10 @@ function InvoiceDetailsWorkspace({ invoice, onBack }: { invoice: Invoice; onBack
     <nav aria-label="Invoice detail sections" className="overflow-x-auto rounded-xl border border-line bg-panel p-1.5"><div className="flex min-w-[650px] gap-1">{invoiceDetailTabs.map((tab) => <button key={tab} type="button" onClick={() => { setActiveTab(tab); setDocumentNotice(''); }} aria-current={activeTab === tab ? 'page' : undefined} className={`flex-1 whitespace-nowrap rounded-lg border-b-2 px-3 py-2.5 text-xs font-semibold ${activeTab === tab ? 'border-accent bg-accent text-white shadow-sm' : 'border-transparent text-muted hover:bg-surface hover:text-content'}`}>{tab}</button>)}</div></nav>
 
     {activeTab === 'Overview' && <div className="grid gap-3 lg:grid-cols-2">
-      <section className="rounded-xl border border-line bg-panel p-4"><h3 className="mb-3 mt-0 text-sm font-bold text-content">Invoice Information</h3><div className="grid gap-x-4 gap-y-3 sm:grid-cols-2"><Detail label="Invoice No." value={invoice.number} /><Detail label="Invoice Date" value={invoice.date} /><Detail label="Net Amount" value={money.format(invoice.amount)} /><Detail label="VAT" value="Included in invoice total" /><Detail label="Total Amount" value={money.format(invoice.amount)} /><div><p className="m-0 text-[10px] font-semibold uppercase tracking-wide text-muted">Verification Status</p><div className="mt-1"><StatusBadge status={invoice.status} /></div></div></div></section>
-      <section className="rounded-xl border border-line bg-panel p-4"><h3 className="mb-3 mt-0 text-sm font-bold text-content">Supplier Information</h3><div className="grid gap-x-4 gap-y-3 sm:grid-cols-2"><Detail label="Supplier" value={invoice.supplier} /><Detail label="Supplier Reference" value="Registered supplier" /><Detail label="Contact Person" value="Supplier representative" /><Detail label="Contact Details" value="Available in supplier profile" /><Detail label="Payment Terms" value="As per purchase order" /><Detail label="Supplier Status" value="Active" /></div></section>
+      <section className="rounded-xl border border-line bg-panel p-4"><h3 className="mb-3 mt-0 text-sm font-bold text-content">Invoice Information</h3><DetailList columns={2}><DetailItem label="Invoice No." value={invoice.number} /><DetailItem label="Invoice Date" value={invoice.date} /><DetailItem label="Net Amount" value={formatMoney(invoice.amount)} /><DetailItem label="VAT" value="Included in invoice total" /><DetailItem label="Total Amount" value={formatMoney(invoice.amount)} /><div><p className="m-0 text-[10px] font-semibold uppercase tracking-wide text-muted">Verification Status</p><div className="mt-1"><StatusBadge status={invoice.status} /></div></div></DetailList></section>
+      <section className="rounded-xl border border-line bg-panel p-4"><h3 className="mb-3 mt-0 text-sm font-bold text-content">Supplier Information</h3><DetailList columns={2}><DetailItem label="Supplier" value={invoice.supplier} /><DetailItem label="Supplier Reference" value="Registered supplier" /><DetailItem label="Contact Person" value="Supplier representative" /><DetailItem label="Contact Details" value="Available in supplier profile" /><DetailItem label="Payment Terms" value="As per purchase order" /><DetailItem label="Supplier Status" value="Active" /></DetailList></section>
       <section className="rounded-xl border border-line bg-panel p-4"><h3 className="mb-3 mt-0 text-sm font-bold text-content">Match Summary</h3><div className="grid gap-2 sm:grid-cols-3">{[['Supplier Match', 'Matched'], ['Purchase Order Match', 'Matched'], ['Amount Match', 'Review']].map(([label, value]) => <div key={label} className="rounded-lg border border-line bg-surface/60 p-3"><p className="m-0 text-[10px] font-semibold text-muted">{label}</p><p className="mb-0 mt-2 text-xs font-semibold text-content">{value}</p></div>)}</div><p className="mb-0 mt-3 text-[10px] text-muted">Preview comparison only. Reconciliation checks are not connected.</p></section>
-      <section className="rounded-xl border border-line bg-panel p-4"><div className="mb-3 flex items-center justify-between gap-3"><h3 className="m-0 text-sm font-bold text-content">Purchase Order Summary</h3><button type="button" onClick={() => setActiveTab('Supporting Documents')} className="rounded-md border border-line bg-panel px-2.5 py-1.5 text-[10px] font-semibold text-content hover:bg-surface">View Documents</button></div><div className="grid gap-x-4 gap-y-3 sm:grid-cols-2"><Detail label="PO Reference" value={invoice.purchaseOrder} /><Detail label="PO Date" value="24 Oct 2026" /><Detail label="PO Amount" value={money.format(invoice.amount)} /><Detail label="Delivery Status" value={invoice.deliveryStatus} /></div></section>
+      <section className="rounded-xl border border-line bg-panel p-4"><div className="mb-3 flex items-center justify-between gap-3"><h3 className="m-0 text-sm font-bold text-content">Purchase Order Summary</h3><button type="button" onClick={() => setActiveTab('Supporting Documents')} className="rounded-md border border-line bg-panel px-2.5 py-1.5 text-[10px] font-semibold text-content hover:bg-surface">View Documents</button></div><DetailList columns={2}><DetailItem label="PO Reference" value={invoice.purchaseOrder} /><DetailItem label="PO Date" value="24 Oct 2026" /><DetailItem label="PO Amount" value={formatMoney(invoice.amount)} /><DetailItem label="Delivery Status" value={invoice.deliveryStatus} /></DetailList></section>
     </div>}
 
     {activeTab === 'Supporting Documents' && <section className="overflow-hidden rounded-xl border border-line bg-panel">
@@ -532,14 +602,18 @@ function InvoiceDetailsWorkspace({ invoice, onBack }: { invoice: Invoice; onBack
       <div className="overflow-x-auto"><table className="w-full min-w-[720px] border-collapse text-left text-xs"><thead className="bg-surface text-[10px] font-semibold uppercase tracking-wide text-muted"><tr>{['Document Name', 'Type', 'Required', 'Uploaded On', 'Status', 'Action'].map((item) => <th key={item} className="px-3 py-3">{item}</th>)}</tr></thead><tbody className="divide-y divide-line">{invoiceDocuments.map((document) => <tr key={document.name} className="text-content"><td className="px-3 py-3 font-medium">{document.name}</td><td className="px-3 py-3 text-muted">{document.type}</td><td className="px-3 py-3"><FinanceStatusBadge status={document.required ? 'Pending' : 'Draft'}>{document.required ? 'Required' : 'Optional'}</FinanceStatusBadge></td><td className="px-3 py-3 text-muted">{document.uploaded}</td><td className="px-3 py-3"><FinanceStatusBadge status={document.status === 'Uploaded' ? 'Verified' : document.status}/></td><td className="px-3 py-3"><button type="button" onClick={() => { setDocumentNotice(''); setDecisionOpen(true); }} className="rounded-md border border-line bg-panel px-2.5 py-1.5 text-xs font-semibold text-content hover:bg-surface">View</button></td></tr>)}</tbody></table></div>
     </section>}
 
-    {activeTab === 'Delivery Evidence' && <section className="rounded-xl border border-line bg-panel p-4"><h3 className="mb-3 mt-0 text-sm font-bold text-content">Delivery Evidence</h3><div className="grid gap-3 sm:grid-cols-3"><Detail label="Purchase Order" value={invoice.purchaseOrder} /><Detail label="Delivery Status" value={invoice.deliveryStatus} /><Detail label="Received On" value={invoice.deliveryStatus === 'Complete' ? invoice.date : 'Partial delivery'} /></div><div className="mt-4 rounded-lg border border-line bg-surface/60 p-3 text-xs text-muted">Delivery notes and goods-received records will appear here when connected to the procurement service.</div></section>}
+    {activeTab === 'Delivery Evidence' && <section className="rounded-xl border border-line bg-panel p-4"><h3 className="mb-3 mt-0 text-sm font-bold text-content">Delivery Evidence</h3><DetailList columns={3}><DetailItem label="Purchase Order" value={invoice.purchaseOrder} /><DetailItem label="Delivery Status" value={invoice.deliveryStatus} /><DetailItem label="Received On" value={invoice.deliveryStatus === 'Complete' ? invoice.date : 'Partial delivery'} /></DetailList><div className="mt-4 rounded-lg border border-line bg-surface/60 p-3 text-xs text-muted">Delivery notes and goods-received records will appear here when connected to the procurement service.</div></section>}
 
-    {activeTab === 'Terms & Conditions' && <section className="rounded-xl border border-line bg-panel p-4"><h3 className="mb-3 mt-0 text-sm font-bold text-content">Terms & Conditions</h3><div className="grid gap-3 sm:grid-cols-2">{[['Payment Terms', 'As stated on the purchase order'], ['Currency', 'UGX'], ['Invoice Reference', invoice.number], ['Purchase Order', invoice.purchaseOrder]].map(([label, value]) => <div key={label} className="rounded-lg border border-line bg-surface/50 p-3"><Detail label={label} value={value} /></div>)}</div><p className="mb-0 mt-3 text-xs text-muted">Confirm invoice terms against the approved purchase order before submitting a verification decision.</p></section>}
+    {activeTab === 'Terms & Conditions' && <section className="rounded-xl border border-line bg-panel p-4"><h3 className="mb-3 mt-0 text-sm font-bold text-content">Terms & Conditions</h3><div className="grid gap-3 sm:grid-cols-2">{[['Payment Terms', 'As stated on the purchase order'], ['Currency', 'UGX'], ['Invoice Reference', invoice.number], ['Purchase Order', invoice.purchaseOrder]].map(([label, value]) => <div key={label} className="rounded-lg border border-line bg-surface/50 p-3"><DetailItem label={label} value={value} /></div>)}</div><p className="mb-0 mt-3 text-xs text-muted">Confirm invoice terms against the approved purchase order before submitting a verification decision.</p></section>}
 
     {activeTab === 'Verification History' && <section className="rounded-xl border border-line bg-panel p-4"><h3 className="mb-3 mt-0 text-sm font-bold text-content">Verification History</h3><ol className="space-y-3">{[{ title: 'Invoice received', detail: `${invoice.number} added for finance review · ${invoice.date}` }, { title: 'Supporting documents recorded', detail: 'Invoice, purchase order and delivery evidence attached · Preview' }, { title: 'Awaiting finance decision', detail: 'No verification decision has been submitted.' }].map((event) => <li key={event.title} className="flex gap-3 rounded-lg border border-line bg-surface/50 p-3"><span className="mt-1 size-2 shrink-0 rounded-full bg-accent" /><div><p className="m-0 text-xs font-semibold text-content">{event.title}</p><p className="mb-0 mt-1 text-[10px] text-muted">{event.detail}</p></div></li>)}</ol></section>}
 
 
-    {decisionOpen && <div className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-slate-950/55 p-4 backdrop-blur-[2px]" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setDecisionOpen(false); }}><form onSubmit={submitDecision} className="my-auto w-full max-w-lg overflow-hidden rounded-2xl border border-line bg-panel text-content shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="verification-decision-title"><header className="flex items-start justify-between gap-3 border-b border-line bg-surface/70 px-5 py-4"><div><h2 id="verification-decision-title" className="m-0 text-base font-bold text-content">Verification Decision</h2><p className="mb-0 mt-1 text-[10px] text-muted">Record a finance review outcome for {invoice.number}.</p></div><button type="button" aria-label="Close decision" onClick={() => setDecisionOpen(false)} className="rounded-lg p-1.5 text-muted hover:bg-table"><LuX size={16} /></button></header><div className="space-y-4 p-5"><div className="grid grid-cols-2 gap-3 rounded-lg border border-line bg-surface/50 p-3 text-[10px]"><Detail label="Invoice" value={`${invoice.number} · ${invoice.supplier}`} /><Detail label="Total Amount" value={money.format(invoice.amount)} /><Detail label="PO Reference" value={invoice.purchaseOrder} /><div><p className="m-0 text-[10px] font-semibold uppercase tracking-wide text-muted">Current Status</p><div className="mt-1"><StatusBadge status={invoice.status}/></div></div></div><fieldset className="space-y-2"><legend className="mb-2 text-xs font-bold text-content">Decision</legend>{decisionOptions.map((option) => <label key={option.value} className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition ${decision === option.value ? 'border-accent bg-accent/5' : 'border-line bg-panel hover:bg-surface'}`}><input type="radio" name="verification-decision" value={option.value} checked={decision === option.value} onChange={() => setDecision(option.value)} className="mt-0.5 accent-[var(--color-accent)]" /><span><strong className="block text-xs font-semibold text-content">{option.value}</strong><small className="mt-1 block text-[10px] text-muted">{option.description}</small></span></label>)}</fieldset><label className="grid gap-1.5 text-xs font-semibold text-content"><span>Comments <FinanceRequiredIndicator/></span><textarea required value={comments} onChange={(event) => setComments(event.target.value)} rows={3} placeholder="Enter a review comment or reason…" className="resize-y rounded-lg border border-line bg-surface px-3 py-2.5 text-xs font-normal text-content placeholder:text-muted" /></label><div className="flex justify-end gap-2 border-t border-line pt-4"><button type="button" onClick={() => setDecisionOpen(false)} className="rounded-lg border border-line bg-panel px-3.5 py-2 text-xs font-semibold text-content hover:bg-surface">Cancel</button><button type="submit" className="rounded-lg bg-accent px-3.5 py-2 text-xs font-semibold text-white hover:brightness-95">Submit Decision</button></div><p className="m-0 text-[10px] text-muted">Preview only. Submitting will not change the invoice status.</p></div></form></div>}
+    {decisionOpen && (
+<Dialog open onClose={() => setDecisionOpen(false)} title="Verification Decision" description={<>Record a finance review outcome for {invoice.number}.</>} closeLabel="Close decision">
+<form id="verification-decision-title-form" onSubmit={submitDecision} className="grid gap-3"><div className="space-y-4 p-5"><DetailList columns={2} className="rounded-lg border border-line bg-surface/50 p-3"><DetailItem label="Invoice" value={`${invoice.number} · ${invoice.supplier}`} /><DetailItem label="Total Amount" value={formatMoney(invoice.amount)} /><DetailItem label="PO Reference" value={invoice.purchaseOrder} /><div><p className="m-0 text-[10px] font-semibold uppercase tracking-wide text-muted">Current Status</p><div className="mt-1"><StatusBadge status={invoice.status}/></div></div></DetailList><fieldset className="space-y-2"><legend className="mb-2 text-xs font-bold text-content">Decision</legend>{decisionOptions.map((option) => <label key={option.value} className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition ${decision === option.value ? 'border-accent bg-accent/5' : 'border-line bg-panel hover:bg-surface'}`}><input type="radio" name="verification-decision" value={option.value} checked={decision === option.value} onChange={() => setDecision(option.value)} className="mt-0.5 accent-[var(--color-accent)]" /><span><strong className="block text-xs font-semibold text-content">{option.value}</strong><small className="mt-1 block text-[10px] text-muted">{option.description}</small></span></label>)}</fieldset><label className="grid gap-1.5 text-xs font-semibold text-content"><span>Comments <FinanceRequiredIndicator/></span><Textarea required value={comments} onChange={(event) => setComments(event.target.value)} rows={3} placeholder="Enter a review comment or reason…" /></label><div className="flex justify-end gap-2 border-t border-line pt-4"><button type="button" onClick={() => setDecisionOpen(false)} className="rounded-lg border border-line bg-panel px-3.5 py-2 text-xs font-semibold text-content hover:bg-surface">Cancel</button><button type="submit" className="rounded-lg bg-accent px-3.5 py-2 text-xs font-semibold text-white hover:brightness-95">Submit Decision</button></div><p className="m-0 text-[10px] text-muted">Preview only. Submitting will not change the invoice status.</p></div></form>
+</Dialog>
+)}
   </div>;
 }
 
@@ -551,9 +625,6 @@ function ReferenceStatusBadge({ status }: { status: string }) {
   return <FinanceStatusBadge status={status}/>;
 }
 
-function Detail({ label, value }: { label: string; value: string }) {
-  return <div><p className="m-0 text-[10px] font-semibold uppercase tracking-wide text-muted">{label}</p><p className="mb-0 mt-1 text-xs font-medium text-content">{value}</p></div>;
-}
 
 function StatusBadge({ status }: { status: InvoiceStatus }) {
   return <FinanceStatusBadge status={status}/>;

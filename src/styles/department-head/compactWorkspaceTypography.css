@@ -42,8 +42,6 @@
   font-size: 12px !important;
 }
 
-.department-head-screen.dh-purchase-requests-page .purchase-main .department-head-record-header,
-.department-head-screen.dh-budget-page .purchase-main .department-head-record-header,
 .department-head-screen.dh-reports-screen .purchase-main .dh-reports-table th {
   font-size: 12px !important;
 }
@@ -87,7 +85,6 @@
 .department-head-screen.dh-reports-screen .dh-reports-card-heading p,
 .department-head-screen.dh-reports-screen .dh-reports-table-heading p,
 .department-head-screen.dh-reports-screen .dh-report-generator-heading p,
-.department-head-screen.dh-reports-screen .dh-reports-card-copy,
 .department-head-screen.dh-reports-screen .dh-reports-message {
   font-size: 13px !important;
 }

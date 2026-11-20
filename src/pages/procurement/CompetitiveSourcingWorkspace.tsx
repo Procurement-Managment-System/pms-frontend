@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LuDownload, LuFileText, LuRefreshCw, LuSend, LuSearch } from 'react-icons/lu';
+import { LuDownload, LuFileText, LuRefreshCw, LuSend } from 'react-icons/lu';
 import { DashboardPageLayout } from '../../components/layout/DashboardPageLayout.tsx';
 import {
   solicitationsApi,
@@ -16,6 +16,8 @@ import {
 import { suppliersApi, type ProcurementSupplier } from '../../api/suppliers.ts';
 import { requestCode } from '../../utils/recordCodes.ts';
 import '../../styles/procurement/competitiveSourcing.css';
+import { formatMoney } from '../../lib/format/index.ts';
+import { SearchInput } from '../../design-system/ui/index.ts';
 
 export const sourcingLabels: Record<SourcingKind, string> = {
   RFQ: 'Request for quotation',
@@ -186,15 +188,7 @@ export function SourcingDocumentRegister({
           <LuRefreshCw /> Refresh
         </button>
       </header>
-      <label className="sourcing-search">
-        <LuSearch />
-        <input
-          aria-label="Search sourcing documents"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search reference or title"
-        />
-      </label>
+      <div className="min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder="Search reference or title" aria-label="Search sourcing documents" /></div>
       {error && (
         <p role="alert" className="sourcing-error">
           {error}
@@ -327,7 +321,7 @@ export function SourcingDocumentRegister({
                     <tr key={q.id}>
                       <td>{q.supplier_name}</td>
                       <td>
-                        {q.currency} {Number(q.amount).toLocaleString('en-UG')}
+                        {formatMoney(q.amount, { currency: q.currency })}
                       </td>
                       <td className="sourcing-preserve">{q.response}</td>
                     </tr>
@@ -643,15 +637,7 @@ export function CompetitiveSourcingWorkspace({
                 </select>
               </label>
             </div>
-            <label className="sourcing-search">
-              <LuSearch />
-              <input
-                aria-label="Search approved requests"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search reference, title or department"
-              />
-            </label>
+            <div className="min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder="Search reference, title or department" aria-label="Search approved requests" /></div>
             <div className="sourcing-table-scroll">
               <table>
                 <thead>
@@ -765,7 +751,7 @@ export function CompetitiveSourcingWorkspace({
               )}
             </div>
             <p className="sourcing-note">
-              Internal combined estimate: UGX {total.toLocaleString('en-UG')}. This checks the
+              Internal combined estimate: {formatMoney(total)}. This checks the
               applicable sourcing rule and is excluded from supplier documents.
             </p>
             {!eligibleRules.length && (

@@ -1,0 +1,19 @@
+.item-budgets { margin-top:20px; border:1px solid var(--line); border-radius:12px; background:var(--panel); color:var(--content); overflow:hidden; }
+.item-budgets header,.item-budgets footer,.item-budget-tools { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; padding:16px; }
+.item-budgets h2 { margin:0; font-size:18px; }
+.item-budgets button { background:transparent; color:var(--content); border:1px solid var(--line); border-radius:6px; padding:7px 12px; cursor:pointer; }
+.item-budgets button:disabled { opacity:.5; cursor:default; }
+.item-budget-tabs { display:flex; gap:16px; padding:0 16px; border-bottom:1px solid var(--line); overflow-x:auto; }
+.item-budget-tabs button { border:0; border-radius:0; white-space:nowrap; border-bottom:3px solid transparent; padding:10px 0; color:var(--muted); }
+.item-budget-tabs button[aria-pressed=true] { border-bottom-color:var(--color-brand-500); color:var(--color-brand-500); font-weight:600; }
+.item-budget-tools input { min-width:180px; flex:1; max-width:360px; background:var(--panel); color:var(--content); border:1px solid var(--line); border-radius:7px; padding:9px 12px; }
+.item-budget-scroll { overflow:auto; max-height:40rem; }
+.item-budgets table { border-collapse:collapse; width:100%; font-size:13px; }
+.item-budgets th,.item-budgets td { padding:14px 16px; text-align:left; border-bottom:1px solid var(--line); vertical-align:top; white-space:nowrap; }
+.item-budgets th { position:sticky; top:0; z-index:1; background:color-mix(in srgb,var(--panel),var(--line) 20%); font-weight:600; }
+.item-budgets td:first-child { white-space:normal; min-width:220px; max-width:320px; }
+.item-budgets small { display:block; margin-top:5px; color:var(--muted); }
+.item-budgets summary { margin-top:6px; cursor:pointer; color:var(--muted); }
+.item-budgets footer { font-size:12px; color:var(--muted); }
+.item-budgets footer div { display:flex; gap:12px; align-items:center; }
+.budget-exception-queue td:nth-child(2) { white-space:normal; min-width:180px; max-width:420px; }

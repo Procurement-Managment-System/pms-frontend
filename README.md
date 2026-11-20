@@ -23,3 +23,27 @@ Frontend application for the GreenHill Procurement Management System, built with
 - `npm run build` type-checks and creates a production build in `dist`.
 - `npm test` runs the test suite.
 - `npm run lint` runs Oxlint.
+
+## Design tokens
+
+All colours, type sizes, radius, shadows, spacing steps and control heights come from
+`src/design-system/tokens.css`. Browse them in Storybook under **Foundations / Tokens**
+(`npm run storybook`).
+
+- **Colours:** use `bg-brand-500` (primary purple), `text-content`, `text-muted`, `bg-surface`,
+  `bg-panel`, `border-line`, and status colours such as `text-success-text bg-success-bg`. In plain
+  CSS, use `var(--color-brand-500)` and so on.
+- **Never write a raw hex colour, an arbitrary Tailwind value (`p-[13px]`) or an inline style.**
+  `npm run check:ui` counts them, and CI fails PRs that add more (from 25 Nov 2026).
+- **Spacing:** Tailwind steps 1, 2, 3, 4, 6, 8, 12 (4–48px), or `var(--space-N)` in CSS.
+- **Text:** nothing smaller than 12px (`--text-min`).
+- **Controls:** inputs, selects and buttons are 40px (`h-(--control-height-md)`), or 32px compact.
+
+If your branch conflicts with the token migration, take your version of the file and run
+`node scripts/codemods/hex-to-tokens.mjs`.
+
+## Refactor and team rules
+
+- Progress and plans: `docs/refactor/PROGRESS.md`. Decisions: `docs/decisions/`.
+- Checks: `npm run lint`, `npm test`, `npm run test:ui`, `npm run check:ui`,
+  `npm run check:boundaries`, `npm run build`. CI runs all of them, plus `npm run test:e2e`.

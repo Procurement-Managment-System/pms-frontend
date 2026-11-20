@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LuChevronLeft, LuChevronRight, LuDownload, LuEye, LuFilter, LuPlus, LuRotateCcw, LuSearch } from 'react-icons/lu';
+import { LuDownload, LuEye, LuFilter, LuPlus, LuRotateCcw } from 'react-icons/lu';
 import type { ProcurementRuleRecord } from '../api/configuration/procurementRules.ts';
 import type { RequisitionApprovalHistory, RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
@@ -12,31 +12,20 @@ import { requisitionsApi } from '../api/requisitions/requisitions.ts';
 import { procurementRulesApi } from '../api/configuration/procurementRules.ts';
 import { solicitationsApi, type SolicitationRecord } from '../api/procurement/solicitations.ts';
 import type { Navigate } from '../types';
+import { formatDate, formatMoney } from '../lib/format/index.ts';
+import { requisitionStatus } from '../lib/status/index.ts';
+import { StatusBadge } from '../components/status/StatusBadge.tsx';
+import { DataTable } from '../components/data/index.ts';
+import { Button, IconButton, SearchInput, Select } from '../design-system/ui/index.ts';
+import { requisitionAmount } from '../lib/requisitions/index.ts';
 
 const PAGE_SIZE = 5;
-const currency = new Intl.NumberFormat('en-UG', { style: 'currency', currency: 'UGX', maximumFractionDigits: 0 });
-
-function amountFor(record: RequisitionRecord): number | null {
-  if (record.estimated_total != null) {
-    const value = Number(record.estimated_total);
-    return Number.isFinite(value) ? value : null;
-  }
-  if (!record.items.length || record.items.some((item) => item.unit_price == null || item.unit_price === '')) return null;
-  const totals = record.items.map((item) => Number(item.unit_price) * item.quantity);
-  return totals.every(Number.isFinite) ? totals.reduce((sum, value) => sum + value, 0) : null;
-}
-
-function amountDate(value: string | null | undefined) {
-  if (!value) return '—';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? '—' : new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(date);
-}
 
 function rangeLabel(rule: ProcurementRuleRecord) {
   const min = Number(rule.min_amount);
   const max = rule.max_amount == null ? null : Number(rule.max_amount);
-  const from = currency.format(Number.isFinite(min) ? min : 0);
-  return max == null || !Number.isFinite(max) ? `From ${from}` : `${from} – ${currency.format(max)}`;
+  const from = formatMoney(Number.isFinite(min) ? min : 0);
+  return max == null || !Number.isFinite(max) ? `From ${from}` : `${from} – ${formatMoney(max)}`;
 }
 
 function matchesRule(value: number | null, rule: ProcurementRuleRecord) {
@@ -44,15 +33,6 @@ function matchesRule(value: number | null, rule: ProcurementRuleRecord) {
   const min = Number(rule.min_amount);
   const max = rule.max_amount == null ? null : Number(rule.max_amount);
   return value >= min && (max == null || value <= max);
-}
-
-function statusLabel(status: string, sourcingStatus?: string) {
-  if (status === 'SUBMITTED' && sourcingStatus === 'PENDING_APPROVAL') return 'Sourcing approval';
-  const labels: Record<string, string> = {
-    APPROVED: 'Approved', RECEIVED: 'Received', DELIVERED: 'Delivered', VERIFIED: 'Processed',
-    RETURNED_FOR_REVISION: 'Returned', REJECTED: 'Rejected', DISPUTED: 'Delivery issue', SUBMITTED: 'In approval',
-  };
-  return labels[status] ?? status.replaceAll('_', ' ').toLocaleLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
 export function ProcurementRequisitionsPage({ onNavigate, initialWorkflowStage }: { onNavigate?: Navigate; initialWorkflowStage?: string } = {}) {
@@ -153,7 +133,7 @@ export function ProcurementRequisitionsPage({ onNavigate, initialWorkflowStage }
   const filtered = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
     return records.filter((record) => {
-      const amount = amountFor(record);
+      const amount = requisitionAmount(record);
       const matchingRule = rules.find((rule) => matchesRule(amount, rule));
       const valueMatches = valueFilter === 'all' || String(matchingRule?.id ?? '') === valueFilter;
       const departmentMatches = departmentFilter === 'all' || String(record.department ?? '') === departmentFilter;
@@ -171,8 +151,8 @@ export function ProcurementRequisitionsPage({ onNavigate, initialWorkflowStage }
     const rows = [
       ['Request ID', 'Description', 'Department', 'Value (UGX)', 'Approval Date', 'Procurement Method', 'Status'],
       ...filtered.map((record) => [
-        requestCode(record.id), record.title, record.department_name || '', amountFor(record) ?? '',
-        amountDate(approvalDates[record.id]), solicitationByRequisition.get(record.id)?.kind || record.procurement_method_display || '', statusLabel(record.status),
+        requestCode(record.id), record.title, record.department_name || '', requisitionAmount(record) ?? '',
+        formatDate(approvalDates[record.id]), solicitationByRequisition.get(record.id)?.kind || record.procurement_method_display || '', requisitionStatus(record.status).label,
       ]),
     ];
     const csv = rows.map((row) => row.map((value) => `"${String(value).replaceAll('"', '""')}"`).join(',')).join('\r\n');
@@ -255,45 +235,39 @@ export function ProcurementRequisitionsPage({ onNavigate, initialWorkflowStage }
     </DashboardPageLayout>;
   }
 
-  return <DashboardPageLayout eyebrow="Home / Procurement / Requisitions" title="Requisitions" description="Create and manage purchase requests." className="procurement-requisitions" controls={<div className="flex flex-wrap items-center gap-2">{onNavigate && <button type="button" onClick={() => onNavigate('Create Requisition')} className="inline-flex items-center gap-2 rounded-lg bg-emerald-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-800"><LuPlus size={14}/>New Request</button>}<button type="button" onClick={exportRecords} className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-content hover:bg-surface"><LuDownload size={14}/>Export</button></div>}>
+  return <DashboardPageLayout eyebrow="Home / Procurement / Requisitions" title="Requisitions" description="Create and manage purchase requests." className="procurement-requisitions" controls={<div className="flex flex-wrap items-center gap-2">{onNavigate && <Button iconStart={<LuPlus aria-hidden="true" />} onClick={() => onNavigate('Create Requisition')}>New Request</Button>}<Button variant="outline" iconStart={<LuDownload aria-hidden="true" />} onClick={exportRecords}>Export</Button></div>}>
     {error ? <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[10px] text-rose-800 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200">{error}<button type="button" className="ml-3 underline" onClick={() => setRevision((value) => value + 1)}>Retry</button></div> : <div role="note" className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-[10px] text-sky-800 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-200">{loading ? 'Loading approved requisitions…' : `${records.length} approved requisition${records.length === 1 ? '' : 's'} loaded.`}</div>}
     <div role="note" className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[10px] text-slate-700 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-300">Only requests approved through the requisition workflow are shown here. Requests still in approval, returned for revision, rejected, or in draft are excluded.</div>
     {rulesError && <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[10px] text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">Procurement rules unavailable: {rulesError}<button type="button" className="ml-3 underline" onClick={() => setRevision((value) => value + 1)}>Retry</button></div>}
     {methodMessage && <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[10px] text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">{methodMessage}</div>}
-    <section className="overflow-hidden rounded-xl border border-line bg-panel shadow-sm">
-      <div className="flex flex-wrap items-center gap-2 border-b border-line bg-panel p-3">
-        <label className="flex h-9 min-w-[190px] flex-1 items-center gap-2 rounded-lg border border-line bg-panel px-2.5 text-muted"><LuSearch size={14}/><input className="min-w-0 flex-1 bg-transparent text-xs text-content outline-none placeholder:text-muted" value={search} onChange={(event) => {setSearch(event.target.value);setPage(1);}} placeholder="Search by reference, description…" aria-label="Search requisitions"/></label>
-        <label className="sr-only" htmlFor="requisition-department-filter">Department</label><select id="requisition-department-filter" className="h-9 min-w-[180px] rounded-lg border border-line bg-panel px-3 text-xs text-content" value={departmentFilter} onChange={(event) => {setDepartmentFilter(event.target.value);setPage(1);}}><option value="all">All Departments</option>{departments.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
+    <DataTable
+      label="Approved requisitions"
+      minWidthClass="min-w-190"
+      loading={loading && !visible.length}
+      toolbar={<div className="flex flex-wrap items-center gap-2">
+        <div className="min-w-0 min-w-[190px] flex-1"><SearchInput value={search} onValueChange={(value) => {setSearch(value);setPage(1);}} placeholder="Search by reference, description…" aria-label="Search requisitions" /></div>
+        <label className="sr-only" htmlFor="requisition-department-filter">Department</label><Select id="requisition-department-filter" value={departmentFilter} onChange={(event) => {setDepartmentFilter(event.target.value);setPage(1);}} className="min-w-[180px]"><option value="all">All Departments</option>{departments.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</Select>
         <button type="button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)} className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-muted hover:text-content"><LuFilter size={13}/>Filters</button>
         {filtersOpen && <>
-          <label className="grid min-w-[145px] flex-1 gap-1 text-[9px] font-semibold text-muted"><span>Value Range</span><select className="h-9 rounded-lg border border-line bg-panel px-2 text-xs font-normal text-content" value={valueFilter} onChange={(event) => {setValueFilter(event.target.value);setPage(1);}}><option value="all">All</option>{rules.map((rule) => <option key={rule.id} value={String(rule.id)}>{rule.name} · {rangeLabel(rule)}</option>)}</select></label>
+          <label className="grid min-w-[145px] flex-1 gap-1 text-[9px] font-semibold text-muted"><span>Value Range</span><Select value={valueFilter} onChange={(event) => {setValueFilter(event.target.value);setPage(1);}}><option value="all">All</option>{rules.map((rule) => <option key={rule.id} value={String(rule.id)}>{rule.name} · {rangeLabel(rule)}</option>)}</Select></label>
           <button type="button" className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-muted hover:text-content" onClick={resetFilters}><LuRotateCcw size={13}/>Reset</button>
         </>}
-      </div>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[760px] text-left text-xs">
-          <thead className="bg-surface text-[10px] text-muted"><tr><th className="w-10 px-3 py-3"><input type="checkbox" aria-label="Select visible requests" disabled className="size-4 accent-accent"/></th>{['Request #','Item / Description','Amount','Department','Status','Date','Action'].map((heading) => <th key={heading} className="px-3 py-3 font-semibold">{heading}</th>)}</tr></thead>
-          <tbody className="divide-y divide-line">
-            {visible.map((record) => {
-              const amount = amountFor(record);
-              const rule = rules.find((candidate) => matchesRule(amount, candidate));
-              return <tr key={record.id} className="transition-colors hover:bg-surface/60">
-                <td className="px-3 py-3"><input type="checkbox" aria-label={`Select ${requestCode(record.id)}`} disabled className="size-4 accent-accent"/></td>
-                <td className="whitespace-nowrap px-3 py-3"><button type="button" className="font-semibold text-content hover:text-accent" onClick={() => setDetailRecordId(record.id)}>{requestCode(record.id)}</button></td>
-                <td className="max-w-[260px] px-3 py-3"><span className="block truncate font-medium text-content" title={record.title}>{record.items[0]?.item_name || record.items[0]?.catalogue_item_name || record.items[0]?.custom_name || record.title || 'Purchase requisition'}</span>{record.items.length > 1 && <span className="mt-0.5 block text-[10px] text-muted">+ {record.items.length - 1} more item{record.items.length === 2 ? '' : 's'}</span>}</td>
-                <td className="whitespace-nowrap px-3 py-3 font-medium text-content">{amount == null ? '—' : currency.format(amount)}</td>
-                <td className="px-3 py-3 text-content">{record.department_name || '—'}</td>
-                <td className="px-3 py-3"><span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-semibold ${['APPROVED','RECEIVED','DELIVERED','VERIFIED'].includes(record.status) ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200' : ['REJECTED','RETURNED_FOR_REVISION'].includes(record.status) ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200' : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200'}`}>{statusLabel(record.status)}</span></td>
-                <td className="whitespace-nowrap px-3 py-3 text-content">{amountDate(record.created_at)}</td>
-                <td className="whitespace-nowrap px-3 py-3"><button type="button" aria-label={`View ${requestCode(record.id)}`} title="View details" className="grid size-8 place-items-center rounded-md border border-line text-content hover:bg-surface" onClick={() => setDetailRecordId(record.id)}><LuEye size={14}/></button>{rule && <span className="sr-only">Suggested rule: {rule.name}</span>}</td>
-              </tr>;
-            })}
-            {!visible.length && <tr><td colSpan={8} className="px-4 py-12 text-center text-sm text-muted">{loading ? 'Loading requisitions…' : 'No requests match this view.'}</td></tr>}
-          </tbody>
-        </table>
-      </div>
-      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-surface/40 px-4 py-3 text-[10px] text-muted"><span>Showing {filtered.length ? (activePage - 1) * PAGE_SIZE + 1 : 0}–{Math.min(activePage * PAGE_SIZE, filtered.length)} of {filtered.length} requisitions</span><div className="flex items-center gap-1"><button type="button" aria-label="Previous page" disabled={activePage <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))} className="grid size-8 place-items-center rounded-lg border border-line bg-panel text-content disabled:opacity-40"><LuChevronLeft size={15}/></button>{Array.from({ length: Math.min(5, pageCount) }, (_, index) => {const number = Math.min(Math.max(1, activePage - 2) + index, pageCount);return <button key={number} type="button" aria-current={number === activePage ? 'page' : undefined} onClick={() => setPage(number)} className={`grid size-8 place-items-center rounded-lg border text-[10px] font-semibold ${number === activePage ? 'border-accent bg-accent text-white' : 'border-line bg-panel text-content hover:bg-surface'}`}>{number}</button>;})}<button type="button" aria-label="Next page" disabled={activePage >= pageCount} onClick={() => setPage((current) => Math.min(pageCount, current + 1))} className="grid size-8 place-items-center rounded-lg border border-line bg-panel text-content disabled:opacity-40"><LuChevronRight size={15}/></button></div></footer>
-    </section>
+      </div>}
+      rows={visible}
+      rowKey={(record) => record.id}
+      empty={{ title: 'No requests match this view.' }}
+      summary={`Showing ${filtered.length ? (activePage - 1) * PAGE_SIZE + 1 : 0}–${Math.min(activePage * PAGE_SIZE, filtered.length)} of ${filtered.length} requisitions`}
+      pagination={{ page: activePage, pageCount, onPageChange: setPage }}
+      columns={[
+        { key: 'request', header: 'Request #', className: 'whitespace-nowrap', cell: (record) => <button type="button" className="font-semibold text-content hover:text-accent" onClick={() => setDetailRecordId(record.id)}>{requestCode(record.id)}</button> },
+        { key: 'description', header: 'Item / Description', className: 'max-w-65', cell: (record) => <><span className="block truncate font-medium text-content" title={record.title}>{record.items[0]?.item_name || record.items[0]?.catalogue_item_name || record.items[0]?.custom_name || record.title || 'Purchase requisition'}</span>{record.items.length > 1 && <span className="mt-0.5 block text-[10px] text-muted">+ {record.items.length - 1} more item{record.items.length === 2 ? '' : 's'}</span>}</> },
+        { key: 'amount', header: 'Amount', align: 'end', className: 'whitespace-nowrap font-medium', cell: (record) => { const amount = requisitionAmount(record); return amount == null ? '—' : formatMoney(amount); } },
+        { key: 'department', header: 'Department', cell: (record) => record.department_name || '—' },
+        { key: 'status', header: 'Status', cell: (record) => <StatusBadge status={requisitionStatus(record.status)} /> },
+        { key: 'date', header: 'Date', className: 'whitespace-nowrap', cell: (record) => formatDate(record.created_at) },
+        { key: 'action', header: 'Action', className: 'whitespace-nowrap', cell: (record) => { const rule = rules.find((candidate) => matchesRule(requisitionAmount(record), candidate)); return <><IconButton icon={<LuEye />} aria-label={`View ${requestCode(record.id)}`} title="View details" variant="outline" size="sm" onClick={() => setDetailRecordId(record.id)} />{rule && <span className="sr-only">Suggested rule: {rule.name}</span>}</>; } },
+      ]}
+    />
 
     {methodRecord && <ProcurementMethodAssignment record={methodRecord} rules={rules} existingSolicitation={solicitationByRequisition.get(methodRecord.id)} onClose={() => { setMethodRecord(null); setRevision((value) => value + 1); }} onComplete={handleSourcingComplete} onOpenWorkspace={onNavigate ? () => { setMethodRecord(null); onNavigate('Sourcing & RFQs'); } : undefined} />}
   </DashboardPageLayout>;

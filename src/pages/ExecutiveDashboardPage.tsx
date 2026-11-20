@@ -2,20 +2,23 @@ import { OverviewGauge, OverviewStatusChart } from '../components/layout/Overvie
 import { useState } from 'react';
 import { RoleDashboardLayout } from '../components/layout/RoleDashboardLayout.tsx';
 import {
-  LuArrowUpRight,
+
   LuCheck,
   LuClipboardList,
   LuClock3,
   LuTriangleAlert,
   LuWallet,
 } from 'react-icons/lu';
+import { CHART_COLOURS } from '../lib/chart/colours.ts';
+import { DashboardPanel, PanelLink } from '../components/dashboard/index.ts';
+import { Badge } from '../design-system/ui/index.ts';
 
 const statusItems = [
-  { name: 'Submitted', value: 7, colour: '#f5bd4f' },
-  { name: 'Verification queue', value: 6, colour: '#9980fa' },
-  { name: 'Finance review', value: 9, colour: '#ff9b7b' },
-  { name: 'Executive approval', value: 12, colour: '#80b79b' },
-  { name: 'PO signature', value: 4, colour: '#58a8e8' },
+  { name: 'Submitted', value: 7, colour: CHART_COLOURS.amber },
+  { name: 'Verification queue', value: 6, colour: CHART_COLOURS.purple },
+  { name: 'Finance review', value: 9, colour: CHART_COLOURS.coral },
+  { name: 'Executive approval', value: 12, colour: CHART_COLOURS.green },
+  { name: 'PO signature', value: 4, colour: CHART_COLOURS.blue },
 ];
 
 const spendMonths = [
@@ -73,25 +76,20 @@ export function ExecutiveDashboardPage({
       metrics={metrics}
     >
       <section className="overview-charts" aria-label="Spend and activity overview">
-        <article className="executive-panel rounded-xl border border-line bg-panel p-4">
-          <div className="mb-3 flex items-start justify-between gap-3">
-            <h2 className="m-0 text-base font-semibold">Activity status</h2>
-          </div>
+        <DashboardPanel title="Activity status" className="executive-panel">
           <OverviewStatusChart
             label="Requests by activity status"
             value={statusItems.reduce((sum, item) => sum + item.value, 0)}
             items={statusItems}
           />
-        </article>
+        </DashboardPanel>
 
-        <article className="executive-panel rounded-xl border border-line bg-panel p-4">
-          <div className="mb-3 flex items-start justify-between gap-3">
-            <div>
-              <h2 className="m-0 text-base font-semibold">Spend by month</h2>
-              <p className="mb-0 mt-1 text-xs text-muted">Actual spend · UGX</p>
-            </div>
-            <span className="text-xs font-semibold text-muted">FY 2026/27</span>
-          </div>
+        <DashboardPanel
+          title="Spend by month"
+          description="Actual spend · UGX"
+          action={<span className="text-xs font-semibold text-muted">FY 2026/27</span>}
+          className="executive-panel"
+        >
           <div className="overflow-x-auto">
             <div className="executive-chart flex h-32 min-w-0 items-end justify-between gap-1 px-1 pt-6 sm:gap-2" aria-label="Monthly procurement spend bar chart" role="group">
               {spendMonths.map((item) => {
@@ -123,30 +121,25 @@ export function ExecutiveDashboardPage({
               })}
             </div>
           </div>
-          <p className="mb-0 mt-2 text-center text-[10px] text-muted">Illustrative preview figures</p>
-        </article>
+          <p className="mb-0 mt-2 text-center text-xs text-muted">Illustrative preview figures</p>
+        </DashboardPanel>
 
-        <article className="executive-panel rounded-xl border border-line bg-panel p-4">
-          <div className="mb-3 flex items-start justify-between gap-3">
-            <h2 className="m-0 text-base font-semibold">Budget utilization</h2>
-          </div>
+        <DashboardPanel title="Budget utilization" className="executive-panel">
           <OverviewGauge
             percent={76}
             caption="Utilized"
             left={{ value: '76%', label: 'Used' }}
             right={{ value: '100%', label: 'Total' }}
           />
-        </article>
+        </DashboardPanel>
       </section>
 
       <div className="overview-bottom executive-dashboard-bottom">
-        <section className="executive-activity overflow-hidden rounded-xl border border-line bg-panel">
-          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-            <h2 className="m-0 text-base font-semibold">Recent decisions</h2>
-            <button type="button" className="executive-dashboard-action" onClick={onOpenAuditTrail}>
-              Open audit trail <LuArrowUpRight size={13} aria-hidden="true" />
-            </button>
-          </div>
+        <DashboardPanel
+          title="Recent decisions"
+          action={<PanelLink onClick={onOpenAuditTrail}>Open audit trail</PanelLink>}
+          className="executive-activity"
+        >
           <ul className="executive-decision-list">
             {recentDecisions.map((decision) => (
               <li key={decision.id}>
@@ -159,13 +152,13 @@ export function ExecutiveDashboardPage({
               </li>
             ))}
           </ul>
-        </section>
+        </DashboardPanel>
 
-        <section className="executive-panel overflow-hidden rounded-xl border border-line bg-panel">
-          <div className="flex items-center justify-between gap-3 px-4 py-3">
-            <h2 className="m-0 text-base font-semibold">Awaiting your decision</h2>
-            <span className="rounded bg-sky-50 px-2 py-1 text-[9px] font-bold text-sky-700">12 in queue</span>
-          </div>
+        <DashboardPanel
+          title="Awaiting your decision"
+          action={<Badge tone="info">12 in queue</Badge>}
+          className="executive-panel"
+        >
           <ul className="executive-awaiting-list">
             {awaitingDecisions.map((request) => (
               <li key={request.id}>
@@ -187,7 +180,7 @@ export function ExecutiveDashboardPage({
               </li>
             ))}
           </ul>
-        </section>
+        </DashboardPanel>
       </div>
     </RoleDashboardLayout>
   );

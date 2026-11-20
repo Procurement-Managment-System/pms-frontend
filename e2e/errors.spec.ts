@@ -1,0 +1,84 @@
+import { expect, test, type Page } from '@playwright/test';
+import { freezeTime, mockApi, setTheme } from './support/mockApi.ts';
+
+/**
+ * Phase 3c-1: an unexpected backend answer no longer blanks the app. These send the exact
+ * broken answers that used to turn the whole screen white (see PROGRESS.md, PR 3a findings).
+ */
+
+async function open(page: Page, roles: string[], overrides: Record<string, unknown>, path = '/') {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await freezeTime(page);
+  await setTheme(page, 'light');
+  await mockApi(page, { roles, overrides });
+  await page.goto(path);
+  await expect(page.getByText('Checking your PMS session...')).toHaveCount(0);
+  return errors;
+}
+
+test('System Admin: a broken workspace answer shows a message, and the sidebar keeps working', async ({
+  page,
+}) => {
+  await open(page, ['System Administrator'], { '/api/configuration/workspace': [] });
+  const alert = page.getByRole('alert').filter({ hasText: 'couldn’t load' });
+  await expect(alert).toBeVisible();
+  await expect(page.locator('aside').first()).toBeVisible();
+
+  // Another page from the sidebar still opens.
+  await page.locator('aside').first().getByRole('button', { name: 'Reports', exact: true }).click();
+  await expect(page).toHaveURL(/\/reports$/);
+});
+
+test('System Admin → Organisations: a broken import answer is contained to the page', async ({
+  page,
+}) => {
+  await open(
+    page,
+    ['System Administrator'],
+    { '/api/configuration/organisation-import': [] },
+    '/organisations',
+  );
+  await expect(page.getByRole('alert').filter({ hasText: 'couldn’t load' })).toBeVisible();
+  await expect(page.locator('aside').first()).toBeVisible();
+});
+
+test('Finance: a broken budget dashboard answer shows a message instead of a white screen', async ({
+  page,
+}) => {
+  await open(page, ['Finance Officer'], { '/api/finance/budget-dashboard': [] });
+  await expect(
+    page.getByRole('alert').filter({ hasText: /couldn’t load|went wrong/ }),
+  ).toBeVisible();
+});
+
+test('Department Head: a broken dashboard answer shows a message instead of a white screen', async ({
+  page,
+}) => {
+  await open(page, ['Department Head'], { '/api/department/dashboard': [] });
+  await expect(
+    page.getByRole('alert').filter({ hasText: /couldn’t load|went wrong/ }),
+  ).toBeVisible();
+});
+
+test('Supplier invitation: a broken answer shows a message instead of a white screen', async ({
+  page,
+}) => {
+  await open(
+    page,
+    [],
+    { '/api/requisitions/supplier-invitations': [] },
+    '/?supplierInvitation=abc123',
+  );
+  await expect(
+    page.getByRole('alert').filter({ hasText: /couldn’t load|went wrong/ }),
+  ).toBeVisible();
+});
+
+test('"Try again" re-renders the page', async ({ page }) => {
+  await open(page, ['System Administrator'], { '/api/configuration/workspace': [] });
+  await page.getByRole('button', { name: 'Try again' }).click();
+  // Still broken data, so the message comes back rather than a white screen.
+  await expect(page.getByRole('alert').filter({ hasText: 'couldn’t load' })).toBeVisible();
+});

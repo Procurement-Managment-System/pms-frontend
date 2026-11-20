@@ -14,13 +14,13 @@ import {
   LuDownload,
   LuFileText,
   LuRefreshCw,
-  LuSearch,
   LuTrash2,
   LuX,
 } from 'react-icons/lu';
 import './catalogueApprovalStatus.css';
 import { FinanceAlert } from '../finance/FinanceAlert.tsx';
 import { FinanceStatusBadge } from '../finance/FinanceStatusBadge.tsx';
+import { SearchInput, Select, Textarea } from '../../design-system/ui/index.ts';
 
 type Row = CataloguePreviewRow;
 type Submission = {
@@ -67,6 +67,10 @@ function GroupedRows({
                   <li key={index} className="flex min-w-0 flex-wrap justify-between gap-2 text-sm">
                     <span className="min-w-0 break-words">
                       {row.name || 'New category'}
+                      {row.unit && <small className="block text-muted">Unit: {row.unit}</small>}
+                      <small className="block text-muted">{row.school_types?.length ? row.school_types.join(' · ') : 'All schools'}</small>
+                      {row.availability?.length ? <small className="block text-muted">{row.availability.map((scope) =>
+                        `${scope.school_name || 'School-specific'}${scope.department_name ? ` · ${scope.department_name}` : ''}`).join('; ')}</small> : null}
                       {row.description && (
                         <details className="mt-1 text-muted">
                           <summary className="cursor-pointer">Source & description</summary>
@@ -127,6 +131,7 @@ export function CatalogueManagement({
   const [rows, setRows] = useState<Row[]>([]);
   const [previewPage, setPreviewPage] = useState(1);
   const [file, setFile] = useState<File | null>(null);
+  const [updateExisting, setUpdateExisting] = useState(false);
   const [importReport, setImportReport] = useState<string[]>([]);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -189,6 +194,7 @@ export function CatalogueManagement({
       const body = new FormData();
       body.set('file', upload);
       body.set('action', 'preview');
+      body.set('update_existing', String(updateExisting));
       const response = await request<{ rows: Row[]; import_report?: string[] }>(endpoint, {
         method: 'POST',
         body,
@@ -255,7 +261,10 @@ export function CatalogueManagement({
     try {
       const body = new FormData();
       body.set('rows', JSON.stringify(rows));
-      if (file) body.set('file', file);
+      if (file) {
+        body.set('file', file);
+        body.set('update_existing', String(updateExisting));
+      }
       if (revisionOf) body.set('revision_of', String(revisionOf));
       const saved = await request<{ status: string; import_report?: string[] }>(endpoint, { method: 'POST', body });
       setImportReport(saved.import_report ?? []);
@@ -409,30 +418,19 @@ export function CatalogueManagement({
             aria-label="Catalogue submissions"
             className="min-w-0 rounded-xl border border-line bg-panel p-4"
           >
-            <label className="mb-3 flex items-center gap-2 rounded-lg border border-line bg-surface px-3">
-              <LuSearch aria-hidden="true" />
-              <input
-                aria-label="Search catalogue submissions"
-                value={reviewSearch}
-                onChange={(event) => setReviewSearch(event.target.value)}
-                placeholder="Document, item, category or added by"
-                className="min-h-10 min-w-0 w-full bg-transparent text-sm"
-              />
-            </label>
+            <div className="min-w-0"><SearchInput value={reviewSearch} onValueChange={setReviewSearch} placeholder="Document, item, category or added by" aria-label="Search catalogue submissions" /></div>
             <label className="mb-4 flex flex-wrap items-center gap-2 text-sm">
               Status
-              <select
+              <Select
                 aria-label="Catalogue approval status"
                 value={reviewStatus}
-                onChange={(event) => setReviewStatus(event.target.value)}
-                className="min-h-10 rounded-lg border border-line bg-surface px-3"
-              >
+                onChange={(event) => setReviewStatus(event.target.value)}>
                 <option value="">All submissions</option>
                 <option>Pending</option>
                 <option>Approved</option>
                 <option>Rejected</option>
                 <option>Returned</option>
-              </select>
+              </Select>
             </label>
             {loading && (
               <p role="status" className="text-sm text-muted">
@@ -536,7 +534,7 @@ export function CatalogueManagement({
                   <div className="mb-5 rounded-xl border border-accent bg-accent/5 p-4">
                     <label className="grid gap-2 text-sm">
                       Review note
-                      <textarea
+                      <Textarea
                         maxLength={5000}
                         rows={4}
                         disabled={busy}
@@ -544,9 +542,7 @@ export function CatalogueManagement({
                         onChange={(event) =>
                           setNotes((value) => ({ ...value, [current.id]: event.target.value }))
                         }
-                        placeholder="Required for rejection or return. Explain what should be corrected."
-                        className="w-full min-w-0 rounded-lg border border-line bg-surface p-3"
-                      />
+                        placeholder="Required for rejection or return. Explain what should be corrected." className="w-full min-w-0" />
                     </label>
                     <p className="text-xs text-muted">
                       Approval publishes all items and categories together. Return requests
@@ -710,6 +706,11 @@ export function CatalogueManagement({
                 Add category
               </button>
             )}
+            <label className="inline-flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={updateExisting} disabled={busy || rows.length > 0}
+                onChange={(event) => setUpdateExisting(event.target.checked)} />
+              Update matching items
+            </label>
             <label className="cursor-pointer rounded-lg border border-line px-4 py-2">
               Upload catalogue
               <input
@@ -727,7 +728,7 @@ export function CatalogueManagement({
             <a
               className="rounded-lg border border-line px-4 py-2"
               download="catalogue-headers.csv"
-              href="data:text/csv;charset=utf-8,Category%2CItem%2CType%2CDescription%2CCode%0A"
+              href="data:text/csv;charset=utf-8,Category%2CItem%2CUnit%2CType%2CCategories%2CSchool%20types%2CDescription%2CSchool%2CDepartment%0A"
             >
               Download template
             </a>
@@ -739,7 +740,7 @@ export function CatalogueManagement({
               <ul className="mt-2 list-disc space-y-1 pl-4">
                 <li>Up to 2,000 rows.</li>
                 <li>Required columns: Category, Item.</li>
-                <li>Optional: Type, Description, Code.</li>
+                <li>Optional: Unit, Type, Categories, School types, Description, School, Department.</li>
                 <li>Leave Item blank to add a category only.</li>
                 <li>Excel can include several sheets, section headings and items in column B.</li>
                 <li>Word and PDF must contain readable tables. Scanned PDFs cannot be read.</li>
@@ -1007,13 +1008,12 @@ export function CatalogueManagement({
                 <>
                   <label className="grid gap-1 text-sm">
                     Review note (required when rejecting)
-                    <textarea
-                      className="w-full rounded border border-line bg-surface p-3"
+                    <Textarea
+
                       value={notes[submission.id] || ''}
                       onChange={(event) =>
                         setNotes((current) => ({ ...current, [submission.id]: event.target.value }))
-                      }
-                    />
+                      } className="w-full" />
                   </label>
                   <div className="flex flex-wrap gap-3">
                     <button

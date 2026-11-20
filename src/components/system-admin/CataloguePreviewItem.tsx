@@ -9,6 +9,7 @@ import {
   LuWrench,
 } from 'react-icons/lu';
 import { catalogueCategories } from '../../utils/catalogueCategories.ts';
+import { CatalogueAvailabilityEditor, CatalogueSchoolTypes, type CatalogueAssignment } from './CatalogueAvailabilityEditor.tsx';
 
 export type CataloguePreviewRow = {
   categories?: string[];
@@ -20,6 +21,9 @@ export type CataloguePreviewRow = {
   type: string;
   description: string;
   code: string;
+  unit?: string;
+  school_types?: string[];
+  availability?: CatalogueAssignment[];
   baseline?: {
     name: string;
     category: string;
@@ -87,6 +91,8 @@ export function CataloguePreviewItem({
         </button>
       </div>
       <div className="grid gap-3 p-4">
+        {row.unit && <span className="text-sm text-muted">Unit: {row.unit}</span>}
+        <span className="text-xs text-muted">{row.school_types?.length ? row.school_types.map((type) => type[0].toUpperCase() + type.slice(1)).join(' · ') : 'All schools'}</span>
         <div className="flex items-start gap-2">
           <LuLayers size={15} className="mt-1 shrink-0 text-muted" aria-hidden="true" />
           <div className="flex min-w-0 flex-wrap gap-1.5" aria-label="Categories">
@@ -142,6 +148,15 @@ export function CataloguePreviewItem({
             id={`catalogue-entry-${number}`}
             className="grid min-w-0 gap-3 border-t border-line pt-3 sm:grid-cols-2"
           >
+            <label className="grid min-w-0 gap-1 text-sm">
+              Unit of measure
+              <input className={inputClass} value={row.unit ?? ''} maxLength={50}
+                placeholder="e.g. Box, kg, Day"
+                onChange={(event) => onChange({ unit: event.target.value })} />
+            </label>
+            <CatalogueSchoolTypes value={row.school_types ?? []} onChange={(school_types) => onChange({ school_types })} />
+            <CatalogueAvailabilityEditor value={row.availability ?? []}
+              onChange={(availability) => onChange({ availability })} />
             <label className="grid min-w-0 gap-1 text-sm">
               Item name
               <input

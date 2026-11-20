@@ -42,11 +42,3 @@ export const CLARIFICATION_RECIPIENTS = [
   { value: 'technical', label: 'Technical Team' },
   { value: 'stores', label: 'Stores Team' },
 ] as const;
-
-const ugx = new Intl.NumberFormat('en-UG', {
-  style: 'currency',
-  currency: 'UGX',
-  maximumFractionDigits: 0,
-});
-
-export const formatUGX = (amount: number) => ugx.format(amount);

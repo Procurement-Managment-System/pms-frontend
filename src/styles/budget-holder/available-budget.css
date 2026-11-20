@@ -1,4 +1,3 @@
-.bhav-heading { margin-bottom: 2px; }
 .bhav-controls { display:flex; flex-wrap:wrap; align-items:end; gap:9px; }
 .bhav-controls label { display:grid; min-width:140px; flex:1 1 145px; gap:4px; color:var(--muted); font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; }
 .bhav-controls select,
@@ -13,13 +12,6 @@
 .bhav-summary strong { display:block; margin-top:7px; color:var(--content); font-size:19px; font-weight:750; line-height:1.2; }
 .bhav-summary small { display:block; margin-top:6px; color:var(--subtle); font-size:10px; }
 .bhav-content-grid { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(260px,1fr); align-items:start; gap:12px; }
-.bhav-table { min-width:780px; }
-.bhav-table th,.bhav-table td { white-space:nowrap; }
-.bhav-util { display:flex; min-width:80px; align-items:center; gap:7px; }
-.bhav-util>span { height:6px; flex:1; overflow:hidden; border-radius:999px; background:var(--line); }
-.bhav-util i { display:block; height:100%; border-radius:inherit; background:#6848f5; }
-.bhav-util b { color:var(--muted); font-size:10px; }
-.bhav-department-filter { height:36px; min-width:135px; border:1px solid var(--line); border-radius:7px; background:var(--panel); padding:0 10px; color:var(--content); font-size:11px; }
 .bhav-check-panel { border:1px solid var(--line); border-radius:10px; background:var(--panel); padding:14px; }
 .bhav-eyebrow { margin:0 0 4px; color:var(--muted); font-size:9px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
 .bhav-check-panel h2 { margin:0 0 13px; color:var(--content); font-size:14px; font-weight:700; }

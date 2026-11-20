@@ -1,4 +1,3 @@
-import { formatDay } from '../utils/dateFormatters.ts';
 import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { LuArrowLeft, LuCalendarDays, LuCheck, LuCircleDollarSign, LuDownload, LuFileText, LuLayers3, LuMessageSquare, LuPackage, LuPaperclip, LuUserRound, LuX } from 'react-icons/lu';
@@ -18,6 +17,10 @@ import { RequestMessages } from '../components/Requests/RequestMessages.tsx';
 import { sampleDepartmentHeadRequests } from '../utils/departmentHeadRequisition.ts';
 import '../styles/requests/requests.css';
 import '../styles/finance-review-request.css';
+import { formatDate, formatDateTime, formatMoney } from '../lib/format/index.ts';
+import { requisitionStatus } from '../lib/status/index.ts';
+import { StatusBadge } from '../components/status/StatusBadge.tsx';
+import { Textarea } from '../design-system/ui/index.ts';
 
 interface Props {
   requestId: string;
@@ -40,38 +43,7 @@ interface Props {
   approvalReviewDesign?: boolean;
 }
 
-const statusLabels: Record<string, string> = {
-  DRAFT: 'Draft',
-  SUBMITTED: 'In Progress',
-  APPROVED: 'Approved',
-  RETURNED_FOR_REVISION: 'Returned for Revision',
-  REJECTED: 'Rejected',
-  RECEIVED: 'Received by procurement',
-  DELIVERED: 'Delivered',
-  VERIFIED: 'Delivered',
-  DISPUTED: 'Delivery issue reported',
-};
 
-const statusColors: Record<string, string> = {
-  DRAFT: 'bg-slate-500/15 text-slate-300',
-  SUBMITTED: 'bg-amber-500/15 text-amber-300',
-  APPROVED: 'bg-emerald-500/15 text-emerald-300',
-  RETURNED_FOR_REVISION: 'bg-orange-500/15 text-orange-300',
-  REJECTED: 'bg-rose-500/15 text-rose-300',
-  RECEIVED: 'bg-cyan-500/15 text-cyan-300',
-  DELIVERED: 'bg-sky-500/15 text-sky-300',
-  VERIFIED: 'bg-sky-500/15 text-sky-300',
-  DISPUTED: 'bg-rose-500/15 text-rose-300',
-};
-
-
-function formatDateTime(value: string | null | undefined) {
-  if (!value) return '—';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? '—'
-    : date.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
-}
 
 function actionBadge(action: string): string {
   const normalized = (action || '').toUpperCase();
@@ -434,7 +406,7 @@ export default function RequestDetailsPage({
     request.status === 'RETURNED_FOR_REVISION' ||
     (request.status === 'DRAFT' && Boolean(tracking?.needs_changes)));
   const statusKey = isRejected ? 'REJECTED' : isReturned ? 'RETURNED_FOR_REVISION' : request.status;
-  const statusText = statusLabels[statusKey] ?? request.status_display;
+  const status = requisitionStatus(statusKey);
 
   const rejectionEvent =
     [...history].reverse().find((e) => e.action === (isRejected ? 'REJECTED' : 'RETURNED')) ??
@@ -462,9 +434,6 @@ export default function RequestDetailsPage({
 
   if (approvalReviewDesign) {
     const budget = request.department_budget;
-    const money = (value: string | number | null | undefined) => value == null || value === ''
-      ? '—'
-      : `UGX ${Number(value).toLocaleString('en-UG')}`;
     const submittedBy = request.requester_name || 'Requester';
     return (
       <div className="finance-review-request text-content">
@@ -477,9 +446,9 @@ export default function RequestDetailsPage({
         <ExceptionAuthorizationNotice {...request} />
 
         <section className="finance-review-summary">
-          <div><strong>REQ-{String(request.id).padStart(4, '0')}</strong><span className={`finance-review-status ${statusColors[statusKey] || ''}`}>{statusText}</span><p>{request.title || 'Purchase request'}</p></div>
+          <div><strong>REQ-{String(request.id).padStart(4, '0')}</strong><StatusBadge status={status} /><p>{request.title || 'Purchase request'}</p></div>
           <div><span>Request Type</span><strong>{request.request_type_display || 'Goods & services'}</strong></div>
-          <div><span>Estimated Total</span><strong><LuCircleDollarSign size={16}/>{money(total)}</strong></div>
+          <div><span>Estimated Total</span><strong><LuCircleDollarSign size={16}/>{formatMoney(total)}</strong></div>
         </section>
 
         <div className="finance-review-grid">
@@ -498,13 +467,13 @@ export default function RequestDetailsPage({
 
             <section className="finance-review-card">
               <h2><LuPackage size={15}/>Requested Items ({items.length})</h2>
-              <div className="finance-review-table-wrap"><table className="finance-review-table"><thead><tr><th>#</th><th>Item Description</th><th>Specifications</th><th>Qty</th><th>Unit Price (UGX)</th><th>Total (UGX)</th></tr></thead><tbody>{items.map((item, index) => <tr key={item.id}><td>{index + 1}</td><td>{item.custom_name || item.catalogue_item_name || 'Unspecified item'}</td><td>{item.custom_details || item.notes || request.technical_specifications || '—'}</td><td>{item.quantity}</td><td>{money(item.unit_price)}</td><td>{money(item.line_total ?? (Number(item.unit_price || 0) * item.quantity))}</td></tr>)}</tbody><tfoot><tr><td colSpan={5}>Estimated Total</td><td>{money(total)}</td></tr></tfoot></table></div>
+              <div className="finance-review-table-wrap"><table className="finance-review-table"><thead><tr><th>#</th><th>Item Description</th><th>Specifications</th><th>Qty</th><th>Unit Price (UGX)</th><th>Total (UGX)</th></tr></thead><tbody>{items.map((item, index) => <tr key={item.id}><td>{index + 1}</td><td>{item.custom_name || item.catalogue_item_name || 'Unspecified item'}</td><td>{item.custom_details || item.notes || request.technical_specifications || '—'}</td><td>{item.quantity}</td><td>{formatMoney(item.unit_price)}</td><td>{formatMoney(item.line_total ?? (Number(item.unit_price || 0) * item.quantity))}</td></tr>)}</tbody><tfoot><tr><td colSpan={5}>Estimated Total</td><td>{formatMoney(total)}</td></tr></tfoot></table></div>
             </section>
 
             <div className="finance-review-lower">
               <section className="finance-review-card">
                 <h2><LuCircleDollarSign size={15}/>Budget Information</h2>
-                {budget ? <dl className="finance-review-budget"><div><dt>Cost Centre</dt><dd>{request.cost_centre || '—'}</dd></div><div><dt>Allocated Budget</dt><dd>{money(budget.allocated)}</dd></div><div><dt>Committed</dt><dd>{money(budget.committed)}</dd></div><div><dt>Available Balance</dt><dd>{money(budget.available)}</dd></div><div><dt>After This Request</dt><dd>{money(budget.available_after_request)}</dd></div></dl> : <p className="finance-review-empty">Budget figures are not available on this page.</p>}
+                {budget ? <dl className="finance-review-budget"><div><dt>Cost Centre</dt><dd>{request.cost_centre || '—'}</dd></div><div><dt>Allocated Budget</dt><dd>{formatMoney(budget.allocated)}</dd></div><div><dt>Committed</dt><dd>{formatMoney(budget.committed)}</dd></div><div><dt>Available Balance</dt><dd>{formatMoney(budget.available)}</dd></div><div><dt>After This Request</dt><dd>{formatMoney(budget.available_after_request)}</dd></div></dl> : <p className="finance-review-empty">Budget figures are not available on this page.</p>}
               </section>
               <section className="finance-review-card">
                 <h2><LuPaperclip size={15}/>Supporting Documents ({request.attachments?.length ?? 0})</h2>
@@ -540,7 +509,7 @@ export default function RequestDetailsPage({
         </div>
 
         {confirmApproval && <ApprovalConfirmation busy={reviewing} error={actionError} onCancel={() => setConfirmApproval(false)} onConfirm={() => void decide('APPROVED')}/>}
-        {returnDialogOpen && canReturnRequest && (request.can_return || approvalReviewDesign) && request.status === 'SUBMITTED' && <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" role="presentation"><section role="dialog" aria-modal="true" aria-labelledby="return-revision-title" className="w-full max-w-lg rounded-xl border border-line bg-panel p-5 text-content shadow-xl"><h2 id="return-revision-title" className="text-lg font-semibold">Return for Clarification</h2><p className="mt-2 text-sm text-muted">Explain what the requester needs to correct.</p><label htmlFor="return-revision-reason" className="mt-4 block text-sm font-medium">Reason (at least 10 characters)</label><textarea id="return-revision-reason" value={returnReason} onChange={(event) => setReturnReason(event.target.value)} rows={4} maxLength={1000} disabled={reviewing} className="mt-1 w-full rounded-lg border border-line bg-surface p-3 text-content disabled:opacity-60"/>{actionError && <p role="alert" className="mt-3 text-sm text-rose-600 dark:text-rose-300">{actionError}</p>}<div className="mt-4 flex justify-end gap-2"><button type="button" className="rounded-lg border border-line px-4 py-2 text-sm" disabled={reviewing} onClick={() => setReturnDialogOpen(false)}>Cancel</button><button type="button" className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white" disabled={reviewing || returnReason.trim().length < 10} onClick={() => void decide('RETURNED', returnReason)}>Return request</button></div></section></div>}
+        {returnDialogOpen && canReturnRequest && (request.can_return || approvalReviewDesign) && request.status === 'SUBMITTED' && <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" role="presentation"><section role="dialog" aria-modal="true" aria-labelledby="return-revision-title" className="w-full max-w-lg rounded-xl border border-line bg-panel p-5 text-content shadow-xl"><h2 id="return-revision-title" className="text-lg font-semibold">Return for Clarification</h2><p className="mt-2 text-sm text-muted">Explain what the requester needs to correct.</p><label htmlFor="return-revision-reason" className="mt-4 block text-sm font-medium">Reason (at least 10 characters)</label><Textarea id="return-revision-reason" value={returnReason} onChange={(event) => setReturnReason(event.target.value)} rows={4} maxLength={1000} disabled={reviewing} className="mt-1 w-full" />{actionError && <p role="alert" className="mt-3 text-sm text-rose-600 dark:text-rose-300">{actionError}</p>}<div className="mt-4 flex justify-end gap-2"><button type="button" className="rounded-lg border border-line px-4 py-2 text-sm" disabled={reviewing} onClick={() => setReturnDialogOpen(false)}>Cancel</button><button type="button" className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white" disabled={reviewing || returnReason.trim().length < 10} onClick={() => void decide('RETURNED', returnReason)}>Return request</button></div></section></div>}
       </div>
     );
   }
@@ -575,17 +544,13 @@ export default function RequestDetailsPage({
             <p className="request-overview-byline">{byline}</p>
             <small className="request-overview-byline">
               {request.submitted_at
-                ? `Submitted ${formatDay(request.submitted_at)}`
-                : `Created ${formatDay(request.created_at)}`}
-              {request.required_date ? ` · Required by ${formatDay(request.required_date)}` : ''}
+                ? `Submitted ${formatDate(request.submitted_at)}`
+                : `Created ${formatDate(request.created_at)}`}
+              {request.required_date ? ` · Required by ${formatDate(request.required_date)}` : ''}
             </small>
           </div>
           <div className="request-overview-actions">
-            <span
-              className={`request-status-pill ${statusColors[statusKey] ?? 'bg-slate-500/15 text-slate-300'}`}
-            >
-              {statusText}
-            </span>
+            <StatusBadge status={status} />
             {request.is_emergency && (
               <span className="rounded-full bg-rose-500/15 px-3 py-1 text-xs font-semibold text-rose-600 dark:text-rose-300">
                 Emergency
@@ -606,8 +571,7 @@ export default function RequestDetailsPage({
               </button>
             )}
             <p className="request-overview-total">
-              {request.request_type_display || 'Goods & services'} · UGX{' '}
-              {total.toLocaleString('en-UG')}
+              {request.request_type_display || 'Goods & services'} · {formatMoney(total)}
             </p>
           </div>
         </div>
@@ -674,7 +638,7 @@ export default function RequestDetailsPage({
                   <dd>
                     {request.estimated_procurement_amount == null
                       ? '—'
-                      : `UGX ${Number(request.estimated_procurement_amount).toLocaleString('en-UG')}`}
+                      : formatMoney(request.estimated_procurement_amount)}
                   </dd>
                 </div>
                 <div>
@@ -710,7 +674,7 @@ export default function RequestDetailsPage({
                     {item.notes && <small>{item.notes}</small>}
                   </span>
                   <span>
-                    {item.quantity} {item.unit} · UGX {Number(item.line_total ?? (Number(item.unit_price || 0) * item.quantity)).toLocaleString('en-UG')}
+                    {item.quantity} {item.unit} · {formatMoney(item.line_total ?? (Number(item.unit_price || 0) * item.quantity))}
                   </span>
                 </li>
               ))}
@@ -829,13 +793,11 @@ export default function RequestDetailsPage({
               Saving review decision…
             </p>
           )}
-          <textarea
+          <Textarea
             id="review-comment"
             value={comment}
             onChange={(event) => setComment(event.target.value)}
-            rows={3}
-            className="mt-1 w-full rounded-lg border border-line bg-surface p-3 text-content"
-          />
+            rows={3} className="mt-1 w-full" />
           {actionError && (
             <p role="alert" className="mt-2 text-sm text-rose-600 dark:text-rose-300">
               {actionError}
@@ -894,16 +856,15 @@ export default function RequestDetailsPage({
             <label htmlFor="return-revision-reason" className="mt-4 block text-sm font-medium">
               Reason (at least 10 characters)
             </label>
-            <textarea
+            <Textarea
               id="return-revision-reason"
               value={returnReason}
               onChange={(event) => setReturnReason(event.target.value)}
               rows={4}
               maxLength={1000}
               disabled={reviewing}
-              className="mt-1 w-full rounded-lg border border-line bg-surface p-3 text-content disabled:opacity-60"
-              aria-describedby="return-revision-help"
-            />
+
+              aria-describedby="return-revision-help" className="mt-1 w-full" />
             <p id="return-revision-help" className="mt-1 text-xs text-muted">
               {returnReason.trim().length < 10
                 ? `${10 - returnReason.trim().length} more characters required.`

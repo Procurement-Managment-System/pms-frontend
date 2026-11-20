@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { LuLoaderCircle, LuX } from 'react-icons/lu';
+import { LuLoaderCircle } from 'react-icons/lu';
 import { request } from '../../api/client.ts';
+import { Dialog, Input, Select, Textarea } from '../../design-system/ui/index.ts';
 
 type StaffMember = { id: number; full_name: string; username?: string };
 type StaffResponse = StaffMember[] | { results?: StaffMember[] };
@@ -58,17 +59,8 @@ export function DelegationFormDialog({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/40 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <section role="dialog" aria-modal="true" aria-labelledby="delegation-dialog-title" className="w-full max-w-xl rounded-xl border border-line bg-panel p-5 shadow-2xl">
-        <header className="mb-4 flex items-start justify-between gap-4">
-          <div>
-            <p className="mb-1 text-xs font-semibold text-muted">Approval queue</p>
-            <h2 id="delegation-dialog-title" className="m-0 text-xl font-bold">Delegate approval</h2>
-            <p className="mb-0 mt-1 text-xs text-muted">Assign a covering approver for a defined period.</p>
-          </div>
-          <button type="button" aria-label="Close delegation form" onClick={onClose} className="grid size-8 place-items-center rounded-md text-muted hover:bg-surface"><LuX size={17} /></button>
-        </header>
-        {saved ? (
+    <Dialog open onClose={onClose} title="Delegate approval" description="Assign a covering approver for a defined period." closeLabel="Close delegation form">
+{saved ? (
           <div role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
             Delegation saved successfully.
             <div className="mt-4 flex justify-end"><button type="button" className="primary-button" onClick={onClose}>Done</button></div>
@@ -77,23 +69,23 @@ export function DelegationFormDialog({ onClose }: { onClose: () => void }) {
           <form onSubmit={(event) => void submit(event)} className="grid gap-4">
             {error && <p role="alert" className="m-0 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">{error}</p>}
             <label className="grid gap-1.5 text-xs font-semibold text-content">Delegating user
-              <select required value={delegatorId} onChange={(event) => setDelegatorId(event.target.value)} disabled={loading || staff.length === 0} className="h-10 rounded-md border border-line bg-panel px-3 font-normal">
+              <Select required value={delegatorId} onChange={(event) => setDelegatorId(event.target.value)} disabled={loading || staff.length === 0}>
                 <option value="">{loading ? 'Loading users…' : 'Select a user'}</option>
                 {staff.map((member) => <option key={member.id} value={member.id}>{member.full_name || member.username}</option>)}
-              </select>
+              </Select>
             </label>
             <label className="grid gap-1.5 text-xs font-semibold text-content">Covering user
-              <select required value={delegateId} onChange={(event) => setDelegateId(event.target.value)} disabled={loading || staff.length === 0} className="h-10 rounded-md border border-line bg-panel px-3 font-normal">
+              <Select required value={delegateId} onChange={(event) => setDelegateId(event.target.value)} disabled={loading || staff.length === 0}>
                 <option value="">{loading ? 'Loading users…' : 'Select a covering user'}</option>
                 {staff.filter((member) => String(member.id) !== delegatorId).map((member) => <option key={member.id} value={member.id}>{member.full_name || member.username}</option>)}
-              </select>
+              </Select>
             </label>
             <label className="grid gap-1.5 text-xs font-semibold text-content">Reason for delegation
-              <textarea required rows={3} value={reason} onChange={(event) => setReason(event.target.value)} className="resize-y rounded-md border border-line bg-panel px-3 py-2 font-normal" />
+              <Textarea required rows={3} value={reason} onChange={(event) => setReason(event.target.value)} />
             </label>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <label className="grid gap-1.5 text-xs font-semibold text-content">Start date<input type="date" required value={startDate} onChange={(event) => setStartDate(event.target.value)} className="h-10 rounded-md border border-line bg-panel px-3 font-normal" /></label>
-              <label className="grid gap-1.5 text-xs font-semibold text-content">End date<input type="date" required min={startDate || undefined} value={endDate} onChange={(event) => setEndDate(event.target.value)} className="h-10 rounded-md border border-line bg-panel px-3 font-normal" /></label>
+              <label className="grid gap-1.5 text-xs font-semibold text-content">Start date<Input type="date" required value={startDate} onChange={(event) => setStartDate(event.target.value)} /></label>
+              <label className="grid gap-1.5 text-xs font-semibold text-content">End date<Input type="date" required min={startDate || undefined} value={endDate} onChange={(event) => setEndDate(event.target.value)} /></label>
             </div>
             {!loading && staff.length === 0 && !error && <p role="status" className="m-0 text-xs text-muted">No eligible users are available.</p>}
             <footer className="flex justify-end gap-2 border-t border-line pt-4">
@@ -102,7 +94,6 @@ export function DelegationFormDialog({ onClose }: { onClose: () => void }) {
             </footer>
           </form>
         )}
-      </section>
-    </div>
+</Dialog>
   );
 }

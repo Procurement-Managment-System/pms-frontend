@@ -110,8 +110,7 @@
   min-height: 32px;
   overflow-wrap: anywhere;
 }
-.request-progress-role,
-.request-progress-date {
+.request-progress-role {
   color: var(--muted);
   font-size: 11px;
   line-height: 1.4;

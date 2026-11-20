@@ -1,3 +1,4 @@
+import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
 import { createServer as createHttpServer } from 'node:http';
 import { join } from 'node:path';
@@ -16,7 +17,7 @@ const httpServer = createHttpServer();
 async function render(patch: Partial<Props> = {}) {
   server ??= await createServer({
     configFile: 'vite.config.ts',
-    cacheDir: join(process.env.TEMP ?? '.', `greenhill-catalogue-browser-${process.pid}`),
+    cacheDir: join(tmpdir(), `greenhill-catalogue-browser-${process.pid}`),
     optimizeDeps: { noDiscovery: true, include: [] },
     server: { middlewareMode: true, hmr: false, ws: { server: httpServer } },
     appType: 'custom',

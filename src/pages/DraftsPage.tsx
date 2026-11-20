@@ -6,6 +6,7 @@ import FilterCard from '../components/Requests/FilterCard.tsx';
 import DraftsTable from '../components/Requests/Draftstable.tsx';
 import { Calendar } from '../components/admin-dashboard/Calendar.tsx';
 import { requisitionService } from '../api/requisitions/RequisitionService.ts';
+import { formatDate } from '../lib/format/index.ts';
 
 interface DraftsPageProps {
   onEditDraft: (draftId: number) => void;
@@ -170,7 +171,7 @@ export default function DraftsPage({ onEditDraft, alignFiltersForRole = false }:
             <StatCard
               title="Last updated"
               value={
-                recentDraft ? new Date(recentDraft.updated_at).toLocaleDateString('en-GB') : '—'
+                recentDraft ? formatDate(recentDraft.updated_at) : '—'
               }
               icon={LuClock}
               tone="pink"

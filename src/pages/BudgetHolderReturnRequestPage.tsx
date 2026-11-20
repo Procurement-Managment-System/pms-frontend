@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Card } from '../components/ui/Card.tsx';
+import { DashboardPanel } from '../components/dashboard/index.ts';
 import type { RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import '../styles/budget-holder/return-correction.css';
+import { formatMoney } from '../lib/format/index.ts';
 
 const pendingStatuses = [
   { label: 'Pending', count: 3, tone: 'pending' },
@@ -21,13 +22,10 @@ const workflowTicks = Array.from({ length: 11 }, (_, index) => {
     complete: index < 7,
   };
 });
-const requestMoney = new Intl.NumberFormat('en-UG', { style: 'currency', currency: 'UGX', currencyDisplay: 'code', maximumFractionDigits: 0 });
-
 function PendingStatusCard() {
   return (
-    <Card
+    <DashboardPanel
       title="Pending status"
-      titleId="pending-status-title"
       className="return-correction-summary-card"
     >
       <div className="return-correction-status-content">
@@ -47,15 +45,14 @@ function PendingStatusCard() {
           ))}
         </ul>
       </div>
-    </Card>
+    </DashboardPanel>
   );
 }
 
 function CurrentPeriodCard() {
   return (
-    <Card
+    <DashboardPanel
       title="Current period"
-      titleId="current-period-title"
       className="return-correction-summary-card"
     >
       <div className="return-correction-period-content">
@@ -73,15 +70,14 @@ function CurrentPeriodCard() {
           ))}
         </div>
       </div>
-    </Card>
+    </DashboardPanel>
   );
 }
 
 function WorkflowProgressCard() {
   return (
-    <Card
+    <DashboardPanel
       title="Workflow progress"
-      titleId="workflow-progress-title"
       className="return-correction-summary-card"
     >
       <div className="return-correction-workflow-content">
@@ -107,15 +103,14 @@ function WorkflowProgressCard() {
         </svg>
         <strong className="return-correction-workflow-state">ACTIVE</strong>
       </div>
-    </Card>
+    </DashboardPanel>
   );
 }
 
 function WorkflowRelatedItemsCard({ onViewBudget, record }: { onViewBudget: () => void; record: RequisitionRecord }) {
   return (
-    <Card
+    <DashboardPanel
       title="Workflow & related items"
-      titleId="return-workflow-title"
       className="return-correction-workflow-card"
       action={<span className="return-correction-workflow-badge">IN PROGRESS</span>}
     >
@@ -156,7 +151,7 @@ function WorkflowRelatedItemsCard({ onViewBudget, record }: { onViewBudget: () =
           <li>Budget check passed automatically</li>
         </ul>
       </section>
-    </Card>
+    </DashboardPanel>
   );
 }
 
@@ -174,9 +169,8 @@ function ReturnWithCommentsSection({
   const reasonIsInvalid = reason.trim().length < 10;
 
   return (
-    <Card
+    <DashboardPanel
       title="Return with comments"
-      titleId="return-comments-title"
       className="return-correction-form-card"
     >
       <div className="return-correction-form-fields">
@@ -194,7 +188,7 @@ function ReturnWithCommentsSection({
         </label>
         <label className="return-correction-field" htmlFor="return-request-amount">
           <span>Request amount</span>
-          <input id="return-request-amount" value={record.estimated_total == null ? 'Price pending' : requestMoney.format(Number(record.estimated_total))} readOnly />
+          <input id="return-request-amount" value={record.estimated_total == null ? 'Price pending' : formatMoney(Number(record.estimated_total))} readOnly />
         </label>
         <label className="return-correction-field" htmlFor="return-budget-status">
           <span>Budget status</span>
@@ -253,7 +247,7 @@ function ReturnWithCommentsSection({
           </ul>
         )}
       </div>
-    </Card>
+    </DashboardPanel>
   );
 }
 
@@ -266,9 +260,8 @@ const relatedRecords = [
 
 function RelatedRecordsSection({ requestId }: { requestId: number }) {
   return (
-    <Card
+    <DashboardPanel
       title="Related records"
-      titleId="related-records-title"
       className="return-correction-records-card"
     >
       <ul className="return-correction-records-grid">
@@ -282,7 +275,7 @@ function RelatedRecordsSection({ requestId }: { requestId: number }) {
           </li>
         ))}
       </ul>
-    </Card>
+    </DashboardPanel>
   );
 }
 

@@ -2,27 +2,8 @@ import { useState } from 'react';
 import { LuCheck, LuDownload, LuX } from 'react-icons/lu';
 import type { RequisitionRecord } from '../../api/requisitions/requisitions.ts';
 import { ApprovalConfirmation } from '../Requests/ApprovalConfirmation.tsx';
-
-const money = new Intl.NumberFormat('en-UG', {
-  style: 'currency',
-  currency: 'UGX',
-  currencyDisplay: 'code',
-  maximumFractionDigits: 0,
-});
-
-function formatMoney(value: string | number | null | undefined) {
-  if (value == null || value === '') return '—';
-  const amount = Number(value);
-  return Number.isFinite(amount) ? money.format(amount) : '—';
-}
-
-function formatDate(value: string | null | undefined) {
-  if (!value) return '—';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? '—'
-    : date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-}
+import { formatDate, formatMoney } from '../../lib/format/index.ts';
+import { Textarea } from '../../design-system/ui/index.ts';
 
 export function ApprovalReviewDialog({
   record,
@@ -67,7 +48,7 @@ export function ApprovalReviewDialog({
         <header className="flex items-start justify-between gap-3">
           <div>
             <h2 id="approval-review-dialog-title" className="m-0 flex items-center gap-2 text-lg font-bold">
-              Request Details <span className="rounded-full bg-violet-100 px-2.5 py-1 text-xs font-semibold text-[#704cf3]">{canReview ? 'For Review' : record.status_display}</span>
+              Request Details <span className="rounded-full bg-violet-100 px-2.5 py-1 text-xs font-semibold text-brand-500">{canReview ? 'For Review' : record.status_display}</span>
             </h2>
             <p className="mb-0 mt-2 text-sm font-bold">REQ-{String(record.id).padStart(4, '0')}</p>
             <p className="mb-0 mt-1 text-sm text-muted">{record.title || 'Purchase request'}</p>
@@ -89,7 +70,7 @@ export function ApprovalReviewDialog({
             <div className="grid grid-cols-3 gap-2 text-xs">
               <div><span className="block text-muted">Allocated</span><strong className="mt-1 block">{formatMoney(budget?.allocated)}</strong></div>
               <div><span className="block text-muted">Committed</span><strong className="mt-1 block">{formatMoney(budget?.committed)}</strong></div>
-              <div><span className="block text-muted">Available</span><strong className="mt-1 block text-[#704cf3]">{formatMoney(budget?.available)}</strong></div>
+              <div><span className="block text-muted">Available</span><strong className="mt-1 block text-brand-500">{formatMoney(budget?.available)}</strong></div>
             </div>
           </section>
 
@@ -105,14 +86,14 @@ export function ApprovalReviewDialog({
         </>}
 
         {reasonMode === 'reject' && <label className="mt-3 grid gap-1 text-sm font-medium">Reason for rejection
-          <textarea rows={3} value={reason} disabled={saving} onChange={(event) => setReason(event.target.value)} placeholder="Explain why this request is being rejected" className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm" />
+          <Textarea rows={3} value={reason} disabled={saving} onChange={(event) => setReason(event.target.value)} placeholder="Explain why this request is being rejected" className="w-full" />
         </label>}
         {error && <p role="alert" className="mb-0 mt-3 text-sm text-rose-600">{error}</p>}
 
         <footer className="mt-4 flex flex-wrap justify-end gap-2 border-t border-line pt-3">
-          {canReview && <button type="button" disabled={loading || saving || (reasonMode === 'reject' && !reason.trim())} onClick={() => reasonMode === 'reject' ? void onReject(reason) : (setReason(''), setReasonMode('reject'))} className="rounded-lg bg-[#704cf3] px-3 py-2 text-sm font-semibold text-white hover:bg-[#603de6] disabled:cursor-not-allowed disabled:opacity-50">{reasonMode === 'reject' ? 'Confirm rejection' : 'Reject'}</button>}
-          <button type="button" disabled={saving} onClick={onClose} className="rounded-lg border border-[#704cf3] px-3 py-2 text-sm font-semibold text-[#704cf3] hover:bg-violet-50 disabled:opacity-50">Return</button>
-          {canReview && <button type="button" disabled={loading || saving || !canApprove} title={!canApprove ? 'A valid department budget and complete request pricing are required before approval.' : undefined} onClick={() => setApprovalConfirmationOpen(true)} className="inline-flex items-center gap-1.5 rounded-lg bg-[#704cf3] px-3 py-2 text-sm font-semibold text-white hover:bg-[#603de6] disabled:cursor-not-allowed disabled:opacity-50"><LuCheck size={15}/>{saving ? 'Approving…' : 'Verify & Approve'}</button>}
+          {canReview && <button type="button" disabled={loading || saving || (reasonMode === 'reject' && !reason.trim())} onClick={() => reasonMode === 'reject' ? void onReject(reason) : (setReason(''), setReasonMode('reject'))} className="rounded-lg bg-brand-500 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50">{reasonMode === 'reject' ? 'Confirm rejection' : 'Reject'}</button>}
+          <button type="button" disabled={saving} onClick={onClose} className="rounded-lg border border-brand-500 px-3 py-2 text-sm font-semibold text-brand-500 hover:bg-violet-50 disabled:opacity-50">Return</button>
+          {canReview && <button type="button" disabled={loading || saving || !canApprove} title={!canApprove ? 'A valid department budget and complete request pricing are required before approval.' : undefined} onClick={() => setApprovalConfirmationOpen(true)} className="inline-flex items-center gap-1.5 rounded-lg bg-brand-500 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50"><LuCheck size={15}/>{saving ? 'Approving…' : 'Verify & Approve'}</button>}
         </footer>
       </section>
       {approvalConfirmationOpen && <ApprovalConfirmation

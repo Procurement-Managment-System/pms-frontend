@@ -2,6 +2,7 @@ import type {
   RequisitionRecord,
   RequisitionTracking,
 } from '../api/requisitions/requisitions.ts';
+import { REQUISITION_STATUSES, requisitionDisplayStatus } from '../lib/status/index.ts';
 
 export const requestListFilters = ['All', 'Pending', 'Approved', 'Rejected'] as const;
 export type RequestListFilter = (typeof requestListFilters)[number] | 'Draft' | 'Submitted' | 'Returned' | 'Drafts' | 'Emergency';
@@ -30,15 +31,6 @@ export const sampleDepartmentHeadRequests: RequisitionRecord[] = [
   },
 ];
 
-export function requestStatusDisplay(record: RequisitionRecord, tracking?: RequisitionTracking) {
-  const label = requestStatusLabel(record, tracking);
-  const color = label === 'Rejected' ? 'rejected'
-    : label === 'Returned' ? 'returned'
-    : label === 'Approved' || label === 'Received' || label === 'Delivered' || label === 'Verified' ? 'approved'
-      : label === 'Draft' ? 'draft' : 'submitted';
-  return { label, color };
-}
-
 export function requestStatusValue(
   record: RequisitionRecord,
   tracking?: RequisitionTracking,
@@ -47,14 +39,12 @@ export function requestStatusValue(
   return record.status;
 }
 
+/** The label a Department Head sees for a request, from the shared status table. */
 export function requestStatusLabel(
   record: RequisitionRecord,
   tracking?: RequisitionTracking,
 ): string {
-  if (record.status === 'DRAFT' && (tracking?.latest_review ?? tracking?.reviews?.at(-1))?.decision === 'rejected') return 'Rejected';
-  if (tracking?.needs_changes) return 'Returned';
-  if (record.status === 'DRAFT') return 'Draft';
-  return record.status_display || record.status;
+  return requisitionDisplayStatus(record, tracking).label;
 }
 
 export function matchesRequestFilter(
@@ -67,16 +57,16 @@ export function matchesRequestFilter(
       return true;
     case 'Draft':
     case 'Drafts':
-      return requestStatusLabel(record, tracking) === 'Draft';
+      return requestStatusLabel(record, tracking) === REQUISITION_STATUSES.DRAFT.label;
     case 'Submitted':
     case 'Pending':
       return record.status === 'SUBMITTED' && !tracking?.needs_changes;
     case 'Approved':
       return record.status === 'APPROVED' && !tracking?.needs_changes;
     case 'Rejected':
-      return requestStatusLabel(record, tracking) === 'Rejected';
+      return requestStatusLabel(record, tracking) === REQUISITION_STATUSES.REJECTED.label;
     case 'Returned':
-      return requestStatusLabel(record, tracking) === 'Returned';
+      return requestStatusLabel(record, tracking) === REQUISITION_STATUSES.RETURNED_FOR_REVISION.label;
     case 'Emergency':
       return record.is_emergency;
   }

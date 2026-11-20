@@ -1,8 +1,8 @@
 /* A single presentation layer for operational workspaces. Existing role
    pages retain their controls, metrics, content and data connections. */
 #root :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog)) {
-  --operations-primary: #704cf3;
-  --operations-button: #704cf3;
+  --operations-primary: var(--color-brand-500);
+  --operations-button: var(--color-brand-500);
   --operations-positive: #238463;
   --operations-warning: #94650d;
   --operations-danger: #bd4962;
@@ -25,14 +25,14 @@
 #root
   :is(.app.operations-shell.dark, .department-head-screen:not(.non-catalogue-dialog).theme-dark) {
   --operations-primary: #b3a0ff;
-  --surface: #1d2132;
+  --surface: var(--gh-dark-topbar);
   --shell: #23283c;
-  --panel: #252a41;
+  --panel: var(--gh-dark-card);
   --table: #30364d;
-  --content: #f1f3f8;
-  --muted: #aab2c5;
+  --content: var(--gh-dark-primary);
+  --muted: var(--gh-dark-secondary);
   --subtle: #9ba6be;
-  --line: #3a4058;
+  --line: var(--gh-dark-border);
   --operations-positive: #75dda8;
   --operations-warning: #f2ca72;
   --operations-danger: #ff9aaf;
@@ -401,28 +401,13 @@
   gap: 12px;
   margin-bottom: 16px;
 }
-.operations-toolbar > select,
-.operations-search {
+.operations-toolbar > select {
   min-height: 40px;
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 8px 12px;
   background: var(--panel);
   color: var(--muted);
-}
-.operations-search {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  flex: 1;
-}
-.operations-search input {
-  min-width: 0;
-  width: 100%;
-  border: 0;
-  background: transparent;
-  color: var(--content);
 }
 .operations-actions {
   display: flex;
@@ -1085,9 +1070,6 @@ body:has(.department-head-screen:not(.non-catalogue-dialog).theme-light) {
 #root .operations-shell .operations-chart-grid > .operations-panel {
   min-height: 260px;
 }
-#root .operations-shell .operations-donut {
-  min-height: 190px;
-}
 @media (max-width: 600px) {
   #root .operations-shell .workspace-dashboard-header h1 {
     font-size: 26px !important;
@@ -1104,10 +1086,6 @@ body:has(.department-head-screen:not(.non-catalogue-dialog).theme-light) {
   height: 40px;
   padding-top: 0;
   padding-bottom: 0;
-}
-#root .app.operations-shell .operations-gauge {
-  max-width: 220px;
-  margin-top: 12px;
 }
 @media (max-width: 600px) {
   #root .app.operations-shell main .workspace-dashboard .workspace-dashboard-header h1 {

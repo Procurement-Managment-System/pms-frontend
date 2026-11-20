@@ -9,20 +9,19 @@ import {
   LuSearch,
   LuX,
 } from 'react-icons/lu';
-import { DepartmentHeadHeader } from '../components/layout/DepartmentHeadHeader.tsx';
-import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from '../components/layout/DepartmentHeadSidebar.tsx';
+import { DepartmentHeadFrame } from '../components/layout/DepartmentHeadFrame.tsx';
 import { requisitionsApi, type RequisitionApprovalHistory, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { emitToast } from '../hooks/useToast.ts';
 import { acquireApprovalDecisionLock, getReviewableApprovals } from '../utils/departmentHeadApprovals.ts';
 import '../styles/department-head/createPurchaseRequest.css';
 import '../styles/department-head/departmentApprovals.css';
+import { formatDateTime, formatMoney } from '../lib/format/index.ts';
 
 type Tab = 'pending' | 'approved' | 'rejected' | 'returned' | 'all';
 type Sort = 'oldest' | 'newest' | 'highest' | 'lowest' | 'priority';
 type Filters = { department: string; priority: string; status: string; supplier: string; requestType: string; submitted: string };
 
 const emptyFilters: Filters = { department: '', priority: '', status: '', supplier: '', requestType: '', submitted: '' };
-const formatMoney = (amount: number | null) => amount === null ? 'Not provided' : `UGX ${new Intl.NumberFormat('en-UG').format(amount)}`;
 const requestCode = (id: number) => `PR-${String(id).padStart(4, '0')}`;
 const requestAmount = (record: RequisitionRecord): number | null => {
   if (!record.items.length || record.items.some((item) => item.unit_price == null)) return null;
@@ -45,31 +44,15 @@ const statusOf = (record: RequisitionRecord): Tab | 'returned' => {
   return 'pending';
 };
 
-const historyDate = (value: string | null | undefined) => {
-  if (!value) return '—';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? '—'
-    : new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
-};
-
 interface DepartmentHeadApprovalsPageProps {
   dark: boolean;
   toggleTheme: () => void;
-  onOpenRequests: () => void;
-  onOpenDashboard: () => void;
-  onOpenBudgets?: () => void;
-  onOpenReports?: () => void;
-  onOpenProfile?: () => void;
-  onOpenHelp?: () => void;
   onReviewRequest: (requestId: number) => void;
 }
 
 export function DepartmentHeadApprovalsPage({
-  dark, toggleTheme, onOpenRequests, onOpenDashboard,
-  onOpenBudgets, onOpenReports, onOpenHelp, onOpenProfile, onReviewRequest,
+  dark, toggleTheme, onReviewRequest,
 }: DepartmentHeadApprovalsPageProps) {
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<Tab>('pending');
@@ -162,16 +145,6 @@ export function DepartmentHeadApprovalsPage({
   const sessionCapacity = sessionDecided + sessionRemaining;
   const sessionPercent = sessionCapacity ? Math.round(sessionDecided / sessionCapacity * 100) : 0;
   const completedQueueUnavailable = ['approved', 'rejected', 'returned'].includes(tab) && displayedBase.length === 0;
-
-  const handleNavigation = (page: DepartmentHeadNavPage) => {
-    setMobileNavOpen(false);
-    if (page === 'overview') onOpenDashboard();
-    else if (page === 'requests') onOpenRequests();
-    else if (page === 'budgets') onOpenBudgets?.();
-    else if (page === 'reports') onOpenReports?.();
-    else if (page === 'help') onOpenHelp?.();
-    else if (page === 'profile') onOpenProfile?.();
-  };
 
   const review = (record: RequisitionRecord) => {
     onReviewRequest(record.id);
@@ -296,13 +269,16 @@ export function DepartmentHeadApprovalsPage({
   );
 
   return (
-    <div className={`purchase-screen department-head-screen approvals-workspace ${dark ? 'theme-dark' : 'theme-light'}`}>
-      <DepartmentHeadSidebar activePage="approvals" dark={dark} mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} toggleTheme={toggleTheme} approvalCount={pending.length} onNavigate={handleNavigation} />
-      <div className="purchase-content">
-        <DepartmentHeadHeader showSearchIcon searchPlaceholder="Search by name, request ID, supplier..." onOpenMenu={() => setMobileNavOpen((open) => !open)} onOpenProfile={onOpenProfile} />
-        <main className="purchase-main approval-main">
+    <DepartmentHeadFrame
+      dark={dark}
+      toggleTheme={toggleTheme}
+      activePage="approvals"
+      approvalCount={pending.length}
+      className="approvals-workspace"
+      mainClassName="purchase-main approval-main"
+    >
           <header className="approval-page-heading">
-            <div><p className="department-head-breadcrumb">Department Head / Approvals</p><h1>Approvals</h1><p className="approval-page-description">Review and approve requisitions awaiting your decision.</p>{departments.length > 0 && <p className="approval-department-context">Review queue: {departments.join(', ')}</p>}</div>
+            <div><p className="department-head-breadcrumb">Department Head / Approvals</p><h1>Approvals</h1><p className="approval-page-description">Review and approve department requests and purchase orders.</p>{departments.length > 0 && <p className="approval-department-context">Review queue: {departments.join(', ')}</p>}</div>
             <button className="approval-history-button" type="button" onClick={() => { setHistoryOpen(true); setHistoryRequestId(''); setApprovalHistory(null); setHistoryError(''); }}><LuHistory size={17} />View Approval History</button>
           </header>
 
@@ -360,12 +336,11 @@ export function DepartmentHeadApprovalsPage({
             {loading ? <div className="approval-empty" role="status"><span className="approval-loading-indicator" aria-hidden="true" /><strong>Loading approvals…</strong></div> : filtered.length ? filtered.map((record) => renderRequest(record)) : <div className="approval-empty"><LuFileText size={22} /><strong>{completedQueueUnavailable ? `No ${tab} records are available from the review queue.` : search || Object.values(filters).some(Boolean) ? 'No matching requests' : 'No approvals'}</strong><span>{completedQueueUnavailable ? 'Completed approvals are not available here yet.' : search || Object.values(filters).some(Boolean) ? 'Try changing your search or filters.' : 'Requests will appear here when they are available in your approval queue.'}</span></div>}
           </section>
 
-          <footer className="approval-footer"><span>GreenHill PMS · Department Head Approvals</span><span>Only requests assigned to your approval authority can be reviewed.</span></footer>
-        </main>
+          {/* A div, not a footer: the shared app shell hides page footers. */}
+          <div className="approval-footer"><span>GreenHill PMS · Department Head Approvals</span><span>Only requests assigned to your approval authority can be reviewed.</span></div>
         {approvalTarget && <div className="approval-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !decisionBusy) setApprovalTarget(null); }}><section className="approval-decision-modal" role="dialog" aria-modal="true" aria-labelledby="approval-confirm-title"><header><div><p>Approve request</p><h2 id="approval-confirm-title">Confirm approval</h2></div><button type="button" onClick={() => setApprovalTarget(null)} disabled={decisionBusy} aria-label="Close approval confirmation"><LuX size={18} /></button></header><p>Approve <strong>{requestCode(approvalTarget.id)} · {approvalTarget.title || itemTitle(approvalTarget)}</strong>? The request will move to the next approval stage.</p>{decisionError && <p className="approval-modal-error" role="alert">{decisionError}</p>}<footer><button className="approval-button-secondary" type="button" disabled={decisionBusy} onClick={() => setApprovalTarget(null)}>Cancel</button><button className="approval-button-primary" type="button" disabled={decisionBusy} onClick={() => void submitApproval()}>{decisionBusy ? 'Approving…' : 'Confirm approval'}</button></footer></section></div>}
         {returnTarget && <div className="approval-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !decisionBusy) setReturnTarget(null); }}><section className="approval-decision-modal" role="dialog" aria-modal="true" aria-labelledby="approval-return-title"><header><div><p>Return request</p><h2 id="approval-return-title">Reason for return</h2></div><button type="button" onClick={() => setReturnTarget(null)} disabled={decisionBusy} aria-label="Close return dialog"><LuX size={18} /></button></header><p>Explain what needs correction for <strong>{requestCode(returnTarget.id)} · {returnTarget.title || itemTitle(returnTarget)}</strong>. The requester will see this reason with the returned status.</p><label className="approval-reason-field">Return reason<textarea autoFocus value={returnReason} maxLength={1000} rows={5} onChange={(event) => setReturnReason(event.target.value)} placeholder="Describe what needs correction…" /></label><div className="approval-reason-meta"><span>{returnReason.trim().length}/1000 characters (minimum 10)</span>{decisionError && <span role="alert">{decisionError}</span>}</div><footer><button className="approval-button-secondary" type="button" disabled={decisionBusy} onClick={() => setReturnTarget(null)}>Cancel</button><button className="approval-button-primary" type="button" disabled={decisionBusy || returnReason.trim().length < 10} onClick={() => void submitReturn()}>{decisionBusy ? 'Returning…' : 'Submit return'}</button></footer></section></div>}
         {rejectTarget && <div className="approval-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !decisionBusy) setRejectTarget(null); }}><section className="approval-decision-modal" role="dialog" aria-modal="true" aria-labelledby="approval-reject-title"><header><div><p>Reject request</p><h2 id="approval-reject-title">Reason for rejection</h2></div><button type="button" onClick={() => setRejectTarget(null)} disabled={decisionBusy} aria-label="Close rejection dialog"><LuX size={18} /></button></header><p>Explain why <strong>{requestCode(rejectTarget.id)} · {rejectTarget.title || itemTitle(rejectTarget)}</strong> is rejected. The requester will see this reason and may edit and resubmit it.</p><label className="approval-reason-field">Rejection reason<textarea autoFocus value={rejectReason} maxLength={1000} rows={5} onChange={(event) => setRejectReason(event.target.value)} placeholder="Describe why this request cannot proceed…" /></label><div className="approval-reason-meta"><span>{rejectReason.trim().length}/1000 characters (minimum 10)</span>{decisionError && <span role="alert">{decisionError}</span>}</div><footer><button className="approval-button-secondary" type="button" disabled={decisionBusy} onClick={() => setRejectTarget(null)}>Cancel</button><button className="approval-button-primary" type="button" disabled={decisionBusy || rejectReason.trim().length < 10} onClick={() => void submitReject()}>{decisionBusy ? 'Rejecting…' : 'Confirm rejection'}</button></footer></section></div>}
-      </div>
 
           {historyOpen && <div className="approval-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setHistoryOpen(false); }}>
             <section className="approval-history-modal" role="dialog" aria-modal="true" aria-labelledby="approval-history-title">
@@ -378,15 +353,15 @@ export function DepartmentHeadApprovalsPage({
                 {!historyLoading && approvalHistory && <>
                   <h3>{requestCode(approvalHistory.requisition)} · {approvalHistory.title}</h3>
                   <h4>Workflow stages</h4>
-                  {approvalHistory.stages.length ? approvalHistory.stages.map((stage) => <div className="approval-history-row" key={`stage-${stage.id}`}><span><b>{stage.name}</b><small>{stage.role || 'Role not specified'}</small></span><span>{stage.state.replaceAll('_', ' ')}</span><span>{stage.approver || (stage.approver_id ? `User ID: ${stage.approver_id}` : '—')}</span><span>{stage.comment || '—'}</span><span>{historyDate(stage.acted_at)}</span></div>) : <div className="approval-empty">No workflow stages were returned.</div>}
+                  {approvalHistory.stages.length ? approvalHistory.stages.map((stage) => <div className="approval-history-row" key={`stage-${stage.id}`}><span><b>{stage.name}</b><small>{stage.role || 'Role not specified'}</small></span><span>{stage.state.replaceAll('_', ' ')}</span><span>{stage.approver || (stage.approver_id ? `User ID: ${stage.approver_id}` : '—')}</span><span>{stage.comment || '—'}</span><span>{formatDateTime(stage.acted_at)}</span></div>) : <div className="approval-empty">No workflow stages were returned.</div>}
                   <h4>Recorded actions</h4>
-                  {approvalHistory.history.length ? approvalHistory.history.map((entry) => <div className="approval-history-row" key={`history-${entry.id}`}><span><b>{entry.stage || 'Stage unavailable'}</b><small>{entry.action}</small></span><span>{entry.action}</span><span>{entry.approver || (entry.approver_id ? `User ID: ${entry.approver_id}` : '—')}</span><span>{entry.details || '—'}</span><span>{historyDate(entry.timestamp)}</span></div>) : <div className="approval-empty">No approval actions have been recorded.</div>}
+                  {approvalHistory.history.length ? approvalHistory.history.map((entry) => <div className="approval-history-row" key={`history-${entry.id}`}><span><b>{entry.stage || 'Stage unavailable'}</b><small>{entry.action}</small></span><span>{entry.action}</span><span>{entry.approver || (entry.approver_id ? `User ID: ${entry.approver_id}` : '—')}</span><span>{entry.details || '—'}</span><span>{formatDateTime(entry.timestamp)}</span></div>) : <div className="approval-empty">No approval actions have been recorded.</div>}
                 </>}
                 {!historyLoading && !approvalHistory && !historyError && <div className="approval-empty">Enter a request reference to view its approval history.</div>}
               </div>
               <p className="approval-history-note"><LuDownload size={13} />You can view approval history for requests you have access to.</p>
             </section>
           </div>}
-    </div>
+    </DepartmentHeadFrame>
   );
 }

@@ -7,6 +7,14 @@ export type BudgetUploadRow = {
   code?: string;
   gl_code?: string;
   department?: string;
+  item_code?: string;
+  category_code?: string;
+  school_code?: string;
+  start_date?: string;
+  end_date?: string;
+  unit?: string;
+  unit_cost?: string;
+  maximum_quantity?: string;
   source?: { sheet: string; row: number; monthly_amounts: Record<string, string> };
 };
 export type BudgetSubmission = {

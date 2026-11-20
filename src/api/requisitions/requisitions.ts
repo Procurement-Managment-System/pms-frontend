@@ -213,6 +213,8 @@ export interface RequisitionRecord {
     request_total: string;
     available_after_request: string;
     exceeds_available: boolean;
+    requires_exception?: boolean;
+    item_budget_issue?: string;
   } | null;
   attachments?: RequisitionAttachment[];
   is_emergency: boolean;
@@ -226,6 +228,8 @@ export interface RequisitionRecord {
   exception_authorized_by?: number | null;
   exception_authorized_at?: string | null;
   exception_reason?: string;
+  budget_exception_requested_at?: string | null;
+  budget_exception_reason?: string;
   exception_authorized_amount?: number | string | null;
   exception_authorization_valid?: boolean;
   procurement_rule?: number | null;
@@ -652,6 +656,9 @@ export const requisitionsApi = {
 
   deleteDraft: (draftId: number, withoutAuth = false) =>
     (withoutAuth ? requestWithoutAuth : request)<void>(`/api/requisitions/${draftId}/`, { method: 'DELETE' }),
+  requestBudgetException: (id: number, reason: string) => request<RequisitionRecord>(`/api/requisitions/${id}/budget-exception/`, {
+    method: 'POST', body: JSON.stringify({ reason }),
+  }).then(normalizeRequisition),
 };
 
 /** Resolve legacy rejected/returned records that the API still stores as drafts. */

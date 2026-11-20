@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LuCheck, LuClock, LuRefreshCw, LuSearch, LuX } from 'react-icons/lu';
+import { LuCheck, LuClock, LuRefreshCw, LuX } from 'react-icons/lu';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import { useApiCollection } from '../hooks/useApiCollection.ts';
 import {
@@ -7,6 +7,7 @@ import {
   type AdminConfigurationChange,
 } from '../api/settings/systemSettings.ts';
 import { notifyNotificationsChanged } from '../api/activity/notifications.ts';
+import { SearchInput, Textarea } from '../design-system/ui/index.ts';
 
 const configurationChangesPath = '/api/configuration/changes/?assigned=true&include_reviewed=true';
 const statuses = ['Pending review', 'Approved', 'Rejected'] as const;
@@ -100,10 +101,7 @@ export function CfoConfigurationApprovalsPage({ focusChangeId, onOpenSchools, on
             <h2 className="m-0 text-lg font-semibold">Submitted changes</h2>
             <span className="text-xs text-muted">{visible.length} shown</span>
           </div>
-          <label className="mb-4 flex items-center gap-2 rounded-lg border border-line bg-surface px-3">
-            <LuSearch aria-hidden="true" />
-            <input aria-label="Search configuration changes" className="min-h-10 min-w-0 w-full bg-transparent text-sm" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search module, record, proposer…" />
-          </label>
+          <div className="min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder="Search module, record, proposer…" aria-label="Search configuration changes" /></div>
           {api.loading && <p role="status" className="text-sm text-muted">Loading configuration changes…</p>}
           {!api.loading && !visible.length && <div className="py-10 text-center"><h3 className="text-sm font-semibold">No changes in this view</h3><p className="text-sm text-muted">Submitted system administrator configurations will appear here.</p></div>}
           <div className="grid gap-3">
@@ -142,7 +140,7 @@ export function CfoConfigurationApprovalsPage({ focusChangeId, onOpenSchools, on
               </dl>
               {selected.status === 'Pending review' ? (
                 <div className="mt-5 border-t border-line pt-5">
-                  <label className="grid gap-2 text-sm">Review note<textarea rows={3} disabled={api.busy} className="w-full min-w-0 rounded-lg border border-line bg-surface p-3" value={note} onChange={(event) => setNote(event.target.value)} placeholder="Required when rejecting. Explain what needs to change." /></label>
+                  <label className="grid gap-2 text-sm">Review note<Textarea rows={3} disabled={api.busy} value={note} onChange={(event) => setNote(event.target.value)} placeholder="Required when rejecting. Explain what needs to change." className="w-full min-w-0" /></label>
                   <p className="text-xs text-muted">Approving applies this configuration. Rejecting returns it to the system administrator with your note.</p>
                   <div className="mt-4 flex flex-wrap gap-3">
                     <button type="button" className={`cfo-review-action ${clickedAction === 'approve' ? 'is-clicked' : ''}`} disabled={api.busy || selected.status !== 'Pending review'} onClick={() => void decide('approve')}><LuCheck aria-hidden="true" />{api.busy && clickedAction === 'approve' ? 'Saving…' : 'Approve and apply'}</button>

@@ -1,4 +1,5 @@
 import type { RequisitionRecord } from '../../api/requisitions/requisitions.ts';
+import { formatMoney } from '../../lib/format/index.ts';
 
 type ExceptionAuthorizationNoticeProps = Pick<
   RequisitionRecord,
@@ -9,13 +10,6 @@ type ExceptionAuthorizationNoticeProps = Pick<
   | 'exception_authorized_at'
   | 'exception_authorized_amount'
 >;
-
-const money = new Intl.NumberFormat('en-UG', {
-  style: 'currency',
-  currency: 'UGX',
-  currencyDisplay: 'code',
-  maximumFractionDigits: 0,
-});
 
 const dateTime = new Intl.DateTimeFormat('en-UG', {
   dateStyle: 'medium',
@@ -39,7 +33,7 @@ export function ExceptionAuthorizationNotice({
     : null;
   const formattedAmount = exception_authorized_amount == null
     ? null
-    : money.format(Number(exception_authorized_amount));
+    : formatMoney(Number(exception_authorized_amount));
 
   return (
     <section

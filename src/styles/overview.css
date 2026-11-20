@@ -291,28 +291,6 @@
     min-height: 116px;
     padding: 12px;
   }
-  .shared-overview .bho-stat > button {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
-  }
-  .shared-overview .bho-stat-top i {
-    grid-column: 1;
-    grid-row: 1;
-    width: 34px;
-    height: 34px;
-  }
-  .shared-overview .bho-stat-top > span {
-    grid-column: 1;
-    grid-row: 2;
-  }
-  .shared-overview .bho-stat strong {
-    grid-column: 1;
-    grid-row: 3;
-  }
-  .shared-overview .bho-search {
-    min-width: 0;
-    width: 100%;
-  }
 }
 
 /* Fixed reference geometry shared by every operational status/gauge card. */
@@ -548,26 +526,6 @@
 }
 .executive-dashboard .overview-charts > .executive-panel {
   min-height: 270px;
-}
-.executive-dashboard-action {
-  display: inline-flex;
-  min-height: 32px;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--panel);
-  padding: 6px 10px;
-  color: var(--content);
-  font-size: 10px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.executive-dashboard-action:hover,
-.executive-dashboard-action:focus-visible {
-  border-color: #2186dc;
-  color: #1261a8;
 }
 .executive-dashboard-bottom {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;

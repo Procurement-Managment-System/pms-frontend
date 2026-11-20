@@ -1,16 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { LuCirclePlus, LuFileText, LuSearch } from 'react-icons/lu';
+import { LuCirclePlus, LuFileText } from 'react-icons/lu';
 import type { CostCenterApiRecord } from '../api/organisations/costCenters.ts';
 import { request } from '../api/client.ts';
 import { systemSettingsApi, type FinancialPeriodRecord } from '../api/settings/systemSettings.ts';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
-import { formatUGX } from '../utils/currency.ts';
 import { FinanceAlert } from '../components/finance/FinanceAlert.tsx';
 import { FinanceStatusBadge } from '../components/finance/FinanceStatusBadge.tsx';
+import { BudgetExceptionsQueue } from '../components/finance/BudgetExceptionsQueue.tsx';
 import { saveFinanceBudgetDraft } from '../utils/financeBudgetDrafts.ts';
+import { formatMoney } from '../lib/format/index.ts';
+import { requisitionLinesTotal } from '../lib/requisitions/index.ts';
+import { SearchInput, Select } from '../design-system/ui/index.ts';
 
-const money = { format: formatUGX };
 const linesByDepartment: Record<string, string[]> = {
   'Clinical services': ['Clinical supplies / UGX 41.2', 'Medical equipment / UGX 42.1', 'Laboratory supplies / UGX 41.5'],
   Administration: ['Office supplies / UGX 22.1', 'Professional services / UGX 22.4'],
@@ -53,11 +55,6 @@ interface FinanceRequestOption {
   availableAfterRequest?: number | null;
 }
 
-function requestAmount(record: RequisitionRecord): number | null {
-  if (!record.items.length || record.items.some((item) => item.unit_price == null || item.unit_price === '')) return null;
-  const amounts = record.items.map((item) => Number(item.unit_price) * Number(item.quantity));
-  return amounts.every(Number.isFinite) ? amounts.reduce((total, value) => total + value, 0) : null;
-}
 
 function toFinanceRequest(record: RequisitionRecord): FinanceRequestOption {
   const budget = record.department_budget;
@@ -66,7 +63,7 @@ function toFinanceRequest(record: RequisitionRecord): FinanceRequestOption {
     backendId: record.id,
     title: record.title || 'Purchase request',
     requester: record.requester_name || `Requester ${record.requester}`,
-    amount: requestAmount(record),
+    amount: requisitionLinesTotal(record),
     department: record.department_name || 'Department not set',
     line: record.cost_centre || 'Budget line not linked',
     hasBudget: budget?.has_budget ?? false,
@@ -310,7 +307,7 @@ export function FinanceBudgetAvailabilityPage({ queueRole = 'finance', onDraftSa
     }
     if (isReserved) {
       setStatus('Reserved');
-      setMessage(`${displayRequest.id} already has ${money.format(requested)} reserved. Duplicate reservation is prevented.`);
+      setMessage(`${displayRequest.id} already has ${formatMoney(requested)} reserved. Duplicate reservation is prevented.`);
       return;
     }
     if (balanceAfter == null) {
@@ -320,18 +317,18 @@ export function FinanceBudgetAvailabilityPage({ queueRole = 'finance', onDraftSa
     }
     if (!sufficient) {
       setStatus('Exception');
-      setMessage(`Budget exception: this request exceeds the available balance by ${money.format(Math.abs(balanceAfter))}.`);
+      setMessage(`Budget exception: this request exceeds the available balance by ${formatMoney(Math.abs(balanceAfter))}.`);
       return;
     }
     setStatus('Validated');
-    setMessage(`Budget check passed. ${money.format(balanceAfter)} will remain available.`);
+    setMessage(`Budget check passed. ${formatMoney(balanceAfter)} will remain available.`);
   }
 
   function approveAndReserve() {
     if (status !== 'Validated' || !sufficient || isReserved || requested == null || !usingSampleRequests || !selectedRequest) return;
     setReservations((current) => ({ ...current, [displayRequest.id]: { line: budgetLine, amount: requested } }));
     setStatus('Reserved');
-    setMessage(`${money.format(requested)} reserved for ${displayRequest.id}. Available balance updated.`);
+    setMessage(`${formatMoney(requested)} reserved for ${displayRequest.id}. Available balance updated.`);
   }
 
   async function approveValidatedRequest() {
@@ -355,7 +352,7 @@ export function FinanceBudgetAvailabilityPage({ queueRole = 'finance', onDraftSa
     title="Budget availability"
     description={queueRole === 'budget-holder' ? 'Review requests assigned to your budget line and check available funds before approval.' : 'Review the approved budget data and current available balance.'}
     className="finance-budget-availability"
-    controls={<label className="flex h-10 w-full items-center gap-2 rounded-lg border border-line bg-panel px-3 text-muted sm:w-64"><LuSearch size={14} aria-hidden="true"/><span className="sr-only">Search related records</span><input className="min-w-0 flex-1 bg-transparent text-xs text-content outline-none" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search anything"/></label>}
+    controls={<div className="min-w-0 w-full sm:w-64"><SearchInput value={search} onValueChange={setSearch} placeholder="Search anything" aria-label="Search related records" /></div>}
   >
     {message && <FinanceAlert tone={status === 'Exception' ? 'warning' : status === 'Validated' || status === 'Reserved' ? 'success' : 'info'}>{message}</FinanceAlert>}
     {requestLoadError && <FinanceAlert tone="error">Live requests could not be loaded: {requestLoadError}</FinanceAlert>}
@@ -374,7 +371,7 @@ export function FinanceBudgetAvailabilityPage({ queueRole = 'finance', onDraftSa
 
       <article className="finance-budget-availability__card rounded-2xl border border-line bg-panel p-5">
         <h2 className="m-0 text-sm font-bold">Available budget</h2>
-        <div className="finance-budget-availability__budget-top mt-2"><div><p className="m-0 text-2xl font-bold tracking-tight">{available == null ? 'Unavailable' : money.format(available)}</p><p className="mb-0 mt-3 text-xs text-muted">Approved balance • {financialYear}</p></div><div className="finance-budget-availability__bars" aria-hidden="true">{[44, 58, 48, 72, 62].map((height, index) => <span key={index} className={index === 4 ? 'is-current' : ''} style={{ height: `${height}px` }}/>)}</div></div>
+        <div className="finance-budget-availability__budget-top mt-2"><div><p className="m-0 text-2xl font-bold tracking-tight">{available == null ? 'Unavailable' : formatMoney(available)}</p><p className="mb-0 mt-3 text-xs text-muted">Approved balance • {financialYear}</p></div><div className="finance-budget-availability__bars" aria-hidden="true">{[44, 58, 48, 72, 62].map((height, index) => <span key={index} className={index === 4 ? 'is-current' : ''} style={{ height: `${height}px` }}/>)}</div></div>
       </article>
 
       <article className="finance-budget-availability__card rounded-2xl border border-line bg-panel p-5">
@@ -383,7 +380,7 @@ export function FinanceBudgetAvailabilityPage({ queueRole = 'finance', onDraftSa
       </article>
     </section> : selectedRequest ? <section className="finance-budget-availability__summary" aria-label={`${queueRole === 'budget-holder' ? 'Budget Holder' : 'Finance'} budget status`}>
       <article className="finance-budget-availability__card rounded-2xl border border-line bg-panel p-5"><h2 className="m-0 text-sm font-bold">Requests in review</h2><p className="mb-0 mt-3 text-2xl font-bold">{liveFinanceRequests.length}</p><p className="mb-0 mt-2 text-xs text-muted">Live submitted requests at this approval level</p></article>
-      <article className="finance-budget-availability__card rounded-2xl border border-line bg-panel p-5"><h2 className="m-0 text-sm font-bold">Available after request</h2><p className="mb-0 mt-3 text-base font-semibold">{queueRole === 'budget-holder' && balanceAfter != null ? money.format(balanceAfter) : 'Unavailable'}</p><p className="mb-0 mt-2 text-xs text-muted">{queueRole === 'budget-holder' ? 'Based on the selected request’s budget validation data' : 'Budget information is not available to Finance here yet'}</p></article>
+      <article className="finance-budget-availability__card rounded-2xl border border-line bg-panel p-5"><h2 className="m-0 text-sm font-bold">Available after request</h2><p className="mb-0 mt-3 text-base font-semibold">{queueRole === 'budget-holder' && balanceAfter != null ? formatMoney(balanceAfter) : 'Unavailable'}</p><p className="mb-0 mt-2 text-xs text-muted">{queueRole === 'budget-holder' ? 'Based on the selected request’s budget validation data' : 'Budget information is not available to Finance here yet'}</p></article>
       <article className="finance-budget-availability__card rounded-2xl border border-line bg-panel p-5"><h2 className="m-0 text-sm font-bold">Validation status</h2><p className="mb-0 mt-3 text-base font-semibold">{queueRole === 'budget-holder' ? balanceAfter == null ? 'Budget data unavailable' : balanceAfter < 0 ? 'Insufficient funds' : 'Funds available' : 'Waiting for budget data'}</p><p className="mb-0 mt-2 text-xs text-muted">{queueRole === 'budget-holder' && balanceAfter != null ? 'Check each assigned request before approval' : 'Live approval remains disabled'}</p></article>
     </section> : null}
 
@@ -391,18 +388,18 @@ export function FinanceBudgetAvailabilityPage({ queueRole = 'finance', onDraftSa
       <article className="flex min-h-[560px] flex-col rounded-2xl border border-line bg-panel p-5 sm:p-6">
         <div><h2 className="m-0 text-xl font-bold">Check budget availability</h2><p className="mb-0 mt-2 text-sm text-muted">Review the approved budget data and current available balance.</p></div>
         <div className="finance-budget-availability__fields mt-5">
-          <label className="grid gap-1.5 text-xs font-semibold text-muted">Submitted request<select disabled={requestLoading} className="h-11 rounded-lg border border-line bg-panel px-3 text-sm font-normal text-content disabled:opacity-70" value={requestId} onChange={(event) => selectRequest(event.target.value)}>{requestOptions.map((request) => <option key={request.id} value={request.id}>{request.id} · {request.title}</option>)}</select></label>
-          <label className="grid gap-1.5 text-xs font-semibold text-muted">Financial year<select disabled={isReserved} className="h-11 rounded-lg border border-line bg-panel px-3 text-sm font-normal text-content disabled:opacity-70" value={financialYear} onChange={(event) => { const next = event.target.value; setFinancialYear(next); const nextYear = financialYears.find((year) => year.name === next); const nextPeriod = nextYear ? budgetPeriods.find((item) => item.parentId === nextYear.id && item.status === 'active') ?? budgetPeriods.find((item) => item.parentId === nextYear.id) : null; if (nextPeriod) setPeriod(nextPeriod.name); setStatus('In progress'); setMessage(''); }}>{financialYears.length ? financialYears.map((year) => <option key={year.id} value={year.name}>{year.name}</option>) : <><option>FY 2026</option><option>FY 2025</option><option>FY 2027</option></>}</select></label>
-          <label className="grid gap-1.5 text-xs font-semibold text-muted">Budget period<select disabled={isReserved} className="h-11 rounded-lg border border-line bg-panel px-3 text-sm font-normal text-content disabled:opacity-70" value={period} onChange={(event) => { setPeriod(event.target.value); setStatus('In progress'); setMessage(''); }}>{yearPeriods.length ? yearPeriods.map((item) => <option key={item.id} value={item.name}>{item.name}</option>) : periods.map((item) => <option key={item}>{item}</option>)}</select></label>
-          <label className="grid gap-1.5 text-xs font-semibold text-muted">Department<select disabled={isReserved} className="h-11 rounded-lg border border-line bg-panel px-3 text-sm font-normal text-content disabled:opacity-70" value={department} onChange={(event) => updateDepartment(event.target.value)}>{departmentChoices.map((item) => <option key={item}>{item}</option>)}</select></label>
-          <label className="grid gap-1.5 text-xs font-semibold text-muted">Budget line<select disabled={isReserved || !usingSampleRequests} className="h-11 rounded-lg border border-line bg-panel px-3 text-sm font-normal text-content disabled:opacity-70" value={budgetLine} onChange={(event) => { setBudgetLine(event.target.value); setStatus('In progress'); setMessage(''); }}>{usingSampleRequests ? (linesByDepartment[department] ?? []).map((item) => <option key={item}>{item}</option>) : <option value={budgetLine}>{displayRequest.line}</option>}</select></label>
+          <label className="grid gap-1.5 text-xs font-semibold text-muted">Submitted request<Select disabled={requestLoading} value={requestId} onChange={(event) => selectRequest(event.target.value)}>{requestOptions.map((request) => <option key={request.id} value={request.id}>{request.id} · {request.title}</option>)}</Select></label>
+          <label className="grid gap-1.5 text-xs font-semibold text-muted">Financial year<Select disabled={isReserved} value={financialYear} onChange={(event) => { const next = event.target.value; setFinancialYear(next); const nextYear = financialYears.find((year) => year.name === next); const nextPeriod = nextYear ? budgetPeriods.find((item) => item.parentId === nextYear.id && item.status === 'active') ?? budgetPeriods.find((item) => item.parentId === nextYear.id) : null; if (nextPeriod) setPeriod(nextPeriod.name); setStatus('In progress'); setMessage(''); }}>{financialYears.length ? financialYears.map((year) => <option key={year.id} value={year.name}>{year.name}</option>) : <><option>FY 2026</option><option>FY 2025</option><option>FY 2027</option></>}</Select></label>
+          <label className="grid gap-1.5 text-xs font-semibold text-muted">Budget period<Select disabled={isReserved} value={period} onChange={(event) => { setPeriod(event.target.value); setStatus('In progress'); setMessage(''); }}>{yearPeriods.length ? yearPeriods.map((item) => <option key={item.id} value={item.name}>{item.name}</option>) : periods.map((item) => <option key={item}>{item}</option>)}</Select></label>
+          <label className="grid gap-1.5 text-xs font-semibold text-muted">Department<Select disabled={isReserved} value={department} onChange={(event) => updateDepartment(event.target.value)}>{departmentChoices.map((item) => <option key={item}>{item}</option>)}</Select></label>
+          <label className="grid gap-1.5 text-xs font-semibold text-muted">Budget line<Select disabled={isReserved || !usingSampleRequests} value={budgetLine} onChange={(event) => { setBudgetLine(event.target.value); setStatus('In progress'); setMessage(''); }}>{usingSampleRequests ? (linesByDepartment[department] ?? []).map((item) => <option key={item}>{item}</option>) : <option value={budgetLine}>{displayRequest.line}</option>}</Select></label>
           <div className="grid gap-1.5 text-xs font-semibold text-muted">Configured cost centres<div className="flex min-h-11 items-center rounded-lg border border-line bg-surface px-3 text-xs font-normal text-content">{costCentersForDepartment.length ? costCentersForDepartment.map((item) => `${item.code} · ${item.name}`).join(', ') : costCentersLoaded ? 'No cost centres returned for this department' : 'Cost centre records unavailable'}</div></div>
-          <label className="grid gap-1.5 text-xs font-semibold text-muted">Approved budget<div className="flex h-11 items-center rounded-lg border border-line bg-surface px-3 text-sm font-normal text-content">{approved == null ? usingSampleRequests ? 'No approved allocation' : queueRole === 'budget-holder' ? 'Budget data unavailable for this request' : 'Budget information is not available here yet' : money.format(approved)}</div></label>
-          <label className="grid gap-1.5 text-xs font-semibold text-muted">Committed / spent<div className="flex h-11 items-center rounded-lg border border-line bg-surface px-3 text-sm font-normal text-content">{committed == null ? 'Unavailable' : money.format(committed)}</div></label>
-          <div className="grid gap-1.5 text-xs font-semibold text-muted">Reserved on this line<div className="flex h-11 items-center rounded-lg border border-line bg-surface px-3 text-sm font-normal text-content">{money.format(reservedOnLine)}</div></div>
-          <div className="grid gap-1.5 text-xs font-semibold text-muted">Request amount<div className="flex h-11 items-center rounded-lg border border-line bg-surface px-3 text-sm font-semibold text-content">{requested == null ? 'Pricing incomplete' : money.format(requested)}</div><span className="font-normal text-muted">{displayRequest.id || ''}{displayRequest.requester ? ` · ${displayRequest.requester}` : ''}</span></div>
-          <div className="grid gap-1.5 text-xs font-semibold text-muted">Available after request<div className={`flex h-11 items-center rounded-lg border px-3 text-sm font-semibold ${balanceAfter == null ? 'border-amber-200 bg-amber-50 text-amber-900' : sufficient ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-rose-200 bg-rose-50 text-rose-800'}`}>{balanceAfter == null ? 'Budget unavailable' : money.format(balanceAfter)}</div></div>
-          <div className="grid gap-1.5 text-xs font-semibold text-muted">Commitment status<div className="flex h-11 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm font-semibold text-content">{isReserved ? <><FinanceStatusBadge status="Approved">Reserved</FinanceStatusBadge>{money.format(selectedReservation?.amount ?? requested ?? 0)}</> : <FinanceStatusBadge status="Draft">Not reserved</FinanceStatusBadge>}</div></div>
+          <label className="grid gap-1.5 text-xs font-semibold text-muted">Approved budget<div className="flex h-11 items-center rounded-lg border border-line bg-surface px-3 text-sm font-normal text-content">{approved == null ? usingSampleRequests ? 'No approved allocation' : queueRole === 'budget-holder' ? 'Budget data unavailable for this request' : 'Budget information is not available here yet' : formatMoney(approved)}</div></label>
+          <label className="grid gap-1.5 text-xs font-semibold text-muted">Committed / spent<div className="flex h-11 items-center rounded-lg border border-line bg-surface px-3 text-sm font-normal text-content">{committed == null ? 'Unavailable' : formatMoney(committed)}</div></label>
+          <div className="grid gap-1.5 text-xs font-semibold text-muted">Reserved on this line<div className="flex h-11 items-center rounded-lg border border-line bg-surface px-3 text-sm font-normal text-content">{formatMoney(reservedOnLine)}</div></div>
+          <div className="grid gap-1.5 text-xs font-semibold text-muted">Request amount<div className="flex h-11 items-center rounded-lg border border-line bg-surface px-3 text-sm font-semibold text-content">{requested == null ? 'Pricing incomplete' : formatMoney(requested)}</div><span className="font-normal text-muted">{displayRequest.id || ''}{displayRequest.requester ? ` · ${displayRequest.requester}` : ''}</span></div>
+          <div className="grid gap-1.5 text-xs font-semibold text-muted">Available after request<div className={`flex h-11 items-center rounded-lg border px-3 text-sm font-semibold ${balanceAfter == null ? 'border-amber-200 bg-amber-50 text-amber-900' : sufficient ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-rose-200 bg-rose-50 text-rose-800'}`}>{balanceAfter == null ? 'Budget unavailable' : formatMoney(balanceAfter)}</div></div>
+          <div className="grid gap-1.5 text-xs font-semibold text-muted">Commitment status<div className="flex h-11 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm font-semibold text-content">{isReserved ? <><FinanceStatusBadge status="Approved">Reserved</FinanceStatusBadge>{formatMoney(selectedReservation?.amount ?? requested ?? 0)}</> : <FinanceStatusBadge status="Draft">Not reserved</FinanceStatusBadge>}</div></div>
         </div>
 
         <div className="mt-auto pt-10">
@@ -414,13 +411,14 @@ export function FinanceBudgetAvailabilityPage({ queueRole = 'finance', onDraftSa
       <aside className="rounded-2xl border border-line bg-panel p-5 sm:p-6">
         <h2 className="m-0 text-xl font-bold">Workflow & related items</h2>
         <span className="mt-5 inline-flex"><FinanceStatusBadge status={status === 'Exception' ? 'Near Limit' : status === 'Validated' ? 'Verified' : status === 'Reserved' ? 'Approved' : status}>{status}</FinanceStatusBadge></span>
-        <dl className="mt-8 grid gap-5 text-xs"><div><dt className="text-[10px] font-semibold uppercase text-muted">Owner</dt><dd className="mb-0 mt-1 text-sm">Finance</dd></div><div><dt className="text-[10px] font-semibold uppercase text-muted">Current step</dt><dd className="mb-0 mt-1 text-sm">{displayRequest.currentLevelName || 'Finance'}</dd></div><div><dt className="text-[10px] font-semibold uppercase text-muted">Reference</dt><dd className="mb-0 mt-1 text-sm">{displayRequest.id || '—'} • {financialYear}</dd></div><div><dt className="text-[10px] font-semibold uppercase text-muted">Budget status</dt><dd className="mb-0 mt-1 text-sm">{balanceAfter == null ? 'Budget unavailable' : sufficient ? 'Sufficient funds available' : 'Insufficient funds'}</dd></div><div><dt className="text-[10px] font-semibold uppercase text-muted">Commitment status</dt><dd className="mb-0 mt-1 text-sm">{isReserved ? `Reserved · ${money.format(selectedReservation?.amount ?? requested ?? 0)}` : 'Not reserved'}</dd></div><div><dt className="text-[10px] font-semibold uppercase text-muted">Next action</dt><dd className="mb-0 mt-1 text-sm">{isReserved ? 'Reservation recorded' : status === 'Validated' ? 'Complete approval to reserve funds' : status === 'Exception' ? 'Resolve budget exception' : 'Finance decision'}</dd></div></dl>
-        <div className="mt-8 border-t border-line pt-5"><h3 className="m-0 text-[10px] font-semibold uppercase text-muted">Audit trail</h3><ul className="mb-0 mt-3 grid list-none gap-2 p-0 text-xs text-muted"><li>{displayRequest.id ? `Request submitted by ${displayRequest.requester}` : 'No Finance request selected'}</li><li>{isReserved ? `${money.format(selectedReservation?.amount ?? requested ?? 0)} reserved against ${budgetLine}` : status === 'Validated' ? 'Budget check passed by Finance' : status === 'Exception' ? 'Budget exception identified' : 'Budget check pending finance review'}</li></ul></div>
+        <dl className="mt-8 grid gap-5 text-xs"><div><dt className="text-[10px] font-semibold uppercase text-muted">Owner</dt><dd className="mb-0 mt-1 text-sm">Finance</dd></div><div><dt className="text-[10px] font-semibold uppercase text-muted">Current step</dt><dd className="mb-0 mt-1 text-sm">{displayRequest.currentLevelName || 'Finance'}</dd></div><div><dt className="text-[10px] font-semibold uppercase text-muted">Reference</dt><dd className="mb-0 mt-1 text-sm">{displayRequest.id || '—'} • {financialYear}</dd></div><div><dt className="text-[10px] font-semibold uppercase text-muted">Budget status</dt><dd className="mb-0 mt-1 text-sm">{balanceAfter == null ? 'Budget unavailable' : sufficient ? 'Sufficient funds available' : 'Insufficient funds'}</dd></div><div><dt className="text-[10px] font-semibold uppercase text-muted">Commitment status</dt><dd className="mb-0 mt-1 text-sm">{isReserved ? `Reserved · ${formatMoney(selectedReservation?.amount ?? requested ?? 0)}` : 'Not reserved'}</dd></div><div><dt className="text-[10px] font-semibold uppercase text-muted">Next action</dt><dd className="mb-0 mt-1 text-sm">{isReserved ? 'Reservation recorded' : status === 'Validated' ? 'Complete approval to reserve funds' : status === 'Exception' ? 'Resolve budget exception' : 'Finance decision'}</dd></div></dl>
+        <div className="mt-8 border-t border-line pt-5"><h3 className="m-0 text-[10px] font-semibold uppercase text-muted">Audit trail</h3><ul className="mb-0 mt-3 grid list-none gap-2 p-0 text-xs text-muted"><li>{displayRequest.id ? `Request submitted by ${displayRequest.requester}` : 'No Finance request selected'}</li><li>{isReserved ? `${formatMoney(selectedReservation?.amount ?? requested ?? 0)} reserved against ${budgetLine}` : status === 'Validated' ? 'Budget check passed by Finance' : status === 'Exception' ? 'Budget exception identified' : 'Budget check pending finance review'}</li></ul></div>
       </aside>
     </section>
 
       <section className="rounded-2xl border border-line bg-panel p-5 sm:p-6"><h2 className="m-0 text-base font-bold">Related records</h2><div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{matchesRelated.map((item) => <article key={item.code}><a href="#related-record" onClick={(event) => event.preventDefault()} className="text-sm font-bold text-[#203468] hover:underline">{item.code}</a><p className="mb-2 mt-1 text-xs text-muted">{item.title}</p><FinanceStatusBadge status={item.status}/></article>)}{!matchesRelated.length && <p className="text-sm text-muted">No related records match “{search}”.</p>}</div></section>
 
     <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap justify-end gap-3 border-t border-line bg-panel/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6"><button type="button" className="min-w-32 justify-center rounded-lg border border-line bg-transparent px-4 py-2 text-xs font-semibold text-content transition-colors hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line" onClick={saveDraft}>Save as draft</button><button type="button" className="min-w-40 justify-center rounded-lg border border-line bg-transparent px-4 py-2 text-xs font-semibold text-content transition-colors hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line" onClick={() => void validate()}>{savingValidation ? 'Checking…' : 'Check availability'}</button>{queueRole === 'finance' ? <button type="button" className="primary-button finance-budget-availability__approve-button min-w-40 justify-center" disabled={requestLoading || savingValidation || !sufficient || status !== 'Validated'} onClick={() => void approveValidatedRequest()}>{savingValidation ? 'Saving…' : 'Approve request'}</button> : <button type="button" className="primary-button min-w-40 justify-center !bg-[#203468] hover:!bg-[#17264f]" disabled={requestLoading || !usingSampleRequests || !sufficient || status !== 'Validated' || isReserved} onClick={approveAndReserve} title={!usingSampleRequests ? 'Live approval and reservation are handled by the approval workflow.' : isReserved ? 'Funds are already reserved for this request.' : status !== 'Validated' ? 'Check availability before continuing.' : !sufficient ? 'Available funds are insufficient.' : undefined}>{isReserved ? 'Funds reserved' : 'Continue'}</button>}</div>
+    {queueRole === 'finance' && <BudgetExceptionsQueue />}
   </DashboardPageLayout>;
 }

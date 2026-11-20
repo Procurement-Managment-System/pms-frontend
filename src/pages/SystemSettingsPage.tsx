@@ -1,6 +1,6 @@
 import { adminConfigurationApi } from '../api/settings/systemSettings.ts';
 import { useEffect, useMemo, useState } from 'react';
-import { LuArrowRight, LuPlus, LuSearch, LuX } from 'react-icons/lu';
+import { LuArrowRight, LuPlus, LuX } from 'react-icons/lu';
 import { ApiError } from '../api/client.ts';
 import {
   systemSettingsApi,
@@ -10,6 +10,8 @@ import {
   type FinancialPeriodStatus,
   type SystemParameterRecord,
 } from '../api/settings/systemSettings.ts';
+import { formatDate } from '../lib/format/index.ts';
+import { SearchInput } from '../design-system/ui/index.ts';
 
 const isApiConfigured = import.meta.env.VITE_DATA_SOURCE !== 'demo';
 
@@ -165,15 +167,6 @@ type Editor =
   | { type: 'period'; item?: FinancialPeriod | FinancialPeriodRecord }
   | { type: 'template'; item?: AlertTemplateRecord }
   | { type: 'parameter'; item?: SystemParameterRecord };
-
-function formatDate(value: string) {
-  return new Date(`${value}T00:00:00`).toLocaleDateString('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'Africa/Kampala',
-  });
-}
 
 function statusClass(status: string) {
   return status.toLowerCase().replaceAll(' ', '-');
@@ -573,15 +566,7 @@ export function SystemSettingsPage({ onSaved }: { onSaved: (message: string) => 
       {tab === 'Financial periods' ? (
         <>
           <div className="system-settings-filters">
-            <label>
-              <LuSearch size={18} aria-hidden="true" />
-              <input
-                aria-label="Search year or period"
-                placeholder="Search year or period"
-                value={query}
-                onChange={(event) => { setQuery(event.target.value); setPeriodPage(1); }}
-              />
-            </label>
+            <SearchInput value={query} onValueChange={(value) => { setQuery(value); setPeriodPage(1); }} placeholder="Search year or period" aria-label="Search year or period" />
             <select
               className="system-settings-year-filter"
               aria-label="Filter by year"

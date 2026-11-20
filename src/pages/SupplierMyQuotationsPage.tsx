@@ -1,5 +1,9 @@
 import { useMemo, useState } from 'react';
-import { LuChevronLeft, LuChevronRight, LuFilter, LuSearch } from 'react-icons/lu';
+import { LuFilter } from 'react-icons/lu';
+import { DataTable } from '../components/data/index.ts';
+import { StatusBadge } from '../components/status/StatusBadge.tsx';
+import { Button, SearchInput } from '../design-system/ui/index.ts';
+import { quotationStatus } from '../lib/status/index.ts';
 
 type QuoteStatus = 'Under Review' | 'Received' | 'Evaluation' | 'Awarded' | 'Not Awarded' | 'Withdrawn' | 'Draft' | 'Submitted';
 type QuoteRow = { quotation: string; rfq: string; title: string; submitted: string; amount: string; closing: string; status: QuoteStatus };
@@ -21,19 +25,6 @@ const quotations: QuoteRow[] = Array.from({ length: 24 }, (_, index) => {
 });
 const tabs = ['All', 'Draft', 'Submitted', 'Received', 'Under Review', 'Evaluation', 'Awarded', 'Not Awarded', 'Withdrawn'] as const;
 
-function statusClass(status: QuoteStatus) {
-  const style: Record<QuoteStatus, string> = {
-    'Under Review': 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
-    Received: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
-    Evaluation: 'bg-violet-500/15 text-violet-700 dark:text-violet-300',
-    Awarded: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
-    'Not Awarded': 'bg-slate-500/15 text-slate-600 dark:text-slate-300',
-    Withdrawn: 'bg-rose-500/15 text-rose-700 dark:text-rose-300',
-    Draft: 'bg-slate-500/15 text-slate-600 dark:text-slate-300',
-    Submitted: 'bg-sky-500/15 text-sky-700 dark:text-sky-300',
-  };
-  return style[status];
-}
 
 export function SupplierMyQuotationsPage() {
   const [search, setSearch] = useState('');
@@ -53,16 +44,29 @@ export function SupplierMyQuotationsPage() {
 
   return <section className="supplier-quotations-page" aria-label="My quotations">
     <div className="supplier-quotations-toolbar">
-      <label className="supplier-quotations-search"><LuSearch size={14} aria-hidden="true"/><input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Search quotation or RFQ..." aria-label="Search quotation or RFQ"/></label>
+      <div className="min-w-0"><SearchInput value={search} onValueChange={(value) => { setSearch(value); setPage(1); }} placeholder="Search quotation or RFQ..." aria-label="Search quotation or RFQ" /></div>
       <button type="button" className="supplier-quotations-filter-button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)}><LuFilter size={13}/>More Filters</button>
     </div>
     {filtersOpen && <div className="supplier-quotations-filter-panel"><label>Status<select value={tab} onChange={(event) => { setTab(event.target.value as (typeof tabs)[number]); setPage(1); }}>{tabs.map((name) => <option key={name}>{name}</option>)}</select></label><button type="button" onClick={() => { setTab('All'); setSearch(''); setPage(1); }}>Reset filters</button></div>}
     <div className="supplier-quotation-tabs" role="tablist" aria-label="Filter quotations by status">{tabs.map((name) => <button key={name} type="button" role="tab" aria-selected={tab === name} className={tab === name ? 'active' : ''} onClick={() => { setTab(name); setPage(1); }}>{name}<span>{countFor(name)}</span></button>)}</div>
-    <div className="supplier-quotations-table-wrap"><table className="supplier-quotations-table"><thead><tr>{['Quotation No.', 'RFQ', 'Opportunity Title', 'Submitted', 'Amount', 'Closing Date', 'Status', 'Action'].map((heading) => <th key={heading}>{heading}</th>)}</tr></thead><tbody>
-      {rows.map((quote) => <tr key={quote.quotation}><td className="quote-number">{quote.quotation}</td><td>{quote.rfq}</td><td>{quote.title}</td><td>{quote.submitted}</td><td>{quote.amount}</td><td>{quote.closing}</td><td><span className={`quote-status ${statusClass(quote.status)}`}>{quote.status}</span></td><td><button type="button" className="quote-view-button" onClick={() => setSelected(quote)}>View</button></td></tr>)}
-      {!rows.length && <tr><td className="supplier-quotations-empty" colSpan={8}>No quotations match these filters.</td></tr>}
-    </tbody></table></div>
-    <footer className="supplier-quotations-footer"><span>Showing {filtered.length ? (currentPage - 1) * 8 + 1 : 0}-{Math.min(currentPage * 8, filtered.length)} of {filtered.length} quotations</span><div><button type="button" disabled={currentPage === 1} onClick={() => setPage((value) => Math.max(1, value - 1))}><LuChevronLeft size={12}/>Previous</button>{Array.from({ length: pageCount }, (_, index) => index + 1).map((number) => <button key={number} type="button" aria-current={currentPage === number ? 'page' : undefined} className={currentPage === number ? 'current' : ''} onClick={() => setPage(number)}>{number}</button>)}<button type="button" disabled={currentPage === pageCount} onClick={() => setPage((value) => Math.min(pageCount, value + 1))}>Next<LuChevronRight size={12}/></button></div></footer>
+    <DataTable
+      label="Quotations"
+      rows={rows}
+      rowKey={(quote) => quote.quotation}
+      empty={{ title: 'No quotations match these filters.' }}
+      summary={`Showing ${filtered.length ? (currentPage - 1) * 8 + 1 : 0}–${Math.min(currentPage * 8, filtered.length)} of ${filtered.length} quotations`}
+      pagination={{ page: currentPage, pageCount, onPageChange: setPage }}
+      columns={[
+        { key: 'quotation', header: 'Quotation No.', className: 'font-semibold', cell: (quote) => quote.quotation },
+        { key: 'rfq', header: 'RFQ', cell: (quote) => quote.rfq },
+        { key: 'title', header: 'Opportunity Title', className: 'max-w-56', cell: (quote) => <span className="block truncate" title={quote.title}>{quote.title}</span> },
+        { key: 'submitted', header: 'Submitted', className: 'whitespace-nowrap', cell: (quote) => quote.submitted },
+        { key: 'amount', header: 'Amount', align: 'end', className: 'whitespace-nowrap', cell: (quote) => quote.amount },
+        { key: 'closing', header: 'Closing Date', className: 'whitespace-nowrap', cell: (quote) => quote.closing },
+        { key: 'status', header: 'Status', cell: (quote) => <StatusBadge status={quotationStatus(quote.status)} /> },
+        { key: 'action', header: 'Action', cell: (quote) => <Button size="sm" variant="outline" onClick={() => setSelected(quote)}>View</Button> },
+      ]}
+    />
     <p className="supplier-quotations-help">Select <b>View</b> to review your quotation, submitted documents and procurement status.</p>
     {selected && <div className="supplier-quote-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null); }}><section className="supplier-quote-dialog" role="dialog" aria-modal="true" aria-labelledby="supplier-quote-dialog-title"><button type="button" className="supplier-quote-dialog-close" aria-label="Close quotation details" onClick={() => setSelected(null)}>×</button><h2 id="supplier-quote-dialog-title">Quotation details</h2><dl>{[['Quotation No.', selected.quotation], ['RFQ', selected.rfq], ['Opportunity', selected.title], ['Submitted', selected.submitted], ['Amount', selected.amount], ['Closing Date', selected.closing], ['Status', selected.status]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></section></div>}
   </section>;
