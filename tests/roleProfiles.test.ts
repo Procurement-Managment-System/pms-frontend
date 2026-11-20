@@ -19,6 +19,7 @@ test('Budget Holder sidebar uses existing overview, approval and finance destina
     [
       ['Review Requests', 'Request Review'],
       ['Approval queue', 'Approval'],
+      ['Department approvals', 'Department changes'],
       ['Budget availability', 'Budget'],
       ['Reports', 'Reports'],
       ['Audit Trail', 'Audit Trail'],
