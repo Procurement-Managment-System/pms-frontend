@@ -21,6 +21,7 @@ import { AccessProvider } from '../access/AccessContext.tsx';
 import { roleProfiles } from '../access/roleProfiles.ts';
 import { CatalogueSelectionPage } from './CatalogueSelectionPage.tsx';
 import DraftsPage from './DraftsPage.tsx';
+import { RequestsPage } from './RequestsPage.tsx';
 import { ErrorBoundary, PageErrorFallback } from '../app/errors/index.ts';
 import { useThemePreference } from '../app/preferences/useThemePreference.ts';
 import '../styles/department-head/typography.css';
@@ -41,7 +42,8 @@ type WorkspaceView =
   | 'notifications'
   | 'help-support'
   | 'item-categorization'
-  | 'drafts';
+  | 'drafts'
+  | 'my-requests';
 const budgetMetrics: BudgetMetric[] = ['allocation', 'available', 'commitments', 'utilization'];
 
 function readViewFromUrl(): WorkspaceView {
@@ -60,6 +62,7 @@ function readViewFromUrl(): WorkspaceView {
   if (pathname === '/department-head/notifications') return 'notifications';
   if (pathname === '/department-head/item-categorization') return 'item-categorization';
   if (pathname === '/department-head/drafts') return 'drafts';
+  if (pathname === '/department-head/my-requests') return 'my-requests';
   if (pathname === '/department-head/create-request') return 'create';
   if (pathname === '/department-head/new-request') return 'new-request';
   const view = params.get('view');
@@ -138,6 +141,7 @@ const viewPath: Record<WorkspaceView, string> = {
   notifications: '/department-head/notifications',
   'item-categorization': '/department-head/item-categorization',
   drafts: '/department-head/drafts',
+  'my-requests': '/department-head/my-requests',
   budgets: '/budgets',
   'budget-details': '/budgets',
 };
@@ -423,6 +427,19 @@ function DepartmentHeadWorkspaceContent() {
           onOtherRequest={() => openCreateRequest()}
           onEditDraft={openCreateRequest}
         />
+      ) : view === 'my-requests' ? (
+        <DepartmentHeadFrame
+          dark={dark}
+          toggleTheme={toggleTheme}
+          activePage="requests"
+          activeRequestItem="my-requests"
+          className="dh-my-requests-page"
+          mainClassName="purchase-main department-head-requests"
+        >
+          <ErrorBoundary resetKeys={[view]} fallback={({ reset }) => <PageErrorFallback reset={reset} />}>
+            <RequestsPage requestTitle="My Requests" onViewRequest={(id) => openRequest(String(id))} />
+          </ErrorBoundary>
+        </DepartmentHeadFrame>
       ) : view === 'reports' ? (
         <DepartmentHeadReportsPage dark={dark} toggleTheme={toggleTheme} />
       ) : view === 'profile' ? (
@@ -466,7 +483,8 @@ function DepartmentHeadWorkspaceContent() {
           canReview={false}
           canReturn={false}
           activeNavPage="requests"
-          backLabel="Requests"
+          activeRequestItem="my-requests"
+          backLabel="My requests"
           onBack={closeRequestDetails}
           onEditReturned={(id) => openCreateRequest(id)}
           onNewRequest={() => openCreateRequest()}

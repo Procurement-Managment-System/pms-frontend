@@ -14,6 +14,7 @@ export function DepartmentHeadRequestDetailsPage({
   canReview = false,
   canReturn = false,
   activeNavPage = 'requests',
+  activeRequestItem,
   backLabel,
   demoMode = false,
 }: {
@@ -26,6 +27,7 @@ export function DepartmentHeadRequestDetailsPage({
   canReview?: boolean;
   canReturn?: boolean;
   activeNavPage?: DepartmentHeadNavPage;
+  activeRequestItem?: 'my-requests';
   backLabel?: string;
   demoMode?: boolean;
 }) {
@@ -34,6 +36,7 @@ export function DepartmentHeadRequestDetailsPage({
       dark={dark}
       toggleTheme={toggleTheme}
       activePage={activeNavPage}
+      activeRequestItem={activeRequestItem}
       onReselect={onBack}
       className="dh-request-details-shell"
       mainClassName="purchase-main dh-request-details-main"
@@ -45,6 +48,8 @@ export function DepartmentHeadRequestDetailsPage({
             onNewRequest={onNewRequest}
             canReview={canReview}
             canReturn={canReturn}
+            reviewMode={canReview}
+            approvalReviewDesign={canReview}
             showApprovalHistory
             withoutAuth={false}
             backLabel={backLabel ?? (activeNavPage === 'approvals' ? 'Approvals' : 'Purchase requests')}
