@@ -37,7 +37,7 @@
 .finance-review-table{width:100%;min-width:700px;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:13px}
 .finance-review-table .item-number-col{width:4%}.finance-review-table .item-description-col{width:25%}.finance-review-table .item-specifications-col{width:34%}.finance-review-table .item-quantity-col{width:9%}.finance-review-table .item-price-col{width:14%}.finance-review-table .item-total-col{width:14%}
 .finance-review-table th,.finance-review-table td{padding:12px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;overflow-wrap:anywhere}
-.finance-review-table th{background:var(--surface);color:var(--muted);font-size:12px;font-weight:600;white-space:nowrap}
+.finance-review-table th{background:var(--surface);color:var(--muted);font-size:12px;font-weight:600}
 .finance-review-table thead th:first-child{border-radius:8px 0 0 8px}.finance-review-table thead th:last-child{border-radius:0 8px 8px 0}
 .finance-review-table thead th{border-bottom:0}
 .finance-review-table th:nth-child(n+4),.finance-review-table td:nth-child(n+4){text-align:right}
