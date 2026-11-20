@@ -92,7 +92,8 @@ describe('DepartmentHeadFrame', () => {
 
   it('uses the shared top bar, whose settings button opens Personal settings', async () => {
     const { topBar } = renderFrame();
-    expect(screen.getByRole('searchbox', { name: /Find a workspace page/ })).toBeInTheDocument();
+    // The workspace page search was removed from the top bar.
+    expect(screen.queryByRole('searchbox', { name: /Find a workspace page/ })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Personal settings' }));
     expect(topBar.openPage).toHaveBeenCalledWith('Personal settings');
   });
