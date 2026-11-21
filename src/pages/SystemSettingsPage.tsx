@@ -11,7 +11,7 @@ import {
   type SystemParameterRecord,
 } from '../api/settings/systemSettings.ts';
 import { formatDate } from '../lib/format/index.ts';
-import { SearchInput } from '../design-system/ui/index.ts';
+import { SearchInput, SearchableSelect } from '../design-system/ui/index.ts';
 
 const isApiConfigured = import.meta.env.VITE_DATA_SOURCE !== 'demo';
 
@@ -567,7 +567,7 @@ export function SystemSettingsPage({ onSaved }: { onSaved: (message: string) => 
         <>
           <div className="system-settings-filters">
             <SearchInput value={query} onValueChange={(value) => { setQuery(value); setPeriodPage(1); }} placeholder="Search year or period" aria-label="Search year or period" />
-            <select
+            <SearchableSelect
               className="system-settings-year-filter"
               aria-label="Filter by year"
               value={yearFilter}
@@ -576,8 +576,8 @@ export function SystemSettingsPage({ onSaved }: { onSaved: (message: string) => 
               {years.map((year) => (
                 <option key={year}>{year}</option>
               ))}
-            </select>
-            <select
+            </SearchableSelect>
+            <SearchableSelect
               aria-label="Filter by status"
               value={statusFilter}
               onChange={(event) => { setStatusFilter(event.target.value); setPeriodPage(1); }}
@@ -586,7 +586,7 @@ export function SystemSettingsPage({ onSaved }: { onSaved: (message: string) => 
               <option>Active</option>
               <option>Closed</option>
               <option>Upcoming</option>
-            </select>
+            </SearchableSelect>
           </div>
           <section className="settings-panel">
             <h2>Financial years &amp; budget periods</h2>
@@ -795,10 +795,10 @@ export function SystemSettingsPage({ onSaved }: { onSaved: (message: string) => 
                 <>
                   {periodModalError && <p role="alert" className="settings-api-error">{periodModalError}</p>}
                   <label>Type
-                    <select name="kind" value={periodKind} onChange={(event) => setPeriodKind(event.target.value as FinancialPeriodKind)}>
+                    <SearchableSelect name="kind" value={periodKind} onChange={(event) => setPeriodKind(event.target.value as FinancialPeriodKind)}>
                       <option value="financial_year">Financial year</option>
                       <option value="budget_period">Budget period</option>
-                    </select>
+                    </SearchableSelect>
                     <small>Choose a year or a term within a financial year.</small>
                   </label>
                   <label>Name
@@ -812,10 +812,10 @@ export function SystemSettingsPage({ onSaved }: { onSaved: (message: string) => 
                     {periodFieldErrors.code && <small className="settings-field-error" role="alert">{periodFieldErrors.code}</small>}
                   </label>
                   {periodKind === 'budget_period' && <label>Parent financial year
-                    <select name="parentId" required defaultValue={editor.item && 'parentId' in editor.item ? editor.item.parentId ?? '' : ''}>
+                    <SearchableSelect name="parentId" required defaultValue={editor.item && 'parentId' in editor.item ? editor.item.parentId ?? '' : ''}>
                       <option value="">Select a financial year</option>
                       {availableFinancialYears.map((year) => <option key={year.id} value={year.id}>{year.name} ({year.code})</option>)}
-                    </select>
+                    </SearchableSelect>
                     <small>Terms must fall inside their financial year.</small>
                     {periodFieldErrors.parentId && <small className="settings-field-error" role="alert">{periodFieldErrors.parentId}</small>}
                   </label>}
@@ -841,21 +841,21 @@ export function SystemSettingsPage({ onSaved }: { onSaved: (message: string) => 
                   </label>
                   <label>
                     Event
-                    <select name="event" required defaultValue={editor.item?.event ?? 'general'}>
+                    <SearchableSelect name="event" required defaultValue={editor.item?.event ?? 'general'}>
                       {notificationEvents.map(([value, label]) => (
                         <option key={value} value={value}>
                           {label}
                         </option>
                       ))}
-                    </select>
+                    </SearchableSelect>
                   </label>
                   <label>
                     Channel
-                    <select name="channel" defaultValue={editor.item?.channel ?? 'in_app'}>
+                    <SearchableSelect name="channel" defaultValue={editor.item?.channel ?? 'in_app'}>
                       <option value="in_app">In-app</option>
                       <option value="email">Email</option>
                       <option value="sms">SMS</option>
-                    </select>
+                    </SearchableSelect>
                   </label>
                   <label>
                     Subject
@@ -892,13 +892,13 @@ export function SystemSettingsPage({ onSaved }: { onSaved: (message: string) => 
                   </label>
                   <label>
                     Value type
-                    <select name="valueType" defaultValue={editor.item?.valueType ?? 'string'}>
+                    <SearchableSelect name="valueType" defaultValue={editor.item?.valueType ?? 'string'}>
                       <option value="string">String</option>
                       <option value="integer">Integer</option>
                       <option value="decimal">Decimal</option>
                       <option value="boolean">Boolean</option>
                       <option value="json">JSON</option>
-                    </select>
+                    </SearchableSelect>
                   </label>
                   <label>
                     Value
@@ -914,7 +914,7 @@ export function SystemSettingsPage({ onSaved }: { onSaved: (message: string) => 
                   </label>
                   <label>
                     Group
-                    <select
+                    <SearchableSelect
                       name="group"
                       defaultValue={editor.item?.group ?? 'general'}
                       disabled={editor.item && !editor.item.isEditable}
@@ -925,7 +925,7 @@ export function SystemSettingsPage({ onSaved }: { onSaved: (message: string) => 
                       <option value="notifications">Notifications</option>
                       <option value="finance">Finance</option>
                       <option value="security">Security</option>
-                    </select>
+                    </SearchableSelect>
                   </label>
                   <label>
                     Description

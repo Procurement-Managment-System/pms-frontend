@@ -9,7 +9,7 @@ import {
 import { requisitionsApi, resolveRequesterVisibleStatuses, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import '../styles/requests/requests.css';
 import { RequestListTable } from '../components/Requests/RequestListTable.tsx';
-import { SearchInput } from '../design-system/ui/index.ts';
+import { SearchInput, SearchableSelect } from '../design-system/ui/index.ts';
 
 interface RequestsPageProps {
   onViewRequest: (id: number) => void;
@@ -161,7 +161,7 @@ export function RequestsPage({ onViewRequest, requestTitle = 'Requests', finance
           {[['All', 'All statuses', requests.length], ['Pending', 'Under review', pendingCount], ['Approved', 'Approved', approvedCount], ['Declined', 'Rejected', declinedCount]].map(([label, value, count]) => <button type="button" key={label} className={status === value ? 'is-active' : ''} onClick={() => setStatus(String(value))}>{label} ({count})</button>)}
         </div>
         <div className="min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder="Search requisitions…" aria-label="Search requisitions" /></div>
-        <label className="requests-finance-department"><span className="sr-only">Filter by department</span><select value={department} onChange={(event) => setDepartment(event.target.value)}><option>All Departments</option>{departments.map((name) => <option key={name}>{name}</option>)}</select></label>
+        <label className="requests-finance-department"><span className="sr-only">Filter by department</span><SearchableSelect value={department} onChange={(event) => setDepartment(event.target.value)}><option>All Departments</option>{departments.map((name) => <option key={name}>{name}</option>)}</SearchableSelect></label>
       </section> : <section className="requests-filter-panel" aria-label="Filter requests">
         <div className="requests-filter-heading">
           <h2>Filter requests</h2>
@@ -180,7 +180,7 @@ export function RequestsPage({ onViewRequest, requestTitle = 'Requests', finance
         <div className="min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder="Search request ID, item or department" aria-label="Search requests" /></div>
         <label>
           <span className="sr-only">Filter by status</span>
-          <select value={status} onChange={(event) => setStatus(event.target.value)}>
+          <SearchableSelect value={status} onChange={(event) => setStatus(event.target.value)}>
             <option>All statuses</option>
             <option>Under review</option>
             <option>Approved</option>
@@ -188,15 +188,15 @@ export function RequestsPage({ onViewRequest, requestTitle = 'Requests', finance
             <option>Rejected</option>
             <option>Draft</option>
             <option>Delivered</option>
-          </select>
+          </SearchableSelect>
         </label>
         <label>
           <span className="sr-only">Filter by category</span>
-          <select value={requestType} onChange={(event) => setRequestType(event.target.value)}>
+          <SearchableSelect value={requestType} onChange={(event) => setRequestType(event.target.value)}>
             <option>All categories</option>
             <option>Goods</option>
             <option>Services</option>
-          </select>
+          </SearchableSelect>
         </label>
       </section>}
 

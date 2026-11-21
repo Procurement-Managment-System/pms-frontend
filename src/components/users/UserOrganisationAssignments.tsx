@@ -3,6 +3,7 @@ import { LuBuilding2, LuCheck } from 'react-icons/lu';
 import { request } from '../../api/client.ts';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
 import { ApiFeedback } from '../ui/ApiFeedback.tsx';
+import { SearchableSelect } from '../../design-system/ui/index.ts';
 
 interface Assignment {
   id: number;
@@ -91,7 +92,7 @@ export function UserOrganisationAssignments() {
         <fieldset disabled={users.busy} className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-3">
           <label className="min-w-0 text-sm font-medium text-content">
             User
-            <select
+            <SearchableSelect
               required
               className={`${fieldClass} mt-2`}
               value={userId}
@@ -112,11 +113,11 @@ export function UserOrganisationAssignments() {
                   {user.is_active ? '' : ' · Inactive'}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </label>
           <label className="min-w-0 text-sm font-medium text-content">
             School
-            <select
+            <SearchableSelect
               required
               className={`${fieldClass} mt-2`}
               value={schoolId}
@@ -134,11 +135,11 @@ export function UserOrganisationAssignments() {
                   {item.name}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </label>
           <label className="min-w-0 text-sm font-medium text-content">
             Department
-            <select
+            <SearchableSelect
               required
               className={`${fieldClass} mt-2`}
               value={departmentId}
@@ -159,7 +160,7 @@ export function UserOrganisationAssignments() {
                   {item.name}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </label>
         </fieldset>
         <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

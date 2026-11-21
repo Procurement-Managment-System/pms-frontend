@@ -22,6 +22,7 @@ import { DashboardFilters } from '../components/admin-dashboard/DashboardFilters
 import { AdminDashboardSummary } from '../components/system-admin/AdminDashboardSummary.tsx';
 import type { DashboardActivityFilters } from '../api/admin-dashboard/dashboard.ts';
 import { formatDate } from '../lib/format/index.ts';
+import { SearchableSelect } from '../design-system/ui/index.ts';
 
 export interface DashboardPageProps {
   data: DashboardData;
@@ -187,7 +188,7 @@ export function DashboardPage({
                 <label>
                   <span>{procurementView ? 'Procurement Unit' : 'Workspace'}</span>
                   <div className="dashboard-select">
-                    <select
+                    <SearchableSelect
                       aria-label="Filter by workspace"
                       value={data.currentWorkspaceId}
                       onChange={(event) => onWorkspaceChange(event.target.value)}
@@ -197,14 +198,14 @@ export function DashboardPage({
                           {workspace.name}
                         </option>
                       ))}
-                    </select>
+                    </SearchableSelect>
                     <LuFilter size={12} aria-hidden="true" />
                   </div>
                 </label>
                 <label>
                   <span>{procurementView ? 'Procurement Activity' : 'Module'}</span>
                   <div className="dashboard-select">
-                    <select
+                    <SearchableSelect
                       aria-label="Filter by module"
                       value={module}
                       onChange={(event) => {
@@ -216,14 +217,14 @@ export function DashboardPage({
                       {modules.map((item) => (
                         <option key={item}>{item}</option>
                       ))}
-                    </select>
+                    </SearchableSelect>
                     <LuFilter size={12} aria-hidden="true" />
                   </div>
                 </label>
                 <label>
                   <span>{procurementView ? 'Request Status' : 'Status'}</span>
                   <div className="dashboard-select">
-                    <select
+                    <SearchableSelect
                       aria-label="Filter by activity status"
                       value={status}
                       onChange={(event) => {
@@ -235,7 +236,7 @@ export function DashboardPage({
                       {statuses.map((item) => (
                         <option key={item}>{item}</option>
                       ))}
-                    </select>
+                    </SearchableSelect>
                     <LuFilter size={12} aria-hidden="true" />
                   </div>
                 </label>

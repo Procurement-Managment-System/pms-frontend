@@ -48,7 +48,7 @@ export function SupplierVerificationWorkspace({ suppliers }: { suppliers: Verifi
     </section>;
   }
 
-  const tabs = ['Pending Review', 'Approved', 'Rejected', 'All Applications'];
+  const tabs = ['All Applications', 'Pending Review', 'Approved', 'Rejected'];
   return <section className="grid min-w-0 gap-3">
     <header><p className="m-0 text-[10px] text-muted"></p><h2 className="mb-0 mt-1 text-lg font-bold text-content">Verification &amp; Approval</h2><p className="mb-0 mt-0.5 text-xs text-muted">Review supplier applications and supporting documents.</p></header>
     <DataTable

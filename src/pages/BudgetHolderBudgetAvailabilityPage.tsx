@@ -10,7 +10,7 @@ import '../styles/budget-holder/availability.css';
 import '../styles/budget-holder/available-budget.css';
 import { formatMoney } from '../lib/format/index.ts';
 import { DataTable, ProgressCell } from '../components/data/index.ts';
-import { SearchInput } from '../design-system/ui/index.ts';
+import { SearchInput, SearchableSelect } from '../design-system/ui/index.ts';
 import { requisitionEstimate, requisitionLinesTotal } from '../lib/requisitions/index.ts';
 
 /** The priced lines when every line has a price, otherwise the recorded estimate. */
@@ -136,9 +136,9 @@ export function BudgetHolderBudgetAvailabilityPage({ onOpenExceptionalBudget, on
       className="budget-holder-availability-page budget-holder-available-screen"
     >
       <div className="bhav-controls">
-        <label>Department<select value={departmentId ?? ''} onChange={(event) => changeDepartment(event.target.value)}><option value="">{loading ? 'Loading departments…' : departments.length ? 'Choose department' : 'No departments available'}</option>{departments.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-        <label>Cost centre<select value={costCentreId} onChange={(event) => setCostCentreId(event.target.value)}><option value="">{costCentres.length ? 'All cost centres' : 'No cost centres available'}</option>{costCentres.map((center) => <option key={center.id} value={center.id}>{center.code} · {center.name}</option>)}</select></label>
-        <label>Financial year<select value={yearId ?? ''} onChange={(event) => setYearId(event.target.value ? Number(event.target.value) : undefined)}><option value="">Current financial year</option>{years.map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}</select></label>
+        <label>Department<SearchableSelect value={departmentId ?? ''} onChange={(event) => changeDepartment(event.target.value)}><option value="">{loading ? 'Loading departments…' : departments.length ? 'Choose department' : 'No departments available'}</option>{departments.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</SearchableSelect></label>
+        <label>Cost centre<SearchableSelect value={costCentreId} onChange={(event) => setCostCentreId(event.target.value)}><option value="">{costCentres.length ? 'All cost centres' : 'No cost centres available'}</option>{costCentres.map((center) => <option key={center.id} value={center.id}>{center.code} · {center.name}</option>)}</SearchableSelect></label>
+        <label>Financial year<SearchableSelect value={yearId ?? ''} onChange={(event) => setYearId(event.target.value ? Number(event.target.value) : undefined)}><option value="">Current financial year</option>{years.map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}</SearchableSelect></label>
       </div>
       {(error || requestError) && <div role="alert" className="bhav-alert">{error || requestError}<button type="button" onClick={retry}>Retry</button></div>}
       {loading && <p role="status" className="rounded-lg border border-line bg-panel p-4 text-sm text-muted">Loading department budgets…</p>}
@@ -176,7 +176,7 @@ export function BudgetHolderBudgetAvailabilityPage({ onOpenExceptionalBudget, on
           <aside className="bhav-check-panel" aria-label="Check a request against the budget">
             <p className="bhav-eyebrow">Check a request</p>
             <h2>Is the budget available?</h2>
-            <label>Request from your queue<select value={selectedRequest?.id ?? ''} onChange={(event) => setSelectedRequestId(event.target.value ? Number(event.target.value) : null)}><option value="">{requestsLoading ? 'Loading requests…' : selectedRequests.length ? 'Select a request' : 'No requests available'}</option>{selectedRequests.map((record) => <option key={record.id} value={record.id}>{record.title || 'Purchase request'} · REQ-{String(record.id).padStart(4, '0')}</option>)}</select></label>
+            <label>Request from your queue<SearchableSelect value={selectedRequest?.id ?? ''} onChange={(event) => setSelectedRequestId(event.target.value ? Number(event.target.value) : null)}><option value="">{requestsLoading ? 'Loading requests…' : selectedRequests.length ? 'Select a request' : 'No requests available'}</option>{selectedRequests.map((record) => <option key={record.id} value={record.id}>{record.title || 'Purchase request'} · REQ-{String(record.id).padStart(4, '0')}</option>)}</SearchableSelect></label>
             {selectedRequest ? <>
               <dl><div><dt>Requested amount</dt><dd>{formatMoney(requestedAmount)}</dd></div><div><dt>Available balance</dt><dd>{formatMoney(available)}</dd></div></dl>
               {sufficient == null ? <p className="bhav-result bhav-result-muted">A priced request and live department balance are needed to complete this check.</p> : sufficient ? <p role="status" className="bhav-result bhav-result-ok">Budget available · {formatMoney(available! - requestedAmount!)} would remain</p> : <><p role="status" className="bhav-result bhav-result-short">Insufficient budget · shortfall {formatMoney(requestedAmount! - available!)}</p><button type="button" className="bhav-exception-button" onClick={onOpenExceptionalBudget} disabled={!onOpenExceptionalBudget}>Open in Exceptional Budget</button></>}

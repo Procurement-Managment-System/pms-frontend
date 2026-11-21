@@ -8,7 +8,7 @@ import {
   filterCostCenters,
   type CostCenterForm,
 } from '../../../utils/costCenterUtils.ts';
-import { SearchInput } from '../../../design-system/ui/index.ts';
+import { SearchInput, SearchableSelect } from '../../../design-system/ui/index.ts';
 
 interface Props {
   costCenters: CostCenter[];
@@ -182,7 +182,7 @@ export function CostCenterManagement({
                   setQuery(value);
                   setPage(0);
                 }} placeholder="Search name, code or owner" aria-label="Search cost centre, code or owner" /></div>
-            <select
+            <SearchableSelect
               aria-label="Filter cost centres by campus"
               value={campusFilter}
               onChange={(event) => {
@@ -197,8 +197,8 @@ export function CostCenterManagement({
                   {campus}
                 </option>
               ))}
-            </select>
-            <select
+            </SearchableSelect>
+            <SearchableSelect
               aria-label="Filter cost centres by status"
               value={statusFilter}
               onChange={(event) => {
@@ -210,7 +210,7 @@ export function CostCenterManagement({
               <option value="">All statuses</option>
               <option value="active">Active</option>
               <option value="inactive">Inactive</option>
-            </select>
+            </SearchableSelect>
           </div>
 
           <div className="campus-table-wrap">
@@ -287,7 +287,7 @@ export function CostCenterManagement({
             </span>
             <label>
               Rows:{' '}
-              <select
+              <SearchableSelect
                 value={pageSize}
                 onChange={(event) => {
                   setPageSize(Number(event.target.value));
@@ -299,7 +299,7 @@ export function CostCenterManagement({
                     {size}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </label>
             <div>
               <button disabled={page === 0} onClick={() => setPage(page - 1)}>
@@ -454,7 +454,7 @@ export function CostCenterManagement({
             </label>
             <label>
               Department
-              <select
+              <SearchableSelect
                 required
                 value={form.departmentId}
                 onChange={(event) => setForm({ ...form, departmentId: event.target.value })}
@@ -465,11 +465,11 @@ export function CostCenterManagement({
                     {department.name}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </label>
             <label>
               Campus
-              <select
+              <SearchableSelect
                 required
                 value={form.campus}
                 onChange={(event) => setForm({ ...form, campus: event.target.value })}
@@ -480,7 +480,7 @@ export function CostCenterManagement({
                     {campus}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </label>
             <label className="department-description">
               Description (optional)
@@ -493,7 +493,7 @@ export function CostCenterManagement({
             </label>
             <label>
               Owner (optional)
-              <select
+              <SearchableSelect
                 value={form.ownerId}
                 onChange={(event) => setForm({ ...form, ownerId: event.target.value })}
               >
@@ -503,12 +503,12 @@ export function CostCenterManagement({
                     {user.name}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </label>
             {editing && (
               <label>
                 Status
-                <select
+                <SearchableSelect
                   value={form.status}
                   onChange={(event) =>
                     setForm({ ...form, status: event.target.value as CostCenter['status'] })
@@ -516,7 +516,7 @@ export function CostCenterManagement({
                 >
                   <option>Active</option>
                   <option>Inactive</option>
-                </select>
+                </SearchableSelect>
               </label>
             )}
           </div>

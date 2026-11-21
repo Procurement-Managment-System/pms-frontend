@@ -11,7 +11,7 @@ import {
 } from 'react-icons/lu';
 import { catalogueCategories } from '../../utils/catalogueCategories.ts';
 import './catalogueBrowser.css';
-import { SearchInput } from '../../design-system/ui/index.ts';
+import { SearchInput, SearchableSelect } from '../../design-system/ui/index.ts';
 
 export interface CatalogueBrowserItem {
   id: number;
@@ -166,7 +166,7 @@ export function CatalogueBrowser({
           </label>
           <label>
             <span className="sr-only">Item type</span>
-            <select
+            <SearchableSelect
               aria-label="Catalogue item type"
               value={type}
               onChange={(event) => onType(event.target.value)}
@@ -174,11 +174,11 @@ export function CatalogueBrowser({
               <option>Goods &amp; services</option>
               <option>Goods</option>
               <option>Service</option>
-            </select>
+            </SearchableSelect>
           </label>
           <label>
             <span className="sr-only">Sort catalogue</span>
-            <select
+            <SearchableSelect
               aria-label="Sort catalogue"
               value={sort}
               onChange={(event) => onSort(event.target.value)}
@@ -186,7 +186,7 @@ export function CatalogueBrowser({
               <option>Most requested first</option>
               <option>Name A-Z</option>
               <option>Name Z-A</option>
-            </select>
+            </SearchableSelect>
           </label>
         </div>
         {error ? (

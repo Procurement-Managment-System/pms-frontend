@@ -17,7 +17,7 @@ import { suppliersApi, type ProcurementSupplier } from '../../api/suppliers.ts';
 import { requestCode } from '../../utils/recordCodes.ts';
 import '../../styles/procurement/competitiveSourcing.css';
 import { formatMoney } from '../../lib/format/index.ts';
-import { SearchInput } from '../../design-system/ui/index.ts';
+import { SearchInput, SearchableSelect } from '../../design-system/ui/index.ts';
 import { RfqClarificationsPanel } from '../../components/procurement/RfqClarificationsPanel.tsx';
 
 export const sourcingLabels: Record<SourcingKind, string> = {
@@ -632,7 +632,7 @@ export function CompetitiveSourcingWorkspace({
             <div className="sourcing-fields">
               <label>
                 Sourcing route
-                <select
+                <SearchableSelect
                   value={kind}
                   onChange={(e) => {
                     setKind(e.target.value as SourcingKind);
@@ -644,14 +644,14 @@ export function CompetitiveSourcingWorkspace({
                       {label}
                     </option>
                   ))}
-                </select>
+                </SearchableSelect>
               </label>
               <label>
                 Document grouping
-                <select value={mode} onChange={(e) => setMode(e.target.value as typeof mode)}>
+                <SearchableSelect value={mode} onChange={(e) => setMode(e.target.value as typeof mode)}>
                   <option value="combined">One combined document</option>
                   <option value="separate">Separate document per request</option>
-                </select>
+                </SearchableSelect>
               </label>
             </div>
             <div className="min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder="Search reference, title or department" aria-label="Search approved requests" /></div>
@@ -737,14 +737,14 @@ export function CompetitiveSourcingWorkspace({
               </label>
               <label>
                 Sourcing rule
-                <select required value={ruleId} onChange={(e) => setRuleId(e.target.value)}>
+                <SearchableSelect required value={ruleId} onChange={(e) => setRuleId(e.target.value)}>
                   <option value="">Select a matching rule</option>
                   {eligibleRules.map((r) => (
                     <option key={r.id} value={r.id}>
                       {r.name} · {r.minimum_quotes} supplier(s)
                     </option>
                   ))}
-                </select>
+                </SearchableSelect>
               </label>
               <label>
                 Closing date and time (EAT)

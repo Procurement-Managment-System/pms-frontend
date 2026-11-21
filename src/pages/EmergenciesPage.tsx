@@ -10,7 +10,7 @@ import {
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import '../styles/requests/requests.css';
 import { RequestListTable } from '../components/Requests/RequestListTable.tsx';
-import { SearchInput } from '../design-system/ui/index.ts';
+import { SearchInput, SearchableSelect } from '../design-system/ui/index.ts';
 
 interface EmergenciesPageProps {
   onViewRequest: (id: number) => void;
@@ -160,7 +160,7 @@ export function EmergenciesPage({ onViewRequest }: EmergenciesPageProps) {
         <div className="min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder="Search ID, item, department or reason" aria-label="Search emergency requisitions" /></div>
         <label>
           <span className="sr-only">Filter by status</span>
-          <select
+          <SearchableSelect
             value={status}
             onChange={(event) => setStatus(event.target.value as RequestStatusFilter)}
           >
@@ -169,15 +169,15 @@ export function EmergenciesPage({ onViewRequest }: EmergenciesPageProps) {
             <option>In progress</option>
             <option>Delivered</option>
             <option>Problem reported</option>
-          </select>
+          </SearchableSelect>
         </label>
         <label>
           <span className="sr-only">Filter by category</span>
-          <select value={requestType} onChange={(event) => setRequestType(event.target.value)}>
+          <SearchableSelect value={requestType} onChange={(event) => setRequestType(event.target.value)}>
             <option>All categories</option>
             <option>Goods</option>
             <option>Services</option>
-          </select>
+          </SearchableSelect>
         </label>
       </section>
 

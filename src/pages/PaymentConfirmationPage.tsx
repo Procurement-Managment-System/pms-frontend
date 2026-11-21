@@ -14,6 +14,7 @@ import { FinanceAlert } from '../components/finance/FinanceAlert.tsx';
 import { FinanceRequiredIndicator } from '../components/finance/FinanceRequiredIndicator.tsx';
 import { FinanceStatusBadge } from '../components/finance/FinanceStatusBadge.tsx';
 import { formatDateTime, formatMoney } from '../lib/format/index.ts';
+import { SearchableSelect } from '../design-system/ui/index.ts';
 
 const draftKey = 'greenhill.finance.payment-draft';
 const requiredPaymentFields = ['procurement_reference', 'supplier_name', 'amount', 'payment_date', 'payment_method', 'transaction_reference'];
@@ -220,7 +221,7 @@ export function PaymentConfirmationPage() {
               <label><span>Payee<FinanceRequiredIndicator/></span><input name="supplier_name" type="text" required placeholder="Supplier / payee name" /></label>
               <label><span>Payment amount<FinanceRequiredIndicator/></span><input name="amount" type="number" min="0.01" step="0.01" required placeholder="UGX 0" /></label>
               <label><span>Payment date<FinanceRequiredIndicator/></span><input name="payment_date" type="date" required /></label>
-              <label><span>Payment method<FinanceRequiredIndicator/></span><select name="payment_method" required defaultValue=""><option value="" disabled>Select payment method</option><option value="bank_transfer">Bank transfer</option><option value="mobile_money">Mobile money</option><option value="cheque">Cheque</option><option value="cash">Cash</option><option value="other">Other</option></select></label>
+              <label><span>Payment method<FinanceRequiredIndicator/></span><SearchableSelect name="payment_method" required defaultValue=""><option value="" disabled>Select payment method</option><option value="bank_transfer">Bank transfer</option><option value="mobile_money">Mobile money</option><option value="cheque">Cheque</option><option value="cash">Cash</option><option value="other">Other</option></SearchableSelect></label>
               <label><span>Payment reference<FinanceRequiredIndicator/></span><input name="transaction_reference" type="text" required placeholder="Enter transaction reference" /></label>
             </div>
             <label className="payment-notes-field"><span>Notes</span><textarea name="notes" rows={2} placeholder="Optional payment notes" /></label>

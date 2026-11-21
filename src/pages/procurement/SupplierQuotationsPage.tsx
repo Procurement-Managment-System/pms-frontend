@@ -7,7 +7,7 @@ import { ProcurementWorkflowStages } from '../../components/procurement/Procurem
 import { SupplierQuotationDetailsPage } from './SupplierQuotationDetailsPage.tsx';
 import { formatAmount, formatDate, formatDateTime } from '../../lib/format/index.ts';
 import { DataTable } from '../../components/data/index.ts';
-import { Badge, Button, SearchInput } from '../../design-system/ui/index.ts';
+import { Badge, Button, SearchInput, SearchableSelect } from '../../design-system/ui/index.ts';
 import { requestCode } from '../../utils/recordCodes.ts';
 import { comparePrices, deliveryLabel, quoteStatusLabel, quoteStatusTone, type PriceComparison, type QuotationRow } from '../../lib/procurement/quotes.ts';
 
@@ -97,7 +97,7 @@ export function SupplierQuotationsPage({ onBack, onNavigateStage, requisitionVie
   const toolbar = <div className="grid gap-3">
     <div className="flex flex-wrap items-center gap-2">
       <div className="min-w-[190px] flex-1"><SearchInput value={search} onValueChange={setSearch} placeholder="Search by request, RFQ, supplier…" aria-label="Search supplier quotations" /></div>
-      {tab === 'Opened' && <label className="flex h-9 items-center gap-2 rounded-lg border border-line bg-panel px-2 text-[10px] text-muted"><span>Status</span><select aria-label="Filter quotations by status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="bg-transparent text-xs text-content"><option value="all">All statuses</option>{Object.entries(quoteStatusLabel).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>}
+      {tab === 'Opened' && <label className="flex h-9 items-center gap-2 rounded-lg border border-line bg-panel px-2 text-[10px] text-muted"><span>Status</span><SearchableSelect aria-label="Filter quotations by status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="bg-transparent text-xs text-content"><option value="all">All statuses</option>{Object.entries(quoteStatusLabel).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</SearchableSelect></label>}
     </div>
     <div className="flex gap-1 overflow-x-auto border-b border-line" role="tablist" aria-label="Quotation visibility">
       {tabs.map(([item, total]) => <button key={item} type="button" role="tab" aria-selected={tab === item} onClick={() => setTab(item)} className={`shrink-0 border-b-2 px-3 py-3 text-xs font-semibold transition-colors ${tab === item ? 'border-accent text-accent' : 'border-transparent text-muted hover:border-accent/50 hover:text-accent'}`}>{item} <span className="ml-1 text-[10px]">({total})</span></button>)}

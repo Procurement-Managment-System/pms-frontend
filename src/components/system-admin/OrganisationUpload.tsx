@@ -11,6 +11,7 @@ import {
 } from 'react-icons/lu';
 import { request } from '../../api/client.ts';
 import '../../styles/organisation-upload.css';
+import { SearchableSelect } from '../../design-system/ui/index.ts';
 
 type Kind = 'departments' | 'cost-centres';
 interface Options {
@@ -211,7 +212,7 @@ export function OrganisationUpload({ onSubmitted }: { onSubmitted: () => void })
             >
               <label className="min-w-0 text-sm text-content">
                 Upload type
-                <select
+                <SearchableSelect
                   className={field}
                   value={kind}
                   onChange={(event) => {
@@ -221,11 +222,11 @@ export function OrganisationUpload({ onSubmitted }: { onSubmitted: () => void })
                 >
                   <option value="departments">Departments</option>
                   <option value="cost-centres">Cost centres</option>
-                </select>
+                </SearchableSelect>
               </label>
               <label className="min-w-0 text-sm text-content">
                 School
-                <select
+                <SearchableSelect
                   className={field}
                   value={schoolId}
                   onChange={(event) => {
@@ -240,13 +241,13 @@ export function OrganisationUpload({ onSubmitted }: { onSubmitted: () => void })
                       {item.name}
                     </option>
                   ))}
-                </select>
+                </SearchableSelect>
               </label>
               {kind === 'cost-centres' && (
                 <>
                   <label className="min-w-0 text-sm text-content">
                     Department for all rows (optional)
-                    <select
+                    <SearchableSelect
                       className={field}
                       value={department}
                       onChange={(event) => {
@@ -260,11 +261,11 @@ export function OrganisationUpload({ onSubmitted }: { onSubmitted: () => void })
                           {item.name}
                         </option>
                       ))}
-                    </select>
+                    </SearchableSelect>
                   </label>
                   <label className="org-upload__prefilled min-w-0 text-sm text-content">
                     Budget Holder for approval <span className="text-muted">(prefilled when assigned)</span>
-                    <select
+                    <SearchableSelect
                       className={field}
                       value={owner}
                       onChange={(event) => {
@@ -278,7 +279,7 @@ export function OrganisationUpload({ onSubmitted }: { onSubmitted: () => void })
                           {item.name} ({item.username})
                         </option>
                       ))}
-                    </select>
+                    </SearchableSelect>
                   </label>
                 </>
               )}

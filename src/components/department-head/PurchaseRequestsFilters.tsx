@@ -1,5 +1,5 @@
 import { requestListFilters, type RequestListFilter } from '../../utils/departmentHeadRequisition.ts';
-import { SearchInput } from '../../design-system/ui/index.ts';
+import { SearchInput, SearchableSelect } from '../../design-system/ui/index.ts';
 
 export function PurchaseRequestsFilters({ counts, filter, search, department, departments, onFilter, onSearch, onDepartment }: {
   counts: Record<(typeof requestListFilters)[number], number>;
@@ -18,7 +18,7 @@ export function PurchaseRequestsFilters({ counts, filter, search, department, de
     <div className="department-head-search-row">
       <div className="min-w-0"><SearchInput value={search} onValueChange={onSearch} placeholder="Search requests..." aria-label="Search requests" /></div>
       <label className="sr-only" htmlFor="request-department-filter">Department</label>
-      <select id="request-department-filter" className="department-head-filter-control" value={department} onChange={(event) => onDepartment(event.target.value)}><option value="All departments">All Departments</option>{departments.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
+      <SearchableSelect id="request-department-filter" className="department-head-filter-control" value={department} onChange={(event) => onDepartment(event.target.value)}><option value="All departments">All Departments</option>{departments.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</SearchableSelect>
     </div>
   </>;
 }
