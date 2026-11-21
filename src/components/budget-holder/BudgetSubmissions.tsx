@@ -5,6 +5,7 @@ import {
   type BudgetSubmission,
   type BudgetUploadOptions,
   type BudgetUploadRow,
+  type SkippedBudgetRow,
 } from '../../api/budgets/submissions.ts';
 import '../../styles/budget-holder/submissions.css';
 import { FinanceAlert } from '../finance/FinanceAlert.tsx';
@@ -42,6 +43,8 @@ export function BudgetSubmissions({
   const [file, setFile] = useState<File | null>(null);
   const [school, setSchool] = useState('');
   const [rows, setRows] = useState<BudgetUploadRow[]>([]);
+  const [skipped, setSkipped] = useState<SkippedBudgetRow[]>([]);
+  const [acknowledged, setAcknowledged] = useState(false);
   const [notes, setNotes] = useState<Record<number, string>>({});
 
   useEffect(() => {
@@ -72,6 +75,8 @@ export function BudgetSubmissions({
     setError('');
     setNotice('');
     setRows([]);
+    setSkipped([]);
+    setAcknowledged(false);
     setFile(null);
     if (selected.size > 10 * 1024 * 1024) {
       setError('Choose a document smaller than 10 MB.');
@@ -81,6 +86,7 @@ export function BudgetSubmissions({
     try {
       const result = await budgetSubmissionsApi.extract(selected, '', school);
       setRows(result.rows);
+      setSkipped(result.skipped || []);
       const schoolsInFile = [...new Set(result.rows.map((row) => row.school_code).filter(Boolean))];
       if (!school && schoolsInFile.length === 1) {
         const match = options.schools?.find((entry) => entry.code === schoolsInFile[0]);
@@ -104,6 +110,8 @@ export function BudgetSubmissions({
       setOpen(false);
       setRows([]);
       setFile(null);
+      setSkipped([]);
+      setAcknowledged(false);
       setTitle('');
       setYear('');
       setStep(1);
@@ -267,7 +275,7 @@ export function BudgetSubmissions({
                 </p>
                 <label>
                   School / campus (optional)
-                  <select value={school} disabled={busy} onChange={(event) => { setSchool(event.target.value); setRows([]); setFile(null); }}>
+                  <select value={school} disabled={busy} onChange={(event) => { setSchool(event.target.value); setRows([]); setSkipped([]); setAcknowledged(false); setFile(null); }}>
                     <option value="">Department budget</option>
                     {(options.schools || []).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                   </select>
@@ -432,6 +440,14 @@ export function BudgetSubmissions({
               </p>
             </>
           )}
+          {skipped.length > 0 && (
+            <div role="alert" className="budget-submission-error">
+              <strong>{skipped.length} budget lines excluded because their cost centres could not be found.</strong>
+              <p>Excluded amount: {formatMoney(skipped.reduce((sum, row) => sum + Number(row.amount), 0))}. These amounts are not included in the budget total or approval.</p>
+              <ul>{Array.from(new Set(skipped.map((row) => `${row.department} / ${row.cost_center}`))).map((name) => <li key={name}>{name}</li>)}</ul>
+              {step === 2 && <label><input type="checkbox" checked={acknowledged} onChange={(event) => setAcknowledged(event.target.checked)} /> I understand these lines are excluded from this submission.</label>}
+            </div>
+          )}
           <footer>
             <strong>Total: {formatMoney(total)}</strong>
             <div className="budget-submissions-actions">
@@ -443,7 +459,7 @@ export function BudgetSubmissions({
               <button type="button" disabled={busy} onClick={() => setOpen(false)}>
                 Cancel
               </button>
-              <button type="submit" className="primary-button" disabled={busy || !valid}>
+              <button type="submit" className="primary-button" disabled={busy || !valid || (step === 2 && skipped.length > 0 && !acknowledged)}>
                 {busy ? 'Please wait…' : step === 1 ? 'Review budget' : 'Send for approval'}
               </button>
             </div>

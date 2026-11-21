@@ -34,6 +34,7 @@ export type BudgetSubmission = {
   rows: BudgetUploadRow[];
   decisions: { name: string; stage: string; decision: string; note: string; at: string }[];
 };
+export type SkippedBudgetRow = { row: number; school: string; department: string; cost_center: string; item: string; amount: string };
 export type BudgetUploadOptions = {
   schools?: { id: number; code: string; name: string }[];
   cost_centers: {
@@ -56,7 +57,7 @@ export const budgetSubmissionsApi = {
     body.append('file', file);
     if (costCenterCode) body.append('cost_center_code', costCenterCode);
     if (school) body.append('school', school);
-    return request<{ rows: BudgetUploadRow[] }>(`${endpoint}extract/`, { method: 'POST', body });
+    return request<{ rows: BudgetUploadRow[]; skipped?: SkippedBudgetRow[] }>(`${endpoint}extract/`, { method: 'POST', body });
   },
   submit: (title: string, year: string, rows: BudgetUploadRow[], file: File | null, school = '') => {
     const body = new FormData();
