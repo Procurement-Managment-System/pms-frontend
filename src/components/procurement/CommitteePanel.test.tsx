@@ -1,0 +1,93 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '../../api/client.ts';
+import type { CommitteeOverview } from '../../api/procurement/committee.ts';
+import type { ProcurementSolicitationRecord } from '../../api/procurement/evaluations.ts';
+import { CommitteePanel } from './CommitteePanel.tsx';
+
+const committeeApi = vi.hoisted(() => ({ get: vi.fn(), saveCriteria: vi.fn(), invite: vi.fn(), resend: vi.fn(), revoke: vi.fn(), recordRecommendation: vi.fn() }));
+vi.mock('../../api/procurement/committee.ts', async (importOriginal) => ({ ...(await importOriginal<object>()), committeeApi }));
+
+const solicitation = { id: 5, reference: 'RFQ-000005', title: 'Lab reagents', requisition: 42, requisition_title: 'Lab reagents', kind: 'RFQ', instructions: '', closing_at: '2026-11-10T10:00:00Z', status: 'PUBLISHED', effective_status: 'CLOSED' } as ProcurementSolicitationRecord;
+const criteria = [
+  { id: 1, section: 'technical' as const, name: 'Meets the specification', weight: '100', guidance: '' },
+  { id: 2, section: 'commercial' as const, name: 'Price', weight: '100', guidance: '' },
+];
+const empty: CommitteeOverview = { solicitation: 5, status: 'NOT_STARTED', technical_weight: '0', commercial_weight: '0', criteria: [], criteria_locked: false, deadline: null, minimum_members: 3, assignments: [], consolidated: [], recommendation: null };
+const member = (id: number, name: string, status: 'SUBMITTED' | 'RECUSED' | 'INVITED') => ({
+  id, member_name: name, member_email: `${name.toLowerCase()}@greenhill.ac.ug`, status, invited_at: '2026-11-11T08:00:00Z', last_sent_at: '2026-11-11T08:00:00Z',
+  link_expires_at: '2026-11-25T08:00:00Z', delivery_status: 'SENT' as const, declaration: status === 'RECUSED' ? { status: 'recused' as const, details: 'Brother works at ChemLab', declared_at: '2026-11-11T09:00:00Z' } : null,
+  submitted_at: status === 'SUBMITTED' ? '2026-11-12T10:00:00Z' : null,
+  recommendation: status === 'SUBMITTED' ? { decision: 'award' as const, quote: 12, justification: 'Best value.' } : null,
+  scores: status === 'SUBMITTED' ? [{ quote: 12, criterion: 1, score: '80', comment: 'Fits' }, { quote: 12, criterion: 2, score: '90', comment: '' }] : [],
+});
+const complete: CommitteeOverview = {
+  ...empty, status: 'COMPLETE', technical_weight: '60', commercial_weight: '40', criteria, criteria_locked: true,
+  assignments: [member(1, 'Grace', 'SUBMITTED'), member(2, 'Peter', 'SUBMITTED'), member(3, 'Ruth', 'SUBMITTED'), member(4, 'Moses', 'RECUSED')],
+  consolidated: [{ quote: 12, supplier_name: 'Medline Supplies', amount: '9100000.00', currency: 'UGX', technical_score: '80.00', commercial_score: '90.00', weighted_total: '84.00', rank: 1, evaluator_count: 3, award_votes: 3 }],
+};
+
+describe('CommitteePanel', () => {
+  beforeEach(() => Object.values(committeeApi).forEach((fn) => fn.mockReset()));
+
+  it('says plainly when the server does not support committees yet', async () => {
+    committeeApi.get.mockRejectedValue(new ApiError('Not found.', 404, { detail: 'Not found.' }));
+    render(<CommitteePanel solicitation={solicitation} />);
+    expect(await screen.findByText(/Committee evaluation is not available yet/)).toBeInTheDocument();
+  });
+
+  it('checks the criteria before saving them, then invites a member', async () => {
+    committeeApi.get.mockResolvedValue(empty);
+    committeeApi.saveCriteria.mockResolvedValue({ ...empty, status: 'SETUP', technical_weight: '60', commercial_weight: '40', criteria });
+    committeeApi.invite.mockResolvedValue({ ...empty, status: 'SETUP', technical_weight: '60', commercial_weight: '40', criteria, assignments: [member(1, 'Grace', 'INVITED')] });
+    render(<CommitteePanel solicitation={solicitation} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Save criteria' }));
+    expect(screen.getByText('Enter technical and commercial weights.')).toBeInTheDocument();
+    expect(committeeApi.saveCriteria).not.toHaveBeenCalled();
+    expect(screen.getByText(/Save the criteria first/)).toBeInTheDocument();
+
+    await userEvent.type(screen.getByLabelText('Technical weight (%)'), '60');
+    await userEvent.type(screen.getByLabelText('Commercial weight (%)'), '40');
+    await userEvent.type(screen.getByLabelText('Name of criterion 1'), 'Meets the specification');
+    await userEvent.type(screen.getByLabelText('Weight of criterion 1'), '100');
+    await userEvent.type(screen.getByLabelText('Name of criterion 2'), 'Price');
+    await userEvent.type(screen.getByLabelText('Weight of criterion 2'), '100');
+    await userEvent.click(screen.getByRole('button', { name: 'Save criteria' }));
+    expect(committeeApi.saveCriteria).toHaveBeenCalledWith(5, {
+      technical_weight: '60', commercial_weight: '40', deadline: null,
+      criteria: [
+        { section: 'technical', name: 'Meets the specification', weight: '100', guidance: '' },
+        { section: 'commercial', name: 'Price', weight: '100', guidance: '' },
+      ],
+    });
+
+    await userEvent.type(await screen.findByLabelText('Member name'), 'Grace');
+    await userEvent.type(screen.getByLabelText('Email address'), 'Grace@GreenHill.ac.ug');
+    await userEvent.click(screen.getByRole('button', { name: 'Send invitation' }));
+    expect(committeeApi.invite).toHaveBeenCalledWith(5, { full_name: 'Grace', email: 'grace@greenhill.ac.ug' });
+    expect(await screen.findByText('Invitation emailed to grace@greenhill.ac.ug.')).toBeInTheDocument();
+  });
+
+  it('shows results and records the committee recommendation for the award', async () => {
+    committeeApi.get.mockResolvedValue(complete);
+    committeeApi.recordRecommendation.mockResolvedValue({ ...complete, status: 'RECOMMENDED', recommendation: { id: 1, bid_evaluation: 7, decision: 'award', quote: 12, justification: 'Highest score.', recorded_at: '2026-11-13T10:00:00Z', recorded_by_name: 'Ann' } });
+    const onRecorded = vi.fn(), onOpenAward = vi.fn();
+    render(<CommitteePanel solicitation={solicitation} onRecommendationRecorded={onRecorded} onOpenAward={onOpenAward} />);
+
+    expect(await screen.findByText('84.00')).toBeInTheDocument();
+    expect(screen.getByText('3 of 3 submitted · at least 3 needed')).toBeInTheDocument();
+    expect(screen.getByText('Conflict: Brother works at ChemLab')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Grace/ }));
+    expect(screen.getByText('Fits')).toBeInTheDocument();
+
+    const form = screen.getByRole('form', { name: 'Record the committee recommendation' });
+    await userEvent.type(within(form).getByLabelText('Reasons'), 'Highest score.');
+    await userEvent.click(within(form).getByRole('button', { name: 'Record recommendation' }));
+    expect(committeeApi.recordRecommendation).toHaveBeenCalledWith(5, { decision: 'award', quote: 12, justification: 'Highest score.' });
+    expect(onRecorded).toHaveBeenCalled();
+    await userEvent.click(await screen.findByRole('button', { name: 'Continue to award' }));
+    expect(onOpenAward).toHaveBeenCalled();
+  });
+});

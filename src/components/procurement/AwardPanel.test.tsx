@@ -1,0 +1,97 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AwardRecord } from '../../api/procurement/awards.ts';
+import type { BidEvaluationRecord, ConflictDeclarationRecord, ProcurementSolicitationRecord, SupplierQuoteRecord } from '../../api/procurement/evaluations.ts';
+import { AwardPanel } from './AwardPanel.tsx';
+
+const awardsApi = vi.hoisted(() => ({ list: vi.fn(), create: vi.fn(), finalize: vi.fn() }));
+vi.mock('../../api/procurement/awards.ts', () => ({ awardsApi }));
+
+const solicitation: ProcurementSolicitationRecord = {
+  id: 5, reference: 'RFQ-000005', title: 'Lab reagents', requisition: 42, requisition_title: 'Lab reagents',
+  kind: 'RFQ', instructions: 'Quote', closing_at: '2026-11-10T10:00:00Z', status: 'PUBLISHED', effective_status: 'CLOSED',
+};
+const quotes: SupplierQuoteRecord[] = [
+  { id: 11, supplier_name: 'ChemLab Uganda', amount: '9800000.00', currency: 'UGX', response: 'Can deliver', submitted_at: '2026-11-05T10:00:00Z', status: 'UNDER_EVALUATION' },
+  { id: 12, supplier_name: 'Medline Supplies', amount: '9100000.00', currency: 'UGX', response: 'In stock', submitted_at: '2026-11-06T10:00:00Z', status: 'UNDER_EVALUATION' },
+];
+const evaluation: BidEvaluationRecord = {
+  id: 3, requisition: 42, requisition_title: 'Lab reagents', evaluated_by: 1, evaluator_name: 'Ann', evaluation_date: '2026-11-12T10:00:00Z',
+  criteria: 'Matrix', score: '84.50', recommendation: 'award', notes: '',
+};
+const declaration: ConflictDeclarationRecord = {
+  id: 1, requisition: 42, requisition_title: 'Lab reagents', declared_by: 1, declarer_name: 'Ann', declaration_date: '2026-11-11T10:00:00Z',
+  status: 'none', details: '', recused_at: null,
+};
+const draft: AwardRecord = {
+  id: 9, reference: 'AWD-0009', solicitation: 5, requisition: 42, winning_quote: 12, winning_quote_reference: 'Q-12',
+  bid_evaluation: 3, justification: 'Lowest compliant price.', awarded_by: 1, awarded_at: '2026-11-13T10:00:00Z', status: 'DRAFT', finalized_at: null,
+};
+
+function renderPanel(overrides: Partial<Parameters<typeof AwardPanel>[0]> = {}) {
+  const props = { solicitation, quotes, evaluations: [evaluation], declaration, onOpenTab: vi.fn(), onFinalized: vi.fn(), onCreatePurchaseOrder: vi.fn(), ...overrides };
+  render(<AwardPanel {...props} />);
+  return props;
+}
+
+describe('AwardPanel', () => {
+  beforeEach(() => {
+    awardsApi.list.mockReset().mockResolvedValue([]);
+    awardsApi.create.mockReset();
+    awardsApi.finalize.mockReset();
+  });
+
+  it('asks for an award recommendation before choosing a winner', async () => {
+    const props = renderPanel({ evaluations: [{ ...evaluation, recommendation: 'rebid' }] });
+    const alert = await screen.findByText(/Save an evaluation that recommends an award/);
+    expect(screen.queryByRole('button', { name: 'Save draft award' })).not.toBeInTheDocument();
+    await userEvent.click(within(alert.closest('[role="alert"]')!).getByRole('button', { name: 'Open evaluation' }));
+    expect(props.onOpenTab).toHaveBeenCalledWith('matrix');
+  });
+
+  it('blocks the award when the officer has declared a conflict', async () => {
+    renderPanel({ declaration: { ...declaration, status: 'recused' } });
+    expect(await screen.findByText(/declaration is “recused”/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save draft award' })).not.toBeInTheDocument();
+  });
+
+  it('saves a draft award for the chosen quotation with its justification', async () => {
+    awardsApi.create.mockResolvedValue(draft);
+    renderPanel();
+    await userEvent.click(await screen.findByRole('button', { name: 'Save draft award' }));
+    expect(screen.getByText('Choose the winning quotation.')).toBeInTheDocument();
+    expect(awardsApi.create).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole('radio', { name: /Medline Supplies/ }));
+    await userEvent.type(screen.getByLabelText('Justification'), 'Lowest compliant price.');
+    await userEvent.click(screen.getByRole('button', { name: 'Save draft award' }));
+
+    expect(awardsApi.create).toHaveBeenCalledWith(5, { winning_quote: 12, bid_evaluation: 3, justification: 'Lowest compliant price.' });
+    expect(await screen.findByText(/Draft award AWD-0009 saved/)).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /Medline Supplies/ })).toBeDisabled();
+  });
+
+  it('finalizes a draft only after confirmation and then offers the purchase order', async () => {
+    awardsApi.list.mockResolvedValue([draft]);
+    awardsApi.finalize.mockResolvedValue({ ...draft, status: 'FINALIZED', finalized_at: '2026-11-14T10:00:00Z' });
+    const props = renderPanel();
+    await userEvent.click(await screen.findByRole('button', { name: 'Finalize award' }));
+    expect(awardsApi.finalize).not.toHaveBeenCalled();
+
+    const dialog = screen.getByRole('dialog', { name: 'Finalize this award?' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Finalize award' }));
+
+    expect(awardsApi.finalize).toHaveBeenCalledWith(5, 9);
+    expect(await screen.findByText(/AWD-0009 is final/)).toBeInTheDocument();
+    expect(props.onFinalized).toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Create purchase order' }));
+    expect(props.onCreatePurchaseOrder).toHaveBeenCalled();
+  });
+
+  it('explains that an award waits for a closed solicitation', () => {
+    renderPanel({ solicitation: null });
+    expect(screen.getByText(/no closed RFQ or tender/)).toBeInTheDocument();
+    expect(awardsApi.list).not.toHaveBeenCalled();
+  });
+});
