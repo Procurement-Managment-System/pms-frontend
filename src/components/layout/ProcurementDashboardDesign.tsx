@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LuArrowUpRight, LuCoins, LuShoppingCart, LuCircleCheck, LuCircleAlert, LuClock3, LuPlus, LuWallet } from 'react-icons/lu';
+import { LuArrowUpRight, LuCoins, LuShoppingCart, LuCircleCheck, LuCircleAlert, LuClock3, LuWallet } from 'react-icons/lu';
 import { OverviewGauge, OverviewStatusChart } from './OverviewCharts.tsx';
 import { FinanceStatusBadge } from '../finance/FinanceStatusBadge.tsx';
 import { DashboardPanel, PanelLink } from '../dashboard/index.ts';
@@ -160,7 +160,7 @@ export function ProcurementDashboardDesign({ audience, onNewRequest, onApprovals
     title="Overview"
     description="A quick look at your procurements, approvals and spend."
     className="procurement-role-dashboard"
-    actions={!finance && <Button iconStart={<LuPlus aria-hidden="true" />} onClick={onNewRequest}>New Request</Button>}
+    actions={!finance && <Button onClick={onNewRequest}>New Request</Button>}
       metrics={[
       { label: finance ? 'Requests for Finance' : 'Purchase Requests', value: finance ? financeLoading ? '…' : financeErrors.includes('Finance review queue') ? '—' : financeReviews.length : departmentLoading ? '…' : departmentData?.total_requests ?? '—', detail: finance ? 'Awaiting Finance review' : departmentData?.department.name ?? (departmentError ? 'Unavailable' : 'Department requests'), icon: LuShoppingCart, tone: 'green' },
       { label: finance ? 'Confirmed Payments' : 'Approvals', value: finance ? financeLoading ? '…' : financeErrors.includes('Confirmed payments') ? '—' : financePayments.length : departmentLoading ? '…' : departmentData?.pending_approvals_count ?? '—', detail: finance ? 'Live payment records' : 'Awaiting your review', icon: LuCircleCheck, tone: 'violet' },

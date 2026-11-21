@@ -4,7 +4,6 @@ import {
   LuCheck,
   LuClock3,
   LuCoins,
-  LuPlus,
   LuRefreshCw,
   LuWallet,
 } from 'react-icons/lu';
@@ -234,7 +233,7 @@ export function BudgetHolderDashboardPage({
             Refresh
           </button>
           <button type="button" className="bho-new-request" onClick={onCreateRequest}>
-            <LuPlus size={15} aria-hidden="true" /> New Request
+            New Request
           </button>
         </>
       }

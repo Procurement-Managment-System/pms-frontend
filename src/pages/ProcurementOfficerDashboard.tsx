@@ -14,7 +14,6 @@ import {
   LuBuilding2,
   LuChartNoAxesColumn,
   LuClipboardList,
-  LuPlus,
   LuShoppingCart,
 } from 'react-icons/lu';
 import {
@@ -188,7 +187,7 @@ export function ProcurementOfficerDashboard({ navigate, onOpenStage }: { navigat
       title="Overview"
       description="A quick look at requisitions, purchase orders, sourcing activity and supplier readiness."
       className="procurement-role-dashboard procurement-officer-dashboard"
-      actions={<Button iconStart={<LuPlus aria-hidden="true" />} onClick={() => navigate('Create Requisition')}>New Request</Button>}
+      actions={<Button onClick={() => navigate('Create Requisition')}>New Request</Button>}
       metrics={[
         { label: 'Approved Requisitions', value: loading ? '…' : records.length, detail: 'Completed approval workflow', icon: LuClipboardList, tone: 'green' },
         { label: 'Purchase Orders', value: workflowDataLoading ? '…' : orders.length, detail: workflowDataLoading ? 'Loading order status' : `${pendingDispatch} awaiting supplier dispatch`, icon: LuShoppingCart, tone: 'violet' },
