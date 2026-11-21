@@ -32,9 +32,10 @@ export interface ProcurementSolicitationRecord {
   title: string;
   requisition: number;
   requisition_title: string;
-  kind: 'RFQ' | 'RFP';
+  kind: 'RFQ' | 'RFP' | 'OPEN_TENDER' | 'RESTRICTED_TENDER';
   instructions: string;
   closing_at: string;
+  opening_at?: string | null;
   status: 'DRAFT' | 'PUBLISHED';
   effective_status: 'DRAFT' | 'PUBLISHED' | 'CLOSED';
 }
@@ -46,6 +47,15 @@ export interface SupplierQuoteRecord {
   currency: string;
   response: string;
   submitted_at: string;
+  reference?: string;
+  status: 'SUBMITTED' | 'UNDER_EVALUATION' | 'AWARDED' | 'NOT_SELECTED' | string;
+  delivery_date?: string | null;
+  delivery_days?: number | null;
+  delivery_terms?: string;
+  payment_terms?: string;
+  valid_until?: string | null;
+  notes?: string;
+  lines?: Array<{ line_key: string; quantity: number; unit_price: string; line_total: string }>;
 }
 
 export const evaluationsApi = {

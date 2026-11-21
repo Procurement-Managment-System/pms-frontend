@@ -35,7 +35,7 @@ function matchesRule(value: number | null, rule: ProcurementRuleRecord) {
   return value >= min && (max == null || value <= max);
 }
 
-export function ProcurementRequisitionsPage({ onNavigate, initialWorkflowStage }: { onNavigate?: Navigate; initialWorkflowStage?: string } = {}) {
+export function ProcurementRequisitionsPage({ onNavigate, onNavigateStage, initialWorkflowStage }: { onNavigate?: Navigate; onNavigateStage?: (stage: string) => void; initialWorkflowStage?: string } = {}) {
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
   const [rules, setRules] = useState<ProcurementRuleRecord[]>([]);
   const [solicitations, setSolicitations] = useState<SolicitationRecord[]>([]);
@@ -195,6 +195,8 @@ export function ProcurementRequisitionsPage({ onNavigate, initialWorkflowStage }
       onNavigate('Sourcing & RFQs');
     } else if (stage === 'Committee' && onNavigate) {
       onNavigate('Bid Evaluation');
+    } else if (stage === 'Award' && onNavigateStage) {
+      onNavigateStage('Award');
     } else if (stage === 'Award' && onNavigate) {
       onNavigate('Bid Evaluation');
     } else if (stage === 'PO' && onNavigate) {

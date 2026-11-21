@@ -1,0 +1,66 @@
+import { request } from '../client.ts';
+import { listRecords } from '../../hooks/useApiCollection.ts';
+
+export type PurchaseOrderDeliveryStatus = 'PENDING' | 'SENT' | 'FAILED';
+export type PurchaseOrderStatus = 'GENERATED' | 'DISPATCHED' | 'ACKNOWLEDGED' | 'DISPUTED' | 'PARTIALLY_RECEIVED' | 'RECEIVED';
+export type PurchaseOrderReceivingStatus = 'NOT_RECEIVED' | 'PARTIALLY_RECEIVED' | 'RECEIVED';
+export type DeliveryUpdateStatus = 'SCHEDULED' | 'DISPATCHED' | 'IN_TRANSIT' | 'DELAYED' | 'DELIVERED';
+
+export interface PurchaseOrderDeliveryUpdate {
+  id: number;
+  status: DeliveryUpdateStatus;
+  expected_date: string | null;
+  actual_date: string | null;
+  carrier_or_reference: string;
+  delay_reason: string;
+  note: string;
+  created_at: string;
+}
+
+export interface PurchaseOrderRecord {
+  id: number;
+  reference: string;
+  status: PurchaseOrderStatus;
+  receiving_status?: PurchaseOrderReceivingStatus;
+  requisition: number;
+  supplier: number;
+  supplier_name: string;
+  supplier_email: string;
+  requisition_title: string;
+  department_name: string;
+  lines: Array<{ requisition_item: number; name: string; details: string; quantity: number; unit: string; unit_price: string; total: string }>;
+  total: string;
+  currency: string;
+  delivery_address: string;
+  expected_delivery_date: string | null;
+  terms: string;
+  generated_at: string;
+  delivery_status: PurchaseOrderDeliveryStatus;
+  delivery_attempts: number;
+  last_error: string;
+  dispatched_at: string | null;
+  dispatched_by: number | null;
+  latest_delivery_update: { status: string; expected_date: string | null; actual_date: string | null; note: string } | null;
+}
+
+export interface PurchaseOrderCreatePayload {
+  supplier: number;
+  quote?: number;
+  line_prices?: Array<{ requisition_item: number; unit_price: string }>;
+  delivery_address: string;
+  expected_delivery_date?: string | null;
+  terms: string;
+}
+
+export const purchaseOrdersApi = {
+  list: (signal?: AbortSignal) => listRecords<PurchaseOrderRecord>('/api/purchase-orders/', signal),
+  generate: (requisitionId: number, payload: PurchaseOrderCreatePayload) =>
+    request<PurchaseOrderRecord>(`/api/requisitions/${requisitionId}/purchase-order/generate/`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  dispatch: (id: number) =>
+    request<PurchaseOrderRecord>(`/api/purchase-orders/${id}/dispatch/`, { method: 'POST' }),
+  deliveryUpdates: (id: number, signal?: AbortSignal) =>
+    listRecords<PurchaseOrderDeliveryUpdate>(`/api/purchase-orders/${id}/delivery-updates/`, signal),
+};
