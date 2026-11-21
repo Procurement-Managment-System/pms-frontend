@@ -106,7 +106,7 @@ test('procurement officers render the dedicated role dashboard', async () => {
     'Ready to Source',
     'Active Suppliers',
     'Budget Utilization',
-    'Recent Approved Requisitions',
+    'Approved Requisitions · Next Steps',
     'My Tasks',
   ]) {
     assert.ok(html.includes(label), label);
