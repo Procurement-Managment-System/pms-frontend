@@ -53,6 +53,8 @@ export function OrganisationApprovalRequests({
     catalogueOnly ? '/api/configuration/changes/?assigned=true&include_reviewed=true' : '/api/configuration/changes/?assigned=true&status=Pending%20review',
   );
   const [notes, setNotes] = useState<Record<string, string>>({});
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkNotice, setBulkNotice] = useState('');
   async function review(id: string, action: 'approve' | 'reject') {
     const saved = await api.run(() =>
       adminConfigurationApi.reviewChange(id, action, notes[id] || ''),
@@ -82,7 +84,32 @@ export function OrganisationApprovalRequests({
     if (excludeDepartments && change.tab === 'Schools & departments' && change.record.kind === 'Department') return false;
     return !excludeCatalogue || change.tab !== 'Catalogue & categories';
   });
-  if (!catalogueOnly && !departmentOnly && !api.loading && !api.error && !records.length) return null;
+  const approvableCostCentres = records.filter((change) =>
+    change.tab === 'Cost centres' && change.status === 'Pending review' && change.can_review,
+  );
+  async function approveCostCentres() {
+    if (bulkBusy || api.busy || api.loading || !approvableCostCentres.length) return;
+    setBulkBusy(true);
+    setBulkNotice('');
+    const failures: string[] = [];
+    let approved = 0;
+    for (const change of approvableCostCentres) {
+      try {
+        await adminConfigurationApi.reviewChange(change.id, 'approve');
+        approved += 1;
+      } catch {
+        failures.push(change.record.name || change.record.code || String(change.id));
+      }
+    }
+    setBulkNotice(`${approved} cost centre approvals recorded.${failures.length ? ` Could not approve: ${failures.join(', ')}. Review and retry these individually.` : ''}`);
+    setBulkBusy(false);
+    api.reload();
+    notifyNotificationsChanged();
+    for (const path of ['/api/requisition-lookups/cost-centers/', '/api/configuration/workspace/']) {
+      window.dispatchEvent(new CustomEvent('greenhill:records-changed', { detail: { path } }));
+    }
+  }
+  if (!catalogueOnly && !departmentOnly && !api.loading && !api.error && !records.length && !bulkNotice) return null;
   return (
     <section
       className={`mb-6 rounded-xl border border-line bg-panel p-4 ${financeVariant ? 'finance-organisation-approvals' : ''}`}
@@ -95,6 +122,12 @@ export function OrganisationApprovalRequests({
             ? 'Department approvals'
             : 'Assigned approvals'}
       </h2>
+      {approvableCostCentres.length > 0 && (
+        <button type="button" className="secondary-button mt-3" disabled={api.busy || api.loading || bulkBusy} onClick={() => void approveCostCentres()}>
+          {bulkBusy ? 'Recording approvals...' : `Approve all cost centres (${approvableCostCentres.length})`}
+        </button>
+      )}
+      {bulkNotice && <p role="status" className="mt-3 text-sm">{bulkNotice}</p>}
       {financeVariant ? <>
         {(api.loading || api.busy) && <FinanceAlert tone="info">{api.loading ? 'Loading approval records…' : 'Saving approval…'}</FinanceAlert>}
         {api.error && <FinanceAlert tone="error">{api.error} <button type="button" className="ml-2 underline" onClick={api.reload}>Retry loading</button></FinanceAlert>}
@@ -146,14 +179,14 @@ export function OrganisationApprovalRequests({
               <div className="flex flex-wrap gap-3">
                 <button
                   className="primary-button"
-                  disabled={api.busy}
+                  disabled={api.busy || bulkBusy}
                   onClick={() => void review(change.id, 'approve')}
                 >
                   Approve
                 </button>
                 <button
                   className="secondary-button"
-                  disabled={api.busy || !notes[change.id]?.trim()}
+                  disabled={api.busy || bulkBusy || !notes[change.id]?.trim()}
                   onClick={() => void review(change.id, 'reject')}
                 >
                   Reject
