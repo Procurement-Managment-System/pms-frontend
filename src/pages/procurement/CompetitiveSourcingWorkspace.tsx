@@ -18,6 +18,7 @@ import { requestCode } from '../../utils/recordCodes.ts';
 import '../../styles/procurement/competitiveSourcing.css';
 import { formatMoney } from '../../lib/format/index.ts';
 import { SearchInput } from '../../design-system/ui/index.ts';
+import { RfqClarificationsPanel } from '../../components/procurement/RfqClarificationsPanel.tsx';
 
 export const sourcingLabels: Record<SourcingKind, string> = {
   RFQ: 'Request for quotation',
@@ -122,6 +123,7 @@ export function SourcingDocumentRegister({
     [],
   );
   const [responseDocument, setResponseDocument] = useState<SolicitationRecord>();
+  const [questionsDocument, setQuestionsDocument] = useState<SolicitationRecord>();
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
@@ -175,6 +177,7 @@ export function SourcingDocumentRegister({
     }
   }
   return (
+    <>
     <section
       className="sourcing-document-register sourcing-workspace"
       aria-label="Saved sourcing documents"
@@ -288,6 +291,11 @@ export function SourcingDocumentRegister({
                         View responses
                       </button>
                     )}
+                    {item.status === 'PUBLISHED' && (
+                      <button type="button" onClick={() => setQuestionsDocument(item)}>
+                        Supplier questions
+                      </button>
+                    )}
                   </div>
                 </td>
               </tr>
@@ -335,6 +343,15 @@ export function SourcingDocumentRegister({
         </article>
       )}
     </section>
+      {questionsDocument && (
+        <RfqClarificationsPanel
+          key={questionsDocument.id}
+          solicitationId={questionsDocument.id}
+          reference={questionsDocument.reference || `${questionsDocument.kind}-${questionsDocument.id}`}
+          onClose={() => setQuestionsDocument(undefined)}
+        />
+      )}
+    </>
   );
 }
 

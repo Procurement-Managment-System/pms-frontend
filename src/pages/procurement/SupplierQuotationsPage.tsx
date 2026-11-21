@@ -1,123 +1,165 @@
-import { useMemo, useState } from 'react';
-import { LuArrowLeft, LuExternalLink, LuFilter } from 'react-icons/lu';
+import { useEffect, useMemo, useState } from 'react';
+import { LuArrowLeft, LuExternalLink, LuLock, LuRefreshCw } from 'react-icons/lu';
+import { ApiError } from '../../api/client.ts';
+import { evaluationsApi, type ProcurementSolicitationRecord, type SupplierQuoteRecord } from '../../api/procurement/evaluations.ts';
 import { DashboardPageLayout } from '../../components/layout/DashboardPageLayout.tsx';
 import { ProcurementWorkflowStages } from '../../components/procurement/ProcurementWorkflowStages.tsx';
 import { SupplierQuotationDetailsPage } from './SupplierQuotationDetailsPage.tsx';
-import { formatAmount } from '../../lib/format/index.ts';
+import { formatAmount, formatDate, formatDateTime } from '../../lib/format/index.ts';
 import { DataTable } from '../../components/data/index.ts';
 import { Badge, Button, SearchInput } from '../../design-system/ui/index.ts';
+import { requestCode } from '../../utils/recordCodes.ts';
+import { comparePrices, deliveryLabel, quoteStatusLabel, quoteStatusTone, type PriceComparison, type QuotationRow } from '../../lib/procurement/quotes.ts';
 
-type QuoteStatus = 'Completed' | 'Not assigned';
-type QuoteTab = 'All' | 'Opened' | 'Unopened';
+type QuoteTab = 'Opened' | 'Sealed';
 
-export type SupplierQuotation = {
-  id: string;
-  supplier: string;
-  amount: number;
-  delivery: string;
-  validity: string;
-  status: QuoteStatus;
-  received: string;
-  opened: boolean;
-};
+type SealedRow = { solicitation: ProcurementSolicitationRecord; opensAt: string };
+type OpenedRow = QuotationRow & { comparison: PriceComparison | null };
 
-const quotations: SupplierQuotation[] = [
-  { id: 'REQ-2026-0148', supplier: 'Kampala Office Supplies', amount: 1640000, delivery: '14 days', validity: '30 days', status: 'Completed', received: '04 Nov', opened: true },
-  { id: 'REQ-2026-0148', supplier: 'Meditech Solutions Ltd', amount: 12500000, delivery: '10 days', validity: '12 mo', status: 'Completed', received: '03 Nov', opened: true },
-  { id: 'REQ-2026-0148', supplier: 'Skyline Suppliers', amount: 7500000, delivery: '2 days', validity: '12 mo', status: 'Completed', received: '02 Nov', opened: true },
-  { id: 'REQ-2026-0142', supplier: 'Creative Office Depot', amount: 980000, delivery: '14 days', validity: '12 mo', status: 'Completed', received: '01 Nov', opened: false },
-  { id: 'REQ-2026-0141', supplier: 'Bytewise Ltd', amount: 630000, delivery: '28 days', validity: '6 mo', status: 'Not assigned', received: '30 Oct', opened: false },
-];
-
-type PriceComparison = { position: number; spread: number; label: string; tone: string };
-
-/** Compare offers only with other offers for the same requisition. */
-function comparePrices(quote: (typeof quotations)[number]): PriceComparison | null {
-  const comparable = quotations.filter((item) => item.id === quote.id && item.status === 'Completed');
-  if (comparable.length < 2) return null;
-
-  const prices = comparable.map((item) => item.amount);
-  const lowest = Math.min(...prices);
-  const highest = Math.max(...prices);
-  const spread = highest - lowest;
-  const position = spread === 0 ? 50 : ((quote.amount - lowest) / spread) * 100;
-  const isLowest = quote.amount === lowest;
-  const isHighest = quote.amount === highest;
-  return {
-    position,
-    spread: lowest === 0 ? 0 : ((quote.amount - lowest) / lowest) * 100,
-    label: isLowest ? 'Lowest' : isHighest ? 'Highest' : 'Between',
-    tone: isLowest ? 'bg-emerald-500' : isHighest ? 'bg-rose-500' : 'bg-amber-500',
-  };
+/** Responses stay sealed until the closing time and, for tenders, the opening time. */
+function opensAt(solicitation: ProcurementSolicitationRecord) {
+  const closing = new Date(solicitation.closing_at).getTime();
+  const opening = solicitation.opening_at ? new Date(solicitation.opening_at).getTime() : 0;
+  return opening > closing ? solicitation.opening_at! : solicitation.closing_at;
 }
 
 export function SupplierQuotationsPage({ onBack, onNavigateStage, requisitionView = false }: { onBack: () => void; onNavigateStage: (stage: string) => void; requisitionView?: boolean }) {
-  const [tab, setTab] = useState<QuoteTab>('All');
+  const [tab, setTab] = useState<QuoteTab>('Opened');
   const [search, setSearch] = useState('');
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const [statusFilter, setStatusFilter] = useState<'all' | QuoteStatus>('all');
-  const [selectedQuote, setSelectedQuote] = useState<SupplierQuotation | null>(null);
-  const rows = useMemo(() => quotations.filter((quote) => {
-    const matchesTab = tab === 'All' || (tab === 'Opened' ? quote.opened : !quote.opened);
-    const matchesSearch = !search.trim() || `${quote.id} ${quote.supplier}`.toLowerCase().includes(search.trim().toLowerCase());
-    const matchesStatus = statusFilter === 'all' || quote.status === statusFilter;
-    return matchesTab && matchesSearch && matchesStatus;
-  }), [search, statusFilter, tab]);
-  const count = (value: QuoteTab) => value === 'All' ? quotations.length : quotations.filter((quote) => value === 'Opened' ? quote.opened : !quote.opened).length;
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [quotations, setQuotations] = useState<QuotationRow[]>([]);
+  const [sealed, setSealed] = useState<SealedRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
+  const [selected, setSelected] = useState<QuotationRow | null>(null);
 
-  if (selectedQuote) return <SupplierQuotationDetailsPage
-    quote={selectedQuote}
-    comparableQuotes={quotations.filter((quote) => quote.id === selectedQuote.id && quote.status === 'Completed')}
-    onBack={() => setSelectedQuote(null)}
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true); setError('');
+    void (async () => {
+      try {
+        const solicitations = (await evaluationsApi.listSolicitations(controller.signal)).filter((item) => item.status === 'PUBLISHED');
+        const now = Date.now();
+        const sealedRows: SealedRow[] = [];
+        const opened: QuotationRow[] = [];
+        const problems: string[] = [];
+        await Promise.all(solicitations.map(async (solicitation) => {
+          const opening = opensAt(solicitation);
+          if (solicitation.effective_status !== 'CLOSED' || new Date(opening).getTime() > now) {
+            sealedRows.push({ solicitation, opensAt: opening });
+            return;
+          }
+          try {
+            const quotes = await evaluationsApi.listQuotes(solicitation.id, controller.signal);
+            opened.push(...quotes.map((quote) => ({ quote, solicitation })));
+          } catch (reason) {
+            if (reason instanceof ApiError && reason.status === 403) sealedRows.push({ solicitation, opensAt: opening });
+            else if (!controller.signal.aborted) problems.push(`${solicitation.reference || requestCode(solicitation.requisition)}: ${reason instanceof Error ? reason.message : 'quotations could not be loaded.'}`);
+          }
+        }));
+        if (controller.signal.aborted) return;
+        opened.sort((a, b) => new Date(b.quote.submitted_at).getTime() - new Date(a.quote.submitted_at).getTime());
+        sealedRows.sort((a, b) => new Date(a.opensAt).getTime() - new Date(b.opensAt).getTime());
+        setQuotations(opened);
+        setSealed(sealedRows);
+        setError(problems.length ? `Some quotations could not be loaded. ${problems.join(' ')}` : '');
+      } catch (reason) {
+        if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'Supplier quotations could not be loaded.');
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    })();
+    return () => controller.abort();
+  }, [reloadKey]);
+
+  const peersBySolicitation = useMemo(() => {
+    const groups = new Map<number, SupplierQuoteRecord[]>();
+    for (const row of quotations) groups.set(row.solicitation.id, [...(groups.get(row.solicitation.id) ?? []), row.quote]);
+    return groups;
+  }, [quotations]);
+
+  const term = search.trim().toLowerCase();
+  const rows = quotations.filter(({ quote, solicitation }) =>
+    (statusFilter === 'all' || quote.status === statusFilter)
+    && (!term || `${requestCode(solicitation.requisition)} ${solicitation.reference} ${solicitation.requisition_title} ${quote.supplier_name} ${quote.reference ?? ''}`.toLowerCase().includes(term)));
+  const sealedRows = sealed.filter(({ solicitation }) =>
+    !term || `${requestCode(solicitation.requisition)} ${solicitation.reference} ${solicitation.requisition_title}`.toLowerCase().includes(term));
+
+  if (selected) return <SupplierQuotationDetailsPage
+    row={selected}
+    peers={peersBySolicitation.get(selected.solicitation.id) ?? [selected.quote]}
+    onBack={() => setSelected(null)}
     onNavigateStage={onNavigateStage}
   />;
+
+  const tabs: [QuoteTab, number][] = [['Opened', quotations.length], ['Sealed', sealed.length]];
+  const toolbar = <div className="grid gap-3">
+    <div className="flex flex-wrap items-center gap-2">
+      <div className="min-w-[190px] flex-1"><SearchInput value={search} onValueChange={setSearch} placeholder="Search by request, RFQ, supplier…" aria-label="Search supplier quotations" /></div>
+      {tab === 'Opened' && <label className="flex h-9 items-center gap-2 rounded-lg border border-line bg-panel px-2 text-[10px] text-muted"><span>Status</span><select aria-label="Filter quotations by status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="bg-transparent text-xs text-content"><option value="all">All statuses</option>{Object.entries(quoteStatusLabel).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>}
+    </div>
+    <div className="flex gap-1 overflow-x-auto border-b border-line" role="tablist" aria-label="Quotation visibility">
+      {tabs.map(([item, total]) => <button key={item} type="button" role="tab" aria-selected={tab === item} onClick={() => setTab(item)} className={`shrink-0 border-b-2 px-3 py-3 text-xs font-semibold transition-colors ${tab === item ? 'border-accent text-accent' : 'border-transparent text-muted hover:border-accent/50 hover:text-accent'}`}>{item} <span className="ml-1 text-[10px]">({total})</span></button>)}
+    </div>
+    <p className="m-0 text-[10px] text-muted">{tab === 'Opened' ? 'Price bars compare quotations received for the same RFQ or tender. Green marks the lowest offer; red marks the highest.' : 'Supplier responses to these RFQs and tenders can’t be read until they open.'}</p>
+  </div>;
+  const backButton = <Button variant="ghost" size="sm" iconStart={<LuArrowLeft aria-hidden="true" />} onClick={onBack}>Back to requisitions</Button>;
 
   return <DashboardPageLayout
     eyebrow={requisitionView ? 'Home / Requisitions / Quotations' : 'Home / Sourcing / Supplier Quotations'}
     title="Supplier Quotations"
-    description="Quotations received and opened per requisition."
+    description="Quotations received for each RFQ or tender. Responses stay sealed until the closing and opening times."
     className="procurement-requisitions"
-    controls={<button type="button" onClick={() => setTab('Opened')} className="rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent/85">Open quotations</button>}
+    controls={<button type="button" onClick={() => setReloadKey((value) => value + 1)} disabled={loading} className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-content hover:bg-surface disabled:opacity-60"><LuRefreshCw size={13} aria-hidden="true"/>Refresh</button>}
   >
     <ProcurementWorkflowStages activeLabel="Quotations" navigate={() => onBack()} onStageClick={(label) => onNavigateStage(label)} />
-    <DataTable
+    {error && <p role="alert" className="m-0 rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200">{error}</p>}
+    {tab === 'Opened' ? <DataTable<OpenedRow>
       label="Supplier quotations"
       minWidthClass="min-w-240"
-      toolbar={<div className="grid gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-        <div className="min-w-0 min-w-[190px] flex-1"><SearchInput value={search} onValueChange={setSearch} placeholder="Search by reference, supplier…" aria-label="Search supplier quotations" /></div>
-        <button type="button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-muted transition-colors hover:border-accent hover:bg-accent hover:text-white"><LuFilter size={13}/>Filters</button>
-        {filtersOpen && <label className="flex h-9 items-center gap-2 rounded-lg border border-line bg-panel px-2 text-[10px] text-muted"><span>Status</span><select aria-label="Filter quotations by status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as 'all' | QuoteStatus)} className="bg-transparent text-xs text-content"><option value="all">All statuses</option><option value="Completed">Completed</option><option value="Not assigned">Not assigned</option></select></label>}
-      </div>
-        <div className="flex gap-1 overflow-x-auto border-b border-line" role="tablist" aria-label="Quotation status">
-        {(['All', 'Opened', 'Unopened'] as QuoteTab[]).map((item) => <button key={item} type="button" role="tab" aria-selected={tab === item} onClick={() => setTab(item)} className={`shrink-0 border-b-2 px-3 py-3 text-xs font-semibold transition-colors ${tab === item ? 'border-accent text-accent' : 'border-transparent text-muted hover:border-accent/50 hover:text-accent'}`}>{item} <span className="ml-1 text-[10px]">({count(item)})</span></button>)}
-      </div>
-        <p className="m-0 text-[10px] text-muted">Price bars compare completed quotations for the same requisition. Green marks the lowest offer; red marks the highest.</p>
-      </div>}
-      rows={rows.map((quote, index) => ({ quote, index, comparison: comparePrices(quote) }))}
-      rowKey={({ quote, index }) => `${quote.id}-${quote.supplier}-${index}`}
-      empty={{ title: 'No quotations match this view.' }}
-      summary={`Showing ${rows.length ? 1 : 0}–${rows.length} of ${rows.length} quotations`}
-      footerNote={<Button variant="ghost" size="sm" iconStart={<LuArrowLeft aria-hidden="true" />} onClick={onBack}>Back to requisitions</Button>}
+      loading={loading}
+      toolbar={toolbar}
+      rows={rows.map((row) => ({ ...row, comparison: comparePrices(row.quote, peersBySolicitation.get(row.solicitation.id) ?? []) }))}
+      rowKey={({ quote }) => quote.id}
+      empty={{ title: quotations.length ? 'No quotations match this view.' : 'No quotations have been opened yet.', description: quotations.length ? undefined : 'Quotations appear here after an RFQ or tender closes.' }}
+      summary={`${rows.length} quotation${rows.length === 1 ? '' : 's'}`}
+      footerNote={backButton}
       columns={[
-        { key: 'requisition', header: 'Requisition', className: 'whitespace-nowrap font-semibold', cell: ({ quote }) => quote.id },
-        { key: 'supplier', header: 'Supplier', cell: ({ quote }) => quote.supplier },
-        { key: 'amount', header: 'Quoted amount (UGX)', align: 'end', className: 'whitespace-nowrap', cell: ({ quote }) => formatAmount(quote.amount) },
-        { key: 'comparison', header: 'Price comparison', className: 'min-w-38', cell: ({ comparison }) => comparison ? <div className="space-y-1" title={`${comparison.label} for this requisition; ${comparison.spread.toFixed(1)}% above its lowest offer`}>
-                  <div className="flex items-center justify-between gap-2 text-[9px]">
-                    <span className={`font-semibold ${comparison.label === 'Lowest' ? 'text-emerald-600 dark:text-emerald-300' : comparison.label === 'Highest' ? 'text-rose-600 dark:text-rose-300' : 'text-amber-700 dark:text-amber-300'}`}>{comparison.label}</span>
-                    <span className="text-muted">{comparison.spread.toFixed(1)}% above low</span>
-                  </div>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-surface" role="img" aria-label={`${comparison.label} quotation price, ${comparison.spread.toFixed(1)} percent above the lowest quote`}>
-                    <div className={`h-full rounded-full ${comparison.tone}`} style={{ width: `${Math.max(5, comparison.position)}%` }}/>
-                  </div>
-                </div> : <span className="text-[9px] text-muted" title="Price comparison appears when at least two quotations are received for this requisition">Waiting for another quote</span> },
-        { key: 'delivery', header: 'Delivery', className: 'text-muted', cell: ({ quote }) => quote.delivery },
-        { key: 'validity', header: 'Validity', className: 'text-muted', cell: ({ quote }) => quote.validity },
-        { key: 'status', header: 'Status', cell: ({ quote }) => <Badge tone={quote.status === 'Completed' ? 'success' : 'warning'}>{quote.status}</Badge> },
-        { key: 'received', header: 'Received', className: 'whitespace-nowrap text-muted', cell: ({ quote }) => quote.received },
-        { key: 'action', header: 'Action', cell: ({ quote }) => <Button size="sm" iconEnd={<LuExternalLink aria-hidden="true" />} onClick={() => setSelectedQuote(quote)}>View</Button> },
+        { key: 'requisition', header: 'Request / RFQ', className: 'whitespace-nowrap', cell: ({ solicitation }) => <><strong className="block">{requestCode(solicitation.requisition)}</strong><span className="text-[10px] text-muted">{solicitation.reference}</span></> },
+        { key: 'supplier', header: 'Supplier', cell: ({ quote }) => quote.supplier_name },
+        { key: 'amount', header: 'Quoted amount', align: 'end', className: 'whitespace-nowrap', cell: ({ quote }) => `${quote.currency} ${formatAmount(quote.amount)}` },
+        { key: 'comparison', header: 'Price comparison', className: 'min-w-38', cell: ({ comparison }) => comparison ? <div className="space-y-1" title={`${comparison.label} for this RFQ; ${comparison.spread.toFixed(1)}% above its lowest offer`}>
+          <div className="flex items-center justify-between gap-2 text-[9px]">
+            <span className={`font-semibold ${comparison.label === 'Lowest' ? 'text-emerald-600 dark:text-emerald-300' : comparison.label === 'Highest' ? 'text-rose-600 dark:text-rose-300' : 'text-amber-700 dark:text-amber-300'}`}>{comparison.label}</span>
+            <span className="text-muted">{comparison.spread.toFixed(1)}% above low</span>
+          </div>
+          <div className="h-1.5 overflow-hidden rounded-full bg-surface" role="img" aria-label={`${comparison.label} quotation price, ${comparison.spread.toFixed(1)} percent above the lowest quote`}>
+            <div className={`h-full rounded-full ${comparison.tone}`} style={{ width: `${Math.max(5, comparison.position)}%` }}/>
+          </div>
+        </div> : <span className="text-[9px] text-muted">Only quotation received</span> },
+        { key: 'delivery', header: 'Delivery', className: 'text-muted', cell: ({ quote }) => deliveryLabel(quote) },
+        { key: 'validity', header: 'Valid until', className: 'whitespace-nowrap text-muted', cell: ({ quote }) => formatDate(quote.valid_until) },
+        { key: 'status', header: 'Status', cell: ({ quote }) => <Badge tone={quoteStatusTone(quote.status)}>{quoteStatusLabel[quote.status] ?? quote.status}</Badge> },
+        { key: 'received', header: 'Received', className: 'whitespace-nowrap text-muted', cell: ({ quote }) => formatDate(quote.submitted_at) },
+        { key: 'action', header: 'Action', cell: (row) => <Button size="sm" iconEnd={<LuExternalLink aria-hidden="true" />} onClick={() => setSelected({ quote: row.quote, solicitation: row.solicitation })} aria-label={`View ${row.quote.supplier_name} quotation for ${requestCode(row.solicitation.requisition)}`}>View</Button> },
       ]}
-    />
+    /> : <DataTable<SealedRow>
+      label="Sealed RFQs and tenders"
+      minWidthClass="min-w-160"
+      loading={loading}
+      toolbar={toolbar}
+      rows={sealedRows}
+      rowKey={({ solicitation }) => solicitation.id}
+      empty={{ title: 'No sealed RFQs or tenders.' }}
+      summary={`${sealedRows.length} sealed`}
+      footerNote={backButton}
+      columns={[
+        { key: 'requisition', header: 'Request / RFQ', className: 'whitespace-nowrap', cell: ({ solicitation }) => <><strong className="block">{requestCode(solicitation.requisition)}</strong><span className="text-[10px] text-muted">{solicitation.reference}</span></> },
+        { key: 'title', header: 'Title', cell: ({ solicitation }) => solicitation.title || solicitation.requisition_title },
+        { key: 'closing', header: 'Closes', className: 'whitespace-nowrap text-muted', cell: ({ solicitation }) => formatDateTime(solicitation.closing_at) },
+        { key: 'opens', header: 'Responses open', className: 'whitespace-nowrap', cell: ({ opensAt: opening }) => <span className="inline-flex items-center gap-1.5"><LuLock size={12} aria-hidden="true"/>{formatDateTime(opening)}</span> },
+      ]}
+    />}
   </DashboardPageLayout>;
 }

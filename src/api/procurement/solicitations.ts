@@ -95,7 +95,40 @@ export const solicitationsApi = {
       method: 'POST',
       body: JSON.stringify({ suppliers }),
     }),
+  /** Moves every submitted quote of a closed solicitation to UNDER_EVALUATION and tells the suppliers. */
+  startEvaluation: (id: number) =>
+    request<{ changed: number }>(`/api/requisitions/solicitations/${id}/start-evaluation/`, {
+      method: 'POST',
+    }),
+  clarifications: (id: number, signal?: AbortSignal) =>
+    listRecords<SolicitationClarificationRecord>(
+      `/api/requisitions/solicitations/${id}/clarifications/`,
+      signal,
+    ),
+  respondToClarification: (
+    id: number,
+    clarificationId: number,
+    answer: string,
+    sharedWithAllInvitees: boolean,
+  ) =>
+    request<SolicitationClarificationRecord>(
+      `/api/requisitions/solicitations/${id}/clarifications/${clarificationId}/respond/`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ answer, shared_with_all_invitees: sharedWithAllInvitees }),
+      },
+    ),
 };
+
+export interface SolicitationClarificationRecord {
+  id: number;
+  question: string;
+  asked_at: string;
+  answer: string;
+  answered_at: string | null;
+  published_at: string | null;
+  shared_with_all_invitees: boolean;
+}
 
 export type SupplierInvitation = {
   id: number;
