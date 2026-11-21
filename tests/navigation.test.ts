@@ -38,29 +38,29 @@ test('existing administrator payloads retain their navigation until account gran
   assert.equal(navigationForAccess(), navigation);
 });
 
-test('Store Manager navigation has its own main and store management destinations', () => {
+test('Store Manager navigation keeps stock and the receiving workspace compact', () => {
   const pages = [
     'Dashboard',
-    'Item Categorization',
-    'Requests',
-    'My Drafts',
     'Inventory & Stock',
-    'Delivery & Inspection',
-    'Goods Receipts',
-    'Supplier Performance',
-    'Returns & Damages',
+    'Delivery Tracking',
+    'Receive Goods',
+    'Goods Received Notes',
+    'Goods Return Notes',
+    'Purchase Orders',
     'Reports & Analytics',
+    'Notifications',
+    'Personal settings',
   ];
   assert.deepEqual(
     navigationForAccess(pages).map(({ label }) => label),
-    ['Dashboard', 'Item Categorization', 'Requests', 'Drafts', ...pages.slice(4)],
+    pages.filter((page) => page !== 'Personal settings'),
   );
   assert.deepEqual(
     storeManagerNavigation.map(({ label }) => label),
-    ['Dashboard', 'Item Categorization', 'Requests', 'Drafts', ...pages.slice(4)],
+    pages.filter((page) => page !== 'Personal settings'),
   );
   assert.ok(procurementOfficerNavigation.some(({ label }) => label === 'Purchase Orders'));
-  assert.ok(!storeManagerNavigation.some(({ label }) => label === 'Purchase Orders'));
+  assert.ok(storeManagerNavigation.some(({ label }) => label === 'Purchase Orders'));
 });
 
 test('workflow configuration has one destination under procurement', () => {

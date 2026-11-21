@@ -40,13 +40,13 @@ test('every operations role has a MAIN group and a REQUESTS group', () => {
   for (const access of profiles.filter((profile) => !usesNonApproverLayout(profile))) {
     const titles = groupsFor(access.id).map(([title]) => title);
     assert.equal(titles[0], 'MAIN', access.id);
-    assert.ok(titles.includes('REQUESTS'), access.id);
+    assert.ok(titles.includes(access.id === 'store-manager' ? 'GOODS RECEIVING' : 'REQUESTS'), access.id);
   }
 });
 
-test('the Store Manager sidebar keeps its own store management group', () => {
+test('the Store Manager sidebar groups goods receiving under its own heading', () => {
   const titles = groupsFor('store-manager').map(([title]) => title);
-  assert.deepEqual(titles, ['MAIN', 'STORE MANAGEMENT', 'REQUESTS']);
+  assert.deepEqual(titles, ['MAIN', 'GOODS RECEIVING', 'MANAGE']);
 });
 
 test('CFO and Budget Holder audit trails sit in the finance group', () => {

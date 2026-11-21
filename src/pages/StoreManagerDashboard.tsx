@@ -106,13 +106,13 @@ export function StoreManagerDashboard({ navigate }: { navigate: Navigate }) {
           />
         </DashboardPanel>
 
-        <DashboardPanel title="Store Tasks" action={<PanelLink onClick={() => navigate('Delivery & Inspection')} />}>
+        <DashboardPanel title="Store Tasks" action={<PanelLink onClick={() => navigate('Delivery Tracking')} />}>
           <div className="divide-y divide-line">
             {[
-              { title: 'Inspect incoming deliveries', count: '3', page: 'Delivery & Inspection', detail: 'Awaiting inspection' },
-              { title: 'Complete goods receipts', count: '2', page: 'Goods Receipts', detail: 'Pending receipt records' },
+              { title: 'Inspect incoming deliveries', count: '3', page: 'Delivery Tracking', detail: 'Awaiting inspection' },
+              { title: 'Review goods received notes', count: '2', page: 'Goods Received Notes', detail: 'Pending SAGE sync' },
               { title: 'Review low-stock items', count: '18', page: 'Inventory & Stock', detail: 'Below reorder level' },
-              { title: 'Resolve returns and damages', count: '4', page: 'Returns & Damages', detail: 'Open cases' },
+              { title: 'Resolve goods returns', count: '4', page: 'Goods Return Notes', detail: 'Open return notes' },
             ].map((task) => (
               <button type="button" key={task.title} onClick={() => navigate(task.page)} className="flex w-full items-start gap-3 py-3 text-left first:pt-1 last:pb-1 hover:bg-surface/70">
                 <span className="mt-0.5 grid size-4 shrink-0 place-items-center rounded border border-line bg-panel" aria-hidden="true" />

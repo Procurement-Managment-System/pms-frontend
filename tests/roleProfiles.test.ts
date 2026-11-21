@@ -118,15 +118,14 @@ test('Store Manager has a dedicated operational profile without Procurement Offi
   assert.deepEqual(profile.capabilities, ['createRequisition']);
   for (const page of [
     'Dashboard',
-    'Item Categorization',
-    'Requests',
-    'My Drafts',
     'Inventory & Stock',
-    'Delivery & Inspection',
-    'Goods Receipts',
-    'Supplier Performance',
-    'Returns & Damages',
+    'Delivery Tracking',
+    'Receive Goods',
+    'Goods Received Notes',
+    'Goods Return Notes',
+    'Purchase Orders',
     'Reports & Analytics',
+    'Notifications',
     'Personal settings',
   ])
     assert.ok(profile.pages.includes(page), `${page} is available to Store Manager`);
@@ -134,7 +133,7 @@ test('Store Manager has a dedicated operational profile without Procurement Offi
     'Supplier Management',
     'Sourcing & RFQs',
     'Bid Evaluation',
-    'Purchase Orders',
+    'Create Purchase Order',
     'Deliveries',
     'Contracts',
     'Reports',

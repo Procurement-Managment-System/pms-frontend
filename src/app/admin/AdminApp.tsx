@@ -359,7 +359,7 @@ export function AdminApp({
             page !== 'Purchase Orders' && (
               access.id !== 'procurement-officer' || page !== 'Reports'
             ) && (
-              page !== 'Supplier Management' &&
+              page !== 'Supplier Management' && access.id !== 'store-manager' &&
               <div className={`${page === 'Reports' && (access.id === 'finance' || access.id === 'cfo') ? 'mb-2' : 'mb-5'} flex flex-wrap items-center justify-between gap-4`}>
                 <div>
                   <h1 className={page === 'My Drafts' ? 'text-[12px]' : undefined}>{page === 'Supplier Management' || page === 'Procurement configuration' && procurementSection === 'Supplier management & registry' ? 'Supplier Management' : page}</h1>
@@ -613,13 +613,14 @@ export function AdminApp({
             <ProcurementReportsPage onOpenRequest={openRequest} />
           ) : access.id === 'store-manager' && [
             'Inventory & Stock',
-            'Delivery & Inspection',
-            'Goods Receipts',
-            'Supplier Performance',
-            'Returns & Damages',
+            'Delivery Tracking',
+            'Receive Goods',
+            'Goods Received Notes',
+            'Goods Return Notes',
+            'Purchase Orders',
             'Reports & Analytics',
           ].includes(page) ? (
-            <StoreManagerModulePage page={page} />
+            <StoreManagerModulePage page={page} navigate={navigate} />
           ) : page === 'Reports' && access.id === 'cfo' ? null : page === 'Reports' ? (
             <ReportsPage key={access.id === 'finance' ? financeReportsRefresh : 'reports'} audience={access.id === 'finance' ? 'finance' : access.id === 'budget-holder' ? 'department_head' : undefined} budgetHolder={access.id === 'budget-holder'} />
           ) : page === 'Item Categorization' ? (

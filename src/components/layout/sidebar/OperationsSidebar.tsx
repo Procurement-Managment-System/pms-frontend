@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { LuChevronDown, LuLogOut, LuMoon, LuSettings } from 'react-icons/lu';
+import { LuChevronDown, LuLifeBuoy, LuLogOut, LuMoon, LuSettings } from 'react-icons/lu';
 import { BrandIdentity } from '../../brand/BrandIdentity.tsx';
 import {
   getProfileDisplayName,
@@ -9,7 +9,7 @@ import {
 } from '../../../services/profileStore.ts';
 import { logout } from '../../../services/logout.ts';
 import { useCurrentSessionUser } from '../../../access/CurrentSessionContext.ts';
-import { NavItem } from './NavItem.tsx';
+import { NavGroupToggle, NavItem } from './NavItem.tsx';
 import { SidebarCollapseControl, useSidebarCollapse } from './SidebarCollapseControl.tsx';
 import { SidebarFrame } from './SidebarFrame.tsx';
 import {
@@ -50,6 +50,10 @@ export function OperationsSidebar({
     showDashboard,
     showCreateRequisition,
   });
+  const receivingLabels = ['Delivery Tracking', 'Receive Goods', 'Goods Received Notes', 'Goods Return Notes'];
+  const receivingItems = items.filter((item) => receivingLabels.includes(item.label));
+  const [receivingOpen, setReceivingOpen] = useState(() => receivingLabels.includes(page));
+  useEffect(() => { if (receivingLabels.includes(page)) setReceivingOpen(true); }, [page]);
   return (
     <SidebarFrame
       open={sidebar}
@@ -61,7 +65,11 @@ export function OperationsSidebar({
       <SidebarCollapseControl collapsed={collapsed} onToggle={toggleCollapsed} />
       <BrandIdentity />
       <nav className="operational-navigation" aria-label="Workspace navigation">
-        {groups
+        {role === 'store-manager' ? <>
+          <section><p className="operational-group-label">MAIN</p>{items.filter((item) => ['Dashboard','Inventory & Stock'].includes(item.label)).map(({ label, displayLabel, icon }) => <NavItem key={label} label={displayLabel || label} title={displayLabel || label} icon={icon} current={isCurrentItem(page,label)} onClick={() => { navigate(destinationFor(label)); setSidebar(false); }}/>)}</section>
+          <section><p className="operational-group-label">OPERATIONS</p><NavGroupToggle title="Goods Receiving" controls="store-manager-goods-receiving" open={receivingOpen} onToggle={() => setReceivingOpen((open) => !open)}/><div id="store-manager-goods-receiving" className="store-manager-receiving-items" hidden={!receivingOpen}>{receivingItems.map(({ label, displayLabel, icon }) => <NavItem key={label} label={displayLabel || label} title={displayLabel || label} icon={icon} current={isCurrentItem(page,label)} onClick={() => { navigate(destinationFor(label)); setSidebar(false); }}/>)}</div></section>
+          <section><p className="operational-group-label">MANAGE</p>{items.filter((item) => ['Purchase Orders','Reports & Analytics','Notifications'].includes(item.label)).map(({ label, displayLabel, icon }) => <NavItem key={label} label={displayLabel || label} title={displayLabel || label} icon={icon} current={isCurrentItem(page,label)} onClick={() => { navigate(destinationFor(label)); setSidebar(false); }}/>)}</section>
+        </> : groups
           .filter((group) => group.items.length)
           .map((group) => (
             <section key={group.title}>
@@ -85,6 +93,7 @@ export function OperationsSidebar({
           ))}
       </nav>
       <div className="operational-sidebar-footer">
+        {role === 'store-manager' && <button className="nav-item" onClick={onNeedHelp} title="Help & Support"><LuLifeBuoy size={20}/><span>Help &amp; Support</span></button>}
         <button className="nav-item" onClick={() => navigate('Personal settings')} title="Settings">
           <LuSettings size={20} />
           <span>Settings</span>

@@ -107,15 +107,14 @@ export const procurementOfficerNavigation: NavigationItem[] = [
 
 export const storeManagerNavigation: NavigationItem[] = [
   { label: 'Dashboard', icon: LuLayoutDashboard },
-  { label: 'Item Categorization', icon: LuListFilter },
-  { label: 'Requests', icon: LuClipboardList },
-  { label: 'Drafts', icon: LuFileText },
   { label: 'Inventory & Stock', icon: LuPackage },
-  { label: 'Delivery & Inspection', icon: LuTruck },
-  { label: 'Goods Receipts', icon: LuFileText },
-  { label: 'Supplier Performance', icon: LuChartColumn },
-  { label: 'Returns & Damages', icon: LuTriangleAlert },
+  { label: 'Delivery Tracking', icon: LuTruck },
+  { label: 'Receive Goods', icon: LuPackage },
+  { label: 'Goods Received Notes', icon: LuFileText },
+  { label: 'Goods Return Notes', icon: LuTriangleAlert },
+  { label: 'Purchase Orders', icon: LuClipboardList },
   { label: 'Reports & Analytics', icon: LuActivity },
+  { label: 'Notifications', icon: LuMessagesSquare },
 ];
 
 export const contractOfficerNavigation: NavigationItem[] = [
