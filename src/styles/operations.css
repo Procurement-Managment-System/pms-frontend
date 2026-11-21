@@ -133,60 +133,6 @@
   :is(input, select, textarea) {
   color: var(--content);
 }
-.operations-global-search {
-  position: relative;
-  width: min(330px, 100%);
-  min-width: 120px;
-}
-.operations-global-search > label {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  color: var(--muted);
-}
-.operations-global-search input {
-  min-width: 0;
-  width: 100%;
-  border: 0;
-  background: transparent;
-  outline: none;
-}
-.operations-global-search kbd {
-  flex-shrink: 0;
-  font-size: 11px;
-  background: var(--panel);
-  border-radius: 4px;
-  padding: 2px 5px;
-}
-.operations-global-search > nav {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 0;
-  z-index: 50;
-  width: min(360px, 80vw);
-  padding: 8px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  box-shadow: 0 12px 32px #11182b18;
-}
-.operations-global-search nav button {
-  display: block;
-  width: 100%;
-  padding: 10px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  text-align: left;
-  color: var(--content);
-}
-.operations-global-search nav button:hover {
-  background: var(--operations-accent-tint);
-}
 .operations-panel {
   min-width: 0;
   border: 1px solid var(--line);
@@ -619,10 +565,6 @@
     display: flex;
     flex-wrap: wrap;
   }
-  .operations-global-search {
-    width: auto;
-    flex: 1;
-  }
   #root .operations-shell .topbar .header-role-preview {
     flex-basis: auto;
   }
@@ -642,9 +584,6 @@
   }
   .operations-task {
     flex-wrap: wrap;
-  }
-  .operations-global-search kbd {
-    display: none;
   }
 }
 
@@ -932,9 +871,6 @@ body:has(.department-head-screen:not(.non-catalogue-dialog).theme-light) {
   padding: 20px 24px;
   background: var(--panel);
 }
-#root .operations-shell .operations-global-search {
-  max-width: 250px;
-}
 #root .operations-shell .top-actions {
   flex-direction: row-reverse;
 }
@@ -1019,21 +955,6 @@ body:has(.department-head-screen:not(.non-catalogue-dialog).theme-light) {
     margin-left: auto;
     flex-wrap: nowrap;
   }
-  #root .operations-shell .operations-global-search {
-    flex: 1;
-    min-width: 0;
-  }
-  #root .operations-shell .operations-global-search label {
-    min-width: 0;
-    width: 100%;
-  }
-  #root .operations-shell .operations-global-search input {
-    width: 100%;
-    min-width: 0;
-  }
-  #root .operations-shell .operations-global-search kbd {
-    display: none;
-  }
   #root .department-head-screen:not(.non-catalogue-dialog) .department-head-header {
     display: flex;
     flex-wrap: nowrap;
@@ -1081,11 +1002,6 @@ body:has(.department-head-screen:not(.non-catalogue-dialog).theme-light) {
 #root .app.operations-shell main .workspace-dashboard .workspace-dashboard-header h1 {
   font-size: 34px !important;
   line-height: 1.2 !important;
-}
-#root .app.operations-shell .operations-global-search label {
-  height: 40px;
-  padding-top: 0;
-  padding-bottom: 0;
 }
 @media (max-width: 600px) {
   #root .app.operations-shell main .workspace-dashboard .workspace-dashboard-header h1 {

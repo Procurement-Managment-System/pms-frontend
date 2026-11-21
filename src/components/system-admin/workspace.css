@@ -376,7 +376,7 @@
   @apply w-full border-collapse text-left text-[11px];
 }
 .sa-table-wrap th {
-  @apply whitespace-nowrap border-y border-line bg-surface/60 px-3 py-3 text-[10px] font-medium text-muted;
+  @apply border-y border-line bg-surface/60 px-3 py-3 text-[10px] font-medium text-muted;
 }
 .sa-table-wrap td {
   @apply border-b border-line px-3 py-4 align-top;

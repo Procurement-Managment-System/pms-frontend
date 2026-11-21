@@ -16,7 +16,7 @@ type Kind = 'departments' | 'cost-centres';
 interface Options {
   schools: { id: number; name: string }[];
   departments: { id: number; name: string; campus: string; school_ids: number[] }[];
-  owners: { id: number; username: string; name: string }[];
+  owners: { id: number; username: string; name: string; school_ids: number[] }[];
 }
 interface Row {
   department: string;
@@ -46,6 +46,7 @@ export function OrganisationUpload({ onSubmitted }: { onSubmitted: () => void })
   const [optionsRevision, setOptionsRevision] = useState(0);
   const [filename, setFilename] = useState('');
   const pending = useRef(false);
+  const fileInput = useRef<HTMLInputElement>(null);
   const school = options.schools.find((item) => String(item.id) === schoolId);
   const departments = options.departments.filter(
     (item) =>
@@ -53,6 +54,10 @@ export function OrganisationUpload({ onSubmitted }: { onSubmitted: () => void })
       (item.school_ids.length ? item.school_ids.includes(school.id) : item.campus === school.name),
   );
   const ready = rows.filter((row) => !row.skip_reason).length;
+  useEffect(() => {
+    const matches = options.owners.filter((item) => item.school_ids?.includes(Number(schoolId)));
+    setOwner(matches.length === 1 ? matches[0].username : '');
+  }, [schoolId, options.owners]);
   useEffect(() => {
     const controller = new AbortController();
     setOptionsLoading(true);
@@ -75,10 +80,8 @@ export function OrganisationUpload({ onSubmitted }: { onSubmitted: () => void })
   function reset() {
     setRows([]);
     setFilename('');
-    setFilename('');
     setError('');
     setNotice('');
-    setFilename('');
   }
   async function read(file: File) {
     if (pending.current || !schoolId || optionsLoading || optionsError) return;
@@ -112,13 +115,14 @@ export function OrganisationUpload({ onSubmitted }: { onSubmitted: () => void })
     setError('');
     setNotice('');
     try {
-      const result = await request<{ sent: number; skipped: number }>(`${endpoint}submit/`, {
+      const result = await request<{ sent: number; skipped: number; skipped_rows: Row[] }>(`${endpoint}submit/`, {
         method: 'POST',
         body: JSON.stringify({ kind, school: Number(schoolId), rows }),
       });
-      setRows([]);
+      setRows(result.skipped_rows);
+      if (!result.skipped) setFilename('');
       setNotice(
-        `${result.sent} sent for approval. ${result.skipped} existing or repeated rows skipped.`,
+        `${result.sent} sent for approval. ${result.skipped} rows skipped; review the results below.`,
       );
       onSubmitted();
     } catch (reason) {
@@ -134,7 +138,7 @@ export function OrganisationUpload({ onSubmitted }: { onSubmitted: () => void })
     const csv =
       kind === 'departments'
         ? 'Department,Department Head,Description\r\n'
-        : 'Cost centre,Department,Budget Holder\r\n';
+        : 'Cost centre,Department\r\n';
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
     const link = document.createElement('a');
     link.href = url;
@@ -241,7 +245,7 @@ export function OrganisationUpload({ onSubmitted }: { onSubmitted: () => void })
               {kind === 'cost-centres' && (
                 <>
                   <label className="min-w-0 text-sm text-content">
-                    Default department (optional)
+                    Department for all rows (optional)
                     <select
                       className={field}
                       value={department}
@@ -258,8 +262,8 @@ export function OrganisationUpload({ onSubmitted }: { onSubmitted: () => void })
                       ))}
                     </select>
                   </label>
-                  <label className="min-w-0 text-sm text-content">
-                    Default Budget Holder (optional)
+                  <label className="org-upload__prefilled min-w-0 text-sm text-content">
+                    Budget Holder for approval <span className="text-muted">(prefilled when assigned)</span>
                     <select
                       className={field}
                       value={owner}
@@ -268,7 +272,7 @@ export function OrganisationUpload({ onSubmitted }: { onSubmitted: () => void })
                         reset();
                       }}
                     >
-                      <option value="">Use Budget Holder column</option>
+                      <option value="">Select Budget Holder</option>
                       {options.owners.map((item) => (
                         <option key={item.id} value={item.username}>
                           {item.name} ({item.username})
@@ -300,6 +304,7 @@ export function OrganisationUpload({ onSubmitted }: { onSubmitted: () => void })
                   : 'Select a school above to begin'}
               </span>
               <input
+                ref={fileInput}
                 className="sr-only"
                 type="file"
                 aria-label="Choose departments or cost centres document"
@@ -319,6 +324,16 @@ export function OrganisationUpload({ onSubmitted }: { onSubmitted: () => void })
               </span>
               <small className="text-muted">Up to 10 MB · 500 rows</small>
             </label>
+            {filename && (
+              <div className="org-upload__file-actions">
+                <button type="button" disabled={busy} onClick={() => fileInput.current?.click()}>
+                  Replace document
+                </button>
+                <button type="button" disabled={busy} onClick={reset}>
+                  <LuTrash2 aria-hidden="true" /> Remove document
+                </button>
+              </div>
+            )}
             <div className="org-upload__assurances text-muted">
               <span>
                 <LuCheck aria-hidden="true" />
@@ -345,14 +360,14 @@ export function OrganisationUpload({ onSubmitted }: { onSubmitted: () => void })
               {kind === 'cost-centres' && (
                 <>
                   <span className="border border-line bg-panel">Department</span>
-                  <span className="border border-line bg-panel">Budget Holder</span>
+
                 </>
               )}
             </div>
             <p className="org-upload__hint text-muted">
               {kind === 'departments'
                 ? 'Optional: Department Head (username) and Description.'
-                : 'Use usernames for Budget Holders, or select the defaults above.'}
+                : 'Leave department blank to use the department in each row; selecting one applies it to every row. The Budget Holder for the school is preselected when their assignment is unambiguous.'}
             </p>
             <div className="org-upload__approval border-t border-line">
               <LuShieldCheck size={19} className="text-accent" aria-hidden="true" />

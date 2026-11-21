@@ -341,6 +341,12 @@
 
 /* Finance and CFO keep the reference blue state on every selected module. */
 
+/* Light theme: the warning colours (dark theme overrides below). */
+.budget-approval-warning {
+  border-color: var(--color-warning-border);
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+}
 .app:not(.light) .budget-approval-warning {
   border-color: #705c32;
   background: #342b1b;

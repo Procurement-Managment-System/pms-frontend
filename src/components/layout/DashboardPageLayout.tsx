@@ -10,6 +10,8 @@ interface DashboardPageLayoutProps {
   children: ReactNode;
   className?: string;
   showHeader?: boolean;
+  /** Keep the header's buttons but drop the title and description (e.g. when a tab names the page). */
+  hideTitle?: boolean;
 }
 
 /** Shared page frame for role dashboards, keeping headers and content spacing consistent. */
@@ -21,13 +23,17 @@ export function DashboardPageLayout({
   children,
   className = '',
   showHeader = true,
+  hideTitle = false,
 }: DashboardPageLayoutProps) {
   const defaultAction = useContext(OperationalPageAction);
   return (
     <section
       className={`workspace-dashboard mx-auto w-full min-w-0 max-w-[1500px] space-y-5 p-4 text-content sm:p-6 ${className}`}
     >
-      {showHeader && (
+      {showHeader && hideTitle && (controls || defaultAction) && (
+        <div className="flex flex-wrap items-center justify-end gap-2">{controls || defaultAction}</div>
+      )}
+      {showHeader && !hideTitle && (
         <PageHeader
           eyebrow={eyebrow}
           title={title}

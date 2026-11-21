@@ -159,6 +159,7 @@ export function NewPurchaseRequestPage({
     dark={dark}
     toggleTheme={toggleTheme}
     activePage="requests"
+    activeRequestItem="create"
     approvalCount={0}
     // Requests leaves the form for the list, so it is not treated as the current page.
     onNavigate={onNavigate}

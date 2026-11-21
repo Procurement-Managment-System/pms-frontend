@@ -87,6 +87,9 @@
   body {
     @apply m-0 h-screen overflow-hidden bg-[#191e2e] p-0;
   }
+  body:has(.app.light) {
+    background: var(--gh-light-surface);
+  }
   button,
   select {
     @apply cursor-pointer;
@@ -610,9 +613,14 @@
     @apply hidden w-14 shrink-0 text-right text-[10px] text-subtle md:block;
   }
   table {
-    @apply w-full border-collapse text-left text-xs whitespace-nowrap;
+    @apply w-full border-collapse text-left text-xs;
     background-color: var(--panel);
     color: var(--content);
+  }
+  /* Long text wraps inside its own cell instead of running over the next column. Columns that
+     must stay on one line (amounts, dates, statuses) opt in with `whitespace-nowrap`. */
+  table :is(td, th) {
+    overflow-wrap: break-word;
   }
   th {
     @apply px-3 py-3 font-medium first:rounded-l last:rounded-r;

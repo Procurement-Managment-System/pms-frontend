@@ -133,6 +133,11 @@
   gap: 8px;
 }
 
+/* The page column scrolls; its sections must keep their natural height instead of being
+   squeezed (which pushed the Pending Value legend and the gauge out of their cards). */
+.approvals-workspace .approval-main > * { flex-shrink: 0; }
+.approval-category-legend span { min-width: 0; overflow-wrap: anywhere; }
+
 .approval-table-card {
   flex: 0 0 auto;
   min-width: 0;
@@ -149,7 +154,7 @@
     minmax(0, 1fr)
     minmax(0, 0.7fr)
     minmax(0, 0.7fr)
-    minmax(165px, 1.1fr);
+    minmax(210px, 1.35fr);
 }
 
 .approval-row > * { min-width: 0; }
@@ -161,7 +166,7 @@
       minmax(0, 1fr)
       minmax(0, 0.8fr)
       minmax(0, 0.7fr)
-      minmax(165px, auto);
+      minmax(210px, auto);
   }
 
   .approval-table-heading > span:nth-child(2) { display: none; }
@@ -171,7 +176,7 @@
       minmax(0, 1fr)
       minmax(0, 0.8fr)
       minmax(0, 0.7fr)
-      minmax(165px, auto);
+      minmax(210px, auto);
   }
 }
 
@@ -371,7 +376,7 @@
   }
 
   .approvals-workspace .approval-summary-card {
-    height: 177px;
+    height: auto;
     min-height: 177px;
     padding: 10px 12px;
   }

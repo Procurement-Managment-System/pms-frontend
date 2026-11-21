@@ -24,7 +24,8 @@ test('Budget Holder sidebar uses existing overview, approval and finance destina
       ['Audit Trail', 'Audit Trail'],
     ],
   );
-  for (const page of ['Review request', 'Approve request', 'Return request', 'Reject request']) {
+  // Department approvals is a tab of the Approval page, not a sidebar item.
+  for (const page of ['Review request', 'Approve request', 'Return request', 'Reject request', 'Department approvals']) {
     assert.ok(profile.pages.includes(page), `${page} remains available inside the workspace`);
   }
 });

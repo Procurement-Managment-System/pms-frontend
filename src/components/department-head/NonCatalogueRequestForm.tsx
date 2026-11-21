@@ -1,11 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { LuCalendarDays, LuFileText, LuPaperclip, LuSend, LuX } from 'react-icons/lu';
+import { LuCalendarDays, LuFileText, LuSend, LuX } from 'react-icons/lu';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
 import { useRequesterOrganisation } from '../../hooks/requisitions/useRequesterOrganisation.ts';
 import { requisitionsApi, type DraftPayload } from '../../api/requisitions/requisitions.ts';
 import '../../styles/department-head/createPurchaseRequest.css';
 import '../../styles/department-head/nonCatalogueRequest.css';
+import { AttachmentPreviewList, useLocalFilePreviews } from '../Requests/AttachmentPreview.tsx';
+import { MAX_SUPPORTING_DOCUMENT_SIZE } from '../../utils/requisitionFormUtils.ts';
 
 type ItemType = 'Goods' | 'Services';
 type FormValues = {
@@ -67,6 +69,7 @@ export function NonCatalogueRequestForm({ open, dark, onClose, onSubmitted, init
   const [savedDraftId, setSavedDraftId] = useState<number | null>(null);
   const [delegationStatus, setDelegationStatus] = useState('Not requested');
   const [files, setFiles] = useState<File[]>([]);
+  const filePreviews = useLocalFilePreviews(files);
   const [notice, setNotice] = useState('');
   const [noticeKind, setNoticeKind] = useState<'success' | 'error' | 'info'>('success');
   const [clarificationSent, setClarificationSent] = useState(false);
@@ -241,9 +244,9 @@ export function NonCatalogueRequestForm({ open, dark, onClose, onSubmitted, init
 
   function addFiles(selected: FileList | null) {
     const next = Array.from(selected ?? []);
-    const oversized = next.find((file) => file.size > 10 * 1024 * 1024);
+    const oversized = next.find((file) => file.size > MAX_SUPPORTING_DOCUMENT_SIZE);
     if (oversized) {
-      setNotice(`${oversized.name} is larger than the 10 MB limit.`);
+      setNotice(`${oversized.name} is larger than the 5 MB limit.`);
       setNoticeKind('error');
       return;
     }
@@ -339,7 +342,8 @@ export function NonCatalogueRequestForm({ open, dark, onClose, onSubmitted, init
               <div className="non-catalogue-step-heading"><span>4</span><div><h2>Additional details</h2><p>Add timing and any special instructions.</p></div></div>
               <div className="non-catalogue-fields">
                 {values.priority === 'Emergency' && <label className="purchase-field non-catalogue-field-wide"><span>Required delivery / service date <b>*</b></span><input required type="date" value={values.requiredBy} onChange={(e) => update('requiredBy', e.target.value)} /><LuCalendarDays className="non-catalogue-date-icon" size={15} /></label>}
-                <label className="purchase-field non-catalogue-field-wide"><span>Supporting documents <small>Optional, max 10 MB per file</small></span><input type="file" multiple onChange={(e) => addFiles(e.currentTarget.files)} />{files.length > 0 && <ul className="non-catalogue-file-list">{files.map((file, index) => <li key={`${file.name}-${index}`}><LuPaperclip size={13} /> {file.name} <button type="button" aria-label={`Remove ${file.name}`} onClick={() => setFiles((current) => current.filter((_, i) => i !== index))}><LuX size={13} /></button></li>)}</ul>}</label>
+                <label className="purchase-field non-catalogue-field-wide"><span>Supporting documents <small>Optional: PDF, image, Word or Excel, max 5 MB per file</small></span><input type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx" onChange={(e) => { addFiles(e.currentTarget.files); e.currentTarget.value = ''; }} /></label>
+                {files.length > 0 && <div className="non-catalogue-field-wide"><AttachmentPreviewList files={filePreviews} onRemove={(index) => setFiles((current) => current.filter((_, i) => i !== index))} /></div>}
                 <label className="purchase-field non-catalogue-field-wide"><span>Comments <small>Optional</small></span><textarea rows={3} maxLength={1000} value={values.comments} onChange={(e) => update('comments', e.target.value)} placeholder="Additional notes, preferred delivery location, or special instructions" /><small className="non-catalogue-character-count">{values.comments.length}/1000</small></label>
               </div>
             </section>

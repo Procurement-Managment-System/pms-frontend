@@ -6,6 +6,7 @@ import {
   LuFilePlus,
   LuFileText,
   LuLayoutDashboard,
+  LuListChecks,
 } from 'react-icons/lu';
 import { Sidebar } from './sidebar/index.ts';
 import { DepartmentHeadRolePreview } from '../department-head/DepartmentHeadRolePreview.tsx';
@@ -62,7 +63,7 @@ export function DepartmentHeadSidebar(props: DepartmentHeadSidebarProps) {
     <Sidebar
       look="operations"
       page={
-        props.activePage === 'requests' && props.activeRequestItem !== 'my-requests'
+        props.activePage === 'requests'
           ? props.activeRequestItem || 'requests'
           : props.activePage
       }
@@ -75,6 +76,7 @@ export function DepartmentHeadSidebar(props: DepartmentHeadSidebarProps) {
       }}
       items={items}
       requestItems={[
+        { label: 'my-requests', displayLabel: 'My requests', icon: LuListChecks },
         { label: 'create', displayLabel: 'Create requisition', icon: LuFilePlus },
         { label: 'categorization', displayLabel: 'Item categorization', icon: LuClipboardList },
         { label: 'drafts', displayLabel: 'Drafts', icon: LuFileText },
@@ -83,6 +85,7 @@ export function DepartmentHeadSidebar(props: DepartmentHeadSidebarProps) {
         if (destination === 'create') open('/department-head', 'create');
         else if (destination === 'categorization') open('/department-head/item-categorization');
         else if (destination === 'drafts') open('/department-head/drafts');
+        else if (destination === 'my-requests') open('/department-head/my-requests');
         else
           props.onNavigate(
             (destination === 'Personal settings'

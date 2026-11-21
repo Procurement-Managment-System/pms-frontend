@@ -37,6 +37,7 @@ export const PAGE_PATHS: Record<string, string> = {
   'Create Requisition': '/requisitions/new',
   Dashboard: '/dashboard',
   Deliveries: '/deliveries',
+  'Department approvals': '/department-approvals',
   'Delivery & Inspection': '/delivery-and-inspection',
   'Delivery Tracking': '/delivery-tracking',
   'Executive Dashboard': '/executive-dashboard',

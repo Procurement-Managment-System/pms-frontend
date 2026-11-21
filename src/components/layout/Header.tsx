@@ -4,7 +4,6 @@ import { usesNonApproverLayout } from '../../access/roleProfiles.ts';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   LuBell,
-  LuSearch,
   LuArrowRight,
   LuMenu,
   LuX,
@@ -62,23 +61,6 @@ export function Header({
 }: HeaderProps) {
   const { profile: accessProfile } = useAccess();
   const operational = !usesNonApproverLayout(accessProfile);
-  const [workspaceQuery, setWorkspaceQuery] = useState('');
-  const [searchOpen, setSearchOpen] = useState(false);
-  const searchRef = useRef<HTMLInputElement>(null);
-  const searchPages = accessProfile.pages
-    .filter((item) => item.toLowerCase().includes(workspaceQuery.toLowerCase()))
-    .slice(0, 7);
-  useEffect(() => {
-    if (!operational) return;
-    const shortcut = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
-        event.preventDefault();
-        searchRef.current?.focus();
-      }
-    };
-    document.addEventListener('keydown', shortcut);
-    return () => document.removeEventListener('keydown', shortcut);
-  }, [operational]);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [notificationActionError, setNotificationActionError] = useState('');
@@ -172,58 +154,6 @@ export function Header({
         <LuMenu size={22} />
       </button>
 
-      {operational && (
-        <div
-          className="operations-global-search"
-          onBlur={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget)) setSearchOpen(false);
-          }}
-        >
-          <label>
-            <LuSearch size={19} aria-hidden="true" />
-            <span className="sr-only">Find a workspace page</span>
-            <input
-              ref={searchRef}
-              type="search"
-              placeholder="Search workspace"
-              value={workspaceQuery}
-              onFocus={() => setSearchOpen(true)}
-              onChange={(event) => setWorkspaceQuery(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Escape') setSearchOpen(false);
-                if (event.key === 'Enter' && searchPages[0]) {
-                  event.preventDefault();
-                  navigate(searchPages[0]);
-                  setSearchOpen(false);
-                  searchRef.current?.blur();
-                }
-              }}
-            />
-            <kbd>Ctrl K</kbd>
-          </label>
-          {searchOpen && (
-            <nav aria-label="Workspace search results">
-              {searchPages.length ? (
-                searchPages.map((destination) => (
-                  <button
-                    type="button"
-                    key={destination}
-                    onClick={() => {
-                      navigate(destination);
-                      setSearchOpen(false);
-                      setWorkspaceQuery('');
-                    }}
-                  >
-                    {destination}
-                  </button>
-                ))
-              ) : (
-                <p>No matching pages.</p>
-              )}
-            </nav>
-          )}
-        </div>
-      )}
       <div className="top-actions">
         {accessProfile.capabilities.includes('createRequisition') && <CatalogueCartButton onCheckout={onCheckoutCart ?? (() => navigate('Create Requisition'))} />}
         {!operational && (

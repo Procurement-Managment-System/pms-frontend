@@ -111,6 +111,13 @@
   box-shadow: 0 2px 10px rgb(15 23 42 / 6%);
 }
 
+/* A shadow doesn't show on a dark page, so dark mode outlines the cards instead. */
+:where(.dark) .role-spacing-budget-holder .budget-approval-summary-card,
+:where(.dark) .role-spacing-budget-holder :is(.bha-summary, .bhav-summary, .bho-metrics) > .budget-metric-card {
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+
 /* Keep the reference card geometry on pages with older summary-card rules. */
 .role-spacing-budget-holder .bha-summary > .budget-metric-card,
 .role-spacing-budget-holder .bhav-summary > .budget-metric-card,

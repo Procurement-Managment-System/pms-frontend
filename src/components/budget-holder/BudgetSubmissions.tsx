@@ -5,6 +5,7 @@ import {
   type BudgetSubmission,
   type BudgetUploadOptions,
   type BudgetUploadRow,
+  type SkippedBudgetRow,
 } from '../../api/budgets/submissions.ts';
 import '../../styles/budget-holder/submissions.css';
 import { FinanceAlert } from '../finance/FinanceAlert.tsx';
@@ -40,9 +41,10 @@ export function BudgetSubmissions({
   const [title, setTitle] = useState('');
   const [year, setYear] = useState('');
   const [file, setFile] = useState<File | null>(null);
-  const [documentCenter, setDocumentCenter] = useState('');
   const [school, setSchool] = useState('');
   const [rows, setRows] = useState<BudgetUploadRow[]>([]);
+  const [skipped, setSkipped] = useState<SkippedBudgetRow[]>([]);
+  const [acknowledged, setAcknowledged] = useState(false);
   const [notes, setNotes] = useState<Record<number, string>>({});
 
   useEffect(() => {
@@ -73,6 +75,8 @@ export function BudgetSubmissions({
     setError('');
     setNotice('');
     setRows([]);
+    setSkipped([]);
+    setAcknowledged(false);
     setFile(null);
     if (selected.size > 10 * 1024 * 1024) {
       setError('Choose a document smaller than 10 MB.');
@@ -80,8 +84,14 @@ export function BudgetSubmissions({
     }
     setBusy(true);
     try {
-      const result = await budgetSubmissionsApi.extract(selected, documentCenter, school);
+      const result = await budgetSubmissionsApi.extract(selected, '', school);
       setRows(result.rows);
+      setSkipped(result.skipped || []);
+      const schoolsInFile = [...new Set(result.rows.map((row) => row.school_code).filter(Boolean))];
+      if (!school && schoolsInFile.length === 1) {
+        const match = options.schools?.find((entry) => entry.code === schoolsInFile[0]);
+        if (match) setSchool(String(match.id));
+      }
       setFile(selected);
       if (!title.trim()) setTitle(selected.name.replace(/\.[^.]+$/, '').slice(0, 150));
     } catch (reason) {
@@ -100,6 +110,8 @@ export function BudgetSubmissions({
       setOpen(false);
       setRows([]);
       setFile(null);
+      setSkipped([]);
+      setAcknowledged(false);
       setTitle('');
       setYear('');
       setStep(1);
@@ -156,7 +168,9 @@ export function BudgetSubmissions({
     rows.length &&
     rows.every(
       (row) =>
-        row.cost_center_code && row.name.trim() && Number(row.amount.replaceAll(',', '')) > 0,
+        row.cost_center_code && row.name.trim() && Number(row.amount.replaceAll(',', '')) > 0 &&
+        (!['item_code', 'category_code', 'school_code', 'unit', 'start_date', 'end_date', 'unit_cost', 'maximum_quantity'].some((key) => row[key as keyof BudgetUploadRow]) ||
+          Boolean(row.item_code && row.category_code && row.school_code && row.unit && row.start_date && row.end_date && row.start_date <= row.end_date && Number(row.unit_cost) > 0 && Number(row.maximum_quantity) > 0)),
     );
   return (
     <section
@@ -261,18 +275,12 @@ export function BudgetSubmissions({
                 </p>
                 <label>
                   School / campus (optional)
-                  <select value={school} disabled={busy} onChange={(event) => { setSchool(event.target.value); setDocumentCenter(''); setRows([]); setFile(null); }}>
+                  <select value={school} disabled={busy} onChange={(event) => { setSchool(event.target.value); setRows([]); setSkipped([]); setAcknowledged(false); setFile(null); }}>
                     <option value="">Department budget</option>
                     {(options.schools || []).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                   </select>
                 </label>
-                <label>
-                  Default cost centre (optional)
-                  <select value={documentCenter} disabled={busy} onChange={(event) => { setDocumentCenter(event.target.value); setRows([]); setFile(null); }}>
-                    <option value="">Select cost centre</option>
-                    {costCenters.map((center) => <option key={center.id} value={center.code}>{center.name} · {center.department__name}</option>)}
-                  </select>
-                </label>
+                <p>Cost centres and departments are read from your document.</p>
                 <label className="budget-upload-file">
                   Choose file
                   <input
@@ -293,13 +301,13 @@ export function BudgetSubmissions({
                 </button>
                 <details>
                   <summary>Upload help</summary>
-                  <p>Select a school for a school-wide budget, then assign sections to cost centres. The default cost centre fills missing codes.</p>
+                  <p>Include the school, department and cost centre for each item. Each cost centre must already exist in the system.</p>
                   <p>Monthly Excel budgets are supported. Table columns: Cost centre code, Budget line, Amount (UGX). Use .xlsx, .csv, .docx or a PDF with selectable text.</p>
                 </details>
               </div>
               {!costCenters.length && (
                 <p className="budget-submission-notice">
-                  No cost centres assigned{selectedSchool ? ' for this school' : ''}. Contact your administrator before sending.
+                  No active cost centres found{selectedSchool ? ' for this school' : ''}. Ask your administrator to add them before submitting.
                 </p>
               )}
               <div className="budget-submissions-heading">
@@ -316,6 +324,7 @@ export function BudgetSubmissions({
                 <div className="budget-upload-table">
                   {rows.some((row) => row.source) && <p className="budget-submission-notice">Annual totals imported. Check cost centres, year and amounts before sending.</p>}
                   {rows.some((row) => !row.cost_center_code) && <p className="budget-submission-notice">Assign a cost centre to each section before sending.</p>}
+                  {!valid && <p className="budget-submission-notice">Complete the budget details and, if using item limits, provide every item field with a valid date range and positive cost and quantity.</p>}
                   <table>
                     <thead>
                       <tr>
@@ -367,6 +376,7 @@ export function BudgetSubmissions({
                               }
                             />
                             <ItemBudgetFields row={row} index={index} schools={options.schools || []} onChange={(value) => setRows((current) => current.map((entry, i) => i === index ? value : entry))} />
+                            <label>GL code (optional)<input aria-label={`GL code for line ${index + 1}`} maxLength={50} value={row.gl_code || ''} onChange={(event) => setRows((current) => current.map((entry, i) => i === index ? { ...entry, gl_code: event.target.value } : entry))} /></label>
                           </td>
                           <td>
                             <input
@@ -430,6 +440,14 @@ export function BudgetSubmissions({
               </p>
             </>
           )}
+          {skipped.length > 0 && (
+            <div role="alert" className="budget-submission-error">
+              <strong>{skipped.length} budget lines excluded because their cost centres could not be found.</strong>
+              <p>Excluded amount: {formatMoney(skipped.reduce((sum, row) => sum + Number(row.amount), 0))}. These amounts are not included in the budget total or approval.</p>
+              <ul>{Array.from(new Set(skipped.map((row) => `${row.department} / ${row.cost_center}`))).map((name) => <li key={name}>{name}</li>)}</ul>
+              {step === 2 && <label><input type="checkbox" checked={acknowledged} onChange={(event) => setAcknowledged(event.target.checked)} /> I understand these lines are excluded from this submission.</label>}
+            </div>
+          )}
           <footer>
             <strong>Total: {formatMoney(total)}</strong>
             <div className="budget-submissions-actions">
@@ -441,7 +459,7 @@ export function BudgetSubmissions({
               <button type="button" disabled={busy} onClick={() => setOpen(false)}>
                 Cancel
               </button>
-              <button type="submit" className="primary-button" disabled={busy || !valid}>
+              <button type="submit" className="primary-button" disabled={busy || !valid || (step === 2 && skipped.length > 0 && !acknowledged)}>
                 {busy ? 'Please wait…' : step === 1 ? 'Review budget' : 'Send for approval'}
               </button>
             </div>

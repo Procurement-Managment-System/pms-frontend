@@ -1631,11 +1631,17 @@
   box-shadow: 0 0 0 1px #438fc7 inset;
 }
 
+.delegate-request-card {
+  min-width: 0;
+}
+
 .delegate-request-card-heading {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 7px;
+  gap: 4px 7px;
+  min-width: 0;
   color: var(--purchase-muted);
   font-size: 12px;
 }

@@ -50,10 +50,10 @@ test('approval action asks for confirmation before completing the workflow decis
   }));
 
   assert.match(markup, /role="alertdialog"/);
-  assert.match(markup, /Confirm approval/);
-  assert.match(markup, /advances it to the next configured workflow step/);
+  assert.match(markup, />Approve Requisition</);
+  assert.match(markup, /Confirm the approval of this requisition/);
   assert.match(markup, />Cancel<\/button>/);
-  assert.match(markup, />Confirm Approval<\/button>/);
+  assert.match(markup, /<\/svg>Approve<\/button>/);
 });
 
 test('approval confirmation disables both decisions while the API request is saving', async () => {
@@ -66,7 +66,7 @@ test('approval confirmation disables both decisions while the API request is sav
 
   assert.match(markup, /aria-label="Close approval confirmation" disabled=""/);
   assert.match(markup, /<button[^>]*disabled=""[^>]*>Cancel<\/button>/);
-  assert.match(markup, /<button[^>]*disabled=""[^>]*>Approving…<\/button>/);
+  assert.match(markup, /<button[^>]*disabled=""[^>]*><svg[^]*?<\/svg>Approving…<\/button>/);
   assert.match(markup, />Approving…<\/button>/);
 });
 

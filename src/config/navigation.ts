@@ -66,6 +66,7 @@ export const financeNavigation: NavigationItem[] = [
 export const budgetHolderNavigation: NavigationItem[] = [
   { label: 'Review Requests', icon: LuClipboardList },
   { label: 'Approval queue', icon: LuCircleCheck },
+  { label: 'Department approvals', icon: LuBuilding2 },
   { label: 'Incoming requests', icon: LuClipboardList },
   { label: 'Review request', icon: LuSearch },
   { label: 'Approve request', icon: LuClipboardList },

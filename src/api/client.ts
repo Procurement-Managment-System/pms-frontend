@@ -226,6 +226,18 @@ export function requestWithoutAuth<T>(path: string, options: RequestInit = {}) {
 }
 
 export async function download(path: string, filename: string, withoutAuth = false) {
+  const url = URL.createObjectURL(await fetchFile(path, withoutAuth));
+  const link = document.createElement('a');
+
+  link.href = url;
+  link.download = filename;
+  link.click();
+
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Fetches a private file from the API (with the session) as a Blob, e.g. for a preview. */
+export async function fetchFile(path: string, withoutAuth = false, signal?: AbortSignal): Promise<Blob> {
   const { previewUserId, skipAuth } = resolveApiIdentity(
     previewIdentityEnabled,
     getPreviewUserId(),
@@ -239,6 +251,7 @@ export async function download(path: string, filename: string, withoutAuth = fal
       `${configuredBaseUrl.replace(/\/$/, '')}${path}`,
       {
         credentials: skipAuth ? 'omit' : 'include',
+        signal,
         headers: previewUserId
           ? { 'X-PMS-Preview-User': previewUserId }
           : undefined,
@@ -265,12 +278,5 @@ export async function download(path: string, filename: string, withoutAuth = fal
     throw new ApiError(message, response.status);
   }
 
-  const url = URL.createObjectURL(await response.blob());
-  const link = document.createElement('a');
-
-  link.href = url;
-  link.download = filename;
-  link.click();
-
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return response.blob();
 }

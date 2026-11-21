@@ -61,6 +61,7 @@ import { useThemePreference } from '../preferences/useThemePreference.ts';
 import { useAdminNavigation } from './useAdminNavigation.ts';
 import { ExecutiveDashboardPage } from '../../pages/ExecutiveDashboardPage.tsx';
 import { CfoSchoolApprovalsPage } from '../../pages/CfoSchoolApprovalsPage.tsx';
+import { BudgetHolderDepartmentApprovalsPage } from '../../pages/BudgetHolderDepartmentApprovalsPage.tsx';
 import { CfoVerificationReviewsPage } from '../../pages/CfoVerificationReviewsPage.tsx';
 import { CfoApprovalQueuePage } from '../../pages/CfoApprovalQueuePage.tsx';
 import { CfoConfigurationApprovalsPage } from '../../pages/CfoConfigurationApprovalsPage.tsx';
@@ -222,7 +223,8 @@ export function AdminApp({
       <AppShell
         dark={dark}
         sidebar={{
-          page,
+          // Department approvals is a tab of the Budget Holder's Approvals page.
+          page: access.id === 'budget-holder' && page === 'Department approvals' ? 'Approval queue' : page,
           dark,
           sidebar,
           navigate,
@@ -306,8 +308,23 @@ export function AdminApp({
               <PageErrorFallback reset={reset} onGoHome={() => navigate(access.landingPage)} />
             )}
           >
+          {access.id === 'budget-holder' && (page === 'Approval queue' || page === 'Department approvals') && (
+            <nav className="mb-5 flex flex-wrap border-b border-line" aria-label="Approval sections">
+              {([['Approval queue', 'Request approvals'], ['Department approvals', 'Department approvals']] as const).map(([target, label]) => (
+                <button
+                  key={target}
+                  type="button"
+                  aria-current={page === target ? 'page' : undefined}
+                  className={`border-b-2 px-4 py-3 text-sm font-semibold ${page === target ? 'border-accent text-accent' : 'border-transparent text-muted hover:text-content'}`}
+                  onClick={() => { if (page !== target) navigate(target); }}
+                >
+                  {label}
+                </button>
+              ))}
+            </nav>
+          )}
           {page === 'Approval queue' && access.id === 'budget-holder' && (
-            <OrganisationApprovalRequests />
+            <OrganisationApprovalRequests excludeDepartments />
           )}
           {access.id === 'budget-holder' && page === 'Budget availability' && <BudgetSubmissions author />}
           {access.id !== 'contract-officer' && !selectedRequestId &&
@@ -323,6 +340,7 @@ export function AdminApp({
             page !== 'Dashboard' &&
             page !== 'Executive Dashboard' &&
             page !== 'School approvals' &&
+            page !== 'Department approvals' &&
             page !== 'Catalogue approvals' &&
             page !== 'Finance Dashboard' &&
             page !== 'Financial coding' &&
@@ -551,6 +569,8 @@ export function AdminApp({
             <PurchaseOrdersPage navigate={navigate} />
           ) : access.id === 'finance' && page === 'Catalogue approvals' ? (
             <FinanceCatalogueApprovalsPage />
+          ) : access.id === 'budget-holder' && page === 'Department approvals' ? (
+            <BudgetHolderDepartmentApprovalsPage hideTitle />
           ) : access.id === 'cfo' && page === 'School approvals' ? (
             <CfoSchoolApprovalsPage onOpenSchools={() => navigate('School approvals')} onOpenConfigurations={() => navigate('Configuration approvals')} />
           ) : access.id === 'cfo' && page === 'Verification reviews' ? (
@@ -592,7 +612,7 @@ export function AdminApp({
           ) : access.id === 'budget-holder' && page === 'Review Requests' ? (
             <BudgetApprovalPage title="Review Requests" focusRequestId={approvalRequestId} onViewBudget={() => navigate('Budget availability')} />
           ) : access.id === 'budget-holder' && page === 'Approval queue' ? (
-            <BudgetApprovalPage focusRequestId={approvalRequestId} onViewBudget={() => navigate('Budget availability')} />
+            <BudgetApprovalPage focusRequestId={approvalRequestId} hideTitle onViewBudget={() => navigate('Budget availability')} />
           ) : access.id === 'budget-holder' && page === 'Incoming requests' ? (
             <BudgetApprovalPage onViewBudget={() => navigate('Budget availability')} />
           ) : access.id === 'budget-holder' && page === 'Review request' ? (

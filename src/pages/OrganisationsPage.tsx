@@ -5,6 +5,7 @@ import { CostCenterManagement } from '../components/organisations/cost-centers/C
 import { addUniqueCampus } from '../utils/organisationUtils.ts';
 import { adminConfigurationApi } from '../api/settings/systemSettings.ts';
 import type { CampusDetails } from '../api/organisations/campuses.ts';
+import { OrganisationImport } from '../components/organisations/OrganisationImport.tsx';
 
 export type { CampusDetails } from '../api/organisations/campuses.ts';
 
@@ -120,6 +121,7 @@ export function OrganisationsPage({
   }
   return (
     <div className="organisations-page">
+      <OrganisationImport />
       {campusError && (
         <p role="alert" className="api-error">
           {campusError}
