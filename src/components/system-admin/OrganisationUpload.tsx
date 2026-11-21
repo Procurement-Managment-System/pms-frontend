@@ -241,7 +241,7 @@ export function OrganisationUpload({ onSubmitted }: { onSubmitted: () => void })
               {kind === 'cost-centres' && (
                 <>
                   <label className="min-w-0 text-sm text-content">
-                    Default department (optional)
+                    Department for all rows (optional)
                     <select
                       className={field}
                       value={department}
@@ -259,7 +259,7 @@ export function OrganisationUpload({ onSubmitted }: { onSubmitted: () => void })
                     </select>
                   </label>
                   <label className="min-w-0 text-sm text-content">
-                    Default Budget Holder (optional)
+                    Budget Holder for approval (optional)
                     <select
                       className={field}
                       value={owner}
@@ -268,7 +268,7 @@ export function OrganisationUpload({ onSubmitted }: { onSubmitted: () => void })
                         reset();
                       }}
                     >
-                      <option value="">Use Budget Holder column</option>
+                      <option value="">Use file or the only Budget Holder</option>
                       {options.owners.map((item) => (
                         <option key={item.id} value={item.username}>
                           {item.name} ({item.username})
@@ -356,14 +356,14 @@ export function OrganisationUpload({ onSubmitted }: { onSubmitted: () => void })
               {kind === 'cost-centres' && (
                 <>
                   <span className="border border-line bg-panel">Department</span>
-                  <span className="border border-line bg-panel">Budget Holder</span>
+                  <span className="border border-line bg-panel">Budget Holder (optional)</span>
                 </>
               )}
             </div>
             <p className="org-upload__hint text-muted">
               {kind === 'departments'
                 ? 'Optional: Department Head (username) and Description.'
-                : 'Use usernames for Budget Holders, or select the defaults above.'}
+                : 'Leave department blank to use each row?s department; selecting one applies it to every row. The Budget Holder reviews the proposals and is selected automatically when only one is available.'}
             </p>
             <div className="org-upload__approval border-t border-line">
               <LuShieldCheck size={19} className="text-accent" aria-hidden="true" />
