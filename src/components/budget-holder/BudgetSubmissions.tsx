@@ -450,11 +450,11 @@ export function BudgetSubmissions({
             </>
           )}
           {skipped.length > 0 && (
-            <div role="alert" className="budget-submission-error">
+            <div role="alert" className="budget-submission-error budget-excluded-notice">
               <strong>{skipped.length} budget lines excluded because their cost centres could not be found.</strong>
               <p>Excluded amount: {formatMoney(skipped.reduce((sum, row) => sum + Number(row.amount), 0))}. These amounts are not included in the budget total or approval.</p>
               <ul>{Array.from(new Set(skipped.map((row) => `${row.department} / ${row.cost_center}`))).map((name) => <li key={name}>{name}</li>)}</ul>
-              {step === 2 && <label><input type="checkbox" checked={acknowledged} onChange={(event) => setAcknowledged(event.target.checked)} /> I understand these lines are excluded from this submission.</label>}
+              {step === 2 && <label className="budget-excluded-acknowledgement"><input type="checkbox" checked={acknowledged} onChange={(event) => setAcknowledged(event.target.checked)} /> <span>I understand these lines are excluded from this submission.</span></label>}
             </div>
           )}
           <footer>
