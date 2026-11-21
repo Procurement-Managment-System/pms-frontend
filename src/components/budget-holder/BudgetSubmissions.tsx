@@ -43,6 +43,10 @@ export function BudgetSubmissions({
   const [file, setFile] = useState<File | null>(null);
   const [school, setSchool] = useState('');
   const [rows, setRows] = useState<BudgetUploadRow[]>([]);
+  const [linePage, setLinePage] = useState(0);
+  const linePageSize = 25;
+  const linePages = Math.max(1, Math.ceil(rows.length / linePageSize));
+  const currentLinePage = Math.min(linePage, linePages - 1);
   const [skipped, setSkipped] = useState<SkippedBudgetRow[]>([]);
   const [acknowledged, setAcknowledged] = useState(false);
   const [notes, setNotes] = useState<Record<number, string>>({});
@@ -75,6 +79,7 @@ export function BudgetSubmissions({
     setError('');
     setNotice('');
     setRows([]);
+    setLinePage(0);
     setSkipped([]);
     setAcknowledged(false);
     setFile(null);
@@ -147,14 +152,12 @@ export function BudgetSubmissions({
     }
   }
 
-  function template() {
-    const csv = 'Cost centre code,Budget line,Amount,Code,GL code,Item code,Category code,School code,Start date,End date,Unit,Unit cost,Maximum quantity\r\n';
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'budget-upload-template.csv';
-    link.click();
-    URL.revokeObjectURL(url);
+  async function template() {
+    try {
+      await budgetSubmissionsApi.template();
+    } catch (reason) {
+      setError(message(reason));
+    }
   }
 
   const total = rows.reduce((sum, row) => sum + (Number(row.amount.replaceAll(',', '')) || 0), 0);
@@ -296,7 +299,7 @@ export function BudgetSubmissions({
                     : file?.name ||
                       'Monthly Excel budgets are supported. Simple tables can use Cost centre code, Budget line and Amount. Amounts are in UGX.'}
                 </small>}
-                <button type="button" onClick={template}>
+                <button type="button" onClick={() => void template()}>
                   Download template
                 </button>
                 <details>
@@ -338,8 +341,9 @@ export function BudgetSubmissions({
                       </tr>
                     </thead>
                     <tbody>
-                      {rows.map((row, index) => (
-                        <tr key={index}>
+                      {rows.slice(currentLinePage * linePageSize, (currentLinePage + 1) * linePageSize).map((row, pageIndex) => {
+                        const index = currentLinePage * linePageSize + pageIndex;
+                        return <tr key={index}>
                           <td>
                             <select
                               required
@@ -418,10 +422,15 @@ export function BudgetSubmissions({
                               <LuX />
                             </button>
                           </td>
-                        </tr>
-                      ))}
+                        </tr>;
+                      })}
                     </tbody>
                   </table>
+                  {linePages > 1 && <nav aria-label="Budget line pages" className="budget-submissions-actions">
+                    <button type="button" disabled={currentLinePage === 0} onClick={() => setLinePage(currentLinePage - 1)}>Previous</button>
+                    <span>Page {currentLinePage + 1} of {linePages} ? {rows.length} budget lines</span>
+                    <button type="button" disabled={currentLinePage >= linePages - 1} onClick={() => setLinePage(currentLinePage + 1)}>Next</button>
+                  </nav>}
                 </div>
               )}
             </>
@@ -554,7 +563,11 @@ export function BudgetSubmissions({
   );
 }
 
-function BudgetRows({ rows }: { rows: BudgetUploadRow[] }) {
+export function BudgetRows({ rows }: { rows: BudgetUploadRow[] }) {
+  const [page, setPage] = useState(0);
+  const pageSize = 25;
+  const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
+  const currentPage = Math.min(page, pageCount - 1);
   return (
     <div className="budget-upload-table">
       <table>
@@ -566,8 +579,8 @@ function BudgetRows({ rows }: { rows: BudgetUploadRow[] }) {
           </tr>
         </thead>
         <tbody>
-          {rows.map((row, i) => (
-            <tr key={i}>
+          {rows.slice(currentPage * pageSize, (currentPage + 1) * pageSize).map((row, i) => (
+            <tr key={currentPage * pageSize + i}>
               <td>
                 {row.department && <small>{row.department}</small>}
                 {row.cost_center_code}
@@ -597,6 +610,11 @@ function BudgetRows({ rows }: { rows: BudgetUploadRow[] }) {
           ))}
         </tbody>
       </table>
+      {pageCount > 1 && <nav aria-label="Review budget line pages" className="budget-submissions-actions">
+        <button type="button" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>Previous</button>
+        <span>Page {currentPage + 1} of {pageCount} - {rows.length} budget lines</span>
+        <button type="button" disabled={currentPage >= pageCount - 1} onClick={() => setPage(currentPage + 1)}>Next</button>
+      </nav>}
     </div>
   );
 }
