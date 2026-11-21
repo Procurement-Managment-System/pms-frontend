@@ -176,6 +176,13 @@ export function ItemRow({
             )}
           </FormField>
 
+          <FormField id={idFor('unit-price')} label="Estimated unit cost (UGX, optional)" error={errorFor('unitPrice')}>
+            {(control) => (
+              <input {...control} type="number" min="0.01" step="0.01" value={item.unitPrice || ''}
+                onChange={(event) => onChange(item.id, { unitPrice: Number(event.target.value) || 0 })}
+                placeholder="Use approved budget price if blank" />
+            )}
+          </FormField>
           <FormField id={idFor('unit')} label={copy.unitLabel} error={errorFor('unit')}>
             {(control) => (
               <input
