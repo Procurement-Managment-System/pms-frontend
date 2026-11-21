@@ -554,7 +554,11 @@ export function AdminApp({
               }}
             />
           ) : access.id === 'procurement-officer' && page === 'Bid Evaluation' ? (
-            <BidEvaluationPage />
+            <BidEvaluationPage
+              key={procurementWorkflowStage ?? 'evaluation'}
+              initialTab={procurementWorkflowStage === 'Award' ? 'award' : procurementWorkflowStage === 'Committee' ? 'committee' : undefined}
+              onCreatePurchaseOrder={() => navigate('Create Purchase Order')}
+            />
           ) : access.id === 'procurement-officer' && page === 'External Approvals' ? (
             <ExternalApprovalsPage />
           ) : access.id === 'procurement-officer' && page === 'Create Purchase Order' ? (
@@ -628,7 +632,7 @@ export function AdminApp({
           ) : access.id === 'budget-holder' && page === 'Purchase orders' ? (
             <BudgetHolderPurchaseOrdersPage />
           ) : access.pages.includes('Requisitions') && page === 'Requisitions' ? (
-            <ProcurementRequisitionsPage onNavigate={navigate} initialWorkflowStage={procurementWorkflowStage ?? undefined} />
+            <ProcurementRequisitionsPage onNavigate={navigate} onNavigateStage={navigateProcurementStage} initialWorkflowStage={procurementWorkflowStage ?? undefined} />
           ) : access.id === 'procurement-officer' && page === 'Reports' ? (
             <ProcurementReportsPage onOpenRequest={openRequest} />
           ) : access.id === 'store-manager' && [
@@ -655,7 +659,7 @@ export function AdminApp({
                 onOpenReports={() => navigate('Reports')}
               />
             ) : access.id === 'procurement-officer' ? (
-              <ProcurementOfficerDashboard navigate={navigate} />
+              <ProcurementOfficerDashboard navigate={navigate} onOpenStage={navigateProcurementStage} />
             ) : access.id === 'store-manager' ? (
               <StoreManagerDashboard navigate={navigate} />
             ) : usesNonApproverLayout(access) ? (

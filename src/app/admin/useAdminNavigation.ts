@@ -236,11 +236,14 @@ export function useAdminNavigation({
       Committee: 'Bid Evaluation',
       Award: 'Bid Evaluation',
       PO: 'Purchase Orders',
-      Delivery: 'Deliveries',
+      Delivery: 'Purchase Order Tracking',
       GRN: 'Deliveries',
     };
     const destination = destinations[stage];
-    if (destination) navigate(destination);
+    if (!destination) return;
+    navigate(destination);
+    // Bid Evaluation hosts the committee and the award; open the matching tab directly.
+    if (stage === 'Award' || stage === 'Committee') setProcurementWorkflowStage(stage);
   }
 
   function openRequest(id: number) {
