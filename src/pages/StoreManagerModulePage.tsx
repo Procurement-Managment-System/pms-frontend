@@ -1,4 +1,5 @@
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
+import { StoreManagerInventoryPage } from './StoreManagerInventoryPage.tsx';
 
 const demoTables: Record<string, { columns: string[]; rows: string[][] }> = {
   'Inventory & Stock': {
@@ -53,6 +54,7 @@ const demoTables: Record<string, { columns: string[]; rows: string[][] }> = {
 };
 
 export function StoreManagerModulePage({ page }: { page: string }) {
+  if (page === 'Inventory & Stock') return <StoreManagerInventoryPage/>;
   const table = demoTables[page];
   return (
     <DashboardPageLayout
