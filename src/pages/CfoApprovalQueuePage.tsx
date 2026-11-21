@@ -7,7 +7,7 @@ import { formatUGX } from '../utils/currency.ts';
 import { FinanceAlert } from '../components/finance/FinanceAlert.tsx';
 
 type QueueTab = 'Awaiting decision' | 'Exceptions' | 'Approved' | 'Returned' | 'Rejected' | 'All';
-const tabs: QueueTab[] = ['Awaiting decision', 'Exceptions', 'Approved', 'Returned', 'Rejected', 'All'];
+const tabs: QueueTab[] = ['All', 'Awaiting decision', 'Exceptions', 'Approved', 'Returned', 'Rejected'];
 const amountFor = (record: RequisitionRecord) => {
   const explicit = Number(record.estimated_total);
   if (record.estimated_total != null && Number.isFinite(explicit)) return explicit;
@@ -30,7 +30,7 @@ export function CfoApprovalQueuePage({ showHeader = true }: { showHeader?: boole
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
-  const [tab, setTab] = useState<QueueTab>('Awaiting decision');
+  const [tab, setTab] = useState<QueueTab>('All');
   const [search, setSearch] = useState('');
   const [department, setDepartment] = useState('All departments');
   const [budgetStatus, setBudgetStatus] = useState('All budget statuses');
@@ -67,7 +67,7 @@ export function CfoApprovalQueuePage({ showHeader = true }: { showHeader?: boole
 
   if (detailId !== null) return <DashboardPageLayout eyebrow="CFO / Approval queue / Request review" title="Review request" description="Review request details and workflow history before making an executive decision." className="cfo-approval-queue" controls={<button type="button" onClick={() => { setDetailId(null); setRevision((value) => value + 1); }} className="rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-content hover:bg-surface">Back to queue</button>}><RequestDetailsPage requestId={String(detailId)} onBack={() => { setDetailId(null); setRevision((value) => value + 1); }} onEditReturned={() => undefined} canReview={records.find((record) => record.id === detailId)?.can_review === true} canReturn={records.find((record) => record.id === detailId)?.can_review === true} sharedRequestAccess showTrackingApprovalHistory withoutAuth={false} approvalReviewDesign /></DashboardPageLayout>;
 
-  const delegateButton = <button type="button" onClick={() => setDelegateOpen(true)} className="inline-flex items-center gap-2 rounded-lg border border-accent bg-accent px-3 py-2 text-xs font-semibold text-white hover:brightness-95"><LuUsers size={14}/>Delegate</button>;
+  const delegateButton = <button type="button" onClick={() => setDelegateOpen(true)} className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-content hover:border-accent hover:bg-surface"><LuUsers size={14}/>Delegate</button>;
 
   return <DashboardPageLayout showHeader={showHeader} eyebrow="Home / Executive / Approval queue" title="Approval queue" description="Review requisitions waiting for executive approval. Approve, return with a comment, or reject with a reason." className={`cfo-approval-queue ${showHeader ? '' : '!p-0'}`} controls={delegateButton}>
     {!showHeader && <div className="flex justify-end">{delegateButton}</div>}
