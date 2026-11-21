@@ -360,7 +360,7 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
         </div>
         <div className={`mt-4 grid gap-3 ${audience === 'finance' ? 'xl:grid-cols-[1fr_1fr_auto]' : 'xl:grid-cols-[1.1fr_1.2fr_1fr_.7fr_auto]'}`}>
           <label className="report-label">Report type
-            <span className="report-input cursor-pointer" onClick={(event) => { if (types.length && event.target !== reportTypeSelectRef.current) reportTypeSelectRef.current?.showPicker(); }}><select ref={reportTypeSelectRef} aria-label="Report type" value={selectedType} disabled={!types.length} onChange={(event) => setSelectedType(event.target.value)}>
+            <span className="report-input cursor-pointer" onClick={(event) => { if (event.target !== reportTypeSelectRef.current) reportTypeSelectRef.current?.showPicker(); }}><select ref={reportTypeSelectRef} aria-label="Report type" value={selectedType} onChange={(event) => setSelectedType(event.target.value)}>
               {!types.length && <option value="">{loading ? 'Loading report types…' : 'No report types available'}</option>}
               {types.map((item) => <option key={item.report_type} value={item.report_type}>{item.name}</option>)}
             </select><LuChevronDown size={14} /></span>

@@ -957,11 +957,11 @@ export function AdminApp({
               onOpenConfigurations={() => navigate('Configuration approvals')}
             />
           ) : access.id === 'cfo' && page === 'School approvals' ? (
-            <CfoSchoolApprovalsPage onOpenSchools={() => navigate('School approvals')} onOpenConfigurations={() => navigate('Configuration approvals')} />
+            <CfoSchoolApprovalsPage onOpenSchools={() => navigate('School approvals')} onOpenConfigurations={() => navigate('Configuration approvals')} onBackToApproval={() => navigate('Approval')} />
           ) : access.id === 'cfo' && page === 'Verification reviews' ? (
             <CfoVerificationReviewsPage />
           ) : access.id === 'cfo' && page === 'Configuration approvals' ? (
-            <CfoConfigurationApprovalsPage focusChangeId={configurationChangeId} onOpenSchools={() => navigate('School approvals')} onOpenConfigurations={() => navigate('Configuration approvals')} />
+            <CfoConfigurationApprovalsPage focusChangeId={configurationChangeId} onOpenSchools={() => navigate('School approvals')} onOpenConfigurations={() => navigate('Configuration approvals')} onBackToApproval={() => navigate('Approval')} />
           ) : access.id === 'cfo' && page === 'Purchase orders' ? (
             <CfoPurchaseOrdersPage />
           ) : access.id === 'cfo' && page === 'Budget utilization' ? (
