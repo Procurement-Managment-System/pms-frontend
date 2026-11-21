@@ -115,11 +115,11 @@ export function OrganisationUpload({ onSubmitted }: { onSubmitted: () => void })
     setError('');
     setNotice('');
     try {
-      const result = await request<{ sent: number; skipped: number }>(`${endpoint}submit/`, {
+      const result = await request<{ sent: number; skipped: number; skipped_rows: Row[] }>(`${endpoint}submit/`, {
         method: 'POST',
         body: JSON.stringify({ kind, school: Number(schoolId), rows }),
       });
-      setRows(rows.filter((row) => row.skip_reason));
+      setRows(result.skipped_rows);
       if (!result.skipped) setFilename('');
       setNotice(
         `${result.sent} sent for approval. ${result.skipped} rows skipped; review the results below.`,
