@@ -18,7 +18,7 @@ async function getWorkflowComponent() {
     viteServer = await createServer({
       configFile: 'vite.config.ts',
       cacheDir: join(tmpdir(), `greenhill-pms-workflow-vite-cache-${process.pid}`),
-      optimizeDeps: { disabled: true },
+      optimizeDeps: { noDiscovery: true, include: [] },
       server: { middlewareMode: true, hmr: false, ws: { server: rendererHttpServer } },
       appType: 'custom',
     });

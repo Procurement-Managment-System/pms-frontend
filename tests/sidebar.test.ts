@@ -37,7 +37,7 @@ async function getSidebar() {
     viteServer = await createServer({
       configFile: 'vite.config.ts',
       cacheDir: join(tmpdir(), `greenhill-pms-sidebar-vite-cache-${process.pid}`),
-      optimizeDeps: { disabled: true },
+      optimizeDeps: { noDiscovery: true, include: [] },
       server: { middlewareMode: true, hmr: false, ws: { server: rendererHttpServer } },
       appType: 'custom',
     });

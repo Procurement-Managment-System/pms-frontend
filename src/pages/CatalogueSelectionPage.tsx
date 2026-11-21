@@ -722,9 +722,7 @@ export function CatalogueSelectionPage({
               />
               {trendPoints.map((point) => (
                 <g key={point.month}>
-                  <title>
-                    {monthLabel(point.month)}: {point.requests} requests
-                  </title>
+                  <title>{`${monthLabel(point.month)}: ${point.requests} requests`}</title>
                   <circle cx={point.x} cy={point.y} r="3" className="catalogue-trend-dot" />
                   <text x={point.x} y="120" textAnchor="middle" className="catalogue-trend-label">
                     {monthLabel(point.month)}

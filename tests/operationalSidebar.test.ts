@@ -12,6 +12,7 @@ test('Department Head sidebar uses the authenticated account without a saved pro
   const server = await createServer({
     configFile: 'vite.config.ts',
     cacheDir: join(tmpdir(), `greenhill-sidebar-test-${process.pid}`),
+    optimizeDeps: { noDiscovery: true, include: [] },
     server: { middlewareMode: true, hmr: false, ws: { server: httpServer } },
     appType: 'custom',
   });
