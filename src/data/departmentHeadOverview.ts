@@ -62,4 +62,3 @@ export const departmentHeadOverview = {
   ],
   followUps: [] as OverviewFollowUp[],
 };
-

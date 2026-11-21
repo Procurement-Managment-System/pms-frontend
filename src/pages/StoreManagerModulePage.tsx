@@ -1,4 +1,7 @@
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
+import { StoreManagerInventoryPage } from './StoreManagerInventoryPage.tsx';
+import { StoreManagerOperationsPage } from './StoreManagerOperationsPage.tsx';
+import type { Navigate } from '../types';
 
 const demoTables: Record<string, { columns: string[]; rows: string[][] }> = {
   'Inventory & Stock': {
@@ -52,7 +55,9 @@ const demoTables: Record<string, { columns: string[]; rows: string[][] }> = {
   },
 };
 
-export function StoreManagerModulePage({ page }: { page: string }) {
+export function StoreManagerModulePage({ page, navigate }: { page: string; navigate: Navigate }) {
+  if (page === 'Inventory & Stock') return <StoreManagerInventoryPage/>;
+  if (['Delivery Tracking','Receive Goods','Goods Received Notes','Goods Return Notes','Purchase Orders','Reports & Analytics'].includes(page)) return <StoreManagerOperationsPage page={page} navigate={navigate}/>;
   const table = demoTables[page];
   return (
     <DashboardPageLayout

@@ -190,11 +190,7 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
     id: 'store-manager',
     label: 'Store Manager',
     screenStatus: 'ready',
-    pages: [
-      'Create Requisition',
-      ...storeManagerNavigation.map((item) => item.label === 'Drafts' ? 'My Drafts' : item.label),
-      ...personalPages,
-    ],
+    pages: [...storeManagerNavigation.map((item) => item.label), ...personalPages],
     landingPage: 'Dashboard',
     capabilities: ['createRequisition'],
   },

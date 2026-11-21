@@ -89,22 +89,15 @@ export function operationsGroups({
     return [
       {
         title: 'MAIN',
-        items: pick(items, ['Dashboard', 'Inventory & Stock', 'Delivery & Inspection']),
+        items: pick(items, ['Dashboard', 'Inventory & Stock']),
       },
       {
-        title: 'STORE MANAGEMENT',
-        items: pick(items, [
-          'Goods Receipts',
-          'Supplier Performance',
-          'Returns & Damages',
-          'Reports & Analytics',
-        ]),
+        title: 'GOODS RECEIVING',
+        items: pick(items, ['Delivery Tracking', 'Receive Goods', 'Goods Received Notes', 'Goods Return Notes']),
       },
       {
-        title: 'REQUESTS',
-        items: [...create, ...pick(items, ['Item Categorization', 'Requests', 'Drafts'])].map(
-          myRequests,
-        ),
+        title: 'MANAGE',
+        items: pick(items, ['Purchase Orders', 'Reports & Analytics', 'Notifications']),
       },
     ];
   }

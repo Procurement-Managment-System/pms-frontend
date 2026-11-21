@@ -226,5 +226,3 @@ function SummaryCard({label,value,note,icon,tone}:{label:string;value:string;not
 function TextFilter({label,value,onChange}:{label:string;value:string;onChange:(value:string)=>void}){
   return <label className="grid min-w-0 gap-1 text-[8px] font-semibold text-muted"><span>{label}</span><Input value={value} onChange={(event)=>onChange(event.target.value)} placeholder={`All ${label.toLocaleLowerCase()}s`} className="min-w-0" /></label>;
 }
-
-

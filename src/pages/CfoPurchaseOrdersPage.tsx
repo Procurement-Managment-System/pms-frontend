@@ -33,7 +33,7 @@ export function CfoPurchaseOrdersPage(){
  {label:'Awaiting signature',icon:LuPenLine,tone:'amber',note:'Needs your signature'}, {label:'Signed',icon:LuCheck,tone:'blue',note:'Waiting for procurement to send'}, {label:'Sent to supplier',icon:LuSend,tone:'violet',note:'Awaiting delivery'}, {label:'Delivered',icon:LuPackageCheck,tone:'green',note:'This financial year'}
  ].map(x=><article key={x.label} className="flex min-h-[76px] items-center gap-3 rounded-xl border border-line bg-panel p-3"><span className={`grid size-9 place-items-center rounded-lg cfo-po-icon cfo-po-icon--${x.tone}`}><x.icon size={16}/></span><div><p className="mb-0 text-[10px] text-muted">{x.label}</p><strong className="block text-base leading-5">{x.label==='Awaiting signature'?counts['Awaiting signature']:counts[x.label as OrderStatus]}</strong><small className="text-[9px] text-muted">{x.label==='Awaiting signature'?`${formatMoney(orders.filter(o=>o.status==='Awaiting signature').reduce((s,o)=>s+o.value,0))} pending`:x.note}</small></div></article>)}</section>
  <div className="flex flex-wrap gap-2" role="tablist" aria-label="Purchase orders by status">{statuses.map(s=><button key={s} type="button" role="tab" aria-selected={filter===s} onClick={()=>setFilter(s)} className={`rounded-full border px-3 py-1.5 text-[10px] font-semibold ${filter===s?'border-accent bg-accent text-white':'border-line bg-panel text-content hover:border-accent hover:text-accent'}`}>{s} ({s==='All'?orders.length:counts[s]})</button>)}</div>
- 
+
       <DataTable
         label="Purchase orders"
         minWidthClass="min-w-190"

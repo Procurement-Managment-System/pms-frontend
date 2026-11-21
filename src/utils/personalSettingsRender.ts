@@ -41,9 +41,8 @@ async function getComponent() {
       // These SSR-only tests do not need browser dependency pre-bundling. Skipping
       // it also avoids Vite trying to replace node_modules/.vite/deps while the
       // user's dev server may have that cache open.
-      // The deprecated test-only flag is still the direct supported switch for
-      // disabling the optimizer in Vite 8, which avoids concurrent cache renames.
-      optimizeDeps: { disabled: true },
+      // Vite 8 disables automatic optimization discovery with noDiscovery.
+      optimizeDeps: { noDiscovery: true, include: [] },
       server: { middlewareMode: true, hmr: false, ws: { server: rendererHttpServer } },
       appType: 'custom',
     });

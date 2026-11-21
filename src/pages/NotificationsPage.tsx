@@ -172,7 +172,7 @@ export function OrganisationApprovalRequests({
               <label className="grid gap-2">
                 Review note
                 <Input
-                 
+
                   value={notes[change.id] || ''}
                   onChange={(event) => setNotes({ ...notes, [change.id]: event.target.value })} />
               </label>

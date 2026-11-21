@@ -119,7 +119,7 @@ export function ProcurementContractsPage() {
       <button type="button" onClick={exportContracts} className="inline-flex h-10 items-center gap-2 rounded-lg border border-line px-3 text-xs font-semibold text-content"><LuDownload size={14}/>Export</button>
       <button type="button" onClick={() => { setFilter('All Contracts'); setSearch(''); setStatusFilter('All'); setSupplierFilter('All'); setPeriodFilter('All'); }} className="h-10 rounded-lg border border-line px-3 text-xs font-semibold text-content">Reset</button>
     </div>
-    
+
       <DataTable
         label="Supplier contracts"
         minWidthClass="min-w-220"

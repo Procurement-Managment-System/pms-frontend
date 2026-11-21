@@ -3000,7 +3000,7 @@ function NotificationTemplates({ onSave }: { onSave: (row: RecordItem) => void }
             <label className="sa-field">
               Placeholder values (JSON)
               <Textarea
-               
+
                 value={contextText}
                 onChange={(event) => setContextText(event.target.value)}
                 placeholder='{"recipient_name": "Your name"}' />

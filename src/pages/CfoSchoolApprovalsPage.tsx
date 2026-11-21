@@ -133,7 +133,7 @@ export function CfoSchoolApprovalsPage({ onOpenSchools, onOpenConfigurations }: 
             Status
             <Select
               aria-label="Filter school status"
-             
+
               value={status}
               onChange={(event) => setStatus(event.target.value)} className="min-w-0">
               <option value="">All decisions</option>
@@ -235,7 +235,7 @@ export function CfoSchoolApprovalsPage({ onOpenSchools, onOpenConfigurations }: 
                     <Textarea
                       rows={4}
                       disabled={api.busy}
-                     
+
                       value={note}
                       onChange={(event) => setNote(event.target.value)}
                       placeholder="Required when rejecting. Explain what needs to change." className="w-full min-w-0" />

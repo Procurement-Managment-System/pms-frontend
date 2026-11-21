@@ -42,4 +42,3 @@ export const CLARIFICATION_RECIPIENTS = [
   { value: 'technical', label: 'Technical Team' },
   { value: 'stores', label: 'Stores Team' },
 ] as const;
-

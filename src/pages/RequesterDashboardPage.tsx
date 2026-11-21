@@ -711,9 +711,7 @@ function RequesterActivityOverview({ data }: { data: { month: string; requests: 
                 rx="5"
                 className="requester-overview-bar"
               >
-                <title>
-                  {point.month}: {point.requests} requests
-                </title>
+                <title>{`${point.month}: ${point.requests} requests`}</title>
               </rect>
               <text x={x + width / 2} y="185" textAnchor="middle" className="requester-chart-axis">
                 {point.month.slice(0, 3)}

@@ -120,7 +120,7 @@ export function SupplierPerformancePanel({ scope }: { scope: string }) {
         <label className="grid min-w-0 gap-1 text-sm">
           Supplier
           <Select
-           
+
             value={supplier}
             onChange={(event) => setSupplier(event.target.value)} className="w-full">
             <option value="">All suppliers</option>
@@ -134,7 +134,7 @@ export function SupplierPerformancePanel({ scope }: { scope: string }) {
         <label className="grid min-w-0 gap-1 text-sm">
           Dispatched from
           <Input
-           
+
             type="date"
             value={from}
             max={to}
@@ -143,7 +143,7 @@ export function SupplierPerformancePanel({ scope }: { scope: string }) {
         <label className="grid min-w-0 gap-1 text-sm">
           Dispatched to
           <Input
-           
+
             type="date"
             value={to}
             min={from}

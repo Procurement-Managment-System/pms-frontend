@@ -318,7 +318,6 @@ function DepartmentHeadWorkspaceContent() {
     else if (page === 'approvals') navigateTo('approvals');
     else if (page === 'budgets') navigateTo('budgets');
     else if (page === 'reports') navigateTo('reports');
-    else if (page === 'purchase-orders') navigateTo('purchase-orders');
     else if (page === 'profile') navigateTo('profile');
     else if (page === 'help') navigateTo('help-support');
   }

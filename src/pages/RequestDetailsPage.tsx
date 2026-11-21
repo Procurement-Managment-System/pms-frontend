@@ -852,7 +852,7 @@ export default function RequestDetailsPage({
               rows={4}
               maxLength={1000}
               disabled={reviewing}
-             
+
               aria-describedby="return-revision-help" className="mt-1 w-full" />
             <p id="return-revision-help" className="mt-1 text-xs text-muted">
               {returnReason.trim().length < 10

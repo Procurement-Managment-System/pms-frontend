@@ -1,4 +1,4 @@
-﻿# Shared application layouts
+# Shared application layouts
 
 `AppShell` owns the standard application frame: one Sidebar, one Header, page content,
 and overlays. Its styling lives in `src/styles/shell.css`. It stays mounted during
@@ -35,4 +35,3 @@ Shared design tokens (colour, type, radius, shadow, spacing and control heights)
 `src/design-system/tokens.css`; `uniformity.css` keeps its existing sizes until each screen is
 refined. Templates and shared components read token values only and never define their own
 colours or pixel sizes. Dashboard templates are described in `docs/decisions/0002-two-dashboard-templates.md`.
-

@@ -275,7 +275,7 @@ export function DeliveryDetailsPage({
                     maxLength={2000}
                     value={problemReason}
                     onChange={(event) => setProblemReason(event.target.value)}
-                   
+
                     placeholder="For example, an item is missing or damaged." className="w-full" />
                   <div className="flex flex-wrap gap-2">
                     <button

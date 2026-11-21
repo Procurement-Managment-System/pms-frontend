@@ -1766,7 +1766,7 @@ export function SingleSourceProcurementPage({
           </label>
           <Select
             id="sourcing-route"
-           
+
             value={sourcingRoute}
             onChange={(event) => setSourcingRoute(event.target.value)} className="w-full">
             <option value="restricted_tender">Restricted tender</option>

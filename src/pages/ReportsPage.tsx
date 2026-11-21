@@ -402,7 +402,7 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
                   <g className="grid-lines">{[30, 110, 190].map((y) => <line key={y} x1="30" y1={y} x2="590" y2={y} />)}</g>
                   {firstActivityPoint && lastActivityPoint && <path className="chart-area" d={`${activityLine} L${lastActivityPoint.x} 190 L${firstActivityPoint.x} 190 Z`} />}
                   <path className="chart-line" vectorEffect="non-scaling-stroke" d={activityLine} />
-                  {activityCoordinates.map((point) => <circle key={point.date} cx={point.x} cy={point.y} r="3" className="fill-accent"><title>{formatDate(point.date, { day: '2-digit', month: 'short', year: 'numeric' })}: {point.count} actions</title></circle>)}
+                  {activityCoordinates.map((point) => <circle key={point.date} cx={point.x} cy={point.y} r="3" className="fill-accent"><title>{`${formatDate(point.date, { day: '2-digit', month: 'short', year: 'numeric' })}: ${point.count} actions`}</title></circle>)}
                 </svg>
                 <div className="chart-labels">{activityCoordinates.filter((_, index) => index === 0 || index === activityCoordinates.length - 1 || index % 7 === 0).map((point) => <span key={point.date}>{formatDate(point.date)}</span>)}</div>
               </> : <p className="flex h-32 items-center justify-center">{loading ? 'Loading activity…' : 'No activity recorded.'}</p>}

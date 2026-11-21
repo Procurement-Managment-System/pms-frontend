@@ -15,7 +15,6 @@ export type DepartmentHeadNavPage =
   | 'overview'
   | 'approvals'
   | 'requests'
-  | 'purchase-orders'
   | 'budgets'
   | 'reports'
   | 'profile'

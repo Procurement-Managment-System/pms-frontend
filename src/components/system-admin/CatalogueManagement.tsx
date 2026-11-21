@@ -1009,7 +1009,7 @@ export function CatalogueManagement({
                   <label className="grid gap-1 text-sm">
                     Review note (required when rejecting)
                     <Textarea
-                     
+
                       value={notes[submission.id] || ''}
                       onChange={(event) =>
                         setNotes((current) => ({ ...current, [submission.id]: event.target.value }))

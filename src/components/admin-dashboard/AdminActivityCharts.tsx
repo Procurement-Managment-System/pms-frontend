@@ -153,9 +153,7 @@ export function AdminActivityCharts({ records, points, total, variant = 'both', 
                         fill="var(--muted)"
                         fontSize="8"
                       >
-                        <title>
-                          {group.label}: {group.value} actions
-                        </title>
+                        <title>{`${group.label}: ${group.value} actions`}</title>
                         {lines.map((line, lineIndex) => (
                           <tspan key={lineIndex} x={point.x} dy={lineIndex === 0 ? 0 : 10}>
                             {line}
