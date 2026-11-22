@@ -12,7 +12,7 @@ Branch: `feature/frontend-alignment`. Base: `stores/suppliers` at `c8a8e46`.
 | T4b | Finance and CFO decisions and notifications | DONE | `b1bc752`–`7e1e9bb` | Finance decisions require confirmation. Finance notifications use scoped routes and server due dates. |
 | T4c | Finance and CFO invoices, payments and document verification | DONE | `3c23b87`–`0a10d90` | Live invoice and document decisions. Payments show server checks. Budget fixtures removed from review. |
 | T5a | Stores purchase orders and receipts | DONE | `5843a2f`–`b4c7f79` | Intake search, live receipt drafts and verification replace demo data. |
-| T5b | Stores discrepancies, photos and scores | TODO | | |
+| T5b | Stores discrepancies, photos and scores | DONE | `b8a1b64`–`39d30cb` | Receipt problems, private photos, resolution and verified-only scoring are live. |
 | T5c | Stores stock, issues and adjustments | TODO | | |
 | T5d | Stores Sage, consumption, dashboard and notifications | TODO | | |
 | T6 | Department Head | TODO | | |
@@ -101,3 +101,7 @@ The URLs below are frontend paths. A role landing page can also open at `/`. Pub
 ## T5a verification
 
 - App and test TypeScript, changed-file lint with zero errors, and all 51 Node files passed. Receipt and logout tests were rerun after removing an unused fixture. Static connectivity is 233 EXISTS, 37 MISSING and 95 UNRESOLVED. Stores intake only lists orders eligible for receiving; receipt history shows completed receipts. The API supplies whole quantities and dates, but no intake monetary totals. No visual verification was performed.
+
+## T5b verification
+
+- App and test TypeScript, changed-file lint and the receipt quality and receiving Node tests passed. Static connectivity is 240 EXISTS, 37 MISSING and 95 UNRESOLVED. Receipts show how to record extra items before verification. Browser checks remain unrun.
