@@ -1,3 +1,4 @@
+import { csvCell } from '../api/reports/spreadsheetCells.ts';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { LuActivity, LuCalendarDays, LuCheck, LuDownload, LuFileText, LuRefreshCw, LuTriangleAlert, LuX } from 'react-icons/lu';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
@@ -130,7 +131,7 @@ export function FinanceAuditTrailPage({ audience = 'Finance' }: { audience?: str
         const newValues = changes.map((value) => value && typeof value === 'object' && 'to' in value ? (value as { to: unknown }).to : '').join('; ');
         return [record.created_at, record.actor_name || 'System', record.actor_role || '', record.action, record.module, record.object_id || record.object_repr, record.status, record.details, oldValues, newValues, record.ip_address || ''];
       })];
-      const csv = rows.map((row) => row.map((value) => `"${String(value ?? '').replaceAll('"', '""')}"`).join(',')).join('\r\n');
+      const csv = rows.map((row) => row.map(csvCell).join(',')).join('\r\n');
       const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
       const link = document.createElement('a'); link.href = url; link.download = 'audit-trail.csv'; link.click(); URL.revokeObjectURL(url);
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Audit export could not be loaded.'); }
