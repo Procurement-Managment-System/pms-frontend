@@ -1,30 +1,27 @@
 ﻿import { useEffect, useState } from 'react';
-import { LuClock3, LuClipboardList, LuWallet } from 'react-icons/lu';
+import { LuClock3, LuWallet } from 'react-icons/lu';
 import { RoleDashboardLayout } from '../components/layout/RoleDashboardLayout.tsx';
 import { DashboardPanel, PanelLink } from '../components/dashboard/index.ts';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { budgetSubmissionsApi, type BudgetSubmission } from '../api/budgets/submissions.ts';
 import { loadFinanceBudgetDashboard, type FinanceBudgetDashboard } from '../api/budgets/financeDashboard.ts';
-import { purchaseOrdersApi, type PurchaseOrderRecord } from '../api/procurement/purchaseOrders.ts';
 import { formatMoney } from '../lib/format/index.ts';
 
-export function ExecutiveDashboardPage({ onOpenApprovals, onOpenAuditTrail, onOpenBudget, onOpenPurchaseOrders }: {
-  onOpenApprovals?: () => void; onOpenAuditTrail?: () => void; onOpenBudget?: () => void; onOpenPurchaseOrders?: () => void;
+export function ExecutiveDashboardPage({ onOpenApprovals, onOpenAuditTrail, onOpenBudget }: {
+  onOpenApprovals?: () => void; onOpenAuditTrail?: () => void; onOpenBudget?: () => void;
 } = {}) {
   const [requests, setRequests] = useState<RequisitionRecord[] | null>(null);
   const [budgets, setBudgets] = useState<BudgetSubmission[] | null>(null);
-  const [orders, setOrders] = useState<PurchaseOrderRecord[] | null>(null);
   const [budget, setBudget] = useState<FinanceBudgetDashboard | null>(null);
   const [loading, setLoading] = useState(true);
   const [errors, setErrors] = useState<string[]>([]);
   useEffect(() => {
     const controller = new AbortController();
-    void Promise.allSettled([requisitionsApi.listReview('', 100, controller.signal), budgetSubmissionsApi.list(controller.signal), purchaseOrdersApi.list(controller.signal), loadFinanceBudgetDashboard({}, controller.signal)]).then(([r, b, o, d]) => {
+    void Promise.allSettled([requisitionsApi.listReview('', 100, controller.signal), budgetSubmissionsApi.list(controller.signal), loadFinanceBudgetDashboard({}, controller.signal)]).then(([r, b, d]) => {
       if (controller.signal.aborted) return;
       const failed: string[] = [];
       if (r.status === 'fulfilled') setRequests(r.value.filter(x => x.can_review)); else failed.push('requests');
       if (b.status === 'fulfilled') setBudgets(b.value.filter(x => x.can_decide)); else failed.push('budgets');
-      if (o.status === 'fulfilled') setOrders(o.value); else failed.push('purchase orders');
       if (d.status === 'fulfilled') setBudget(d.value); else failed.push('budget totals');
       setErrors(failed); setLoading(false);
     });
@@ -33,11 +30,10 @@ export function ExecutiveDashboardPage({ onOpenApprovals, onOpenAuditTrail, onOp
   const available = (value: number | undefined) => loading ? 'Loading…' : value == null ? 'Unavailable' : String(value);
   const metrics = [
     { label: 'Budget spent', value: loading ? 'Loading…' : budget ? formatMoney(Number(budget.summary.spent || 0)) : 'Unavailable', detail: 'Recorded expenditure', icon: LuWallet, tone: 'green' as const, onClick: onOpenBudget },
-    { label: 'Purchase orders', value: available(orders?.length), detail: 'Visible purchase orders', icon: LuClipboardList, tone: 'amber' as const, onClick: onOpenPurchaseOrders },
     { label: 'Requests awaiting your decision', value: available(requests?.length), detail: 'Your approval queue', icon: LuClock3, tone: 'blue' as const, onClick: onOpenApprovals },
     { label: 'Budgets awaiting your decision', value: available(budgets?.length), detail: 'Budgets ready for your review', icon: LuWallet, tone: 'violet' as const, onClick: onOpenApprovals },
   ];
-  return <RoleDashboardLayout eyebrow="Home / Dashboard" title="Overview" description="Monitor budgets, approvals and purchase orders." className="executive-dashboard" metrics={metrics}>
+  return <RoleDashboardLayout eyebrow="Home / Dashboard" title="Overview" description="Review budgets and approvals." className="executive-dashboard" metrics={metrics}>
     {errors.length > 0 && <p role="alert">Unable to load: {errors.join(', ')}. Refresh the page or contact your administrator.</p>}
     <div className="overview-bottom executive-dashboard-bottom">
       <DashboardPanel title="Requests awaiting your decision" action={<PanelLink onClick={onOpenApprovals}>Open approval queue</PanelLink>} className="executive-panel">
