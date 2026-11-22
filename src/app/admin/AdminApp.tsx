@@ -72,7 +72,6 @@ import { FinanceAllocatedBudgetPage } from '../../pages/FinanceAllocatedBudgetPa
 import { FinanceBudgetAvailabilityPage } from '../../pages/FinanceBudgetAvailabilityPage.tsx';
 import { FinanceApprovalsPage } from '../../pages/FinanceApprovalsPage.tsx';
 import { FinanceRequestReviewPage } from '../../pages/FinanceRequestReviewPage.tsx';
-import { FinanceAuditTrailPage } from '../../pages/FinanceAuditTrailPage.tsx';
 import { FinanceFinancialCodingPage } from '../../pages/FinanceFinancialCodingPage.tsx';
 import { BudgetApprovalPage } from '../../pages/BudgetApprovalPage.tsx';
 import { PaymentConfirmationPage } from '../../pages/PaymentConfirmationPage.tsx';
@@ -604,10 +603,11 @@ export function AdminApp({
             <PaymentConfirmationPage />
           ) : access.id === 'finance' && page === 'Financial coding' ? (
             <FinanceFinancialCodingPage />
-          ) : access.id === 'finance' && page === 'Audit trail' ? (
-            <FinanceAuditTrailPage />
-          ) : access.id === 'cfo' && page === 'Audit trail' ? (
-            <FinanceAuditTrailPage audience="CFO" />
+          ) : (access.id === 'finance' || access.id === 'cfo') && page === 'Audit trail' ? (
+            <section className="p-4 text-content">
+              <h1 className="text-xl font-semibold">Audit trail</h1>
+              <p className="mt-2 text-sm">The audit trail is not available yet.</p>
+            </section>
           ) : access.id === 'finance' && page === 'Request review' ? (
             <FinanceRequestReviewPage />
           ) : access.id === 'finance' && page === 'Approval queue' ? (
