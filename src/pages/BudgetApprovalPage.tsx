@@ -136,6 +136,7 @@ export function BudgetApprovalPage({
   const [expandedRequestId, setExpandedRequestId] = useState<number | null>(null);
   const [approvalDialogRecord, setApprovalDialogRecord] = useState<RequisitionRecord | null>(null);
   const [reviewPageId, setReviewPageId] = useState<number | null>(null);
+  const [autoOpenDismissed, setAutoOpenDismissed] = useState(false);
   const [actionPage, setActionPage] = useState<{ type: 'approve' | 'return'; record: RequisitionRecord } | null>(null);
   const [initialActionOpened, setInitialActionOpened] = useState(false);
   const [reviewDetails, setReviewDetails] = useState<Record<number, RequisitionRecord>>({});
@@ -195,8 +196,10 @@ export function BudgetApprovalPage({
     return () => controller.abort();
   }, [revision]);
 
+  useEffect(() => { setAutoOpenDismissed(false); }, [focusRequestId, openFirstPending]);
+
   useEffect(() => {
-    if (focusRequestId == null || loading) return;
+    if (autoOpenDismissed || focusRequestId == null || loading) return;
     setFilter('All');
     setExpandedRequestId(focusRequestId);
     setReviewPageId(focusRequestId);
@@ -215,14 +218,14 @@ export function BudgetApprovalPage({
         if (!controller.signal.aborted) setLoadingDetailsId((current) => current === focusRequestId ? null : current);
       });
     return () => controller.abort();
-  }, [focusRequestId, loading, reviewDetails]);
+  }, [autoOpenDismissed, focusRequestId, loading, reviewDetails]);
 
   useEffect(() => {
-    if (openFirstPending && !loading && reviewPageId === null) {
+    if (!autoOpenDismissed && openFirstPending && !loading && reviewPageId === null) {
       const firstPending = records.find((record) => record.status === 'SUBMITTED' && record.can_review);
       if (firstPending) setReviewPageId(firstPending.id);
     }
-  }, [openFirstPending, loading, records, reviewPageId]);
+  }, [autoOpenDismissed, openFirstPending, loading, records, reviewPageId]);
 
   useEffect(() => {
     if (!initialAction || loading || actionPage !== null || initialActionOpened) return;
@@ -476,7 +479,7 @@ export function BudgetApprovalPage({
     return <DashboardPageLayout eyebrow="Budget Holder / Approval / Review" title="Review request" description="Review request details, workflow, budget impact, items and supporting documents." className="budget-approval-page">
       <RequestDetailsPage
         requestId={String(reviewPageId)}
-        onBack={() => { setReviewPageId(null); setRevision((value) => value + 1); }}
+        onBack={() => { setAutoOpenDismissed(true); setReviewPageId(null); setRevision((value) => value + 1); }}
         onEditReturned={() => undefined}
         canReview={canReviewSelected}
         canReturn={canReviewSelected}
