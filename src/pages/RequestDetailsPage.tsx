@@ -432,10 +432,11 @@ export default function RequestDetailsPage({
   const notice = requestProgressNotice(statusKey, trackerStages, rejectionEvent?.comment || '');
 
   const items = request.items ?? [];
-  const total = request.estimated_total == null ? items.reduce(
-    (sum, item) => sum + Number(item.quantity || 0) * Number(item.unit_price || 0),
-    0,
-  ) : Number(request.estimated_total);
+  const total = request.estimated_total == null
+    ? (items.length && items.every((item) => item.unit_price != null)
+      ? items.reduce((sum, item) => sum + Number(item.quantity) * Number(item.unit_price), 0) : null)
+    : Number(request.estimated_total);
+  const displayAmount = (value: number | string | null | undefined) => value == null ? 'Not available' : formatMoney(value);
   const byline = [
     `Submitted by ${request.requester_name || '—'}`,
     request.campus,
@@ -468,14 +469,30 @@ export default function RequestDetailsPage({
             <div><dt>Requested by</dt><dd><LuUserRound aria-hidden="true"/><span>{submittedBy}</span></dd></div>
             <div><dt>Requisition date</dt><dd><LuCalendarDays aria-hidden="true"/><span>{formatDate(request.submitted_at || request.created_at)}</span></dd></div>
             <div><dt>Required by</dt><dd><LuCalendarDays aria-hidden="true"/><span>{formatDate(request.required_date)}</span></dd></div>
-            <div><dt>Estimated cost</dt><dd><LuBanknote aria-hidden="true"/><span>{formatMoney(total)}</span></dd></div>
+            <div><dt>Estimated cost</dt><dd><LuBanknote aria-hidden="true"/><span>{displayAmount(total)}</span></dd></div>
             <div><dt>Priority</dt><dd><span className={`finance-review-priority-dot ${request.is_emergency ? 'is-emergency' : ''}`} aria-hidden="true"/><span>{request.is_emergency ? 'Emergency' : 'Normal'}</span></dd></div>
           </dl>
         </section>
 
         <section className="finance-review-card finance-review-items-card">
           <h2>Requisition Items <span className="finance-review-count">({items.length})</span></h2>
-          <div className="finance-review-table-wrap"><table className="finance-review-table"><colgroup><col className="item-number-col"/><col className="item-description-col"/><col className="item-specifications-col"/><col className="item-quantity-col"/><col className="item-price-col"/><col className="item-total-col"/></colgroup><thead><tr><th>#</th><th>Item / Description</th><th>Specifications</th><th>Quantity</th><th>Unit Price (UGX)</th><th>Total (UGX)</th></tr></thead><tbody>{items.map((item, index) => <tr key={item.id}><td>{index + 1}</td><td><div className="finance-review-item"><span className="finance-review-icon-tile is-small" aria-hidden="true"><LuPackage size={16}/></span><div><span className="finance-review-item-name">{item.custom_name || item.catalogue_item_name || 'Unspecified item'}</span>{item.custom_details && <small className="finance-review-item-subtitle">{item.custom_details}</small>}</div></div></td><td>{item.notes || request.technical_specifications || '—'}</td><td>{item.quantity}</td><td>{formatMoney(item.unit_price)}</td><td>{formatMoney(item.line_total ?? (Number(item.unit_price || 0) * item.quantity))}</td></tr>)}</tbody><tfoot><tr><td colSpan={5}>Total (Estimated)</td><td>{formatMoney(total)}</td></tr></tfoot></table></div>
+          <div className="finance-review-table-wrap"><table className="finance-review-table"><colgroup><col className="item-number-col"/><col className="item-description-col"/><col className="item-specifications-col"/><col className="item-quantity-col"/><col className="item-price-col"/><col className="item-total-col"/></colgroup><thead><tr><th>#</th><th>Item / Description</th><th>Specifications</th><th>Quantity</th><th>Unit Price (UGX)</th><th>Total (UGX)</th></tr></thead><tbody>{items.map((item, index) => <tr key={item.id}><td>{index + 1}</td><td><div className="finance-review-item"><span className="finance-review-icon-tile is-small" aria-hidden="true"><LuPackage size={16}/></span><div><span className="finance-review-item-name">{item.custom_name || item.catalogue_item_name || 'Unspecified item'}</span>{item.custom_details && <small className="finance-review-item-subtitle">{item.custom_details}</small>}</div></div></td><td>{item.notes || request.technical_specifications || '—'}</td><td>{item.quantity}</td><td>{displayAmount(item.unit_price)}</td><td>{displayAmount(item.line_total ?? (item.unit_price == null ? null : Number(item.unit_price) * item.quantity))}</td></tr>)}</tbody><tfoot><tr><td colSpan={5}>Total (Estimated)</td><td>{displayAmount(total)}</td></tr></tfoot></table></div>
+        </section>
+
+        <section className="finance-review-card">
+          <h2>Item budget details</h2>
+          {items.map((item) => <article key={item.id} className="finance-review-comment">
+            <strong>{item.custom_name || item.catalogue_item_name || 'Unspecified item'}</strong>
+            {item.budget_details ? <dl className="finance-review-budget">
+              <div><dt>Cost centre</dt><dd>{item.budget_details.cost_centre}</dd></div>
+              <div><dt>Budget period</dt><dd>{formatDate(item.budget_details.start_date)} – {formatDate(item.budget_details.end_date)}</dd></div>
+              <div><dt>Item budget</dt><dd>{displayAmount(item.budget_details.allocated)}</dd></div>
+              <div><dt>Paid</dt><dd>{displayAmount(item.budget_details.spent)}</dd></div>
+              <div><dt>Reserved</dt><dd>{displayAmount(item.budget_details.reserved)}</dd></div>
+              <div><dt>Available now</dt><dd>{displayAmount(item.budget_details.available)}</dd></div>
+              <div><dt>Projected remaining after this request</dt><dd>{displayAmount(item.budget_details.projected_remaining)}</dd></div>
+            </dl> : <p>No matching approved item budget for this school, department, unit and period.</p>}
+          </article>)}
         </section>
 
         <div className="finance-review-lower finance-review-bottom">
@@ -565,7 +582,7 @@ export default function RequestDetailsPage({
               </button>
             )}
             <p className="request-overview-total">
-              {request.request_type_display || 'Goods & services'} · {formatMoney(total)}
+              {request.request_type_display || 'Goods & services'} · {displayAmount(total)}
             </p>
           </div>
         </div>
@@ -668,7 +685,7 @@ export default function RequestDetailsPage({
                     {item.notes && <small>{item.notes}</small>}
                   </span>
                   <span>
-                    {item.quantity} {item.unit} · {formatMoney(item.line_total ?? (Number(item.unit_price || 0) * item.quantity))}
+                    {item.quantity} {item.unit} · {displayAmount(item.line_total ?? (item.unit_price == null ? null : Number(item.unit_price) * item.quantity))}
                   </span>
                 </li>
               ))}

@@ -91,6 +91,7 @@ import { SupplierDocumentsPage } from '../../pages/SupplierDocumentsPage.tsx';
 import { SupplierPurchaseOrdersPage } from '../../pages/SupplierPurchaseOrdersPage.tsx';
 import { SupplierContractsAwardsPage } from '../../pages/SupplierContractsAwardsPage.tsx';
 import { SupplierDeliveriesPage } from '../../pages/SupplierDeliveriesPage.tsx';
+import { SupplierInvoicesPaymentsPage } from '../../pages/SupplierInvoicesPaymentsPage.tsx';
 import { SupplierOpportunitiesPage } from '../../pages/SupplierOpportunitiesPage.tsx';
 import { ProcurementDeliveriesPage } from '../../pages/ProcurementDeliveriesPage.tsx';
 import { ProcurementContractsPage } from '../../pages/ProcurementContractsPage.tsx';
@@ -374,6 +375,8 @@ export function AdminApp({
             !(access.id === 'supplier' && page === 'Company Profile') &&
             !(access.id === 'supplier' && page === 'Supporting Documents') &&
             !(access.id === 'supplier' && (page === 'Contracts / Awards' || page === 'Contracts & Awards')) &&
+            !(access.id === 'supplier' && page === 'Invoices & Payments') &&
+            !(access.id === 'supplier' && page === 'Supplier Requisition Details') &&
             page !== 'Purchase Orders' && (
               access.id !== 'procurement-officer' || page !== 'Reports'
             ) && (
@@ -520,6 +523,8 @@ export function AdminApp({
             />
           ) : access.id === 'supplier' && page === 'Messages' ? (
             <SupplierMessagesPage />
+          ) : access.id === 'supplier' && page === 'Supplier Requisition Details' ? (
+            <SupplierOpportunitiesPage navigate={navigate} initialScreen="details" />
           ) : access.id === 'supplier' && page === 'Opportunities / RFQs' ? (
             <SupplierOpportunitiesPage navigate={navigate} />
           ) : access.id === 'supplier' && page === 'Company Profile' ? (
@@ -532,6 +537,8 @@ export function AdminApp({
             <SupplierPurchaseOrdersPage />
           ) : access.id === 'supplier' && page === 'Deliveries' ? (
             <SupplierDeliveriesPage />
+          ) : access.id === 'supplier' && page === 'Invoices & Payments' ? (
+            <SupplierInvoicesPaymentsPage />
           ) : access.id === 'supplier' && page === 'My Quotations' ? (
             <SupplierMyQuotationsPage />
           ) : access.id === 'system-admin' && page === 'Archive & retention' ? (
@@ -722,7 +729,7 @@ export function AdminApp({
               onToggleTheme={toggleTheme}
               language={language}
               onLanguageChange={setLanguage}
-              currentUser={{ fullName: data.profile.name }}
+              currentUser={{ fullName: data.profile.name, role: access.id === 'supplier' ? access.label : undefined }}
               onManageAccess={() =>
                 window.location.assign(
                   import.meta.env.VITE_AUTH_PORTAL_URL?.trim() ||

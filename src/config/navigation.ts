@@ -23,6 +23,7 @@ import {
   LuTruck,
   LuUserRound,
   LuActivity,
+  LuReceipt,
 } from 'react-icons/lu';
 import type { IconType } from 'react-icons';
 
@@ -134,7 +135,7 @@ export const contractOfficerWorkspaceSections: NavigationItem[] = [
 
 export const supplierNavigation: NavigationItem[] = [
   { label: 'Dashboard', icon: LuLayoutDashboard },
-  { label: 'Opportunities / RFQs', icon: LuSearch },
+  { label: 'Opportunities / RFQs', displayLabel: 'Requisitions / RFQs', icon: LuSearch },
   { label: 'My Quotations', icon: LuFileText },
   { label: 'Messages', icon: LuMessagesSquare },
   { label: 'Company Profile', icon: LuUserRound },
@@ -142,6 +143,7 @@ export const supplierNavigation: NavigationItem[] = [
   { label: 'Contracts / Awards', icon: LuShieldCheck },
   { label: 'Purchase Orders', icon: LuPackage },
   { label: 'Deliveries', icon: LuTruck },
+  { label: 'Invoices & Payments', icon: LuReceipt },
 ];
 
 export const requestNavigation: NavigationItem[] = [

@@ -43,7 +43,7 @@ export class LookupService {
     const records: T[] = [];
     for (let page = 1; ; page += 1) {
       const query = new URLSearchParams({ page: String(page), page_size: '100' });
-      const response = await this.client.get<Listing<T>>(`${path}?${query}`);
+      const response = await this.client.get<Listing<T>>(`${path}${path.includes('?') ? '&' : '?'}${query}`);
       if (Array.isArray(response)) return [...records, ...response];
       records.push(...response.results);
       if (!response.next) return records;
@@ -70,7 +70,7 @@ export class LookupService {
   }
 
   async categories(): Promise<LookupCategory[]> {
-    return this.all<LookupCategory>('/api/frontend/categories/');
+    return this.all<LookupCategory>('/api/frontend/categories/?for_request=true');
   }
 
   async catalogue(kind: RequestKind, category = ''): Promise<LookupOption[]> {

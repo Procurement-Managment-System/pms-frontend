@@ -150,6 +150,7 @@ export interface RequisitionDraftItem {
   unit?: string;
   unit_price?: number | string | null;
   line_total?: number | string | null;
+  budget_details?: { cost_centre: string; start_date: string; end_date: string; allocated: number | string; spent: number | string; reserved: number | string; available: number | string; projected_remaining: number | string } | null;
   estimated_unit_cost?: number | string | null;
   notes?: string;
 }
@@ -328,6 +329,7 @@ function normalizeItem(raw: RawItem): RequisitionDraftItem {
     unit: raw.unit ?? '',
     unit_price: raw.estimated_unit_cost ?? raw.unit_price ?? null,
     line_total: raw.line_total ?? null,
+    budget_details: raw.budget_details ?? null,
     notes: raw.notes ?? '',
   };
 }
@@ -377,13 +379,6 @@ export function normalizeRequisition(raw: RawRequisition): RequisitionRecord {
   };
 }
 
-function moneyString(value: number | string | null | undefined): string | null {
-  if (value == null || value === '') return null;
-  const amount = Number(value);
-  if (!Number.isFinite(amount)) throw new Error('Enter a valid estimated unit cost.');
-  return amount.toFixed(2);
-}
-
 function draftPayload(payload: DraftPayload | Partial<DraftPayload>) {
   const { status: _status, items, ...fields } = payload as DraftPayload & { status?: unknown };
   return {
@@ -398,7 +393,6 @@ function draftPayload(payload: DraftPayload | Partial<DraftPayload>) {
               custom_details: item.custom_details ?? '',
               unit: item.unit ?? '',
               quantity: item.quantity,
-              estimated_unit_cost: moneyString(item.unit_price),
               notes: item.notes ?? '',
             };
           }),

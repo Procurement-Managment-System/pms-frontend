@@ -1,0 +1,907 @@
+/* Supplier and Store Manager palette repairs. All overrides are role scoped. */
+.app[data-role='supplier'].dark .app-shell-content,
+.app[data-role='store-manager'].dark .app-shell-content {
+  --surface: #202438;
+  --panel: #24293f;
+  --table: #34394f;
+  --line: #353b53;
+  --content: #eef0fa;
+  --muted: #a9b1c9;
+  --subtle: #8791ab;
+  color: var(--content);
+}
+
+/* Supplier purchase-order list surfaces match the dark tracking reference. */
+.app[data-role='supplier'].dark .supplier-po-page :is(
+  .card,
+  .supplier-po-overview,
+  .supplier-po-items-card,
+  .supplier-po-tracking,
+  .supplier-po-documents,
+  .supplier-po-table-scroll,
+  .supplier-po-table-scroll table
+) {
+  border-color: var(--line);
+  background-color: var(--panel);
+  color: var(--content);
+}
+
+.app[data-role='supplier'].dark .supplier-po-page .supplier-po-table-scroll th {
+  background: var(--table);
+  color: var(--muted);
+}
+
+.app[data-role='supplier'].dark .supplier-po-page .supplier-po-table-scroll td {
+  border-color: var(--line);
+  color: var(--content);
+}
+
+.app[data-role='supplier'].dark .supplier-po-page .supplier-po-table-scroll tbody tr:hover,
+.app[data-role='supplier'].dark .supplier-po-page .supplier-po-table-scroll tbody tr.selected {
+  background: #292743;
+}
+
+/* Supplier pages with legacy fixed light colors. */
+.app[data-role='supplier'].dark .supplier-invoices-page,
+.app[data-role='supplier'].dark .supplier-opportunities,
+.app[data-role='supplier'].dark .supplier-documents-page,
+.app[data-role='supplier'].dark .supplier-deliveries-page,
+.app[data-role='supplier'].dark .supplier-company-profile {
+  color: var(--content);
+}
+
+.app[data-role='supplier'].dark .supplier-invoices-heading h1,
+.app[data-role='supplier'].dark .supplier-invoice-stats strong,
+.app[data-role='supplier'].dark .supplier-invoice-stats small,
+.app[data-role='supplier'].dark .supplier-invoice-stats span {
+  color: var(--content);
+}
+
+.app[data-role='supplier'].dark .supplier-invoices-heading p,
+.app[data-role='supplier'].dark .supplier-invoice-filters label,
+.app[data-role='supplier'].dark .supplier-invoice-pagination {
+  color: var(--muted);
+}
+
+.app[data-role='supplier'].dark .supplier-delivery-detail-grid > section,
+.app[data-role='supplier'].dark .supplier-delivery-items-tab {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--content);
+}
+
+.app[data-role='supplier'].dark :is(
+  .supplier-delivery-fact-grid > div,
+  .supplier-delivery-detail-grid h3,
+  .supplier-delivery-detail-grid dd,
+  .supplier-delivery-items-tab p
+) {
+  color: var(--content);
+}
+
+.app[data-role='supplier'].dark :is(
+  .supplier-invoice-table-card,
+  .supplier-invoice-dialog,
+  .supplier-invoice-stats article,
+  .supplier-document-stats article,
+  .supplier-document-list-card,
+  .supplier-document-preview,
+  .supplier-document-viewer,
+  .supplier-profile-card,
+  .supplier-quote-dialog,
+  .supplier-opportunity-card,
+  .supplier-delivery-popup
+) {
+  border-color: var(--line);
+  background-color: var(--panel);
+  color: var(--content);
+}
+
+.app[data-role='supplier'].dark :is(
+  .supplier-invoice-table th,
+  .supplier-document-table th,
+  .supplier-document-table tbody tr,
+  .supplier-sheet-stage,
+  .supplier-document-viewer-footer
+) {
+  background-color: var(--table);
+  color: var(--content);
+}
+
+.app[data-role='supplier'].dark :is(
+  .supplier-invoice-table td,
+  .supplier-invoice-dialog label,
+  .supplier-invoice-dialog p,
+  .supplier-document-viewer-details,
+  .supplier-document-viewer-details h3,
+  .supplier-document-viewer-details dd,
+  .supplier-document-viewer-header strong,
+  .supplier-document-viewer-header small,
+  .supplier-profile-field dd,
+  .supplier-quote-dialog dd
+) {
+  color: var(--content);
+}
+
+.app[data-role='supplier'].dark :is(
+  .supplier-invoice-dialog input,
+  .supplier-invoice-dialog select,
+  .supplier-invoice-dialog textarea,
+  .supplier-document-controls input,
+  .supplier-document-controls select
+) {
+  border-color: var(--line);
+  background-color: var(--surface);
+  color: var(--content);
+}
+
+/* Dark surfaces for the enlarged invoice creation form. */
+.app[data-role='supplier'].dark .supplier-create-invoice-form input[readonly],
+.app[data-role='supplier'].dark .supplier-invoice-date-attachment input[type='date'] {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--content);
+}
+.app[data-role='supplier'].dark .supplier-invoice-create-summary {
+  border-color: #3d4664;
+  background: #292e46;
+  color: var(--content);
+}
+.app[data-role='supplier'].dark .supplier-invoice-create-summary h3,
+.app[data-role='supplier'].dark .supplier-invoice-create-summary .supplier-invoice-summary-amount {
+  color: #b39aff;
+}
+.app[data-role='supplier'].dark .supplier-invoice-create-summary > small,
+.app[data-role='supplier'].dark .supplier-invoice-create-summary dt,
+.app[data-role='supplier'].dark .supplier-invoice-create-summary dd {
+  color: var(--muted);
+}
+.app[data-role='supplier'].dark .supplier-invoice-create-summary dl > div,
+.app[data-role='supplier'].dark .supplier-create-invoice-form footer {
+  border-color: var(--line);
+}
+.app[data-role='supplier'].dark .supplier-invoice-attach-button {
+  border-color: #4b426f;
+  background: #302b49;
+  color: #c1adff !important;
+}
+
+/* The notification action styling applies only to Supplier sessions. */
+.app[data-role='supplier'] .notification-mark-read {
+  border: 1px solid var(--accent, var(--color-brand-500, #7047eb));
+  border-radius: 6px;
+  background: var(--accent, var(--color-brand-500, #7047eb));
+  color: #fff;
+  padding: 6px 10px;
+}
+.app[data-role='supplier'] .notification-mark-read:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+.app[data-role='supplier'] .notification-mark-read:disabled { opacity: .55; }
+
+.app[data-role='supplier'].dark .supplier-document-viewer-details,
+.app[data-role='supplier'].dark .supplier-document-viewer-details dl > div {
+  border-color: var(--line);
+}
+
+/* Store Manager's inventory and operations styles predate theme tokens. */
+.app[data-role='store-manager'].dark .store-manager-inventory,
+.app[data-role='store-manager'].dark .store-operations-workspace {
+  color: var(--content);
+}
+
+.app[data-role='store-manager'].dark :is(
+  .store-inventory-metrics article,
+  .store-inventory-list-card,
+  .store-inventory-detail-card,
+  .inventory-import-panel,
+  .inventory-item-form,
+  .store-ops-card,
+  .store-ops-modal,
+  .store-grn-paper
+) {
+  border-color: var(--line);
+  background-color: var(--panel);
+  color: var(--content);
+}
+
+.app[data-role='store-manager'].dark :is(
+  .store-inventory-heading h1,
+  .store-inventory-table,
+  .store-inventory-table .item-name-cell,
+  .store-inventory-metrics strong,
+  .store-ops-table,
+  .store-ops-modal h2,
+  .store-ops-record-detail h3,
+  .store-ops-record-detail dd,
+  .store-grn-paper h3,
+  .store-grn-paper header strong
+) {
+  color: var(--content);
+}
+
+.app[data-role='store-manager'].dark .store-ops-step-heading > span:first-child,
+.app[data-role='store-manager'].dark .store-ops-record-detail section > p,
+.app[data-role='store-manager'].dark .store-grn-paper p,
+.app[data-role='store-manager'].dark .store-grn-info-grid h4 {
+  color: var(--content);
+}
+
+.app[data-role='store-manager'].dark :is(
+  .store-inventory-table th,
+  .store-ops-table th,
+  .store-inventory-table tbody tr:hover,
+  .store-inventory-table tbody tr.selected
+) {
+  background-color: var(--table);
+  color: var(--content);
+}
+
+.app[data-role='store-manager'].dark :is(
+  .store-inventory-search,
+  .store-inventory-select,
+  .inventory-reset,
+  .store-inventory-search input,
+  .store-inventory-select select,
+  .store-ops-toolbar > label,
+  .store-ops-toolbar input,
+  .store-ops-toolbar select,
+  .store-report-filters select,
+  .store-report-filters input,
+  .store-ops-form input,
+  .store-ops-form select,
+  .store-ops-form textarea
+) {
+  border-color: var(--line);
+  background-color: var(--surface);
+  color: var(--content);
+}
+
+.app[data-role='store-manager'].dark .store-ops-form label,
+.app[data-role='store-manager'].dark .store-ops-step-heading,
+.app[data-role='store-manager'].dark .store-inventory-metrics small {
+  color: var(--muted);
+}
+
+/* Keep dense store layouts usable on tablets and phones. */
+.app:is([data-role='supplier'], [data-role='store-manager']) .role-status-pill {
+  gap: 5px !important;
+  padding: 2px 8px !important;
+  border-radius: 999px !important;
+  font-size: 10px !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+}
+
+.app:is([data-role='supplier'], [data-role='store-manager']) .role-status-pill > span[aria-hidden='true'] {
+  width: 5px !important;
+  height: 5px !important;
+}
+
+.app:is([data-role='supplier'], [data-role='store-manager']) :is(
+  .supplier-invoice-status,
+  .supplier-document-status,
+  .supplier-account-status,
+  .supplier-po-status,
+  .rfq-status,
+  .supplier-requisition-status,
+  .store-ops-status,
+  .supplier-delivery-status-fact strong,
+  .supplier-quote-facts strong[class*='quote-status-']
+) {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: max-content;
+  max-width: 100%;
+  padding: 2px 8px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.app:is([data-role='supplier'], [data-role='store-manager']) :is(
+  .supplier-invoice-status,
+  .supplier-document-status,
+  .supplier-account-status,
+  .supplier-po-status,
+  .rfq-status,
+  .supplier-requisition-status,
+  .store-ops-status,
+  .supplier-delivery-status-fact strong,
+  .supplier-quote-facts strong[class*='quote-status-']
+)::before {
+  width: 5px;
+  height: 5px;
+  flex: 0 0 5px;
+  border: 0;
+  border-radius: 50%;
+  background: currentColor;
+  content: '';
+}
+
+.app:is([data-role='supplier'], [data-role='store-manager']) :is(
+  .supplier-invoice-status.paid,
+  .supplier-document-status:not(.expiring, .pending, .expired),
+  .supplier-account-status:not(.pending, .inactive, .suspended, .rejected),
+  .supplier-po-status.delivered,
+  .supplier-requisition-status.quoted,
+  .store-ops-status.delivered,
+  .store-ops-status.received,
+  .store-ops-status.recorded,
+  .store-ops-status.synced,
+  .supplier-delivery-status-fact strong:is(.received, .delivered),
+  .rfq-status.submitted,
+  .supplier-quote-facts strong.quote-status-awarded
+) {
+  border-color: #a7e4bd;
+  background: #eaf8ef;
+  color: #16803c;
+}
+
+.app:is([data-role='supplier'], [data-role='store-manager']) :is(
+  .supplier-invoice-status.sent,
+  .supplier-invoice-status.processing,
+  .supplier-po-status.in-progress,
+  .supplier-requisition-status.open,
+  .store-ops-status.in-transit,
+  .rfq-status.open
+) {
+  border-color: #a8d8ff;
+  background: #edf7ff;
+  color: #0878c9;
+}
+
+.app:is([data-role='supplier'], [data-role='store-manager']) :is(
+  .supplier-invoice-status.draft,
+  .supplier-invoice-status.pending-review,
+  .supplier-document-status.expiring,
+  .supplier-document-status.pending,
+  .supplier-account-status.pending,
+  .store-ops-status.pending,
+  .store-ops-status.pending-sync,
+  .rfq-status.closing,
+  .supplier-delivery-status-fact strong.pending,
+  .supplier-quote-facts strong.quote-status-under-review,
+  .supplier-quote-facts strong.quote-status-evaluation
+) {
+  border-color: #f4d070;
+  background: #fff8e5;
+  color: #986500;
+}
+
+.app:is([data-role='supplier'], [data-role='store-manager']) .supplier-delivery-status-fact strong.in-transit {
+  border-color: #a8d8ff;
+  background: #edf7ff;
+  color: #0878c9;
+}
+
+.app:is([data-role='supplier'], [data-role='store-manager']) .supplier-delivery-status-fact strong.delayed {
+  border-color: #ffc2c2;
+  background: #fff0f0;
+  color: #c83232;
+}
+
+.app:is([data-role='supplier'], [data-role='store-manager']) :is(
+  .supplier-document-status.expired,
+  .supplier-account-status.inactive,
+  .supplier-account-status.suspended,
+  .supplier-account-status.rejected,
+  .store-ops-status.delayed,
+  .store-ops-status.sync-failed,
+  .inventory-status.shortage
+) {
+  border-color: #ffc2c2;
+  background: #fff0f0;
+  color: #c83232;
+}
+
+.app[data-role='store-manager'] .inventory-status {
+  gap: 5px;
+  padding: 2px 8px;
+  border: 1px solid #a7e4bd;
+  background: #eaf8ef;
+  color: #16803c;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.app[data-role='store-manager'] .inventory-status > i {
+  width: 5px;
+  height: 5px;
+  border: 0;
+  background: currentColor;
+}
+
+.app[data-role='store-manager'] .inventory-status.low-stock {
+  border-color: #f4d070;
+  background: #fff8e5;
+  color: #986500;
+}
+
+.app[data-role='store-manager'] .inventory-status.shortage {
+  border-color: #ffc2c2;
+  background: #fff0f0;
+  color: #c83232;
+}
+
+@media (max-width: 900px) {
+  .app[data-role='store-manager'] .store-inventory-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 620px) {
+  .app[data-role='supplier'] .supplier-invoices-heading,
+  .app[data-role='supplier'] .supplier-documents-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .app[data-role='supplier'] .supplier-invoices-heading > div:last-child,
+  .app[data-role='supplier'] .supplier-invoices-heading > div:last-child button {
+    width: 100%;
+  }
+
+  .app[data-role='store-manager'] .store-inventory-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .app[data-role='store-manager'] .store-inventory-header-actions {
+    width: 100%;
+  }
+
+  .app[data-role='store-manager'] .store-inventory-header-actions button {
+    flex: 1;
+  }
+}
+
+/* Finish dark mode coverage for the document and invoice workspaces. */
+.app[data-role='supplier'].dark :is(
+  .supplier-document-categories,
+  .supplier-document-storage,
+  .supplier-document-table-panel,
+  .supplier-document-preview,
+  .supplier-document-modal,
+  .supplier-document-popup,
+  .supplier-row-menu,
+  .supplier-invoice-filters label,
+  .supplier-invoice-reset,
+  .supplier-invoice-pagination button,
+  .supplier-invoice-form footer button,
+  .supplier-invoice-detail footer button
+) {
+  border-color: var(--line);
+  background-color: var(--panel);
+  color: var(--content);
+}
+
+.app[data-role='supplier'].dark .supplier-document-viewer {
+  border-color: var(--line);
+  background: var(--panel);
+  color: var(--content);
+}
+
+.app[data-role='supplier'].dark .supplier-document-viewer-details {
+  border-color: var(--line);
+  background: var(--surface);
+}
+
+.app[data-role='supplier'].dark :is(
+  .supplier-documents-heading h1,
+  .supplier-documents-heading p,
+  .supplier-document-table-panel,
+  .supplier-documents-table,
+  .supplier-documents-table th,
+  .supplier-documents-table td,
+  .supplier-document-preview,
+  .supplier-document-viewer-details h3,
+  .supplier-document-viewer-details dd,
+  .supplier-document-viewer-header strong,
+  .supplier-document-viewer-header small,
+  .supplier-file-name strong,
+  .supplier-document-popup h2,
+  .supplier-popup-form-grid label,
+  .supplier-document-modal dd,
+  .supplier-invoice-table,
+  .supplier-invoice-detail strong
+) {
+  color: var(--content);
+}
+
+.app[data-role='supplier'].dark :is(
+  .supplier-document-table-panel,
+  .supplier-documents-table th,
+  .supplier-document-extra-filter,
+  .supplier-document-popup footer,
+  .supplier-invoice-table th,
+  .supplier-invoice-detail p
+) {
+  border-color: var(--line);
+}
+
+.app[data-role='supplier'].dark :is(
+  .supplier-documents-table th,
+  .supplier-invoice-table th,
+  .supplier-document-preview > header,
+  .supplier-document-popup > header,
+  .supplier-document-popup footer,
+  .supplier-invoice-table-card,
+  .supplier-invoice-pagination
+) {
+  background-color: var(--table);
+}
+
+.app[data-role='supplier'].dark :is(
+  .supplier-document-search,
+  .supplier-category-select,
+  .supplier-popup-form-grid input,
+  .supplier-popup-form-grid select,
+  .supplier-popup-form-grid textarea,
+  .supplier-document-controls select,
+  .supplier-invoice-filters label,
+  .supplier-invoice-dialog input,
+  .supplier-invoice-dialog select,
+  .supplier-invoice-dialog textarea
+) {
+  border-color: var(--line);
+  background-color: var(--surface);
+  color: var(--content);
+}
+
+/* Inventory tabs, item dialogs, reports and receiving forms. */
+.app[data-role='store-manager'].dark :is(
+  .store-inventory-tabs,
+  .inventory-tab-panel,
+  .inventory-row-menu-popover,
+  .store-inventory-modal,
+  .inventory-item-form,
+  .inventory-import-panel,
+  .store-ops-actions button,
+  .store-ops-table td > button,
+  .store-ops-form footer button,
+  .store-grn-actions button,
+  .store-report-filters button,
+  .store-sage-panel
+) {
+  border-color: var(--line);
+  background-color: var(--panel);
+  color: var(--content);
+}
+
+.app[data-role='store-manager'].dark :is(
+  .store-inventory-heading p,
+  .store-inventory-table .code-cell,
+  .store-inventory-detail-card > header strong,
+  .store-inventory-detail-card > header small,
+  .store-inventory-detail-card > header > button,
+  .inventory-tab-panel > header h2,
+  .inventory-tab-table,
+  .inventory-tab-table td,
+  .inventory-detail-values span,
+  .inventory-detail-values strong,
+  .inventory-item-form label,
+  .inventory-item-form > small,
+  .inventory-import-panel > div span,
+  .inventory-import-panel p,
+  .inventory-row-menu-popover button,
+  .store-ops-record-detail dt,
+  .store-ops-timeline p,
+  .store-ops-timeline p small,
+  .store-ops-demo-banner,
+  .store-ops-demo-banner small,
+  .store-ops-notice,
+  .store-ops-muted,
+  .store-ops-form h2,
+  .store-ops-form > small,
+  .store-grn-info-grid p,
+  .store-grn-total,
+  .store-sage-panel dd,
+  .store-sage-panel p,
+  .store-report-filters label
+) {
+  color: var(--content);
+}
+
+.app[data-role='store-manager'].dark .store-ops-demo-banner,
+.app[data-role='store-manager'].dark .store-ops-notice {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--content);
+}
+
+.app[data-role='store-manager'].dark .store-ops-timeline p.complete {
+  color: #6fd49b;
+}
+
+.app[data-role='store-manager'].dark .store-ops-timeline p.current {
+  color: #7cc7ff;
+}
+
+.app[data-role='store-manager'].dark :is(
+  .inventory-tab-table th,
+  .store-inventory-tabs,
+  .store-inventory-detail-card > nav button,
+  .inventory-tab-panel > header label,
+  .inventory-tab-panel input,
+  .inventory-tab-panel select,
+  .inventory-movement-filters input,
+  .inventory-movement-filters select,
+  .store-ops-form footer button,
+  .store-grn-actions button,
+  .store-report-filters button,
+  .store-inventory-header-actions button:not(.primary),
+  .inventory-view-details
+) {
+  border-color: var(--line);
+  background-color: var(--surface);
+  color: var(--content);
+}
+
+.app[data-role='store-manager'].dark :is(
+  .store-inventory-tabs,
+  .inventory-tab-panel > header,
+  .inventory-tab-table th,
+  .store-inventory-modal > header,
+  .store-ops-modal > header,
+  .store-ops-table td,
+  .store-inventory-table td
+) {
+  border-color: var(--line);
+}
+
+.app[data-role='store-manager'].dark .inventory-import-panel > div,
+.app[data-role='store-manager'].dark .inventory-detail-values > div,
+.app[data-role='store-manager'].dark .inventory-detail-values > div:nth-child(2),
+.app[data-role='store-manager'].dark .inventory-detail-values > div:nth-child(3),
+.app[data-role='store-manager'].dark .inventory-detail-values > div.negative,
+.app[data-role='store-manager'].dark .store-grn-review-summary,
+.app[data-role='store-manager'].dark .store-sage-panel {
+  border-color: var(--line);
+  background-color: var(--surface);
+  color: var(--content);
+}
+
+/* Dark status accents and icon tiles follow the colored dark cards in the reference. */
+.app:is([data-role='supplier'], [data-role='store-manager']).dark :is(
+  .supplier-document-status.valid,
+  .supplier-document-status:not(.expiring, .pending, .expired, .rejected),
+  .supplier-po-status.delivered,
+  .supplier-delivery-status-fact strong:is(.received, .delivered),
+  .store-ops-status.delivered,
+  .store-ops-status.received,
+  .store-ops-status.recorded,
+  .store-ops-status.synced,
+  .inventory-status:not(.low-stock, .shortage)
+) {
+  border-color: #176f50;
+  background: #123c31;
+  color: #42d99a;
+}
+
+.app:is([data-role='supplier'], [data-role='store-manager']).dark :is(
+  .supplier-document-status.expiring,
+  .supplier-document-status.pending,
+  .supplier-invoice-status.draft,
+  .supplier-invoice-status.pending-review,
+  .supplier-delivery-status-fact strong.pending,
+  .store-ops-status.pending,
+  .store-ops-status.pending-sync,
+  .inventory-status.low-stock
+) {
+  border-color: #82621b;
+  background: #3b321d;
+  color: #ffc84d;
+}
+
+.app:is([data-role='supplier'], [data-role='store-manager']).dark :is(
+  .supplier-document-status.expired,
+  .supplier-document-status.rejected,
+  .supplier-delivery-status-fact strong.delayed,
+  .store-ops-status.delayed,
+  .store-ops-status.sync-failed,
+  .inventory-status.shortage
+) {
+  border-color: #813d50;
+  background: #3a2634;
+  color: #ff7a91;
+}
+
+.app:is([data-role='supplier'], [data-role='store-manager']).dark :is(
+  .supplier-invoice-status.sent,
+  .supplier-invoice-status.processing,
+  .supplier-po-status.in-progress,
+  .supplier-delivery-status-fact strong.in-transit,
+  .store-ops-status.in-transit,
+  .inventory-status.in-transit
+) {
+  border-color: #285f89;
+  background: #192f49;
+  color: #43c7ff;
+}
+
+.app[data-role='supplier'].dark .supplier-document-category {
+  border: 1px solid #49446f;
+  background: #2e2b4d;
+  color: #b9a8ff;
+}
+
+.app[data-role='supplier'].dark :is(
+  .supplier-file-icon,
+  .supplier-file-icon-pdf,
+  .supplier-file-icon-powerpoint
+) {
+  border: 1px solid #754044;
+  background: #38272f;
+  color: #ff8278;
+}
+
+.app[data-role='supplier'].dark .supplier-file-icon-excel {
+  border-color: #176f50;
+  background: #123c31;
+  color: #42d99a;
+}
+
+.app[data-role='supplier'].dark .supplier-file-icon-word {
+  border-color: #285f89;
+  background: #192f49;
+  color: #43c7ff;
+}
+
+.app[data-role='supplier'].dark .supplier-file-icon-image {
+  border-color: #594789;
+  background: #302743;
+  color: #c09aff;
+}
+
+.app[data-role='supplier'].dark :is(.supplier-file-icon-archive, .supplier-file-icon-other) {
+  border-color: #525a72;
+  background: #30364b;
+  color: #b5bfd8;
+}
+
+.app[data-role='supplier'].dark .supplier-delivery-kpis .all svg {
+  background: #302743;
+  color: #c09aff;
+}
+
+.app[data-role='supplier'].dark .supplier-delivery-kpis .done svg {
+  background: #123c31;
+  color: #42d99a;
+}
+
+.app[data-role='supplier'].dark .supplier-delivery-kpis .transit svg {
+  background: #192f49;
+  color: #43c7ff;
+}
+
+.app[data-role='supplier'].dark .supplier-delivery-kpis .pending svg {
+  background: #3b321d;
+  color: #ffc84d;
+}
+
+.app[data-role='supplier'].dark .supplier-delivery-kpis .delayed svg {
+  background: #3a2634;
+  color: #ff7a91;
+}
+
+.app[data-role='store-manager'].dark .store-inventory-metrics article > i {
+  background: #192f49;
+  color: #43c7ff;
+}
+
+.app[data-role='store-manager'].dark .store-inventory-metrics .in-stock > i {
+  background: #123c31;
+  color: #42d99a;
+}
+
+.app[data-role='store-manager'].dark .store-inventory-metrics .low-stock > i,
+.app[data-role='store-manager'].dark .store-inventory-metrics .replenish > i {
+  background: #3b321d;
+  color: #ffc84d;
+}
+
+.app[data-role='store-manager'].dark .store-inventory-metrics .low-stock > i {
+  color: #ff7a91;
+}
+
+.app[data-role='store-manager'].dark .store-ops-kpi-row article {
+  border-left: 3px solid #8e77ff;
+  background: var(--panel);
+}
+
+.app[data-role='store-manager'].dark .store-ops-kpi-row article:nth-child(2) {
+  border-left-color: #42d99a;
+}
+
+.app[data-role='store-manager'].dark .store-ops-kpi-row article:nth-child(3) {
+  border-left-color: #43c7ff;
+}
+
+.app[data-role='store-manager'].dark .store-ops-kpi-row article:nth-child(4) {
+  border-left-color: #ffc84d;
+}
+
+.app[data-role='store-manager'].dark .store-ops-kpi-row article:nth-child(5) {
+  border-left-color: #ff7a91;
+}
+
+.app[data-role='store-manager'].dark .store-ops-kpi-row article strong {
+  color: #c1b4ff;
+}
+
+.app[data-role='store-manager'].dark .store-ops-kpi-row article:nth-child(2) strong {
+  color: #42d99a;
+}
+
+.app[data-role='store-manager'].dark .store-ops-kpi-row article:nth-child(3) strong {
+  color: #43c7ff;
+}
+
+.app[data-role='store-manager'].dark .store-ops-kpi-row article:nth-child(4) strong {
+  color: #ffc84d;
+}
+
+.app[data-role='store-manager'].dark .store-ops-kpi-row article:nth-child(5) strong {
+  color: #ff7a91;
+}
+
+/* Keep the document list dark while a row is hovered or selected. */
+.app[data-role='supplier'].dark .supplier-documents-table tbody tr:hover,
+.app[data-role='supplier'].dark .supplier-documents-table tbody tr.selected {
+  background: #292743;
+}
+
+/* Paid and success states glow softly against dark surfaces. */
+.app[data-role='supplier'].dark .supplier-invoice-status.paid,
+.app[data-role='supplier'].dark .supplier-document-status.valid,
+.app[data-role='supplier'].dark .supplier-po-status.delivered,
+.app[data-role='store-manager'].dark :is(
+  .store-ops-status.delivered,
+  .store-ops-status.received,
+  .store-ops-status.recorded,
+  .inventory-status:not(.low-stock, .shortage)
+) {
+  border-color: #176f50;
+  background: #123c31;
+  color: #42d99a;
+  box-shadow: 0 0 9px rgb(66 217 154 / 18%);
+}
+
+.app[data-role='supplier'].dark .supplier-invoice-status.paid::before,
+.app[data-role='supplier'].dark .supplier-document-status.valid::before {
+  box-shadow: 0 0 6px rgb(66 217 154 / 80%);
+}
+
+.app[data-role='supplier'].dark .supplier-invoice-stats article > i {
+  box-shadow: 0 0 12px color-mix(in srgb, currentColor 32%, transparent);
+}
+
+.app[data-role='supplier'].dark .supplier-invoice-stats .blue > i {
+  background: #192f49;
+  color: #43c7ff;
+}
+
+.app[data-role='supplier'].dark .supplier-invoice-stats .amber > i {
+  background: #3b321d;
+  color: #ffc84d;
+}
+
+.app[data-role='supplier'].dark .supplier-invoice-stats .green > i,
+.app[data-role='supplier'].dark .supplier-invoice-stats .value > i {
+  background: #123c31;
+  color: #42d99a;
+}
+
+.app[data-role='supplier'].dark .supplier-file-icon {
+  filter: drop-shadow(0 0 5px color-mix(in srgb, currentColor 44%, transparent));
+}
+
+.app[data-role='supplier'].dark .supplier-delivery-kpis article svg,
+.app[data-role='store-manager'].dark .store-inventory-metrics article > i {
+  box-shadow: 0 0 10px color-mix(in srgb, currentColor 30%, transparent);
+}

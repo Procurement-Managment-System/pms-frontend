@@ -142,9 +142,16 @@ export function ProcurementDeliveriesPage() {
       ]}
     />
     {selectedRecord && (
-<Dialog open onClose={() => setSelectedRecord(null)} title="Delivery details" description={requestCode(selectedRecord.id)} closeLabel="Close delivery details">
-<dl className="grid grid-cols-2 gap-x-5 gap-y-3 text-xs"><div><dt className="text-muted">Supplier</dt><dd className="mt-1 font-medium">{selectedRecord.proposed_supplier || '—'}</dd></div><div><dt className="text-muted">Expected delivery</dt><dd className="mt-1 font-medium">{formatDate(selectedRecord.required_date, { missing: 'Not scheduled' })}</dd></div><div><dt className="text-muted">Campus</dt><dd className="mt-1 font-medium">{selectedRecord.campus || '—'}</dd></div><div><dt className="text-muted">Status</dt><dd className="mt-1 font-medium">{deliveryStatus(selectedRecord)}</dd></div><div className="col-span-2"><dt className="text-muted">Request</dt><dd className="mt-1 font-medium">{selectedRecord.title}</dd></div></dl><div className="mt-4 border-t border-line pt-3"><h3 className="text-xs font-semibold">Items</h3><ul className="mt-2 grid gap-2 text-xs">{selectedRecord.items.map((item, index) => <li key={`${item.item_name || item.catalogue_item_name}-${index}`} className="flex justify-between gap-3"><span>{item.item_name || item.catalogue_item_name || 'Item'}</span><span>{item.quantity}</span></li>)}</ul></div>
-</Dialog>
-)}
+      <Dialog open onClose={() => setSelectedRecord(null)} title="Delivery details" description={requestCode(selectedRecord.id)} closeLabel="Close delivery details">
+        <dl className="grid grid-cols-2 gap-x-5 gap-y-3 text-xs">
+          <div><dt className="text-muted">Supplier</dt><dd className="mt-1 font-medium">{selectedRecord.proposed_supplier || '—'}</dd></div>
+          <div><dt className="text-muted">Expected delivery</dt><dd className="mt-1 font-medium">{formatDate(selectedRecord.required_date, { missing: 'Not scheduled' })}</dd></div>
+          <div><dt className="text-muted">Campus</dt><dd className="mt-1 font-medium">{selectedRecord.campus || '—'}</dd></div>
+          <div><dt className="text-muted">Status</dt><dd className="mt-1 font-medium">{deliveryStatus(selectedRecord)}</dd></div>
+          <div className="col-span-2"><dt className="text-muted">Request</dt><dd className="mt-1 font-medium">{selectedRecord.title}</dd></div>
+        </dl>
+        <div className="mt-4 border-t border-line pt-3"><h3 className="text-xs font-semibold">Items</h3><ul className="mt-2 grid gap-2 text-xs">{selectedRecord.items.map((item, index) => <li key={`${item.item_name || item.catalogue_item_name}-${index}`} className="flex justify-between gap-3"><span>{item.item_name || item.catalogue_item_name || 'Item'}</span><span>{item.quantity}</span></li>)}</ul></div>
+      </Dialog>
+    )}
   </DashboardPageLayout>;
 }

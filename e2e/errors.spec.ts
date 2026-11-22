@@ -65,7 +65,7 @@ test('Department Head: a broken dashboard answer shows a message instead of a wh
 test('Supplier invitation: a broken answer shows a message instead of a white screen', async ({
   page,
 }) => {
-  await open(
+  const errors = await open(
     page,
     [],
     { '/api/requisitions/supplier-invitations': [] },
@@ -74,6 +74,18 @@ test('Supplier invitation: a broken answer shows a message instead of a white sc
   await expect(
     page.getByRole('alert').filter({ hasText: /couldn’t load|went wrong/ }),
   ).toBeVisible();
+  expect(errors, 'malformed invitation data does not crash the page').toEqual([]);
+});
+
+test('Supplier Company Profile: an unexpected profile response shows an error state', async ({
+  page,
+}) => {
+  const errors = await open(page, ['Supplier'], { '/api/suppliers/me/': [] });
+  const supplierNav = page.locator('aside').first();
+  await supplierNav.getByRole('button', { name: 'Company Profile', exact: true }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'unexpected format' })).toBeVisible();
+  await expect(page.locator('aside').first()).toBeVisible();
+  expect(errors, 'malformed supplier profile data does not crash the page').toEqual([]);
 });
 
 test('"Try again" re-renders the page', async ({ page }) => {
