@@ -7,7 +7,7 @@ import { DashboardStats } from '../components/admin-dashboard/DashboardStats.tsx
 import { ActivityChart } from '../components/admin-dashboard/ActivityChart.tsx';
 import { AdminActivityCharts } from '../components/admin-dashboard/AdminActivityCharts.tsx';
 import { DashboardPanel } from '../components/dashboard/index.ts';
-import { formatMoney } from '../lib/format/index.ts';
+import { formatMoney, kampalaDate, todayInKampala } from '../lib/format/index.ts';
 
 const requiredDocumentTypes = [
   ['REGISTRATION_CERTIFICATE', 'Registration certificate'],
@@ -16,14 +16,8 @@ const requiredDocumentTypes = [
   ['BANK_LETTER', 'Bank letter'],
 ] as const;
 
-function localISODate(date: Date) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-}
-
 function startDate() {
-  const date = new Date();
-  date.setDate(date.getDate() - 29);
-  return localISODate(date);
+  return kampalaDate(Date.now() - 29 * 86_400_000);
 }
 
 function isVerified(document?: SupplierDashboardDocument) {
@@ -72,7 +66,7 @@ export function SupplierDashboard() {
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
   const [from, setFrom] = useState(startDate);
-  const [to, setTo] = useState(() => localISODate(new Date()));
+  const [to, setTo] = useState(todayInKampala);
   const [quoteFilter, setQuoteFilter] = useState('All statuses');
   const [rfqFilter, setRfqFilter] = useState('All types');
 
@@ -98,16 +92,15 @@ export function SupplierDashboard() {
   const statValue = (value: number) => error && !data ? '—' : isLoading ? '…' : value;
 
   const filteredQuotes = useMemo(() => quotations.filter((quote) => {
-    const timestamp = new Date(quote.submitted_at).getTime();
-    const lowerBound = from ? new Date(`${from}T00:00:00`).getTime() : -Infinity;
-    const upperBound = to ? new Date(`${to}T23:59:59`).getTime() : Infinity;
-    return (!quoteFilter || quoteFilter === 'All statuses' || quote.status.toUpperCase() === quoteFilter) && timestamp >= lowerBound && timestamp <= upperBound;
+    const date = kampalaDate(quote.submitted_at);
+    return Boolean(date) && (!from || date >= from) && (!to || date <= to) &&
+      (quoteFilter === 'All statuses' || !quoteFilter || quote.status.toUpperCase() === quoteFilter);
   }), [quotations, from, to, quoteFilter]);
 
   const activity = useMemo(() => {
     const counts = new Map<string, number>();
     for (const quote of filteredQuotes) {
-      const date = localISODate(new Date(quote.submitted_at));
+      const date = kampalaDate(quote.submitted_at);
       counts.set(date, (counts.get(date) ?? 0) + 1);
     }
     const points = [...counts].map(([date, value]) => ({ date, label: date, value }));
@@ -125,7 +118,7 @@ export function SupplierDashboard() {
     return states.map((status) => ({ label: quoteStatusLabel(status), value: quotations.filter((quote) => quote.status.toUpperCase() === status).length, tooltipLabel: `${quoteStatusLabel(status)} quotations` }));
   }, [quotations]);
 
-  const resetFilters = () => { setFrom(startDate()); setTo(localISODate(new Date())); setQuoteFilter('All statuses'); setRfqFilter('All types'); };
+  const resetFilters = () => { setFrom(startDate()); setTo(todayInKampala()); setQuoteFilter('All statuses'); setRfqFilter('All types'); };
   const dataError = error && !data ? error : '';
   const notice = loading ? <span role="status">Refreshing supplier data…</span> : error ? <span className="supplier-dashboard-retry"><span>{error}</span><button type="button" onClick={() => setRevision((value) => value + 1)}>Retry</button></span> : <span>Live data</span>;
   const documentRows = requiredDocumentTypes.map(([type, label]) => {
