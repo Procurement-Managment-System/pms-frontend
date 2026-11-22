@@ -1,13 +1,12 @@
-import { BudgetSubmissions } from '../components/budget-holder/BudgetSubmissions.tsx';
+﻿import { BudgetSubmissions } from '../components/budget-holder/BudgetSubmissions.tsx';
 import { useEffect, useMemo, useState } from 'react';
-import { LuUsers } from 'react-icons/lu';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import RequestDetailsPage from './RequestDetailsPage.tsx';
 import { FinanceAlert } from '../components/finance/FinanceAlert.tsx';
 import { formatDate, formatMoney } from '../lib/format/index.ts';
 import { DataTable } from '../components/data/index.ts';
-import { Dialog, SearchInput, Select } from '../design-system/ui/index.ts';
+import { SearchInput, Select } from '../design-system/ui/index.ts';
 
 type QueueTab = 'Awaiting decision' | 'Exceptions' | 'Approved' | 'Returned' | 'Rejected' | 'All';
 const tabs: QueueTab[] = ['All', 'Awaiting decision', 'Exceptions', 'Approved', 'Rejected', 'Returned'];
@@ -33,7 +32,6 @@ export function CfoApprovalQueuePage() {
   const [department, setDepartment] = useState('All departments');
   const [budgetStatus, setBudgetStatus] = useState('All budget statuses');
   const [detailId, setDetailId] = useState<number | null>(null);
-  const [delegateOpen, setDelegateOpen] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -46,7 +44,7 @@ export function CfoApprovalQueuePage() {
     return () => controller.abort();
   }, [revision]);
 
-  const departments = [...new Set(records.map((record) => record.department_name || '—'))].sort();
+  const departments = [...new Set(records.map((record) => record.department_name || 'â€”'))].sort();
   const budgetStatuses = [...new Set(records.map((record) => !record.department_budget?.has_budget ? 'Budget check unavailable' : record.department_budget.exceeds_available ? 'Over budget' : 'Within budget'))];
   const counts: Record<QueueTab, number> = {
     'Awaiting decision': records.filter(awaitingDecision).length,
@@ -60,15 +58,15 @@ export function CfoApprovalQueuePage() {
     const status = !record.department_budget?.has_budget ? 'Budget check unavailable' : record.department_budget.exceeds_available ? 'Over budget' : 'Within budget';
     const matchesTab = tab === 'All' || tab === 'Exceptions' ? tab === 'All' || isException(record) : tab === 'Awaiting decision' ? awaitingDecision(record) : tab === 'Approved' ? isApproved(record) : tab === 'Returned' ? isReturned(record) : record.status === 'REJECTED';
     const text = `${requestRef(record.id)} ${record.title} ${record.department_name ?? ''} ${record.requester_name ?? ''}`.toLowerCase();
-    return matchesTab && (department === 'All departments' || (record.department_name || '—') === department) && (budgetStatus === 'All budget statuses' || status === budgetStatus) && (!search.trim() || text.includes(search.trim().toLowerCase()));
+    return matchesTab && (department === 'All departments' || (record.department_name || 'â€”') === department) && (budgetStatus === 'All budget statuses' || status === budgetStatus) && (!search.trim() || text.includes(search.trim().toLowerCase()));
   }), [records, tab, department, budgetStatus, search]);
 
   if (detailId !== null) return <DashboardPageLayout eyebrow="CFO / Approval queue / Request review" title="Review request" description="Review request details and workflow history before making an executive decision." className="cfo-approval-queue" controls={<button type="button" onClick={() => { setDetailId(null); setRevision((value) => value + 1); }} className="rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-content hover:bg-surface">Back to queue</button>}><RequestDetailsPage requestId={String(detailId)} onBack={() => { setDetailId(null); setRevision((value) => value + 1); }} onEditReturned={() => undefined} canReview={records.find((record) => record.id === detailId)?.can_review === true} canReturn={records.find((record) => record.id === detailId)?.can_review === true} sharedRequestAccess showTrackingApprovalHistory withoutAuth={false} approvalReviewDesign /></DashboardPageLayout>;
 
-  return <DashboardPageLayout eyebrow="Home / Executive / Approval queue" title="Approval queue" description="Review requisitions waiting for executive approval. Approve, return with a comment, or reject with a reason." className="cfo-approval-queue" controls={<button type="button" onClick={() => setDelegateOpen(true)} className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-content hover:bg-surface"><LuUsers size={14}/>Delegate</button>}>
+  return <DashboardPageLayout eyebrow="Home / Executive / Approval queue" title="Approval queue" description="Review requisitions waiting for executive approval. Approve, return with a comment, or reject with a reason." className="cfo-approval-queue">
     <BudgetSubmissions />
     {error && <FinanceAlert tone="error"><div className="flex items-center justify-between gap-3"><span>{error}</span><button type="button" className="font-semibold underline" onClick={() => setRevision((value) => value + 1)}>Retry</button></div></FinanceAlert>}
-    <div className="flex flex-wrap gap-2" role="tablist" aria-label="Executive approval queue status">{tabs.map((item) => <button key={item} type="button" role="tab" aria-selected={tab === item} onClick={() => setTab(item)} className={`rounded-full border px-3 py-1.5 text-[10px] font-semibold ${tab === item ? 'border-sky-700 bg-sky-700 text-white' : item === 'Exceptions' ? 'border-amber-200 bg-amber-50 text-amber-900 hover:border-amber-400' : 'border-line bg-panel text-content hover:border-sky-600'}`}>{item} ({loading ? '—' : counts[item]})</button>)}</div>
+    <div className="flex flex-wrap gap-2" role="tablist" aria-label="Executive approval queue status">{tabs.map((item) => <button key={item} type="button" role="tab" aria-selected={tab === item} onClick={() => setTab(item)} className={`rounded-full border px-3 py-1.5 text-[10px] font-semibold ${tab === item ? 'border-sky-700 bg-sky-700 text-white' : item === 'Exceptions' ? 'border-amber-200 bg-amber-50 text-amber-900 hover:border-amber-400' : 'border-line bg-panel text-content hover:border-sky-600'}`}>{item} ({loading ? 'â€”' : counts[item]})</button>)}</div>
     <DataTable
       label="Executive approval requests"
       minWidthClass="min-w-230"
@@ -76,7 +74,7 @@ export function CfoApprovalQueuePage() {
       rowKey={(record) => record.id}
       toolbar={
         <div className="grid gap-2 lg:grid-cols-[minmax(220px,1fr)_160px_170px]">
-          <SearchInput value={search} onValueChange={setSearch} placeholder="Search requests…" aria-label="Search requests" />
+          <SearchInput value={search} onValueChange={setSearch} placeholder="Search requestsâ€¦" aria-label="Search requests" />
           <label className="sr-only" htmlFor="cfo-queue-department">
             Department
           </label>
@@ -104,9 +102,9 @@ export function CfoApprovalQueuePage() {
         </div>
       }
       empty={{
-        title: loading ? 'Loading executive approval queue…' : 'No requests match these filters.',
+        title: loading ? 'Loading executive approval queueâ€¦' : 'No requests match these filters.',
       }}
-      summary={`Showing ${visible.length} of ${records.length} · Soonest needed first`}
+      summary={`Showing ${visible.length} of ${records.length} Â· Soonest needed first`}
       footerNote={`${counts['Awaiting decision']} awaiting decision`}
       columns={[
         {
@@ -130,11 +128,11 @@ export function CfoApprovalQueuePage() {
             </>
           ),
         },
-        { key: 'department', header: 'Department', cell: (record) => record.department_name || '—' },
+        { key: 'department', header: 'Department', cell: (record) => record.department_name || 'â€”' },
         {
           key: 'requested-by',
           header: 'Requested by',
-          cell: (record) => record.requester_name || '—',
+          cell: (record) => record.requester_name || 'â€”',
         },
         {
           key: 'value-ugx',
@@ -206,10 +204,6 @@ export function CfoApprovalQueuePage() {
         },
       ]}
     />
-    {delegateOpen && (
-<Dialog open onClose={() => setDelegateOpen(false)} title="Delegate approvals" description="Approval delegation is not connected to a frontend API yet." closeLabel="Close delegation dialog" size="sm" footer={<><button type="button" onClick={() => setDelegateOpen(false)} className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white">Close</button></>}>
-<p className="mb-0 mt-4 rounded-lg border border-line bg-surface p-3 text-xs text-muted">An authorized approver can be selected here once delegation is supported by the backend.</p>
-</Dialog>
-)}
   </DashboardPageLayout>;
 }
+
