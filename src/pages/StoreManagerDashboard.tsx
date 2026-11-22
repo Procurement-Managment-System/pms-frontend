@@ -1,130 +1,48 @@
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
-import { DashboardPanel, PanelLink } from '../components/dashboard/index.ts';
-import { OverviewStatusChart } from '../components/layout/OverviewCharts.tsx';
+import { useEffect, useState } from 'react';
+import { LuBoxes, LuClipboardList, LuPackageCheck, LuTruck } from 'react-icons/lu';
+import { storesReceivingApi } from '../api/stores/receiving.ts';
+import { storesStockApi } from '../api/stores/stock.ts';
+import { storesReportingApi } from '../api/stores/reporting.ts';
+import { DashboardPanel } from '../components/dashboard/index.ts';
 import { RoleDashboardLayout } from '../components/layout/RoleDashboardLayout.tsx';
 import type { Navigate } from '../types';
-import { CHART_COLOURS, seriesColour } from '../lib/chart/colours.ts';
-import { DataTable } from '../components/data/index.ts';
 
-const stockStatus = [
-  { name: 'Available', value: 1102, colour: CHART_COLOURS.green },
-  { name: 'Low stock', value: 18, colour: CHART_COLOURS.amber },
-  { name: 'Out of stock', value: 6, colour: CHART_COLOURS.coral },
-];
-
-const categoryData = [
-  { category: 'Stationery', quantity: 420 },
-  { category: 'Classroom', quantity: 286 },
-  { category: 'Office', quantity: 194 },
-  { category: 'ICT', quantity: 128 },
-  { category: 'Cleaning', quantity: 74 },
-];
-
-const deliveryStatus = [
-  { name: 'Scheduled', value: 3, colour: CHART_COLOURS.blue },
-  { name: 'In transit', value: 2, colour: CHART_COLOURS.purple },
-  { name: 'Awaiting inspection', value: 2, colour: CHART_COLOURS.amber },
-];
-
-const recentMovements = [
-  { item: 'Exercise books', movement: 'Received', quantity: '+120', date: '18 Nov 2026' },
-  { item: 'Blue ballpoint pens', movement: 'Issued', quantity: '−36', date: '18 Nov 2026' },
-  { item: 'Chalk boxes', movement: 'Received', quantity: '+40', date: '17 Nov 2026' },
-  { item: 'Printer toner', movement: 'Issued', quantity: '−2', date: '17 Nov 2026' },
-];
+type Counts = { orders: number | null; receipts: number | null; lowStock: number | null; sage: number | null };
 
 export function StoreManagerDashboard({ navigate }: { navigate: Navigate }) {
-  return (
-    <RoleDashboardLayout
-      eyebrow="Store management workspace"
-      title="Overview"
-      description="A quick look at inventory, deliveries, goods receipts and stock issues."
-      className="procurement-officer-dashboard store-manager-dashboard"
-      actions={<span className="rounded-full border border-line bg-panel px-3 py-2 text-[10px] font-semibold tracking-wide text-muted">DEMO DATA · NOT LIVE</span>}
-      metrics={[]}
-    >
-      <div className="overview-charts grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <DashboardPanel title="Stock Status" className="min-h-[250px]">
-          <OverviewStatusChart
-            label="Inventory stock status distribution"
-            value="1,126"
-            caption="items"
-            items={stockStatus}
-          />
-        </DashboardPanel>
+  const [counts, setCounts] = useState<Counts | null>(null);
 
-        <DashboardPanel title="Inventory by Category" className="min-h-[250px]">
-          <p className="mb-2 mt-0 text-[10px] text-muted">quantities by store category.</p>
-          <div className="h-[190px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={categoryData} margin={{ top: 8, right: 8, left: -18, bottom: 4 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--line)" />
-                <XAxis dataKey="category" tick={{ fontSize: 10, fill: 'var(--muted)' }} axisLine={{ stroke: 'var(--line)' }} tickLine={false} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: 'var(--muted)' }} axisLine={false} tickLine={false} />
-                <Tooltip formatter={(value) => [value, 'Items']} />
-                <Bar dataKey="quantity" name="Items" radius={[5, 5, 0, 0]} maxBarSize={40}>
-                  {categoryData.map((item, index) => <Cell key={item.category} fill={seriesColour(index)} />)}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </DashboardPanel>
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    void Promise.allSettled([
+      storesReceivingApi.orders(1, '', signal).then(result => result.count),
+      storesReceivingApi.receipts(1, '', signal).then(result => result.count),
+      storesStockApi.items('', true, signal).then(result => result.length),
+      storesReportingApi.sageCount('PENDING', signal).then(result => result.count),
+    ]).then(([orders, receipts, lowStock, sage]) => {
+      if (signal.aborted) return;
+      const value = (result: PromiseSettledResult<number>) => result.status === 'fulfilled' ? result.value : null;
+      setCounts({ orders: value(orders), receipts: value(receipts), lowStock: value(lowStock), sage: value(sage) });
+    });
+    return () => controller.abort();
+  }, []);
 
-        <DashboardPanel title="Delivery Status" className="min-h-[250px]">
-          <OverviewStatusChart
-            label="Store delivery status distribution"
-            value="7"
-            caption="deliveries"
-            items={deliveryStatus}
-          />
-        </DashboardPanel>
+  const display = (key: keyof Counts) => counts === null ? 'Loading…' : counts[key]?.toLocaleString() ?? 'Unavailable';
+  const metrics = [
+    { label: 'Orders waiting for goods', value: display('orders'), detail: 'Orders ready for receiving', icon: LuTruck, tone: 'blue' as const, onClick: () => navigate('Receive Goods') },
+    { label: 'Goods receipts', value: display('receipts'), detail: 'Draft and verified receipts', icon: LuPackageCheck, tone: 'green' as const, onClick: () => navigate('Goods Received Notes') },
+    { label: 'Low-stock items', value: display('lowStock'), detail: 'Items at or below their reorder level', icon: LuBoxes, tone: 'amber' as const, onClick: () => navigate('Inventory & Stock') },
+    { label: 'Waiting for Sage', value: display('sage'), detail: 'Pending receipt syncs', icon: LuClipboardList, tone: 'violet' as const, onClick: () => navigate('Reports & Analytics') },
+  ];
+  return <RoleDashboardLayout eyebrow="Stores" title="Overview" description="Review orders, receipts, stock and Sage." className="store-manager-dashboard" metrics={metrics}>
+    <DashboardPanel title="Store actions">
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="secondary-button" onClick={() => navigate('Receive Goods')}>Receive goods</button>
+        <button type="button" className="secondary-button" onClick={() => navigate('Inventory & Stock')}>View inventory</button>
+        <button type="button" className="secondary-button" onClick={() => navigate('Reports & Analytics')}>Open reports</button>
+        <button type="button" className="secondary-button" onClick={() => navigate('Notifications')}>Read notifications</button>
       </div>
-
-      <div className="overview-bottom grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]">
-        <DashboardPanel title="Recent Stock Movements" action={<PanelLink onClick={() => navigate('Inventory & Stock')} />}>
-          <DataTable
-            label="Recent stock movements"
-            framed={false}
-            minWidthClass="min-w-120"
-            rows={recentMovements}
-            rowKey={(movement) => `${movement.item}-${movement.date}`}
-            columns={[
-              { key: 'item', header: 'Item', className: 'font-medium', cell: (movement) => movement.item },
-              { key: 'movement', header: 'Movement', className: 'text-muted', cell: (movement) => movement.movement },
-              { key: 'quantity', header: 'Quantity', align: 'end', cell: (movement) => movement.quantity },
-              { key: 'date', header: 'Date', className: 'text-muted', cell: (movement) => movement.date },
-            ]}
-          />
-        </DashboardPanel>
-
-        <DashboardPanel title="Store Tasks" action={<PanelLink onClick={() => navigate('Delivery Tracking')} />}>
-          <div className="divide-y divide-line">
-            {[
-              { title: 'Inspect incoming deliveries', count: '3', page: 'Delivery Tracking', detail: 'Awaiting inspection' },
-              { title: 'Review goods received notes', count: '2', page: 'Goods Received Notes', detail: 'Pending SAGE sync' },
-              { title: 'Review low-stock items', count: '18', page: 'Inventory & Stock', detail: 'Below reorder level' },
-              { title: 'Resolve goods returns', count: '4', page: 'Goods Return Notes', detail: 'Open return notes' },
-            ].map((task) => (
-              <button type="button" key={task.title} onClick={() => navigate(task.page)} className="flex w-full items-start gap-3 py-3 text-left first:pt-1 last:pb-1 hover:bg-surface/70">
-                <span className="mt-0.5 grid size-4 shrink-0 place-items-center rounded border border-line bg-panel" aria-hidden="true" />
-                <span className="min-w-0 flex-1">
-                  <strong className="block text-[11px] font-medium text-content">{task.title}</strong>
-                  <span className="mt-1 block text-[10px] text-muted">{task.count} · {task.detail} </span>
-                </span>
-              </button>
-            ))}
-          </div>
-        </DashboardPanel>
-      </div>
-    </RoleDashboardLayout>
-  );
+    </DashboardPanel>
+  </RoleDashboardLayout>;
 }
