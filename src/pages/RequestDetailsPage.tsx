@@ -284,7 +284,7 @@ export default function RequestDetailsPage({
 
   /* ---------- request progress tracker stages ---------- */
   const { stages: trackerStages, currentLabel: trackerCurrentLabel, tone: trackerTone } = request
-    ? buildRequestProgress({ request, tracking: tracking ?? null, route: workflowRoute })
+    ? buildRequestProgress({ request, tracking: tracking ?? null, route: workflowRoute?.id === request.workflow_route ? workflowRoute : null })
     : { stages: [], currentLabel: '', tone: 'neutral' as const };
 
   /* ---------- reviewer decision ---------- */
@@ -630,15 +630,15 @@ export default function RequestDetailsPage({
           <dl className="request-summary-fields">
             <div>
               <dt>Purpose</dt>
-              <dd>{request.justification || 'No purpose provided.'}</dd>
+              <dd>{request.justification || 'No saved purpose is available for this request.'}</dd>
             </div>
             <div>
-              <dt>Category</dt>
+              <dt>Categories (from catalogue)</dt>
               <dd>{request.category || '—'}</dd>
             </div>
             <div>
-              <dt>Cost centre</dt>
-              <dd>{request.cost_centre || '—'}</dd>
+              <dt>Cost centres (matched items)</dt>
+              <dd>{request.cost_centre || 'No cost centre matched the request items.'}</dd>
             </div>
           </dl>
           {request.is_emergency && request.emergency_justification && (
@@ -706,6 +706,9 @@ export default function RequestDetailsPage({
             </ul>
           ) : (
             <p className="request-detail-muted">No items have been added.</p>
+          )}
+          {items.some((item) => item.unit_price == null && item.line_total == null) && (
+            <p className="request-detail-muted">Some item prices are unavailable. Check the approved budget for this request’s school, department, unit and date.</p>
           )}
           {isRejected && <p className="request-detail-muted">Requisition closed following rejection.</p>}
         </section>

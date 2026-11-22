@@ -5,6 +5,7 @@ import type {
   RequisitionRecord,
   RequisitionTracking,
   RequisitionApprovalStage,
+  WorkflowRoute,
 } from '../src/api/requisitions/requisitions.ts';
 
 const request = {
@@ -73,6 +74,11 @@ test('a missing route never makes submission alone look like the completed proce
   assert.equal(result.stages[1].status, 'in_progress');
   assert.notEqual(result.tone, 'good');
 });
+test('does not invent a stage when neither a route nor a current level is available', () => {
+  const result = buildRequestProgress({ request: { ...request, current_level: null, current_level_name: null }, route: null, tracking: null });
+  assert.deepEqual(result.stages.map((item) => item.name), ['Requisition']);
+  assert.equal(result.currentLabel, 'Approval route details unavailable');
+});
 test('returned requests keep later stages awaiting instead of dropping them', () => {
   const result = buildTrackerStages({
     request: { ...request, status: 'RETURNED_FOR_REVISION' },
@@ -100,26 +106,36 @@ test('approval limits show later stages as not required rather than falsely comp
   assert.equal(result.currentLabel, 'Approval complete');
 });
 
-test('full progress shows future milestones while a department review is in progress', () => {
+test('progress shows only the recorded approval stages', () => {
   const result = buildRequestProgress({ request, route: null, tracking: tracking([stage(1, 'Department', 'current')]) });
-  assert.equal(result.stages.length, 8);
-  assert.equal(result.stages.at(-1)?.name, 'Delivery / Service');
-  assert.equal(result.stages.at(-1)?.status, 'pending');
-  assert.equal(result.stages.find((item) => item.name === 'Order / Contract')?.status, 'pending');
-  assert.match(result.currentLabel, /Department review/);
+  assert.deepEqual(result.stages.map((item) => item.name), ['Requisition', 'Department']);
+  assert.match(result.currentLabel, /Department/);
 });
 
-test('approval completion alone does not mark orders or delivery completed', () => {
+test('approval completion does not add unconfigured operational stages', () => {
   const result = buildRequestProgress({ request: { ...request, status: 'APPROVED' }, route: null, tracking: tracking([stage(1, 'Department', 'completed')]) });
-  assert.equal(result.stages.find((item) => item.name === 'Procurement')?.status, 'in_progress');
-  assert.equal(result.stages.at(-1)?.status, 'pending');
-  assert.notEqual(result.currentLabel, 'Request completed');
+  assert.deepEqual(result.stages.map((item) => item.name), ['Requisition', 'Department']);
+  assert.equal(result.currentLabel, 'Approval complete');
 });
 
-test('actual order and acceptance records advance the operational milestones', () => {
+test('actual acceptance changes the summary without inventing route stages', () => {
   const result = buildRequestProgress({ request: { ...request, status: 'VERIFIED' }, route: null, tracking: { ...tracking([stage(1, 'Department', 'completed')]), fulfilment: { sourcing_started: true, order_issued_at: '2026-11-17T10:00:00Z', delivered_at: '2026-11-17T11:00:00Z', verified_at: '2026-11-17T12:00:00Z' } } });
   assert.equal(result.stages.at(-1)?.status, 'completed');
   assert.equal(result.currentLabel, 'Request completed');
+});
+
+test('different configured routes produce different progress stages in route order', () => {
+  const first = buildRequestProgress({ request, route: null, tracking: tracking([stage(1, 'Head', 'completed'), stage(2, 'Finance', 'current')]) });
+  const second = buildRequestProgress({ request, route: null, tracking: tracking([stage(1, 'Head', 'completed'), stage(2, 'Board', 'current'), stage(3, 'CFO', 'upcoming')]) });
+  assert.deepEqual(first.stages.map((item) => item.name), ['Requisition', 'Head', 'Finance']);
+  assert.deepEqual(second.stages.map((item) => item.name), ['Requisition', 'Head', 'Board', 'CFO']);
+});
+
+test('uses the stage name the administrator configured for the route', () => {
+  const route = { stages: [{ approval_level: 2, name: 'School finance review', order: 1 }] } as WorkflowRoute;
+  const result = buildRequestProgress({ request, route, tracking: tracking([stage(2, 'Finance level', 'current')]) });
+  assert.equal(result.stages[1].name, 'School finance review');
+  assert.equal(result.currentLabel, 'Currently in School finance review');
 });
 
 test('notice follows the current stage and uses the actual return or rejection reason', () => {
