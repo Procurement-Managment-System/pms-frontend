@@ -137,7 +137,7 @@ export function BudgetHolderAllocatedBudgetPage({ onToolbarActionsChange }: {
     return () => onToolbarActionsChange?.(null);
   }, [exportCsv, loading, onToolbarActionsChange, retry, rows.length]);
 
-  return <DashboardPageLayout eyebrow="Budget / Allocated Budget" title="Allocated Budget" description="View approved allocations for your assigned departments." controls={<div className="bha-controls">
+  return <DashboardPageLayout className="bha-allocated-page" eyebrow="Budget / Allocated Budget" title="Allocated Budget" description="View approved allocations for your assigned departments." controls={<div className="bha-controls">
       <label>Financial Year<SearchableSelect value={yearId ?? ''} onChange={(event) => { setYearId(event.target.value ? Number(event.target.value) : undefined); setPeriodInitializedFor(undefined); }}><option value="">Current financial year</option>{years.map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}</SearchableSelect></label>
       <label>Budget Period<SearchableSelect value={periodId} onChange={(event) => setPeriodId(event.target.value)} disabled={periodsLoading}><option value="">All periods</option>{yearPeriods.map((period) => <option key={period.id} value={period.id}>{period.name}</option>)}</SearchableSelect></label>
       <label>Department<SearchableSelect value={departmentId} onChange={(event) => { setDepartmentId(event.target.value); }}><option value="">All departments</option>{departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}</SearchableSelect></label>
