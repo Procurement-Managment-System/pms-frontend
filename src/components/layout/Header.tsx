@@ -70,6 +70,7 @@ export function Header({
   const [failedPhoto, setFailedPhoto] = useState('');
   useEffect(() => subscribeToUserProfile(() => setSavedProfile(readUserProfile())), []);
   useEffect(() => {
+    if (!showPersonalSettings) return;
     let active = true;
     request<{ username: string; full_name: string; email: string; photo_url: string }>(
       '/api/users/me/',
@@ -89,8 +90,8 @@ export function Header({
     return () => {
       active = false;
     };
-  }, []);
-  const hasSavedProfile = Boolean(savedProfile.fullName || savedProfile.username);
+  }, [showPersonalSettings]);
+  const hasSavedProfile = showPersonalSettings && Boolean(savedProfile.fullName || savedProfile.username);
   const profileName = hasSavedProfile
     ? getProfileDisplayName(savedProfile)
     : data?.profile.name || 'User';
