@@ -4,7 +4,7 @@ Branch: `feature/frontend-alignment`. Base: `stores/suppliers` at `c8a8e46`.
 
 | ID | Task | Status | Commits | Notes |
 | --- | --- | --- | --- | --- |
-| T0 | Setup and automatic endpoint check | TODO | | |
+| T0 | Setup and automatic endpoint check | DONE | `06ff488`, `d0a4135` | Baseline and screen inventory recorded. Static endpoint results need contract review. |
 | T1 | Client foundation | TODO | | |
 | T2 | Safety helpers | TODO | | |
 | T3 | Role access matrix and route guards | TODO | | |
@@ -30,3 +30,11 @@ The URLs below are frontend paths. A role landing page can also open at `/`. Pub
 - **Supplier:** `/dashboard`, `/opportunities-rfqs`, `/my-quotations`, `/messages`, `/company-profile`, `/supporting-documents`, `/contracts-awards`, `/purchase-orders`, `/deliveries`, `/invoices-and-payments`, `/supplier-requisition-details`, `/notifications`, `/personal-settings`.
 - **Capability-gated requisition paths:** `/requisitions/new`, `/requisitions/:id/edit`, and `/other-request`. The main shell checks `createRequisition`. In scope, the flag is set for Budget Holder, Finance, CFO, Procurement and Store Manager. Supplier has no create capability. Department Head uses the separate workspace.
 - **Public:** `?supplierOnboarding`, `?supplierInvitation=:token`, `/external-approval/:token`, `/committee-evaluation/:token`. Other signed-out paths show sign-in.
+
+## Baseline
+
+- App and test TypeScript configurations pass with `--noEmit --incremental false`.
+- Oxlint reports 175 warnings and zero errors. The Node unit suite passes 44 of 44 tests.
+- Vitest/Playwright tooling dependencies were absent in the preceding audit. No packages installed.
+- `/tmp/pms-schema.yml` contains the generated OpenAPI schema. Spectacular reports 88 warnings and 183 errors, including incomplete serializer inference.
+- Run `node /tmp/pms-check-connectivity.cjs` from the frontend root to refresh `/tmp/connectivity.tsv`. Baseline candidate rows: 200 EXISTS, 47 MISSING, 97 UNRESOLVED, zero WRONG METHOD. These are source call sites, not distinct operations. Dynamic routes/methods and incomplete schema entries require Django-source checks. The scan does not establish payload or role compatibility.
