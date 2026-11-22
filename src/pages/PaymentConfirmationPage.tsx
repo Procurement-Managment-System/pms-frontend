@@ -14,9 +14,11 @@ import { FinanceAlert } from '../components/finance/FinanceAlert.tsx';
 import { FinanceRequiredIndicator } from '../components/finance/FinanceRequiredIndicator.tsx';
 import { FinanceStatusBadge } from '../components/finance/FinanceStatusBadge.tsx';
 import { formatDateTime, formatMoney } from '../lib/format/index.ts';
+import { useCurrentSessionUser } from '../access/CurrentSessionContext.ts';
+import { accountDraftKeys, clearAccountDraft, readAccountDraft, writeAccountDraft } from '../services/accountDraftStorage.ts';
 import { SearchableSelect } from '../design-system/ui/index.ts';
 
-const draftKey = 'greenhill.finance.payment-draft';
+const draftKey = accountDraftKeys.payment;
 const requiredPaymentFields = ['procurement_reference', 'supplier_name', 'amount', 'payment_date', 'payment_method', 'transaction_reference'];
 
 function errorMessage(reason: unknown) {
@@ -24,6 +26,7 @@ function errorMessage(reason: unknown) {
 }
 
 export function PaymentConfirmationPage() {
+  const owner = useCurrentSessionUser()?.id;
   const formRef = useRef<HTMLFormElement>(null);
   const [evidence, setEvidence] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
@@ -69,7 +72,7 @@ export function PaymentConfirmationPage() {
     const form = formRef.current;
     if (!form) return;
     try {
-      const rawDraft = window.localStorage.getItem(draftKey);
+      const rawDraft = readAccountDraft(draftKey, owner);
       if (!rawDraft) return;
       const draft = JSON.parse(rawDraft) as Record<string, string>;
       for (const field of Array.from(form.elements)) {
@@ -82,9 +85,9 @@ export function PaymentConfirmationPage() {
       updateCompletion(form);
       setSaved('Your saved payment draft was restored. Reattach any payment evidence.');
     } catch {
-      window.localStorage.removeItem(draftKey);
+      clearAccountDraft(draftKey, owner);
     }
-  }, []);
+  }, [owner]);
 
   function updateCompletion(form: HTMLFormElement) {
     const filled = requiredPaymentFields.filter((name) => {
@@ -111,8 +114,8 @@ export function PaymentConfirmationPage() {
       if (typeof value === 'string') values[key] = value;
     }
     try {
-      window.localStorage.setItem(draftKey, JSON.stringify(values));
-      setSaved('Payment draft saved on this device. Payment evidence must be attached again .');
+      writeAccountDraft(draftKey, owner, JSON.stringify(values));
+      setSaved('Draft saved on this device. Attach the payment evidence again when you return.');
       setError('');
     } catch {
       setError('This browser could not save the payment draft.');
@@ -134,7 +137,7 @@ export function PaymentConfirmationPage() {
       const response = await confirmCompletedPayment(payload);
       setSaved(`Payment confirmation saved${response.id ? ` · ${response.id}` : ''}.`);
       setPaymentsRevision((revision) => revision + 1);
-      window.localStorage.removeItem(draftKey);
+      clearAccountDraft(draftKey, owner);
       formRef.current?.reset();
       setEvidence(null);
       setReference('');
@@ -228,7 +231,7 @@ export function PaymentConfirmationPage() {
             <div className="payment-evidence-block"><strong>Supporting documents</strong><PaymentEvidenceField key={resetKey} resetKey={resetKey} onSelect={setEvidence} /></div>
             <p className="payment-form-hint">Confirm only after the payment has completed and attach payment evidence.</p>
             <div className="payment-form-actions">
-              <button type="button" className="payment-save-button" onClick={saveDraft}>Save payment</button>
+              <button type="button" className="payment-save-button" disabled={!owner || saving} onClick={saveDraft}>Save draft</button>
               <button type="submit" className="payment-submit-button" disabled={saving}><LuCheck size={14} aria-hidden="true" />{saving ? 'Recording payment…' : 'Record payment'}</button>
             </div>
           </form>
