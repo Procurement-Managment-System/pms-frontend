@@ -1,3 +1,4 @@
+import { csvCell } from '../api/reports/spreadsheetCells.ts';
 import { useEffect, useMemo, useState } from 'react';
 import { LuDownload, LuSearch } from 'react-icons/lu';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
@@ -40,7 +41,7 @@ export function FinanceAllocatedBudgetPage() {
 
   function exportCsv() {
     const content = [['Campus', 'Department', 'Allocated (UGX)', 'Committed (UGX)', 'Spent (UGX)', 'Available (UGX)'], ...rows.map((row) => [row.campus, row.department, row.allocated, row.committed, row.spent, row.remaining])]
-      .map((line) => line.map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(',')).join('\r\n');
+      .map((line) => line.map(csvCell).join(',')).join('\r\n');
     const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' }));
     const link = document.createElement('a'); link.href = url; link.download = 'finance-allocated-budget.csv'; link.click(); URL.revokeObjectURL(url);
   }
