@@ -8,8 +8,13 @@ Branch: `feature/frontend-alignment`. Base: `stores/suppliers` at `c8a8e46`.
 | T1 | Client foundation | DONE | `fb2ac8a`, `43a1aac`, `6935e78`, `7345d2e`, `6abb3cd` | One CSRF retry, field errors and session-expired sign-in. Type checks, lint and Node tests pass. |
 | T2 | Safety helpers | IN PROGRESS | `48f837a` through `835b2ed` | Exports, three draft types, and the Kampala date helper are committed. Finish the storage and date sweeps before T3. |
 | T3 | Role access matrix and route guards | TODO | | |
-| T4 | Finance and CFO | TODO | | |
-| T5 | Store Manager | TODO | | |
+| T4a | Finance and CFO audit, reports and escalation | TODO | | |
+| T4b | Finance and CFO decisions and notifications | TODO | | |
+| T4c | Finance and CFO invoices, payments and document verification | TODO | | |
+| T5a | Stores purchase orders and receipts | TODO | | |
+| T5b | Stores discrepancies, photos and scores | TODO | | |
+| T5c | Stores stock, issues and adjustments | TODO | | |
+| T5d | Stores Sage, consumption, dashboard and notifications | TODO | | |
 | T6 | Department Head | TODO | | |
 | T7 | Budget Holder | TODO | | |
 | T8 | Procurement | TODO | | |
