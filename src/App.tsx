@@ -31,7 +31,7 @@ export default function App() {
     );
   }
 
-  if (!session.user) return <PmsLoginPage onLogin={session.signIn} />;
+  if (!session.user) return <PmsLoginPage onLogin={session.signIn} message={session.message} />;
 
   const access = accessProfileForRoles(session.user.roles);
   if (!access) return <AccessNotConfigured />;
