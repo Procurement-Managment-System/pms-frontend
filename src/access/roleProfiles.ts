@@ -1,4 +1,5 @@
 import {
+  boardNavigation,
   executiveNavigation,
   contractOfficerWorkspaceSections,
   budgetHolderNavigation,
@@ -19,7 +20,8 @@ export type PreviewRoleId =
   | 'supplier'
   | 'contract-officer'
   | 'cfo'
-  | 'store-manager';
+  | 'store-manager'
+  | 'board-member';
 
 export type AccessCapability =
   | 'manageUsers'
@@ -197,6 +199,15 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
     landingPage: 'Dashboard',
     capabilities: ['createRequisition'],
   },
+  'board-member': {
+    id: 'board-member',
+    label: 'Board Member',
+    screenStatus: 'ready',
+    // Board-relevant information only: no requisition creation or routine transaction editing.
+    pages: [...boardNavigation.map((item) => item.label), ...personalPages],
+    landingPage: 'Board approvals',
+    capabilities: ['viewReports'],
+  },
 };
 
 export const roleProfileOptions: AccessProfile[] = [
@@ -210,6 +221,7 @@ export const roleProfileOptions: AccessProfile[] = [
   roleProfiles.cfo,
   roleProfiles['store-manager'],
   roleProfiles['contract-officer'],
+  roleProfiles['board-member'],
 ];
 
 /** Resolve backend role names through the same registry used by the preview switcher. */
@@ -245,6 +257,9 @@ export function accessProfileForRoles(roles: readonly string[]): AccessProfile |
     return roleProfiles.finance;
   if (['store manager', 'storekeeper', 'stores officer'].some((name) => names.has(name)))
     return roleProfiles['store-manager'];
+  // Checked last, so an account that also holds another role keeps that role's workspace.
+  if (['board member', 'board members', 'board-member', 'board_member', 'board'].some((name) => names.has(name)))
+    return roleProfiles['board-member'];
   return null;
 }
 

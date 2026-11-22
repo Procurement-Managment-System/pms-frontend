@@ -80,6 +80,9 @@ import { PaymentConfirmationPage } from '../../pages/PaymentConfirmationPage.tsx
 import { SingleSourceProcurementPage } from '../../pages/SingleSourceProcurementPage.tsx';
 import { BidEvaluationPage } from '../../pages/BidEvaluationPage.tsx';
 import { ExternalApprovalsPage } from '../../pages/ExternalApprovalsPage.tsx';
+import { BoardApprovalsPage } from '../../pages/board/BoardApprovalsPage.tsx';
+import { BoardAuditTrailPage } from '../../pages/board/BoardAuditTrailPage.tsx';
+import { BoardRequestReviewPage } from '../../pages/board/BoardRequestReviewPage.tsx';
 import { ProcurementReportsPage } from '../../pages/ProcurementReportsPage.tsx';
 import { ArchiveManagementPage } from '../../pages/ArchiveManagementPage.tsx';
 import { SupplierQuotationsPage } from '../../pages/procurement/SupplierQuotationsPage.tsx';
@@ -253,7 +256,7 @@ export function AdminApp({
           previewAction: null,
           action: (
             <>
-              {access.id !== 'procurement-officer' &&
+              {access.id !== 'procurement-officer' && access.id !== 'board-member' &&
                 !(access.id === 'budget-holder' && page === 'Budget availability' && ['Available Budget', 'Exceptional Budget'].includes(budgetTab)) && (
                   <CreateRequestButton
                     label={access.id === 'supplier' ? '+New Quotation' : 'New Request'}
@@ -330,6 +333,8 @@ export function AdminApp({
           )}
           {access.id === 'budget-holder' && page === 'Budget availability' && <BudgetSubmissions author />}
           {access.id !== 'contract-officer' && !selectedRequestId &&
+            // Board pages draw their own headers; only Reports uses this shared one.
+            !(access.id === 'board-member' && page !== 'Reports') &&
             !(access.id === 'system-admin' && isConfigurationPage(page)) &&
             page !== 'External Approvals' &&
             !(access.id === 'finance' && page === 'Payments') &&
@@ -394,6 +399,8 @@ export function AdminApp({
                         ? 'Manage campuses, departments, cost centre codes and accountable owners.'
                         : page === 'Reports' && (access.id === 'finance' || access.id === 'cfo')
                           ? 'Generate and export financial procurement reports.'
+                        : page === 'Reports' && access.id === 'board-member'
+                          ? 'Monitor procurement activity, high-value awards and decisions.'
                         : 'Manage your school administration workspace.'}
                   </p>
                 </div>
@@ -497,6 +504,8 @@ export function AdminApp({
               onBack={returnToRequests}
               onViewRequest={openRequest}
             />
+          ) : selectedRequestId !== null && access.id === 'board-member' ? (
+            <BoardRequestReviewPage key={selectedRequestId} requestId={selectedRequestId} onBack={returnToRequests} />
           ) : selectedRequestId !== null ? (
             <RequestDetailsPage
               requestId={String(selectedRequestId)}
@@ -509,6 +518,10 @@ export function AdminApp({
               withoutAuth={false}
               showTrackingApprovalHistory={access.id === 'finance'}
             />
+          ) : access.id === 'board-member' && (page === 'Board approvals' || page === 'Board exceptions') ? (
+            <BoardApprovalsPage onReviewRequest={openRequest} exceptionsOnly={page === 'Board exceptions'} />
+          ) : access.id === 'board-member' && page === 'Audit trail' ? (
+            <BoardAuditTrailPage onOpenRequest={openRequest} />
           ) : page === 'Requests' ? (
             <RequestsPage onViewRequest={openRequest} requestTitle={access.id === 'budget-holder' ? 'My Requests' : 'Requests'} financeView={access.id === 'finance'} />
           ) : access.id === 'contract-officer' && page.startsWith('Contract') ? (
