@@ -1,4 +1,4 @@
-﻿.budget-submissions {
+.budget-submissions {
   color: var(--content);
   background: var(--panel);
   border: 1px solid var(--line);
@@ -331,7 +331,7 @@
   display: grid;
   gap: 4px;
 }
-.budget-excluded-acknowledgement {
+#root .budget-submissions label.budget-excluded-acknowledgement {
   display: flex;
   align-items: flex-start;
   gap: 10px;
@@ -340,7 +340,7 @@
   border-top: 1px solid #f0b8c1;
   cursor: pointer;
 }
-.budget-excluded-acknowledgement input[type="checkbox"] {
+#root .budget-submissions label.budget-excluded-acknowledgement input[type="checkbox"] {
   width: 18px;
   height: 18px;
   flex: 0 0 18px;

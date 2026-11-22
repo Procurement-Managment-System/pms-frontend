@@ -124,7 +124,8 @@ export function BudgetSubmissions({
       setRevision((value) => value + 1);
       onChanged?.();
     } catch (reason) {
-      setError(message(reason));
+      const detail = message(reason);
+      setError(detail.includes("Couldn't connect") ? "The server did not confirm the submission. Refresh and check the budget list before trying again to avoid a duplicate." : detail);
     } finally {
       setBusy(false);
     }
