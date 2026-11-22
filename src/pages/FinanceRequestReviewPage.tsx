@@ -5,14 +5,14 @@ import '../styles/finance-request-review.css';
 import { FinanceStatusBadge } from '../components/finance/FinanceStatusBadge.tsx';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { downloadCsv } from '../api/reports/tabularExport.ts';
-import { formatDate, formatMoney } from '../lib/format/index.ts';
+import { formatDate, formatMoney, kampalaDate, todayInKampala } from '../lib/format/index.ts';
 import { DataTable } from '../components/data/index.ts';
 import { SearchInput, SearchableSelect } from '../design-system/ui/index.ts';
 
 type ReviewState = 'In Review' | 'Verified' | 'Returned';
 type RequestRow = { record: RequisitionRecord; id: string; description: string; department: string; value: number; budget: string; state: ReviewState; date: string; requester: string };
 const tabs = ['All Requests', 'In Review', 'Verified', 'Returned'] as const;
-const requestRef = (id: number, submittedAt?: string | null) => `REQ-${submittedAt?.slice(0, 4) || new Date().getFullYear()}-${String(id).padStart(4, '0')}`;
+const requestRef = (id: number, submittedAt?: string | null) => `REQ-${(kampalaDate(submittedAt) || todayInKampala()).slice(0, 4)}-${String(id).padStart(4, '0')}`;
 const requestAmount = (record: RequisitionRecord) => Number(record.estimated_total ?? record.items.reduce((sum, item) => sum + Number(item.line_total ?? (Number(item.estimated_unit_cost ?? item.unit_price ?? 0) * item.quantity)), 0));
 const reviewRow = (record: RequisitionRecord): RequestRow => ({
   record,
