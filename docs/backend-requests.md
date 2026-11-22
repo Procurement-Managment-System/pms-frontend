@@ -33,3 +33,13 @@ Invoice entry and the payment check can look up a numeric purchase order ID. Fin
 - Search done: Searched all Django URL files and OpenAPI for purchase-order list, search, and payment readiness operations. Read the shared purchase-order and Stores list permissions and filters, Supplier ownership rules, the Finance readiness view and serializer, and frontend purchase-order client history. The shared list is for Procurement and Stores, the Supplier list is scoped to that supplier, and the Finance readiness route retrieves one order by numeric ID without search.
 - Proposed route: `GET /api/finance/purchase-orders/?q=` returning a paginated list of dispatched orders with numeric ID, purchase order reference, supplier, ordered total, and receiving status.
 - Expected permission: `CanAccessFinance`.
+
+## Stores
+
+### Goods return notes
+
+The Stores page shows that goods return notes are unavailable.
+
+- Search done: Searched all Django URL files and the OpenAPI paths, operations, and tags for returns, return notes, supplier returns, receipt reversals, and stock returns. Checked stores receipts, discrepancy resolution, stock adjustment models and serializers, and the consumption report. Discrepancies and adjustments do not record goods returned to a supplier. Frontend history has a browser-only demo and no earlier live contract.
+- Proposed route: `GET /api/stores/return-notes/` for paginated return notes and `POST /api/stores/return-notes/` with receipt ID, receipt line IDs, quantities, and a required reason. Return the saved note number, status, and recorded quantities. Agree how stock and supplier records are updated before implementing.
+- Expected permission: `IsReceivingStoreManager` with access to the source receipt.
