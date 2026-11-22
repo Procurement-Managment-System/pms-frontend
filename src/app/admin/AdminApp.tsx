@@ -1,3 +1,4 @@
+import { FinanceAuditTrailPage } from '../../pages/FinanceAuditTrailPage.tsx';
 /**
  * The signed-in app for every role except the Department Head workspace. Moved unchanged from
  * src/App.tsx in Phase 3c-2; its page content is split into areas in Phases 6–8.
@@ -604,10 +605,7 @@ export function AdminApp({
           ) : access.id === 'finance' && page === 'Financial coding' ? (
             <FinanceFinancialCodingPage />
           ) : (access.id === 'finance' || access.id === 'cfo') && page === 'Audit trail' ? (
-            <section className="p-4 text-content">
-              <h1 className="text-xl font-semibold">Audit trail</h1>
-              <p className="mt-2 text-sm">The audit trail is not available yet.</p>
-            </section>
+            <FinanceAuditTrailPage audience={access.id === 'cfo' ? 'CFO' : 'Finance'} />
           ) : access.id === 'finance' && page === 'Request review' ? (
             <FinanceRequestReviewPage />
           ) : access.id === 'finance' && page === 'Approval queue' ? (
