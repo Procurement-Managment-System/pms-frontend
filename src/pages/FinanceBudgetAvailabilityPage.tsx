@@ -1,3 +1,4 @@
+import { useCurrentSessionUser } from '../access/CurrentSessionContext.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { LuCirclePlus, LuFileText } from 'react-icons/lu';
 import type { CostCenterApiRecord } from '../api/organisations/costCenters.ts';
@@ -75,6 +76,7 @@ function toFinanceRequest(record: RequisitionRecord): FinanceRequestOption {
 }
 
 export function FinanceBudgetAvailabilityPage({ queueRole = 'finance', onDraftSaved }: { queueRole?: 'finance' | 'budget-holder'; onDraftSaved?: () => void }) {
+  const owner = useCurrentSessionUser()?.id;
   const [financialYear, setFinancialYear] = useState('FY 2026');
   const [period, setPeriod] = useState(periods[0]!);
   const [requestId, setRequestId] = useState('');
@@ -276,7 +278,7 @@ export function FinanceBudgetAvailabilityPage({ queueRole = 'finance', onDraftSa
       return;
     }
     try {
-      saveFinanceBudgetDraft({
+      saveFinanceBudgetDraft(owner, {
         requestId: selectedRequest.id,
         title: selectedRequest.title,
         requester: selectedRequest.requester,
