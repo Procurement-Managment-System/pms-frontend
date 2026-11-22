@@ -25,3 +25,11 @@ Finance review no longer offers manual escalation. Decide whether this should no
 - Search done: Searched all Django URL files and OpenAPI for review, escalation and notifications. Checked Finance review return/reject serializers, approval routing and the notification escalation service. Existing escalation rules and scheduled notification processing do not expose a manual Finance review action. Frontend history shows only the removed client call.
 - Proposed route: `POST /api/finance/review/{id}/escalate/` with JSON `{ "reason": "..." }`. Require a nonblank reason and return the result with a user-facing message. Define retry and conflict behavior once the workflow is agreed.
 - Expected permission: `CanAccessFinance` plus access to the purchase request and an eligible current workflow state.
+
+### Finance purchase order lookup
+
+Invoice entry and the payment check can look up a numeric purchase order ID. Finance needs a searchable picker to find that ID.
+
+- Search done: Searched all Django URL files and OpenAPI for purchase-order list, search, and payment readiness operations. Read the shared purchase-order and Stores list permissions and filters, Supplier ownership rules, the Finance readiness view and serializer, and frontend purchase-order client history. The shared list is for Procurement and Stores, the Supplier list is scoped to that supplier, and the Finance readiness route retrieves one order by numeric ID without search.
+- Proposed route: `GET /api/finance/purchase-orders/?q=` returning a paginated list of dispatched orders with numeric ID, purchase order reference, supplier, ordered total, and receiving status.
+- Expected permission: `CanAccessFinance`.
