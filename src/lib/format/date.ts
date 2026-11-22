@@ -33,6 +33,26 @@ export function toDate(value: DateValue): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
+const businessDate = new Intl.DateTimeFormat('en-GB', {
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  timeZone: TIME_ZONE,
+});
+
+/** A date for API filters and date inputs, using the Kampala calendar. */
+export function kampalaDate(value: DateValue): string {
+  const date = toDate(value);
+  if (!date) return '';
+  const parts = businessDate.formatToParts(date);
+  const field = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value;
+  return `${field('year')}-${field('month')}-${field('day')}`;
+}
+
+export function todayInKampala(): string {
+  return kampalaDate(Date.now());
+}
+
 /** `18 Nov 2026`. */
 export function formatDate(value: DateValue, { missing = MISSING }: DateOptions = {}): string {
   const date = toDate(value);
