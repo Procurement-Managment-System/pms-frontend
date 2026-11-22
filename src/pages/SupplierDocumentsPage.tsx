@@ -1,3 +1,4 @@
+import { formatDate, toDate, todayInKampala } from '../lib/format/index.ts';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent, type ReactNode } from 'react';
 import { LuChevronDown, LuChevronLeft, LuChevronRight, LuDownload, LuEllipsis, LuEye, LuGrid2X2, LuList, LuPencil, LuPlus, LuSearch, LuTrash2, LuUpload, LuX } from 'react-icons/lu';
 type SupplierDocumentType = 'REGISTRATION_CERTIFICATE' | 'TAX_CLEARANCE' | 'TRADING_LICENSE' | 'BANK_LETTER' | 'OTHER';
@@ -67,12 +68,16 @@ function categoryName(document: DocumentRow) {
   const preferred = categories.find((item) => item.value === documentType(document) && item.label !== 'Other');
   return preferred?.label ?? 'Other';
 }
+function daysUntilExpiry(value: string | null | undefined): number | null {
+  const expiry = toDate(value);
+  const today = toDate(todayInKampala());
+  return expiry && today ? Math.round((expiry.getTime() - today.getTime()) / 86_400_000) : null;
+}
+
 function statusName(document: DocumentRow) {
-  if (document.expiry_date) {
-    const expiry = new Date(`${document.expiry_date}T00:00:00`);
-    const daysRemaining = Math.ceil((expiry.getTime() - new Date().setHours(0, 0, 0, 0)) / 86_400_000);
-    if (daysRemaining >= 0 && daysRemaining <= 60 && document.effective_status.toUpperCase() !== 'EXPIRED') return 'Expiring Soon';
-  }
+  const daysRemaining = daysUntilExpiry(document.expiry_date);
+  if (daysRemaining !== null && daysRemaining >= 0 && daysRemaining <= 60 &&
+      document.effective_status.toUpperCase() !== 'EXPIRED') return 'Expiring Soon';
   const value = (document.effective_status || document.status).toUpperCase();
   if (value === 'EXPIRED') return 'Expired';
   if (value === 'VERIFIED') return 'Valid';
@@ -84,9 +89,7 @@ function statusTone(document: DocumentRow) {
   return status === 'Valid' ? 'valid' : status === 'Expiring Soon' ? 'expiring' : status === 'Expired' ? 'expired' : status === 'Rejected' ? 'rejected' : 'pending';
 }
 function dateLabel(value: string | null | undefined) {
-  if (!value) return '—';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(date);
+  return formatDate(value);
 }
 function formatFromName(name: string) {
   return supplierFileFormat(name);
@@ -230,9 +233,7 @@ export function SupplierDocumentsPage() {
   const replacePreview = replaceFile;
   const uploadedTypeSet = new Set(documents.map(documentType));
   const selectedDocumentIndex = selectedDocument ? documents.findIndex((item) => item.id === selectedDocument.id) : -1;
-  const selectedExpiryDays = selectedDocument?.expiry_date
-    ? Math.ceil((new Date(`${selectedDocument.expiry_date}T00:00:00`).getTime() - new Date().setHours(0, 0, 0, 0)) / 86_400_000)
-    : null;
+  const selectedExpiryDays = daysUntilExpiry(selectedDocument?.expiry_date);
 
   function updateUpload<K extends keyof UploadForm>(key: K, value: UploadForm[K]) { setUploadForm((current) => ({ ...current, [key]: value })); }
   function chooseUpload(file?: File) {
