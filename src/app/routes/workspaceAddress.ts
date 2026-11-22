@@ -1,0 +1,25 @@
+import { can, type AccessProfile } from '../../access/roleProfiles.ts';
+import { pageForPath } from './pagePaths.ts';
+
+const departmentHeadAddresses = new Set([
+  '/department-head', '/department-head/approvals', '/department-head/purchase-requests',
+  '/department-head/technical-specifications', '/department-head/reports',
+  '/department-head/help-support', '/department-head/profile', '/department-head/notifications',
+  '/department-head/item-categorization', '/department-head/drafts', '/department-head/my-requests',
+  '/department-head/create-request', '/department-head/new-request', '/budgets',
+]);
+
+export function canOpenWorkspaceAddress(access: AccessProfile, pathname: string): boolean {
+  if (pathname === '/') return true;
+  if (access.id === 'department-head') {
+    return departmentHeadAddresses.has(pathname) ||
+      /^\/(?:department-head\/requests\/\d+|budgets\/[^/]+)$/.test(pathname);
+  }
+  if (access.id === 'system-admin' || access.id === 'general-user' || access.id === 'contract-officer') {
+    return true;
+  }
+  if (/^\/requisitions\/(?:new|\d+\/edit)$/.test(pathname) || pathname === '/other-request') {
+    return can(access, 'createRequisition');
+  }
+  return pageForPath(pathname, access.pages, access.landingPage) !== null;
+}

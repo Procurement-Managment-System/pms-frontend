@@ -2,6 +2,8 @@ import { accessProfileForRoles } from './access/roleProfiles.ts';
 import { AdminApp } from './app/admin/AdminApp.tsx';
 import { publicScreenFor } from './app/public/publicLinks.tsx';
 import { AccessNotConfigured } from './app/session/AccessNotConfigured.tsx';
+import { UnavailableWorkspaceAddress, unavailableWorkspaceMessage } from './app/routes/UnavailableWorkspaceAddress.tsx';
+import { canOpenWorkspaceAddress } from './app/routes/workspaceAddress.ts';
 import { useSession } from './app/session/useSession.ts';
 import { ToastViewport } from './components/layout/ToastViewport.tsx';
 import { CatalogueCartProvider } from './components/procurement/CatalogueCart.tsx';
@@ -36,10 +38,18 @@ export default function App() {
   const access = accessProfileForRoles(session.user.roles);
   if (!access) return <AccessNotConfigured />;
 
+  if (!canOpenWorkspaceAddress(access, window.location.pathname)) {
+    return <UnavailableWorkspaceAddress />;
+  }
+
   const owner = String(session.user.id);
+  const notice = new URLSearchParams(window.location.search).get('pageUnavailable') === '1'
+    ? <p className="bg-[#F5F5F5] px-4 py-2 text-sm text-[#203468]" role="status">{unavailableWorkspaceMessage}</p>
+    : null;
   if (access.id === 'department-head') {
     return (
       <CatalogueCartProvider key={owner} owner={owner}>
+        {notice}
         <DepartmentHeadWorkspace sessionUser={session.user} />
         <ToastViewport />
       </CatalogueCartProvider>
@@ -48,6 +58,7 @@ export default function App() {
 
   return (
     <CatalogueCartProvider key={owner} owner={owner}>
+      {notice}
       <AdminApp authenticatedAccess={access} sessionUser={session.user} />
     </CatalogueCartProvider>
   );
