@@ -21,6 +21,11 @@ import { requisitionAmount } from '../lib/requisitions/index.ts';
 
 const PAGE_SIZE = 5;
 
+function sourcingStage(status: string) {
+  const text = status.replaceAll('_', ' ').toLowerCase();
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 function rangeLabel(rule: ProcurementRuleRecord) {
   const min = Number(rule.min_amount);
   const max = rule.max_amount == null ? null : Number(rule.max_amount);
@@ -58,6 +63,9 @@ export function ProcurementRequisitionsPage({ onNavigate, onNavigateStage, initi
   const [detailRecordData, setDetailRecordData] = useState<RequisitionRecord | null>(null);
   const [approvalHistory, setApprovalHistory] = useState<RequisitionApprovalHistory | null>(null);
   const [methodMessage, setMethodMessage] = useState('');
+  const [publishedDocument, setPublishedDocument] = useState<SolicitationRecord | null>(null);
+  const [retryingInvites, setRetryingInvites] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -126,7 +134,6 @@ export function ProcurementRequisitionsPage({ onNavigate, onNavigateStage, initi
     }).finally(() => { if (!controller.signal.aborted) setDetailLoading(false); });
     return () => controller.abort();
   }, [detailRecordId, revision]);
-  const approvalDates: Record<number, string> = {};
 
   const solicitationByRequisition = useMemo(() => new Map(solicitations.flatMap((item) => (item.requisition_ids || [item.requisition]).map(id => [id, item] as const))), [solicitations]);
   const departments = [...new Map(records.filter((record) => record.department != null).map((record) => [String(record.department), record.department_name || `Department ${record.department}`]))];
@@ -147,7 +154,24 @@ export function ProcurementRequisitionsPage({ onNavigate, onNavigateStage, initi
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const activePage = Math.min(page, pageCount);
   const visible = filtered.slice((activePage - 1) * PAGE_SIZE, activePage * PAGE_SIZE);
-  function exportRecords() {
+  async function exportRecords() {
+    setExporting(true);
+    const approvalDates: Record<number, string> = {};
+    // The list doesn't carry the approval date, so read it from each request's approval history.
+    const queue = [...filtered];
+    const worker = async () => {
+      for (let record = queue.shift(); record; record = queue.shift()) {
+        try {
+          const history = await requisitionsApi.approvalHistory(record.id);
+          const approvals = history.history.filter((entry) => entry.action.toLowerCase() === 'approve').map((entry) => entry.timestamp).sort();
+          if (approvals.length) approvalDates[record.id] = approvals[approvals.length - 1];
+        } catch {
+          // Leave the date blank for this row if its history can't be read.
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(4, queue.length) }, worker));
+    setExporting(false);
     const rows = [
       ['Request ID', 'Description', 'Department', 'Value (UGX)', 'Approval Date', 'Procurement Method', 'Status'],
       ...filtered.map((record) => [
@@ -175,7 +199,27 @@ export function ProcurementRequisitionsPage({ onNavigate, onNavigateStage, initi
     const failed = solicitation.invitations?.filter((invitation) => invitation.delivery_status === 'FAILED').length;
     const deliverySummary = sent == null || failed == null ? '' : ` ${sent} invitation${sent === 1 ? '' : 's'} sent; ${failed} failed.`;
     setMethodMessage(`${solicitation.kind} for ${requestCode(solicitation.requisition)} was published.${deliverySummary}`);
+    setPublishedDocument(solicitation);
   }
+
+  async function retryFailedInvitations() {
+    if (!publishedDocument) return;
+    setRetryingInvites(true);
+    try {
+      await solicitationsApi.retry(publishedDocument.id);
+      handleSourcingComplete(await solicitationsApi.get(publishedDocument.id));
+    } catch (reason) {
+      setMethodMessage(reason instanceof Error ? reason.message : 'Failed invitations could not be retried.');
+    } finally {
+      setRetryingInvites(false);
+    }
+  }
+
+  const failedInvitations = publishedDocument?.invitations?.filter((invitation) => invitation.delivery_status === 'FAILED').length ?? 0;
+  const publishNotice = methodMessage ? <div role="status" className={`mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border px-3 py-2 text-[10px] ${failedInvitations ? 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200' : 'border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200'}`}>
+    <span>{methodMessage}</span>
+    {failedInvitations > 0 && publishedDocument?.effective_status === 'PUBLISHED' && <button type="button" className="font-semibold underline disabled:opacity-60" disabled={retryingInvites} onClick={() => void retryFailedInvitations()}>{retryingInvites ? 'Retrying…' : 'Retry failed invitations'}</button>}
+  </div> : null;
 
   function selectWorkflowStage(stage: string) {
     setWorkflowStagePreview(null);
@@ -231,17 +275,17 @@ export function ProcurementRequisitionsPage({ onNavigate, onNavigateStage, initi
     return <DashboardPageLayout eyebrow="Procurement / Requisitions / Review" title="Requisition details" description="Review the request, its items, and approval progress." className="procurement-requisitions" showHeader={false}>
       {detailLoading && !detailRecordData ? <div role="status" className="rounded-lg border border-line bg-panel p-4 text-sm text-muted">Loading requisition details…</div> : null}
       {detailError && <div role="alert" className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[10px] text-rose-800">{detailError}</div>}
-      {methodMessage && <div role="status" className="mb-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-[10px] text-emerald-900">{methodMessage}</div>}
+      {publishNotice}
       <ProcurementRequisitionDetail record={detailRecord} solicitation={solicitationByRequisition.get(detailRecord.id)} history={approvalHistory} historyLoading={detailLoading} historyError={detailError} onBack={() => setDetailRecordId(null)} onAssign={() => setMethodRecord(detailRecord)} />
       {methodRecord && <ProcurementMethodAssignment record={methodRecord} rules={rules} existingSolicitation={solicitationByRequisition.get(methodRecord.id)} onClose={() => { setMethodRecord(null); setRevision((value) => value + 1); }} onComplete={handleSourcingComplete} onOpenWorkspace={onNavigate ? () => { setMethodRecord(null); onNavigate('Sourcing & RFQs'); } : undefined} />}
     </DashboardPageLayout>;
   }
 
-  return <DashboardPageLayout eyebrow="Home / Procurement / Requisitions" title="Requisitions" description="Create and manage purchase requests." className="procurement-requisitions" controls={<div className="flex flex-wrap items-center gap-2">{onNavigate && <Button onClick={() => onNavigate('Create Requisition')}>New Request</Button>}<Button variant="outline" iconStart={<LuDownload aria-hidden="true" />} onClick={exportRecords}>Export</Button></div>}>
+  return <DashboardPageLayout eyebrow="Home / Procurement / Requisitions" title="Requisitions" description="Approved requests ready for procurement sourcing." className="procurement-requisitions" controls={<div className="flex flex-wrap items-center gap-2">{onNavigate && <Button onClick={() => onNavigate('Create Requisition')}>New Request</Button>}<Button variant="outline" iconStart={<LuDownload aria-hidden="true" />} disabled={exporting} onClick={() => void exportRecords()}>{exporting ? 'Preparing export…' : 'Export'}</Button></div>}>
     {error ? <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[10px] text-rose-800 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200">{error}<button type="button" className="ml-3 underline" onClick={() => setRevision((value) => value + 1)}>Retry</button></div> : <div role="note" className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-[10px] text-sky-800 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-200">{loading ? 'Loading approved requisitions…' : `${records.length} approved requisition${records.length === 1 ? '' : 's'} loaded.`}</div>}
     <div role="note" className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[10px] text-slate-700 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-300">Only requests approved through the requisition workflow are shown here. Requests still in approval, returned for revision, rejected, or in draft are excluded.</div>
     {rulesError && <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[10px] text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">Procurement rules unavailable: {rulesError}<button type="button" className="ml-3 underline" onClick={() => setRevision((value) => value + 1)}>Retry</button></div>}
-    {methodMessage && <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[10px] text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">{methodMessage}</div>}
+    {publishNotice}
     <DataTable
       label="Approved requisitions"
       minWidthClass="min-w-190"
@@ -266,6 +310,7 @@ export function ProcurementRequisitionsPage({ onNavigate, onNavigateStage, initi
         { key: 'amount', header: 'Amount', align: 'end', className: 'whitespace-nowrap font-medium', cell: (record) => { const amount = requisitionAmount(record); return amount == null ? '—' : formatMoney(amount); } },
         { key: 'department', header: 'Department', cell: (record) => record.department_name || '—' },
         { key: 'status', header: 'Status', cell: (record) => <StatusBadge status={requisitionStatus(record.status)} /> },
+        { key: 'sourcing', header: 'Sourcing', className: 'whitespace-nowrap', cell: (record) => { const document = solicitationByRequisition.get(record.id); return document ? `${document.kind.replaceAll('_', ' ')} · ${sourcingStage(document.effective_status || document.status)}` : record.single_source_purchase ? 'Single source' : <span className="text-muted">Not started</span>; } },
         { key: 'date', header: 'Date', className: 'whitespace-nowrap', cell: (record) => formatDate(record.created_at) },
         { key: 'action', header: 'Action', className: 'whitespace-nowrap', cell: (record) => { const rule = rules.find((candidate) => matchesRule(requisitionAmount(record), candidate)); return <><IconButton icon={<LuEye />} aria-label={`View ${requestCode(record.id)}`} title="View details" variant="outline" size="sm" onClick={() => setDetailRecordId(record.id)} />{rule && <span className="sr-only">Suggested rule: {rule.name}</span>}</>; } },
       ]}
