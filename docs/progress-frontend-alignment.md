@@ -13,7 +13,7 @@ Branch: `feature/frontend-alignment`. Base: `stores/suppliers` at `c8a8e46`.
 | T4c | Finance and CFO invoices, payments and document verification | DONE | `3c23b87`–`0a10d90` | Live invoice and document decisions. Payments show server checks. Budget fixtures removed from review. |
 | T5a | Stores purchase orders and receipts | DONE | `5843a2f`–`b4c7f79` | Intake search, live receipt drafts and verification replace demo data. |
 | T5b | Stores discrepancies, photos and scores | DONE | `b8a1b64`–`39d30cb` | Receipt problems, private photos, resolution and verified-only scoring are live. |
-| T5c | Stores stock, issues and adjustments | TODO | | |
+| T5c | Stores stock, issues and adjustments | DONE | `09a995f`–`7927ca0` | Live inventory, reorder levels, movements, issues and opening balances. |
 | T5d | Stores Sage, consumption, dashboard and notifications | TODO | | |
 | T6 | Department Head | TODO | | |
 | T7 | Budget Holder | TODO | | |
@@ -105,3 +105,7 @@ The URLs below are frontend paths. A role landing page can also open at `/`. Pub
 ## T5b verification
 
 - App and test TypeScript, changed-file lint and the receipt quality and receiving Node tests passed. Static connectivity is 240 EXISTS, 37 MISSING and 95 UNRESOLVED. Receipts show how to record extra items before verification. Browser checks remain unrun.
+
+## T5c verification
+
+- App and test TypeScript, changed-file lint and the three Stores Node test files passed. Static connectivity is 249 EXISTS, 37 MISSING and 95 UNRESOLVED. Optional cost centre and purchase request values use numeric IDs. Stock shortages report the available quantity returned by Django.
