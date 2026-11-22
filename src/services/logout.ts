@@ -23,7 +23,13 @@ export function logout(): Promise<void> {
       window.sessionStorage.removeItem('greenhill-dev-role-preview');
       window.sessionStorage.removeItem('greenhill.department-head.pending-approvals');
       window.sessionStorage.removeItem('greenhill.department-head.approvals-completed');
+      window.sessionStorage.removeItem('greenhill.budget-holder.approvals-completed');
+      if (session.user?.id != null) {
+        window.sessionStorage.removeItem(`greenhill.budget-holder.approvals-completed.${session.user.id}`);
+      }
       window.localStorage.removeItem('gh-profile');
+      window.localStorage.removeItem('gh-drafts');
+      window.localStorage.removeItem('gh-requisition-drafts');
     } catch {
       // Restricted browser storage must not prevent leaving an ended session.
     }

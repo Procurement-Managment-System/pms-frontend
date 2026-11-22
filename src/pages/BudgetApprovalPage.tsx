@@ -1,3 +1,4 @@
+import { useCurrentSessionUser } from '../access/CurrentSessionContext.ts';
 import { csvCell } from '../api/reports/spreadsheetCells.ts';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -119,6 +120,8 @@ export function BudgetApprovalPage({
   onViewBudget?: () => void;
   onBackToQueue?: () => void;
 }) {
+  const owner = useCurrentSessionUser()?.id;
+  const approvalKey = owner ? `greenhill.budget-holder.approvals-completed.${owner}` : null;
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -162,9 +165,8 @@ export function BudgetApprovalPage({
   }, [actionRequestId, reviewDetails]);
   const [sessionApproved, setSessionApproved] = useState(() => {
     try {
-      const saved: unknown = JSON.parse(
-        window.sessionStorage.getItem('greenhill.budget-holder.approvals-completed') ?? '[]',
-      );
+      window.sessionStorage.removeItem('greenhill.budget-holder.approvals-completed');
+      const saved: unknown = approvalKey ? JSON.parse(window.sessionStorage.getItem(approvalKey) ?? '[]') : [];
       return Array.isArray(saved) ? saved.length : 0;
     } catch {
       return 0;
@@ -833,24 +835,18 @@ export function BudgetApprovalPage({
             : await requisitionsApi.returnForRevision(record.id, reason);
       setRecords((current) => current.map((item) => item.id === updated.id ? updated : item));
       if (decision === 'approve') {
-        setSessionApproved((count) => {
-          const next = count + 1;
+        setSessionApproved((count) => count + 1);
+        if (approvalKey) {
           try {
-            const saved: unknown = JSON.parse(
-              window.sessionStorage.getItem('greenhill.budget-holder.approvals-completed') ?? '[]',
-            );
-            const completed = Array.isArray(saved) ? saved as number[] : [];
+            const saved: unknown = JSON.parse(window.sessionStorage.getItem(approvalKey) ?? '[]');
+            const completed = Array.isArray(saved) ? saved : [];
             if (!completed.includes(updated.id)) {
-              window.sessionStorage.setItem(
-                'greenhill.budget-holder.approvals-completed',
-                JSON.stringify([...completed, updated.id]),
-              );
+              window.sessionStorage.setItem(approvalKey, JSON.stringify([...completed, updated.id]));
             }
           } catch {
-            // The server decision remains the source of truth if browser storage is unavailable.
+            // The server decision remains the source of truth.
           }
-          return next;
-        });
+        }
       }
       setDecisionNotes((current) => ({ ...current, [record.id]: '' }));
       setNoteForId(null);
