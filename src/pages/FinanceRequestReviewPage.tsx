@@ -43,7 +43,7 @@ export function FinanceRequestReviewPage() {
   const [selected, setSelected] = useState<RequestRow | null>(null);
   const [detail, setDetail] = useState<RequisitionRecord | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
-  const [reasonDialog, setReasonDialog] = useState<'return' | 'escalate' | null>(null);
+  const [reasonDialog, setReasonDialog] = useState<'return' | null>(null);
   const [reasonText, setReasonText] = useState('');
   const [previewDocument, setPreviewDocument] = useState<NonNullable<RequisitionRecord['attachments']>[number] | null>(null);
   const rows = useMemo(() => records.map(reviewRow), [records]);
@@ -117,13 +117,8 @@ export function FinanceRequestReviewPage() {
     if (!detail || !reasonDialog || !reasonText.trim()) return;
     setBusy(true); setError(''); setNotice('');
     try {
-      if (reasonDialog === 'return') {
-        await requisitionsApi.financeReturn(detail.id, reasonText.trim());
-        setNotice('Request returned. The requester has been notified.');
-      } else {
-        const result = await requisitionsApi.escalateFinanceReviewToCfo(detail.id, reasonText.trim());
-        setNotice(result.detail);
-      }
+      await requisitionsApi.financeReturn(detail.id, reasonText.trim());
+      setNotice('Request sent back for changes. The requester has been notified.');
       setReasonDialog(null); setReasonText(''); setSelected(null); setDetail(null); setPreviewDocument(null); setReloadKey((value) => value + 1);
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'This action could not be completed.'); }
     finally { setBusy(false); }
@@ -187,9 +182,9 @@ export function FinanceRequestReviewPage() {
           <section className="frr-detail-section"><header><h3>Supporting Documents ({documents.length})</h3></header><ul className="frr-documents">{documents.map((document) => <li key={document.id}><button className="frr-document-open" type="button" onClick={() => setPreviewDocument(document)}><LuFileText size={15}/><span><strong>{document.original_name}</strong><small>{formatDate(document.uploaded_at)} · {document.original_name.split('.').pop()?.toUpperCase() || 'FILE'}</small></span></button><a className="frr-document-download" href={document.file} download={document.original_name} aria-label={`Download ${document.original_name}`}><LuArrowDownToLine size={13}/></a></li>)}{!documents.length && <li>No supporting documents attached.</li>}</ul>
             {previewDocument && <div className="frr-document-preview"><header><strong>{previewDocument.original_name}</strong><button type="button" aria-label="Close document preview" onClick={() => setPreviewDocument(null)}><LuX size={14}/></button></header>{/\.(pdf)$/i.test(previewDocument.original_name) ? <iframe title={`Preview ${previewDocument.original_name}`} src={previewDocument.file}/> : /\.(png|jpe?g|gif|webp)$/i.test(previewDocument.original_name) ? <img src={previewDocument.file} alt={previewDocument.original_name}/> : <div className="frr-document-preview-fallback">This file can be downloaded to view its contents. <a href={previewDocument.file} download={previewDocument.original_name}>Download file</a></div>}</div>}
           </section>
-          <div className="frr-actions"><button type="button" className="return" disabled={busy || !detail.can_return} onClick={() => { setReasonText(''); setReasonDialog('return'); }}>Return</button><button type="button" className="verify" disabled={busy || !detail.can_validate_budget && !detail.can_approve} onClick={() => void decide('approve')}><LuCheck size={13}/> {busy ? 'Saving…' : 'Verify & Approve'}</button><button type="button" className="clarify" disabled={busy || !detail.can_reject} onClick={() => { const reason = window.prompt('Enter a reason for rejecting this request:'); if (reason?.trim()) void decide('reject', reason); }}>Reject</button><button type="button" className="frr-escalate" disabled={busy} onClick={() => { setReasonText(''); setReasonDialog('escalate'); }}>Escalate to CFO</button></div>
+          <div className="frr-actions"><button type="button" className="return" disabled={busy || !detail.can_return} onClick={() => { setReasonText(''); setReasonDialog('return'); }}>Return</button><button type="button" className="verify" disabled={busy || !detail.can_validate_budget && !detail.can_approve} onClick={() => void decide('approve')}><LuCheck size={13}/> {busy ? 'Saving…' : 'Verify & Approve'}</button><button type="button" className="clarify" disabled={busy || !detail.can_reject} onClick={() => { const reason = window.prompt('Enter a reason for rejecting this request:'); if (reason?.trim()) void decide('reject', reason); }}>Reject</button></div>
         </>}
       </aside></div>}
-    {reasonDialog && <div className="frr-reason-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) setReasonDialog(null); }}><section className="frr-reason-dialog" role="dialog" aria-modal="true" aria-labelledby="frr-reason-title"><header><div><h2 id="frr-reason-title">{reasonDialog === 'return' ? 'Return request' : 'Escalate to CFO'}</h2><p>{reasonDialog === 'return' ? `This reason will be sent to ${detail?.requester_name || 'the requester'}.` : 'Explain why this request needs CFO review.'}</p></div><button type="button" aria-label="Close dialog" disabled={busy} onClick={() => setReasonDialog(null)}><LuX size={16}/></button></header><label htmlFor="frr-action-reason">Reason</label><textarea id="frr-action-reason" autoFocus value={reasonText} onChange={(event) => setReasonText(event.target.value)} placeholder={reasonDialog === 'return' ? 'Write the changes or information required…' : 'Write the reason for escalation…'} rows={4}/>{error && <p className="frr-reason-error" role="alert">{error}</p>}<footer><button type="button" disabled={busy} onClick={() => setReasonDialog(null)}>Cancel</button><button type="button" className="send" disabled={busy || !reasonText.trim()} onClick={() => void sendReasonAction()}>{busy ? 'Sending…' : 'Send'}</button></footer></section></div>}
+    {reasonDialog && <div className="frr-reason-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) setReasonDialog(null); }}><section className="frr-reason-dialog" role="dialog" aria-modal="true" aria-labelledby="frr-reason-title"><header><div><h2 id="frr-reason-title">Send back for changes</h2><p>This reason will be sent to {detail?.requester_name || 'the requester'}.</p></div><button type="button" aria-label="Close dialog" disabled={busy} onClick={() => setReasonDialog(null)}><LuX size={16}/></button></header><label htmlFor="frr-action-reason">Reason</label><textarea id="frr-action-reason" autoFocus value={reasonText} onChange={(event) => setReasonText(event.target.value)} placeholder="Explain what needs to change" rows={4}/>{error && <p className="frr-reason-error" role="alert">{error}</p>}<footer><button type="button" disabled={busy} onClick={() => setReasonDialog(null)}>Cancel</button><button type="button" className="send" disabled={busy || !reasonText.trim()} onClick={() => void sendReasonAction()}>{busy ? 'Sending…' : 'Send'}</button></footer></section></div>}
   </DashboardPageLayout>;
 }
