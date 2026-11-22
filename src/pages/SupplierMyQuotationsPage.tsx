@@ -6,10 +6,10 @@ import { Button, SearchInput } from '../design-system/ui/index.ts';
 import { quotationStatus } from '../lib/status/index.ts';
 
 type QuoteStatus = 'Under Review' | 'Received' | 'Evaluation' | 'Awarded' | 'Not Awarded' | 'Withdrawn' | 'Draft' | 'Submitted';
-type QuoteRow = { quotation: string; rfq: string; title: string; submitted: string; amount: string; closing: string; status: QuoteStatus };
+type QuoteRow = { quotation: string; rfq: string; title: string; submitted: string; amount: string; closing: string; status: QuoteStatus; description?: string; department?: string; published?: string; validity?: string; delivery?: string; payment?: string };
 
 const firstPage: QuoteRow[] = [
-  { quotation: 'QT-2026-0416', rfq: 'RFQ-2026-016', title: 'Supply of ICT Equipment', submitted: '28 Sep', amount: 'UGX 48.5M', closing: '28 Sep 2026', status: 'Under Review' },
+  { quotation: 'QT-2026-0416', rfq: 'RFQ-2026-096', title: 'Supply of ICT Equipment', submitted: '28 Sep 2026', amount: 'UGX 48,590,000', closing: '28 Sep 2026', status: 'Under Review', description: 'Procurement of ICT equipment for academic and administrative use.', department: 'ICT Department', published: '22 Sep 2026', validity: '30 days', delivery: 'As per RFQ requirements', payment: 'As agreed in the RFQ' },
   { quotation: 'QT-2026-0415', rfq: 'RFQ-2026-015', title: 'Office Stationery Supply', submitted: '26 Sep', amount: 'UGX 12.5M', closing: '26 Sep 2026', status: 'Received' },
   { quotation: 'QT-2026-0414', rfq: 'RFQ-2026-012', title: 'Science Laboratory Equipment', submitted: '22 Sep', amount: 'UGX 35.2M', closing: '22 Sep 2026', status: 'Evaluation' },
   { quotation: 'QT-2026-0398', rfq: 'RFQ-2026-009', title: 'Classroom Wooden Furniture', submitted: '18 Sep', amount: 'UGX 22.0M', closing: '18 Sep 2026', status: 'Awarded' },
@@ -24,6 +24,42 @@ const quotations: QuoteRow[] = Array.from({ length: 24 }, (_, index) => {
   return { ...original, quotation: `QT-2026-${String(332 - index).padStart(4, '0')}`, rfq: `RFQ-2025-${String(90 - index).padStart(3, '0')}` };
 });
 const tabs = ['All', 'Draft', 'Submitted', 'Received', 'Under Review', 'Evaluation', 'Awarded', 'Not Awarded', 'Withdrawn'] as const;
+
+function QuotationDetailsDialog({ quote, onClose }: { quote: QuoteRow; onClose: () => void }) {
+  const [section, setSection] = useState<'Overview' | 'Submitted Offer' | 'Documents' | 'Evaluation & Award'>('Overview');
+  const isAwarded = quote.status === 'Awarded';
+  const isEvaluated = isAwarded || quote.status === 'Not Awarded';
+  const steps = [
+    { label: 'Submitted', complete: true },
+    { label: 'Under review', complete: quote.status !== 'Submitted' && quote.status !== 'Draft', current: quote.status === 'Under Review' || quote.status === 'Received' },
+    { label: 'Evaluated', complete: isEvaluated, current: quote.status === 'Evaluation' },
+    { label: 'Awarded', complete: isAwarded, current: false },
+  ];
+  const tabs = ['Overview', 'Submitted Offer', 'Documents', 'Evaluation & Award'] as const;
+
+  return <div className="supplier-quote-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <section className="supplier-quote-dialog supplier-quote-detail" role="dialog" aria-modal="true" aria-labelledby="supplier-quote-dialog-title">
+      <button type="button" className="supplier-quote-dialog-close" aria-label="Close quotation details" onClick={onClose}>×</button>
+      <header className="supplier-quote-detail-heading"><h2 id="supplier-quote-dialog-title">{quote.title}</h2><p>{quote.quotation} · {quote.rfq}</p></header>
+      <div className="supplier-quote-facts">{[['Quotation no.', quote.quotation], ['RFQ no.', quote.rfq], ['Status', quote.status], ['Closing date', quote.closing]].map(([label, value]) => <div key={label}><small>{label}</small><strong className={label === 'Status' ? `quote-status-${quote.status.toLowerCase().replaceAll(' ', '-')}` : ''}>{value}</strong></div>)}</div>
+      <ol className="supplier-quote-timeline" aria-label="Quotation progress">{steps.map((step, index) => <li key={step.label} className={`${step.complete ? 'complete' : ''} ${step.current ? 'current' : ''}`}><span>{step.complete ? '✓' : index + 1}</span><b>{step.label}</b></li>)}</ol>
+      <nav className="supplier-quote-detail-tabs" role="tablist" aria-label="Quotation detail sections">{tabs.map((name) => <button key={name} type="button" role="tab" aria-selected={section === name} onClick={() => setSection(name)}>{name}</button>)}</nav>
+
+      {section === 'Overview' && <div className="supplier-quote-detail-content">
+        <section className="supplier-quote-amount"><small>Quoted amount</small><strong>{quote.amount}</strong><span>Valid for {quote.validity || 'Not specified'}</span></section>
+        <div className="supplier-quote-detail-grid">
+          <section><h3>Opportunity</h3><dl><div><dt>Title</dt><dd>{quote.title}</dd></div><div><dt>Description</dt><dd>{quote.description || 'Description is included in the RFQ.'}</dd></div><div><dt>Department</dt><dd>{quote.department || 'Not specified'}</dd></div><div><dt>Published</dt><dd>{quote.published || 'Not available'}</dd></div><div><dt>Closing</dt><dd>{quote.closing}</dd></div></dl></section>
+          <section><h3>Terms</h3><dl><div><dt>Submitted</dt><dd>{quote.submitted}</dd></div><div><dt>Validity period</dt><dd>{quote.validity || 'Not specified'}</dd></div><div><dt>Delivery</dt><dd>{quote.delivery || 'As per RFQ requirements'}</dd></div><div><dt>Payment</dt><dd>{quote.payment || 'As agreed in the RFQ'}</dd></div></dl></section>
+        </div>
+      </div>}
+      {section === 'Submitted Offer' && <div className="supplier-quote-detail-content"><section className="supplier-quote-offer"><h3>Submitted offer</h3><dl><div><dt>Quotation reference</dt><dd>{quote.quotation}</dd></div><div><dt>Quoted amount</dt><dd>{quote.amount}</dd></div><div><dt>Validity period</dt><dd>{quote.validity || 'Not specified'}</dd></div><div><dt>Delivery terms</dt><dd>{quote.delivery || 'As per RFQ requirements'}</dd></div><div><dt>Payment terms</dt><dd>{quote.payment || 'As agreed in the RFQ'}</dd></div></dl></section></div>}
+      {section === 'Documents' && <div className="supplier-quote-detail-content"><section className="supplier-quote-offer"><h3>Submitted documents</h3><p>Documents submitted with this quotation are not available in this preview.</p></section></div>}
+      {section === 'Evaluation & Award' && <div className="supplier-quote-detail-content"><section className="supplier-quote-offer"><h3>Evaluation &amp; award</h3><p>Current status: <strong>{quote.status}</strong></p><p>Evaluation notes and award details will appear here when shared by procurement.</p></section></div>}
+
+      <footer className="supplier-quote-detail-footer"><span><button type="button" disabled title="Submission download is not available in this preview">Download submission</button><button type="button" disabled title="RFQ download is not available in this preview">Download RFQ</button></span><span><button type="button" onClick={() => window.print()}>Print</button><button type="button" className="primary" onClick={() => setSection('Submitted Offer')}>View full submission</button></span></footer>
+    </section>
+  </div>;
+}
 
 
 export function SupplierMyQuotationsPage() {
@@ -68,6 +104,6 @@ export function SupplierMyQuotationsPage() {
       ]}
     />
     <p className="supplier-quotations-help">Select <b>View</b> to review your quotation, submitted documents and procurement status.</p>
-    {selected && <div className="supplier-quote-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null); }}><section className="supplier-quote-dialog" role="dialog" aria-modal="true" aria-labelledby="supplier-quote-dialog-title"><button type="button" className="supplier-quote-dialog-close" aria-label="Close quotation details" onClick={() => setSelected(null)}>×</button><h2 id="supplier-quote-dialog-title">Quotation details</h2><dl>{[['Quotation No.', selected.quotation], ['RFQ', selected.rfq], ['Opportunity', selected.title], ['Submitted', selected.submitted], ['Amount', selected.amount], ['Closing Date', selected.closing], ['Status', selected.status]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></section></div>}
+    {selected && <QuotationDetailsDialog quote={selected} onClose={() => setSelected(null)} />}
   </section>;
 }
