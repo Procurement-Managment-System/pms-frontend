@@ -1,3 +1,4 @@
+import { ReceiptQuality } from './ReceiptQuality.tsx';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiError } from '../../api/client.ts';
 import {
@@ -10,6 +11,9 @@ import { DataTable } from '../data/index.ts';
 
 function errorMessage(cause: unknown) {
   if (cause instanceof ApiError) {
+    if (cause.body && typeof cause.body === 'object' && 'over_delivery' in cause.body) {
+      return 'Record the extra quantity as a delivery problem before verifying this receipt.';
+    }
     const fields = Object.values(cause.fieldErrors).flat();
     if (fields.length) return fields.join(' ');
   }
@@ -121,6 +125,7 @@ export function StoreReceivingWorkspace({ receipts = false }: { receipts?: boole
         </>}
         <button type="button" className="secondary-button" disabled={busy} onClick={() => setSelection(null)}>Close details</button>
       </div>
+      <ReceiptQuality key={currentReceipt.id} receipt={currentReceipt} />
     </section>}
     {selection?.kind === 'form' && <ReceiptEditor order={selection.order} receipt={selection.receipt} busy={busy} error={error}
       onClose={() => { if (!pending.current) setSelection(null); }} onSave={input => void run(async () => {
