@@ -177,13 +177,10 @@ export function BudgetApprovalPage({
     setLoading(true);
     setError('');
     void requisitionsApi
-      .listAll(controller.signal)
+      .listReview('', 100, controller.signal)
       .then((items) => {
         if (!controller.signal.aborted) {
-          setRecords(items.map((record) => ({
-            ...record,
-            can_review: record.status === 'SUBMITTED' && /budget[\s-]*holder/i.test(record.current_level_name ?? ''),
-          })));
+          setRecords(items);
         }
       })
       .catch((reason: unknown) => {
