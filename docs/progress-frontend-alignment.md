@@ -14,7 +14,7 @@ Branch: `feature/frontend-alignment`. Base: `stores/suppliers` at `c8a8e46`.
 | T5a | Stores purchase orders and receipts | DONE | `5843a2f`–`b4c7f79` | Intake search, live receipt drafts and verification replace demo data. |
 | T5b | Stores discrepancies, photos and scores | DONE | `b8a1b64`–`39d30cb` | Receipt problems, private photos, resolution and verified-only scoring are live. |
 | T5c | Stores stock, issues and adjustments | DONE | `09a995f`–`7927ca0` | Live inventory, reorder levels, movements, issues and opening balances. |
-| T5d | Stores Sage, consumption, dashboard and notifications | TODO | | |
+| T5d | Stores Sage, consumption, dashboard and notifications | DONE | `6e13bb0`–`b3a5bbf` | Live reports, Sage actions and counts. Return notes have a documented backend gap. |
 | T6 | Department Head | TODO | | |
 | T7 | Budget Holder | TODO | | |
 | T8 | Procurement | TODO | | |
@@ -109,3 +109,9 @@ The URLs below are frontend paths. A role landing page can also open at `/`. Pub
 ## T5c verification
 
 - App and test TypeScript, changed-file lint and the three Stores Node test files passed. Static connectivity is 249 EXISTS, 37 MISSING and 95 UNRESOLVED. Optional cost centre and purchase request values use numeric IDs. Stock shortages report the available quantity returned by Django.
+
+## T5d verification
+
+- App and test TypeScript passed. Tooling still reports the two pre-existing TS2307 errors for missing Playwright and Vitest modules. Lint reported 163 warnings and zero errors. All 54 Node test files passed. Vitest and Playwright are unavailable in the checkout. No visual checks were performed.
+- Connectivity is 256 EXISTS, 37 MISSING, 95 UNRESOLVED and zero WRONG METHOD in the static table. Backend `dev` at `561d242` already has the Stores and Finance routes wired during this run. Sage integration depends on deployment configuration. Goods returns and Finance purchase-order lookup and analytics remain documented backend requests.
+- T6 is next.

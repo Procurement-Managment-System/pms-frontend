@@ -32,7 +32,10 @@ Checked against backend `dev` at `561d242`. Paths in the API column are relative
 | Company Profile and Supporting Documents | Supplier | `suppliers/me/` and document routes, `IsSupplier` with object/action checks | Scoped |
 | Contracts / Awards, Purchase Orders, Deliveries | Supplier | `suppliers/me/awards/`, purchase-order detail, acknowledge, dispute and delivery updates, `IsActiveSupplier` | Scoped |
 | Invoices & Payments | Supplier | No verified live Supplier data call; Finance invoices use `CanAccessFinance` | T9. Classify real Supplier contract before wiring |
-| Dashboard, Inventory & Stock, Delivery Tracking, Receive Goods, Goods Received Notes, Goods Return Notes, Purchase Orders, Reports & Analytics | Store Manager | Demo screens. Target `stores/` uses `IsReceivingStoreManager` or `IsStoreManager`, depending on view. Shared Notifications is separate | Target scope agrees for supported receiving and stock workflows. T5a–T5d |
+| Overview, Delivery Tracking, Receive Goods, Purchase Orders and Goods Received Notes | Store Manager | `stores/purchase-orders/`, `stores/receipts/`, receipt verification, discrepancies, photos and score. `IsReceivingStoreManager`; selected reads also allow Procurement | Agrees. The intake list contains orders eligible to receive |
+| Inventory & Stock | Store Manager | `stores/stock/`, detail, movements and adjustments; `stores/issues/` and detail, `IsReceivingStoreManager` with some Procurement reads. `departments/` GET uses `IsStoreManager` | Agrees |
+| Reports & Analytics | Store Manager | `stores/sage-sync/`, detail, export and manual sync, receipt retry, and `stores/reports/consumption/`; `IsReceivingStoreManager`, with Procurement permitted on some reads | Agrees |
+| Goods Return Notes | Store Manager | No live return-note route. See backend requests | Unavailable message only |
 | Notifications | All seven scoped profiles | `notifications/`, `IsActiveUser` with user-specific records; dedicated Finance routes, `CanAccessFinance` | Shared access agrees. The Finance page uses dedicated Finance notifications |
 | Personal settings | Department Head via its Profile, Budget Holder, Finance, CFO, Procurement | `users/me/`, `IsActiveUser`, `IsInternalUser`, `IsNotStoreManager` | Agrees for remaining roles |
 
