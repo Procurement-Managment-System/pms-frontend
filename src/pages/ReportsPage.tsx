@@ -19,6 +19,7 @@ import {
   type ReportRun,
   type ReportType,
 } from '../api/reports/reports.ts';
+import { SearchableSelect } from '../design-system/ui/index.ts';
 
 type ExportFormat = 'csv' | 'excel' | 'pdf';
 type ModalState = 'details' | 'activity' | 'saved' | null;
@@ -267,21 +268,21 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
           </div>
           <div className="budget-report-form">
             <label className="report-label">Report type
-              <select aria-label="Report type" value={selectedType} disabled={!types.length} onChange={(event) => setSelectedType(event.target.value)}>
+              <SearchableSelect aria-label="Report type" value={selectedType} disabled={!types.length} onChange={(event) => setSelectedType(event.target.value)}>
                 {!types.length && <option value="">{loading ? 'Loading report types…' : 'No report types available'}</option>}
                 {types.map((item) => <option key={item.report_type} value={item.report_type}>{budgetHolderReportLabel(item.report_type)}</option>)}
-              </select>
+              </SearchableSelect>
             </label>
             {assignedDepartments.length > 0 && <label className="report-label">Department
-              <select aria-label="Report department" value={scopeIds.department} onChange={(event) => setScopeIds((current) => ({ ...current, department: event.target.value }))}>
+              <SearchableSelect aria-label="Report department" value={scopeIds.department} onChange={(event) => setScopeIds((current) => ({ ...current, department: event.target.value }))}>
                 {assignedDepartments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}
-              </select>
+              </SearchableSelect>
             </label>}
             <label className="report-label">Format
-              <select aria-label="Report format" value={format} onChange={(event) => setFormat(event.target.value as ExportFormat)}>
+              <SearchableSelect aria-label="Report format" value={format} onChange={(event) => setFormat(event.target.value as ExportFormat)}>
                 <option value="csv">Excel-compatible CSV</option>
                 <option value="pdf">PDF document</option>
-              </select>
+              </SearchableSelect>
             </label>
             <button type="button" className="primary-button budget-report-generate" onClick={() => void generate()} disabled={busy || !selectedType || (selected?.filters.includes('department') && !scopeIds.department)}>
               {busy ? 'Generating…' : 'Generate report'}
@@ -292,7 +293,7 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
             <div className="budget-report-advanced-fields">
               {selected?.filters.includes('date_from') && <label className="report-label">From<input className="report-input" type="date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} /></label>}
               {selected?.filters.includes('date_to') && <label className="report-label">To<input className="report-input" type="date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} /></label>}
-              {selected?.filters.includes('status') && <label className="report-label">Status<select className="report-input" value={activityAction} onChange={(event) => setActivityAction(event.target.value)}><option value="">All statuses</option>{['DRAFT', 'RETURNED_FOR_REVISION', 'SUBMITTED', 'APPROVED', 'REJECTED', 'RECEIVED', 'DELIVERED', 'VERIFIED', 'DISPUTED'].map((status) => <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>)}</select></label>}
+              {selected?.filters.includes('status') && <label className="report-label">Status<SearchableSelect className="report-input" value={activityAction} onChange={(event) => setActivityAction(event.target.value)}><option value="">All statuses</option>{['DRAFT', 'RETURNED_FOR_REVISION', 'SUBMITTED', 'APPROVED', 'REJECTED', 'RECEIVED', 'DELIVERED', 'VERIFIED', 'DISPUTED'].map((status) => <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>)}</SearchableSelect></label>}
             </div>
           </details>
           <p className="budget-report-description">{selected?.description ?? 'Choose a report type to see its description.'}{assignedDepartments.length > 0 ? ` For departments assigned to you${scopeIds.department ? `, including ${assignedDepartments.find((department) => String(department.id) === scopeIds.department)?.name ?? ''}` : ''}.` : ''}</p>
@@ -357,21 +358,21 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
         </div>
         <div className={`mt-4 grid gap-3 ${audience === 'finance' ? 'xl:grid-cols-[1fr_1fr_auto]' : 'xl:grid-cols-[1.1fr_1.2fr_1fr_.7fr_auto]'}`}>
           <label className="report-label">Report type
-            <select aria-label="Report type" value={selectedType} disabled={!types.length} onChange={(event) => setSelectedType(event.target.value)}>
+            <SearchableSelect aria-label="Report type" value={selectedType} disabled={!types.length} onChange={(event) => setSelectedType(event.target.value)}>
               {!types.length && <option value="">{loading ? 'Loading report types…' : 'No report types available'}</option>}
               {types.map((item) => <option key={item.report_type} value={item.report_type}>{item.name}</option>)}
-            </select>
+            </SearchableSelect>
           </label>
           {audience !== 'finance' && <label className="report-label">Date range
-            <span className="report-input flex cursor-pointer items-center gap-2" onClick={(event) => { if (event.target !== dateRangeSelectRef.current) dateRangeSelectRef.current?.showPicker(); }}><LuCalendarDays size={16} /><select ref={dateRangeSelectRef} value={range} onChange={(event) => chooseRange(event.target.value)}>
-              <option value="30">Last 30 days</option><option value="7">Last 7 days</option><option value="90">Last 90 days</option><option value="all">All available dates</option><option value="custom">Custom dates</option>
-            </select><LuChevronDown size={14} /></span>
+            <span className="report-input flex cursor-pointer items-center gap-2" onClick={(event) => { if (event.target !== dateRangeSelectRef.current) dateRangeSelectRef.current?.showPicker(); }}><LuCalendarDays size={16} /><SearchableSelect ref={dateRangeSelectRef} value={range} onChange={(event) => chooseRange(event.target.value)}>
+              <option value="all">All available dates</option><option value="30">Last 30 days</option><option value="7">Last 7 days</option><option value="90">Last 90 days</option><option value="custom">Custom dates</option>
+            </SearchableSelect><LuChevronDown size={14} /></span>
           </label>}
           {audience !== 'finance' && <label className="report-label">Scope
-            {budgetHolder ? <span className="report-input"><select aria-label="Report department" value={scopeIds.department} onChange={e => setScopeIds(current => ({ ...current, department: e.target.value }))}><option value="">Select assigned department</option>{assignedDepartments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select></span> : <span className="report-input cursor-pointer" onClick={(event) => { if (event.target !== scopeSelectRef.current) scopeSelectRef.current?.showPicker(); }}><select ref={scopeSelectRef} value="all" aria-label="Report scope"><option value="all">All records</option><option value="campus" disabled>Campus scope · coming soon</option><option value="department" disabled>Department scope · coming soon</option></select></span>}
+            {budgetHolder ? <span className="report-input"><SearchableSelect aria-label="Report department" value={scopeIds.department} onChange={e => setScopeIds(current => ({ ...current, department: e.target.value }))}><option value="">Select assigned department</option>{assignedDepartments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</SearchableSelect></span> : <span className="report-input cursor-pointer" onClick={(event) => { if (event.target !== scopeSelectRef.current) scopeSelectRef.current?.showPicker(); }}><SearchableSelect ref={scopeSelectRef} value="all" aria-label="Report scope"><option value="all">All records</option><option value="campus" disabled>Campus scope · coming soon</option><option value="department" disabled>Department scope · coming soon</option></SearchableSelect></span>}
           </label>}
           <label className="report-label">Format
-            <span className="report-input cursor-pointer" onClick={(event) => { if (event.target !== formatSelectRef.current) formatSelectRef.current?.showPicker(); }}><select ref={formatSelectRef} value={format} onChange={(event) => setFormat(event.target.value as ExportFormat)}><option value="pdf">PDF · print-ready</option><option value="excel">Excel workbook</option><option value="csv">CSV spreadsheet</option></select><LuChevronDown size={14} /></span>
+            <span className="report-input cursor-pointer" onClick={(event) => { if (event.target !== formatSelectRef.current) formatSelectRef.current?.showPicker(); }}><SearchableSelect ref={formatSelectRef} value={format} onChange={(event) => setFormat(event.target.value as ExportFormat)}><option value="pdf">PDF · print-ready</option><option value="excel">Excel workbook</option><option value="csv">CSV spreadsheet</option></SearchableSelect><LuChevronDown size={14} /></span>
           </label>
           <div className="flex items-end"><button type="button" className="primary-button w-full xl:w-auto" onClick={() => void generate()} disabled={busy || !selectedType || (audience === 'finance' && selected?.audience !== 'finance')}>{busy ? 'Generating…' : 'Generate report'}</button></div>
         </div>
@@ -382,7 +383,7 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
         {audience === 'finance' && <div className="mt-3 flex flex-wrap gap-3">{selected?.filters.includes('department') && <label className="report-label">Department ID<input className="report-input" inputMode="numeric" value={scopeIds.department} onChange={(event) => setScopeIds((current) => ({ ...current, department: event.target.value.replace(/\D/g, '') }))} placeholder="Any department" /></label>}{selected?.filters.includes('campus') && <label className="report-label">Campus ID<input className="report-input" inputMode="numeric" value={scopeIds.campus} onChange={(event) => setScopeIds((current) => ({ ...current, campus: event.target.value.replace(/\D/g, '') }))} placeholder="Any campus" /></label>}</div>}
         {selectedType === 'system_activity' && <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <label className="report-label">Activity module (optional)<input className="report-input" value={activityModule} onChange={(event) => setActivityModule(event.target.value)} placeholder="For example, suppliers" /></label>
-          <label className="report-label">Activity action (optional)<select className="report-input" value={activityAction} onChange={(event) => setActivityAction(event.target.value)}><option value="">All actions</option>{['create', 'update', 'delete', 'view', 'approve', 'reject', 'return', 'login', 'logout', 'configure', 'other'].map((value) => <option value={value} key={value}>{value}</option>)}</select></label>
+          <label className="report-label">Activity action (optional)<SearchableSelect className="report-input" value={activityAction} onChange={(event) => setActivityAction(event.target.value)}><option value="">All actions</option>{['create', 'update', 'delete', 'view', 'approve', 'reject', 'return', 'login', 'logout', 'configure', 'other'].map((value) => <option value={value} key={value}>{value}</option>)}</SearchableSelect></label>
         </div>}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
           <p className={audience === 'finance' ? 'w-full rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-800' : undefined} role={audience === 'finance' ? 'status' : undefined}>{selected?.description ?? (audience === 'finance' ? 'Finance reports are not available yet.' : 'Choose a report type to see its description.')}{audience !== 'finance' ? ' Times shown in EAT.' : ''}</p>

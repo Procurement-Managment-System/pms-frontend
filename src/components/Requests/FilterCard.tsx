@@ -1,4 +1,5 @@
 import { LuFilter, LuRotateCcw } from 'react-icons/lu';
+import { SearchableSelect } from '../../design-system/ui/index.ts';
 
 interface FilterCardProps {
   fromDate: string;
@@ -34,10 +35,10 @@ export default function FilterCard({
         <label>
           <span>Status Requests</span>
           <div className="dashboard-select">
-            <select aria-label="Filter drafts by status" value={status} onChange={(event) => onStatusChange(event.target.value as 'All' | 'Draft')}>
+            <SearchableSelect aria-label="Filter drafts by status" value={status} onChange={(event) => onStatusChange(event.target.value as 'All' | 'Draft')}>
               <option>All</option>
               <option>Draft</option>
-            </select>
+            </SearchableSelect>
             <LuFilter size={12} aria-hidden="true" />
           </div>
         </label>

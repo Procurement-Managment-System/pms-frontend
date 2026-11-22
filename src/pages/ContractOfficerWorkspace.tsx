@@ -33,7 +33,7 @@ import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.ts
 import type { Navigate } from '../types';
 import { contractPreviewData } from '../data/contractPreviewData.ts';
 import { formatMoney } from '../lib/format/index.ts';
-import { SearchInput } from '../design-system/ui/index.ts';
+import { SearchInput, SearchableSelect } from '../design-system/ui/index.ts';
 
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Kampala' });
 const daysLeft = (date: string) =>
@@ -137,14 +137,14 @@ function Field({
         {required ? ' *' : ''}
       </span>
       {children ? (
-        <select
+        <SearchableSelect
           key={Array.isArray(children) ? children.flat().length : 0}
           name={name}
           defaultValue={value ?? ''}
           required={required}
         >
           {children}
-        </select>
+        </SearchableSelect>
       ) : type === 'textarea' ? (
         <textarea name={name} defaultValue={value} required={required} rows={3} maxLength={5000} />
       ) : (
@@ -903,7 +903,7 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
               </nav>
               <div className="operations-toolbar">
                 <div className="min-w-0"><SearchInput value={query} onValueChange={setQuery} placeholder="Find a contract, supplier or department" aria-label="Search contracts" /></div>
-                <select
+                <SearchableSelect
                   aria-label="Filter contract status"
                   value={status}
                   onChange={(event) => setStatus(event.target.value)}
@@ -912,7 +912,7 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
                   {statuses.map((item) => (
                     <option key={item}>{item}</option>
                   ))}
-                </select>
+                </SearchableSelect>
                 <div className="contract-view-switch" aria-label="Contract display">
                   {(['Cards', 'Table'] as const).map((view) => (
                     <button

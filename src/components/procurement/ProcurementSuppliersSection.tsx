@@ -9,7 +9,7 @@ import {
   LuFilter,
   LuX,
 } from 'react-icons/lu';
-import { SearchInput, Select } from '../../design-system/ui/index.ts';
+import { SearchInput, Select, SearchableSelect } from '../../design-system/ui/index.ts';
 
 type Qualification = 'Qualified' | 'Under review' | 'Documents expired' | 'Not recorded';
 type PortalAccess = 'Active' | 'Suspended' | 'Inactive';
@@ -316,7 +316,7 @@ export function ProcurementSuppliersSection({ createRequest }: { createRequest: 
               {(managed.documents ?? []).map((document) => (
                 <div key={document.id}>
                   <span>{document.name}</span>
-                  <select
+                  <SearchableSelect
                     aria-label={`Status of ${document.name}`}
                     value={document.status}
                     disabled={api.busy}
@@ -339,7 +339,7 @@ export function ProcurementSuppliersSection({ createRequest }: { createRequest: 
                     {['Under review', 'Verified', 'Rejected', 'Expired'].map((value) => (
                       <option key={value}>{value}</option>
                     ))}
-                  </select>
+                  </SearchableSelect>
                   <button className="text-button" onClick={() => setPreviewDocument(document)}>
                     Details
                   </button>
@@ -384,7 +384,7 @@ export function ProcurementSuppliersSection({ createRequest }: { createRequest: 
               <div>
                 <dt>Qualification</dt>
                 <dd className={managed.qualification === 'Qualified' ? 'success' : ''}>
-                  <select
+                  <SearchableSelect
                     aria-label="Qualification status"
                     disabled
                     title="Qualification reviews are not available yet"
@@ -398,7 +398,7 @@ export function ProcurementSuppliersSection({ createRequest }: { createRequest: 
                         <option key={value}>{value}</option>
                       ),
                     )}
-                  </select>
+                  </SearchableSelect>
                 </dd>
               </div>
               <div>

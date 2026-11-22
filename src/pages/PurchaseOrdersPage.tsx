@@ -3,6 +3,8 @@ import { LuArrowRight, LuClipboardList, LuFileText, LuPackageCheck, LuSearch, Lu
 import { ApiError } from '../api/client.ts';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { suppliersApi, type ProcurementSupplier } from '../api/suppliers.ts';
+import { purchaseOrdersApi, type PurchaseOrderRecord } from '../api/procurement/purchaseOrders.ts';
+import { evaluationsApi, type SupplierQuoteRecord } from '../api/procurement/evaluations.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import type { Navigate } from '../types';
 import { requestCode } from '../utils/recordCodes.ts';
@@ -45,25 +47,31 @@ export function PurchaseOrdersPage({
 }) {
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
   const [suppliers, setSuppliers] = useState<ProcurementSupplier[]>([]);
+  const [orders, setOrders] = useState<PurchaseOrderRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [supplierLoading, setSupplierLoading] = useState(true);
   const [error, setError] = useState('');
   const [supplierError, setSupplierError] = useState('');
+  const [ordersError, setOrdersError] = useState('');
+  const [quotes, setQuotes] = useState<SupplierQuoteRecord[]>([]);
+  const [selectedQuoteId, setSelectedQuoteId] = useState<number | null>(null);
+  const [quotesLoading, setQuotesLoading] = useState(false);
+  const [quotesError, setQuotesError] = useState('');
   const [activeTab, setActiveTab] = useState<OrderTab>('Ready for PO');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [supplierId, setSupplierId] = useState('');
-  const [poNumber, setPoNumber] = useState('');
-  const [poDate, setPoDate] = useState('');
-  const [awardReference, setAwardReference] = useState('');
-  const [approvedBy, setApprovedBy] = useState('');
+  const [linePrices, setLinePrices] = useState<Record<number, string>>({});
+  const [deliveryAddress, setDeliveryAddress] = useState('');
   const [description, setDescription] = useState('');
   const [deliveryDate, setDeliveryDate] = useState('');
   const [deliveryTerms, setDeliveryTerms] = useState('');
   const [paymentTerms, setPaymentTerms] = useState('');
-  const [totalAmount, setTotalAmount] = useState('');
   const [notes, setNotes] = useState('');
   const [previewReady, setPreviewReady] = useState(false);
+  const [createdOrder, setCreatedOrder] = useState<PurchaseOrderRecord | null>(null);
+  const [savingOrder, setSavingOrder] = useState(false);
+  const [dispatchingId, setDispatchingId] = useState<number | null>(null);
   const [formError, setFormError] = useState('');
   const [actionNotice, setActionNotice] = useState('');
   const [reloadVersion, setReloadVersion] = useState(0);
@@ -74,6 +82,7 @@ export function PurchaseOrdersPage({
     setSupplierLoading(true);
     setError('');
     setSupplierError('');
+    setOrdersError('');
     void requisitionsApi.listApproved(controller.signal)
       .then(setRecords)
       .catch((reason: unknown) => { if (!controller.signal.aborted) setError(apiErrorMessage(reason, 'Approved requisitions could not be loaded.')); })
@@ -82,6 +91,9 @@ export function PurchaseOrdersPage({
       .then((items) => setSuppliers(items.filter((item) => item.status === 'ACTIVE')))
       .catch((reason: unknown) => { if (!controller.signal.aborted) setSupplierError(apiErrorMessage(reason, 'Active suppliers could not be loaded.')); })
       .finally(() => { if (!controller.signal.aborted) setSupplierLoading(false); });
+    void purchaseOrdersApi.list(controller.signal)
+      .then(setOrders)
+      .catch((reason: unknown) => { if (!controller.signal.aborted) setOrdersError(apiErrorMessage(reason, 'Purchase orders could not be loaded.')); });
     return () => controller.abort();
   }, [reloadVersion]);
 
@@ -89,49 +101,113 @@ export function PurchaseOrdersPage({
 
   const approved = useMemo(() => records.filter((record) => record.status === 'APPROVED'), [records]);
   const ready = useMemo(
-    () => approved.filter((record) => Boolean(record.procurement_rule) && record.sourcing_status === 'APPROVED'),
+    () => approved.filter((record) => record.request_type === 'goods' && (record.procurement_method === 'single_source'
+      ? Boolean(record.single_source_purchase)
+      : Boolean(record.procurement_rule) && record.sourcing_status === 'APPROVED')),
     [approved],
   );
   const selected = ready.find((record) => record.id === selectedId) ?? null;
   const selectedSupplier = suppliers.find((item) => String(item.id) === supplierId) ?? null;
+  const selectedQuote = quotes.find((quote) => quote.id === selectedQuoteId) ?? null;
   const total = selected ? requisitionAmount(selected) : null;
-  const readyTotal = ready.reduce((sum, record) => sum + (requisitionAmount(record) ?? 0), 0);
+  const issuedTotal = orders.reduce((sum, order) => sum + Number(order.total || 0), 0);
+  const computedTotal = selected ? selected.items.reduce((sum, item) => sum + (Number(linePrices[item.id]) || 0) * item.quantity, 0) : 0;
   const filteredReady = ready.filter((record) => {
     const query = searchTerm.trim().toLowerCase();
     return !query || [requestCode(record.id), record.title, record.proposed_supplier ?? '', record.procurement_method_display ?? '']
       .some((value) => value.toLowerCase().includes(query));
   });
 
-  const chooseRequisition = (record: RequisitionRecord) => {
+  const chooseRequisition = async (record: RequisitionRecord) => {
     setActionNotice('');
     setSelectedId(record.id);
-    setSupplierId('');
-    setPoNumber(`DRAFT-${requestCode(record.id)}`);
-    setPoDate(new Date().toISOString().slice(0, 10));
-    setAwardReference('');
-    setApprovedBy('');
+    setCreatedOrder(null);
+    setQuotes([]);
+    setSelectedQuoteId(null);
+    setQuotesError('');
+    setSupplierId(record.single_source_purchase?.supplier ? String(record.single_source_purchase.supplier) : '');
+    setLinePrices(Object.fromEntries(record.items.map((item) => [item.id, String(item.unit_price ?? item.estimated_unit_cost ?? '')])));
+    setDeliveryAddress('');
     setDescription(record.title ?? '');
     setDeliveryDate('');
     setDeliveryTerms('');
     setPaymentTerms('');
-    setTotalAmount(requisitionAmount(record)?.toString() ?? '');
     setNotes('');
     setPreviewReady(false);
     setFormError('');
+    if (record.procurement_method === 'single_source') return;
+    setQuotesLoading(true);
+    try {
+      const solicitations = await evaluationsApi.listSolicitations();
+      const closed = solicitations.find((item) => item.requisition === record.id && item.effective_status === 'CLOSED');
+      if (!closed) { setQuotesError('A closed RFQ/RFP is required before an order can be generated.'); return; }
+      const supplierQuotes = await evaluationsApi.listQuotes(closed.id);
+      const awarded = supplierQuotes.filter((quote) => quote.status === 'AWARDED');
+      setQuotes(awarded);
+      if (awarded.length) {
+        setSelectedQuoteId(awarded[0].id);
+        const supplier = suppliers.find((item) => item.name === awarded[0].supplier_name);
+        if (supplier) setSupplierId(String(supplier.id));
+      } else setQuotesError('No awarded supplier quote is available. Complete and record an award before generating the purchase order.');
+    } catch (reason) {
+      setQuotesError(apiErrorMessage(reason, 'The closed solicitation and awarded supplier quote could not be loaded.'));
+    } finally {
+      setQuotesLoading(false);
+    }
   };
 
   const preparePreview = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setFormError('');
     if (!selected) return;
-    if (!supplierId) return setFormError('Choose an active supplier for this preview.');
-    if (!poNumber.trim()) return setFormError('Enter a purchase order number or draft reference.');
-    if (!poDate) return setFormError('Enter the purchase order date.');
-    if (!deliveryDate) return setFormError('Enter the requested delivery date.');
-    if (!paymentTerms) return setFormError('Choose payment terms for this preview.');
-    if (!totalAmount || !Number.isFinite(Number(totalAmount)) || Number(totalAmount) < 0) return setFormError('Enter a valid total amount.');
+    if (!selected.items.length) return setFormError('The approved goods request must include at least one item.');
+    if (!supplierId) return setFormError('Choose an active supplier.');
+    if (selected.procurement_method !== 'single_source' && !selectedQuoteId) return setFormError('Choose the awarded supplier quotation.');
+    if (selectedQuote && selectedSupplier?.name !== selectedQuote.supplier_name) return setFormError('The selected supplier must match the awarded quotation.');
+    if (!deliveryAddress.trim()) return setFormError('Enter the delivery address.');
+    if (!paymentTerms.trim()) return setFormError('Enter the purchase terms.');
+    if (selected.items.some((item) => !Number.isFinite(Number(linePrices[item.id])) || Number(linePrices[item.id]) <= 0)) return setFormError('Enter a positive unit price for each approved item.');
+    if (selectedQuote && Math.abs(computedTotal - Number(selectedQuote.amount)) > 0.01) return setFormError('The item prices must add up to the awarded quotation amount.');
     setPreviewReady(true);
   };
+
+  async function generateOrder() {
+    if (!selected || !previewReady || savingOrder) return;
+    setSavingOrder(true); setFormError(''); setActionNotice('');
+    try {
+      const saved = await purchaseOrdersApi.generate(selected.id, {
+        supplier: Number(supplierId),
+        ...(selectedQuoteId ? { quote: selectedQuoteId } : {}),
+        line_prices: selected.items.map((item) => ({ requisition_item: item.id, unit_price: Number(linePrices[item.id]).toFixed(2) })),
+        delivery_address: deliveryAddress.trim(),
+        expected_delivery_date: deliveryDate || null,
+        terms: [paymentTerms.trim(), deliveryTerms.trim(), notes.trim()].filter(Boolean).join('\n\n'),
+      });
+      setCreatedOrder(saved);
+      setOrders((current) => [saved, ...current.filter((order) => order.id !== saved.id)]);
+      setActionNotice(`${saved.reference} was generated and saved. Review it before dispatching to the supplier.`);
+      window.dispatchEvent(new CustomEvent('greenhill:records-changed', { detail: { path: '/api/purchase-orders/' } }));
+    } catch (reason) {
+      setFormError(apiErrorMessage(reason, 'The purchase order could not be generated.'));
+    } finally {
+      setSavingOrder(false);
+    }
+  }
+
+  async function dispatchOrder(order: PurchaseOrderRecord) {
+    if (dispatchingId != null) return;
+    setDispatchingId(order.id); setActionNotice('');
+    try {
+      const saved = await purchaseOrdersApi.dispatch(order.id);
+      setOrders((current) => current.map((item) => item.id === saved.id ? saved : item));
+      setCreatedOrder(saved);
+      setActionNotice(saved.delivery_status === 'FAILED' ? saved.last_error || 'Dispatch failed. Correct the issue and retry.' : `${saved.reference} was sent to ${saved.supplier_name}.`);
+    } catch (reason) {
+      setFormError(apiErrorMessage(reason, 'The purchase order could not be dispatched.'));
+    } finally {
+      setDispatchingId(null);
+    }
+  }
 
   return (
     <DashboardPageLayout
@@ -160,16 +236,14 @@ export function PurchaseOrdersPage({
                 ))}</div>}
         </section>
       )}
-      {createMode && !selected && <div className="fixed bottom-0 left-[180px] right-0 z-20 flex flex-wrap justify-end gap-2 border-t border-line bg-panel/95 px-6 py-4 shadow-[0_-8px_20px_rgb(15_23_42/0.12)] backdrop-blur max-md:left-0"><button type="button" onClick={() => navigate('Purchase Orders')} className="min-h-10 rounded-lg border border-slate-400 bg-white px-4 py-2 text-xs font-bold text-slate-800 hover:bg-slate-100 dark:border-slate-500 dark:bg-slate-800 dark:text-white dark:hover:bg-slate-700">Cancel</button><button type="button" disabled className="min-h-10 cursor-not-allowed rounded-lg border border-blue-300 bg-blue-100 px-4 py-2 text-xs font-bold text-blue-400 dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-700" title="Select an approved requisition before saving a draft">Save draft</button></div>}
-
       {!createMode && actionNotice && !selected && <p className="m-0 rounded-lg border border-line bg-surface px-3 py-2 text-xs text-content" role="status">{actionNotice}</p>}
 
       {!createMode && <>
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Purchase order summary">
-        <SummaryCard icon={<LuFileText size={18} />} label="POs issued" value="—" detail="PO listing endpoint required" />
+        <SummaryCard icon={<LuFileText size={18} />} label="Purchase orders" value={orders.length} detail="Saved procurement orders" />
         <SummaryCard icon={<LuClipboardList size={18} />} label="Awaiting PO" value={ready.length} detail="Approved and ready" />
-        <SummaryCard icon={<LuPackageCheck size={18} />} label="Total value" value={formatMoney(readyTotal)} detail="Ready requisitions" />
-        <SummaryCard icon={<LuPackageCheck size={18} />} label="Fully delivered" value="—" detail="Delivery status unavailable" />
+        <SummaryCard icon={<LuPackageCheck size={18} />} label="Order value" value={formatMoney(issuedTotal)} detail="Saved purchase orders" />
+        <SummaryCard icon={<LuPackageCheck size={18} />} label="Delivered" value={orders.filter((order) => order.latest_delivery_update?.status === 'DELIVERED').length} detail="Latest delivery update" />
       </section>
 
       <section className="overflow-hidden rounded-xl border border-line bg-panel" aria-labelledby="po-management-heading">
@@ -181,7 +255,21 @@ export function PurchaseOrdersPage({
           {(['Ready for PO', 'Issued POs'] as const).map((tab) => <button key={tab} type="button" role="tab" aria-selected={activeTab === tab} onClick={() => setActiveTab(tab)} className={`shrink-0 border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors ${activeTab === tab ? 'border-accent text-accent' : 'border-transparent text-muted hover:border-accent/40 hover:text-content'}`}>{tab}{tab === 'Ready for PO' ? ` (${ready.length})` : ''}</button>)}
         </div>
         {activeTab === 'Issued POs' ? (
-          <div className="p-10 text-center"><LuSend className="mx-auto text-muted" size={24} aria-hidden="true" /><h3 className="mb-0 mt-3 text-sm font-semibold text-content">Issued orders are not connected</h3><p className="mb-0 mt-1 text-xs text-muted">Issued orders will appear here when available.</p></div>
+          ordersError ? <div className="p-5" role="alert">{ordersError}<button type="button" className="ml-3 underline" onClick={retryLoad}>Retry</button></div> : orders.length === 0 ? <div className="p-10 text-center"><LuSend className="mx-auto text-muted" size={24} aria-hidden="true" /><h3 className="mb-0 mt-3 text-sm font-semibold text-content">No purchase orders yet</h3><p className="mb-0 mt-1 text-xs text-muted">Generated orders will appear here for review and dispatch.</p></div> : <DataTable
+            label="Saved purchase orders"
+            framed={false}
+            minWidthClass="min-w-150"
+            rows={orders}
+            rowKey={(order) => order.id}
+            columns={[
+              { key: 'reference', header: 'PO number', className: 'font-semibold', cell: (order) => order.reference },
+              { key: 'supplier', header: 'Supplier', cell: (order) => order.supplier_name },
+              { key: 'request', header: 'Requisition', cell: (order) => <>{requestCode(order.requisition)}<div className="text-xs text-muted">{order.requisition_title}</div></> },
+              { key: 'total', header: 'Value (UGX)', align: 'end', cell: (order) => formatMoney(order.total) },
+              { key: 'status', header: 'Status', cell: (order) => <Badge tone={order.delivery_status === 'SENT' ? 'success' : order.delivery_status === 'FAILED' ? 'danger' : 'info'}>{order.status.replaceAll('_', ' ')}</Badge> },
+              { key: 'action', header: 'Action', cell: (order) => order.delivery_status === 'SENT' ? <span className="text-xs text-muted">Sent {order.dispatched_at ? new Date(order.dispatched_at).toLocaleDateString() : ''}</span> : <Button size="sm" disabled={dispatchingId === order.id} onClick={() => void dispatchOrder(order)}>{dispatchingId === order.id ? 'Sending…' : order.delivery_status === 'FAILED' ? 'Retry dispatch' : 'Dispatch'}</Button> },
+            ]}
+          />
         ) : <DataTable
           label="Requisitions ready for a purchase order"
           framed={false}
@@ -205,25 +293,33 @@ export function PurchaseOrdersPage({
         />}
       </section>
 
-      <p className="m-0 rounded-lg border border-line bg-surface px-3 py-2 text-[10px] text-muted" role="note">PO listing, dispatch, and delivery status are not yet connected. The queue uses existing requisition and supplier data; previews are not saved or sent.</p>
+      {ordersError && <p className="m-0 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900" role="status">Saved order status could not be refreshed: {ordersError}</p>}
       </>}
 
       {selected && <section className="overflow-hidden rounded-xl border border-line bg-panel" aria-labelledby="prepare-po-heading">
         <div className="border-b border-line p-4"><p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted">Order preparation</p><h2 id="prepare-po-heading" className="m-0 text-base font-bold text-content">Prepare PO · {requestCode(selected.id)}</h2></div>
-        <form className="grid gap-4 p-4" onSubmit={preparePreview}>
-          <div className="rounded-lg border border-line bg-surface p-3"><p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted">Award summary</p><dl className="grid gap-3 text-xs sm:grid-cols-2"><div><dt className="text-muted">Requisition</dt><dd className="mb-0 mt-1 font-semibold text-content">{requestCode(selected.id)}</dd></div><div><dt className="text-muted">Award reference · optional</dt><dd className="mb-0 mt-1"><Input aria-label="Award reference" value={awardReference} onChange={(event) => { setAwardReference(event.target.value); setPreviewReady(false); }} placeholder="Enter if available" className="w-full" /></dd></div><div><dt className="text-muted">Approved by · optional</dt><dd className="mb-0 mt-1"><Input aria-label="Approved by" value={approvedBy} onChange={(event) => { setApprovedBy(event.target.value); setPreviewReady(false); }} placeholder="Enter approver if available" className="w-full" /></dd></div><div><dt className="text-muted">Award value from requisition</dt><dd className="mb-0 mt-1 font-semibold text-content">{total == null ? 'Not provided' : formatMoney(total)}</dd></div></dl></div>
-          <section className="overflow-hidden rounded-lg border border-line" aria-label="Approved goods in purchase order"><div className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-4 bg-table px-3 py-2 text-[10px] font-semibold uppercase tracking-wide text-muted"><span>Item</span><span>Quantity</span><span>Unit price / line total</span></div>{selected.items.length ? selected.items.map((item, index) => <div key={item.id} className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-4 border-t border-line px-3 py-3 text-xs text-content"><span>{itemName(selected, index)}</span><span>{item.quantity}</span><span className="text-right">{item.line_total != null ? formatMoney(Number(item.line_total)) : item.unit_price != null ? formatMoney(Number(item.unit_price) * item.quantity) : 'Price not provided'}</span></div>) : <p className="m-0 p-3 text-xs text-muted">No approved item details were returned. Add missing values in the description and total fields below.</p>}</section>
-          <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1.5 text-xs font-semibold text-content" htmlFor="po-description">Description<Input id="po-description" value={description} onChange={(event) => { setDescription(event.target.value); setPreviewReady(false); }} /></label><label className="grid gap-1.5 text-xs font-semibold text-content" htmlFor="po-number">PO number / draft reference <span className="text-red-600 dark:text-red-300">*</span><Input id="po-number" required value={poNumber} onChange={(event) => { setPoNumber(event.target.value); setPreviewReady(false); }} /></label></div>
-          <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1.5 text-xs font-semibold text-content" htmlFor="po-date">PO date <span className="text-red-600 dark:text-red-300">*</span><Input id="po-date" type="date" required value={poDate} onChange={(event) => { setPoDate(event.target.value); setPreviewReady(false); }} /></label><label className="grid gap-1.5 text-xs font-semibold text-content" htmlFor="po-total">Total amount (UGX) <span className="text-red-600 dark:text-red-300">*</span><Input id="po-total" type="number" min="0" step="1" required value={totalAmount} onChange={(event) => { setTotalAmount(event.target.value); setPreviewReady(false); }} placeholder="Enter amount if missing" /></label></div>
-          {supplierLoading ? <p className="m-0 text-xs text-muted" role="status">Loading active suppliers…</p> : supplierError ? <div className="flex flex-wrap items-center gap-3" role="alert"><p className="m-0 text-xs text-red-700 dark:text-red-300">{supplierError}</p><button type="button" onClick={retryLoad} className="rounded-md border border-line px-2.5 py-1.5 text-[10px] font-semibold text-content">Retry</button></div> : <label className="grid gap-1.5 text-xs font-semibold text-content" htmlFor="po-supplier">Supplier for preview <span className="text-red-600 dark:text-red-300">*</span><Select id="po-supplier" required value={supplierId} onChange={(event) => { setSupplierId(event.target.value); setPreviewReady(false); }}><option value="">Select an active supplier</option>{suppliers.map((supplier) => <option key={supplier.id} value={String(supplier.id)}>{supplier.name} · {supplier.email}</option>)}</Select></label>}
-          <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1.5 text-xs font-semibold text-content" htmlFor="po-delivery-date">Requested delivery date <span className="text-red-600 dark:text-red-300">*</span><Input id="po-delivery-date" type="date" required value={deliveryDate} onChange={(event) => { setDeliveryDate(event.target.value); setPreviewReady(false); }} /></label><label className="grid gap-1.5 text-xs font-semibold text-content" htmlFor="po-payment-terms">Payment terms <span className="text-red-600 dark:text-red-300">*</span><Select id="po-payment-terms" required value={paymentTerms} onChange={(event) => { setPaymentTerms(event.target.value); setPreviewReady(false); }}><option value="">Choose terms</option><option value="upon_delivery">Upon delivery</option><option value="net_30">Net 30 days</option><option value="net_60">Net 60 days</option><option value="as_agreed">As agreed in contract</option></Select></label></div>
+        {createdOrder ? <div className="space-y-4 p-4">
+          <div className="rounded-lg border border-emerald-300 bg-emerald-50 p-4 text-emerald-950 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-100" role="status"><strong>{createdOrder.reference} saved</strong><p className="mb-0 mt-1 text-sm">{createdOrder.supplier_name} · {formatMoney(createdOrder.total, { currency: createdOrder.currency })} · {createdOrder.status.replaceAll('_', ' ')}</p></div>
+          {createdOrder.delivery_status !== 'SENT' && <div className="flex flex-wrap items-center justify-between gap-3"><p className="m-0 text-xs text-muted">Dispatch emails the official purchase order to the supplier.</p><Button disabled={dispatchingId === createdOrder.id} iconStart={<LuSend aria-hidden="true" />} onClick={() => void dispatchOrder(createdOrder)}>{dispatchingId === createdOrder.id ? 'Sending…' : createdOrder.delivery_status === 'FAILED' ? 'Retry dispatch' : 'Dispatch to supplier'}</Button></div>}
+          {createdOrder.delivery_status === 'SENT' && <p className="m-0 text-sm text-emerald-800 dark:text-emerald-200">Dispatched to {createdOrder.supplier_email}.</p>}
+          {actionNotice && <p role="status" className="m-0 rounded-lg border border-line bg-surface px-3 py-2 text-xs">{actionNotice}</p>}
+          {formError && <p role="alert" className="m-0 rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs text-rose-900">{formError}</p>}
+          <Button variant="outline" onClick={() => { setSelectedId(null); setCreatedOrder(null); setActionNotice(''); }}>Back to purchase orders</Button>
+        </div> : <form className="grid gap-4 p-4" onSubmit={preparePreview}>
+          <div className="rounded-lg border border-line bg-surface p-3"><p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted">Approved requisition</p><dl className="grid gap-3 text-xs sm:grid-cols-2"><div><dt className="text-muted">Reference</dt><dd className="mb-0 mt-1 font-semibold text-content">{requestCode(selected.id)}</dd></div><div><dt className="text-muted">Description</dt><dd className="mb-0 mt-1 font-semibold text-content">{description}</dd></div><div><dt className="text-muted">Department</dt><dd className="mb-0 mt-1 font-semibold text-content">{selected.department_name || '—'}</dd></div><div><dt className="text-muted">Awarded amount</dt><dd className="mb-0 mt-1 font-semibold text-content">{selectedQuote ? formatMoney(selectedQuote.amount) : total == null ? 'Not provided' : formatMoney(total)}</dd></div></dl></div>
+          <section className="overflow-hidden rounded-lg border border-line" aria-label="Approved goods in purchase order"><div className="grid grid-cols-[minmax(0,1fr)_auto_180px] gap-4 bg-table px-3 py-2 text-[10px] font-semibold uppercase tracking-wide text-muted"><span>Item</span><span>Quantity</span><span>Unit price (UGX)</span></div>{selected.items.length ? selected.items.map((item, index) => <div key={item.id} className="grid grid-cols-[minmax(0,1fr)_auto_180px] items-center gap-4 border-t border-line px-3 py-3 text-xs text-content"><span>{itemName(selected, index)}</span><span>{item.quantity} {item.unit || ''}</span><Input aria-label={`Unit price for ${itemName(selected, index)}`} type="number" min="0.01" step="0.01" required value={linePrices[item.id] ?? ''} onChange={(event) => { setLinePrices((current) => ({ ...current, [item.id]: event.target.value })); setPreviewReady(false); }} /></div>) : <p className="m-0 p-3 text-xs text-muted">No goods lines were returned. An order requires at least one approved goods item.</p>}</section>
+          {selected.procurement_method !== 'single_source' && (quotesLoading ? <p className="m-0 text-xs text-muted" role="status">Loading awarded supplier quote…</p> : quotesError ? <p className="m-0 text-xs text-amber-800" role="status">{quotesError}</p> : <label className="grid gap-1.5 text-xs font-semibold text-content" htmlFor="po-quote">Awarded quotation <span className="text-red-600">*</span><Select id="po-quote" required value={selectedQuoteId ?? ''} onChange={(event) => { const id = event.target.value ? Number(event.target.value) : null; setSelectedQuoteId(id); const quote = quotes.find((item) => item.id === id); const supplier = suppliers.find((item) => item.name === quote?.supplier_name); if (supplier) setSupplierId(String(supplier.id)); setPreviewReady(false); }}><option value="">Select awarded supplier quote</option>{quotes.map((quote) => <option key={quote.id} value={quote.id}>{quote.supplier_name} · {formatMoney(quote.amount, { currency: quote.currency })}</option>)}</Select></label>)}
+          {supplierLoading ? <p className="m-0 text-xs text-muted" role="status">Loading active suppliers…</p> : supplierError ? <div className="flex flex-wrap items-center gap-3" role="alert"><p className="m-0 text-xs text-red-700 dark:text-red-300">{supplierError}</p><button type="button" onClick={retryLoad} className="rounded-md border border-line px-2.5 py-1.5 text-[10px] font-semibold text-content">Retry</button></div> : selected.procurement_method === 'single_source' ? <p className="m-0 text-xs text-muted">Single-source supplier: {selected.single_source_purchase?.supplier_name || selectedSupplier?.name || 'Supplier unavailable'}</p> : <label className="grid gap-1.5 text-xs font-semibold text-content" htmlFor="po-supplier">Supplier <Select id="po-supplier" required disabled={Boolean(selectedQuote)} value={supplierId} onChange={(event) => { setSupplierId(event.target.value); setPreviewReady(false); }}><option value="">Select an active supplier</option>{suppliers.map((supplier) => <option key={supplier.id} value={String(supplier.id)}>{supplier.name} · {supplier.email}</option>)}</Select>{selectedQuote && !selectedSupplier && <span className="text-red-700">The awarded supplier is not in the active supplier list.</span>}</label>}
+          <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1.5 text-xs font-semibold text-content" htmlFor="po-delivery-address">Delivery address <span className="text-red-600">*</span><Input id="po-delivery-address" required value={deliveryAddress} onChange={(event) => { setDeliveryAddress(event.target.value); setPreviewReady(false); }} placeholder="School, campus, and receiving point" /></label><label className="grid gap-1.5 text-xs font-semibold text-content" htmlFor="po-delivery-date">Expected delivery date<Input id="po-delivery-date" type="date" value={deliveryDate} onChange={(event) => { setDeliveryDate(event.target.value); setPreviewReady(false); }} /></label></div>
+          <label className="grid gap-1.5 text-xs font-semibold text-content" htmlFor="po-payment-terms">Purchase and delivery terms <span className="text-red-600">*</span><Textarea id="po-payment-terms" required value={paymentTerms} onChange={(event) => { setPaymentTerms(event.target.value); setPreviewReady(false); }} placeholder="Payment terms, delivery obligations, and other conditions" /></label>
           <label className="grid gap-1.5 text-xs font-semibold text-content" htmlFor="po-delivery-terms">Delivery terms<Input id="po-delivery-terms" value={deliveryTerms} onChange={(event) => { setDeliveryTerms(event.target.value); setPreviewReady(false); }} placeholder="e.g. DAP — delivered to campus store" /></label>
           <label className="grid gap-1.5 text-xs font-semibold text-content" htmlFor="po-notes">Order notes<Textarea id="po-notes" value={notes} onChange={(event) => { setNotes(event.target.value); setPreviewReady(false); }} placeholder="Optional delivery or fulfilment instructions" /></label>
           {formError && <p className="m-0 text-xs text-red-700 dark:text-red-300" role="alert">{formError}</p>}
           {actionNotice && <p className="m-0 rounded-lg border border-line bg-surface px-3 py-2 text-xs text-content" role="status">{actionNotice}</p>}
-          {previewReady && selectedSupplier && <section className="rounded-lg border border-accent/40 bg-accent/5 p-4" aria-live="polite"><div className="flex items-center justify-between gap-3"><h3 className="m-0 text-sm font-bold text-content">Purchase order preview</h3><span className="rounded-full border border-blue-200 bg-blue-100 px-2.5 py-1 text-[10px] font-semibold text-blue-700 dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-200">Preview only</span></div><dl className="mt-3 grid gap-2 text-xs text-content sm:grid-cols-2"><div><dt className="text-muted">PO reference</dt><dd className="mb-0 mt-1 font-semibold">{poNumber}</dd></div><div><dt className="text-muted">PO date</dt><dd className="mb-0 mt-1 font-semibold">{poDate}</dd></div><div><dt className="text-muted">Supplier</dt><dd className="mb-0 mt-1 font-semibold">{selectedSupplier.name}</dd></div><div><dt className="text-muted">Requested delivery</dt><dd className="mb-0 mt-1 font-semibold">{deliveryDate}</dd></div><div><dt className="text-muted">Payment terms</dt><dd className="mb-0 mt-1 font-semibold">{paymentTerms.replace(/_/g, ' ')}</dd></div><div><dt className="text-muted">Total</dt><dd className="mb-0 mt-1 font-semibold">{formatMoney(Number(totalAmount))}</dd></div></dl>{deliveryTerms.trim() && <p className="mb-0 mt-3 text-xs text-muted">Delivery terms: {deliveryTerms.trim()}</p>}{notes.trim() && <p className="mb-0 mt-3 border-t border-line pt-3 text-xs text-muted">{notes.trim()}</p>}<p className="mb-0 mt-3 text-xs text-muted">This preview has not been saved, assigned an official PO number, or dispatched.</p></section>}
-          <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap justify-end gap-2 border-t border-line bg-panel/95 px-4 py-3 shadow-[0_-8px_20px_rgb(15_23_42/0.08)] backdrop-blur"><button type="button" onClick={() => navigate('Purchase Orders')} className="min-h-10 rounded-lg border border-slate-400 bg-white px-4 py-2 text-xs font-bold text-slate-800 transition-colors hover:bg-slate-100 dark:border-slate-500 dark:bg-slate-800 dark:text-white dark:hover:bg-slate-700">Cancel</button><button type="button" onClick={() => setActionNotice('Draft fields are kept while this screen is open. Drafts cannot be saved permanently until draft storage is connected.')} className="min-h-10 rounded-lg border border-blue-700 bg-blue-700 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-blue-800 dark:border-blue-400 dark:bg-blue-500 dark:hover:bg-blue-600">Save draft</button><button type="submit" className="min-h-10 rounded-lg border border-blue-700 bg-white px-4 py-2 text-xs font-bold text-blue-800 transition-colors hover:bg-blue-50 dark:border-blue-400 dark:bg-slate-800 dark:text-blue-200 dark:hover:bg-slate-700">Prepare order preview</button><button type="button" onClick={() => setActionNotice('Creating and sending purchase orders is not available here yet.')} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-blue-700 bg-blue-700 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-blue-800 dark:border-blue-400 dark:bg-blue-500 dark:hover:bg-blue-600"><LuSend size={14} />Generate PO &amp; dispatch</button></div>
+          {previewReady && selectedSupplier && <section className="rounded-lg border border-accent/40 bg-accent/5 p-4" aria-live="polite"><div className="flex items-center justify-between gap-3"><h3 className="m-0 text-sm font-bold text-content">Purchase order review</h3><span className="rounded-full border border-blue-200 bg-blue-100 px-2.5 py-1 text-[10px] font-semibold text-blue-700 dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-200">Ready to save</span></div><dl className="mt-3 grid gap-2 text-xs text-content sm:grid-cols-2"><div><dt className="text-muted">Official PO reference</dt><dd className="mb-0 mt-1 font-semibold">Assigned on save</dd></div><div><dt className="text-muted">Supplier</dt><dd className="mb-0 mt-1 font-semibold">{selectedSupplier.name}</dd></div><div><dt className="text-muted">Expected delivery</dt><dd className="mb-0 mt-1 font-semibold">{deliveryDate || 'As agreed'}</dd></div><div><dt className="text-muted">Total from item prices</dt><dd className="mb-0 mt-1 font-semibold">{formatMoney(computedTotal)}</dd></div></dl><p className="mb-0 mt-3 border-t border-line pt-3 text-xs text-muted">{paymentTerms}</p></section>}
+          <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap justify-end gap-2 border-t border-line bg-panel/95 px-4 py-3 shadow-[0_-8px_20px_rgb(15_23_42/0.08)] backdrop-blur"><button type="button" onClick={() => navigate('Purchase Orders')} className="min-h-10 rounded-lg border border-slate-400 bg-white px-4 py-2 text-xs font-bold text-slate-800 transition-colors hover:bg-slate-100 dark:border-slate-500 dark:bg-slate-800 dark:text-white dark:hover:bg-slate-700">Cancel</button><button type="submit" className="min-h-10 rounded-lg border border-blue-700 bg-white px-4 py-2 text-xs font-bold text-blue-800 transition-colors hover:bg-blue-50 dark:border-blue-400 dark:bg-slate-800 dark:text-blue-200 dark:hover:bg-slate-700">Review order</button>{previewReady && <Button type="button" disabled={savingOrder || !selectedSupplier || quotesLoading} iconStart={<LuFileText aria-hidden="true" />} onClick={() => void generateOrder()}>{savingOrder ? 'Saving…' : 'Generate purchase order'}</Button>}</div>
         </form>
+        }
       </section>}
     </DashboardPageLayout>
   );

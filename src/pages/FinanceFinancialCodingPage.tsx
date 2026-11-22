@@ -22,7 +22,7 @@ import { FinanceRequiredIndicator } from '../components/finance/FinanceRequiredI
 import { FinanceStatusBadge } from '../components/finance/FinanceStatusBadge.tsx';
 import { formatDate, formatMoney } from '../lib/format/index.ts';
 import { DataTable } from '../components/data/index.ts';
-import { Dialog, Input, SearchInput, Select, Textarea } from '../design-system/ui/index.ts';
+import { Dialog, Input, SearchInput, Select, Textarea, SearchableSelect } from '../design-system/ui/index.ts';
 import { DetailItem, DetailList } from '../components/detail/index.ts';
 
 type CodingTab = 'Cost Centres' | 'Ledger Accounts' | 'Default Mappings' | 'Invoice Verification';
@@ -183,10 +183,10 @@ function DefaultMappingsWorkspace() {
           </div>
 
           <div className="grid gap-2 border-b border-line bg-surface/50 p-3 sm:grid-cols-2 xl:grid-cols-5">
-            <select aria-label="Filter by purchase category" className={selectClass} value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}><option>All Categories</option>{categories.map((category) => <option key={category}>{category}</option>)}</select>
-            <select aria-label="Filter by campus" className={selectClass} value={campusFilter} onChange={(event) => setCampusFilter(event.target.value)}><option>All Campuses</option>{campuses.map((campus) => <option key={campus}>{campus}</option>)}</select>
-            <select aria-label="Filter by department" className={selectClass} value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)}><option>All Departments</option>{departments.map((department) => <option key={department}>{department}</option>)}</select>
-            <select aria-label="Filter by mapping status" className={selectClass} value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option>All Statuses</option><option>Active</option><option>Inactive</option></select>
+            <SearchableSelect aria-label="Filter by purchase category" className={selectClass} value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}><option>All Categories</option>{categories.map((category) => <option key={category}>{category}</option>)}</SearchableSelect>
+            <SearchableSelect aria-label="Filter by campus" className={selectClass} value={campusFilter} onChange={(event) => setCampusFilter(event.target.value)}><option>All Campuses</option>{campuses.map((campus) => <option key={campus}>{campus}</option>)}</SearchableSelect>
+            <SearchableSelect aria-label="Filter by department" className={selectClass} value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)}><option>All Departments</option>{departments.map((department) => <option key={department}>{department}</option>)}</SearchableSelect>
+            <SearchableSelect aria-label="Filter by mapping status" className={selectClass} value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option>All Statuses</option><option>Active</option><option>Inactive</option></SearchableSelect>
             <div className="min-w-0 min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder="Search mappings…" aria-label="Search mappings" /></div>
           </div>
 
@@ -465,9 +465,9 @@ function InvoiceVerificationWorkspace({ selectedInvoice, onSelectInvoice, onBack
     <section className="overflow-x-auto"><div className="flex min-w-[540px] gap-1" aria-label="Filter invoices by verification status">{filterTabs.map((tab) => <button key={tab} type="button" onClick={() => setActiveFilter(tab)} aria-pressed={activeFilter === tab} className={`rounded-lg border-b-2 px-4 py-2.5 text-xs font-semibold ${activeFilter === tab ? 'border-accent bg-accent text-white shadow-sm' : 'border-transparent text-muted hover:bg-surface hover:text-content'}`}>{tab} <span className="ml-1 opacity-75">({counts[tab]})</span></button>)}</div></section>
     <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(220px,1.5fr)_1fr_1fr_1fr_auto]">
       <div className="min-w-0 min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder="Search by invoice no., supplier or PO…" aria-label="Search invoices" /></div>
-      <select aria-label="Filter by supplier" className={fieldClass} value={supplier} onChange={(event) => setSupplier(event.target.value)}><option>All Suppliers</option>{suppliers.map((item) => <option key={item}>{item}</option>)}</select>
-      <select aria-label="Filter by status" className={fieldClass} value={status} onChange={(event) => setStatus(event.target.value)}><option>All Statuses</option>{filterTabs.slice(1).map((item) => <option key={item}>{item}</option>)}</select>
-      <select aria-label="Filter by date range" className={fieldClass} value={dateRange} onChange={(event) => setDateRange(event.target.value)}><option>Any Date</option><option>Last 7 days</option><option>Last 30 days</option><option>This month</option></select>
+      <SearchableSelect aria-label="Filter by supplier" className={fieldClass} value={supplier} onChange={(event) => setSupplier(event.target.value)}><option>All Suppliers</option>{suppliers.map((item) => <option key={item}>{item}</option>)}</SearchableSelect>
+      <SearchableSelect aria-label="Filter by status" className={fieldClass} value={status} onChange={(event) => setStatus(event.target.value)}><option>All Statuses</option>{filterTabs.slice(1).map((item) => <option key={item}>{item}</option>)}</SearchableSelect>
+      <SearchableSelect aria-label="Filter by date range" className={fieldClass} value={dateRange} onChange={(event) => setDateRange(event.target.value)}><option>Any Date</option><option>Last 7 days</option><option>Last 30 days</option><option>This month</option></SearchableSelect>
       <button type="button" onClick={() => { setSearch(''); setSupplier('All Suppliers'); setStatus('All Statuses'); setDateRange('Any Date'); setActiveFilter('All'); setExportNotice(false); }} className="h-9 rounded-lg border-0 bg-transparent px-3 text-xs font-semibold text-content hover:bg-surface">Reset</button>
     </div>
     <DataTable

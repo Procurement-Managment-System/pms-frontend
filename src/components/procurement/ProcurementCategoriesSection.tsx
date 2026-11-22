@@ -12,7 +12,7 @@ import {
   LuTrash2,
   LuX,
 } from 'react-icons/lu';
-import { SearchInput } from '../../design-system/ui/index.ts';
+import { SearchInput, SearchableSelect } from '../../design-system/ui/index.ts';
 
 type CategoryType = 'Goods' | 'Services';
 type CategoryStatus = 'Active' | 'Inactive';
@@ -147,7 +147,7 @@ export function ProcurementCategoriesSection({
               setQuery(value);
               setPage(1);
             }} placeholder="Search category name or code" /></div>
-        <select
+        <SearchableSelect
           value={type}
           onChange={(event) => {
             setType(event.target.value);
@@ -158,8 +158,8 @@ export function ProcurementCategoriesSection({
           <option>Goods & services</option>
           <option>Goods</option>
           <option>Services</option>
-        </select>
-        <select
+        </SearchableSelect>
+        <SearchableSelect
           value={status}
           onChange={(event) => {
             setStatus(event.target.value);
@@ -170,7 +170,7 @@ export function ProcurementCategoriesSection({
           <option>All statuses</option>
           <option>Active</option>
           <option>Inactive</option>
-        </select>
+        </SearchableSelect>
       </div>
 
       <section className="card category-card">
@@ -316,7 +316,7 @@ export function ProcurementCategoriesSection({
                 </label>
                 <label>
                   Type
-                  <select
+                  <SearchableSelect
                     required
                     value={draft.type}
                     onChange={(event) =>
@@ -328,11 +328,11 @@ export function ProcurementCategoriesSection({
                     </option>
                     <option>Goods</option>
                     <option>Services</option>
-                  </select>
+                  </SearchableSelect>
                 </label>
                 <label>
                   Status
-                  <select
+                  <SearchableSelect
                     value={draft.status}
                     onChange={(event) =>
                       setDraft({ ...draft, status: event.target.value as CategoryStatus })
@@ -340,7 +340,7 @@ export function ProcurementCategoriesSection({
                   >
                     <option>Active</option>
                     <option>Inactive</option>
-                  </select>
+                  </SearchableSelect>
                 </label>
                 <label className="item-description">
                   Description

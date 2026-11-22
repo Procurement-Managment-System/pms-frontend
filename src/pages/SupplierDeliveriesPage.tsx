@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { LuCircleCheck, LuClock3, LuFilter, LuPackage, LuTruck } from 'react-icons/lu';
 import { DataTable, ProgressCell } from '../components/data/index.ts';
 import { StatusBadge } from '../components/status/StatusBadge.tsx';
-import { Button, SearchInput } from '../design-system/ui/index.ts';
+import { Button, SearchInput, SearchableSelect } from '../design-system/ui/index.ts';
 import { supplierDeliveryStatus } from '../lib/status/index.ts';
 
 const deliveries = [
@@ -24,7 +24,7 @@ export function SupplierDeliveriesPage() {
     <header><h1>Deliveries</h1><p>Track and manage delivery of goods and services for your purchase orders.</p></header>
     <div className="supplier-delivery-kpis"><article className="all"><LuPackage/><strong>12</strong><span>Total Deliveries</span></article><article className="done"><LuCircleCheck/><strong>7</strong><span>Delivered</span></article><article className="transit"><LuTruck/><strong>3</strong><span>In Transit</span></article><article className="pending"><LuClock3/><strong>1</strong><span>Pending</span></article><article className="delayed"><LuClock3/><strong>1</strong><span>Delayed</span></article></div>
     <nav className="supplier-delivery-tabs" aria-label="Filter deliveries">{states.map(s=><button key={s} className={tab===s?'active':''} onClick={()=>setTab(s)} type="button">{s}{s==='All Deliveries'?` (${deliveries.length})`: ` (${count(s)})`}</button>)}</nav>
-    <div className="supplier-delivery-filters"><SearchInput value={search} onValueChange={setSearch} placeholder="Search by PO number, delivery note or item…" /><select value={status} onChange={e=>setStatus(e.target.value)} aria-label="Filter by status"><option>All Status</option>{states.slice(1).map(s=><option key={s}>{s}</option>)}</select><button type="button" onClick={()=>{setSearch('');setStatus('All Status');setTab('All Deliveries')}}><LuFilter/>Filters</button></div>
+    <div className="supplier-delivery-filters"><SearchInput value={search} onValueChange={setSearch} placeholder="Search by PO number, delivery note or item…" /><SearchableSelect value={status} onChange={e=>setStatus(e.target.value)} aria-label="Filter by status"><option>All Status</option>{states.slice(1).map(s=><option key={s}>{s}</option>)}</SearchableSelect><button type="button" onClick={()=>{setSearch('');setStatus('All Status');setTab('All Deliveries')}}><LuFilter/>Filters</button></div>
     <DataTable
       label="Deliveries"
       rows={filtered}

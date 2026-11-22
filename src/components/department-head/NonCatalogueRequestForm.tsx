@@ -8,6 +8,7 @@ import '../../styles/department-head/createPurchaseRequest.css';
 import '../../styles/department-head/nonCatalogueRequest.css';
 import { AttachmentPreviewList, useLocalFilePreviews } from '../Requests/AttachmentPreview.tsx';
 import { MAX_SUPPORTING_DOCUMENT_SIZE } from '../../utils/requisitionFormUtils.ts';
+import { SearchableSelect } from '../../design-system/ui/index.ts';
 
 type ItemType = 'Goods' | 'Services';
 type FormValues = {
@@ -275,7 +276,7 @@ export function NonCatalogueRequestForm({ open, dark, onClose, onSubmitted, init
                 <label className="purchase-field"><span>Department <b>*</b></span><input required readOnly value={organisation?.department_name || ''} placeholder={organisation ? 'Not assigned' : 'Loading your department…'} /></label>
                 <label className="purchase-field"><span>Cost centre</span><input value={values.costCentre} onChange={(e) => update('costCentre', e.target.value)} placeholder="Enter cost centre code or name" /></label>
                 <label className="purchase-field"><span>Category <b>*</b></span><input required value={values.category} onChange={(e) => update('category', e.target.value)} /></label>
-                <label className="purchase-field"><span>Priority</span><select value={values.priority} onChange={(e) => update('priority', e.target.value as FormValues['priority'])}><option>Normal</option><option>Emergency</option></select></label>
+                <label className="purchase-field"><span>Priority</span><SearchableSelect value={values.priority} onChange={(e) => update('priority', e.target.value as FormValues['priority'])}><option>Normal</option><option>Emergency</option></SearchableSelect></label>
                 <label className="non-catalogue-emergency"><input type="checkbox" checked={values.priority === 'Emergency'} onChange={(e) => update('priority', e.target.checked ? 'Emergency' : 'Normal')} /><span><strong>Emergency request</strong><small>Requires urgent review</small></span></label>
               </div>
             </section>
@@ -332,7 +333,7 @@ export function NonCatalogueRequestForm({ open, dark, onClose, onSubmitted, init
                 <span><strong>Delegate technical specifications</strong><small>Assign a technical colleague to complete the item details.</small></span>
               </label>
               {values.delegateTechnicalSpecifications && <div className="non-catalogue-delegation-fields">
-                <label className="purchase-field"><span>Delegate <b>*</b></span><select required value={values.delegate} onChange={(e) => { update('delegate', e.target.value); setDelegateError(''); }} aria-invalid={Boolean(delegateError)} disabled={users.loading}><option value="">{users.loading ? 'Loading users…' : 'Select a colleague'}</option>{userOptions.map((user) => <option key={user.id} value={String(user.id)}>{user.full_name || user.username}</option>)}</select>{users.error && <small className="non-catalogue-error" role="alert">Couldn't load users: {users.error}</small>}{delegateError && <small className="non-catalogue-error" role="alert">{delegateError}</small>}</label>
+                <label className="purchase-field"><span>Delegate <b>*</b></span><SearchableSelect required value={values.delegate} onChange={(e) => { update('delegate', e.target.value); setDelegateError(''); }} aria-invalid={Boolean(delegateError)} disabled={users.loading}><option value="">{users.loading ? 'Loading users…' : 'Select a colleague'}</option>{userOptions.map((user) => <option key={user.id} value={String(user.id)}>{user.full_name || user.username}</option>)}</SearchableSelect>{users.error && <small className="non-catalogue-error" role="alert">Couldn't load users: {users.error}</small>}{delegateError && <small className="non-catalogue-error" role="alert">{delegateError}</small>}</label>
                 <label className="purchase-field"><span>Note to delegate <small>Optional</small></span><textarea rows={2} value={values.delegateNote} onChange={(e) => update('delegateNote', e.target.value)} placeholder="Add context or guidance for the delegate" /></label>
                 <div className="non-catalogue-delegation-status"><span>Delegation status</span><b>{delegationStatus}</b></div>
               </div>}

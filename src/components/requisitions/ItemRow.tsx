@@ -5,6 +5,7 @@ import type { RequestKind, RequisitionItem } from '../../types';
 import type { LookupOption } from '../../api/requisitions/LookupService.ts';
 import { amountKeyFor } from '../../types/requisition.ts';
 import { FormField } from './formPrimitives.tsx';
+import { SearchableSelect } from '../../design-system/ui/index.ts';
 
 const COPY = {
   goods: {
@@ -101,20 +102,20 @@ export function ItemRow({
         <div className="requisition-line-details">
           <FormField id={idFor('name')} label={copy.catalogueLabel} error={errorFor('name')}>
             {(control) => (
-              <select
+              <SearchableSelect
                 {...control}
                 value={item.isCustom ? 'other' : (item.catalogueItemId ?? '')}
                 onChange={(e) => selectCatalogueItem(e.target.value)}
               >
                 <option value="">{copy.catalogueHint}</option>
                 {catalogue.map((option) => (
-                  <option key={option.id} value={option.id}>
+                  <option key={option.id} value={option.id} data-search={[option.code, ...(option.categories ?? [])].filter(Boolean).join(' ')}>
                     {option.name}
                     {option.category ? ` · ${option.category}` : ''}
                   </option>
                 ))}
-                <option value="other">Other (not in catalogue)</option>
-              </select>
+                <option value="other" data-pinned="">Other (not in catalogue)</option>
+              </SearchableSelect>
             )}
           </FormField>
 

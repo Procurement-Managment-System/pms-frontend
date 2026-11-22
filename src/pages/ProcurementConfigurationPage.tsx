@@ -5,7 +5,7 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { LuArrowRight, LuTrash2, LuX } from 'react-icons/lu';
 import { ProcurementCategoriesSection } from '../components/procurement/ProcurementCategoriesSection.tsx';
 import { SupplierManagementWorkspace } from '../components/procurement/SupplierManagementWorkspace.tsx';
-import { SearchInput } from '../design-system/ui/index.ts';
+import { SearchInput, SearchableSelect } from '../design-system/ui/index.ts';
 
 type ItemType = 'Goods' | 'Service';
 type ItemStatus = 'Approved' | 'Submitted to Finance' | 'Under review' | 'Rejected';
@@ -169,7 +169,7 @@ export function ProcurementConfigurationPage({
         <>
           <div className="catalogue-filters">
             <div className="min-w-0"><SearchInput value={query} onValueChange={setQuery} placeholder="Search item or catalogue code" /></div>
-            <select
+            <SearchableSelect
               aria-label="Filter by category"
               value={category}
               onChange={(event) => setCategory(event.target.value)}
@@ -178,8 +178,8 @@ export function ProcurementConfigurationPage({
               {categories.map((name) => (
                 <option key={name}>{name}</option>
               ))}
-            </select>
-            <select
+            </SearchableSelect>
+            <SearchableSelect
               aria-label="Filter by item type"
               value={type}
               onChange={(event) => setType(event.target.value)}
@@ -187,8 +187,8 @@ export function ProcurementConfigurationPage({
               <option>Goods & services</option>
               <option>Goods</option>
               <option>Service</option>
-            </select>
-            <select
+            </SearchableSelect>
+            <SearchableSelect
               aria-label="Filter by approval status"
               value={status}
               onChange={(event) => setStatus(event.target.value)}
@@ -197,7 +197,7 @@ export function ProcurementConfigurationPage({
               <option>Approved</option>
               <option>Under review</option>
               <option>Rejected</option>
-            </select>
+            </SearchableSelect>
           </div>
 
           <section className="card catalogue-card">
@@ -374,7 +374,7 @@ export function ProcurementConfigurationPage({
                 </label>
                 <label>
                   Category
-                  <select
+                  <SearchableSelect
                     disabled={editingReadOnly}
                     value={draft.category}
                     onChange={(event) => setDraft({ ...draft, category: event.target.value })}
@@ -388,11 +388,11 @@ export function ProcurementConfigurationPage({
                         {name}
                       </option>
                     ))}
-                  </select>
+                  </SearchableSelect>
                 </label>
                 <label>
                   Type
-                  <select
+                  <SearchableSelect
                     disabled={editingReadOnly}
                     value={draft.type}
                     onChange={(event) =>
@@ -405,7 +405,7 @@ export function ProcurementConfigurationPage({
                     </option>
                     <option>Goods</option>
                     <option>Service</option>
-                  </select>
+                  </SearchableSelect>
                 </label>
                 <label className="item-description">
                   Specification

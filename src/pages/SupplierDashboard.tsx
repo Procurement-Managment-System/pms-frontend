@@ -7,6 +7,7 @@ import { ActivityChart } from '../components/admin-dashboard/ActivityChart.tsx';
 import { AdminActivityCharts } from '../components/admin-dashboard/AdminActivityCharts.tsx';
 import { AccountOverview } from '../components/admin-dashboard/AccountOverview.tsx';
 import { DashboardPanel } from '../components/dashboard/index.ts';
+import { SearchableSelect } from '../design-system/ui/index.ts';
 
 const submissionPoints = [
   ['2026-10-13', 2], ['2026-10-15', 1], ['2026-10-17', 3], ['2026-10-19', 2],
@@ -34,10 +35,10 @@ export function SupplierDashboard() {
     filters: <DashboardFilters onReset={() => { setCategory('All'); setStatus('All'); }}>
       <label><span>From</span><div className="supplier-filter-field"><input type="date" aria-label="From date" value="2026-10-12" readOnly /></div></label>
       <label><span>To</span><div className="supplier-filter-field"><input type="date" aria-label="To date" value="2026-11-10" readOnly /></div></label>
-      <label><span>Workspace</span><div className="supplier-filter-field"><select aria-label="Workspace"><option>All zones</option><option>Central</option><option>Eastern</option></select></div></label>
-      <label><span>Category</span><div className="supplier-filter-field"><select aria-label="Category" value={category} onChange={(e) => setCategory(e.target.value)}><option>All</option>{categories.map(([name]) => <option key={name}>{name}</option>)}</select></div></label>
-      <label><span>Purchase order</span><div className="supplier-filter-field"><select aria-label="Purchase order"><option>All</option>{orders.map(([po]) => <option key={po}>{po}</option>)}</select></div></label>
-      <label><span>Status</span><div className="supplier-filter-field"><select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)}><option>All</option><option>Approved</option><option>Pending</option><option>Rejected</option></select></div></label>
+      <label><span>Workspace</span><div className="supplier-filter-field"><SearchableSelect aria-label="Workspace"><option>All zones</option><option>Central</option><option>Eastern</option></SearchableSelect></div></label>
+      <label><span>Category</span><div className="supplier-filter-field"><SearchableSelect aria-label="Category" value={category} onChange={(e) => setCategory(e.target.value)}><option>All</option>{categories.map(([name]) => <option key={name}>{name}</option>)}</SearchableSelect></div></label>
+      <label><span>Purchase order</span><div className="supplier-filter-field"><SearchableSelect aria-label="Purchase order"><option>All</option>{orders.map(([po]) => <option key={po}>{po}</option>)}</SearchableSelect></div></label>
+      <label><span>Status</span><div className="supplier-filter-field"><SearchableSelect aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)}><option>All</option><option>Approved</option><option>Pending</option><option>Rejected</option></SearchableSelect></div></label>
     </DashboardFilters>,
     statistics: <DashboardStats cards={stats} />,
     activity: <ActivityChart

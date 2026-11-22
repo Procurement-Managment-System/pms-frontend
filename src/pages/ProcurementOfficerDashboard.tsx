@@ -14,7 +14,6 @@ import {
   LuBuilding2,
   LuChartNoAxesColumn,
   LuClipboardList,
-  LuPlus,
   LuShoppingCart,
 } from 'react-icons/lu';
 import {
@@ -23,6 +22,10 @@ import {
 } from '../api/requisitions/requisitions.ts';
 import { procurementBudgetSummaryApi, type ProcurementBudgetSummary } from '../api/procurement/budgetSummary.ts';
 import { suppliersApi, type ProcurementSupplier } from '../api/suppliers.ts';
+import { purchaseOrdersApi, type PurchaseOrderRecord } from '../api/procurement/purchaseOrders.ts';
+import { evaluationsApi, type BidEvaluationRecord, type ProcurementSolicitationRecord } from '../api/procurement/evaluations.ts';
+import { notificationsApi, type NotificationRecord } from '../api/activity/notifications.ts';
+import { externalApprovalsApi, type ExternalApprovalLinkRecord } from '../api/procurement/externalApprovals.ts';
 import { OverviewGauge, OverviewStatusChart } from '../components/layout/OverviewCharts.tsx';
 import { DashboardPanel, PanelLink } from '../components/dashboard/index.ts';
 import { RoleDashboardLayout } from '../components/layout/RoleDashboardLayout.tsx';
@@ -34,6 +37,7 @@ import { StatusBadge } from '../components/status/StatusBadge.tsx';
 import { CHART_COLOURS, seriesColour } from '../lib/chart/colours.ts';
 import { Button, Select } from '../design-system/ui/index.ts';
 import { DataTable } from '../components/data/index.ts';
+import { nextProcurementStep, type ProcurementNextStep } from '../lib/procurement/nextStep.ts';
 
 const statusColors: Record<string, string> = {
   'Pending review': CHART_COLOURS.amber,
@@ -59,10 +63,23 @@ function BudgetUtilizationGauge({ summary }: { summary: ProcurementBudgetSummary
     right={{ value: formatMoney(summary.allocated), label: 'Total' }} />;
 }
 
-export function ProcurementOfficerDashboard({ navigate }: { navigate: Navigate }) {
+const stepOrder: Record<ProcurementNextStep['tone'], number> = { action: 0, waiting: 1, done: 2 };
+const stepTone: Record<ProcurementNextStep['tone'], string> = {
+  action: 'border-accent/40 bg-accent/10 text-accent hover:bg-accent hover:text-white',
+  waiting: 'border-line bg-surface text-muted hover:text-content',
+  done: 'border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300',
+};
+
+export function ProcurementOfficerDashboard({ navigate, onOpenStage }: { navigate: Navigate; onOpenStage?: (stage: string) => void }) {
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
   const [suppliers, setSuppliers] = useState<ProcurementSupplier[]>([]);
+  const [orders, setOrders] = useState<PurchaseOrderRecord[]>([]);
+  const [solicitations, setSolicitations] = useState<ProcurementSolicitationRecord[]>([]);
+  const [evaluations, setEvaluations] = useState<BidEvaluationRecord[]>([]);
+  const [notifications, setNotifications] = useState<NotificationRecord[]>([]);
+  const [externalLinks, setExternalLinks] = useState<ExternalApprovalLinkRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [workflowDataLoading, setWorkflowDataLoading] = useState(true);
   const [error, setError] = useState('');
   const [supplierUnavailable, setSupplierUnavailable] = useState(false);
   const [budgetSummary, setBudgetSummary] = useState<ProcurementBudgetSummary | null>(null);
@@ -74,6 +91,7 @@ export function ProcurementOfficerDashboard({ navigate }: { navigate: Navigate }
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
+    setWorkflowDataLoading(true);
     setBudgetLoading(true);
     setError('');
     setBudgetError('');
@@ -82,7 +100,12 @@ export function ProcurementOfficerDashboard({ navigate }: { navigate: Navigate }
       requisitionsApi.listApproved(controller.signal),
       suppliersApi.listActive(controller.signal),
       procurementBudgetSummaryApi.get(controller.signal),
-    ]).then(([requisitionResult, supplierResult, budgetResult]) => {
+      purchaseOrdersApi.list(controller.signal),
+      evaluationsApi.listSolicitations(controller.signal),
+      evaluationsApi.listEvaluations(controller.signal),
+      notificationsApi.list(controller.signal),
+      externalApprovalsApi.list(controller.signal),
+    ]).then(([requisitionResult, supplierResult, budgetResult, ordersResult, solicitationsResult, evaluationsResult, notificationsResult, externalLinksResult]) => {
       if (controller.signal.aborted) return;
       if (requisitionResult.status === 'fulfilled') {
         setRecords(requisitionResult.value.sort((a, b) => b.updated_at.localeCompare(a.updated_at)));
@@ -102,7 +125,12 @@ export function ProcurementOfficerDashboard({ navigate }: { navigate: Navigate }
         setBudgetSummary(null);
         setBudgetError(budgetResult.reason instanceof Error ? budgetResult.reason.message : 'Budget summary could not be loaded.');
       }
-    }).finally(() => { if (!controller.signal.aborted) { setLoading(false); setBudgetLoading(false); } });
+      setOrders(ordersResult.status === 'fulfilled' ? ordersResult.value : []);
+      setSolicitations(solicitationsResult.status === 'fulfilled' ? solicitationsResult.value : []);
+      setEvaluations(evaluationsResult.status === 'fulfilled' ? evaluationsResult.value : []);
+      setNotifications(notificationsResult.status === 'fulfilled' ? notificationsResult.value : []);
+      setExternalLinks(externalLinksResult.status === 'fulfilled' ? externalLinksResult.value : []);
+    }).finally(() => { if (!controller.signal.aborted) { setLoading(false); setBudgetLoading(false); setWorkflowDataLoading(false); } });
     return () => controller.abort();
   }, [revision]);
 
@@ -117,7 +145,22 @@ export function ProcurementOfficerDashboard({ navigate }: { navigate: Navigate }
 
   const methodApprovals = records.filter((record) => record.sourcing_status === 'PENDING_APPROVAL').length;
   const readyToSource = records.filter((record) => record.status === 'APPROVED' && (!record.sourcing_status || ['NOT_ASSIGNED', 'DRAFT'].includes(record.sourcing_status))).length;
-  const readyForPurchaseOrder = records.filter((record) => record.status === 'APPROVED' && Boolean(record.procurement_rule) && record.sourcing_status === 'APPROVED').length;
+  const readyForPurchaseOrder = records.filter((record) => record.status === 'APPROVED' && record.request_type === 'goods' && (
+    (Boolean(record.procurement_rule) && record.sourcing_status === 'APPROVED') || Boolean(record.single_source_purchase)
+  )).length;
+  const activeSourcing = solicitations.filter((item) => item.effective_status === 'PUBLISHED').length;
+  const pendingEvaluations = solicitations.filter((item) => item.effective_status === 'CLOSED' && !evaluations.some((evaluation) => evaluation.requisition === item.requisition)).length;
+  const pendingDispatch = orders.filter((order) => order.delivery_status !== 'SENT').length;
+  const failedDispatch = orders.filter((order) => order.delivery_status === 'FAILED').length;
+  const queue = useMemo(() => records
+    .filter((record) => record.status === 'APPROVED')
+    .map((record) => ({ record, step: nextProcurementStep(record, { solicitations, evaluations, orders }) }))
+    .sort((a, b) => stepOrder[a.step.tone] - stepOrder[b.step.tone] || b.record.updated_at.localeCompare(a.record.updated_at)),
+  [records, solicitations, evaluations, orders]);
+  const awardsToMake = queue.filter(({ step }) => step.stage === 'Award').length;
+  const openStep = (step: ProcurementNextStep) => (step.stage && onOpenStage ? onOpenStage(step.stage) : navigate(step.page));
+  const unreadAlerts = notifications.filter((item) => !item.is_read).length;
+  const activeExternalApprovals = externalLinks.filter((item) => item.is_active && !item.is_expired && !item.is_used).length;
   const statusData = [
     { name: 'Pending review', value: methodApprovals },
     { name: 'Approved', value: countStatuses(records, ['APPROVED']) },
@@ -144,10 +187,10 @@ export function ProcurementOfficerDashboard({ navigate }: { navigate: Navigate }
       title="Overview"
       description="A quick look at requisitions, purchase orders, sourcing activity and supplier readiness."
       className="procurement-role-dashboard procurement-officer-dashboard"
-      actions={<Button iconStart={<LuPlus aria-hidden="true" />} onClick={() => navigate('Create Requisition')}>New Request</Button>}
+      actions={<Button onClick={() => navigate('Create Requisition')}>New Request</Button>}
       metrics={[
         { label: 'Approved Requisitions', value: loading ? '…' : records.length, detail: 'Completed approval workflow', icon: LuClipboardList, tone: 'green' },
-        { label: 'Purchase Orders', value: '—', detail: 'Count is not available from the current API', icon: LuShoppingCart, tone: 'violet' },
+        { label: 'Purchase Orders', value: workflowDataLoading ? '…' : orders.length, detail: workflowDataLoading ? 'Loading order status' : `${pendingDispatch} awaiting supplier dispatch`, icon: LuShoppingCart, tone: 'violet' },
         { label: 'Ready to Source', value: loading ? '…' : readyToSource, detail: 'Approved requisitions needing a method', icon: LuChartNoAxesColumn, tone: 'amber' },
         { label: 'Active Suppliers', value: loading ? '…' : supplierUnavailable ? '—' : suppliers.length, detail: supplierUnavailable ? 'Supplier records are unavailable' : 'Available supplier records', icon: LuBuilding2, tone: 'blue' },
       ]}
@@ -182,15 +225,15 @@ export function ProcurementOfficerDashboard({ navigate }: { navigate: Navigate }
       </div>
 
       <div className="overview-bottom grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]">
-        <DashboardPanel title="Recent Approved Requisitions" action={<PanelLink onClick={() => navigate('Requisitions')} />}>
+        <DashboardPanel title="Approved Requisitions · Next Steps" action={<PanelLink onClick={() => navigate('Requisitions')} />}>
           <DataTable
-            label="Recent approved requisitions"
+            label="Approved requisitions and their next steps"
             framed={false}
-            minWidthClass="min-w-135"
-            rows={records.slice(0, 5)}
+            minWidthClass="min-w-160"
+            rows={queue.slice(0, 6).map(({ record, step }) => ({ ...record, nextStep: step }))}
             rowKey={(row) => row.id}
-            loading={loading}
-            empty={{ title: 'No requisitions yet' }}
+            loading={loading || workflowDataLoading}
+            empty={{ title: 'No approved requisitions are waiting' }}
             columns={[
               {
                 key: 'title',
@@ -211,6 +254,7 @@ export function ProcurementOfficerDashboard({ navigate }: { navigate: Navigate }
               { key: 'department', header: 'Department', className: 'text-muted', cell: (row) => row.department_name || '—' },
               { key: 'estimate', header: 'Estimate', align: 'end', cell: (row) => formatMoney(row.estimated_total) },
               { key: 'status', header: 'Status', cell: (row) => <StatusBadge status={requisitionStatus(row.status)} /> },
+              { key: 'next', header: 'Next step', cell: (row) => <button type="button" onClick={() => openStep(row.nextStep)} className={`whitespace-nowrap rounded-full border px-2.5 py-1 text-[10px] font-semibold transition-colors ${stepTone[row.nextStep.tone]}`} aria-label={`${row.nextStep.label} for ${requestCode(row.id)}`}>{row.nextStep.label}</button> },
               { key: 'updated', header: 'Updated', className: 'text-muted', cell: (row) => formatDate(row.updated_at) },
             ]}
           />
@@ -220,8 +264,13 @@ export function ProcurementOfficerDashboard({ navigate }: { navigate: Navigate }
             {[
               { title: 'Review sourcing method approvals', count: methodApprovals, page: 'Requisitions', detail: 'Awaiting method decision' },
               { title: 'Assign sourcing methods', count: readyToSource, page: 'Requisitions', detail: 'Approved and ready to source' },
-              { title: 'Prepare purchase orders', count: readyForPurchaseOrder, page: 'Purchase Orders', detail: 'Ready for PO preparation' },
-            ].map((task) => <button type="button" key={task.title} onClick={() => navigate(task.page)} className="flex w-full items-start gap-3 py-3 text-left first:pt-1 last:pb-1 hover:bg-surface/70"><span className="mt-0.5 grid size-4 shrink-0 place-items-center rounded border border-line bg-panel" aria-hidden="true" /> <span className="min-w-0 flex-1"><strong className="block text-[11px] font-medium text-content">{task.title}</strong><span className="mt-1 block text-[10px] text-muted">{loading ? 'Loading…' : `${task.count} · ${task.detail}`}</span></span><span className="sr-only">Open {task.page}</span></button>)}
+              { title: 'Active sourcing activities', count: activeSourcing, page: 'Sourcing & RFQs', detail: 'Published RFQs and RFPs' },
+              { title: 'Review pending evaluations', count: pendingEvaluations, page: 'Bid Evaluation', detail: 'Closed competitions to evaluate' },
+              { title: 'Make awards', count: awardsToMake, page: 'Bid Evaluation', stage: 'Award', detail: 'Evaluations recommending an award' },
+              { title: 'Prepare purchase orders', count: readyForPurchaseOrder, page: 'Purchase Orders', detail: 'Approved and ready to order' },
+              { title: 'Dispatch generated orders', count: pendingDispatch, page: 'Purchase Order Tracking', detail: failedDispatch ? `${failedDispatch} failed to send` : 'Saved orders not yet sent' },
+              { title: 'Unread procurement alerts', count: unreadAlerts, page: 'Notifications', detail: `${activeExternalApprovals} active external approvals` },
+            ].map((task) => <button type="button" key={task.title} onClick={() => ('stage' in task && task.stage && onOpenStage ? onOpenStage(task.stage) : navigate(task.page))} className="flex w-full items-start gap-3 py-3 text-left first:pt-1 last:pb-1 hover:bg-surface/70"><span className="mt-0.5 grid size-4 shrink-0 place-items-center rounded border border-line bg-panel" aria-hidden="true" /> <span className="min-w-0 flex-1"><strong className="block text-[11px] font-medium text-content">{task.title}</strong><span className="mt-1 block text-[10px] text-muted">{loading || workflowDataLoading ? 'Loading…' : `${task.count} · ${task.detail}`}</span></span><span className="sr-only">Open {task.page}</span></button>)}
           </div>
         </DashboardPanel>
       </div>

@@ -12,7 +12,7 @@ import type { SourcingDraftRoute } from './SourcingDraftsPage.tsx';
 import type { Navigate } from '../types';
 import { requestCode } from '../utils/recordCodes.ts';
 import { formatDate, formatDateTime, formatMoney } from '../lib/format/index.ts';
-import { Input, Select } from '../design-system/ui/index.ts';
+import { Input, Select, SearchableSelect } from '../design-system/ui/index.ts';
 
 const MAX_DOCUMENT_SIZE = 10 * 1024 * 1024;
 const allowedDocumentTypes = ['application/pdf', 'image/jpeg', 'image/png'];
@@ -415,7 +415,7 @@ function SingleSourceWorkspace({
           <p className="mb-0 mt-2 text-[10px] text-muted">The requisition is not priced. The supplier’s price is recorded below.</p>
         </section>
 
-        <section className="rounded-xl border border-line bg-panel p-5" aria-labelledby="ss-supplier-heading"><h2 id="ss-supplier-heading" className="m-0 text-sm font-bold text-content">Proposed supplier</h2><label htmlFor="ss-supplier" className="mb-2 mt-3 block text-xs font-semibold text-content">Supplier <span className="text-red-600">*</span></label><select id="ss-supplier" className={inputClassName} value={supplierId} onChange={(event) => setSupplierId(event.target.value)}><option value="">Select an active supplier</option>{suppliers.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select>{suppliersLoading && <p className="mb-0 mt-2 text-[10px] text-muted">Loading supplier registry…</p>}{suppliersError && <p className="mb-0 mt-2 text-[10px] text-red-600" role="alert">{suppliersError}</p>}{selectedSupplier && <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-line bg-surface p-3 text-[10px]"><strong className="text-content">{selectedSupplier.name}</strong><span className="rounded-full bg-emerald-100 px-2 py-0.5 font-semibold text-emerald-800">Active</span><span className="text-muted">· {selectedSupplier.email}</span></div>}<p className="mb-0 mt-2 text-[10px] text-muted">Only suppliers in the active registry can be selected.</p>{errors.supplier && <p className="mb-0 mt-1 text-[10px] text-red-600" role="alert">{errors.supplier}</p>}</section>
+        <section className="rounded-xl border border-line bg-panel p-5" aria-labelledby="ss-supplier-heading"><h2 id="ss-supplier-heading" className="m-0 text-sm font-bold text-content">Proposed supplier</h2><label htmlFor="ss-supplier" className="mb-2 mt-3 block text-xs font-semibold text-content">Supplier <span className="text-red-600">*</span></label><SearchableSelect id="ss-supplier" className={inputClassName} value={supplierId} onChange={(event) => setSupplierId(event.target.value)}><option value="">Select an active supplier</option>{suppliers.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</SearchableSelect>{suppliersLoading && <p className="mb-0 mt-2 text-[10px] text-muted">Loading supplier registry…</p>}{suppliersError && <p className="mb-0 mt-2 text-[10px] text-red-600" role="alert">{suppliersError}</p>}{selectedSupplier && <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-line bg-surface p-3 text-[10px]"><strong className="text-content">{selectedSupplier.name}</strong><span className="rounded-full bg-emerald-100 px-2 py-0.5 font-semibold text-emerald-800">Active</span><span className="text-muted">· {selectedSupplier.email}</span></div>}<p className="mb-0 mt-2 text-[10px] text-muted">Only suppliers in the active registry can be selected.</p>{errors.supplier && <p className="mb-0 mt-1 text-[10px] text-red-600" role="alert">{errors.supplier}</p>}</section>
 
         <section className="rounded-xl border border-line bg-panel p-5" aria-labelledby="ss-reason-heading"><h2 id="ss-reason-heading" className="m-0 text-sm font-bold text-content">Reason for single-source <span className="text-red-600">*</span></h2><p className="mb-0 mt-1 text-[10px] text-muted">Pick the one that applies. Evidence is required for each.</p><div className="mt-3 grid gap-2 sm:grid-cols-2">{reasonChoices.map((choice) => <label key={choice.value} className={`flex cursor-pointer items-start gap-2 rounded-lg border p-3 ${reason === choice.value ? 'border-brand-500 bg-violet-50/70 dark:bg-violet-950/20' : 'border-line hover:bg-surface'}`}><input type="radio" name="ss-reason" className="mt-0.5 accent-brand-500" checked={reason === choice.value} onChange={() => setReason(choice.value)} /><span><strong className="block text-[10px] font-bold text-content">{choice.label}</strong><span className="mt-1 block text-[9px] leading-4 text-muted">{choice.detail}</span></span></label>)}</div>{reason && <p className="mb-0 mt-2 text-[10px] text-muted">Evidence needed: {reason === 'only_suitable_supplier' ? 'manufacturer or sole-authorisation letter.' : reason === 'urgent_need' ? 'emergency timing and impact evidence.' : reason === 'compatibility' ? 'compatibility or standardisation evidence.' : 'evidence supporting continuation of the existing work.'}</p>}{errors.reason && <p className="mb-0 mt-1 text-[10px] text-red-600" role="alert">{errors.reason}</p>}</section>
 
@@ -1377,7 +1377,7 @@ export function SingleSourceProcurementPage({
               <label className="sr-only" htmlFor="batch-requisition-search">Search requisitions</label>
               <div className="relative"><LuSearch size={15} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" /><input id="batch-requisition-search" className={`${inputClassName} pl-9`} value={batchSearch} onChange={(event) => setBatchSearch(event.target.value)} placeholder="Search by REQ number, title or department" /></div>
               <label className="sr-only" htmlFor="batch-department-filter">Filter by department</label>
-              <select id="batch-department-filter" className={inputClassName} value={batchDepartment} onChange={(event) => setBatchDepartment(event.target.value)}><option>All departments</option>{batchDepartments.map((department) => <option key={department}>{department}</option>)}</select>
+              <SearchableSelect id="batch-department-filter" className={inputClassName} value={batchDepartment} onChange={(event) => setBatchDepartment(event.target.value)}><option>All departments</option>{batchDepartments.map((department) => <option key={department}>{department}</option>)}</SearchableSelect>
             </div>
             <div className="mt-3 overflow-x-auto rounded-lg border border-line">
               <table className="w-full min-w-[620px] border-collapse text-left text-xs">
@@ -1849,7 +1849,7 @@ export function SingleSourceProcurementPage({
                     <input id="rfq-title" className={inputClassName} value={rfqTitle} onChange={(event) => { setRfqTitle(event.target.value); setRfqPreviewReady(false); }} placeholder="e.g. Supply of ICT laptops" aria-invalid={Boolean(errors.rfqTitle)} aria-describedby={errors.rfqTitle ? 'rfq-title-error' : undefined} />
                   </Field>
                   <Field id="rfq-type" label="Solicitation type">
-                    <select
+                    <SearchableSelect
                       id="rfq-type"
                       className={inputClassName}
                       required
@@ -1858,7 +1858,7 @@ export function SingleSourceProcurementPage({
                     >
                       <option value="RFQ">Request for quotation (RFQ)</option>
                       <option value="RFP">Request for proposal (RFP)</option>
-                    </select>
+                    </SearchableSelect>
                   </Field>
                   <Field id="rfq-closing-date" label="Closing date and time" error={errors.closingAt}>
                     <input
@@ -1991,7 +1991,7 @@ export function SingleSourceProcurementPage({
                     />
                   </Field>
                   <Field id="single-source-reason" label="Reason category" error={errors.reason}>
-                    <select
+                    <SearchableSelect
                       id="single-source-reason"
                       className={inputClassName}
                       value={reason}
@@ -2004,7 +2004,7 @@ export function SingleSourceProcurementPage({
                       <option value="only_suitable_supplier">Only suitable supplier</option>
                       <option value="compatibility">Compatibility with existing solution</option>
                       <option value="other">Other</option>
-                    </select>
+                    </SearchableSelect>
                   </Field>
                 </div>
 

@@ -1,0 +1,80 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '../api/client.ts';
+import type { CommitteeMemberAssignment } from '../api/procurement/committee.ts';
+import { EvaluationCommitteeMemberPage } from './EvaluationCommitteePages.tsx';
+
+const committeeMemberApi = vi.hoisted(() => ({ get: vi.fn(), declare: vi.fn(), saveScores: vi.fn(), submit: vi.fn() }));
+vi.mock('../api/procurement/committee.ts', async (importOriginal) => ({ ...(await importOriginal<object>()), committeeMemberApi }));
+
+const base: CommitteeMemberAssignment = {
+  id: 1, status: 'OPENED', member_name: 'Grace', link_expires_at: '2026-11-25T08:00:00Z', deadline: '2026-11-20T14:00:00Z',
+  solicitation: { reference: 'RFQ-000005', title: 'Lab reagents', kind: 'RFQ', closing_at: '2026-11-10T10:00:00Z', instructions: '' },
+  requisition: { id: 42, title: 'Lab reagents' }, technical_weight: '60', commercial_weight: '40',
+  criteria: [
+    { id: 1, section: 'technical', name: 'Meets the specification', weight: '100', guidance: 'Every item matches' },
+    { id: 2, section: 'commercial', name: 'Price', weight: '100', guidance: '' },
+  ],
+  declaration: null, quotes: [], scores: [], recommendation: null, submitted_at: null,
+};
+const quote = { id: 12, reference: 'QT-0012', supplier_name: 'Medline Supplies', amount: '9100000.00', currency: 'UGX', response: 'All in stock.', submitted_at: '2026-11-06T10:00:00Z', valid_until: null, delivery_days: 7, delivery_date: null, delivery_terms: '', payment_terms: 'Net 30', lines: [] };
+const declared = { ...base, status: 'IN_PROGRESS' as const, declaration: { status: 'none' as const, details: '', declared_at: '2026-11-11T09:00:00Z' }, quotes: [quote] };
+
+describe('EvaluationCommitteeMemberPage', () => {
+  beforeEach(() => Object.values(committeeMemberApi).forEach((fn) => fn.mockReset()));
+
+  it('explains an expired link and when the server is not ready', async () => {
+    committeeMemberApi.get.mockRejectedValueOnce(new ApiError('Gone', 410, { code: 'link_expired' }));
+    const { unmount } = render(<EvaluationCommitteeMemberPage token="abc" />);
+    expect(await screen.findByText('This link has expired')).toBeInTheDocument();
+    unmount();
+    committeeMemberApi.get.mockRejectedValueOnce(new ApiError('Not found.', 404, undefined));
+    render(<EvaluationCommitteeMemberPage token="abc" />);
+    expect(await screen.findByText('Committee evaluation is not available yet')).toBeInTheDocument();
+  });
+
+  it('asks for a declaration before showing the bids, and confirms a recusal', async () => {
+    committeeMemberApi.get.mockResolvedValue(base);
+    committeeMemberApi.declare.mockResolvedValue({ ...base, status: 'RECUSED', declaration: { status: 'recused', details: 'Family tie', declared_at: '2026-11-11T09:00:00Z' } });
+    render(<EvaluationCommitteeMemberPage token="abc" />);
+    expect(await screen.findByText('Step 1 · Conflict of interest')).toBeInTheDocument();
+    expect(screen.queryByText('Medline Supplies')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('radio', { name: /I have a conflict/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save declaration' }));
+    expect(screen.getByText('Describe the conflict, for the record.')).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Describe the conflict'), 'Family tie');
+    await userEvent.click(screen.getByRole('button', { name: 'Save declaration' }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Recuse me' }));
+    expect(committeeMemberApi.declare).toHaveBeenCalledWith('abc', { status: 'recused', details: 'Family tie' });
+    expect(await screen.findByText('You recused yourself')).toBeInTheDocument();
+  });
+
+  it('scores every criterion, then submits a locked evaluation', async () => {
+    committeeMemberApi.get.mockResolvedValue(declared);
+    committeeMemberApi.saveScores.mockResolvedValue(declared);
+    committeeMemberApi.submit.mockResolvedValue({ ...declared, status: 'SUBMITTED', submitted_at: '2026-11-12T10:00:00Z', scores: [{ quote: 12, criterion: 1, score: '80', comment: 'Fits' }, { quote: 12, criterion: 2, score: '90', comment: '' }], recommendation: { decision: 'award', quote: 12, justification: 'Best value.' } });
+    render(<EvaluationCommitteeMemberPage token="abc" />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Submit evaluation' }));
+    expect(screen.getByText('Score every criterion for every bid first (2 missing).')).toBeInTheDocument();
+
+    await userEvent.type(screen.getByLabelText('Meets the specification score for Medline Supplies'), '80');
+    await userEvent.type(screen.getByLabelText('Meets the specification reasons for Medline Supplies'), 'Fits');
+    await userEvent.type(screen.getByLabelText('Price score for Medline Supplies'), '90');
+    expect(screen.getByText('84.00 / 100')).toBeInTheDocument();
+
+    await userEvent.selectOptions(screen.getByLabelText('Recommended bid'), '12');
+    await userEvent.type(screen.getByLabelText('Reasons'), 'Best value.');
+    await userEvent.click(screen.getByRole('button', { name: 'Submit evaluation' }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Submit and lock' }));
+
+    expect(committeeMemberApi.saveScores).toHaveBeenCalledWith('abc', [
+      { quote: 12, criterion: 1, score: '80', comment: 'Fits' },
+      { quote: 12, criterion: 2, score: '90', comment: '' },
+    ]);
+    expect(committeeMemberApi.submit).toHaveBeenCalledWith('abc', { decision: 'award', quote: 12, justification: 'Best value.' });
+    expect(await screen.findByText('Your evaluation is submitted and locked')).toBeInTheDocument();
+  });
+});

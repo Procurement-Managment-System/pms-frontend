@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { request } from '../../api/client.ts';
 import type { SupportMessage } from '../../utils/supportUtils.ts';
+import { SearchableSelect } from '../../design-system/ui/index.ts';
 
 export function ReportIssueModal({
   campuses,
@@ -54,18 +55,18 @@ export function ReportIssueModal({
           </label>
           <label>
             Category
-            <select name="category">
+            <SearchableSelect name="category">
               {['General', 'Access', 'Procurement', 'Approvals', 'Suppliers', 'Notifications'].map((value) => (
                 <option key={value}>{value}</option>
               ))}
-            </select>
+            </SearchableSelect>
           </label>
           <label>
             Campus
-            <select name="campus">
+            <SearchableSelect name="campus">
               <option value="">Unassigned</option>
               {campuses.map((value) => <option key={value}>{value}</option>)}
-            </select>
+            </SearchableSelect>
           </label>
           <label>
             Issue

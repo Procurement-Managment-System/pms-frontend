@@ -99,9 +99,9 @@ export function ProcurementDeliveriesPage() {
   }
 
   const tabs: { label: Filter; count?: number }[] = [
-    { label: 'Expected Deliveries', count: counts.expected }, { label: 'In Transit', count: counts.transit },
-    { label: 'Partially Delivered', count: counts.partial }, { label: 'Delivered', count: counts.delivered },
-    { label: 'Overdue', count: counts.overdue }, { label: 'All Deliveries' },
+    { label: 'All Deliveries' }, { label: 'Expected Deliveries', count: counts.expected },
+    { label: 'In Transit', count: counts.transit }, { label: 'Partially Delivered', count: counts.partial },
+    { label: 'Delivered', count: counts.delivered }, { label: 'Overdue', count: counts.overdue },
   ];
 
   return <DashboardPageLayout eyebrow="Procurement / Deliveries" title="Deliveries" description="Track expected, ongoing and completed deliveries for approved purchase orders."

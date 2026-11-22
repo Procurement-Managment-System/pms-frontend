@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { LuFilter } from 'react-icons/lu';
 import { DataTable } from '../components/data/index.ts';
 import { StatusBadge } from '../components/status/StatusBadge.tsx';
-import { Button, SearchInput } from '../design-system/ui/index.ts';
+import { Button, SearchInput, SearchableSelect } from '../design-system/ui/index.ts';
 import { quotationStatus } from '../lib/status/index.ts';
 
 type QuoteStatus = 'Under Review' | 'Received' | 'Evaluation' | 'Awarded' | 'Not Awarded' | 'Withdrawn' | 'Draft' | 'Submitted';
@@ -47,7 +47,7 @@ export function SupplierMyQuotationsPage() {
       <div className="min-w-0"><SearchInput value={search} onValueChange={(value) => { setSearch(value); setPage(1); }} placeholder="Search quotation or RFQ..." aria-label="Search quotation or RFQ" /></div>
       <button type="button" className="supplier-quotations-filter-button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)}><LuFilter size={13}/>More Filters</button>
     </div>
-    {filtersOpen && <div className="supplier-quotations-filter-panel"><label>Status<select value={tab} onChange={(event) => { setTab(event.target.value as (typeof tabs)[number]); setPage(1); }}>{tabs.map((name) => <option key={name}>{name}</option>)}</select></label><button type="button" onClick={() => { setTab('All'); setSearch(''); setPage(1); }}>Reset filters</button></div>}
+    {filtersOpen && <div className="supplier-quotations-filter-panel"><label>Status<SearchableSelect value={tab} onChange={(event) => { setTab(event.target.value as (typeof tabs)[number]); setPage(1); }}>{tabs.map((name) => <option key={name}>{name}</option>)}</SearchableSelect></label><button type="button" onClick={() => { setTab('All'); setSearch(''); setPage(1); }}>Reset filters</button></div>}
     <div className="supplier-quotation-tabs" role="tablist" aria-label="Filter quotations by status">{tabs.map((name) => <button key={name} type="button" role="tab" aria-selected={tab === name} className={tab === name ? 'active' : ''} onClick={() => { setTab(name); setPage(1); }}>{name}<span>{countFor(name)}</span></button>)}</div>
     <DataTable
       label="Quotations"

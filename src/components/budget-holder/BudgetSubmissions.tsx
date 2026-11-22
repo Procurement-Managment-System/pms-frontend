@@ -12,6 +12,7 @@ import { FinanceAlert } from '../finance/FinanceAlert.tsx';
 import { FinanceStatusBadge } from '../finance/FinanceStatusBadge.tsx';
 import { ItemBudgetFields } from './ItemBudgetFields.tsx';
 import { formatDateTime, formatMoney } from '../../lib/format/index.ts';
+import { SearchableSelect } from '../../design-system/ui/index.ts';
 
 const emptyRow = (): BudgetUploadRow => ({ cost_center_code: '', name: '', amount: '' });
 const message = (reason: unknown) =>
@@ -261,14 +262,14 @@ export function BudgetSubmissions({
                 </label>
                 <label>
                   Financial year
-                  <select required value={year} onChange={(e) => setYear(e.target.value)}>
+                  <SearchableSelect required value={year} onChange={(e) => setYear(e.target.value)}>
                     <option value="">Select year</option>
                     {options.financial_years.map((y) => (
                       <option key={y.id} value={y.id}>
                         {y.name}
                       </option>
                     ))}
-                  </select>
+                  </SearchableSelect>
                 </label>
               </div>
               <div className="budget-upload-drop">
@@ -279,10 +280,10 @@ export function BudgetSubmissions({
                 </p>
                 <label>
                   School / campus (optional)
-                  <select value={school} disabled={busy} onChange={(event) => { setSchool(event.target.value); setRows([]); setSkipped([]); setAcknowledged(false); setFile(null); }}>
+                  <SearchableSelect value={school} disabled={busy} onChange={(event) => { setSchool(event.target.value); setRows([]); setSkipped([]); setAcknowledged(false); setFile(null); }}>
                     <option value="">Department budget</option>
                     {(options.schools || []).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-                  </select>
+                  </SearchableSelect>
                 </label>
                 <p>Cost centres and departments are read from your document.</p>
                 <label className="budget-upload-file">
@@ -346,7 +347,7 @@ export function BudgetSubmissions({
                         const index = currentLinePage * linePageSize + pageIndex;
                         return <tr key={index}>
                           <td>
-                            <select
+                            <SearchableSelect
                               required
                               aria-label={`Cost centre for line ${index + 1}`}
                               value={row.cost_center_code}
@@ -364,7 +365,7 @@ export function BudgetSubmissions({
                                   {c.code} · {c.name} / {c.department__name}
                                 </option>
                               ))}
-                            </select>
+                            </SearchableSelect>
                           </td>
                           <td>
                             <input

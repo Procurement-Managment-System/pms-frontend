@@ -18,6 +18,7 @@ import {
 import { request } from '../api/client.ts';
 import { saveUserProfile, getProfileInitials } from '../services/profileStore.ts';
 import { prepareProfilePhoto } from '../services/profilePhoto.ts';
+import { SearchableSelect } from '../design-system/ui/index.ts';
 
 type Language = 'en' | 'lg' | 'sw';
 
@@ -796,7 +797,7 @@ export function PersonalSettingsPage({
                 {t.language}
               </label>
 
-              <select
+              <SearchableSelect
   id="system-language"
   value={language}
   onChange={(event) => {
@@ -811,7 +812,7 @@ export function PersonalSettingsPage({
   <option value="en">{t.english}</option>
   <option value="lg">{t.luganda}</option>
   <option value="sw">{t.swahili}</option>
-</select>
+</SearchableSelect>
             </section>
 
             {/* Draft management */}

@@ -5,6 +5,7 @@ import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.ts
 import { ExceptionAuthorizationNotice } from '../components/Requests/ExceptionAuthorizationNotice.tsx';
 import type { RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { formatDate, formatMoney } from '../lib/format/index.ts';
+import { SearchableSelect } from '../design-system/ui/index.ts';
 
 type Decision = 'approve' | 'return' | 'reject';
 export function BudgetHolderApproveRequestPage({ onViewBudget, onBack, onContinue, record, error, onRequestException }: {
@@ -63,9 +64,9 @@ export function BudgetHolderApproveRequestPage({ onViewBudget, onBack, onContinu
         {budget?.item_budget_issue && <p role="status">{budget.item_budget_issue}</p>}
         <button type="button" onClick={onViewBudget}>View budget</button>
         <div className="return-correction-form-fields mt-4">
-          <label className="return-correction-field">Decision<select value={decision} onChange={(event) => setDecision(event.target.value as Decision)}>
+          <label className="return-correction-field">Decision<SearchableSelect value={decision} onChange={(event) => setDecision(event.target.value as Decision)}>
             <option value="">Choose decision</option><option value="approve" disabled={outOfBudget || waiting || record.can_approve === false}>Approve</option><option value="return">Return</option><option value="reject">Reject</option>
-          </select></label>
+          </SearchableSelect></label>
           <label className="return-correction-field">Reason<textarea value={reason} onChange={(event) => setReason(event.target.value)} maxLength={2000} rows={3} /></label>
         </div>
       </DashboardPanel>

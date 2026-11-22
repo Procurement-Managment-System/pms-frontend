@@ -245,6 +245,7 @@ export interface RequisitionRecord {
   single_source_justification?: string;
   single_source_evidence_name?: string;
   single_source_evidence_url?: string | null;
+  single_source_purchase?: { id: number; supplier: number; supplier_name: string; justification: string } | null;
   items: RequisitionItemRecord[];
   technical_specifications: string;
   submitted_at: string | null;
