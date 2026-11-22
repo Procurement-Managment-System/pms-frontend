@@ -1,3 +1,4 @@
+import { FinanceDocumentVerification } from '../components/finance/FinanceDocumentVerification.tsx';
 import { csvCell } from '../api/reports/spreadsheetCells.ts';
 import { useEffect, useMemo, useState } from 'react';
 import { LuTriangle, LuClock3, LuDownload, LuFileText } from 'react-icons/lu';
@@ -187,5 +188,6 @@ export function CfoVerificationReviewsPage() {
 <DetailList columns={2} className="mt-4">{[['Request', `REQ-${String(selected.id).padStart(4, '0')}`], ['Requester', selected.requester_name || '—'], ['Department', selected.department_name || '—'], ['Stage', selected.current_level_name || selected.status_display], ['Budget', selected.department_budget?.has_budget ? selected.department_budget.exceeds_available ? 'Over available budget' : 'Within budget' : 'Not checked'], ['Emergency', selected.is_emergency ? 'Yes' : 'No']].map(([label, value]) => <DetailItem key={label} label={label} value={value} />)}</DetailList><div className="mt-4 rounded-lg border border-line bg-surface p-3"><p className="mb-1 text-xs font-semibold">Justification</p><p className="mb-0 whitespace-pre-wrap text-xs">{selected.justification || 'No justification provided.'}</p></div><div className="mt-4"><h3 className="mb-2 text-xs font-semibold">Requested items</h3><ul className="m-0 list-none divide-y divide-line rounded-lg border border-line p-0">{selected.items.map((item, index) => <li key={item.id ?? index} className="flex justify-between gap-3 px-3 py-2 text-xs"><span>{item.item_name || item.catalogue_item_name || item.custom_name || `Item ${index + 1}`} · Qty {item.quantity}</span><strong>{item.line_total != null ? formatMoney(Number(item.line_total)) : 'Price unavailable'}</strong></li>)}</ul></div><p className="mb-0 mt-4 text-[10px] text-muted">Read-only review screen. Verification decisions are handled in the assigned approval workflow.</p>
 </Dialog>
 )}
+    <FinanceDocumentVerification />
   </DashboardPageLayout>;
 }

@@ -10,8 +10,10 @@ const labels = {
   return: 'Send back for changes',
 };
 
-export function FinanceDecisionDialog({ decision, onClose, onConfirm }: {
+export function FinanceDecisionDialog({ decision, onClose, onConfirm, title, confirmationText }: {
   decision: FinanceDecision;
+  title?: string;
+  confirmationText?: string;
   onClose: () => void;
   onConfirm: (reason: string) => Promise<void>;
 }) {
@@ -43,13 +45,13 @@ export function FinanceDecisionDialog({ decision, onClose, onConfirm }: {
   }
 
   return (
-    <Dialog open size="sm" title={labels[decision]}
-      description={needsReason ? 'Explain your decision before sending it.' : 'Confirm that you want to approve this purchase request.'}
+    <Dialog open size="sm" title={title ?? labels[decision]}
+      description={needsReason ? 'Explain your decision before sending it.' : confirmationText ?? 'Confirm that you want to approve this purchase request.'}
       onClose={() => { if (!submitting.current) onClose(); }}
       footer={<>
         <button type="button" className="secondary-button" disabled={busy} onClick={onClose}>Cancel</button>
         <button type="button" className="primary-button" disabled={busy || (needsReason && !reason.trim())} onClick={() => void confirm()}>
-          {busy ? 'Saving…' : labels[decision]}
+          {busy ? 'Saving…' : title ?? labels[decision]}
         </button>
       </>}
     >
