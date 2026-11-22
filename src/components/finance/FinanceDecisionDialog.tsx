@@ -1,0 +1,66 @@
+import { useId, useRef, useState } from 'react';
+import { ApiError } from '../../api/client.ts';
+import { Dialog, Textarea } from '../../design-system/ui/index.ts';
+
+export type FinanceDecision = 'approve' | 'reject' | 'return';
+
+const labels = {
+  approve: 'Approve request',
+  reject: 'Reject request',
+  return: 'Send back for changes',
+};
+
+export function FinanceDecisionDialog({ decision, onClose, onConfirm }: {
+  decision: FinanceDecision;
+  onClose: () => void;
+  onConfirm: (reason: string) => Promise<void>;
+}) {
+  const reasonId = useId();
+  const submitting = useRef(false);
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [fieldError, setFieldError] = useState('');
+  const needsReason = decision !== 'approve';
+
+  async function confirm() {
+    if (submitting.current || (needsReason && !reason.trim())) return;
+    submitting.current = true;
+    setBusy(true);
+    setError('');
+    setFieldError('');
+    try {
+      await onConfirm(reason.trim());
+      onClose();
+    } catch (cause) {
+      const messages = cause instanceof ApiError ? cause.fieldErrors.reason : undefined;
+      if (needsReason && messages?.length) setFieldError(messages.join(' '));
+      else setError(cause instanceof Error ? cause.message : 'Could not save this decision. Try again.');
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Dialog open size="sm" title={labels[decision]}
+      description={needsReason ? 'Explain your decision before sending it.' : 'Confirm that you want to approve this purchase request.'}
+      onClose={() => { if (!submitting.current) onClose(); }}
+      footer={<>
+        <button type="button" className="secondary-button" disabled={busy} onClick={onClose}>Cancel</button>
+        <button type="button" className="primary-button" disabled={busy || (needsReason && !reason.trim())} onClick={() => void confirm()}>
+          {busy ? 'Saving…' : labels[decision]}
+        </button>
+      </>}
+    >
+      {needsReason && <div className="grid gap-2">
+        <label htmlFor={reasonId}>Reason</label>
+        <Textarea id={reasonId} rows={4} required disabled={busy} value={reason}
+          aria-invalid={Boolean(fieldError)} aria-describedby={fieldError ? reasonId + '-error' : undefined}
+          onChange={(event) => { setReason(event.target.value); setFieldError(''); }} />
+        {fieldError && <p id={reasonId + '-error'} role="alert" className="text-sm text-rose-700">{fieldError}</p>}
+      </div>}
+      {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
+    </Dialog>
+  );
+}
