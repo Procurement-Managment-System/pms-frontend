@@ -1,3 +1,4 @@
+import { formatDate } from '../lib/format/index.ts';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { LuClock3, LuFilter, LuPackage, LuTruck } from 'react-icons/lu';
 import { DataTable } from '../components/data/index.ts';
@@ -10,7 +11,7 @@ type UpdateRecord = { id: number; status: string; expected_date: string | null; 
 type SupplierDelivery = { id: number; po: SupplierPurchaseOrder; update: UpdateRecord; displayStatus: string; item: string; qty: string; date: string };
 const states = ['All Deliveries', 'Pending', 'Dispatched', 'In Transit', 'Delivered', 'Delayed'] as const;
 const statusLabel = (status: string) => ({ SCHEDULED: 'Pending', DISPATCHED: 'Dispatched', IN_TRANSIT: 'In Transit', DELAYED: 'Delayed', DELIVERED: 'Delivered' } as Record<string, string>)[status] ?? status;
-const dateLabel = (value: string | null) => value ? new Date(value).toLocaleDateString() : 'Not provided';
+const dateLabel = (value: string | null) => formatDate(value, { missing: 'Not provided' });
 
 export function SupplierDeliveriesPage() {
   const [deliveries, setDeliveries] = useState<SupplierDelivery[]>([]);
