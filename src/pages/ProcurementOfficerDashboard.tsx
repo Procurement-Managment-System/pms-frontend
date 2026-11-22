@@ -31,7 +31,7 @@ import { DashboardPanel, PanelLink } from '../components/dashboard/index.ts';
 import { RoleDashboardLayout } from '../components/layout/RoleDashboardLayout.tsx';
 import type { Navigate } from '../types';
 import { requestCode } from '../utils/recordCodes.ts';
-import { formatDate, formatMoney } from '../lib/format/index.ts';
+import { formatDate, formatMoney, kampalaDate } from '../lib/format/index.ts';
 import { requisitionStatus } from '../lib/status/index.ts';
 import { StatusBadge } from '../components/status/StatusBadge.tsx';
 import { CHART_COLOURS, seriesColour } from '../lib/chart/colours.ts';
@@ -50,10 +50,8 @@ const countStatuses = (records: RequisitionRecord[], statuses: string[]) =>
   records.filter((record) => statuses.includes(record.status)).length;
 
 function periodStart(days: number) {
-  const date = new Date();
-  date.setDate(date.getDate() - days + 1);
-  date.setHours(0, 0, 0, 0);
-  return date;
+  const firstDay = kampalaDate(Date.now() - (days - 1) * 86_400_000);
+  return new Date(`${firstDay}T00:00:00+03:00`);
 }
 
 function BudgetUtilizationGauge({ summary }: { summary: ProcurementBudgetSummary }) {
