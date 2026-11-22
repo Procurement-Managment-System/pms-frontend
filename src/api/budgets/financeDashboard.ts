@@ -5,6 +5,7 @@ export interface FinanceFilterOption {
   name: string;
   is_current?: boolean;
   campus_id?: number | string | null;
+  campus_ids?: (number | string)[];
 }
 
 export type FinanceMoney = number | string | null;

@@ -253,7 +253,7 @@ export function DepartmentHeadApprovalsPage({
         <div className="min-w-0"><button className="approval-request-link" type="button" onClick={() => review(record)}>{requestCode(record.id)}</button><span className="approval-request-title">{record.title || itemTitle(record) || 'Untitled request'}</span>{record.is_emergency && <span className="approval-urgent-badge">Emergency</span>}{statusOf(record) !== 'pending' && <span className={`approval-status status-${statusOf(record)}`}>{record.status_display || record.status.replaceAll('_', ' ')}</span>}{record.status === 'SUBMITTED' && (record.can_review === false || sessionDecidedIds.includes(record.id)) && <span className="approval-status status-pending">{record.current_level_name || (sessionDecidedIds.includes(record.id) ? 'Decision recorded this session' : 'In progress')}</span>}</div>
       </div>
       {!compact && <span className="approval-department">{record.department_name || 'Department not set'}</span>}
-      <span className="approval-amount">{formatMoney(requestAmount(record))}</span>
+      <span className="approval-amount">{formatMoney(requestAmount(record), { missing: 'Budget price unavailable' })}</span>
       <span className={`approval-priority priority-${urgency(record).toLowerCase()}`}>{urgency(record)}</span>
       {!compact && <span className="approval-submitted">{submittedLabel(record)}</span>}
       {record.status === 'SUBMITTED' && record.can_review === true && !sessionDecidedIds.includes(record.id) && <ApprovalRowActions className="approval-actions" reference={requestCode(record.id)}
@@ -283,8 +283,8 @@ export function DepartmentHeadApprovalsPage({
               {/* <p className="approval-summary-foot">Completed totals are not included in the Department Head review queue.</p> */}
             </article>
             <article className="approval-summary-card">
-              <h2>Pending Value</h2><strong className="approval-total">{formatMoney(actionTotal)}</strong><p className="approval-muted">Estimated value awaiting your decision</p>
-              <div className="approval-category-percentages">{departmentShares.map(({ department, share }) => <span key={department} style={{ width: `${share}%` }}>{Math.round(share)}%</span>)}</div>
+              <h2>Pending Value</h2><strong className="approval-total">{formatMoney(actionTotal, { missing: 'Incomplete' })}</strong><p className="approval-muted">{actionTotal === null ? `${pendingAmounts.filter((amount) => amount === null).length} pending request(s) need matching item budget prices.` : 'Estimated value awaiting your decision'}</p>
+              {actionTotal !== null && <div className="approval-category-percentages">{departmentShares.map(({ department, share }) => <span key={department} style={{ width: `${share}%` }}>{Math.round(share)}%</span>)}</div>}
               <div className="approval-category-bar" aria-label="Pending requests by department">{departmentShares.map(({ department, amount, share }, index) => <span className={`category-${index + 1}`} key={department} style={{ width: `${share}%` }} title={`${department}: ${formatMoney(amount)}`} />)}</div>
               <div className="approval-category-legend">{departmentShares.map(({ department }, index) => <span key={department}><i className={`category-dot category-${index + 1}`} />{department}</span>)}</div>
               {/* {!departments.length && <p className="approval-muted">Department distribution appears when pending requests are available.</p>} */}

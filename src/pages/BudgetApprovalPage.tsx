@@ -727,7 +727,7 @@ export function BudgetApprovalPage({
 
   function budgetAfter(record: RequisitionRecord) {
     const requestBudget = record.department_budget;
-    if (!requestBudget?.has_budget) return null;
+    if (!requestBudget?.has_budget || requestBudget.available_after_request == null) return null;
     const availableAfter = Number(requestBudget.available_after_request);
     return Number.isFinite(availableAfter) ? availableAfter : null;
   }
@@ -1235,7 +1235,7 @@ export function BudgetApprovalPage({
                     <span className="block font-semibold">Department budget{requestBudget?.financial_year?.name ? ` · ${requestBudget.financial_year.name}` : ''}</span>
                     <span className="block text-muted">Request cost centre: {record.cost_centre || 'Not specified'}</span>
                     {requestBudget?.has_budget ? (
-                      <span className="block text-muted">Allocated {formatMoney(Number(requestBudget.allocated))} · Available before request {formatMoney(Number(requestBudget.available))} · Request {formatMoney(Number(requestBudget.request_total))} · After request {formatMoney(Number(requestBudget.available_after_request))}</span>
+                      <span className="block text-muted">Allocated {formatMoney(requestBudget.allocated)} · Available before request {formatMoney(requestBudget.available)} · Request {formatMoney(requestBudget.request_total, { missing: 'Price unavailable' })} · After request {formatMoney(requestBudget.available_after_request, { missing: 'Unavailable' })}</span>
                     ) : (
                       <span className="block text-muted">{requestBudget ? 'No budget allocation is configured for this department and financial year.' : 'Department budget details are unavailable; approval is blocked until they load.'}</span>
                     )}

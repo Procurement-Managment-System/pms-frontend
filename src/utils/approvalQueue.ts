@@ -10,7 +10,11 @@ export type ApprovalTab = 'pending' | 'approved' | 'rejected' | 'returned' | 'al
 export const requestCode = (id: number) => `PR-${String(id).padStart(4, '0')}`;
 
 export const requestAmount = (record: RequisitionRecord): number | null => {
-  if (!record.items.length || record.items.some((item) => item.unit_price == null)) return null;
+  if (record.estimated_total != null && record.estimated_total !== '') {
+    const total = Number(record.estimated_total);
+    if (Number.isFinite(total)) return total;
+  }
+  if (!record.items.length || record.items.some((item) => item.unit_price == null || item.unit_price === '' || !Number.isFinite(Number(item.unit_price)))) return null;
   return record.items.reduce((sum, item) => sum + Number(item.unit_price) * item.quantity, 0);
 };
 

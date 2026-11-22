@@ -228,20 +228,20 @@ export function FinanceApprovalQueuePage({ includeSupplementalApprovals = true }
           const budget = budgetRecord.department_budget;
           const outcome = outcomes[record.id];
           const available = budget?.available == null ? null : Number(budget.available);
-          const availableAfterRequest = budget?.available_after_request == null ? available : Number(budget.available_after_request);
+          const availableAfterRequest = budget?.available_after_request == null ? null : Number(budget.available_after_request);
           const allocated = budget?.allocated == null ? null : Number(budget.allocated);
           const utilization = allocated != null && Number.isFinite(allocated) && allocated > 0 && available != null && Number.isFinite(available) ? Math.max(0, Math.min(100, Math.round(((allocated - available) / allocated) * 100))) : null;
           const budgetStatus = !budget
             ? budgetDetailErrors[record.id] ? 'Budget details unavailable' : 'Loading department budget'
             : !budget.has_budget ? 'No department allocation'
-              : budget.exceeds_available ? 'Over Budget' : 'Within Budget';
+              : budget.exceeds_available ? 'Over Budget' : availableAfterRequest == null ? 'Budget price unavailable' : 'Within Budget';
           return <article key={record.id} className="finance-approval-item p-4">
             <div className="finance-approval-item-header flex flex-wrap items-start justify-between gap-3">
               <div className="flex min-w-0 items-start gap-3"><span className="rounded-lg bg-surface p-2 text-muted"><LuFileText size={17}/></span><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="m-0 text-sm font-bold">{record.title || 'Purchase request'}</h3><FinanceStatusBadge status={outcome || 'Pending'} /></div><p className="mb-0 mt-1 text-[11px] text-muted">{requestCode(record.id)} · {record.department_name || 'Department not set'} · Requested by {record.requester_name || `User ${record.requester}`} · {formatDateTime(record.submitted_at)}</p></div></div>
               <strong className="text-sm">{total == null ? 'Amount incomplete' : formatMoney(total)}</strong>
             </div>
             <div className="mt-3 rounded-lg border border-line bg-surface/50 p-3">
-              <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[10px]"><strong className="text-content">Department budget · {record.department_name || 'Department not provided'}</strong><span className="text-muted">{availableAfterRequest == null ? budgetDetailErrors[record.id] ? 'Budget details could not be loaded' : 'Loading department budget…' : `${formatMoney(availableAfterRequest)} available after request`}</span></div>
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[10px]"><strong className="text-content">Department budget · {record.department_name || 'Department not provided'}</strong><span className="text-muted">{availableAfterRequest == null ? budget ? 'After-request balance unavailable' : budgetDetailErrors[record.id] ? 'Budget details could not be loaded' : 'Loading department budget…' : `${formatMoney(availableAfterRequest)} available after request`}</span></div>
               {allocated != null && <p className="mb-2 text-[10px] text-muted">Allocated {formatMoney(allocated)}</p>}
               <div className="flex flex-wrap gap-2"><FinanceStatusBadge status={budgetStatus}>{budgetStatus}</FinanceStatusBadge><FinanceStatusBadge status={record.current_level_name || 'Finance approval stage'} /> <FinanceStatusBadge status={total == null ? 'Pending' : 'Priced'}>{total == null ? 'Item pricing incomplete' : `${record.items.length} priced item${record.items.length === 1 ? '' : 's'}`}</FinanceStatusBadge></div>
               {utilization != null && <><div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"><div className="h-full rounded-full bg-emerald-600" style={{ width: `${utilization}%` }}/></div><p className="mb-0 mt-1 text-right text-[9px] text-muted">{utilization}% budget committed or spent</p></>}

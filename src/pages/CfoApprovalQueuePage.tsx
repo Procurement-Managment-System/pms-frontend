@@ -7,15 +7,11 @@ import { FinanceAlert } from '../components/finance/FinanceAlert.tsx';
 import { formatDate, formatMoney } from '../lib/format/index.ts';
 import { DataTable } from '../components/data/index.ts';
 import { SearchInput, Select } from '../design-system/ui/index.ts';
+import { requestAmount } from '../utils/approvalQueue.ts';
 
 type QueueTab = 'Awaiting decision' | 'Exceptions' | 'Approved' | 'Returned' | 'Rejected' | 'All';
 const tabs: QueueTab[] = ['All', 'Awaiting decision', 'Exceptions', 'Approved', 'Rejected', 'Returned'];
-const amountFor = (record: RequisitionRecord) => {
-  const explicit = Number(record.estimated_total);
-  if (record.estimated_total != null && Number.isFinite(explicit)) return explicit;
-  const amount = record.items.reduce((sum, item) => sum + Number(item.line_total ?? Number(item.estimated_unit_cost ?? item.unit_price ?? 0) * item.quantity), 0);
-  return Number.isFinite(amount) ? amount : 0;
-};
+const amountFor = requestAmount;
 const requestRef = (id: number) => `REQ-${String(id).padStart(4, '0')}`;
 const awaitingDecision = (record: RequisitionRecord) => record.status === 'SUBMITTED' && record.can_review === true;
 const isException = (record: RequisitionRecord) => Boolean(record.workflow_route_is_exception || record.department_budget?.exceeds_available || record.sourcing_status === 'REJECTED');
@@ -154,7 +150,7 @@ export function CfoApprovalQueuePage() {
                 {!budget?.has_budget
                   ? 'Budget check unavailable'
                   : budget.exceeds_available
-                    ? `Over by ${formatMoney(Math.max(0, Number(budget.request_total ?? amountFor(record)) - Number(budget.available)))}`
+                    ? (budget.request_total == null && amountFor(record) == null ? 'Over budget' : `Over by ${formatMoney(Math.max(0, Number(budget.request_total ?? amountFor(record)) - Number(budget.available)))}`)
                     : record.sourcing_status === 'REJECTED'
                       ? 'Quotation blocked'
                       : 'Within budget'}

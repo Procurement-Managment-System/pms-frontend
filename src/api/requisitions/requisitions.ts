@@ -214,8 +214,8 @@ export interface RequisitionRecord {
     committed: string;
     spent: string;
     available: string;
-    request_total: string;
-    available_after_request: string;
+    request_total: string | null;
+    available_after_request: string | null;
     exceeds_available: boolean;
     requires_exception?: boolean;
     item_budget_issue?: string;

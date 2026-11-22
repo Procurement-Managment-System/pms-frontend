@@ -520,6 +520,7 @@ export default function RequestDetailsPage({
           <section className="finance-review-card">
             <h2>Budget Information</h2>
             {budget ? <dl className="finance-review-budget"><div><dt>Cost Centre</dt><dd>{request.cost_centre || '—'}</dd></div><div><dt>Allocated Budget</dt><dd>{formatMoney(budget.allocated)}</dd></div><div><dt>Committed</dt><dd>{formatMoney(budget.committed)}</dd></div><div><dt>Available Balance</dt><dd>{formatMoney(budget.available)}</dd></div><div><dt>After This Request</dt><dd>{formatMoney(budget.available_after_request)}</dd></div></dl> : <p className="finance-review-empty">Budget figures are not available on this page.</p>}
+            {budget?.item_budget_issue && <p className="finance-review-empty">{budget.item_budget_issue}</p>}
           </section>
         </div>
 
