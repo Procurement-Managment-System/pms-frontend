@@ -1365,7 +1365,7 @@
 .supplier-delivery-modal-footer button.primary { border-color:#6845ec; background:#6845ec; color:#fff; }
 @media(max-width:650px) { .supplier-delivery-fact-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }.supplier-delivery-detail-grid { grid-template-columns:1fr; }.supplier-delivery-ordered-items { grid-column:auto; }.supplier-delivery-progress { grid-column:auto; }.supplier-delivery-detail-dialog { max-height:94vh !important; }.supplier-delivery-modal-footer { align-items:stretch; flex-direction:column; }.supplier-delivery-modal-footer > span { justify-content:space-between; }.supplier-delivery-modal-footer button { flex:1; } }
 .supplier-delivery-popup-backdrop { position:fixed; inset:0; z-index:1000; display:grid; place-items:center; padding:12px; background:rgb(12 17 31 / 55%); }
-.supplier-delivery-popup { display:flex; width:min(570px,calc(100vw - 24px)); max-height:94vh; flex-direction:column; overflow:hidden; border:1px solid var(--line); border-radius:14px; background:var(--panel); color:var(--content); box-shadow:0 24px 80px rgb(0 0 0 / 34%); }
+.supplier-delivery-popup { display:flex; width:min(1140px,calc(100vw - 24px)); max-height:94vh; flex-direction:column; overflow:hidden; border:1px solid var(--line); border-radius:14px; background:var(--panel); color:var(--content); box-shadow:0 24px 80px rgb(0 0 0 / 34%); }
 .supplier-delivery-popup-header { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:15px 20px 8px; }
 .supplier-delivery-popup-header h2 { margin:0; color:var(--content); font-size:15px; line-height:1.35; }
 .supplier-delivery-popup-header p { margin:3px 0 0; color:var(--muted); font-size:8px; }
@@ -1408,3 +1408,18 @@
 .supplier-document-viewer-footer button.download { border-color:#21885c; background:#21885c; color:white; }
 .supplier-document-viewer-footer button.delete { border-color:#f0c9c9; color:#c33636; }
 @media(max-width:620px) { .supplier-document-viewer-footer { flex-wrap:wrap; }.supplier-document-viewer-footer > span { flex:1; }.supplier-document-viewer-footer button { flex:1; padding-inline:5px; }.supplier-document-viewer-details dl > div { font-size:8px; } }
+.supplier-document-viewer .supplier-real-sheet { min-height:0; max-height:none; flex:1 1 260px; }
+.supplier-document-viewer .supplier-real-sheet > .supplier-real-preview-toolbar { justify-content:flex-end; }
+.supplier-document-viewer .supplier-real-sheet > .supplier-real-preview-toolbar > span:first-child { margin-right:auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.supplier-sheet-stage { display:grid; min-height:0; flex:1; place-items:start center; overflow:auto; padding:10px; background:#e8eeeb; }
+.supplier-sheet-paper { width:min(100%,560px); min-height:100%; padding:10px; border:1px solid #d9e0dc; background:#fff; box-shadow:0 2px 8px #17223722; color:#263345; transform-origin:top center; }
+.supplier-sheet-paper > header { display:grid; gap:2px; padding:3px 4px 8px; border-bottom:1px solid #dfe5e9; }
+.supplier-sheet-paper > header strong { color:#263345; font-size:10px; font-weight:700; text-transform:capitalize; }
+.supplier-sheet-paper > header small { color:#778193; font-size:7px; }
+.supplier-sheet-paper .supplier-sheet-scroll { overflow:auto; padding-top:7px; }
+.supplier-sheet-paper .supplier-sheet-scroll table { width:100%; min-width:max-content; border-collapse:collapse; font-size:8px; }
+.supplier-sheet-paper .supplier-sheet-scroll th,.supplier-sheet-paper .supplier-sheet-scroll td { min-width:85px; height:25px; padding:5px 7px; border:1px solid #e0e6e9; color:#303b49; text-align:left; white-space:nowrap; }
+.supplier-sheet-paper .supplier-sheet-scroll thead th { min-width:25px; height:20px; background:#f0f3f5; color:#6b7482; text-align:center; font-size:7px; font-weight:600; }
+.supplier-sheet-paper .supplier-sheet-scroll tbody th { min-width:25px; background:#f6f7f8; color:#748090; text-align:center; font-size:7px; font-weight:500; }
+.supplier-sheet-paper .supplier-sheet-scroll td.supplier-sheet-heading-cell { background:#eaf5ee; color:#17663e; font-weight:700; }
+.supplier-sheet-empty { padding:12px; color:#7b8492; font-size:8px; }

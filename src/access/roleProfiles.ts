@@ -155,6 +155,7 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
       'Deliveries',
       'Invoices & Payments',
       'Supplier Requisition Details',
+      ...personalPages,
     ],
     landingPage: 'Dashboard',
     capabilities: [],

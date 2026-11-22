@@ -38,7 +38,7 @@ export function SupplierContractsAwardsPage() {
         { key: 'value', header: 'Value (UGX)', align: 'end', cell: (item) => formatAmount(item.value) },
         { key: 'issued', header: 'Date Issued', className: 'whitespace-nowrap', cell: (item) => item.issued },
         { key: 'end', header: 'End Date', className: 'whitespace-nowrap', cell: (item) => item.end },
-        { key: 'status', header: 'Status', cell: (item) => <StatusBadge status={supplierAwardStatus(item.status)} /> },
+        { key: 'status', header: 'Status', cell: (item) => <StatusBadge status={supplierAwardStatus(item.status)} className="role-status-pill" /> },
         { key: 'action', header: 'Action', cell: () => <Button size="sm" variant="outline" disabled title="Award and contract details are not available yet.">View</Button> },
       ]}
     />

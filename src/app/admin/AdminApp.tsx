@@ -725,7 +725,7 @@ export function AdminApp({
               onToggleTheme={toggleTheme}
               language={language}
               onLanguageChange={setLanguage}
-              currentUser={{ fullName: data.profile.name }}
+              currentUser={{ fullName: data.profile.name, role: access.id === 'supplier' ? access.label : undefined }}
               onManageAccess={() =>
                 window.location.assign(
                   import.meta.env.VITE_AUTH_PORTAL_URL?.trim() ||

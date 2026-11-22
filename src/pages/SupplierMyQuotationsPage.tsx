@@ -99,7 +99,7 @@ export function SupplierMyQuotationsPage() {
         { key: 'submitted', header: 'Submitted', className: 'whitespace-nowrap', cell: (quote) => quote.submitted },
         { key: 'amount', header: 'Amount', align: 'end', className: 'whitespace-nowrap', cell: (quote) => quote.amount },
         { key: 'closing', header: 'Closing Date', className: 'whitespace-nowrap', cell: (quote) => quote.closing },
-        { key: 'status', header: 'Status', cell: (quote) => <StatusBadge status={quotationStatus(quote.status)} /> },
+        { key: 'status', header: 'Status', cell: (quote) => <StatusBadge status={quotationStatus(quote.status)} className="role-status-pill" /> },
         { key: 'action', header: 'Action', cell: (quote) => <Button size="sm" variant="outline" onClick={() => setSelected(quote)}>View</Button> },
       ]}
     />

@@ -4,6 +4,7 @@ import { Sidebar, type SidebarProps } from './sidebar/index.ts';
 import { Header } from './Header.tsx';
 import { useAccess } from '../../access/useAccess.ts';
 import { usesNonApproverLayout } from '../../access/roleProfiles.ts';
+import '../../styles/supplierStoreTheme.css';
 
 interface AppShellProps {
   dark: boolean;
@@ -20,6 +21,7 @@ export function AppShell({ dark, sidebar, header, children, overlays }: AppShell
   return (
     <div
       className={`app app-shell ${sharedLayout ? 'non-approver-shell' : 'operations-shell'} grid grid-cols-1 sm:grid-cols-[max-content_minmax(0,1fr)] ${dark ? 'dark' : 'light'}`}
+      data-role={profile.id}
     >
       <Sidebar
         {...sidebar}

@@ -84,7 +84,7 @@ export function SupplierPurchaseOrdersPage() {
           { key: 'value', header: 'PO Contract Value', align: 'end', cell: (order) => formatMoney(order.value) },
           { key: 'issued', header: 'Issue Date', className: 'whitespace-nowrap', cell: (order) => order.issued },
           { key: 'expected', header: 'Expected Delivery', className: 'whitespace-nowrap', cell: (order) => order.expected },
-          { key: 'status', header: 'Status', cell: (order) => <StatusBadge status={purchaseOrderStatus(order.status)} /> },
+          { key: 'status', header: 'Status', cell: (order) => <StatusBadge status={purchaseOrderStatus(order.status)} className="role-status-pill" /> },
           { key: 'action', header: 'Action', cell: (order) => <Button size="sm" variant="outline" onClick={(event) => { event.stopPropagation(); setSelectedNumber(order.number); setDetailOpen(true); }}>View PO</Button> },
         ]}
       />
