@@ -402,6 +402,7 @@ export function CompetitiveSourcingWorkspace({
   const [revision, setRevision] = useState(0);
   const [baseMinimum, setBaseMinimum] = useState(3);
   const [supplierSearch, setSupplierSearch] = useState('');
+  const [changingSuppliers, setChangingSuppliers] = useState(false);
   const published = documents.length > 0 && documents.every((d) => d.status === 'PUBLISHED');
   const tender = kind.includes('TENDER');
   useEffect(() => {
@@ -570,6 +571,42 @@ export function CompetitiveSourcingWorkspace({
       setBusy(false);
     }
   }
+  const supplierPicker = (
+    <div>
+      <label>
+        Search suppliers
+        <input
+          value={supplierSearch}
+          onChange={(e) => setSupplierSearch(e.target.value)}
+          placeholder="Name or email"
+        />
+      </label>
+      <div className="sourcing-supplier-grid">
+        {suppliers
+          .filter((s) =>
+            `${s.name} ${s.email}`.toLowerCase().includes(supplierSearch.toLowerCase()),
+          )
+          .map((s) => (
+            <label key={s.id} className="sourcing-checkbox">
+              <input
+                type="checkbox"
+                checked={supplierIds.includes(s.id)}
+                onChange={(e) =>
+                  setSupplierIds((ids) =>
+                    e.target.checked ? [...ids, s.id] : ids.filter((id) => id !== s.id),
+                  )
+                }
+              />
+              <span>
+                <strong>{s.name}</strong>
+                <small>{s.email}</small>
+              </span>
+            </label>
+          ))}
+      </div>
+    </div>
+  );
+  const chosenSuppliers = supplierIds.map((id) => suppliers.find((s) => s.id === id)?.name).filter(Boolean);
   const composer = (
       <div className="sourcing-workspace sourcing-composer">
         {error && (
@@ -817,39 +854,7 @@ export function CompetitiveSourcingWorkspace({
                 with an email address.
               </p>
             ) : (
-              <div>
-                <label>
-                  Search suppliers
-                  <input
-                    value={supplierSearch}
-                    onChange={(e) => setSupplierSearch(e.target.value)}
-                    placeholder="Name or email"
-                  />
-                </label>
-                <div className="sourcing-supplier-grid">
-                  {suppliers
-                    .filter((s) =>
-                      `${s.name} ${s.email}`.toLowerCase().includes(supplierSearch.toLowerCase()),
-                    )
-                    .map((s) => (
-                      <label key={s.id} className="sourcing-checkbox">
-                        <input
-                          type="checkbox"
-                          checked={supplierIds.includes(s.id)}
-                          onChange={(e) =>
-                            setSupplierIds((ids) =>
-                              e.target.checked ? [...ids, s.id] : ids.filter((id) => id !== s.id),
-                            )
-                          }
-                        />
-                        <span>
-                          <strong>{s.name}</strong>
-                          <small>{s.email}</small>
-                        </span>
-                      </label>
-                    ))}
-                </div>
-              </div>
+              supplierPicker
             )}
             <div className="sourcing-footer">
               <button
@@ -943,6 +948,21 @@ export function CompetitiveSourcingWorkspace({
                 )}
               </article>
             ))}
+            {!published && kind !== 'OPEN_TENDER' && documents.length > 0 && (
+              <div>
+                <h3>Suppliers to invite (at least {minimum})</h3>
+                {supplierIds.length >= minimum && !changingSuppliers ? (
+                  <p>
+                    {chosenSuppliers.join(', ')}{' '}
+                    <button type="button" disabled={busy} onClick={() => setChangingSuppliers(true)}>
+                      Change suppliers
+                    </button>
+                  </p>
+                ) : (
+                  supplierPicker
+                )}
+              </div>
+            )}
             {!published && (
               <div className="sourcing-footer">
                 <p>
