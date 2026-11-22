@@ -109,7 +109,7 @@ export function CatalogueSelectionPage({
   const costCentres = useApiCollection<CostCentre>('/api/requisition-lookups/cost-centers/');
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All categories');
-  const categoryApi = useApiCollection<{ id: string; name: string; status: string }>('/api/frontend/categories/', canDelete, false, { pageSize: 500, progressive: true });
+  const categoryApi = useApiCollection<{ id: string; name: string; status: string }>('/api/frontend/categories/?for_request=true', canDelete, false, { pageSize: 500, progressive: true });
   const [type, setType] = useState('Goods & services');
   const [campus, setCampus] = useState('');
   const [department, setDepartment] = useState('');
