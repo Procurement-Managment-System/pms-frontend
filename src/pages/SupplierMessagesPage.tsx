@@ -1,3 +1,4 @@
+import { formatDateTime } from '../lib/format/index.ts';
 import { useCurrentSessionUser } from '../access/CurrentSessionContext.ts';
 import { readSupplierRfqSelection } from '../services/supplierRfqSelection.ts';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
@@ -63,7 +64,7 @@ export function SupplierMessagesPage() {
       const created = await supplierPortalApi.askClarification(selectedId, question);
       setClarifications((items) => [created, ...items]);
       setDraft(''); setNotice('Your question was sent to the procurement team.');
-      setConversations((items) => items.map((item) => item.id === selectedId ? { ...item, preview: question, time: new Date().toLocaleString() } : item));
+      setConversations((items) => items.map((item) => item.id === selectedId ? { ...item, preview: question, time: formatDateTime(created.asked_at) } : item));
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Your question could not be sent.'); }
     finally { setBusy(false); }
   }
@@ -89,7 +90,7 @@ export function SupplierMessagesPage() {
       <section className="supplier-conversation-panel" aria-label={selected ? `RFQ discussion for ${selected.name}` : 'RFQ discussion'}>
         {selected ? <>
           <header className="supplier-conversation-header"><button type="button" className="supplier-messages-back" aria-label="Back to RFQ discussions" onClick={() => setMobileConversationOpen(false)}><LuArrowLeft size={15}/></button><span className="supplier-conversation-avatar large">RFQ</span><span><strong>{selected.name}</strong><small>{selected.detail} · Clarifications</small></span></header>
-          <div className="supplier-message-thread" aria-live="polite">{messageItems.map((message) => <article key={message.key} className={`supplier-message-row ${message.sender}`}><div className="supplier-message-bubble">{message.text}<time>{Number.isNaN(Date.parse(message.time)) ? message.time : new Date(message.time).toLocaleString()}</time></div></article>)}{!messageItems.length && <p className="supplier-conversation-placeholder">No clarification questions have been exchanged for this RFQ.</p>}</div>
+          <div className="supplier-message-thread" aria-live="polite">{messageItems.map((message) => <article key={message.key} className={`supplier-message-row ${message.sender}`}><div className="supplier-message-bubble">{message.text}<time>{formatDateTime(message.time)}</time></div></article>)}{!messageItems.length && <p className="supplier-conversation-placeholder">No clarification questions have been exchanged for this RFQ.</p>}</div>
           <form className="supplier-message-composer" onSubmit={(event) => void sendMessage(event)}><input value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={selectedRfq?.effective_status === 'PUBLISHED' ? 'Ask a question about this RFQ…' : 'This RFQ is no longer open for clarification'} aria-label="Ask a question about this RFQ" disabled={busy || selectedRfq?.effective_status !== 'PUBLISHED'} maxLength={2000}/><button type="submit" disabled={!draft.trim() || busy || selectedRfq?.effective_status !== 'PUBLISHED'} aria-label="Send question"><LuSend size={14}/><span>{busy ? 'Sending…' : 'Send'}</span></button></form>
         </> : <div className="supplier-conversation-placeholder">{loading ? 'Loading RFQ discussions…' : 'Select an RFQ to view clarifications.'}</div>}
       </section>
