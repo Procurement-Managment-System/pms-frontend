@@ -6,7 +6,7 @@ Branch: `feature/frontend-alignment`. Base: `stores/suppliers` at `c8a8e46`.
 | --- | --- | --- | --- | --- |
 | T0 | Setup and automatic endpoint check | DONE | `06ff488`, `d0a4135` | Baseline and screen inventory recorded. Static endpoint results need contract review. |
 | T1 | Client foundation | DONE | `fb2ac8a`, `43a1aac`, `6935e78`, `7345d2e`, `6abb3cd` | One CSRF retry, field errors and session-expired sign-in. Type checks, lint and Node tests pass. |
-| T2 | Safety helpers | IN PROGRESS | `48f837a` through `835b2ed` | Exports, three draft types, and the Kampala date helper are committed. Finish the storage and date sweeps before T3. |
+| T2 | Safety helpers | DONE | `48f837a`–`835b2ed`, `10b41e3`, `ab1db0c` | Final local pass verified. Broader storage and date changes are recorded for the screen tasks. |
 | T3 | Role access matrix and route guards | TODO | | |
 | T4a | Finance and CFO audit, reports and escalation | TODO | | |
 | T4b | Finance and CFO decisions and notifications | TODO | | |
@@ -69,3 +69,10 @@ The URLs below are frontend paths. A role landing page can also open at `/`. Pub
 - `57027a0` removes the write-only approval ID list and clears its old key on logout. `835b2ed` uses the Kampala year for Finance request references.
 - T2 remains the first unfinished task. The remaining storage and date review listed above is still open. The endpoint inventory has the same counts as before.
 - Resume checkpoint verification: app and test TypeScript checks passed, all 48 Node test files passed, and lint reported 172 warnings and zero errors. Static connectivity remains 209 EXISTS, 39 MISSING and 97 UNRESOLVED.
+
+## T2 final pass
+
+- The backend had moved to `dev` at `561d242` after the previous snapshot. Regenerated the schema and connectivity table under `/tmp` using the existing checker. The pre-change app/test type checks and all 48 Node test files passed.
+- `10b41e3` scopes the Budget Holder approval count to the signed-in account, discards its legacy unscoped key, and clears the departing account's count on logout. Logout also removes the unused legacy request draft keys. `ab1db0c` uses the server timestamp and the Kampala formatter for Supplier messages.
+- This final pass was intentionally local. Carry forward the shared profile cache and cart cleanup, Department Head approval badges and specification delegation storage, Stores demo persistence, and Supplier category settings to the relevant screen tasks. Also carry forward date handling in shared reports and request lists, Department Head reporting and calendar controls, Finance invoice filters, the remaining Supplier date views, sourcing and external approval inputs, and Stores screens. No visual checks were performed.
+- Final verification passed for app and test TypeScript configurations, all 48 Node test files, and lint with 172 warnings and zero errors. Connectivity remains 209 EXISTS, 39 MISSING, 97 UNRESOLVED and zero WRONG METHOD for the static candidates. T3 is next.
