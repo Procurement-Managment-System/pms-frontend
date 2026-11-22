@@ -10,7 +10,7 @@ Branch: `feature/frontend-alignment`. Base: `stores/suppliers` at `c8a8e46`.
 | T3 | Role access matrix and route guards | DONE | `c3cddf3`–`54901b2` | Role groups and direct links aligned. Finance audit destination awaits client wiring in T4a. |
 | T4a | Finance and CFO audit, reports and escalation | DONE | `ad9a9f3`–`d62e794` | Scoped audit live. Finance report activity remains hidden. Manual escalation removed. |
 | T4b | Finance and CFO decisions and notifications | DONE | `b1bc752`–`7e1e9bb` | Finance decisions require confirmation. Finance notifications use scoped routes and server due dates. |
-| T4c | Finance and CFO invoices, payments and document verification | TODO | | |
+| T4c | Finance and CFO invoices, payments and document verification | DONE | `3c23b87`–`0a10d90` | Live invoice and document decisions. Payments show server checks. Budget fixtures removed from review. |
 | T5a | Stores purchase orders and receipts | TODO | | |
 | T5b | Stores discrepancies, photos and scores | TODO | | |
 | T5c | Stores stock, issues and adjustments | TODO | | |
@@ -92,3 +92,8 @@ The URLs below are frontend paths. A role landing page can also open at `/`. Pub
 ## T4b verification
 
 - App and test TypeScript and changed-file lint passed. All 49 Node files passed during the task, with notification and audit tests rerun after the last correction. Added two dialog UI cases. Vitest is unavailable in this checkout, so those cases were not run. Static connectivity is 215 EXISTS, 37 MISSING and 97 UNRESOLVED. The shared request detail already confirms approval, return and rejection.
+
+## T4c verification
+
+- App and test TypeScript checks passed. All 50 Node test files passed, including invoice API, private download, decision payload and matching tests. Lint has 168 warnings and zero errors. Added UI cases for purchase order lookup and mismatch overrides, unrun because Vitest is unavailable. Static connectivity is 226 EXISTS, 37 MISSING and 97 UNRESOLVED.
+- The invoice entry and payment screens use an explicit numeric purchase order ID lookup. The payment submission remains keyed by the approved purchase request reference per Django. Finance purchase order search is recorded in backend requests. The separate ledger and mapping tabs still have reference fixtures outside the invoice workflow.
