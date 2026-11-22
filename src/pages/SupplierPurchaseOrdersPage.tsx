@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { LuCheck, LuDownload, LuFileText, LuMessageSquare, LuTruck, LuArrowLeft } from 'react-icons/lu';
-import { formatMoney } from '../lib/format/index.ts';
+import { formatDate, formatMoney } from '../lib/format/index.ts';
 import { DashboardPanel } from '../components/dashboard/index.ts';
 import { DataTable } from '../components/data/index.ts';
 import { StatusBadge } from '../components/status/StatusBadge.tsx';
@@ -14,7 +14,7 @@ type SupplierOrder = {
   id: number; number: string; rfq: string; value: number; issued: string; expected: string; status: OrderStatus;
   supplier: string; award: string; location: string; requested: string; accepted?: boolean; disputed?: boolean; items: OrderItem[]; raw: SupplierPurchaseOrder;
 };
-const dateLabel = (value: string | null) => value ? new Date(value).toLocaleDateString() : 'Not provided';
+const dateLabel = (value: string | null) => formatDate(value, { missing: 'Not provided' });
 function mapOrder(order: SupplierPurchaseOrder): SupplierOrder {
   const items = (Array.isArray(order.lines) ? order.lines : []).map((line) => ({
     description: String(line.description ?? line.name ?? 'Item details not provided'),
