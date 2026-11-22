@@ -1,3 +1,4 @@
+import { csvCell } from '../api/reports/spreadsheetCells.ts';
 import { useEffect, useMemo, useState } from 'react';
 import { LuTriangle, LuClock3, LuDownload, LuFileText } from 'react-icons/lu';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
@@ -55,7 +56,7 @@ export function CfoVerificationReviewsPage() {
 
   function exportCsv() {
     const data = [['Request No.', 'Description', 'Department', 'Value (UGX)', 'Budget check', 'Stage', 'Updated'], ...visible.map((row) => [row.ref, row.name, row.record.department_name ?? '', row.amount, row.budgetLabel, row.record.current_level_name ?? row.record.status_display, row.record.updated_at])];
-    const csv = data.map((line) => line.map((value) => `"${String(value).replaceAll('"', '""')}"`).join(',')).join('\r\n');
+    const csv = data.map((line) => line.map(csvCell).join(',')).join('\r\n');
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     const link = document.createElement('a'); link.href = url; link.download = 'cfo-verification-reviews.csv'; link.click(); URL.revokeObjectURL(url);
   }
