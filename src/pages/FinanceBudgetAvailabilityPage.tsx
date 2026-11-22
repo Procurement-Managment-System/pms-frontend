@@ -1,3 +1,4 @@
+import { FinanceDecisionDialog } from '../components/finance/FinanceDecisionDialog.tsx';
 import { useCurrentSessionUser } from '../access/CurrentSessionContext.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { LuCirclePlus, LuFileText } from 'react-icons/lu';
@@ -96,6 +97,7 @@ export function FinanceBudgetAvailabilityPage({ queueRole = 'finance', onDraftSa
   const [files, setFiles] = useState<string[]>([]);
   const [reservations, setReservations] = useState<Record<string, { line: string; amount: number }>>({});
   const [status, setStatus] = useState<'In progress' | 'Saved' | 'Validated' | 'Exception' | 'Reserved'>('In progress');
+  const [confirmApproval, setConfirmApproval] = useState(false);
   const [savingValidation, setSavingValidation] = useState(false);
   const [message, setMessage] = useState('');
   const [search, setSearch] = useState('');
@@ -334,16 +336,14 @@ export function FinanceBudgetAvailabilityPage({ queueRole = 'finance', onDraftSa
   }
 
   async function approveValidatedRequest() {
-    if (!selectedRequest || !sufficient || status !== 'Validated') return;
+    if (!selectedRequest || !sufficient || status !== 'Validated') throw new Error('Check the budget before approving this purchase request.');
     setSavingValidation(true);
     setMessage('');
     try {
       await requisitionsApi.approve(selectedRequest.backendId);
-      setStatus('Validated');
+      setStatus('In progress');
       setMessage(`${displayRequest.id} approved successfully.`);
       window.dispatchEvent(new CustomEvent('greenhill:records-changed', { detail: { path: '/api/requisitions/' } }));
-    } catch (reason) {
-      setMessage(reason instanceof Error ? reason.message : 'The request could not be approved.');
     } finally {
       setSavingValidation(false);
     }
@@ -420,7 +420,9 @@ export function FinanceBudgetAvailabilityPage({ queueRole = 'finance', onDraftSa
 
       <section className="rounded-2xl border border-line bg-panel p-5 sm:p-6"><h2 className="m-0 text-base font-bold">Related records</h2><div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{matchesRelated.map((item) => <article key={item.code}><a href="#related-record" onClick={(event) => event.preventDefault()} className="text-sm font-bold text-[#203468] hover:underline">{item.code}</a><p className="mb-2 mt-1 text-xs text-muted">{item.title}</p><FinanceStatusBadge status={item.status}/></article>)}{!matchesRelated.length && <p className="text-sm text-muted">No related records match “{search}”.</p>}</div></section>
 
-    <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap justify-end gap-3 border-t border-line bg-panel/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6"><button type="button" className="min-w-32 justify-center rounded-lg border border-line bg-transparent px-4 py-2 text-xs font-semibold text-content transition-colors hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line" onClick={saveDraft}>Save as draft</button><button type="button" className="min-w-40 justify-center rounded-lg border border-line bg-transparent px-4 py-2 text-xs font-semibold text-content transition-colors hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line" onClick={() => void validate()}>{savingValidation ? 'Checking…' : 'Check availability'}</button>{queueRole === 'finance' ? <button type="button" className="primary-button finance-budget-availability__approve-button min-w-40 justify-center" disabled={requestLoading || savingValidation || !sufficient || status !== 'Validated'} onClick={() => void approveValidatedRequest()}>{savingValidation ? 'Saving…' : 'Approve request'}</button> : <button type="button" className="primary-button min-w-40 justify-center !bg-[#203468] hover:!bg-[#17264f]" disabled={requestLoading || !usingSampleRequests || !sufficient || status !== 'Validated' || isReserved} onClick={approveAndReserve} title={!usingSampleRequests ? 'Live approval and reservation are handled by the approval workflow.' : isReserved ? 'Funds are already reserved for this request.' : status !== 'Validated' ? 'Check availability before continuing.' : !sufficient ? 'Available funds are insufficient.' : undefined}>{isReserved ? 'Funds reserved' : 'Continue'}</button>}</div>
+    <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap justify-end gap-3 border-t border-line bg-panel/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6"><button type="button" className="min-w-32 justify-center rounded-lg border border-line bg-transparent px-4 py-2 text-xs font-semibold text-content transition-colors hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line" onClick={saveDraft}>Save as draft</button><button type="button" className="min-w-40 justify-center rounded-lg border border-line bg-transparent px-4 py-2 text-xs font-semibold text-content transition-colors hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line" onClick={() => void validate()}>{savingValidation ? 'Checking…' : 'Check availability'}</button>{queueRole === 'finance' ? <button type="button" className="primary-button finance-budget-availability__approve-button min-w-40 justify-center" disabled={requestLoading || savingValidation || !sufficient || status !== 'Validated'} onClick={() => setConfirmApproval(true)}>{savingValidation ? 'Saving…' : 'Approve request'}</button> : <button type="button" className="primary-button min-w-40 justify-center !bg-[#203468] hover:!bg-[#17264f]" disabled={requestLoading || !usingSampleRequests || !sufficient || status !== 'Validated' || isReserved} onClick={approveAndReserve} title={!usingSampleRequests ? 'Live approval and reservation are handled by the approval workflow.' : isReserved ? 'Funds are already reserved for this request.' : status !== 'Validated' ? 'Check availability before continuing.' : !sufficient ? 'Available funds are insufficient.' : undefined}>{isReserved ? 'Funds reserved' : 'Continue'}</button>}</div>
     {queueRole === 'finance' && <BudgetExceptionsQueue />}
+    {confirmApproval && <FinanceDecisionDialog decision="approve" onClose={() => setConfirmApproval(false)}
+      onConfirm={approveValidatedRequest} />}
   </DashboardPageLayout>;
 }
