@@ -26,6 +26,7 @@ import { formatDate, formatDateTime, formatMoney, formatMoneyCompact } from '../
 import { DataTable } from '../components/data/index.ts';
 import { ApprovalRowActions } from '../components/approvals/ApprovalRowActions.tsx';
 import { SearchInput, Textarea, SearchableSelect } from '../design-system/ui/index.ts';
+import { requestBudgetStatus } from '../utils/requestBudgetStatus.ts';
 
 type RequestFilter = 'All' | 'Approved' | 'Pending' | 'Returned' | 'Rejected';
 type Decision = 'approve' | 'reject' | 'return';
@@ -140,6 +141,7 @@ export function BudgetApprovalPage({
   const [actionPage, setActionPage] = useState<{ type: 'approve' | 'return'; record: RequisitionRecord } | null>(null);
   const [initialActionOpened, setInitialActionOpened] = useState(false);
   const [reviewDetails, setReviewDetails] = useState<Record<number, RequisitionRecord>>({});
+  const [budgetCheckFailures, setBudgetCheckFailures] = useState<Record<number, boolean>>({});
   const [loadingDetailsId, setLoadingDetailsId] = useState<number | null>(null);
   const [decisionNotes, setDecisionNotes] = useState<Record<number, string>>({});
   const [actionError, setActionError] = useState('');
@@ -363,6 +365,27 @@ export function BudgetApprovalPage({
   const reviewPageSize = 5;
   const reviewPageCount = Math.max(1, Math.ceil(reviewDisplayed.length / reviewPageSize));
   const pagedReviewDisplayed = reviewDisplayed.slice((reviewPage - 1) * reviewPageSize, reviewPage * reviewPageSize);
+  const visibleReviewIds = pagedReviewDisplayed.map((record) => record.id).join(',');
+  useEffect(() => {
+    if (title !== 'Review Requests' || loading || !visibleReviewIds) return;
+    const controller = new AbortController();
+    const ids = visibleReviewIds.split(',').map(Number);
+    setBudgetCheckFailures({});
+    setReviewDetails((current) => {
+      const next = { ...current };
+      ids.forEach((id) => { delete next[id]; });
+      return next;
+    });
+    void Promise.all(ids.map(async (id) => {
+      try {
+        const detail = await requisitionsApi.getReview(id, controller.signal);
+        if (!controller.signal.aborted) setReviewDetails((current) => ({ ...current, [id]: detail }));
+      } catch {
+        if (!controller.signal.aborted) setBudgetCheckFailures((current) => ({ ...current, [id]: true }));
+      }
+    }));
+    return () => controller.abort();
+  }, [title, loading, visibleReviewIds, revision]);
   useEffect(() => { setReviewPage(1); }, [filter, search, departmentFilter]);
   useEffect(() => {
     if (reviewPage > reviewPageCount) setReviewPage(reviewPageCount);
@@ -557,9 +580,8 @@ export function BudgetApprovalPage({
             : record.status === 'REJECTED' ? 'Rejected'
               : record.status === 'RETURNED_FOR_REVISION' ? 'Returned'
                 : record.status_display || record.status;
-        const budgetStatus = record.department_budget?.has_budget
-          ? record.department_budget.exceeds_available ? 'Exceeds available' : 'Within budget'
-          : 'Budget not available';
+        const budgetStatus = !reviewDetails[record.id] && !budgetCheckFailures[record.id] && !pagedReviewDisplayed.some((row) => row.id === record.id)
+          ? 'Not loaded' : requestBudgetStatus(reviewDetails[record.id], budgetCheckFailures[record.id]).label;
         return [
           requestReference(record.id), record.title || 'Purchase request', record.department_name || '',
           record.requester_name || '', amountIsComplete(record) ? formatMoney(requestAmount(record)) : 'Price pending',
@@ -678,10 +700,8 @@ export function BudgetApprovalPage({
                           : record.status === 'RETURNED_FOR_REVISION' ? 'Returned'
                             : record.status_display || record.status;
                     const statusClass = statusLabel === 'Approved' ? 'is-approved' : statusLabel === 'Rejected' ? 'is-rejected' : statusLabel === 'Returned' ? 'is-returned' : statusLabel === 'Pending' ? 'is-pending' : 'is-progress';
-                    const budgetStatus = record.department_budget?.has_budget
-                      ? record.department_budget.exceeds_available ? 'Exceeds available' : 'Within budget'
-                      : 'Not checked';
-                    const budgetClass = budgetStatus === 'Within budget' ? 'is-within-budget' : budgetStatus === 'Exceeds available' ? 'is-over-budget' : 'is-budget-unknown';
+                    const budgetStatus = requestBudgetStatus(reviewDetails[record.id], budgetCheckFailures[record.id]);
+                    const budgetClass = budgetStatus.kind === 'available' ? 'is-within-budget' : budgetStatus.kind === 'insufficient' ? 'is-over-budget' : 'is-budget-unknown';
                     const submitted = new Date(record.submitted_at || record.created_at);
                     const itemDescription = record.title || record.items.map((item) => item.custom_name || item.catalogue_item_name || item.item_name).filter(Boolean).join(', ') || 'Purchase request';
                     return (
@@ -691,7 +711,7 @@ export function BudgetApprovalPage({
                         <td>{record.department_name || '—'}</td>
                         <td>{record.requester_name || '—'}</td>
                         <td className="review-value-cell">{amountIsComplete(record) ? formatMoney(requestAmount(record)).replace('UGX', '').trim() : 'Price pending'}</td>
-                        <td><span className={`review-status-badge ${budgetClass}`}>{budgetStatus}</span></td>
+                        <td><span className={`review-status-badge ${budgetClass}`}>{budgetStatus.label}</span><small className="block mt-1">{budgetStatus.reason}</small></td>
                         <td><span className={`review-status-badge ${statusClass}`}>{statusLabel}</span></td>
                         <td>{formatDate(submitted)}</td>
                       </tr>
