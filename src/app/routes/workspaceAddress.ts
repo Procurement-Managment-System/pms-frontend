@@ -1,6 +1,8 @@
 import { can, type AccessProfile } from '../../access/roleProfiles.ts';
 import { pageForPath } from './pagePaths.ts';
 
+export const unavailableWorkspaceMessage = 'This page is not available for your role.';
+
 const departmentHeadAddresses = new Set([
   '/department-head', '/department-head/approvals', '/department-head/purchase-requests',
   '/department-head/technical-specifications', '/department-head/reports',

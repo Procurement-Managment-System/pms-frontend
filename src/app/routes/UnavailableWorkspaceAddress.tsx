@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-export const unavailableWorkspaceMessage = 'This page is not available for your role.';
+import { unavailableWorkspaceMessage } from './workspaceAddress.ts';
 
 export function UnavailableWorkspaceAddress() {
   useEffect(() => {

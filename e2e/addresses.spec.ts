@@ -163,3 +163,20 @@ test.describe('addresses from before Phase 3 keep working', () => {
     });
   }
 });
+
+for (const [role, denied] of [
+  ['Department Head', '/payments'],
+  ['Budget Holder', '/audit-trail'],
+  ['Finance', '/receive-goods'],
+  ['CFO', '/supplier-management'],
+  ['Procurement Manager', '/financial-coding'],
+  ['Supplier', '/requisitions/42/edit'],
+  ['Store Manager', '/requisitions/new'],
+]) {
+  test(role + ' falls back to home on a restricted deep link', async ({ page }) => {
+    await open(page, denied, [role]);
+    await expect(page).toHaveURL(/\/\?pageUnavailable=1$/);
+    await expect(page.getByText('This page is not available for your role.', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading').first()).toBeVisible();
+  });
+}
