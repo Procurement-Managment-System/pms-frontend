@@ -7,13 +7,12 @@ import { FinanceAlert } from '../components/finance/FinanceAlert.tsx';
 import { FinanceStatusBadge } from '../components/finance/FinanceStatusBadge.tsx';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import '../styles/finance-audit-trail.css';
-import { formatDateTime, formatMoney } from '../lib/format/index.ts';
+import { formatDateTime, formatMoney, kampalaDate, todayInKampala } from '../lib/format/index.ts';
 import { DataTable } from '../components/data/index.ts';
 import { Drawer, Input, SearchInput } from '../design-system/ui/index.ts';
 import { DetailItem, DetailList, DetailSection } from '../components/detail/index.ts';
 
 const PAGE_SIZE = 10;
-const dateValue = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 const toneFor = (value: string) => {
   const status = value.toLowerCase();
   if (['success', 'successful', 'approved', 'completed', 'verified'].some((item) => status.includes(item))) return 'success';
@@ -24,16 +23,15 @@ const toneFor = (value: string) => {
 const printValue = (value: unknown) => value == null || value === '' ? '—' : typeof value === 'object' ? JSON.stringify(value) : String(value);
 
 export function FinanceAuditTrailPage({ audience = 'Finance' }: { audience?: string }) {
-  const today = useMemo(() => new Date(), []);
-  const monthAgo = useMemo(() => { const date = new Date(); date.setDate(date.getDate() - 30); return date; }, []);
+  const today = todayInKampala();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [activityType, setActivityType] = useState('');
   const [module, setModule] = useState('');
   const [user, setUser] = useState('');
   const [status, setStatus] = useState('');
-  const [dateFrom, setDateFrom] = useState(dateValue(monthAgo));
-  const [dateTo, setDateTo] = useState(dateValue(today));
+  const [dateFrom, setDateFrom] = useState(() => kampalaDate(Date.now() - 30 * 86_400_000));
+  const [dateTo, setDateTo] = useState(todayInKampala);
   const [selected, setSelected] = useState<AuditActivityRecord | null>(null);
   const [selectedRequest, setSelectedRequest] = useState<RequisitionRecord | null>(null);
   const [requestDetailLoading, setRequestDetailLoading] = useState(false);
@@ -78,7 +76,7 @@ export function FinanceAuditTrailPage({ audience = 'Finance' }: { audience?: str
 
   const successful = records.filter((record) => toneFor(record.status) === 'success').length;
   const flagged = records.filter((record) => toneFor(record.status) === 'flagged').length;
-  const thisMonth = records.filter((record) => new Date(record.created_at).getMonth() === today.getMonth() && new Date(record.created_at).getFullYear() === today.getFullYear()).length;
+  const thisMonth = records.filter((record) => kampalaDate(record.created_at).slice(0, 7) === today.slice(0, 7)).length;
   const totalPages = Math.max(1, Math.ceil(count / PAGE_SIZE));
   const firstRow = count ? (page - 1) * PAGE_SIZE + 1 : 0;
   const lastRow = Math.min(page * PAGE_SIZE, count);
