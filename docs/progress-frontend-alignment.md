@@ -7,7 +7,7 @@ Branch: `feature/frontend-alignment`. Base: `stores/suppliers` at `c8a8e46`.
 | T0 | Setup and automatic endpoint check | DONE | `06ff488`, `d0a4135` | Baseline and screen inventory recorded. Static endpoint results need contract review. |
 | T1 | Client foundation | DONE | `fb2ac8a`, `43a1aac`, `6935e78`, `7345d2e`, `6abb3cd` | One CSRF retry, field errors and session-expired sign-in. Type checks, lint and Node tests pass. |
 | T2 | Safety helpers | DONE | `48f837a`–`835b2ed`, `10b41e3`, `ab1db0c` | Final local pass verified. Broader storage and date changes are recorded for the screen tasks. |
-| T3 | Role access matrix and route guards | TODO | | |
+| T3 | Role access matrix and route guards | DONE | `c3cddf3`–`54901b2` | Role groups and direct links aligned. Finance audit destination awaits client wiring in T4a. |
 | T4a | Finance and CFO audit, reports and escalation | TODO | | |
 | T4b | Finance and CFO decisions and notifications | TODO | | |
 | T4c | Finance and CFO invoices, payments and document verification | TODO | | |
@@ -76,3 +76,11 @@ The URLs below are frontend paths. A role landing page can also open at `/`. Pub
 - `10b41e3` scopes the Budget Holder approval count to the signed-in account, discards its legacy unscoped key, and clears the departing account's count on logout. Logout also removes the unused legacy request draft keys. `ab1db0c` uses the server timestamp and the Kampala formatter for Supplier messages.
 - This final pass was intentionally local. Carry forward the shared profile cache and cart cleanup, Department Head approval badges and specification delegation storage, Stores demo persistence, and Supplier category settings to the relevant screen tasks. Also carry forward date handling in shared reports and request lists, Department Head reporting and calendar controls, Finance invoice filters, the remaining Supplier date views, sourcing and external approval inputs, and Stores screens. No visual checks were performed.
 - Final verification passed for app and test TypeScript configurations, all 48 Node test files, and lint with 172 warnings and zero errors. Connectivity remains 209 EXISTS, 39 MISSING, 97 UNRESOLVED and zero WRONG METHOD for the static candidates. T3 is next.
+
+## T3 verification
+
+- Starting branch was clean at `296b170`. The schema and connectivity output still matched backend `dev` at `561d242`. No backend files changed.
+- The [workspace matrix](access-matrix.md) records role precedence, permission mismatches, removed destinations and follow-up work. Direct-address tests cover all seven roles. Finance and CFO can open Audit trail, which shows an unavailable message until T4a wires the existing Finance audit API.
+- Final app and test TypeScript checks passed. Lint reported 172 warnings and zero errors. All 49 Node test files passed. Playwright and Vitest remain unavailable. The seven added browser cases and visual layout remain unverified.
+- Static endpoint results remain 209 EXISTS, 39 MISSING, 97 UNRESOLVED and zero WRONG METHOD. The scanner includes retained client modules even when their pages are unreachable.
+- Milestone 1 depends on the checked-in Django session, internal requisition, profile, shared notification, Supplier portal, Stores and PO permission contracts. The Finance audit list and detail endpoints also exist on backend `dev`, with frontend integration next in T4a.
