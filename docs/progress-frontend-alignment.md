@@ -6,7 +6,7 @@ Branch: `feature/frontend-alignment`. Base: `stores/suppliers` at `c8a8e46`.
 | --- | --- | --- | --- | --- |
 | T0 | Setup and automatic endpoint check | DONE | `06ff488`, `d0a4135` | Baseline and screen inventory recorded. Static endpoint results need contract review. |
 | T1 | Client foundation | DONE | `fb2ac8a`, `43a1aac`, `6935e78`, `7345d2e`, `6abb3cd` | One CSRF retry, field errors and session-expired sign-in. Type checks, lint and Node tests pass. |
-| T2 | Safety helpers | IN PROGRESS | `48f837a` through `ff50cb8` | Exports, three draft types, and the Kampala date helper are committed. Finish the storage and date sweeps before T3. |
+| T2 | Safety helpers | IN PROGRESS | `48f837a` through `835b2ed` | Exports, three draft types, and the Kampala date helper are committed. Finish the storage and date sweeps before T3. |
 | T3 | Role access matrix and route guards | TODO | | |
 | T4 | Finance and CFO | TODO | | |
 | T5 | Store Manager | TODO | | |
@@ -50,8 +50,16 @@ The URLs below are frontend paths. A role landing page can also open at `/`. Pub
 
 - Browser report and operational CSV exports in scope use the shared cell encoder. Tests cover all six formula prefixes, real negative numbers and leading-zero identifiers. Administrator-specific export pages were left alone.
 - Payment, Finance budget review and Department Head help draft keys now use the authenticated user ID. Old unscoped versions are discarded because their owner is unknown. Successful logout clears the current user's copies. Tests cover two accounts and logout.
-- Remaining storage review: `gh-profile` and its shared profile readers and writers, legacy `gh-drafts` and `gh-requisition-drafts`, account-scoped `greenhill.catalogue-cart.<id>` logout cleanup, `greenhill.technical-specification-delegations`, `greenhill.department-head.pending-approvals`, `greenhill.department-head.viewed-approvals.v1`, `greenhill.department-head.approvals-completed`, `greenhill.budget-holder.approvals-completed`, `supplier-active-rfq`, and `greenhill-store-demo-grns`, `greenhill-store-demo-last-grn`, `greenhill-store-demo-returns`. Check Supplier category settings for locally persisted supplier-related text. Theme, layout, language, notification preferences, the active supplier tab and the dedicated development preview controls are separate from operational records.
+- Remaining storage review: `gh-profile` and its shared profile readers and writers, legacy `gh-drafts` and `gh-requisition-drafts`, account-scoped `greenhill.catalogue-cart.<id>` logout cleanup, `greenhill.technical-specification-delegations`, `greenhill.department-head.pending-approvals`, `greenhill.department-head.viewed-approvals.v1`, `greenhill.budget-holder.approvals-completed`, and `greenhill-store-demo-grns`, `greenhill-store-demo-last-grn`, `greenhill-store-demo-returns`. Check Supplier category settings for locally persisted supplier-related text. Theme, layout, language, notification preferences, the active supplier tab and the dedicated development preview controls are separate from operational records.
 - Kampala date helpers have tests for the three requested instants and date-only API values. Converted Procurement Reports, Procurement Officer Dashboard, Procurement Deliveries, Finance Financial Coding, Finance Audit Trail and Supplier Dashboard.
-- Remaining date review includes shared Reports and request lists, Department Head reporting and calendar controls, Finance request references and invoice filters, Supplier document expiry, quotation and delivery display, sourcing and external approval date inputs, Stores fixtures, and any other local-calendar business rules in the in-scope screens. Leave elapsed-time calculations and ISO instants alone where the code correctly measures a duration or transmits an instant.
+- Remaining date review includes shared Reports and request lists, Department Head reporting and calendar controls, Finance invoice filters, remaining Supplier message, quotation and delivery dates, sourcing and external approval date inputs, Stores fixtures, and any other local-calendar business rules in the in-scope screens. Leave elapsed-time calculations and ISO instants alone where the code correctly measures a duration or transmits an instant.
 - Static connectivity is unchanged from T1. No screen was rendered for visual verification. T3–T11 have not started.
 - Checkpoint verification passed for the app and test TypeScript configurations, with 173 lint warnings and zero errors. All 47 Node test files passed. Playwright and Vitest remain unavailable.
+
+## T2 resume checkpoint
+
+- All three T0 files in `/tmp` were present. The resume app/test type checks and 47 Node test files passed before work continued.
+- `2eeab80` scopes the selected Supplier RFQ ID to the authenticated account, discards the unscoped value, and clears the departing account on logout. Added a two-account test.
+- `6e434b1`, `e71e59f`, `6f7f38e`, `9737a8c`, and `a125f72` move Supplier delivery, purchase order, award, quotation-list, and document dates to the Kampala formatter. Document expiry badges now count Kampala calendar days.
+- `57027a0` removes the write-only approval ID list and clears its old key on logout. `835b2ed` uses the Kampala year for Finance request references.
+- T2 remains the first unfinished task. The remaining storage and date review listed above is still open. The endpoint inventory has the same counts as before.
