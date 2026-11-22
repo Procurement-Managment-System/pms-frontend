@@ -32,3 +32,24 @@ export const notificationsApi = {
       { method: 'POST' },
     ),
 };
+
+export type FinanceNotification = NotificationRecord & {
+  due_at: string | null;
+  submission_at: string | null;
+  action_required: boolean;
+  is_overdue: boolean;
+  urgency: 'normal' | 'high';
+};
+
+export const financeNotificationsApi = {
+  list: (signal?: AbortSignal) =>
+    listRecords<FinanceNotification>('/api/finance/notifications/', signal),
+  detail: (id: number, signal?: AbortSignal) =>
+    request<FinanceNotification>(`/api/finance/notifications/${id}/`, { signal }),
+  markRead: (id: number) =>
+    request<FinanceNotification>(`/api/finance/notifications/${id}/read/`, { method: 'POST' }),
+  markAllRead: () =>
+    request<{ updated: number }>('/api/finance/notifications/read-all/', { method: 'POST' }),
+  open: (id: number) =>
+    request<FinanceNotification>(`/api/finance/notifications/${id}/open/`, { method: 'POST' }),
+};

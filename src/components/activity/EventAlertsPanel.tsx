@@ -46,6 +46,7 @@ export function EventAlertsPanel({
   onOpenRequest,
   onOpenDelivery,
   onMarkRead,
+  onOpenAlert,
   loading = false,
 }: {
   role: EventAlertRole;
@@ -53,6 +54,7 @@ export function EventAlertsPanel({
   onOpenRequest: (id: number) => void;
   onOpenDelivery: (id: number) => void;
   onMarkRead: (notification: NotificationRecord) => void;
+  onOpenAlert?: (notification: NotificationRecord) => void;
   loading?: boolean;
 }) {
   const eventLabels = roleEvents[role];
@@ -85,7 +87,11 @@ export function EventAlertsPanel({
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  {requestId !== null && <button type="button" className="text-xs font-semibold text-accent hover:underline" onClick={() => notificationIsDelivery(item) ? onOpenDelivery(requestId) : onOpenRequest(requestId)}>{notificationIsDelivery(item) ? 'Review delivery' : 'Open request'}</button>}
+                  {requestId !== null && <button type="button" className="text-xs font-semibold text-accent hover:underline" onClick={() => {
+                    if (onOpenAlert) onOpenAlert(item);
+                    else if (notificationIsDelivery(item)) onOpenDelivery(requestId);
+                    else onOpenRequest(requestId);
+                  }}>{notificationIsDelivery(item) ? 'Review delivery' : 'Open request'}</button>}
                   {!item.is_read && <button type="button" className="text-xs font-semibold text-muted hover:text-content" onClick={() => onMarkRead(item)}>Mark read</button>}
                 </div>
               </li>
