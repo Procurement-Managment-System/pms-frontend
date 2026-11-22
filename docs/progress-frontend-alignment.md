@@ -6,7 +6,7 @@ Branch: `feature/frontend-alignment`. Base: `stores/suppliers` at `c8a8e46`.
 | --- | --- | --- | --- | --- |
 | T0 | Setup and automatic endpoint check | DONE | `06ff488`, `d0a4135` | Baseline and screen inventory recorded. Static endpoint results need contract review. |
 | T1 | Client foundation | DONE | `fb2ac8a`, `43a1aac`, `6935e78`, `7345d2e`, `6abb3cd` | One CSRF retry, field errors and session-expired sign-in. Type checks, lint and Node tests pass. |
-| T2 | Safety helpers | TODO | | |
+| T2 | Safety helpers | IN PROGRESS | `48f837a` through `ff50cb8` | Exports, three draft types, and the Kampala date helper are committed. Finish the storage and date sweeps before T3. |
 | T3 | Role access matrix and route guards | TODO | | |
 | T4 | Finance and CFO | TODO | | |
 | T5 | Store Manager | TODO | | |
@@ -45,3 +45,13 @@ The URLs below are frontend paths. A role landing page can also open at `/`. Pub
 - Added a Playwright case for the Finance session-expired banner. Playwright is unavailable in this checkout, so this browser case remains unrun.
 - Static connectivity after T1: 209 EXISTS, 39 MISSING, 97 UNRESOLVED, zero WRONG METHOD. The extra resolved call refreshes CSRF. The scan uses Django URL and view definitions for the three auth routes absent from OpenAPI.
 - Role Preview retains its existing configuration. The main shell uses the authenticated profile. A seeded Department Head identity affects API requests only in development, sending the preview header and omitting cookies on applicable requests. Production builds strip any caller-supplied preview header and use cookies for authenticated calls. Explicit public requests still omit cookies.
+
+## T2 checkpoint
+
+- Browser report and operational CSV exports in scope use the shared cell encoder. Tests cover all six formula prefixes, real negative numbers and leading-zero identifiers. Administrator-specific export pages were left alone.
+- Payment, Finance budget review and Department Head help draft keys now use the authenticated user ID. Old unscoped versions are discarded because their owner is unknown. Successful logout clears the current user's copies. Tests cover two accounts and logout.
+- Remaining storage review: `gh-profile` and its shared profile readers and writers, legacy `gh-drafts` and `gh-requisition-drafts`, account-scoped `greenhill.catalogue-cart.<id>` logout cleanup, `greenhill.technical-specification-delegations`, `greenhill.department-head.pending-approvals`, `greenhill.department-head.viewed-approvals.v1`, `greenhill.department-head.approvals-completed`, `greenhill.budget-holder.approvals-completed`, `supplier-active-rfq`, and `greenhill-store-demo-grns`, `greenhill-store-demo-last-grn`, `greenhill-store-demo-returns`. Check Supplier category settings for locally persisted supplier-related text. Theme, layout, language, notification preferences, the active supplier tab and the dedicated development preview controls are separate from operational records.
+- Kampala date helpers have tests for the three requested instants and date-only API values. Converted Procurement Reports, Procurement Officer Dashboard, Procurement Deliveries, Finance Financial Coding, Finance Audit Trail and Supplier Dashboard.
+- Remaining date review includes shared Reports and request lists, Department Head reporting and calendar controls, Finance request references and invoice filters, Supplier document expiry, quotation and delivery display, sourcing and external approval date inputs, Stores fixtures, and any other local-calendar business rules in the in-scope screens. Leave elapsed-time calculations and ISO instants alone where the code correctly measures a duration or transmits an instant.
+- Static connectivity is unchanged from T1. No screen was rendered for visual verification. T3–T11 have not started.
+- Checkpoint verification passed for the app and test TypeScript configurations, with 173 lint warnings and zero errors. All 47 Node test files passed. Playwright and Vitest remain unavailable.
