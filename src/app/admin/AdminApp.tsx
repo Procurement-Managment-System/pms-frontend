@@ -290,10 +290,11 @@ export function AdminApp({
               }}
             />
             {toast && (
-              <div role={toast.type === 'error' ? 'alert' : 'status'} className={`toast toast-${toast.type}`}>
+              // A <p>, not a <div>: the shell's `.app > div` layout rule would stretch it to full height.
+              <p role={toast.type === 'error' ? 'alert' : 'status'} className={`toast toast-${toast.type}`}>
                 {toast.type === 'error' ? <LuTriangleAlert size={19} aria-hidden="true" /> : <LuCircleCheck size={19} aria-hidden="true" />}
                 {toast.message}
-              </div>
+              </p>
             )}
           </>
         }
