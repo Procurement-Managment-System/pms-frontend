@@ -27,6 +27,8 @@ export function logout(): Promise<void> {
       if (session.user?.id != null) {
         window.sessionStorage.removeItem(`greenhill.budget-holder.approvals-completed.${session.user.id}`);
       }
+      window.sessionStorage.removeItem('greenhill-store-demo-grns');
+      window.sessionStorage.removeItem('greenhill-store-demo-last-grn');
       window.localStorage.removeItem('gh-profile');
       window.localStorage.removeItem('gh-drafts');
       window.localStorage.removeItem('gh-requisition-drafts');
