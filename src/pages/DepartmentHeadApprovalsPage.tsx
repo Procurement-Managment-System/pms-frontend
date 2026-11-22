@@ -1,9 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   LuArrowUpDown,
-  LuCheck,
   LuDownload,
-  LuEye,
   LuFileText,
   LuFilter,
   LuHistory,
@@ -12,6 +10,11 @@ import {
 } from 'react-icons/lu';
 import { DepartmentHeadFrame } from '../components/layout/DepartmentHeadFrame.tsx';
 import { requisitionsApi, type RequisitionApprovalHistory, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
+import { ApprovalRowActions } from '../components/approvals/ApprovalRowActions.tsx';
+import {
+  departmentHeadApprovalLabels, departmentHeadApprovalSource, itemTitle, requestAmount, requestCode, requestDate, statusOf, submittedLabel, urgency,
+  type ApprovalQueueLabels, type ApprovalQueueSource, type ApprovalTab,
+} from '../utils/approvalQueue.ts';
 import { emitToast } from '../hooks/useToast.ts';
 import { acquireApprovalDecisionLock, getReviewableApprovals } from '../utils/departmentHeadApprovals.ts';
 import '../styles/department-head/createPurchaseRequest.css';
@@ -20,41 +23,27 @@ import { formatDateTime, formatMoney } from '../lib/format/index.ts';
 import { ApprovalConfirmation } from '../components/Requests/ApprovalConfirmation.tsx';
 import { SearchableSelect } from '../design-system/ui/index.ts';
 
-type Tab = 'pending' | 'approved' | 'rejected' | 'returned' | 'all';
+type Tab = ApprovalTab;
 type Sort = 'oldest' | 'newest' | 'highest' | 'lowest' | 'priority';
 type Filters = { department: string; priority: string; status: string; supplier: string; requestType: string; submitted: string };
-
 const emptyFilters: Filters = { department: '', priority: '', status: '', supplier: '', requestType: '', submitted: '' };
-const requestCode = (id: number) => `PR-${String(id).padStart(4, '0')}`;
-const requestAmount = (record: RequisitionRecord): number | null => {
-  if (!record.items.length || record.items.some((item) => item.unit_price == null)) return null;
-  return record.items.reduce((sum, item) => sum + Number(item.unit_price) * item.quantity, 0);
-};
-const itemTitle = (record: RequisitionRecord) => record.items.map((item) => item.custom_name || item.catalogue_item_name || 'Catalogue item').filter(Boolean).join(', ');
-const requestDate = (record: RequisitionRecord) => record.submitted_at || record.created_at;
-const submittedLabel = (record: RequisitionRecord) => {
-  const date = new Date(requestDate(record));
-  if (Number.isNaN(date.getTime())) return '—';
-  const hours = Math.max(0, Math.floor((Date.now() - date.getTime()) / 3_600_000));
-  if (hours < 24) return `${hours}h ago`;
-  return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(date);
-};
-const urgency = (record: RequisitionRecord) => record.is_emergency ? 'Urgent' : /high/i.test(record.category || '') ? 'High' : /medium/i.test(record.category || '') ? 'Medium' : 'Normal';
-const statusOf = (record: RequisitionRecord): Tab | 'returned' => {
-  if (record.status === 'APPROVED') return 'approved';
-  if (record.status === 'REJECTED') return 'rejected';
-  if (record.status === 'RETURNED_FOR_REVISION') return 'returned';
-  return 'pending';
-};
 
 interface DepartmentHeadApprovalsPageProps {
-  dark: boolean;
-  toggleTheme: () => void;
+  dark?: boolean;
+  toggleTheme?: () => void;
   onReviewRequest: (requestId: number) => void;
+  /** Where the queue loads from and decisions go. Defaults to the Department Head review endpoints. */
+  source?: ApprovalQueueSource;
+  labels?: ApprovalQueueLabels;
+  /** Draws the page around the screen. Defaults to the Department Head workspace frame. */
+  renderFrame?: (content: ReactNode, pendingCount: number) => ReactNode;
+  /** When set, the return icon is shown but unavailable, with this tooltip. */
+  returnUnavailableHint?: string;
 }
 
 export function DepartmentHeadApprovalsPage({
-  dark, toggleTheme, onReviewRequest,
+  dark = false, toggleTheme = () => {}, onReviewRequest, source = departmentHeadApprovalSource,
+  labels = departmentHeadApprovalLabels, renderFrame, returnUnavailableHint,
 }: DepartmentHeadApprovalsPageProps) {
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -80,10 +69,11 @@ export function DepartmentHeadApprovalsPage({
   const decisionInFlight = useRef(false);
   const [sessionDecidedIds, setSessionDecidedIds] = useState<number[]>([]);
 
+  const serverSearch = source.searchOnServer ? search : '';
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
-    void requisitionsApi.listReview(search, 100, controller.signal)
+    void source.list(serverSearch, controller.signal)
       .then((items) => { if (!controller.signal.aborted) setRecords(items); })
       .catch((reason: unknown) => {
         if (!controller.signal.aborted) {
@@ -93,7 +83,7 @@ export function DepartmentHeadApprovalsPage({
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [search]);
+  }, [source, serverSearch]);
 
   const pending = useMemo(
     () => getReviewableApprovals(records).filter((record) => !sessionDecidedIds.includes(record.id)),
@@ -177,7 +167,7 @@ export function DepartmentHeadApprovalsPage({
     setDecisionBusy(true);
     setDecisionError('');
     try {
-      const updated = await requisitionsApi.approve(approvalTarget.id, false, comment.trim());
+      const updated = await source.approve(approvalTarget.id, comment.trim());
       setRecords((current) => current.map((record) => record.id === updated.id ? updated : record));
       setSessionDecidedIds((current) => current.includes(updated.id) ? current : [...current, updated.id]);
       emitToast(updated.approval_completes_workflow
@@ -205,7 +195,7 @@ export function DepartmentHeadApprovalsPage({
     setDecisionBusy(true);
     setDecisionError('');
     try {
-      const updated = await requisitionsApi.returnForRevision(returnTarget.id, reason);
+      const updated = await source.returnForRevision(returnTarget.id, reason);
       setRecords((current) => current.map((record) => record.id === updated.id ? updated : record));
       setSessionDecidedIds((current) => current.includes(updated.id) ? current : [...current, updated.id]);
       emitToast(`${requestCode(updated.id)} returned for revision. The requester can now see your reason.`);
@@ -232,7 +222,7 @@ export function DepartmentHeadApprovalsPage({
     setDecisionBusy(true);
     setDecisionError('');
     try {
-      const updated = await requisitionsApi.reject(rejectTarget.id, reason);
+      const updated = await source.reject(rejectTarget.id, reason);
       setRecords((current) => current.map((record) => record.id === updated.id ? updated : record));
       setSessionDecidedIds((current) => current.includes(updated.id) ? current : [...current, updated.id]);
       emitToast(`${requestCode(updated.id)} rejected. The requester can review the reason.`);
@@ -266,22 +256,19 @@ export function DepartmentHeadApprovalsPage({
       <span className="approval-amount">{formatMoney(requestAmount(record))}</span>
       <span className={`approval-priority priority-${urgency(record).toLowerCase()}`}>{urgency(record)}</span>
       {!compact && <span className="approval-submitted">{submittedLabel(record)}</span>}
-      {record.status === 'SUBMITTED' && record.can_review === true && !sessionDecidedIds.includes(record.id) && <div className="approval-actions"><button className="approval-button-secondary" type="button" aria-label={`View ${requestCode(record.id)}`} onClick={() => review(record)}><LuEye size={14} />View</button><button className="approval-button-primary" type="button" disabled={decisionBusy} onClick={() => { setDecisionError(''); setApprovalTarget(record); }}><LuCheck size={14} />Approve</button><button className="approval-button-secondary" type="button" disabled={decisionBusy} onClick={() => { setDecisionError(''); setRejectReason(''); setRejectTarget(record); }}>Reject</button>{record.can_return === true && <button className="approval-button-secondary approval-return-button" type="button" disabled={decisionBusy} onClick={() => { setDecisionError(''); setReturnReason(''); setReturnTarget(record); }}>Return</button>}</div>}
-      {(record.status !== 'SUBMITTED' || record.can_review === false || sessionDecidedIds.includes(record.id)) && <button className="approval-button-secondary" type="button" onClick={() => review(record)}>View</button>}
+      {record.status === 'SUBMITTED' && record.can_review === true && !sessionDecidedIds.includes(record.id) && <ApprovalRowActions className="approval-actions" reference={requestCode(record.id)}
+        view={{ onClick: () => review(record) }}
+        approve={{ disabled: decisionBusy, onClick: () => { setDecisionError(''); setApprovalTarget(record); } }}
+        reject={{ disabled: decisionBusy, onClick: () => { setDecisionError(''); setRejectReason(''); setRejectTarget(record); } }}
+        returnForRevision={record.can_return === true ? { disabled: decisionBusy, onClick: () => { setDecisionError(''); setReturnReason(''); setReturnTarget(record); } } : returnUnavailableHint ? { unavailable: true, hint: returnUnavailableHint } : undefined} />}
+      {(record.status !== 'SUBMITTED' || record.can_review === false || sessionDecidedIds.includes(record.id)) && <ApprovalRowActions className="approval-actions" reference={requestCode(record.id)} view={{ onClick: () => review(record) }} />}
     </div>
   );
 
-  return (
-    <DepartmentHeadFrame
-      dark={dark}
-      toggleTheme={toggleTheme}
-      activePage="approvals"
-      approvalCount={pending.length}
-      className="approvals-workspace"
-      mainClassName="purchase-main approval-main"
-    >
+  const content = (
+    <>
           <header className="approval-page-heading">
-            <div><p className="department-head-breadcrumb">Department Head / Approvals</p><h1>Approvals</h1><p className="approval-page-description">Review and approve department requests and purchase orders.</p>{departments.length > 0 && <p className="approval-department-context">Review queue: {departments.join(', ')}</p>}</div>
+            <div><p className="department-head-breadcrumb">{labels.breadcrumb}</p><h1>{labels.title}</h1><p className="approval-page-description">{labels.description}</p>{departments.length > 0 && <p className="approval-department-context">Review queue: {departments.join(', ')}</p>}</div>
             <button className="approval-history-button" type="button" onClick={() => { setHistoryOpen(true); setHistoryRequestId(''); setApprovalHistory(null); setHistoryError(''); }}><LuHistory size={17} />View Approval History</button>
           </header>
 
@@ -340,7 +327,7 @@ export function DepartmentHeadApprovalsPage({
           </section>
 
           {/* A div, not a footer: the shared app shell hides page footers. */}
-          <div className="approval-footer"><span>GreenHill PMS · Department Head Approvals</span><span>Only requests assigned to your approval authority can be reviewed.</span></div>
+          <div className="approval-footer"><span>{labels.footerTitle}</span><span>{labels.footerNote}</span></div>
         {approvalTarget && <ApprovalConfirmation
           busy={decisionBusy}
           error={decisionError}
@@ -353,7 +340,7 @@ export function DepartmentHeadApprovalsPage({
 
           {historyOpen && <div className="approval-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setHistoryOpen(false); }}>
             <section className="approval-history-modal" role="dialog" aria-modal="true" aria-labelledby="approval-history-title">
-              <header><div><p>Department Head / Approvals</p><h2 id="approval-history-title">Approval History</h2><span>Load history for a request you are authorized to view.</span></div><button type="button" onClick={() => setHistoryOpen(false)} aria-label="Close history"><LuX size={18} /></button></header>
+              <header><div><p>{labels.breadcrumb}</p><h2 id="approval-history-title">Approval History</h2><span>Load history for a request you are authorized to view.</span></div><button type="button" onClick={() => setHistoryOpen(false)} aria-label="Close history"><LuX size={18} /></button></header>
               <div className="approval-history-table">
                 <label className="approval-history-lookup">Request ID<input type="number" min="1" value={historyRequestId} onChange={(event) => setHistoryRequestId(event.target.value)} placeholder="Enter request ID" /></label>
                 <button type="button" disabled={historyLoading || !historyRequestId.trim()} onClick={() => void loadApprovalHistory()}>{historyLoading ? 'Loading history…' : 'Load history'}</button>
@@ -371,6 +358,19 @@ export function DepartmentHeadApprovalsPage({
               <p className="approval-history-note"><LuDownload size={13} />You can view approval history for requests you have access to.</p>
             </section>
           </div>}
+    </>
+  );
+  if (renderFrame) return renderFrame(content, pending.length);
+  return (
+    <DepartmentHeadFrame
+      dark={dark}
+      toggleTheme={toggleTheme}
+      activePage="approvals"
+      approvalCount={pending.length}
+      className="approvals-workspace"
+      mainClassName="purchase-main approval-main"
+    >
+      {content}
     </DepartmentHeadFrame>
   );
 }

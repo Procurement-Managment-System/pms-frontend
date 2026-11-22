@@ -24,12 +24,12 @@ import { DelegationFormDialog } from '../components/shared/DelegationFormDialog.
 import '../styles/budget-holder/approval-queue.css';
 import { formatDate, formatDateTime, formatMoney, formatMoneyCompact } from '../lib/format/index.ts';
 import { DataTable } from '../components/data/index.ts';
+import { ApprovalRowActions } from '../components/approvals/ApprovalRowActions.tsx';
 import { SearchInput, Textarea, SearchableSelect } from '../design-system/ui/index.ts';
 
 type RequestFilter = 'All' | 'Approved' | 'Pending' | 'Returned' | 'Rejected';
 type Decision = 'approve' | 'reject' | 'return';
 
-const decisionButtonBase = 'inline-flex items-center justify-center rounded-lg border bg-transparent px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
 
 function requestAmount(record: RequisitionRecord) {
   return record.items.reduce(
@@ -1244,14 +1244,17 @@ export function BudgetApprovalPage({
                   {requestBudget?.has_budget && allocation > 0 && <span className="shrink-0 font-semibold text-content">{impactPercent}% used</span>}
                 </div>
 
-                <div className="mt-1 flex flex-wrap items-center gap-1.5" role="group" aria-label={`Actions for ${requestReference(record.id)}`}>
-                  {waitingDecision ? <>
-                    <button type="button" className={`${decisionButtonBase} budget-holder-decision-button border-brand-500 bg-brand-500 text-white hover:bg-brand-600 focus-visible:ring-brand-500`} disabled={savingId === record.id} onClick={() => openApprovalDialog(reviewDetails[record.id] ?? record)} title={budgetError || (after == null ? 'A live budget balance is required before approval.' : after < 0 ? 'This request exceeds the available budget.' : undefined)}>✓ Approve</button>
-                    <button type="button" className={`${decisionButtonBase} budget-holder-decision-button border-brand-500 bg-brand-500 text-white hover:bg-brand-600 focus-visible:ring-brand-500`} disabled={savingId === record.id} onClick={() => { const closing = noteForId === record.id && noteAction === 'reject'; if (!closing) setDecisionNotes((current) => ({ ...current, [record.id]: '' })); setNoteForId(closing ? null : record.id); setNoteAction('reject'); setActionError(''); }}>× Reject</button>
-                    <button type="button" className={`${decisionButtonBase} budget-holder-decision-button border-brand-500 bg-brand-500 text-white hover:bg-brand-600 focus-visible:ring-brand-500`} disabled={savingId === record.id} onClick={() => { setActionError(''); setActionPage({ type: 'return', record }); }}>▱ Request changes</button>
-                  </> : <span className="rounded-full bg-surface px-2.5 py-1 text-[9px] font-semibold text-muted">{record.status_display || record.status}</span>}
+                <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                  <ApprovalRowActions
+                    reference={requestReference(record.id)}
+                    view={{ hint: 'Review request', onClick: () => setReviewPageId(record.id) }}
+                    approve={waitingDecision ? { disabled: savingId === record.id, hint: budgetError || (after == null ? 'A live budget balance is required before approval.' : after < 0 ? 'This request exceeds the available budget.' : undefined), onClick: () => openApprovalDialog(reviewDetails[record.id] ?? record) } : undefined}
+                    reject={waitingDecision ? { disabled: savingId === record.id, onClick: () => { const closing = noteForId === record.id && noteAction === 'reject'; if (!closing) setDecisionNotes((current) => ({ ...current, [record.id]: '' })); setNoteForId(closing ? null : record.id); setNoteAction('reject'); setActionError(''); } } : undefined}
+                    returnForRevision={waitingDecision ? { disabled: savingId === record.id, onClick: () => { setActionError(''); setActionPage({ type: 'return', record }); } } : undefined}
+                    returnLabel="Request changes"
+                  />
+                  {!waitingDecision && <span className="rounded-full bg-surface px-2.5 py-1 text-[9px] font-semibold text-muted">{record.status_display || record.status}</span>}
                   <button type="button" className="ml-auto text-[10px] font-medium text-muted hover:text-content" disabled={loadingDetailsId === record.id} onClick={() => void toggleRequestDetails(record)}>{expandedRequestId === record.id ? 'Hide details' : 'View details'}</button>
-                  <button type="button" className="text-[10px] font-semibold text-accent hover:underline" onClick={() => setReviewPageId(record.id)}>Review request</button>
                 </div>
 
                 {waitingDecision && !previewData && noteForId === record.id && (

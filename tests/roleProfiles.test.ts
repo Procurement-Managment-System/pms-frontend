@@ -45,7 +45,8 @@ test('Audit Trail appears below Reports only in the Budget Holder sidebar', () =
 });
 
 test('internal requester roles can open the shared create-request flow', () => {
-  for (const profile of Object.values(roleProfiles).filter(({ id }) => id !== 'supplier')) {
+  // Board members only review Board items: no routine transactions such as new requisitions.
+  for (const profile of Object.values(roleProfiles).filter(({ id }) => id !== 'supplier' && id !== 'board-member')) {
     assert.ok(profile.capabilities.includes('createRequisition'), profile.label);
   }
   assert.ok(!roleProfiles.supplier.capabilities.includes('createRequisition'));

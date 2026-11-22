@@ -24,6 +24,9 @@ import {
   LuUserRound,
   LuActivity,
   LuReceipt,
+  LuGavel,
+  LuShieldAlert,
+  LuScrollText,
 } from 'react-icons/lu';
 import type { IconType } from 'react-icons';
 
@@ -51,6 +54,13 @@ export const executiveNavigation: NavigationItem[] = [
   { label: 'Budget utilization', displayLabel: 'Budget oversight', icon: LuWallet },
   { label: 'Reports', icon: LuChartColumn },
   { label: 'Audit trail', icon: LuSettings2 },
+];
+
+export const boardNavigation: NavigationItem[] = [
+  { label: 'Board approvals', displayLabel: 'Approvals', icon: LuGavel },
+  { label: 'Board exceptions', displayLabel: 'Exceptional approvals', icon: LuShieldAlert },
+  { label: 'Reports', icon: LuChartColumn },
+  { label: 'Audit trail', icon: LuScrollText },
 ];
 
 export const financeNavigation: NavigationItem[] = [
@@ -165,7 +175,9 @@ export function toggleNavigationGroup(
 // Account access is supplied by the authenticated user, not by duplicating sidebars.
 export function navigationForAccess(allowedPages?: readonly string[]): NavigationItem[] {
   if (allowedPages === undefined) return navigation;
-  const source = allowedPages.includes('Contract Overview')
+  const source = allowedPages.includes('Board approvals')
+    ? boardNavigation
+    : allowedPages.includes('Contract Overview')
     ? contractOfficerNavigation
     : allowedPages.includes('Opportunities / RFQs')
       ? supplierNavigation

@@ -18,6 +18,8 @@ export const PAGE_PATHS: Record<string, string> = {
   'Audit trail': '/audit-trail',
   'Audit Trail': '/audit-trail',
   'Bid Evaluation': '/bid-evaluation',
+  'Board approvals': '/board-approvals',
+  'Board exceptions': '/board-exceptional-approvals',
   'Budget availability': '/budget-availability',
   'Budget utilization': '/budget-utilization',
   'Catalogue approvals': '/catalogue-approvals',

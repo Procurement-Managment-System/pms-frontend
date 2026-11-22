@@ -44,6 +44,15 @@ interface Props {
   reviewMode?: boolean;
   onDecisionSaved?: (decision: 'APPROVED' | 'REJECTED' | 'RETURNED', requisitionId: number) => void;
   approvalReviewDesign?: boolean;
+  /**
+   * Sends approve/reject decisions to another endpoint (e.g. the Board's) instead of the
+   * requisition approval endpoints. `reviewable` replaces the request's own can_review flag.
+   */
+  decisionOverride?: {
+    reviewable: boolean;
+    approve: (requisitionId: number, comment: string) => Promise<RequisitionRecord>;
+    reject: (requisitionId: number, reason: string) => Promise<RequisitionRecord>;
+  };
 }
 
 
@@ -110,6 +119,7 @@ export default function RequestDetailsPage({
   reviewMode = false,
   onDecisionSaved,
   approvalReviewDesign = false,
+  decisionOverride,
 }: Props) {
   const [request, setRequest] = useState<RequisitionRecord | null>(null);
   // Tracking loads beside the request, not before it: the page shows as soon as the request arrives.
@@ -288,7 +298,11 @@ export default function RequestDetailsPage({
       const id = Number(requestId);
       if (decision === 'APPROVED') await beforeApprove?.(id);
       const result =
-        decision === 'APPROVED'
+        decisionOverride && decision !== 'RETURNED'
+          ? decision === 'APPROVED'
+            ? await decisionOverride.approve(id, reason.trim())
+            : await decisionOverride.reject(id, (reason || comment).trim())
+          : decision === 'APPROVED'
           ? await requisitionsApi.approve(id, withoutAuth, reason.trim())
           : decision === 'REJECTED'
             ? await requisitionsApi.reject(id, (reason || comment).trim(), withoutAuth)
@@ -448,7 +462,7 @@ export default function RequestDetailsPage({
   if (approvalReviewDesign) {
     const budget = request.department_budget;
     const submittedBy = request.requester_name || 'Requester';
-    const canAct = canReviewRequest && request.can_review === true && request.status === 'SUBMITTED';
+    const canAct = canReviewRequest && (decisionOverride ? decisionOverride.reviewable : request.can_review === true) && request.status === 'SUBMITTED';
     return (
       <div className="finance-review-request text-content">
         <header className="finance-review-header">
@@ -456,7 +470,7 @@ export default function RequestDetailsPage({
           {canAct && <div className="finance-review-actions finance-review-header-actions">
             {canReturnRequest && <button type="button" className="finance-review-return" disabled={reviewing} onClick={() => { setActionError(''); setReturnDialogOpen(true); }}><LuMessageSquare size={15}/>Request Changes</button>}
             <button type="button" className="finance-review-reject" disabled={reviewing} onClick={() => { setActionError(''); setDeclineDialogOpen(true); }}><LuX size={15}/>Decline</button>
-            <button type="button" className="finance-review-approve" disabled={reviewing || (request.can_approve === false && request.can_validate_budget !== true)} onClick={() => setConfirmApproval(true)}><LuCheck size={15}/>Approve</button>
+            <button type="button" className="finance-review-approve" disabled={reviewing || (!decisionOverride && request.can_approve === false && request.can_validate_budget !== true)} onClick={() => setConfirmApproval(true)}><LuCheck size={15}/>Approve</button>
           </div>}
         </header>
         {(success || error || actionError) && <p role={success ? 'status' : 'alert'} className={`finance-review-alert ${success ? 'is-success' : 'is-error'}`}>{success || error || actionError}</p>}
@@ -793,7 +807,7 @@ export default function RequestDetailsPage({
 
 
       {/* 5. Reviewer decision (reviewers only, while under review) */}
-      {canReviewRequest && request.can_review === true && request.status === 'SUBMITTED' && (
+      {canReviewRequest && (decisionOverride ? decisionOverride.reviewable : request.can_review === true) && request.status === 'SUBMITTED' && (
         <section className="rounded-xl border border-line bg-panel p-5 text-content">
           <h2 className="text-lg font-semibold">Reviewer decision</h2>
           <label htmlFor="review-comment" className="mt-3 block text-sm text-muted">
@@ -817,7 +831,7 @@ export default function RequestDetailsPage({
           <div className="mt-3 flex flex-wrap gap-2">
             <button
               type="button"
-              disabled={reviewing || (request.can_approve === false && request.can_validate_budget !== true)}
+              disabled={reviewing || (!decisionOverride && request.can_approve === false && request.can_validate_budget !== true)}
               onClick={() => setConfirmApproval(true)}
               className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
             >
@@ -845,7 +859,7 @@ export default function RequestDetailsPage({
         </section>
       )}
 
-      {confirmApproval && canReviewRequest && request.can_review === true && request.status === 'SUBMITTED' && (
+      {confirmApproval && canReviewRequest && (decisionOverride ? decisionOverride.reviewable : request.can_review === true) && request.status === 'SUBMITTED' && (
         <ApprovalConfirmation
           busy={reviewing}
           error={actionError}
