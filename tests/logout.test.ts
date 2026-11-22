@@ -43,6 +43,7 @@ test('logout refreshes CSRF, ends the real session once and removes local identi
   assert.equal(new Headers(state.calls[1].init?.headers).get('X-CSRFToken'), 'fresh-logout-token');
   assert.ok(state.removed.includes('greenhill-dev-preview-user'));
   assert.ok(state.removed.includes('gh-profile'));
+  assert.ok(state.removed.includes('greenhill.department-head.approvals-completed'));
   for (const key of ['greenhill.finance.payment-draft', 'greenhill.finance.budget-review-drafts']) {
     assert.ok(state.removed.includes(key));
     assert.ok(state.removed.includes(key + '.42'));

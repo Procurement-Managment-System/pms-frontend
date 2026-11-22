@@ -22,6 +22,7 @@ export function logout(): Promise<void> {
       window.sessionStorage.removeItem('greenhill-dev-preview-user');
       window.sessionStorage.removeItem('greenhill-dev-role-preview');
       window.sessionStorage.removeItem('greenhill.department-head.pending-approvals');
+      window.sessionStorage.removeItem('greenhill.department-head.approvals-completed');
       window.localStorage.removeItem('gh-profile');
     } catch {
       // Restricted browser storage must not prevent leaving an ended session.

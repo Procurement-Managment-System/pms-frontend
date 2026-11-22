@@ -299,16 +299,6 @@ export default function RequestDetailsPage({
       setConfirmApproval(false);
       setReturnDialogOpen(false);
       setDeclineDialogOpen(false);
-      if (decision === 'APPROVED') {
-        try {
-          const key = 'greenhill.department-head.approvals-completed';
-          const stored: unknown = JSON.parse(window.sessionStorage.getItem(key) ?? '[]');
-          const completed = Array.isArray(stored) ? stored as number[] : [];
-          if (!completed.includes(id)) window.sessionStorage.setItem(key, JSON.stringify([...completed, id]));
-        } catch {
-          // The approval succeeds even if browser-only session progress cannot be saved.
-        }
-      }
       setSuccess(
         decision === 'APPROVED'
           ? 'Requisition approved.'
