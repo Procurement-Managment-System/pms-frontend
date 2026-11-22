@@ -1,3 +1,4 @@
+import { csvCell } from '../api/reports/spreadsheetCells.ts';
 import { useEffect, useMemo, useState } from 'react';
 import {
   LuFileText,
@@ -570,7 +571,7 @@ export function BudgetApprovalPage({
         ];
       });
       const csv = [['Request No.', 'Description', 'Department', 'Requested by', 'Value (UGX)', 'Budget status', 'Status', 'Submitted'], ...rows]
-        .map((row) => row.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(','))
+        .map((row) => row.map(csvCell).join(','))
         .join('\r\n');
       const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
       const link = document.createElement('a');
