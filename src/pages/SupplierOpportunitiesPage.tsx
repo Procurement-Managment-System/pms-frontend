@@ -1,104 +1,152 @@
-import { useMemo, useState } from 'react';
-import { LuArrowLeft, LuCalendarDays, LuCheck, LuChevronDown, LuClipboardList, LuCoins, LuPlus, LuSend, LuTrash2, LuUpload } from 'react-icons/lu';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { LuArrowLeft, LuCalendarDays, LuCheck, LuChevronDown, LuClipboardList, LuSend, LuTrash2, LuUpload } from 'react-icons/lu';
 import './supplierOpportunities.css';
 import './supplierRequisitions.css';
 import { formatMoney } from '../lib/format/index.ts';
 import { SearchInput } from '../design-system/ui/index.ts';
+import { supplierPortalApi, type SupplierRFQ } from '../api/supplierPortal.ts';
 
-type Opportunity = { id: number; title: string; category: 'Goods' | 'Services'; ref: string; description: string; campus: string; closes: string; quoted?: boolean };
-type QuoteLine = { id: number; item: string; quantity: number; unit: string; unitPrice: number; tax: number };
-const initialOpportunities: Opportunity[] = [
-  { id: 1, title: 'Laboratory Consumables', category: 'Goods', ref: 'RFQ-2026-0215', description: 'Supply of chemicals, glassware and consumables for science labs.', campus: 'Secondary Campus', closes: '30 Nov 2026' },
-  { id: 2, title: 'Event Setup and Catering Services', category: 'Services', ref: 'RFQ-0309-052', description: 'Provision of catering and event setup services for school events.', campus: 'All Campuses', closes: '5 Dec 2026' },
-  { id: 3, title: 'Supply and Installation of CCTV', category: 'Services', ref: 'RFQ-0305-087', description: 'Supply, installation and commissioning of CCTV across the school.', campus: 'Head Office', closes: '2 Dec 2026' },
-  { id: 4, title: 'Supply of Food Provisions (Term 2)', category: 'Goods', ref: 'RFQ-0309-066', description: 'Supply of fresh foods and groceries for school feeding programs.', campus: 'Junior High Campus', closes: '14 Nov 2026', quoted: true },
-  { id: 5, title: 'School Facility Maintenance', category: 'Services', ref: 'RFQ-2026-0208', description: 'Routine maintenance and minor repairs for school facilities.', campus: 'All Campuses', closes: '24 Nov 2026' },
-  { id: 6, title: 'Supply of Cleaning Materials', category: 'Goods', ref: 'RFQ-2026-0204', description: 'Supply and delivery of cleaning materials and sanitation products.', campus: 'Primary Campus', closes: '28 Nov 2026', quoted: true },
-  { id: 7, title: 'Provision of General Stationery', category: 'Goods', ref: 'RFQ-2026-0203', description: 'Supply of office and classroom stationery for all campuses.', campus: 'All Campuses', closes: '17 Nov 2026' },
-  { id: 8, title: 'Supply of ICT Equipment', category: 'Goods', ref: 'RFQ-2026-0201', description: 'Supply and delivery of laptops, projectors and related accessories.', campus: 'Head Office', closes: '20 Nov 2026' },
-];
-const quoteLineSamples = [
-  { id: 1, item: 'Laptop Computer (Core i5, 8GB RAM, 256GB SSD)', quantity: 20, unit: 'Each', unitPrice: 0, tax: 0 },
-  { id: 2, item: 'Projector', quantity: 5, unit: 'Each', unitPrice: 0, tax: 0 },
-  { id: 3, item: 'HDMI Cable (5m)', quantity: 20, unit: 'Each', unitPrice: 0, tax: 0 },
-];
+type QuoteLine = { id: number; item: string; quantity: number; unit: string; unitPrice: number };
+type Opportunity = SupplierRFQ & { category: string; description: string; campus: string; closes: string; quoted: boolean };
+const kinds = ['All categories', 'RFQ', 'RFP', 'OPEN_TENDER', 'RESTRICTED_TENDER'];
+const statuses = ['All status', 'Quoted', 'Not quoted'];
+
+function mapRFQ(rfq: SupplierRFQ): Opportunity {
+  const lots = Array.isArray(rfq.lots) ? rfq.lots : [];
+  const details = lots.flatMap((lot) => [lot.scope, lot.specifications, ...(lot.items ?? []).map((item) => item.details)]).filter((value): value is string => Boolean(value?.trim()));
+    const campus = 'Not provided by RFQ';
+  const close = new Date(rfq.closing_at);
+  return { ...rfq, category: rfq.kind, description: [...new Set(details)].join(' · ') || 'No description was provided by the RFQ.', campus, closes: Number.isNaN(close.getTime()) ? 'Not provided' : close.toLocaleString(), quoted: Boolean(rfq.quote_status) };
+}
 
 export function SupplierOpportunitiesPage({ navigate, initialScreen = 'list' }: { navigate: (page: string) => void; initialScreen?: 'list' | 'details' }) {
-  const [opportunities, setOpportunities] = useState(() => {
-    try { const saved = sessionStorage.getItem('supplier-opportunity-demo'); return saved ? JSON.parse(saved) as Opportunity[] : initialOpportunities; }
-    catch { return initialOpportunities; }
-  });
+  const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [tab, setTab] = useState<'Opportunities' | 'RFQs'>(() => sessionStorage.getItem('supplier-opportunity-tab') === 'RFQs' ? 'RFQs' : 'Opportunities');
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('All categories');
   const [campus, setCampus] = useState('All campuses');
   const [status, setStatus] = useState('All status');
-  const [sort, setSort] = useState('Newest first');
-  const [mapOpen, setMapOpen] = useState(false);
+  const [sort, setSort] = useState('Closing latest');
   const [screen, setScreen] = useState<'list' | 'details' | 'quote'>(initialScreen);
-  const [selected, setSelected] = useState<Opportunity | null>(() => {
-    const savedId = Number(sessionStorage.getItem('supplier-active-rfq'));
-    return opportunities.find((item) => item.id === savedId) ?? null;
-  });
-  const [quoteLines, setQuoteLines] = useState<QuoteLine[]>(quoteLineSamples);
-  const [quoteNotice, setQuoteNotice] = useState('');
-  const [supplierName, setSupplierName] = useState('Sample Supplier Ltd');
-  const [supplierEmail, setSupplierEmail] = useState('profile@sample-supplier.com');
-  const [deliveryCharge, setDeliveryCharge] = useState(0);
-  const [deliveryLead, setDeliveryLead] = useState('14 Working Days');
-  const [warranty, setWarranty] = useState('12 Months');
-  const [payment, setPayment] = useState('30 Days After Delivery');
-  const [validUntil, setValidUntil] = useState('2026-11-30');
-  const [deliveryLocation, setDeliveryLocation] = useState('');
+  const [selected, setSelected] = useState<Opportunity | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [quoteLines, setQuoteLines] = useState<QuoteLine[]>([]);
+  const [response, setResponse] = useState('');
+  const [deliveryDays, setDeliveryDays] = useState('');
+  const [validUntil, setValidUntil] = useState('');
+  const [paymentTerms, setPaymentTerms] = useState('');
+  const [deliveryTerms, setDeliveryTerms] = useState('');
+  const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
-  const [attachedFiles, setAttachedFiles] = useState<string[]>([]);
+  const [quoteBusy, setQuoteBusy] = useState(false);
+  const [quoteNotice, setQuoteNotice] = useState('');
   const visible = useMemo(() => opportunities.filter((item) => {
-    const queryMatch = `${item.title} ${item.ref} ${item.description}`.toLowerCase().includes(search.trim().toLowerCase());
-    const categoryMatch = category === 'All categories' || item.category === category;
-    const campusMatch = campus === 'All campuses' || item.campus === campus || item.campus === 'All Campuses';
+    const text = `${item.title} ${item.reference} ${item.description}`.toLowerCase();
+    const categoryMatch = category === 'All categories' || item.kind.toLowerCase() === category.toLowerCase();
+    const campusMatch = campus === 'All campuses' || item.campus.toLowerCase().includes(campus.toLowerCase());
     const statusMatch = status === 'All status' || (status === 'Quoted' ? item.quoted : !item.quoted);
-    return queryMatch && categoryMatch && campusMatch && statusMatch;
-  }).sort((a, b) => sort === 'Closing soon' ? a.closes.localeCompare(b.closes) : b.id - a.id), [opportunities, search, category, campus, status, sort]);
-  const reset = () => { setSearch(''); setCategory('All categories'); setCampus('All campuses'); setStatus('All status'); setSort('Newest first'); };
-  const openDetails = (item: Opportunity) => { sessionStorage.setItem('supplier-active-rfq', String(item.id)); sessionStorage.setItem('supplier-opportunity-tab', tab); setSelected(item); setQuoteNotice(''); navigate('Supplier Requisition Details'); };
-  const updateOpportunities = (update: (items: Opportunity[]) => Opportunity[]) => setOpportunities((items) => { const updated = update(items); sessionStorage.setItem('supplier-opportunity-demo', JSON.stringify(updated)); return updated; });
-  const openQuote = (item: Opportunity) => { setSelected(item); setScreen('quote'); setQuoteLines(quoteLineSamples.map((line) => ({ ...line }))); setQuoteNotice(''); setAcceptedTerms(false); };
-  const quoteSubtotal = quoteLines.reduce((sum, line) => sum + line.quantity * line.unitPrice, 0);
-  const quoteTax = quoteLines.reduce((sum, line) => sum + line.quantity * line.unitPrice * line.tax / 100, 0);
-  const changeQuoteLine = (id: number, field: keyof QuoteLine, value: string) => setQuoteLines((lines) => lines.map((line) => line.id === id ? { ...line, [field]: field === 'item' || field === 'unit' ? value : Number(value) || 0 } : line));
+    return text.includes(search.trim().toLowerCase()) && categoryMatch && campusMatch && statusMatch;
+  }).sort((a, b) => sort === 'Closing soon' ? Date.parse(a.closing_at) - Date.parse(b.closing_at) : Date.parse(b.closing_at) - Date.parse(a.closing_at)), [opportunities, search, category, campus, status, sort]);
 
-  if (selected && screen === 'details') return <section className="supplier-opportunities supplier-opportunity-detail supplier-requisition-detail" aria-label="Requisition details">
-    <button type="button" className="supplier-requisition-back" onClick={() => navigate('Opportunities / RFQs')}><LuArrowLeft/> {tab === 'RFQs' ? 'Requisitions' : 'Opportunities'}</button>
-    <header className="supplier-requisition-title"><div><h1>Requisition – {selected.ref}</h1><p>{selected.title}</p></div><div>{!selected.quoted && <button type="button" className="supplier-requisition-quote" onClick={() => openQuote(selected)}><LuSend/> Submit Quotation</button>}<button type="button" className="supplier-requisition-message" onClick={() => navigate('Messages')}>Message Buyer</button></div></header>
-    <section className="supplier-requisition-overview"><header><span><LuClipboardList/></span><div><strong>{selected.title}</strong><small>{selected.ref} · {selected.category}</small></div><b className={`supplier-requisition-status ${selected.quoted ? 'quoted' : 'open'}`}>{selected.quoted ? 'Quote Submitted' : 'Open for Quotation'}</b></header><div className="supplier-requisition-meta"><div><small>Requesting School</small><strong>{selected.campus}</strong></div><div><small>RFQ Reference</small><strong>{selected.ref}</strong></div><div><small>Closing Date</small><strong><LuCalendarDays/>{selected.closes}, 4:00 PM</strong></div><div><small>Category</small><strong>{selected.category}</strong></div><div><small>Estimated Value</small><strong><LuCoins/>Available in RFQ documents</strong></div></div></section>
-    <section className="supplier-requisition-items"><h2>Requisition Items</h2><p>{selected.description}</p><div><table><thead><tr><th>Item / Description</th><th>Quantity</th><th>Supplier Unit Price (UGX)</th><th>Supplier Total (UGX)</th></tr></thead><tbody>{(selected.id === 2 ? [['Tents and seating', '30'], ['Catering per head', '15'], ['Sound system', '60']] : selected.id === 1 ? [['Chemicals, glassware and lab consumables', 'As specified'], ['Delivery to Secondary Campus', 'As specified']] : [[selected.title, 'As specified'], ['Delivery and installation', 'As specified']]).map(([item, quantity]) => <tr key={item}><td>{item}<small>{selected.category} · {selected.campus}</small></td><td>{quantity}</td><td>Enter in quotation</td><td>Calculated on quote</td></tr>)}</tbody></table></div><footer><strong>Quotation value</strong><span>Submit a quotation to provide pricing</span></footer></section>
-    <div className="supplier-requisition-lower"><section className="supplier-requisition-workflow"><h2>Response Status</h2><ol><li className="complete"><i/><div><strong>RFQ Published</strong><small>Available to invited suppliers</small></div></li><li className={selected.quoted ? 'complete' : 'current'}><i/><div><strong>Supplier Quotation</strong><small>{selected.quoted ? 'Quotation submitted in this preview' : 'Awaiting your quotation'}</small></div></li><li className={selected.quoted ? 'current' : ''}><i/><div><strong>Buyer Review</strong><small>{selected.quoted ? 'Pending buyer review' : 'Starts after a quotation is received'}</small></div></li></ol></section><section className="supplier-requisition-activity"><header><h2>Notes &amp; Activity</h2><button type="button" onClick={() => navigate('Messages')}>Message Buyer</button></header><article><span>GH</span><div><strong>GreenHill Procurement</strong><small>{selected.closes} · RFQ notice</small><p>{selected.description} Review the requirements and submit your quotation before the closing date.</p></div></article><p className="supplier-requisition-note">Notes and supplier messages are handled in the Messages section.</p></section></div>
+  useEffect(() => {
+    const controller = new AbortController();
+    supplierPortalApi.rfqs(controller.signal).then((records) => {
+      const mapped = records.map(mapRFQ); setOpportunities(mapped); setError('');
+      const requestedId = Number(sessionStorage.getItem('supplier-active-rfq'));
+      if (initialScreen === 'details' && requestedId) {
+        setDetailLoading(true);
+        void supplierPortalApi.rfq(requestedId, controller.signal).then((record) => setSelected(mapRFQ(record))).catch((reason: unknown) => {
+          if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'Unable to load this RFQ.');
+        }).finally(() => { if (!controller.signal.aborted) setDetailLoading(false); });
+      }
+    }).catch((reason: unknown) => { if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'Unable to load opportunities.'); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [initialScreen]);
+
+  function reset() { setSearch(''); setCategory('All categories'); setCampus('All campuses'); setStatus('All status'); setSort('Closing latest'); }
+  async function openDetails(item: Opportunity) {
+    sessionStorage.setItem('supplier-active-rfq', String(item.invitation_id)); sessionStorage.setItem('supplier-opportunity-tab', tab);
+    setSelected(item); setQuoteNotice(''); setDetailLoading(true); setScreen('details');
+    try { setSelected(mapRFQ(await supplierPortalApi.rfq(item.invitation_id))); }
+    catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to load RFQ details.'); }
+    finally { setDetailLoading(false); }
+    navigate('Supplier Requisition Details');
+  }
+  function openQuote(item: Opportunity) {
+    if (Date.parse(item.closing_at) <= Date.now() || item.effective_status !== 'PUBLISHED' || item.quoted) return;
+    setSelected(item); setScreen('quote'); setResponse(''); setAcceptedTerms(false); setQuoteNotice(''); setAttachedFiles([]);
+    setQuoteLines(item.items.map((line, index) => ({ id: index + 1, item: line.name ?? `RFQ item ${index + 1}`, quantity: Number(line.quantity) || 1, unit: line.unit || 'Unit', unitPrice: 0 })));
+  }
+  const quoteAmount = quoteLines.reduce((sum, line) => sum + line.quantity * line.unitPrice, 0);
+  function changeLine(id: number, field: 'quantity' | 'unitPrice', value: string) {
+    setQuoteLines((lines) => lines.map((line) => line.id === id ? { ...line, [field]: Number(value) || 0 } : line));
+  }
+  async function downloadAttachment(file: SupplierRFQ['attachments'][number]) {
+    try { const blob = await supplierPortalApi.downloadRFQAttachment(file.download_url); const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = file.name; link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000); }
+    catch (reason) { setError(reason instanceof Error ? reason.message : 'RFQ attachment could not be downloaded.'); }
+  }
+  async function submitQuote(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selected || quoteBusy) return;
+    if (!acceptedTerms || !response.trim() || quoteAmount <= 0 || quoteLines.some((line) => line.quantity < 1 || line.unitPrice <= 0)) {
+      setQuoteNotice('Enter a positive price for each RFQ item, provide your response and confirm the declaration.'); return;
+    }
+    setQuoteBusy(true); setQuoteNotice('');
+    try {
+      const created = await supplierPortalApi.submitQuote(selected.invitation_id, {
+        amount: quoteAmount, response: response.trim(), valid_until: validUntil || null,
+        delivery_days: deliveryDays ? Number(deliveryDays) : null,
+        delivery_terms: deliveryTerms.trim(), payment_terms: paymentTerms.trim(),
+        notes: '', lines: quoteLines.map((line) => ({ line_key: `item-${line.id}`, quantity: line.quantity, unit_price: line.unitPrice })),
+      });
+      setOpportunities((items) => items.map((item) => item.invitation_id === selected.invitation_id ? { ...item, quoted: true, quote_status: String(created.status ?? 'SUBMITTED') } : item));
+      window.dispatchEvent(new CustomEvent('greenhill:records-changed', { detail: { path: '/api/suppliers/me/quotations/' } }));
+      setQuoteNotice('Quotation submitted successfully.'); setScreen('details');
+      for (const file of attachedFiles) {
+        try { await supplierPortalApi.uploadQuoteAttachment(selected.invitation_id, file); }
+        catch (reason) { setQuoteNotice(`Quotation submitted, but ${file.name} could not be attached: ${reason instanceof Error ? reason.message : 'upload failed'}`); return; }
+      }
+      if (attachedFiles.length) setQuoteNotice('Quotation and supporting documents submitted successfully.');
+    } catch (reason) { setQuoteNotice(reason instanceof Error ? reason.message : 'The quotation could not be submitted.'); }
+    finally { setQuoteBusy(false); }
+  }
+
+  if (initialScreen === 'details' && (detailLoading || !selected)) return <section className="supplier-opportunities"><p role={detailLoading ? 'status' : 'alert'}>{detailLoading ? 'Loading RFQ details…' : error || 'Select an RFQ from Opportunities to view its details.'}</p><button type="button" className="supplier-requisition-back" onClick={() => navigate('Opportunities / RFQs')}><LuArrowLeft/> Back to RFQs</button></section>;
+
+  if (selected && screen === 'details') return <section className="supplier-opportunities supplier-opportunity-detail supplier-requisition-detail" aria-label="RFQ details">
+    <button type="button" className="supplier-requisition-back" onClick={() => navigate('Opportunities / RFQs')}><LuArrowLeft/> {tab === 'RFQs' ? 'RFQs' : 'Opportunities'}</button>
+    {quoteNotice && <p role="status" className="supplier-quote-notice">{quoteNotice}</p>}{error && <p role="alert">{error}</p>}
+    <header className="supplier-requisition-title"><div><h1>RFQ – {selected.reference}</h1><p>{selected.title}</p></div><div>{!selected.quoted && selected.effective_status === 'PUBLISHED' && Date.parse(selected.closing_at) > Date.now() && <button type="button" className="supplier-requisition-quote" onClick={() => openQuote(selected)}><LuSend/> Submit Quotation</button>}<button type="button" className="supplier-requisition-message" onClick={() => { sessionStorage.setItem('supplier-active-rfq', String(selected.invitation_id)); navigate('Messages'); }}>Ask a question</button></div></header>
+    <section className="supplier-requisition-overview"><header><span><LuClipboardList/></span><div><strong>{selected.title}</strong><small>{selected.reference} · {selected.kind}</small></div><b className={`supplier-requisition-status ${selected.quoted ? 'quoted' : 'open'}`}>{selected.quote_status ?? selected.effective_status}</b></header><div className="supplier-requisition-meta"><div><small>Applicable campus</small><strong>{selected.campus}</strong></div><div><small>RFQ Reference</small><strong>{selected.reference}</strong></div><div><small>Closing Date &amp; Time</small><strong><LuCalendarDays/>{selected.closes}</strong></div><div><small>RFQ type</small><strong>{selected.kind}</strong></div></div></section>
+    <section className="supplier-requisition-items"><h2>Requirements &amp; specifications</h2><p>{selected.description}</p><div><table><thead><tr><th>Item / Description</th><th>Quantity</th><th>Unit</th><th>Details</th></tr></thead><tbody>{selected.items.map((line, index) => <tr key={`${selected.invitation_id}-${index}`}><td>{line.name || 'Not provided'}</td><td>{line.quantity ?? 'Not provided'}</td><td>{line.unit || 'Not provided'}</td><td>{line.details || 'Not provided'}</td></tr>)}</tbody></table>{!selected.items.length && <p>No line item details were provided by this RFQ.</p>}</div><footer><strong>Submission requirements</strong><span>Submit a positive quotation amount and response before the stated closing time.</span></footer>
+      {selected.attachments.length > 0 && <div><h3>Supporting documents</h3><ul>{selected.attachments.map((file) => <li key={file.id}><button type="button" onClick={() => void downloadAttachment(file)}>{file.name}</button></li>)}</ul></div>}
+    </section>
   </section>;
 
   if (selected && screen === 'quote') return <section className="supplier-opportunities supplier-quote-page" aria-label="Submit quotation">
-    <button type="button" className="op-back-link" onClick={() => setScreen('details')}>← Back to opportunity</button>
-    <header className="supplier-quote-heading"><div><h1>Submit Quotation</h1><p>Provide your quotation in response to the RFQ below.</p></div></header>
-    <div className="supplier-quote-summary"><b>{selected.ref}</b><span>{selected.title}</span><span>Closing date: {selected.closes}, 4:00 PM</span><span>Campus: {selected.campus}</span><button type="button" className="op-view">Download specifications (PDF)</button></div>
+    <button type="button" className="op-back-link" onClick={() => setScreen('details')}>← Back to RFQ</button>
+    <header className="supplier-quote-heading"><div><h1>Submit Quotation</h1><p>Respond to {selected.reference}: {selected.title}</p></div></header>
     {quoteNotice && <p className="supplier-quote-notice" role="status">{quoteNotice}</p>}
-    <form className="supplier-quote-form" onSubmit={(event) => { event.preventDefault(); if (!acceptedTerms) { setQuoteNotice('Please confirm that your quotation is accurate and valid for the stated period.'); return; } updateOpportunities((items) => items.map((item) => item.id === selected.id ? { ...item, quoted: true } : item)); setSelected({ ...selected, quoted: true }); setQuoteNotice('Your quotation has been saved in this preview.'); }}>
-      <section className="supplier-quote-section"><h2>1. Quotation details</h2><div className="supplier-quote-contact"><label>Quotation reference<input value={`Q-${selected.ref}`} readOnly/></label><label>Supplier name<input value={supplierName} onChange={(event) => setSupplierName(event.target.value)}/></label><label>Contact email<input type="email" value={supplierEmail} onChange={(event) => setSupplierEmail(event.target.value)}/></label></div></section>
-      <section className="supplier-quote-section"><h2>2. Pricing schedule</h2><p className="supplier-quote-help">Enter your price for each item in the RFQ. All prices should be in Ugandan Shillings (UGX).</p><div className="supplier-quote-table-wrap"><table><thead><tr><th>Item / specification</th><th>Qty</th><th>Unit</th><th>Unit price (UGX)</th><th>Tax %</th><th>Line total</th><th/></tr></thead><tbody>{quoteLines.map((line) => { const total = line.quantity * line.unitPrice * (1 + line.tax / 100); return <tr key={line.id}><td><input className="quote-item-input" value={line.item} onChange={(event) => changeQuoteLine(line.id, 'item', event.target.value)}/></td><td><input type="number" min="1" value={line.quantity} onChange={(event) => changeQuoteLine(line.id, 'quantity', event.target.value)}/></td><td><select value={line.unit} onChange={(event) => changeQuoteLine(line.id, 'unit', event.target.value)}><option>Each</option><option>Day</option><option>Person</option><option>Lot</option></select></td><td><input type="number" min="0" value={line.unitPrice || ''} placeholder="0" onChange={(event) => changeQuoteLine(line.id, 'unitPrice', event.target.value)}/></td><td><input type="number" min="0" value={line.tax || ''} placeholder="0" onChange={(event) => changeQuoteLine(line.id, 'tax', event.target.value)}/></td><td>{formatMoney(total)}</td><td><button type="button" aria-label={`Remove ${line.item}`} className="quote-remove-line" onClick={() => setQuoteLines((lines) => lines.filter((item) => item.id !== line.id))}><LuTrash2/></button></td></tr>; })}</tbody></table></div><button type="button" className="quote-add-line" onClick={() => setQuoteLines((lines) => [...lines, { id: Date.now(), item: '', quantity: 1, unit: 'Each', unitPrice: 0, tax: 0 }])}><LuPlus/> Add item</button><div className="supplier-quote-totals"><p>Subtotal <b>{formatMoney(quoteSubtotal)}</b></p><p>VAT / tax charged <b>{formatMoney(quoteTax)}</b></p><p>Delivery &amp; installation <input type="number" min="0" value={deliveryCharge || ''} aria-label="Delivery and installation charge" onChange={(event) => setDeliveryCharge(Number(event.target.value) || 0)}/></p><strong>Grand total <b>{formatMoney(quoteSubtotal + quoteTax + deliveryCharge)}</b></strong></div></section>
-      <section className="supplier-quote-section"><h2>3. Delivery &amp; terms</h2><div className="supplier-quote-terms"><label>Estimated lead time<select value={deliveryLead} onChange={(event) => setDeliveryLead(event.target.value)}><option>14 Working Days</option><option>7 Working Days</option><option>21 Working Days</option><option>30 Working Days</option></select></label><label>Warranty period<select value={warranty} onChange={(event) => setWarranty(event.target.value)}><option>12 Months</option><option>6 Months</option><option>24 Months</option><option>No warranty</option></select></label><label>Payment terms<select value={payment} onChange={(event) => setPayment(event.target.value)}><option>30 Days After Delivery</option><option>14 Days After Delivery</option><option>Upon delivery</option></select></label><label>Quotation validity<input type="date" value={validUntil} onChange={(event) => setValidUntil(event.target.value)}/></label><label className="quote-delivery-location">Delivery location<input value={deliveryLocation} onChange={(event) => setDeliveryLocation(event.target.value)} placeholder="Enter delivery location"/></label></div></section>
-      <section className="supplier-quote-section"><h2>Attachments</h2><p className="supplier-quote-help">Attach supporting documents relevant to this quotation.</p>{[['Supplier quotation document', 'PDF, DOC or DOCX · Max 10MB'], ['Product datasheets / brochures', 'PDF or image · Max 10MB']].map(([title, hint]) => <label className="quote-upload-row" key={title}><span><b>{title}</b><small>{hint}</small></span><span className="quote-upload-button"><LuUpload/> Upload file<input type="file" onChange={(event) => { const file = event.target.files?.[0]; if (file) setAttachedFiles((files) => [...files, file.name]); }}/></span></label>)}{attachedFiles.map((file) => <small className="quote-file" key={file}><LuCheck/> {file}</small>)}</section>
-      <section className="supplier-quote-section"><h2>4. Review &amp; submit</h2><div className="quote-review-summary"><p><span>Opportunity</span><b>{selected.title}</b></p><p><span>Quotation reference</span><b>Q-{selected.ref}</b></p><p><span>Supplier</span><b>{supplierName}</b></p><p><span>Contact email</span><b>{supplierEmail}</b></p><p><span>Line items</span><b>{quoteLines.length}</b></p><p><span>Delivery lead time</span><b>{deliveryLead}</b></p><p><span>Warranty</span><b>{warranty}</b></p><p><span>Payment terms</span><b>{payment}</b></p><p className="quote-review-total"><span>Grand total</span><b>{formatMoney(quoteSubtotal + quoteTax + deliveryCharge)}</b></p></div><label className="quote-terms-check"><input type="checkbox" checked={acceptedTerms} onChange={(event) => setAcceptedTerms(event.target.checked)}/> I confirm these prices are accurate and valid for the stated period.</label></section>
-      <footer className="supplier-quote-actions supplier-quote-form-actions"><button type="button" className="op-view" onClick={() => setQuoteNotice('Quotation draft saved in this preview.')}>Save draft</button><button type="submit" className="op-submit"><LuSend/> Submit quotation</button></footer>
+    <form className="supplier-quote-form" onSubmit={(event) => void submitQuote(event)}>
+      <section className="supplier-quote-section"><h2>Quotation details</h2><p>{selected.reference} · Closes {selected.closes}</p><label>Response / offer details<textarea required maxLength={2000} value={response} onChange={(event) => setResponse(event.target.value)} /></label></section>
+      <section className="supplier-quote-section"><h2>Pricing schedule (UGX)</h2><div className="supplier-quote-table-wrap"><table><thead><tr><th>RFQ item</th><th>Quantity</th><th>Unit</th><th>Unit price (UGX)</th><th>Line total</th><th/></tr></thead><tbody>{quoteLines.map((line) => <tr key={line.id}><td>{line.item}</td><td><input type="number" min="1" required value={line.quantity} onChange={(event) => changeLine(line.id, 'quantity', event.target.value)}/></td><td>{line.unit}</td><td><input type="number" min="0.01" step="0.01" required value={line.unitPrice || ''} onChange={(event) => changeLine(line.id, 'unitPrice', event.target.value)}/></td><td>{formatMoney(line.quantity * line.unitPrice)}</td><td><button type="button" aria-label={`Remove ${line.item}`} className="quote-remove-line" onClick={() => setQuoteLines((lines) => lines.filter((entry) => entry.id !== line.id))}><LuTrash2/></button></td></tr>)}</tbody></table>{!quoteLines.length && <p>This RFQ did not provide line items. Enter the offer total below.</p>}</div><label>Total offer (UGX)<input type="number" min="0.01" step="0.01" required value={quoteLines.length ? quoteAmount : undefined} readOnly={Boolean(quoteLines.length)} onChange={(event) => !quoteLines.length && setQuoteLines([{ id: 1, item: 'Total offer', quantity: 1, unit: 'Lot', unitPrice: Number(event.target.value) || 0 }])}/></label></section>
+      <section className="supplier-quote-section"><h2>Delivery &amp; payment terms</h2><div className="supplier-quote-terms"><label>Delivery days<input type="number" min="1" value={deliveryDays} onChange={(event) => setDeliveryDays(event.target.value)}/></label><label>Quotation validity<input type="date" value={validUntil} onChange={(event) => setValidUntil(event.target.value)}/></label><label>Delivery terms<input value={deliveryTerms} onChange={(event) => setDeliveryTerms(event.target.value)}/></label><label>Payment terms<input value={paymentTerms} onChange={(event) => setPaymentTerms(event.target.value)}/></label></div></section>
+      <section className="supplier-quote-section"><h2>Supporting documents</h2><p className="supplier-quote-help">Optional attachments accepted by the API: PDF, DOC, DOCX, XLS, XLSX, PNG or JPEG, up to 5 MB each.</p><label className="quote-upload-row"><span><b>Attach quotation documents</b></span><span className="quote-upload-button"><LuUpload/> Select files<input type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg" multiple onChange={(event) => { const files = [...(event.target.files ?? [])]; if (files.some((file) => file.size > 5 * 1024 * 1024)) { setQuoteNotice('Each file must be 5 MB or smaller.'); return; } setAttachedFiles(files); }}/></span></label>{attachedFiles.map((file) => <small className="quote-file" key={`${file.name}-${file.lastModified}`}><LuCheck/> {file.name}</small>)}</section>
+      <label className="quote-terms-check"><input type="checkbox" checked={acceptedTerms} onChange={(event) => setAcceptedTerms(event.target.checked)}/> I confirm the quotation information is accurate.</label>
+      <footer className="supplier-quote-actions supplier-quote-form-actions"><button type="button" className="op-view" onClick={() => setScreen('details')}>Cancel</button><button type="submit" className="op-submit" disabled={quoteBusy}><LuSend/> {quoteBusy ? 'Submitting…' : 'Submit quotation'}</button></footer>
     </form>
   </section>;
 
+  const closingSoon = opportunities.filter((item) => Date.parse(item.closing_at) - Date.now() <= 7 * 86_400_000 && Date.parse(item.closing_at) > Date.now()).length;
   return <section className="supplier-opportunities" aria-label="Supplier opportunities">
-    <header className="supplier-opportunities-heading"><div><h1>{tab === 'RFQs' ? 'Requisitions & RFQs' : 'Opportunities'}</h1><p>{tab === 'RFQs' ? 'Review requisitions released for quotation and prepare your supplier response.' : 'Discover current sourcing opportunities from GreenHill Schools and respond to the related RFQs.'}</p></div></header>
-    <section className="supplier-opportunity-stats" aria-label="Supplier opportunity summary"><article className="op-stat"><small>Total opportunities</small><strong>{opportunities.length}</strong><i>▣</i></article><article className="op-stat"><small>Active RFQs</small><strong>{opportunities.length}</strong><i>●</i></article><article className="op-stat"><small>My submissions</small><strong>{opportunities.filter((item) => item.quoted).length}</strong><i>▰</i></article><article className="op-stat"><small>Closing soon</small><strong>1</strong><i>♟</i></article></section>
+    <header className="supplier-opportunities-heading"><div><h1>{tab === 'RFQs' ? 'Requisitions & RFQs' : 'Opportunities'}</h1><p>Discover published opportunities invited to your supplier account.</p></div></header>
+    {error && <p role="alert" className="api-error-banner">{error}</p>}
+    <section className="supplier-opportunity-stats" aria-label="Supplier opportunity summary"><article className="op-stat"><small>Total opportunities</small><strong>{opportunities.length}</strong></article><article className="op-stat"><small>Active RFQs</small><strong>{opportunities.filter((item) => item.effective_status === 'PUBLISHED').length}</strong></article><article className="op-stat"><small>My submissions</small><strong>{opportunities.filter((item) => item.quoted).length}</strong></article><article className="op-stat"><small>Closing soon</small><strong>{closingSoon}</strong></article></section>
     <div className="supplier-opportunity-subtabs"><button className={tab === 'Opportunities' ? 'selected' : ''} onClick={() => { setTab('Opportunities'); sessionStorage.setItem('supplier-opportunity-tab', 'Opportunities'); }}>Opportunities ({opportunities.length})</button><button className={tab === 'RFQs' ? 'selected' : ''} onClick={() => { setTab('RFQs'); sessionStorage.setItem('supplier-opportunity-tab', 'RFQs'); }}>RFQs ({opportunities.length})</button></div>
-    <div className="supplier-opportunity-filters"><div className="min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder="Search by title, reference or keyword" aria-label="Search opportunities" /></div><label><select aria-label="Filter by category" value={category} onChange={(event) => setCategory(event.target.value)}><option>All categories</option><option>Goods</option><option>Services</option></select><LuChevronDown/></label><label><select aria-label="Filter by campus" value={campus} onChange={(event) => setCampus(event.target.value)}><option>All campuses</option><option>Secondary Campus</option><option>Primary Campus</option><option>Head Office</option><option>Junior High Campus</option></select><LuChevronDown/></label><label><select aria-label="Filter by status" value={status} onChange={(event) => setStatus(event.target.value)}><option>All status</option><option>Quoted</option><option>Not quoted</option></select><LuChevronDown/></label><label className="op-sort"><select aria-label="Sort opportunities" value={sort} onChange={(event) => setSort(event.target.value)}><option>Newest first</option><option>Closing soon</option></select><LuChevronDown/></label><button className={`op-map-toggle ${mapOpen ? 'on' : ''}`} type="button" role="switch" aria-checked={mapOpen} onClick={() => setMapOpen((value) => !value)}><span>Show map</span><i><b/></i></button><button className="op-reset" type="button" onClick={reset}>Reset filters</button></div>
-    {tab === 'RFQs' ? <><p className="supplier-opportunity-count">Requests for quotation available to your supplier account.</p><div className="supplier-rfq-table-wrap"><table className="supplier-rfq-table"><thead><tr><th>Reference</th><th>Title / Description</th><th>Category</th><th>School / Campus</th><th>Closing Date</th><th>Status</th><th>Action</th></tr></thead><tbody>{visible.map((item) => <tr key={item.id}><td>{item.ref}</td><td><strong>{item.title}</strong><small>{item.description}</small></td><td>{item.category}</td><td>{item.campus}</td><td>{item.closes}</td><td><span className={`rfq-status ${item.quoted ? 'submitted' : item.id === 1 ? 'closing' : 'open'}`}>{item.quoted ? 'Quote Submitted' : item.id === 1 ? 'Closing soon' : 'Open'}</span></td><td><button type="button" className="op-view" onClick={() => openDetails(item)}>View</button></td></tr>)}</tbody></table></div></> : <><p className="supplier-opportunity-count">Showing {visible.length} of {opportunities.length} opportunities</p>
-    <div className={`supplier-opportunity-results ${mapOpen ? 'with-map' : ''}`}><div className="supplier-opportunity-grid">{visible.map((item, index) => <article className={`supplier-opportunity-card shade-${index % 4}`} key={item.id}>
-      <div className="opportunity-card-category"><span>{item.category}</span></div><div className="opportunity-card-content"><h2>{item.title}</h2><small>{item.ref}</small><p>{item.description}</p><div className="opportunity-card-meta"><span>{item.campus}</span><span className={item.closes === '14 Nov 2026' ? 'closing-soon' : ''}>Closes {item.closes}</span></div></div>
-      <div className="opportunity-card-actions"><button type="button" className="op-view" onClick={() => openDetails(item)}>View details</button><button type="button" className="op-message" onClick={() => navigate('Messages')}>Message</button>{item.quoted ? <button type="button" className="op-quoted" disabled><LuCheck/> Quoted</button> : <button type="button" className="op-submit" onClick={() => openQuote(item)}>Quote</button>}</div>
-    </article>)}</div>{mapOpen && <aside className="supplier-opportunity-map" aria-label="Opportunity locations"><div className="op-map-grid"><svg viewBox="0 0 360 330" role="img" aria-label="Map of opportunity locations"><path d="M-20 96 C40 90 82 110 122 142 S206 190 248 152 320 90 390 100M-20 231 C35 205 86 195 120 213 S194 276 241 248 316 196 390 205M90 -20 C112 50 128 103 118 151S98 255 113 350M255 -20 C229 45 235 102 253 152S270 264 250 350"/><path d="M0 165 L360 165M177 0 L177 330"/>{[[52,71],[134,104],[260,66],[306,165],[188,206],[104,257],[247,272],[278,226]].map(([x,y],index)=><circle key={index} cx={x} cy={y} r="9"/>)}</svg></div><small><i/> Active opportunities</small></aside>}</div></>}
+    <div className="supplier-opportunity-filters"><div className="min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder="Search by title, reference or keyword" aria-label="Search opportunities" /></div><label><select aria-label="Filter by RFQ type" value={category} onChange={(event) => setCategory(event.target.value)}>{kinds.map((item) => <option key={item} value={item}>{item === 'All categories' ? item : item.replaceAll('_', ' ')}</option>)}</select><LuChevronDown/></label><label title="Campus is not provided by the supplier RFQ API"><select aria-label="Campus filter unavailable" value="Campus unavailable" disabled><option>Campus unavailable</option></select><LuChevronDown/></label><label><select aria-label="Filter by supplier submission status" value={status} onChange={(event) => setStatus(event.target.value)}>{statuses.map((item) => <option key={item}>{item}</option>)}</select><LuChevronDown/></label><label className="op-sort"><select aria-label="Sort opportunities by closing date" value={sort} onChange={(event) => setSort(event.target.value)}><option>Closing latest</option><option>Closing soon</option></select><LuChevronDown/></label><button className="op-map-toggle" type="button" disabled title="Location mapping is unavailable because RFQ records do not include map coordinates"><span>Show map</span></button><button className="op-reset" type="button" onClick={reset}>Reset filters</button></div>
+    {tab === 'RFQs' ? <><p className="supplier-opportunity-count">{loading ? 'Loading invited RFQs…' : `Showing ${visible.length} of ${opportunities.length} RFQs`}</p><div className="supplier-rfq-table-wrap"><table className="supplier-rfq-table"><thead><tr><th>Reference</th><th>Title / Description</th><th>Category</th><th>School / Campus</th><th>Closing Date</th><th>Status</th><th>Action</th></tr></thead><tbody>{visible.map((item) => <tr key={item.invitation_id}><td>{item.reference}</td><td><strong>{item.title}</strong><small>{item.description}</small></td><td>{item.kind}</td><td>{item.campus}</td><td>{item.closes}</td><td><span className={`rfq-status ${item.quoted ? 'submitted' : 'open'}`}>{item.quote_status ?? item.effective_status}</span></td><td><button type="button" className="op-view" onClick={() => void openDetails(item)}>View</button></td></tr>)}</tbody></table>{!loading && !visible.length && <p className="supplier-opportunity-count">{error ? 'RFQs could not be loaded.' : 'No RFQs match your filters.'}</p>}</div></> : <><p className="supplier-opportunity-count">{loading ? 'Loading opportunities…' : `Showing ${visible.length} of ${opportunities.length} opportunities`}</p><div className="supplier-opportunity-grid">{visible.map((item, index) => <article className={`supplier-opportunity-card shade-${index % 4}`} key={item.invitation_id}><div className="opportunity-card-category"><span>{item.kind}</span></div><div className="opportunity-card-content"><h2>{item.title}</h2><small>{item.reference}</small><p>{item.description}</p><div className="opportunity-card-meta"><span>{item.campus}</span><span>Closes {item.closes}</span></div></div><div className="opportunity-card-actions"><button type="button" className="op-view" onClick={() => void openDetails(item)}>View details</button><button type="button" className="op-message" onClick={() => { sessionStorage.setItem('supplier-active-rfq', String(item.invitation_id)); navigate('Messages'); }}>Message</button>{item.quoted ? <button type="button" className="op-quoted" disabled><LuCheck/> {item.quote_status}</button> : <button type="button" className="op-submit" disabled={Date.parse(item.closing_at) <= Date.now()} onClick={() => openQuote(item)}>Quote</button>}</div></article>)}</div>{!loading && !visible.length && <p className="supplier-opportunity-count">{error ? 'Opportunities could not be loaded.' : 'No opportunities match your filters.'}</p>}</>}
   </section>;
 }

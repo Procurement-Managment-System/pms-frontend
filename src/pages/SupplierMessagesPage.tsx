@@ -1,94 +1,94 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { LuArrowLeft, LuChevronDown, LuEllipsisVertical, LuPlus, LuSend } from 'react-icons/lu';
 import { SearchInput } from '../design-system/ui/index.ts';
+import { supplierPortalApi, type SupplierClarification, type SupplierRFQ } from '../api/supplierPortal.ts';
 
-type SupplierMessage = { id: number; sender: 'team' | 'supplier'; text: string; time: string };
-type SupplierConversation = { id: string; name: string; detail: string; preview: string; time: string; unread?: number; favorite?: boolean; group?: boolean; messages: SupplierMessage[] };
-
-const initialConversations: SupplierConversation[] = [
-  {
-    id: 'general-procurement', name: 'General Procurement', detail: 'Procurement team · Online',
-    preview: 'We have received your quotation. Thank you.', time: '10:42 AM', unread: 2, group: true,
-    messages: [
-      { id: 1, sender: 'team', text: 'Hello, we have received your quotation for the ICT equipment RFQ. Thank you for submitting it.', time: '09:42 AM' },
-      { id: 2, sender: 'supplier', text: 'Thank you for confirming. Could you please advise when the evaluation is expected to be completed?', time: '10:10 AM' },
-      { id: 3, sender: 'team', text: 'The evaluation is in progress. We will share an update once the review is complete.', time: '10:26 AM' },
-      { id: 4, sender: 'supplier', text: 'Thank you. I will keep an eye out for the update.', time: '10:42 AM' },
-    ],
-  },
-  { id: 'central-procurement', name: 'Central Procurement', detail: 'Procurement team', preview: 'Please confirm the delivery timeline for PO #4567.', time: 'Yesterday', favorite: true, messages: [{ id: 1, sender: 'team', text: 'Please confirm the delivery timeline for PO #4567.', time: 'Yesterday, 3:16 PM' }, { id: 2, sender: 'supplier', text: 'We expect to deliver by the date stated in the order.', time: 'Yesterday, 3:40 PM' }] },
-  { id: 'procurement-office', name: 'Procurement Office', detail: 'RFQ-2026-015 · Office Stationery', preview: 'Your quotation has been received.', time: 'Mon', messages: [{ id: 1, sender: 'team', text: 'Your quotation for RFQ-2026-015 has been received.', time: 'Monday, 11:02 AM' }] },
-  { id: 'accounts-finance', name: 'Accounts Finance', detail: 'Accounts team', preview: 'Your invoice is queued for processing.', time: 'Fri', messages: [{ id: 1, sender: 'team', text: 'Your invoice is queued for processing. We will notify you when payment is scheduled.', time: 'Friday, 2:48 PM' }] },
-];
+type Conversation = { id: number; name: string; detail: string; preview: string; time: string };
 
 export function SupplierMessagesPage() {
-  const [conversations, setConversations] = useState(initialConversations);
-  const [selectedId, setSelectedId] = useState(initialConversations[0].id);
+  const [rfqs, setRfqs] = useState<SupplierRFQ[]>([]);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [clarifications, setClarifications] = useState<SupplierClarification[]>([]);
   const [search, setSearch] = useState('');
   const [draft, setDraft] = useState('');
   const [mobileConversationOpen, setMobileConversationOpen] = useState(false);
   const [activeFilter, setActiveFilter] = useState<'All' | 'Unread' | 'Favorites' | 'Groups'>('All');
-  const [moreChatsOpen, setMoreChatsOpen] = useState(false);
   const [newChatOpen, setNewChatOpen] = useState(false);
-  const [newChatName, setNewChatName] = useState('');
-  const selected = conversations.find((conversation) => conversation.id === selectedId) ?? conversations[0];
-  const visibleConversations = useMemo(() => conversations.filter((conversation) =>
-    (activeFilter === 'All' || (activeFilter === 'Unread' ? Boolean(conversation.unread) : activeFilter === 'Favorites' ? Boolean(conversation.favorite) : Boolean(conversation.group))) &&
-    `${conversation.name} ${conversation.detail} ${conversation.preview}`.toLowerCase().includes(search.trim().toLowerCase())), [conversations, search, activeFilter]);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
 
-  function startChat(event: FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    const controller = new AbortController();
+    supplierPortalApi.rfqs(controller.signal).then((records) => {
+      setRfqs(records);
+      const mapped = records.map((rfq) => ({ id: rfq.invitation_id, name: rfq.title, detail: rfq.reference, preview: 'RFQ clarification questions', time: 'Open RFQ' }));
+      setConversations(mapped);
+      const requestedId = Number(sessionStorage.getItem('supplier-active-rfq'));
+      setSelectedId(mapped.find((item) => item.id === requestedId)?.id ?? mapped[0]?.id ?? null);
+    }).catch((reason: unknown) => {
+      if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'Unable to load RFQ discussions.');
+    }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    if (selectedId == null) { setClarifications([]); return; }
+    const controller = new AbortController();
+    supplierPortalApi.clarifications(selectedId, controller.signal).then(setClarifications).catch((reason: unknown) => {
+      if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'Unable to load RFQ questions.');
+    });
+    return () => controller.abort();
+  }, [selectedId]);
+
+  const selected = conversations.find((item) => item.id === selectedId) ?? null;
+  const selectedRfq = rfqs.find((item) => item.invitation_id === selectedId);
+  const visibleConversations = useMemo(() => conversations.filter((item) => item.name.toLowerCase().includes(search.trim().toLowerCase()) || item.detail.toLowerCase().includes(search.trim().toLowerCase())), [conversations, search]);
+
+  function selectConversation(id: number) {
+    setSelectedId(id); setMobileConversationOpen(true); setError(''); setNotice('');
+  }
+
+  async function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const name = newChatName.trim();
-    if (!name) return;
-    const conversation: SupplierConversation = { id: `local-${Date.now()}`, name, detail: 'Procurement team', preview: 'Start a conversation', time: 'Now', messages: [] };
-    setConversations((items) => [conversation, ...items]);
-    setSelectedId(conversation.id);
-    setNewChatName('');
-    setNewChatOpen(false);
-    setMobileConversationOpen(true);
+    const question = draft.trim();
+    if (!question || selectedId == null || busy) return;
+    setBusy(true); setError(''); setNotice('');
+    try {
+      const created = await supplierPortalApi.askClarification(selectedId, question);
+      setClarifications((items) => [created, ...items]);
+      setDraft(''); setNotice('Your question was sent to the procurement team.');
+      setConversations((items) => items.map((item) => item.id === selectedId ? { ...item, preview: question, time: new Date().toLocaleString() } : item));
+    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Your question could not be sent.'); }
+    finally { setBusy(false); }
   }
 
-  function selectConversation(id: string) {
-    setSelectedId(id);
-    setMobileConversationOpen(true);
-    setConversations((items) => items.map((item) => item.id === id ? { ...item, unread: undefined } : item));
-  }
-
-  function sendMessage(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const text = draft.trim();
-    if (!text || !selected) return;
-    const time = new Intl.DateTimeFormat('en', { hour: 'numeric', minute: '2-digit' }).format(new Date());
-    setConversations((items) => items.map((item) => item.id === selected.id ? {
-      ...item,
-      preview: text,
-      time: 'Now',
-      messages: [...item.messages, { id: Date.now(), sender: 'supplier', text, time }],
-    } : item));
-    setDraft('');
-  }
+  const messageItems = clarifications.flatMap((item) => [
+    { key: `${item.id}-q`, sender: 'supplier' as const, text: item.question, time: item.asked_at },
+    ...(item.answer ? [{ key: `${item.id}-a`, sender: 'team' as const, text: item.answer, time: item.answered_at ?? item.published_at ?? item.asked_at }] : []),
+  ]).sort((a, b) => Date.parse(a.time) - Date.parse(b.time));
 
   return <section className="supplier-messages-page" aria-label="Supplier messages">
-    <header className="supplier-messages-heading"><h1>Messages</h1><p>Communicate with the Procurement team and manage your RFQ discussions.</p></header>
+    <header className="supplier-messages-heading"><h1>Messages</h1><p>Ask questions about your invited RFQs and review procurement responses.</p></header>
+    {error && <p role="alert" className="api-error-banner">{error}</p>}{notice && <p role="status">{notice}</p>}
     <div className={`supplier-messages-workspace ${mobileConversationOpen ? 'conversation-open' : ''}`}>
-      <aside className="supplier-conversation-sidebar" aria-label="Conversations">
-        <header className="supplier-chats-heading"><h2>Chats</h2><div><button type="button" aria-label="Chat options" aria-expanded={moreChatsOpen} onClick={() => setMoreChatsOpen((open) => !open)}><LuEllipsisVertical size={16}/></button><button type="button" aria-label="Start a new chat" onClick={() => { setNewChatOpen((open) => !open); setMoreChatsOpen(false); }}><LuPlus size={17}/></button></div></header>
-        {moreChatsOpen && <div className="supplier-chats-menu"><button type="button" onClick={() => { setConversations((items) => items.map((item) => ({ ...item, unread: undefined }))); setMoreChatsOpen(false); }}>Mark all as read</button></div>}
-        <div className="min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder="Search or start a new chat" aria-label="Search or start a new chat" /></div>
-        <nav className="supplier-chat-filters" aria-label="Filter chats">{(['All','Unread','Favorites','Groups'] as const).map((filter) => <button type="button" key={filter} className={activeFilter === filter ? 'active' : ''} onClick={() => setActiveFilter(filter)}>{filter}{filter === 'Unread' && <span>{conversations.reduce((count, item) => count + (item.unread ?? 0), 0)}</span>}{filter === 'Groups' && <span>{conversations.filter((item) => item.group).length}</span>}</button>)}<button type="button" className="supplier-chat-more-filter" aria-label="More chat filters" aria-expanded={moreChatsOpen} onClick={() => setMoreChatsOpen((open) => !open)}><LuChevronDown size={12}/></button></nav>
-        {newChatOpen && <form className="supplier-new-chat-form" onSubmit={startChat}><input autoFocus value={newChatName} onChange={(event) => setNewChatName(event.target.value)} placeholder="Contact or team name" aria-label="New chat contact or team name"/><button type="submit" disabled={!newChatName.trim()}>Start</button></form>}
+      <aside className="supplier-conversation-sidebar" aria-label="RFQ discussions">
+        <header className="supplier-chats-heading"><h2>RFQs</h2><div><button type="button" aria-label="Discussion options" disabled title="Unread counts and read state are not available for RFQ clarifications"><LuEllipsisVertical size={16}/></button><button type="button" aria-label="Choose an RFQ" onClick={() => setNewChatOpen((open) => !open)}><LuPlus size={17}/></button></div></header>
+        <div className="min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder="Search RFQ discussions" aria-label="Search RFQ discussions" /></div>
+        <nav className="supplier-chat-filters" aria-label="Filter discussions">{(['All','Unread','Favorites','Groups'] as const).map((filter) => <button type="button" key={filter} className={activeFilter === filter ? 'active' : ''} disabled={filter !== 'All'} title={filter === 'All' ? undefined : `${filter} filtering is not supported by the clarification API`} onClick={() => setActiveFilter(filter)}>{filter}</button>)}<button className="supplier-chat-more-filter" type="button" aria-label="Discussion filters unavailable" disabled><LuChevronDown size={12}/></button></nav>
+        {newChatOpen && <p className="supplier-conversation-empty">Choose an invited RFQ below to ask a question.</p>}
         <div className="supplier-conversation-list">{visibleConversations.map((conversation) => <button key={conversation.id} type="button" className={`supplier-conversation-item ${selectedId === conversation.id ? 'selected' : ''}`} onClick={() => selectConversation(conversation.id)}>
-          <span className="supplier-conversation-avatar">{conversation.name.split(' ').map((word) => word[0]).join('').slice(0, 2)}</span>
-          <span className="supplier-conversation-summary"><span className="supplier-conversation-name">{conversation.name}</span><span className="supplier-conversation-preview">{conversation.preview}</span></span>
-          <span className="supplier-conversation-meta"><time>{conversation.time}</time>{conversation.unread && <b>{conversation.unread}</b>}</span>
-        </button>)}{!visibleConversations.length && <p className="supplier-conversation-empty">No conversations found.</p>}</div>
+          <span className="supplier-conversation-avatar">RFQ</span><span className="supplier-conversation-summary"><span className="supplier-conversation-name">{conversation.name}</span><span className="supplier-conversation-preview">{conversation.detail} · {conversation.preview}</span></span>
+        </button>)}{loading && <p className="supplier-conversation-empty">Loading invited RFQs…</p>}{!loading && !visibleConversations.length && !error && <p className="supplier-conversation-empty">No invited RFQs are available.</p>}</div>
       </aside>
-      <section className="supplier-conversation-panel" aria-label={selected ? `Conversation with ${selected.name}` : 'Conversation'}>
+      <section className="supplier-conversation-panel" aria-label={selected ? `RFQ discussion for ${selected.name}` : 'RFQ discussion'}>
         {selected ? <>
-          <header className="supplier-conversation-header"><button type="button" className="supplier-messages-back" aria-label="Back to conversations" onClick={() => setMobileConversationOpen(false)}><LuArrowLeft size={15}/></button><span className="supplier-conversation-avatar large">{selected.name.split(' ').map((word) => word[0]).join('').slice(0, 2)}</span><span><strong>{selected.name}</strong><small>{selected.detail}</small></span><button type="button" className="supplier-conversation-menu" aria-label="Conversation options">···</button></header>
-          <div className="supplier-message-thread" aria-live="polite">{selected.messages.map((message) => <article key={message.id} className={`supplier-message-row ${message.sender}`}><div className="supplier-message-bubble">{message.text}<time>{message.time}</time></div></article>)}</div>
-          <form className="supplier-message-composer" onSubmit={sendMessage}><input value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Type a message..." aria-label="Type a message"/><button type="submit" disabled={!draft.trim()} aria-label="Send message"><LuSend size={14}/><span>Send</span></button></form>
-        </> : <div className="supplier-conversation-placeholder">Select a conversation to view messages.</div>}
+          <header className="supplier-conversation-header"><button type="button" className="supplier-messages-back" aria-label="Back to RFQ discussions" onClick={() => setMobileConversationOpen(false)}><LuArrowLeft size={15}/></button><span className="supplier-conversation-avatar large">RFQ</span><span><strong>{selected.name}</strong><small>{selected.detail} · Clarifications</small></span></header>
+          <div className="supplier-message-thread" aria-live="polite">{messageItems.map((message) => <article key={message.key} className={`supplier-message-row ${message.sender}`}><div className="supplier-message-bubble">{message.text}<time>{Number.isNaN(Date.parse(message.time)) ? message.time : new Date(message.time).toLocaleString()}</time></div></article>)}{!messageItems.length && <p className="supplier-conversation-placeholder">No clarification questions have been exchanged for this RFQ.</p>}</div>
+          <form className="supplier-message-composer" onSubmit={(event) => void sendMessage(event)}><input value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={selectedRfq?.effective_status === 'PUBLISHED' ? 'Ask a question about this RFQ…' : 'This RFQ is no longer open for clarification'} aria-label="Ask a question about this RFQ" disabled={busy || selectedRfq?.effective_status !== 'PUBLISHED'} maxLength={2000}/><button type="submit" disabled={!draft.trim() || busy || selectedRfq?.effective_status !== 'PUBLISHED'} aria-label="Send question"><LuSend size={14}/><span>{busy ? 'Sending…' : 'Send'}</span></button></form>
+        </> : <div className="supplier-conversation-placeholder">{loading ? 'Loading RFQ discussions…' : 'Select an RFQ to view clarifications.'}</div>}
       </section>
     </div>
   </section>;

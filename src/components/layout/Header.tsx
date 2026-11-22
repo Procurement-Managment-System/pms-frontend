@@ -4,6 +4,7 @@ import { usesNonApproverLayout } from '../../access/roleProfiles.ts';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   LuBell,
+  LuMessageSquare,
   LuArrowRight,
   LuMenu,
   LuX,
@@ -170,6 +171,17 @@ export function Header({
             onClick={() => navigate('Personal settings')}
           >
             <LuSettings size={21} />
+          </button>
+        )}
+        {accessProfile.id === 'supplier' && (
+          <button
+            type="button"
+            className="icon-button supplier-header-messages"
+            aria-label="Messages"
+            title="Messages"
+            onClick={() => navigate('Messages')}
+          >
+            <LuMessageSquare size={21} />
           </button>
         )}
         <button

@@ -225,7 +225,7 @@ export function ApiNotificationsList({
       <div className="card-heading">
         <h2>Notifications</h2>
         <button
-          className="text-button"
+          className="text-button notification-mark-read"
           disabled={api.busy || api.loading}
           onClick={() => mark('/api/notifications/read-all/')}
         >
@@ -274,7 +274,7 @@ export function ApiNotificationsList({
             )}
             {!item.is_read && (
               <button
-                className="text-button"
+                className="text-button notification-mark-read"
                 disabled={api.busy}
                 onClick={() => mark(`/api/notifications/${item.id}/read/`)}
               >
