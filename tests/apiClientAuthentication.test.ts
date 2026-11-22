@@ -197,3 +197,27 @@ test('401 rejects an authenticated request, signals the session handler, and lea
   await assert.rejects(request('/api/auth/login/', { method: 'POST', body: '{}' }), { status: 401 });
   assert.equal(expirations, 1);
 });
+
+test('recovers from Django HTML CSRF errors on a replayable request', async (context) => {
+  const replies = [
+    json({ csrfToken: 'old-token' }),
+    new Response('<h1>Forbidden (403)</h1><p>CSRF verification failed. Request aborted.</p>', { status: 403 }),
+    json({ csrfToken: 'new-token' }),
+    json({ saved: true }),
+  ];
+  const calls: RequestInit[] = [];
+  globalThis.fetch = (async (_input, options) => {
+    calls.push(options ?? {});
+    const response = replies.shift();
+    assert.ok(response);
+    return response;
+  }) as typeof fetch;
+  context.after(() => { globalThis.fetch = originalFetch; });
+
+  await request('/auth/session/');
+  const body = JSON.stringify({ reason: 'Please review' });
+  assert.deepEqual(await request('/api/finance/review/1/return/', { method: 'POST', body }), { saved: true });
+  assert.equal(calls[1]?.body, body);
+  assert.equal(calls[3]?.body, body);
+  assert.equal(new Headers(calls[3]?.headers).get('X-CSRFToken'), 'new-token');
+});
