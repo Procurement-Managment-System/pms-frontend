@@ -11,7 +11,7 @@ Branch: `feature/frontend-alignment`. Base: `stores/suppliers` at `c8a8e46`.
 | T4a | Finance and CFO audit, reports and escalation | DONE | `ad9a9f3`–`d62e794` | Scoped audit live. Finance report activity remains hidden. Manual escalation removed. |
 | T4b | Finance and CFO decisions and notifications | DONE | `b1bc752`–`7e1e9bb` | Finance decisions require confirmation. Finance notifications use scoped routes and server due dates. |
 | T4c | Finance and CFO invoices, payments and document verification | DONE | `3c23b87`–`0a10d90` | Live invoice and document decisions. Payments show server checks. Budget fixtures removed from review. |
-| T5a | Stores purchase orders and receipts | TODO | | |
+| T5a | Stores purchase orders and receipts | DONE | `5843a2f`–`b4c7f79` | Intake search, live receipt drafts and verification replace demo data. |
 | T5b | Stores discrepancies, photos and scores | TODO | | |
 | T5c | Stores stock, issues and adjustments | TODO | | |
 | T5d | Stores Sage, consumption, dashboard and notifications | TODO | | |
@@ -97,3 +97,7 @@ The URLs below are frontend paths. A role landing page can also open at `/`. Pub
 
 - App and test TypeScript checks passed. All 50 Node test files passed, including invoice API, private download, decision payload and matching tests. Lint has 168 warnings and zero errors. Added UI cases for purchase order lookup and mismatch overrides, unrun because Vitest is unavailable. Static connectivity is 226 EXISTS, 37 MISSING and 97 UNRESOLVED.
 - The invoice entry and payment screens use an explicit numeric purchase order ID lookup. The payment submission remains keyed by the approved purchase request reference per Django. Finance purchase order search is recorded in backend requests. The separate ledger and mapping tabs still have reference fixtures outside the invoice workflow.
+
+## T5a verification
+
+- App and test TypeScript, changed-file lint with zero errors, and all 51 Node files passed. Receipt and logout tests were rerun after removing an unused fixture. Static connectivity is 233 EXISTS, 37 MISSING and 95 UNRESOLVED. Stores intake only lists orders eligible for receiving; receipt history shows completed receipts. The API supplies whole quantities and dates, but no intake monetary totals. No visual verification was performed.
