@@ -3,12 +3,12 @@ import { LuAward, LuFileCheck2, LuFileText, LuFilter, LuHistory, LuLayers, LuClo
 import { DataTable } from '../components/data/index.ts';
 import { StatusBadge } from '../components/status/StatusBadge.tsx';
 import { Badge, Button, SearchInput } from '../design-system/ui/index.ts';
-import { formatAmount } from '../lib/format/index.ts';
+import { formatDate, formatAmount } from '../lib/format/index.ts';
 import { supplierAwardStatus } from '../lib/status/index.ts';
 import { supplierPortalApi, type SupplierAward } from '../api/supplierPortal.ts';
 
 type AwardRow = { id: number; ref: string; type: 'Award' | 'Contract'; title: string; value: number | null; issued: string; end: string; status: string; record: SupplierAward };
-const dateLabel = (value?: string | null) => value ? new Date(value).toLocaleDateString() : 'Not provided';
+const dateLabel = (value?: string | null) => formatDate(value, { missing: 'Not provided' });
 
 function AwardDetail({ award, onClose }: { award: SupplierAward; onClose: () => void }) {
   return <div className="supplier-quote-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section className="supplier-quote-dialog supplier-quote-detail" role="dialog" aria-modal="true" aria-label={`Award ${award.reference}`}>
