@@ -284,7 +284,7 @@ export default function RequestDetailsPage({
 
   /* ---------- request progress tracker stages ---------- */
   const { stages: trackerStages, currentLabel: trackerCurrentLabel, tone: trackerTone } = request
-    ? buildRequestProgress({ request, tracking: tracking ?? null, route: workflowRoute })
+    ? buildRequestProgress({ request, tracking: tracking ?? null, route: workflowRoute?.id === request.workflow_route ? workflowRoute : null })
     : { stages: [], currentLabel: '', tone: 'neutral' as const };
 
   /* ---------- reviewer decision ---------- */
