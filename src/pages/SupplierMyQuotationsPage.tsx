@@ -1,3 +1,4 @@
+import { formatDate } from '../lib/format/index.ts';
 import { useEffect, useMemo, useState } from 'react';
 import { LuFilter } from 'react-icons/lu';
 import { DataTable } from '../components/data/index.ts';
@@ -120,7 +121,7 @@ function mapQuotation(record: SupplierQuotation): QuoteRow {
   const status: QuoteStatus = ({ SUBMITTED: 'Submitted', UNDER_EVALUATION: 'Evaluation', AWARDED: 'Awarded', NOT_SELECTED: 'Not Awarded' } as Record<string, QuoteStatus>)[record.status] ?? record.status as QuoteStatus;
   return {
     id: record.id, quotation: record.reference, rfq: 'Unavailable from API', title: record.solicitation_title,
-    submitted: record.submitted_at ? new Date(record.submitted_at).toLocaleDateString() : '—',
+    submitted: formatDate(record.submitted_at),
     amount: `${record.amount} UGX`, closing: 'Unavailable from API', status,
     validity: record.valid_until ?? 'Not provided', delivery: record.delivery_terms || (record.delivery_days == null ? 'Not provided' : `${record.delivery_days} days`),
     payment: record.payment_terms || 'Not provided', description: record.notes || 'Not provided', statusHistory: record.status_history,
