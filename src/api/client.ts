@@ -1,5 +1,5 @@
 import { getPreviewUserId } from '../access/previewIdentity.ts';
-import { readableErrorDetail } from './errorMessages.ts';
+import { readFieldErrors, readableErrorDetail } from './errorMessages.ts';
 
 const configuredBaseUrl =
   (import.meta.env?.VITE_API_BASE_URL ?? import.meta.env?.VITE_API_URL)?.trim() || '/backend';
@@ -18,7 +18,14 @@ export function resolveApiIdentity(
   };
 }
 
+export const SESSION_EXPIRED_EVENT = 'greenhill:session-expired';
+export const SESSION_EXPIRED_MESSAGE = 'Your session ended. Sign in again.';
+
 let sessionCsrfToken = '';
+
+export function clearSessionCsrfToken() {
+  sessionCsrfToken = '';
+}
 
 function csrfToken() {
   if (sessionCsrfToken) return sessionCsrfToken;
@@ -33,44 +40,45 @@ function csrfToken() {
 export class ApiError extends Error {
   public readonly status?: number;
   public readonly body: unknown;
+  public readonly fieldErrors: Record<string, string[]>;
 
   constructor(message: string, status?: number, body?: unknown) {
     super(message);
     this.status = status;
     this.body = body;
+    this.fieldErrors = readFieldErrors(body);
     this.name = 'ApiError';
   }
 }
 
-function humanizeApiError(
-  status: number,
-  detail: string,
-  authenticatedError: boolean,
-  withoutAuth: boolean,
-) {
-  if (authenticatedError) {
-    return withoutAuth
-      ? 'Please sign in to view this information.'
-      : 'Please sign in to view your workspace.';
-  }
+async function responseError(response: Response) {
+  const body: unknown = await response.clone().json().catch(() => undefined);
+  const rawDetail = body && typeof body === 'object' && 'detail' in body ? body.detail : body;
+  const csrfFailure = response.status === 403 && (
+    typeof rawDetail === 'string'
+      ? /^csrf (?:failed|verification failed)/i.test(rawDetail.trim())
+      : /csrf verification failed/i.test(await response.text())
+  );
+  const detail = readableErrorDetail(rawDetail);
+  const authenticationError = response.status === 401 ||
+    (response.status === 403 && /authentication (failed|credentials were not provided)/i.test(detail));
+  return { body, detail, csrfFailure, authenticationError };
+}
 
-  if (
-    status === 403 &&
-    (!detail ||
-      /permission denied|not permitted|not authorized|do not have permission/i.test(detail))
-  ) {
-    return "You don't have access to this information. Contact your administrator if you think you should.";
-  }
+function expireSession() {
+  clearSessionCsrfToken();
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+}
 
-  if (status === 404 && (!detail || /not found|does not exist/i.test(detail))) {
-    return detail || "We couldn't find that record. Refresh the page and try again.";
-  }
-
-  if (status >= 500) {
-    return 'Something went wrong on our end. Please try again in a moment.';
-  }
-
-  return detail || "We couldn't complete that request. Please try again.";
+function humanizeApiError(status: number, detail: string, authenticatedError: boolean) {
+  if (detail) return detail;
+  if (authenticatedError) return SESSION_EXPIRED_MESSAGE;
+  if (status === 403) return 'You do not have permission to do this.';
+  if (status === 404) return 'We could not find this.';
+  if (status === 409) return 'This was already done or has changed. Refresh the page and try again.';
+  if (status === 429) return 'Too many attempts. Wait a moment and try again.';
+  if (status >= 500) return 'Something went wrong on our side. Try again in a moment.';
+  return "We couldn't complete that request. Please try again.";
 }
 
 // Keep older authentication callers working while Django uses /api/auth/ URLs.
@@ -79,11 +87,21 @@ function normalizeApiPath(path: string) {
 }
 
 // Database credentials stay on the server. Calls can opt out of browser sessions for public workspaces.
-export async function request<T>(
+export function request<T>(
   path: string,
   options: RequestInit = {},
   withoutAuth = false,
   responseType: 'json' | 'blob' = 'json',
+): Promise<T> {
+  return sendRequest(path, options, withoutAuth, responseType, true);
+}
+
+async function sendRequest<T>(
+  path: string,
+  options: RequestInit,
+  withoutAuth: boolean,
+  responseType: 'json' | 'blob',
+  canRetryCsrf: boolean,
 ): Promise<T> {
   if (!configuredBaseUrl) {
     throw new ApiError(
@@ -93,6 +111,7 @@ export async function request<T>(
 
   const apiPath = normalizeApiPath(path);
   const method = (options.method ?? 'GET').toUpperCase();
+  const unsafe = !['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(method);
 
   // Authentication endpoints must always use the real Django browser session.
   // Local role preview must never replace or bypass authentication.
@@ -116,6 +135,7 @@ export async function request<T>(
 
   new Headers(options.headers).forEach((value, key) => headers.set(key, value));
 
+  headers.delete('X-PMS-Preview-User');
   if (previewUserId) {
     headers.set('X-PMS-Preview-User', previewUserId);
   }
@@ -123,7 +143,7 @@ export async function request<T>(
   if (
     !skipAuth &&
     !isSessionRequest &&
-    !['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(method) &&
+    unsafe &&
     !csrfToken()
   ) {
     await request<{ csrfToken: string }>('/api/auth/session/');
@@ -131,7 +151,7 @@ export async function request<T>(
 
   const csrf = skipAuth ? '' : csrfToken();
 
-  if (!['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(method) && csrf) {
+  if (unsafe && csrf) {
     headers.set('X-CSRFToken', csrf);
   }
 
@@ -157,39 +177,23 @@ export async function request<T>(
   }
 
   if (!response.ok) {
-    let detail = '';
-    let errorBody: unknown;
-
-    try {
-      errorBody = await response.clone().json();
-
-      const body =
-        errorBody && typeof errorBody === 'object'
-          ? (errorBody as { detail?: string; [key: string]: unknown })
-          : undefined;
-
-      detail = readableErrorDetail(body?.detail ?? body);
-    } catch {
-      // Use the standard status-specific message when the server response is not JSON.
+    const { body: errorBody, detail, csrfFailure, authenticationError } = await responseError(response);
+    if (canRetryCsrf && unsafe && !skipAuth && !isSessionRequest && csrfFailure &&
+        !(typeof ReadableStream !== 'undefined' && options.body instanceof ReadableStream)) {
+      const session = await request<{ csrfToken?: string }>('/api/auth/session/', {
+        cache: 'no-store',
+        signal: options.signal,
+      });
+      if (session.csrfToken) {
+        return sendRequest(path, options, withoutAuth, responseType, false);
+      }
     }
 
-    const authenticationError =
-      response.status === 401 ||
-      (response.status === 403 &&
-        /authentication (failed|credentials were not provided)/i.test(detail));
-
-    if (
-      authenticationError &&
-      !isLoginRequest &&
-      !withoutAuth &&
-      typeof window !== 'undefined'
-    ) {
-      window.dispatchEvent(new Event('greenhill:session-expired'));
-    }
+    if (authenticationError && !isLoginRequest && !skipAuth) expireSession();
 
     const message = isLoginRequest
-      ? detail || 'Invalid username/email or password.'
-      : humanizeApiError(response.status, detail, authenticationError, withoutAuth);
+      ? detail || (response.status === 401 ? 'Invalid username/email or password.' : humanizeApiError(response.status, '', false))
+      : humanizeApiError(response.status, detail, authenticationError);
 
     throw new ApiError(message, response.status, errorBody);
   }
@@ -268,14 +272,9 @@ export async function fetchFile(path: string, withoutAuth = false, signal?: Abor
   }
 
   if (!response.ok) {
-    const message = humanizeApiError(
-      response.status,
-      '',
-      response.status === 401,
-      withoutAuth,
-    );
-
-    throw new ApiError(message, response.status);
+    const { body, detail, authenticationError } = await responseError(response);
+    if (authenticationError && !skipAuth) expireSession();
+    throw new ApiError(humanizeApiError(response.status, detail, authenticationError), response.status, body);
   }
 
   return response.blob();
