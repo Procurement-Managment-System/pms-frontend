@@ -5,7 +5,7 @@ import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/req
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import { requestCode } from '../utils/recordCodes.ts';
 import { DataTable, ProgressCell } from '../components/data/index.ts';
-import { formatDate } from '../lib/format/index.ts';
+import { formatDate, kampalaDate, todayInKampala } from '../lib/format/index.ts';
 import { Dialog, Input, Select } from '../design-system/ui/index.ts';
 
 type Status = 'Expected' | 'In Transit' | 'Partially Delivered' | 'Delivered' | 'Overdue';
@@ -18,8 +18,8 @@ function deliveryStatus(record: Pick<RequisitionRecord, 'status' | 'required_dat
   if (record.status === 'DELIVERED') return 'Delivered';
   if (record.status === 'VERIFIED') return 'Delivered';
   if (record.status === 'DISPUTED') return 'Partially Delivered';
-  const due = record.required_date ? new Date(record.required_date) : null;
-  if (due && !Number.isNaN(due.getTime()) && due < new Date()) return 'Overdue';
+  const due = kampalaDate(record.required_date);
+  if (due && due < todayInKampala()) return 'Overdue';
   return 'Expected';
 }
 
