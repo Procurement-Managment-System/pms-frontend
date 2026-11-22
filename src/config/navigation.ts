@@ -23,6 +23,7 @@ import {
   LuTruck,
   LuUserRound,
   LuActivity,
+  LuReceipt,
 } from 'react-icons/lu';
 import type { IconType } from 'react-icons';
 
@@ -142,6 +143,7 @@ export const supplierNavigation: NavigationItem[] = [
   { label: 'Contracts / Awards', icon: LuShieldCheck },
   { label: 'Purchase Orders', icon: LuPackage },
   { label: 'Deliveries', icon: LuTruck },
+  { label: 'Invoices & Payments', icon: LuReceipt },
 ];
 
 export const requestNavigation: NavigationItem[] = [

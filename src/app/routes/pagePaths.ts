@@ -48,6 +48,7 @@ export const PAGE_PATHS: Record<string, string> = {
   'Goods Received Notes': '/goods-received-notes',
   'Goods Return Notes': '/goods-return-notes',
   'Incoming requests': '/incoming-requests',
+  'Invoices & Payments': '/invoices-and-payments',
   'Inventory & Stock': '/inventory-and-stock',
   'Item Categorization': '/item-categorization',
   Messages: '/messages',
