@@ -63,3 +63,4 @@ The URLs below are frontend paths. A role landing page can also open at `/`. Pub
 - `6e434b1`, `e71e59f`, `6f7f38e`, `9737a8c`, and `a125f72` move Supplier delivery, purchase order, award, quotation-list, and document dates to the Kampala formatter. Document expiry badges now count Kampala calendar days.
 - `57027a0` removes the write-only approval ID list and clears its old key on logout. `835b2ed` uses the Kampala year for Finance request references.
 - T2 remains the first unfinished task. The remaining storage and date review listed above is still open. The endpoint inventory has the same counts as before.
+- Resume checkpoint verification: app and test TypeScript checks passed, all 48 Node test files passed, and lint reported 172 warnings and zero errors. Static connectivity remains 209 EXISTS, 39 MISSING and 97 UNRESOLVED.
