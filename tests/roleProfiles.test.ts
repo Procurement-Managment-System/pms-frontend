@@ -110,7 +110,7 @@ test('Store Manager has a dedicated operational profile without Procurement Offi
   assert.equal(profile.id, 'store-manager');
   assert.equal(profile.screenStatus, 'ready');
   assert.equal(profile.landingPage, 'Dashboard');
-  assert.deepEqual(profile.capabilities, []);
+  assert.equal(profile.capabilities.length, 0);
   for (const page of [
     'Dashboard',
     'Inventory & Stock',
