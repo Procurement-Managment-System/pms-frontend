@@ -1,4 +1,5 @@
 import { clearSessionCsrfToken, request } from '../api/client.ts';
+import { clearAccountDrafts } from './accountDraftStorage.ts';
 
 let pendingLogout: Promise<void> | undefined;
 
@@ -7,9 +8,13 @@ export function logout(): Promise<void> {
   if (pendingLogout) return pendingLogout;
   pendingLogout = (async () => {
     // Another tab or a login can rotate the CSRF token cached by this tab.
-    await request('/auth/session/', { cache: 'no-store' });
+    const session = await request<{ user?: { id: string | number } | null }>(
+      '/auth/session/',
+      { cache: 'no-store' },
+    );
     await request('/auth/logout/', { method: 'POST' });
     clearSessionCsrfToken();
+    clearAccountDrafts(session.user?.id);
     try {
       window.sessionStorage.removeItem('greenhill-dev-preview-user');
       window.sessionStorage.removeItem('greenhill-dev-role-preview');
