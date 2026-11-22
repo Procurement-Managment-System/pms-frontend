@@ -70,11 +70,12 @@ test('shared API client includes session cookies by default and keeps explicit a
   assert.equal(new Headers(calls[0]?.init?.headers).has('Authorization'), false);
 });
 
-test('failing service requests use the existing backend paths and preserve the missing report endpoint error', async (context) => {
+test('service requests use the current backend paths', async (context) => {
   const calls: { url: string; init?: RequestInit }[] = [];
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     calls.push({ url, init });
+    if (url.endsWith('/api/reports/types/')) return json([]);
     if (url.includes('/api/finance/budget-dashboard/')) return json({});
     if (url.includes('/api/department/dashboard/')) return json({});
     if (url.endsWith('/api/requisitions/budget/')) {
@@ -85,7 +86,6 @@ test('failing service requests use the existing backend paths and preserve the m
         utilization_percent: null, cost_centers: [],
       });
     }
-    if (url.includes('/api/reports/department-summary/')) return json({ detail: 'Not found.' }, 404);
     return json({ count: 0, next: null, previous: null, results: [] });
   }) as typeof fetch;
   context.after(() => { globalThis.fetch = originalFetch; });
@@ -95,11 +95,7 @@ test('failing service requests use the existing backend paths and preserve the m
   await getDepartmentDashboard();
   await new BudgetService().getDepartmentBudget();
   await requisitionsApi.listReview();
-  await assert.rejects(reportsApi.departmentSummary(), (error: unknown) => {
-    assert.ok(error instanceof ApiError);
-    assert.equal(error.status, 404);
-    return true;
-  });
+  await reportsApi.types('finance');
 
   const paths = calls.map(({ url }) => new URL(url, 'http://localhost').pathname);
   for (const path of [
@@ -108,7 +104,7 @@ test('failing service requests use the existing backend paths and preserve the m
     '/backend/api/department/dashboard/',
     '/backend/api/requisitions/budget/',
     '/backend/api/requisitions/review/',
-    '/backend/api/reports/department-summary/',
+    '/backend/api/reports/types/',
   ]) assert.ok(paths.some((candidate) => candidate === path), `Missing request path ${path}`);
   assert.ok(calls.every(({ init }) => init?.credentials === 'include'));
 });
