@@ -40,14 +40,16 @@ export function SupplierEvaluationPage({ onBack, onNavigateStage }: { onBack: ()
 
   const comparison = useMemo(() => comparisons.find((item) => item.solicitation.id === selectedId) ?? null, [comparisons, selectedId]);
   const quotes = comparison?.quotes ?? [];
+  const lineKeys = [...new Set(quotes.flatMap((quote) => quote.lines?.map((line) => line.line_key) ?? []))];
+  const rankedQuotes = [...quotes].sort((a, b) => Number(a.amount) - Number(b.amount));
 
   function exportComparison() {
     const solicitation = comparison?.solicitation;
     const rows = [
-      ['Requisition', 'Supplier', 'Quote amount', 'Currency', 'Submitted', 'Supplier response'],
-      ...quotes.map((quote) => [
-        solicitation ? requestCode(solicitation.requisition) : '', quote.supplier_name, quote.amount,
-        quote.currency, quote.submitted_at, quote.response,
+      ['Requisition', 'Rank', 'Supplier', 'Quote amount', 'Currency', ...lineKeys.map((key) => `Item ${key}`), 'Delivery date', 'Delivery terms', 'Payment terms', 'Submitted', 'Supplier response'],
+      ...rankedQuotes.map((quote) => [
+        solicitation ? requestCode(solicitation.requisition) : '', quote.status === 'AWARDED' ? 'Awarded' : `#${rankedQuotes.indexOf(quote) + 1}`, quote.supplier_name, quote.amount,
+        quote.currency, ...lineKeys.map((key) => quote.lines?.find((line) => line.line_key === key)?.line_total ?? ''), quote.delivery_date ?? '', quote.delivery_terms ?? '', quote.payment_terms ?? '', quote.submitted_at, quote.response,
       ]),
     ];
     const csv = rows.map((row) => row.map((value) => `"${String(value).replaceAll('"', '""')}"`).join(',')).join('\r\n');
@@ -86,11 +88,11 @@ export function SupplierEvaluationPage({ onBack, onNavigateStage }: { onBack: ()
         </div>
         <div className="overflow-x-auto p-4">
           <table className="w-full min-w-[680px] text-left text-sm">
-            <thead className="bg-surface text-xs uppercase text-muted"><tr><th className="px-3 py-3">Supplier</th><th className="px-3 py-3">Quoted amount</th><th className="px-3 py-3">Submitted</th><th className="px-3 py-3">Supplier response</th></tr></thead>
-            <tbody className="divide-y divide-line">{quotes.map((quote) => <tr key={quote.id} className="align-top"><td className="px-3 py-3 font-semibold">{quote.supplier_name}</td><td className="whitespace-nowrap px-3 py-3 font-semibold">{formatMoney(quote.amount, { currency: quote.currency })}</td><td className="whitespace-nowrap px-3 py-3 text-muted">{formatDate(quote.submitted_at)}</td><td className="max-w-xl whitespace-pre-wrap px-3 py-3 text-muted">{quote.response}</td></tr>)}{quotes.length === 0 && <tr><td colSpan={4} className="px-3 py-10 text-center text-sm text-muted">No supplier quotations were received for this solicitation.</td></tr>}</tbody>
+            <thead className="bg-surface text-xs uppercase text-muted"><tr><th className="px-3 py-3">Rank</th><th className="px-3 py-3">Supplier</th><th className="px-3 py-3">Quoted total</th>{lineKeys.map((key) => <th key={key} className="px-3 py-3">Item {key}</th>)}<th className="px-3 py-3">Delivery</th><th className="px-3 py-3">Payment terms</th><th className="px-3 py-3">Submitted</th><th className="px-3 py-3">Supplier response</th></tr></thead>
+            <tbody className="divide-y divide-line">{rankedQuotes.map((quote, index) => <tr key={quote.id} className="align-top"><td className="px-3 py-3"><span className={`rounded-full px-2 py-1 text-xs font-semibold ${index === 0 ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200' : 'bg-surface text-muted'}`}>{index === 0 ? 'Lowest' : `#${index + 1}`}</span></td><td className="px-3 py-3 font-semibold">{quote.supplier_name}</td><td className="whitespace-nowrap px-3 py-3 font-semibold">{formatMoney(quote.amount, { currency: quote.currency })}</td>{lineKeys.map((key) => { const line = quote.lines?.find((item) => item.line_key === key); return <td key={key} className="whitespace-nowrap px-3 py-3 text-right">{line ? formatMoney(line.line_total, { currency: quote.currency }) : '—'}</td>; })}<td className="px-3 py-3 text-xs text-muted">{quote.delivery_date ? formatDate(quote.delivery_date) : quote.delivery_days ? `${quote.delivery_days} days` : '—'}{quote.delivery_terms && <div className="mt-1">{quote.delivery_terms}</div>}</td><td className="px-3 py-3 text-xs text-muted">{quote.payment_terms || '—'}</td><td className="whitespace-nowrap px-3 py-3 text-muted">{formatDate(quote.submitted_at)}</td><td className="max-w-xl whitespace-pre-wrap px-3 py-3 text-muted">{quote.response}</td></tr>)}{quotes.length === 0 && <tr><td colSpan={7 + lineKeys.length} className="px-3 py-10 text-center text-sm text-muted">No supplier quotations were received for this solicitation.</td></tr>}</tbody>
           </table>
         </div>
-        <p className="m-0 border-t border-line px-4 py-3 text-xs text-muted">This page compares the returned quote amounts and supplier responses. Record formal technical and financial scores, your conflict declaration, and a recommendation in Bid Evaluation.</p>
+        <p className="m-0 border-t border-line px-4 py-3 text-xs text-muted">Supplier quotes are ranked by total price to support review. Delivery, payment, item prices, and supplier responses are shown for comparison. Complete formal technical and financial scoring and record the conflict declaration before recommending an award.</p>
       </>}
       <footer className="flex justify-end border-t border-line bg-surface/30 px-4 py-3"><button type="button" onClick={onBack} className="rounded-md px-3 py-1.5 text-xs font-semibold text-muted transition-colors hover:bg-accent hover:text-white">Back to quotations</button></footer>
     </section>

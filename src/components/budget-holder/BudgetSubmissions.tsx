@@ -12,6 +12,7 @@ import { FinanceAlert } from '../finance/FinanceAlert.tsx';
 import { FinanceStatusBadge } from '../finance/FinanceStatusBadge.tsx';
 import { ItemBudgetFields } from './ItemBudgetFields.tsx';
 import { formatDateTime, formatMoney } from '../../lib/format/index.ts';
+import { SearchableSelect } from '../../design-system/ui/index.ts';
 
 const emptyRow = (): BudgetUploadRow => ({ cost_center_code: '', name: '', amount: '' });
 const message = (reason: unknown) =>
@@ -43,6 +44,10 @@ export function BudgetSubmissions({
   const [file, setFile] = useState<File | null>(null);
   const [school, setSchool] = useState('');
   const [rows, setRows] = useState<BudgetUploadRow[]>([]);
+  const [linePage, setLinePage] = useState(0);
+  const linePageSize = 25;
+  const linePages = Math.max(1, Math.ceil(rows.length / linePageSize));
+  const currentLinePage = Math.min(linePage, linePages - 1);
   const [skipped, setSkipped] = useState<SkippedBudgetRow[]>([]);
   const [acknowledged, setAcknowledged] = useState(false);
   const [notes, setNotes] = useState<Record<number, string>>({});
@@ -75,6 +80,7 @@ export function BudgetSubmissions({
     setError('');
     setNotice('');
     setRows([]);
+    setLinePage(0);
     setSkipped([]);
     setAcknowledged(false);
     setFile(null);
@@ -119,7 +125,8 @@ export function BudgetSubmissions({
       setRevision((value) => value + 1);
       onChanged?.();
     } catch (reason) {
-      setError(message(reason));
+      const detail = message(reason);
+      setError(detail.includes("Couldn't connect") ? "The server did not confirm the submission. Refresh and check the budget list before trying again to avoid a duplicate." : detail);
     } finally {
       setBusy(false);
     }
@@ -147,14 +154,12 @@ export function BudgetSubmissions({
     }
   }
 
-  function template() {
-    const csv = 'Cost centre code,Budget line,Amount,Code,GL code,Item code,Category code,School code,Start date,End date,Unit,Unit cost,Maximum quantity\r\n';
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'budget-upload-template.csv';
-    link.click();
-    URL.revokeObjectURL(url);
+  async function template() {
+    try {
+      await budgetSubmissionsApi.template();
+    } catch (reason) {
+      setError(message(reason));
+    }
   }
 
   const total = rows.reduce((sum, row) => sum + (Number(row.amount.replaceAll(',', '')) || 0), 0);
@@ -257,14 +262,14 @@ export function BudgetSubmissions({
                 </label>
                 <label>
                   Financial year
-                  <select required value={year} onChange={(e) => setYear(e.target.value)}>
+                  <SearchableSelect required value={year} onChange={(e) => setYear(e.target.value)}>
                     <option value="">Select year</option>
                     {options.financial_years.map((y) => (
                       <option key={y.id} value={y.id}>
                         {y.name}
                       </option>
                     ))}
-                  </select>
+                  </SearchableSelect>
                 </label>
               </div>
               <div className="budget-upload-drop">
@@ -275,10 +280,10 @@ export function BudgetSubmissions({
                 </p>
                 <label>
                   School / campus (optional)
-                  <select value={school} disabled={busy} onChange={(event) => { setSchool(event.target.value); setRows([]); setSkipped([]); setAcknowledged(false); setFile(null); }}>
+                  <SearchableSelect value={school} disabled={busy} onChange={(event) => { setSchool(event.target.value); setRows([]); setSkipped([]); setAcknowledged(false); setFile(null); }}>
                     <option value="">Department budget</option>
                     {(options.schools || []).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-                  </select>
+                  </SearchableSelect>
                 </label>
                 <p>Cost centres and departments are read from your document.</p>
                 <label className="budget-upload-file">
@@ -296,7 +301,7 @@ export function BudgetSubmissions({
                     : file?.name ||
                       'Monthly Excel budgets are supported. Simple tables can use Cost centre code, Budget line and Amount. Amounts are in UGX.'}
                 </small>}
-                <button type="button" onClick={template}>
+                <button type="button" onClick={() => void template()}>
                   Download template
                 </button>
                 <details>
@@ -338,10 +343,11 @@ export function BudgetSubmissions({
                       </tr>
                     </thead>
                     <tbody>
-                      {rows.map((row, index) => (
-                        <tr key={index}>
+                      {rows.slice(currentLinePage * linePageSize, (currentLinePage + 1) * linePageSize).map((row, pageIndex) => {
+                        const index = currentLinePage * linePageSize + pageIndex;
+                        return <tr key={index}>
                           <td>
-                            <select
+                            <SearchableSelect
                               required
                               aria-label={`Cost centre for line ${index + 1}`}
                               value={row.cost_center_code}
@@ -359,7 +365,7 @@ export function BudgetSubmissions({
                                   {c.code} · {c.name} / {c.department__name}
                                 </option>
                               ))}
-                            </select>
+                            </SearchableSelect>
                           </td>
                           <td>
                             <input
@@ -418,10 +424,15 @@ export function BudgetSubmissions({
                               <LuX />
                             </button>
                           </td>
-                        </tr>
-                      ))}
+                        </tr>;
+                      })}
                     </tbody>
                   </table>
+                  {linePages > 1 && <nav aria-label="Budget line pages" className="budget-submissions-actions">
+                    <button type="button" disabled={currentLinePage === 0} onClick={() => setLinePage(currentLinePage - 1)}>Previous</button>
+                    <span>Page {currentLinePage + 1} of {linePages} ? {rows.length} budget lines</span>
+                    <button type="button" disabled={currentLinePage >= linePages - 1} onClick={() => setLinePage(currentLinePage + 1)}>Next</button>
+                  </nav>}
                 </div>
               )}
             </>
@@ -441,11 +452,11 @@ export function BudgetSubmissions({
             </>
           )}
           {skipped.length > 0 && (
-            <div role="alert" className="budget-submission-error">
+            <div role="alert" className="budget-submission-error budget-excluded-notice">
               <strong>{skipped.length} budget lines excluded because their cost centres could not be found.</strong>
               <p>Excluded amount: {formatMoney(skipped.reduce((sum, row) => sum + Number(row.amount), 0))}. These amounts are not included in the budget total or approval.</p>
               <ul>{Array.from(new Set(skipped.map((row) => `${row.department} / ${row.cost_center}`))).map((name) => <li key={name}>{name}</li>)}</ul>
-              {step === 2 && <label><input type="checkbox" checked={acknowledged} onChange={(event) => setAcknowledged(event.target.checked)} /> I understand these lines are excluded from this submission.</label>}
+              {step === 2 && <label className="budget-excluded-acknowledgement"><input type="checkbox" checked={acknowledged} onChange={(event) => setAcknowledged(event.target.checked)} /> <span>I understand these lines are excluded from this submission.</span></label>}
             </div>
           )}
           <footer>
@@ -554,7 +565,11 @@ export function BudgetSubmissions({
   );
 }
 
-function BudgetRows({ rows }: { rows: BudgetUploadRow[] }) {
+export function BudgetRows({ rows }: { rows: BudgetUploadRow[] }) {
+  const [page, setPage] = useState(0);
+  const pageSize = 25;
+  const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
+  const currentPage = Math.min(page, pageCount - 1);
   return (
     <div className="budget-upload-table">
       <table>
@@ -566,8 +581,8 @@ function BudgetRows({ rows }: { rows: BudgetUploadRow[] }) {
           </tr>
         </thead>
         <tbody>
-          {rows.map((row, i) => (
-            <tr key={i}>
+          {rows.slice(currentPage * pageSize, (currentPage + 1) * pageSize).map((row, i) => (
+            <tr key={currentPage * pageSize + i}>
               <td>
                 {row.department && <small>{row.department}</small>}
                 {row.cost_center_code}
@@ -597,6 +612,11 @@ function BudgetRows({ rows }: { rows: BudgetUploadRow[] }) {
           ))}
         </tbody>
       </table>
+      {pageCount > 1 && <nav aria-label="Review budget line pages" className="budget-submissions-actions">
+        <button type="button" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>Previous</button>
+        <span>Page {currentPage + 1} of {pageCount} - {rows.length} budget lines</span>
+        <button type="button" disabled={currentPage >= pageCount - 1} onClick={() => setPage(currentPage + 1)}>Next</button>
+      </nav>}
     </div>
   );
 }

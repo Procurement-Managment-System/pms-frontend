@@ -49,7 +49,7 @@ import { notifyNotificationsChanged } from '../../api/activity/notifications.ts'
 import type { Navigate } from '../../types';
 import './workspace.css';
 import { formatDateTime, formatMoney } from '../../lib/format/index.ts';
-import { SearchInput, Textarea } from '../../design-system/ui/index.ts';
+import { SearchInput, Textarea, SearchableSelect } from '../../design-system/ui/index.ts';
 
 type Area = (typeof referenceSections)[number]['id'];
 const normalizeArea = (area: Area | 'workflows' | 'suppliers'): Area =>
@@ -764,7 +764,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
         <label>
           <LuBuilding2 />
           Procurement scope
-          <select
+          <SearchableSelect
             value={scope}
             onChange={(e) => {
               setScope(e.target.value);
@@ -776,9 +776,9 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
             {['All schools', ...schools.map((school) => school.id)].map((s) => (
               <option key={s}>{s}</option>
             ))}
-          </select>
+          </SearchableSelect>
         </label>
-        <select
+        <SearchableSelect
           aria-label="Financial year"
           value={data.financial_year?.id || ''}
           onChange={(event) =>
@@ -791,7 +791,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               {year.name}
             </option>
           ))}
-        </select>
+        </SearchableSelect>
         <small>
           <i />
           Procurement rules · All changes are recorded
@@ -1127,7 +1127,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
             )}
             <div className="sa-toolbar">
               <div className="min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder={`Search ${tab.toLowerCase()}…`} aria-label={`Search ${tab}`} /></div>
-              <select
+              <SearchableSelect
                 aria-label="Filter configuration status"
                 value={status}
                 onChange={(e) => setStatus(e.target.value)}
@@ -1136,7 +1136,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 {[...new Set(rows.map((r) => r.status))].map((s) => (
                   <option key={s}>{s}</option>
                 ))}
-              </select>
+              </SearchableSelect>
               <small>{filtered.length} records</small>
             </div>
             <RecordTable rows={filtered} onEdit={edit} readOnly={readOnly} />
@@ -1360,14 +1360,14 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               {!['Schools & departments', 'Cost centres', 'Budget lines'].includes(tab) && (
                 <label>
                   Scope
-                  <select
+                  <SearchableSelect
                     value={editing.scope}
                     onChange={(e) => setEditing({ ...editing, scope: e.target.value })}
                   >
                     {['All schools', ...schools.map((school) => school.id)].map((s) => (
                       <option key={s}>{s}</option>
                     ))}
-                  </select>
+                  </SearchableSelect>
                 </label>
               )}
               <label>
@@ -1520,7 +1520,7 @@ function WorkspaceFields({
   ) => (
     <label>
       {label}
-      <select
+      <SearchableSelect
         required={required}
         value={String(details[key] ?? '')}
         onChange={(event) => setDetail(key, event.target.value ? Number(event.target.value) : null)}
@@ -1531,7 +1531,7 @@ function WorkspaceFields({
             {option.name}
           </option>
         ))}
-      </select>
+      </SearchableSelect>
     </label>
   );
   const isRule = tab === 'Sourcing thresholds';
@@ -1548,7 +1548,7 @@ function WorkspaceFields({
         <>
           <label>
             Review frequency
-            <select
+            <SearchableSelect
               value={String(details.reviewFrequency || '')}
               onChange={(event) => setDetail('reviewFrequency', event.target.value)}
             >
@@ -1556,7 +1556,7 @@ function WorkspaceFields({
               <option>Quarterly</option>
               <option>Every six months</option>
               <option>Annually</option>
-            </select>
+            </SearchableSelect>
           </label>
           <label className="sa-wide">
             Response to poor performance
@@ -1607,14 +1607,14 @@ function WorkspaceFields({
           </label>
           <label>
             Competition method
-            <select
+            <SearchableSelect
               value={String(details.competitionMethod || '')}
               onChange={(event) => setDetail('competitionMethod', event.target.value)}
             >
               <option value="">Choose method</option>
               <option>Request for quotation</option>
               <option>Formal evaluation</option>
-            </select>
+            </SearchableSelect>
           </label>
         </fieldset>
       )}
@@ -1630,14 +1630,14 @@ function WorkspaceFields({
       {tab === 'Document templates' && (
         <label>
           Document type
-          <select
+          <SearchableSelect
             value={String(details.document_type || 'purchase_order')}
             onChange={(event) => setDetail('document_type', event.target.value)}
           >
             <option value="purchase_order">Purchase order</option>
             <option value="receipt">Receipt</option>
             <option value="contract">Contract</option>
-          </select>
+          </SearchableSelect>
         </label>
       )}
       {tab === 'Budget controls' && (
@@ -1939,12 +1939,12 @@ function WorkspaceFields({
           {record.kind === 'School' && (
             <label>
               School type
-              <select value={String(details.school_type || '')} onChange={(event) => setDetail('school_type', event.target.value)}>
+              <SearchableSelect value={String(details.school_type || '')} onChange={(event) => setDetail('school_type', event.target.value)}>
                 <option value="">Not set</option>
                 <option value="nursery">Nursery</option>
                 <option value="primary">Primary</option>
                 <option value="secondary">Secondary</option>
-              </select>
+              </SearchableSelect>
             </label>
           )}
           {record.kind === 'School' && (
@@ -2043,7 +2043,7 @@ function WorkspaceFields({
           )}
           <label>
             Sourcing method
-            <select
+            <SearchableSelect
               value={record.method || 'direct'}
               onChange={(event) => onChange({ ...record, method: event.target.value })}
             >
@@ -2059,7 +2059,7 @@ function WorkspaceFields({
                   {label}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </label>
           <label>
             Minimum quotations
@@ -2089,13 +2089,13 @@ function WorkspaceFields({
           onChange={(availability) => setDetail('availability', availability)} />
         <label>
           Category type
-          <select
+          <SearchableSelect
             value={String(details.type || 'goods')}
             onChange={(event) => setDetail('type', event.target.value)}
           >
             <option value="goods">Goods</option>
             <option value="services">Services</option>
-          </select>
+          </SearchableSelect>
         </label>
         </>
       )}
@@ -2103,14 +2103,14 @@ function WorkspaceFields({
         <>
           <label>
             Requisition type
-            <select
+            <SearchableSelect
               value={String(details.requisition_type || 'any')}
               onChange={(event) => setDetail('requisition_type', event.target.value)}
             >
               <option value="any">Any</option>
               <option value="goods">Goods</option>
               <option value="services">Services</option>
-            </select>
+            </SearchableSelect>
           </label>
           <label className="sa-checkbox">
             <input
@@ -2141,7 +2141,7 @@ function WorkspaceFields({
                 </label>
                 <label>
                   Approval authority
-                  <select
+                  <SearchableSelect
                     required
                     disabled={!data.approval_levels.length}
                     value={stage.approval_level || ''}
@@ -2162,7 +2162,7 @@ function WorkspaceFields({
                         {level.name} · {level.role}
                       </option>
                     ))}
-                  </select>
+                  </SearchableSelect>
                   {!data.approval_levels.length && (
                     <small>Create approval levels under Purchase rules → Approval workflow → Approval levels, then return here to build your route.</small>
                   )}
@@ -2224,7 +2224,7 @@ function WorkspaceFields({
         <>
           <label>
             Event
-            <select
+            <SearchableSelect
               required
               value={String(details.event || '')}
               onChange={(event) => setDetail('event', event.target.value)}
@@ -2235,18 +2235,18 @@ function WorkspaceFields({
                   {event.name}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </label>
           <label>
             Delivery channel
-            <select
+            <SearchableSelect
               value={String(details.channel || 'in_app')}
               onChange={(event) => setDetail('channel', event.target.value)}
             >
               <option value="in_app">In-app</option>
               <option value="email">Email</option>
               <option value="sms">SMS</option>
-            </select>
+            </SearchableSelect>
           </label>
           <label className="sa-wide">
             Subject
@@ -2304,10 +2304,10 @@ function WorkspaceFields({
           {select('Approval level', 'approval_level_id', data.approval_levels, false)}
           <label>
             When overdue
-            <select value={details.transfer_approval !== false ? 'transfer' : 'notify'} onChange={(event) => setDetail('transfer_approval', event.target.value === 'transfer')}>
+            <SearchableSelect value={details.transfer_approval !== false ? 'transfer' : 'notify'} onChange={(event) => setDetail('transfer_approval', event.target.value === 'transfer')}>
               <option value="notify">Notify the selected role</option>
               <option value="transfer">Transfer this stage to the selected role</option>
-            </select>
+            </SearchableSelect>
           </label>
           <label>
             Response deadline (hours)
@@ -2362,7 +2362,7 @@ function WorkspaceFields({
         <>
           <label>
             Event
-            <select
+            <SearchableSelect
               required
               value={String(details.event || '')}
               onChange={(event) => setDetail('event', event.target.value)}
@@ -2373,7 +2373,7 @@ function WorkspaceFields({
                   {event.name}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </label>
           {select(
             'Message template',
@@ -2421,11 +2421,11 @@ function ChangeReview({ audit }: { audit: boolean; onEdit: (change: Change) => v
       ) : (
         <>
           <div className="sa-toolbar">
-            <select value={status} onChange={(event) => setStatus(event.target.value)}>
+            <SearchableSelect value={status} onChange={(event) => setStatus(event.target.value)}>
               {['All changes', 'Pending review', 'Approved', 'Rejected'].map((value) => (
                 <option key={value}>{value}</option>
               ))}
-            </select>
+            </SearchableSelect>
             <small>{data.changes.length} proposals</small>
           </div>
           {data.changes
@@ -2723,10 +2723,10 @@ function BudgetControls({ onSave, scope }: { onSave: (row: RecordItem) => void; 
           </label>
           <label>
             Exception authority
-            <select value={authority} onChange={(event) => setAuthority(event.target.value)}>
+            <SearchableSelect value={authority} onChange={(event) => setAuthority(event.target.value)}>
               <option>Budget Holder + Finance → CFO</option>
               <option>Finance → CFO</option>
-            </select>
+            </SearchableSelect>
           </label>
         </div>
         <button
@@ -3146,22 +3146,22 @@ function DocumentTemplates({
         >
           <label>
             Purchase order
-            <select required value={order} onChange={(event) => setOrder(event.target.value)}>
+            <SearchableSelect required value={order} onChange={(event) => setOrder(event.target.value)}>
               <option value="">Select a saved purchase order</option>
               {sources.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.name}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </label>
           <label>
             Document type
-            <select value={kind} onChange={(event) => setKind(event.target.value)}>
+            <SearchableSelect value={kind} onChange={(event) => setKind(event.target.value)}>
               <option value="purchase_order">Purchase order</option>
               <option value="receipt">Receipt</option>
               <option value="contract">Contract</option>
-            </select>
+            </SearchableSelect>
           </label>
           <button className="sa-button" disabled={generating || !order}>
             <LuDownload /> {generating ? 'Generating…' : 'Generate document'}
@@ -3311,7 +3311,7 @@ function ProcurementSteps({
         >
           <div className="sa-toolbar">
             <div className="min-w-0"><SearchInput value={query} onValueChange={setQuery} placeholder="Search rules" aria-label="Search purchase rules" /></div>
-            <select
+            <SearchableSelect
               aria-label="Rule status"
               value={status}
               onChange={(event) => setStatus(event.target.value)}
@@ -3319,7 +3319,7 @@ function ProcurementSteps({
               <option>All statuses</option>
               <option>Active</option>
               <option>Inactive</option>
-            </select>
+            </SearchableSelect>
             <small>{rows.length} rules</small>
           </div>
           <RecordTable
@@ -3541,14 +3541,14 @@ function RouteSimulator({ scope = 'All schools' }: { scope?: string } = {}) {
             </label>
             <label>
               Requisition type
-              <select value={type} onChange={(event) => setType(event.target.value)}>
+              <SearchableSelect value={type} onChange={(event) => setType(event.target.value)}>
                 <option value="goods">Goods</option>
                 <option value="services">Services</option>
-              </select>
+              </SearchableSelect>
             </label>
             <label>
               Cost centre allocation
-              <select value={centreId} onChange={(event) => setCentreId(event.target.value)}>
+              <SearchableSelect value={centreId} onChange={(event) => setCentreId(event.target.value)}>
                 <option value="">Use a scenario budget</option>
                 {data.records['Cost centres']
                   .filter(
@@ -3563,7 +3563,7 @@ function RouteSimulator({ scope = 'All schools' }: { scope?: string } = {}) {
                       {row.name}
                     </option>
                   ))}
-              </select>
+              </SearchableSelect>
             </label>
             {!centreId && (
               <label>

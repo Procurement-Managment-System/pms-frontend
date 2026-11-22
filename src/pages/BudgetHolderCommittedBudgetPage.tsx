@@ -10,7 +10,7 @@ import '../styles/budget-holder/allocated-budget.css';
 import '../styles/budget-holder/committed-budget.css';
 import { formatMoney } from '../lib/format/index.ts';
 import { DataTable } from '../components/data/index.ts';
-import { SearchInput } from '../design-system/ui/index.ts';
+import { SearchInput, SearchableSelect } from '../design-system/ui/index.ts';
 
 type CommitmentRow = {
   id: string;
@@ -138,9 +138,9 @@ export function BudgetHolderCommittedBudgetPage({ onToolbarActionsChange }: {
   const displayedDepartment = departments.find((item) => String(item.id) === departmentId)?.name;
 
   return <DashboardPageLayout eyebrow="Budget / Committed Budget" title="Committed Budget" description="Only confirmed purchase orders count as committed; approved requisitions remain uncommitted." controls={<div className="bha-controls">
-    <label>Financial Year<select value={yearId ?? ''} onChange={(event) => { setYearId(event.target.value ? Number(event.target.value) : undefined); setPeriodInitializedFor(undefined); }}><option value="">Current financial year</option>{years.map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}</select></label>
-    <label>Budget Period<select value={periodId} onChange={(event) => setPeriodId(event.target.value)} disabled={periodsLoading}><option value="">All periods</option>{yearPeriods.map((period) => <option key={period.id} value={period.id}>{period.name}</option>)}</select></label>
-    <label>Department<select value={departmentId} onChange={(event) => { setDepartmentId(event.target.value); }}><option value="">All departments</option>{departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}</select></label>
+    <label>Financial Year<SearchableSelect value={yearId ?? ''} onChange={(event) => { setYearId(event.target.value ? Number(event.target.value) : undefined); setPeriodInitializedFor(undefined); }}><option value="">Current financial year</option>{years.map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}</SearchableSelect></label>
+    <label>Budget Period<SearchableSelect value={periodId} onChange={(event) => setPeriodId(event.target.value)} disabled={periodsLoading}><option value="">All periods</option>{yearPeriods.map((period) => <option key={period.id} value={period.id}>{period.name}</option>)}</SearchableSelect></label>
+    <label>Department<SearchableSelect value={departmentId} onChange={(event) => { setDepartmentId(event.target.value); }}><option value="">All departments</option>{departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}</SearchableSelect></label>
   </div>}>
     {(error || periodError) && <p role="alert" className="bha-empty">{error || periodError}</p>}
     <section className="bha-summary bhc-summary" aria-label="Committed budget summary">

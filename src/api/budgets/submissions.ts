@@ -52,6 +52,7 @@ export const budgetSubmissionsApi = {
   list: (signal?: AbortSignal) => request<BudgetSubmission[]>(endpoint, { signal }),
   options: (signal?: AbortSignal) =>
     request<BudgetUploadOptions>(`${endpoint}options/`, { signal }),
+  template: () => download(`${endpoint}template/`, 'budget-upload-template.xlsx'),
   extract: (file: File, costCenterCode = '', school = '') => {
     const body = new FormData();
     body.append('file', file);

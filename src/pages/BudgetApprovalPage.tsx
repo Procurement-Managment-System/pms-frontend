@@ -24,7 +24,7 @@ import { DelegationFormDialog } from '../components/shared/DelegationFormDialog.
 import '../styles/budget-holder/approval-queue.css';
 import { formatDate, formatDateTime, formatMoney, formatMoneyCompact } from '../lib/format/index.ts';
 import { DataTable } from '../components/data/index.ts';
-import { SearchInput, Textarea } from '../design-system/ui/index.ts';
+import { SearchInput, Textarea, SearchableSelect } from '../design-system/ui/index.ts';
 
 type RequestFilter = 'All' | 'Approved' | 'Pending' | 'Returned' | 'Rejected';
 type Decision = 'approve' | 'reject' | 'return';
@@ -136,6 +136,7 @@ export function BudgetApprovalPage({
   const [expandedRequestId, setExpandedRequestId] = useState<number | null>(null);
   const [approvalDialogRecord, setApprovalDialogRecord] = useState<RequisitionRecord | null>(null);
   const [reviewPageId, setReviewPageId] = useState<number | null>(null);
+  const [autoOpenDismissed, setAutoOpenDismissed] = useState(false);
   const [actionPage, setActionPage] = useState<{ type: 'approve' | 'return'; record: RequisitionRecord } | null>(null);
   const [initialActionOpened, setInitialActionOpened] = useState(false);
   const [reviewDetails, setReviewDetails] = useState<Record<number, RequisitionRecord>>({});
@@ -195,8 +196,10 @@ export function BudgetApprovalPage({
     return () => controller.abort();
   }, [revision]);
 
+  useEffect(() => { setAutoOpenDismissed(false); }, [focusRequestId, openFirstPending]);
+
   useEffect(() => {
-    if (focusRequestId == null || loading) return;
+    if (autoOpenDismissed || focusRequestId == null || loading) return;
     setFilter('All');
     setExpandedRequestId(focusRequestId);
     setReviewPageId(focusRequestId);
@@ -215,14 +218,14 @@ export function BudgetApprovalPage({
         if (!controller.signal.aborted) setLoadingDetailsId((current) => current === focusRequestId ? null : current);
       });
     return () => controller.abort();
-  }, [focusRequestId, loading, reviewDetails]);
+  }, [autoOpenDismissed, focusRequestId, loading, reviewDetails]);
 
   useEffect(() => {
-    if (openFirstPending && !loading && reviewPageId === null) {
+    if (!autoOpenDismissed && openFirstPending && !loading && reviewPageId === null) {
       const firstPending = records.find((record) => record.status === 'SUBMITTED' && record.can_review);
       if (firstPending) setReviewPageId(firstPending.id);
     }
-  }, [openFirstPending, loading, records, reviewPageId]);
+  }, [autoOpenDismissed, openFirstPending, loading, records, reviewPageId]);
 
   useEffect(() => {
     if (!initialAction || loading || actionPage !== null || initialActionOpened) return;
@@ -476,7 +479,7 @@ export function BudgetApprovalPage({
     return <DashboardPageLayout eyebrow="Budget Holder / Approval / Review" title="Review request" description="Review request details, workflow, budget impact, items and supporting documents." className="budget-approval-page">
       <RequestDetailsPage
         requestId={String(reviewPageId)}
-        onBack={() => { setReviewPageId(null); setRevision((value) => value + 1); }}
+        onBack={() => { setAutoOpenDismissed(true); setReviewPageId(null); setRevision((value) => value + 1); }}
         onEditReturned={() => undefined}
         canReview={canReviewSelected}
         canReturn={canReviewSelected}
@@ -646,22 +649,22 @@ export function BudgetApprovalPage({
           <div className="min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder="Search requests…" aria-label="Search requests" /></div>
           <label className="review-select-field">
             <span className="sr-only">Filter by department</span>
-            <select value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)}>
+            <SearchableSelect value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)}>
               <option value="">All Departments</option>
               {departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}
-            </select>
+            </SearchableSelect>
           </label>
           <label className="review-select-field">
             <span className="sr-only">Filter by status</span>
-            <select value={filter} onChange={(event) => setFilter(event.target.value as RequestFilter)}>
+            <SearchableSelect value={filter} onChange={(event) => setFilter(event.target.value as RequestFilter)}>
               {reviewTabs.map(({ key }) => <option key={key} value={key}>{key === 'All' ? 'All statuses' : key}</option>)}
-            </select>
+            </SearchableSelect>
           </label>
           <button type="button" className={`review-filter-toggle ${showReviewFilters ? 'is-active' : ''}`} aria-label="Toggle additional filters" aria-expanded={showReviewFilters} onClick={() => setShowReviewFilters((value) => !value)}>
             <LuFilter size={16} aria-hidden="true" />
           </button>
         </div>
-        {showReviewFilters && <div className="review-extra-filters"><label>Submitted date<select value={reviewSort} onChange={(event) => setReviewSort(event.target.value as 'newest' | 'oldest')}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></label></div>}
+        {showReviewFilters && <div className="review-extra-filters"><label>Submitted date<SearchableSelect value={reviewSort} onChange={(event) => setReviewSort(event.target.value as 'newest' | 'oldest')}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></SearchableSelect></label></div>}
 
         <section className="review-table-card" aria-label={`${filter} requests`}>
           <div className="review-table-scroll">

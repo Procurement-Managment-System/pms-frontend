@@ -256,7 +256,7 @@ export function AdminApp({
               {access.id !== 'procurement-officer' &&
                 !(access.id === 'budget-holder' && page === 'Budget availability' && ['Available Budget', 'Exceptional Budget'].includes(budgetTab)) && (
                   <CreateRequestButton
-                    label={access.id === 'supplier' ? '+New Quotation' : '+New Request'}
+                    label={access.id === 'supplier' ? '+New Quotation' : 'New Request'}
                     onClick={access.id === 'supplier' ? () => navigate('Opportunities / RFQs') : openNewRequisition}
                   />
                 )}
@@ -561,7 +561,11 @@ export function AdminApp({
               }}
             />
           ) : access.id === 'procurement-officer' && page === 'Bid Evaluation' ? (
-            <BidEvaluationPage />
+            <BidEvaluationPage
+              key={procurementWorkflowStage ?? 'evaluation'}
+              initialTab={procurementWorkflowStage === 'Award' ? 'award' : procurementWorkflowStage === 'Committee' ? 'committee' : undefined}
+              onCreatePurchaseOrder={() => navigate('Create Purchase Order')}
+            />
           ) : access.id === 'procurement-officer' && page === 'External Approvals' ? (
             <ExternalApprovalsPage />
           ) : access.id === 'procurement-officer' && page === 'Create Purchase Order' ? (
@@ -635,7 +639,7 @@ export function AdminApp({
           ) : access.id === 'budget-holder' && page === 'Purchase orders' ? (
             <BudgetHolderPurchaseOrdersPage />
           ) : access.pages.includes('Requisitions') && page === 'Requisitions' ? (
-            <ProcurementRequisitionsPage onNavigate={navigate} initialWorkflowStage={procurementWorkflowStage ?? undefined} />
+            <ProcurementRequisitionsPage onNavigate={navigate} onNavigateStage={navigateProcurementStage} initialWorkflowStage={procurementWorkflowStage ?? undefined} />
           ) : access.id === 'procurement-officer' && page === 'Reports' ? (
             <ProcurementReportsPage onOpenRequest={openRequest} />
           ) : access.id === 'store-manager' && [
@@ -648,8 +652,8 @@ export function AdminApp({
             'Reports & Analytics',
           ].includes(page) ? (
             <StoreManagerModulePage page={page} navigate={navigate} />
-          ) : page === 'Reports' && access.id === 'cfo' ? null : page === 'Reports' ? (
-            <ReportsPage key={access.id === 'finance' ? financeReportsRefresh : 'reports'} audience={access.id === 'finance' ? 'finance' : access.id === 'budget-holder' ? 'department_head' : undefined} budgetHolder={access.id === 'budget-holder'} />
+          ) : page === 'Reports' ? (
+            <ReportsPage key={access.id === 'finance' || access.id === 'cfo' ? financeReportsRefresh : 'reports'} audience={access.id === 'finance' || access.id === 'cfo' ? 'finance' : access.id === 'budget-holder' ? 'department_head' : undefined} budgetHolder={access.id === 'budget-holder'} />
           ) : page === 'Item Categorization' ? (
             <CatalogueSelectionPage canDelete={access.id === 'system-admin'} onOtherRequest={() => setNonCatalogueRequestOpen(true)} onEditDraft={openDraft} />
           ) : page === 'Dashboard' ? (
@@ -663,7 +667,7 @@ export function AdminApp({
                 onOpenReports={() => navigate('Reports')}
               />
             ) : access.id === 'procurement-officer' ? (
-              <ProcurementOfficerDashboard navigate={navigate} />
+              <ProcurementOfficerDashboard navigate={navigate} onOpenStage={navigateProcurementStage} />
             ) : access.id === 'store-manager' ? (
               <StoreManagerDashboard navigate={navigate} />
             ) : usesNonApproverLayout(access) ? (

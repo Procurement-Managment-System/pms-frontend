@@ -31,6 +31,7 @@ import { useRequisitionForm } from '../../hooks/requisitions/useRequisitionForm.
 import { useRequesterOrganisation } from '../../hooks/requisitions/useRequesterOrganisation.ts';
 import { requestCode } from '../../utils/recordCodes.ts';
 import type { SavedRequisition } from '../../api/requisitions/RequisitionService.ts';
+import { SearchableSelect } from '../../design-system/ui/index.ts';
 
 export type { RequisitionPayload } from '../../types';
 
@@ -426,24 +427,24 @@ export function CreateRequisitionForm({
 
                     <FormField id="category" label="Category" error={getFieldError('category')} className="md:col-span-2">
                       {(control) => (
-                        <select
+                        <SearchableSelect
                           {...control}
                           value={form.category}
                           onChange={(e) => chooseCategory(e.target.value)}
                         >
                           <option value="">Select category</option>
                           {categoryOptions.map((name) => (
-                            <option key={name} value={name}>
+                            <option key={name} value={name} data-pinned={name === 'Other' ? '' : undefined}>
                               {name}
                             </option>
                           ))}
-                        </select>
+                        </SearchableSelect>
                       )}
                     </FormField>
 
                     <FormField id="priority" label="Priority" className="md:col-span-2">
                       {(control) => (
-                        <select
+                        <SearchableSelect
                           {...control}
                           value={form.priority}
                           onChange={(e) =>
@@ -455,7 +456,7 @@ export function CreateRequisitionForm({
                               {option.label}
                             </option>
                           ))}
-                        </select>
+                        </SearchableSelect>
                       )}
                     </FormField>
 
@@ -803,6 +804,7 @@ export function CreateRequisitionForm({
                                   kind === 'services' ? 'Duration' : 'Quantity',
                                   `${kind === 'services' ? item.duration : item.quantity} ${item.unit}`,
                                 ],
+                                ['Estimated unit cost', item.unitPrice > 0 ? `UGX ${item.unitPrice.toLocaleString()}` : 'Use approved budget price'],
                                 ['Source', item.isCustom ? 'Not in catalogue' : 'Catalogue'],
                               ].map(([label, value]) => (
                                 <div key={label}>

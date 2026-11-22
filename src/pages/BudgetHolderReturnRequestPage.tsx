@@ -3,6 +3,7 @@ import { DashboardPanel } from '../components/dashboard/index.ts';
 import type { RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import '../styles/budget-holder/return-correction.css';
 import { formatMoney } from '../lib/format/index.ts';
+import { SearchableSelect } from '../design-system/ui/index.ts';
 
 const pendingStatuses = [
   { label: 'Pending', count: 3, tone: 'pending' },
@@ -192,10 +193,10 @@ function ReturnWithCommentsSection({
         </label>
         <label className="return-correction-field" htmlFor="return-budget-status">
           <span>Budget status</span>
-          <select id="return-budget-status" defaultValue="available">
+          <SearchableSelect id="return-budget-status" defaultValue="available">
             <option value="available">Approved budget • available</option>
             <option value="unavailable">Approved budget • unavailable</option>
-          </select>
+          </SearchableSelect>
         </label>
         <label className="return-correction-field" htmlFor="return-reason">
           <span>Reason for return</span>

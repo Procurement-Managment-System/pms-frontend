@@ -230,7 +230,7 @@ export function FinanceApprovalQueuePage({ includeSupplementalApprovals = true }
           const available = budget?.available == null ? null : Number(budget.available);
           const availableAfterRequest = budget?.available_after_request == null ? available : Number(budget.available_after_request);
           const allocated = budget?.allocated == null ? null : Number(budget.allocated);
-          const utilization = budget?.allocated && available != null ? Math.max(0, Math.min(100, Math.round(((Number(budget.allocated) - available) / Number(budget.allocated)) * 100))) : null;
+          const utilization = allocated != null && Number.isFinite(allocated) && allocated > 0 && available != null && Number.isFinite(available) ? Math.max(0, Math.min(100, Math.round(((allocated - available) / allocated) * 100))) : null;
           const budgetStatus = !budget
             ? budgetDetailErrors[record.id] ? 'Budget details unavailable' : 'Loading department budget'
             : !budget.has_budget ? 'No department allocation'

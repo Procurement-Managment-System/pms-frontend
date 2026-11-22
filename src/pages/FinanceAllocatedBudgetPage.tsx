@@ -8,6 +8,7 @@ import { BudgetExceptionsQueue } from '../components/finance/BudgetExceptionsQue
 import '../styles/finance-allocated-budget.css';
 import { formatMoney } from '../lib/format/index.ts';
 import { DataTable, ProgressCell } from '../components/data/index.ts';
+import { SearchableSelect } from '../design-system/ui/index.ts';
 
 type Allocation = { id: string; campus: string; department: string; allocated: number; committed: number; spent: number; remaining: number };
 const number = (value: FinanceMoney | undefined) => { const parsed = Number(value); return value == null || !Number.isFinite(parsed) ? 0 : parsed; };
@@ -58,9 +59,9 @@ export function FinanceAllocatedBudgetPage() {
       minWidthClass="min-w-250"
       loading={loading && !rows.length}
       toolbar={<div className="fab-filters">
-        <label>Financial Year<select value={year} onChange={(event) => setYear(event.target.value)}><option value="">All years</option>{(data?.financial_years ?? []).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-        <label>Campus<select value={campus} onChange={(event) => setCampus(event.target.value)}><option value="">All Campuses</option>{(data?.campuses ?? []).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-        <label>Department<select value={department} onChange={(event) => setDepartment(event.target.value)}><option value="">All Departments</option>{(data?.departments ?? []).filter((item) => !campus || String(item.campus_id ?? '') === campus).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+        <label>Financial Year<SearchableSelect value={year} onChange={(event) => setYear(event.target.value)}><option value="">All years</option>{(data?.financial_years ?? []).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</SearchableSelect></label>
+        <label>Campus<SearchableSelect value={campus} onChange={(event) => setCampus(event.target.value)}><option value="">All Campuses</option>{(data?.campuses ?? []).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</SearchableSelect></label>
+        <label>Department<SearchableSelect value={department} onChange={(event) => setDepartment(event.target.value)}><option value="">All Departments</option>{(data?.departments ?? []).filter((item) => !campus || String(item.campus_id ?? '') === campus).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</SearchableSelect></label>
         <label className="fab-search"><span>Search budget</span><div><LuSearch size={14}/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Campus or department…"/></div></label>
       </div>}
       rows={rows.map((row, index) => ({ ...row, number: index + 1, utilisation: row.allocated ? Math.round(((row.committed + row.spent) / row.allocated) * 100) : 0 }))}

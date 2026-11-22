@@ -164,6 +164,7 @@ export interface RequisitionRecord {
   title: string;
   campus?: string;
   cost_centre?: string;
+  budget_line_name?: string;
   category?: string;
   justification?: string;
   required_date?: string | null;
@@ -245,6 +246,7 @@ export interface RequisitionRecord {
   single_source_justification?: string;
   single_source_evidence_name?: string;
   single_source_evidence_url?: string | null;
+  single_source_purchase?: { id: number; supplier: number; supplier_name: string; justification: string } | null;
   items: RequisitionItemRecord[];
   technical_specifications: string;
   submitted_at: string | null;
@@ -268,6 +270,7 @@ export interface DraftPayload {
   title?: string;
   campus?: string;
   cost_centre?: string;
+  budget_line_name?: string;
   category?: string;
   justification?: string;
   required_date?: string | null;
@@ -339,6 +342,7 @@ export function normalizeRequisition(raw: RawRequisition): RequisitionRecord {
     title: raw.title ?? '',
     campus: raw.campus ?? '',
     cost_centre: raw.cost_centre ?? '',
+    budget_line_name: raw.budget_line_name ?? '',
     category: raw.category ?? '',
     justification: raw.justification ?? '',
     required_date: raw.required_date ?? null,

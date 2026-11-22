@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { CurrentSessionContext, type CurrentSessionUser } from '../access/CurrentSessionContext.ts';
 import { CreateRequestContext } from '../components/layout/CreateRequestButton.tsx';
 import { CreateRequisitionPage } from './requisitions/CreateRequisitionPage.tsx';
-import { NewPurchaseRequestPage } from './department-head/NewPurchaseRequestPage.tsx';
 import { DelegateSpecificationsPage } from './DelegateSpecificationsPage.tsx';
 import { DepartmentDashboardPage } from './DepartmentDashboardPage.tsx';
 import { DepartmentHeadApprovalsPage } from './DepartmentHeadApprovalsPage.tsx';
@@ -32,7 +31,6 @@ type WorkspaceView =
   | 'approvals'
   | 'approval-detail'
   | 'create'
-  | 'new-request'
   | 'delegated'
   | 'budgets'
   | 'budget-details'
@@ -64,13 +62,13 @@ function readViewFromUrl(): WorkspaceView {
   if (pathname === '/department-head/drafts') return 'drafts';
   if (pathname === '/department-head/my-requests') return 'my-requests';
   if (pathname === '/department-head/create-request') return 'create';
-  if (pathname === '/department-head/new-request') return 'new-request';
+  // The old separate request form was removed; its address now opens the requisition form.
+  if (pathname === '/department-head/new-request') return 'create';
   const view = params.get('view');
   if (
     view === 'approvals' ||
     view === 'approval-detail' ||
     view === 'create' ||
-    view === 'new-request' ||
     view === 'delegated' ||
     view === 'requests' ||
     view === 'dashboard' ||
@@ -132,7 +130,6 @@ const viewPath: Record<WorkspaceView, string> = {
   approvals: '/department-head/approvals',
   'approval-detail': '/department-head/approvals',
   create: '/department-head/create-request',
-  'new-request': '/department-head/new-request',
   delegated: '/department-head/technical-specifications',
   reports: '/department-head/reports',
   'purchase-orders': '/department-head',
@@ -197,7 +194,7 @@ function DepartmentHeadWorkspaceTool({
 function DepartmentHeadWorkspaceContent() {
   const [view, setView] = useState<WorkspaceView>(readViewFromUrl);
   const { dark, toggleTheme } = useThemePreference();
-  const [createRequestOpen, setCreateRequestOpen] = useState(() => ['create', 'new-request'].includes(readViewFromUrl()));
+  const [createRequestOpen, setCreateRequestOpen] = useState(() => readViewFromUrl() === 'create');
   const [draftToEditId, setDraftToEditId] = useState<number | undefined>(() => {
     const value = Number(new URLSearchParams(window.location.search).get('draft'));
     return value > 0 ? value : undefined;
@@ -218,7 +215,7 @@ function DepartmentHeadWorkspaceContent() {
       setView(nextView);
       setDetailId(readRequestId());
       setBudgetMetric(readBudgetMetric());
-      setCreateRequestOpen(nextView === 'create' || nextView === 'new-request');
+      setCreateRequestOpen(nextView === 'create');
       const draftId = Number(new URLSearchParams(window.location.search).get('draft'));
       setDraftToEditId(draftId > 0 ? draftId : undefined);
     };
@@ -232,7 +229,7 @@ function DepartmentHeadWorkspaceContent() {
     setView(nextView);
     setMobileNavOpen(false);
     setDetailId(null);
-    setCreateRequestOpen(nextView === 'create' || nextView === 'new-request');
+    setCreateRequestOpen(nextView === 'create');
     if (nextView !== 'create') setDraftToEditId(undefined);
   }
 
@@ -281,7 +278,7 @@ function DepartmentHeadWorkspaceContent() {
   function closeCreateRequest() {
     setCreateRequestOpen(false);
     setDraftToEditId(undefined);
-    if (view === 'create' || view === 'new-request') navigateTo('dashboard');
+    if (view === 'create') navigateTo('dashboard');
   }
 
   function openCreateRequest(draftId?: number) {
@@ -291,14 +288,6 @@ function DepartmentHeadWorkspaceContent() {
     setView('create');
     setDetailId(null);
     setDraftToEditId(draftId);
-    setCreateRequestOpen(true);
-  }
-
-  function openNewRequest() {
-    window.history.pushState({ departmentHeadView: 'new-request' }, '', workspaceUrl(viewPath['new-request']));
-    setView('new-request');
-    setDetailId(null);
-    setDraftToEditId(undefined);
     setCreateRequestOpen(true);
   }
 
@@ -354,19 +343,7 @@ function DepartmentHeadWorkspaceContent() {
           </div>
         )}
       >
-      {createRequestOpen && view === 'new-request' ? (
-        <NewPurchaseRequestPage
-          dark={dark}
-          toggleTheme={toggleTheme}
-          onCancel={closeCreateRequest}
-          onSubmitted={(requestId) => {
-            closeCreateRequest();
-            openRequest(String(requestId));
-          }}
-          onViewRequest={(requestId) => openRequest(String(requestId))}
-          onNavigate={navigateFromSidebar}
-        />
-      ) : createRequestOpen ? (
+      {createRequestOpen ? (
         <CreateRequisitionPage
           key={draftToEditId ?? 'department-head-new-requisition'}
           dark={dark}
@@ -456,7 +433,7 @@ function DepartmentHeadWorkspaceContent() {
           dark={dark}
           toggleTheme={toggleTheme}
           onOpenRequests={() => navigateTo('approvals')}
-          onNewRequest={openNewRequest}
+          onNewRequest={() => openCreateRequest()}
           onOpenApprovals={() => navigateTo('approvals')}
           onOpenRequest={(id) => openRequest(String(id))}
         />
@@ -494,7 +471,7 @@ function DepartmentHeadWorkspaceContent() {
           dark={dark}
           toggleTheme={toggleTheme}
           onOpenRequests={() => navigateTo('approvals')}
-          onNewRequest={openNewRequest}
+          onNewRequest={() => openCreateRequest()}
           onOpenApprovals={() => navigateTo('approvals')}
           onOpenRequest={(id) => openRequest(String(id))}
         />

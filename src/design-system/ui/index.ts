@@ -15,6 +15,7 @@ export * from './NumberInput/index.ts';
 export * from './Radio/index.ts';
 export * from './SearchInput/index.ts';
 export * from './Select/index.ts';
+export * from './SearchableSelect/index.ts';
 export * from './Switch/index.ts';
 export * from './Textarea/index.ts';
 export * from './Card/index.ts';

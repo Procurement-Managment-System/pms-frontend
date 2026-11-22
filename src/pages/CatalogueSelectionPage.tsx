@@ -14,6 +14,7 @@ import { request } from '../api/client.ts';
 import { catalogueCategories } from '../utils/catalogueCategories.ts';
 import { useCatalogueCart } from '../components/procurement/CatalogueCart.tsx';
 import '../styles/procurement/catalogueSelection.css';
+import { SearchableSelect } from '../design-system/ui/index.ts';
 
 interface CatalogueApiItem {
   categories?: string[];
@@ -510,7 +511,7 @@ export function CatalogueSelectionPage({
       <div className="catalogue-dashboard-filters">
         <label>
           <span>School / campus</span>
-          <select
+          <SearchableSelect
             value={campus}
             onChange={(event) => {
               setCampus(event.target.value);
@@ -523,18 +524,18 @@ export function CatalogueSelectionPage({
                 {entry.name}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </label>
         <label>
           <span>Department</span>
-          <select value={department} onChange={(event) => setDepartment(event.target.value)}>
+          <SearchableSelect value={department} onChange={(event) => setDepartment(event.target.value)}>
             <option value="">All departments</option>
             {activeDepartments.map((entry) => (
               <option key={entry.id} value={String(entry.id)}>
                 {entry.name}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </label>
         <label>
           <span>Date from</span>
@@ -1053,7 +1054,7 @@ export function CatalogueSelectionPage({
                 </label>
                 <label>
                   Campus
-                  <select
+                  <SearchableSelect
                     required
                     value={pendingCampus}
                     onChange={(event) => {
@@ -1069,7 +1070,7 @@ export function CatalogueSelectionPage({
                         {entry.name}
                       </option>
                     ))}
-                  </select>
+                  </SearchableSelect>
                   {campuses.error && (
                     <small role="alert">
                       Couldn't load campuses: {campuses.error}{' '}
@@ -1084,7 +1085,7 @@ export function CatalogueSelectionPage({
                 </label>
                 <label>
                   Department
-                  <select
+                  <SearchableSelect
                     required
                     value={pendingDepartment}
                     onChange={(event) => {
@@ -1101,11 +1102,11 @@ export function CatalogueSelectionPage({
                         {entry.name}
                       </option>
                     ))}
-                  </select>
+                  </SearchableSelect>
                 </label>
                 <label>
                   Cost centre
-                  <select
+                  <SearchableSelect
                     required
                     value={pendingCostCentre}
                     onChange={(event) => setPendingCostCentre(event.target.value)}
@@ -1117,7 +1118,7 @@ export function CatalogueSelectionPage({
                         {entry.name} ({entry.code})
                       </option>
                     ))}
-                  </select>
+                  </SearchableSelect>
                   {!costCentres.loading &&
                     pendingDepartment &&
                     !draftCostCentres.length &&
@@ -1135,7 +1136,7 @@ export function CatalogueSelectionPage({
                 </label>
                 <label>
                   Category
-                  <select
+                  <SearchableSelect
                     required
                     value={pendingCategory}
                     onChange={(event) => setPendingCategory(event.target.value)}
@@ -1146,7 +1147,7 @@ export function CatalogueSelectionPage({
                         {entry}
                       </option>
                     ))}
-                  </select>
+                  </SearchableSelect>
                 </label>
                 <label>
                   Business need

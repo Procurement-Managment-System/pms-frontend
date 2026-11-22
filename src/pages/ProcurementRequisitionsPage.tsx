@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LuDownload, LuEye, LuFilter, LuPlus, LuRotateCcw } from 'react-icons/lu';
+import { LuDownload, LuEye, LuFilter, LuRotateCcw } from 'react-icons/lu';
 import type { ProcurementRuleRecord } from '../api/configuration/procurementRules.ts';
 import type { RequisitionApprovalHistory, RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
@@ -35,7 +35,7 @@ function matchesRule(value: number | null, rule: ProcurementRuleRecord) {
   return value >= min && (max == null || value <= max);
 }
 
-export function ProcurementRequisitionsPage({ onNavigate, initialWorkflowStage }: { onNavigate?: Navigate; initialWorkflowStage?: string } = {}) {
+export function ProcurementRequisitionsPage({ onNavigate, onNavigateStage, initialWorkflowStage }: { onNavigate?: Navigate; onNavigateStage?: (stage: string) => void; initialWorkflowStage?: string } = {}) {
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
   const [rules, setRules] = useState<ProcurementRuleRecord[]>([]);
   const [solicitations, setSolicitations] = useState<SolicitationRecord[]>([]);
@@ -195,6 +195,8 @@ export function ProcurementRequisitionsPage({ onNavigate, initialWorkflowStage }
       onNavigate('Sourcing & RFQs');
     } else if (stage === 'Committee' && onNavigate) {
       onNavigate('Bid Evaluation');
+    } else if (stage === 'Award' && onNavigateStage) {
+      onNavigateStage('Award');
     } else if (stage === 'Award' && onNavigate) {
       onNavigate('Bid Evaluation');
     } else if (stage === 'PO' && onNavigate) {
@@ -235,7 +237,7 @@ export function ProcurementRequisitionsPage({ onNavigate, initialWorkflowStage }
     </DashboardPageLayout>;
   }
 
-  return <DashboardPageLayout eyebrow="Home / Procurement / Requisitions" title="Requisitions" description="Create and manage purchase requests." className="procurement-requisitions" controls={<div className="flex flex-wrap items-center gap-2">{onNavigate && <Button iconStart={<LuPlus aria-hidden="true" />} onClick={() => onNavigate('Create Requisition')}>New Request</Button>}<Button variant="outline" iconStart={<LuDownload aria-hidden="true" />} onClick={exportRecords}>Export</Button></div>}>
+  return <DashboardPageLayout eyebrow="Home / Procurement / Requisitions" title="Requisitions" description="Create and manage purchase requests." className="procurement-requisitions" controls={<div className="flex flex-wrap items-center gap-2">{onNavigate && <Button onClick={() => onNavigate('Create Requisition')}>New Request</Button>}<Button variant="outline" iconStart={<LuDownload aria-hidden="true" />} onClick={exportRecords}>Export</Button></div>}>
     {error ? <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[10px] text-rose-800 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200">{error}<button type="button" className="ml-3 underline" onClick={() => setRevision((value) => value + 1)}>Retry</button></div> : <div role="note" className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-[10px] text-sky-800 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-200">{loading ? 'Loading approved requisitions…' : `${records.length} approved requisition${records.length === 1 ? '' : 's'} loaded.`}</div>}
     <div role="note" className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[10px] text-slate-700 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-300">Only requests approved through the requisition workflow are shown here. Requests still in approval, returned for revision, rejected, or in draft are excluded.</div>
     {rulesError && <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[10px] text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">Procurement rules unavailable: {rulesError}<button type="button" className="ml-3 underline" onClick={() => setRevision((value) => value + 1)}>Retry</button></div>}

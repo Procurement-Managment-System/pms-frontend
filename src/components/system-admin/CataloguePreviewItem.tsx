@@ -10,6 +10,7 @@ import {
 } from 'react-icons/lu';
 import { catalogueCategories } from '../../utils/catalogueCategories.ts';
 import { CatalogueAvailabilityEditor, CatalogueSchoolTypes, type CatalogueAssignment } from './CatalogueAvailabilityEditor.tsx';
+import { SearchableSelect } from '../../design-system/ui/index.ts';
 
 export type CataloguePreviewRow = {
   categories?: string[];
@@ -187,14 +188,14 @@ export function CataloguePreviewItem({
             </label>
             <label className="grid min-w-0 gap-1 text-sm">
               Type
-              <select
+              <SearchableSelect
                 className={inputClass}
                 value={row.type}
                 onChange={(event) => onChange({ type: event.target.value })}
               >
                 <option value="goods">Goods</option>
                 <option value="services">Services</option>
-              </select>
+              </SearchableSelect>
             </label>
             <label className="grid min-w-0 gap-1 text-sm">
               Other categories · one per line

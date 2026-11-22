@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { LuArrowLeft, LuBanknote, LuCalendarDays, LuCheck, LuFileText, LuMessageSquare, LuPackage, LuUserRound, LuX } from 'react-icons/lu';
 import { ApprovalConfirmation } from '../components/Requests/ApprovalConfirmation.tsx';
 import { DeclineRequisitionDialog } from '../components/Requests/DeclineRequisitionDialog.tsx';
@@ -112,9 +112,10 @@ export default function RequestDetailsPage({
   approvalReviewDesign = false,
 }: Props) {
   const [request, setRequest] = useState<RequisitionRecord | null>(null);
-  const [tracking, setTracking] = useState<RequisitionTracking | null>(null);
+  // Tracking loads beside the request, not before it: the page shows as soon as the request arrives.
+  const [trackingResult, setTrackingResult] = useState<{ requestId: string; key: string; value: RequisitionTracking | null } | null>(null);
   const [workflowRoute, setWorkflowRoute] = useState<WorkflowRoute | null>(null);
-  const [history, setHistory] = useState<RequisitionReviewEvent[]>([]);
+  const [approvalHistoryVersion, setApprovalHistoryVersion] = useState(0);
   const [approvalHistoryResult, setApprovalHistoryResult] = useState<{
     requestId: number;
     history?: RequisitionApprovalHistory;
@@ -130,7 +131,10 @@ export default function RequestDetailsPage({
     : null;
   const approvalHistory = currentApprovalHistory?.history ?? null;
   const displayApprovalHistory = showApprovalHistory && !demoMode;
-  const approvalHistoryLoading = displayApprovalHistory && Boolean(request) && !currentApprovalHistory;
+  const approvalHistoryLoading = displayApprovalHistory && !currentApprovalHistory;
+  const tracking = trackingResult?.requestId === requestId ? trackingResult.value : null;
+  const trackingLoaded = demoMode || trackingResult?.key === loadKey;
+  const history = useMemo<RequisitionReviewEvent[]>(() => (request ? reviewEvents(tracking, request) : []), [tracking, request]);
   const canReviewRequest = canReview && !demoMode;
   const canReturnRequest = canReturn && !demoMode;
   const approvalHistoryError = currentApprovalHistory?.error ?? '';
@@ -160,8 +164,7 @@ export default function RequestDetailsPage({
       const sample = sampleDepartmentHeadRequests.find((item) => item.id === id);
       if (sample) {
         setRequest(sample);
-        setTracking(null);
-        setHistory(reviewEvents(null, sample));
+        setTrackingResult({ requestId: String(id), key, value: null });
       } else {
         setRequest(null);
         loadError = 'This demo request is no longer available.';
@@ -170,24 +173,26 @@ export default function RequestDetailsPage({
       return () => controller.abort();
     }
 
-    // History is secondary: if it fails the page still loads without it.
-    const trackingRequest = requisitionsApi.tracking(id, controller.signal, withoutAuth).catch((reason) => {
-      if (controller.signal.aborted) throw reason;
-      console.warn(`Could not load tracking for requisition ${id}`, reason);
-      return null;
-    });
+    // Tracking is secondary: it fills in when it arrives, and if it fails the page works without it.
+    requisitionsApi.tracking(id, controller.signal, withoutAuth)
+      .then((value) => {
+        if (!controller.signal.aborted) setTrackingResult({ requestId: String(id), key, value });
+      })
+      .catch((reason: unknown) => {
+        if (controller.signal.aborted) return;
+        console.warn(`Could not load tracking for requisition ${id}`, reason);
+        setTrackingResult({ requestId: String(id), key, value: null });
+      });
 
     const requisitionRequest = reviewMode
       ? requisitionsApi.getReview(id, controller.signal, withoutAuth)
       : isDepartmentHead || sharedRequestAccess
         ? requisitionsApi.getVisible(id, controller.signal, withoutAuth)
         : requisitionsApi.get(id, controller.signal, withoutAuth);
-    Promise.all([requisitionRequest, trackingRequest])
-      .then(([record, trackingResult]) => {
+    requisitionRequest
+      .then((record) => {
         if (controller.signal.aborted) return;
         setRequest(record);
-        setTracking(trackingResult);
-        setHistory(reviewEvents(trackingResult, record));
       })
       .catch((reason: unknown) => {
         loadError =
@@ -233,7 +238,8 @@ export default function RequestDetailsPage({
   }, []);
   /* ---------- approval history (Department Head portals) ---------- */
   useEffect(() => {
-    if (!displayApprovalHistory || !request) return;
+    // Starts with the request instead of after it; it only needs the request's id.
+    if (!displayApprovalHistory) return;
     const controller = new AbortController();
     requisitionsApi
       .approvalHistory(Number(requestId), controller.signal, withoutAuth)
@@ -263,7 +269,7 @@ export default function RequestDetailsPage({
         }
       });
     return () => controller.abort();
-  }, [displayApprovalHistory, requestId, request, withoutAuth]);
+  }, [displayApprovalHistory, requestId, loadKey, approvalHistoryVersion, withoutAuth]);
 
 
   /* ---------- request progress tracker stages ---------- */
@@ -315,9 +321,9 @@ export default function RequestDetailsPage({
         new CustomEvent('greenhill:records-changed', { detail: { path: '/api/requisitions/' } }),
       );
       try {
-        const trackingResult = await requisitionsApi.tracking(id, undefined, withoutAuth);
-        setTracking(trackingResult);
-        setHistory(reviewEvents(trackingResult, result));
+        setApprovalHistoryVersion((value) => value + 1);
+        const refreshed = await requisitionsApi.tracking(id, undefined, withoutAuth);
+        setTrackingResult({ requestId, key: loadKey, value: refreshed });
       } catch (reason: unknown) {
         setActionError(
           `Decision saved, but status history could not be refreshed: ${
@@ -477,7 +483,7 @@ export default function RequestDetailsPage({
               <header className="finance-review-section-header"><h2>Notes &amp; Activity</h2><button type="button" disabled={demoMode} onClick={() => document.getElementById('request-message-input')?.focus()}><LuMessageSquare size={13}/>Add Note</button></header>
               {request.comments && <article className="finance-review-comment"><strong>{submittedBy} (Requester)</strong><small>{formatDateTime(request.submitted_at)}</small><p>{request.comments}</p></article>}
               {history.filter((event) => event.comment).map((event) => <article className="finance-review-comment" key={event.id}><strong>{event.actor_name || 'Reviewer'}</strong><small>{formatDateTime(event.created_at)}</small><p>{event.comment}</p></article>)}
-              {!request.comments && !history.some((event) => event.comment) && <p className="finance-review-empty">No comments have been added.</p>}
+              {!request.comments && !history.some((event) => event.comment) && <p className="finance-review-empty">{trackingLoaded ? 'No comments have been added.' : 'Loading review comments…'}</p>}
               <RequestMessages key={request.id} requestId={request.id} demoMode={demoMode} />
             </section>
           <section className="finance-review-card">
@@ -692,7 +698,7 @@ export default function RequestDetailsPage({
               </article>
             ))}
           {!request.comments && !history.some((event) => event.comment) && (
-            <p className="request-detail-muted">No comments were added to this request.</p>
+            <p className="request-detail-muted">{trackingLoaded ? 'No comments were added to this request.' : 'Loading review comments…'}</p>
           )}
           <RequestMessages key={request.id} requestId={request.id} demoMode={demoMode} />
         </section>
