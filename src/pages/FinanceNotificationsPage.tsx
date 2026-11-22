@@ -106,7 +106,9 @@ export function FinanceNotificationsPage({
   const [ageFilter, setAgeFilter] = useState<AgeFilter>('all');
   const [urgencyFilter, setUrgencyFilter] = useState<UrgencyFilter>('all');
   const [departmentFilter, setDepartmentFilter] = useState('all');
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  // Keep the active notification feed focused on unread items. Read history
+  // remains available through the explicit Read status filter.
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('unread');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -275,7 +277,7 @@ export function FinanceNotificationsPage({
       {actionError && <FinanceAlert tone="error">{actionError}</FinanceAlert>}
 
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Finance work views">
-        <button type="button" role="tab" aria-selected={tab === 'notifications'} className={`rounded-lg border px-3 py-2 text-xs font-semibold ${tab === 'notifications' ? 'border-accent bg-accent text-white' : 'border-line bg-panel text-content'}`} onClick={() => { setTab('notifications'); setStatusFilter('all'); }}><LuBell className="mr-1 inline" size={13}/>Notifications ({notifications.length})</button>
+        <button type="button" role="tab" aria-selected={tab === 'notifications'} className={`rounded-lg border px-3 py-2 text-xs font-semibold ${tab === 'notifications' ? 'border-accent bg-accent text-white' : 'border-line bg-panel text-content'}`} onClick={() => { setTab('notifications'); setStatusFilter('unread'); }}><LuBell className="mr-1 inline" size={13}/>Notifications ({unreadCount})</button>
         <button type="button" role="tab" aria-selected={tab === 'actions'} className={`rounded-lg border px-3 py-2 text-xs font-semibold ${tab === 'actions' ? 'border-accent bg-accent text-white' : 'border-line bg-panel text-content'}`} onClick={() => { setTab('actions'); setStatusFilter('all'); }}><LuCheck className="mr-1 inline" size={13}/>Pending actions ({actions.length})</button>
       </div>
 

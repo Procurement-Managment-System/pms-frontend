@@ -172,6 +172,7 @@ export function ApiNotificationsList({
   eventRole?: Extract<PreviewRoleId, 'department-head' | 'finance' | 'procurement-officer' | 'budget-holder'>;
 }) {
   const api = useApiCollection<NotificationRecord>('/api/notifications/');
+  const unreadNotifications = api.records.filter((item) => !item.is_read);
   async function mark(path: string) {
     const saved = await api.run(async () => {
       await request(path, { method: 'POST' });
@@ -188,7 +189,7 @@ export function ApiNotificationsList({
         <h2>Notifications</h2>
         <button
           className="text-button"
-          disabled={api.busy || api.loading}
+          disabled={api.busy || api.loading || !unreadNotifications.length}
           onClick={() => mark('/api/notifications/read-all/')}
         >
           Mark all as read
@@ -197,15 +198,15 @@ export function ApiNotificationsList({
       <ApiFeedback {...api} />
       {eventRole && <EventAlertsPanel
         role={eventRole}
-        notifications={api.records}
+        notifications={unreadNotifications}
         loading={api.loading}
         onOpenRequest={onOpenRequest}
         onOpenDelivery={onOpenDelivery}
         onMarkRead={(item) => void mark(`/api/notifications/${item.id}/read/`)}
       />}
-      {!api.loading && !api.records.length && <p>No notifications.</p>}
+      {!api.loading && !unreadNotifications.length && <p>You're all caught up. No unread notifications.</p>}
       <div className="api-record-list">
-        {api.records.map((item) => (
+        {unreadNotifications.map((item) => (
           <article key={item.id}>
             <div>
               <strong>

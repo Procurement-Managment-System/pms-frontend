@@ -5,6 +5,7 @@ export interface NotificationRecord {
   message: string;
   related_type: string;
   related_id: string | number;
+  related_due_date?: string | null;
   is_read: boolean;
   created_at: string;
 }
@@ -30,7 +31,14 @@ export function notificationIsDelivery(notification: NotificationRecord): boolea
 }
 
 export function notificationIsApprovalRequest(notification: NotificationRecord): boolean {
-  return notification.event.trim().toLowerCase() === 'approval_request';
+  return ['approval_request', 'emergency_approval', 'emergency_reminder'].includes(
+    notification.event.trim().toLowerCase(),
+  );
+}
+
+export function notificationIsEmergencyApproval(notification: NotificationRecord): boolean {
+  return ['emergency_approval', 'emergency_reminder'].includes(notification.event.trim().toLowerCase()) ||
+    /emergency/i.test(`${notification.title} ${notification.message}`);
 }
 
 /** Backwards-compatible helper for callers that specifically need delivery notifications. */

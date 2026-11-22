@@ -1,6 +1,11 @@
 import { OverviewGauge, OverviewStatusChart } from '../components/layout/OverviewCharts.tsx';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { RoleDashboardLayout } from '../components/layout/RoleDashboardLayout.tsx';
+import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
+import { EmergencyApprovalBanner } from '../components/approvals/EmergencyApprovalBanner.tsx';
+import { EmergencyDueChip } from '../components/approvals/EmergencyDueChip.tsx';
+import { isAwaitingExecutiveDecision } from '../utils/emergencyApproval.ts';
+import { formatUGX } from '../utils/currency.ts';
 import {
   LuArrowUpRight,
   LuCheck,
@@ -57,6 +62,34 @@ export function ExecutiveDashboardPage({
   onOpenPurchaseOrders?: () => void;
 } = {}) {
   const [activeMonth, setActiveMonth] = useState<string | null>(null);
+  const [emergencyRequests, setEmergencyRequests] = useState<RequisitionRecord[]>([]);
+  useEffect(() => {
+    let active = true;
+    void requisitionsApi.listAll().then((records) => {
+      if (active) {
+        setEmergencyRequests(
+          records.filter((record) => record.is_emergency && isAwaitingExecutiveDecision(record)),
+        );
+      }
+    }).catch(() => {
+      if (active) setEmergencyRequests([]);
+    });
+    return () => { active = false; };
+  }, []);
+
+  const awaitingList = [
+    ...emergencyRequests.map((record) => ({
+      id: `REQ-${String(record.id).padStart(4, '0')}`,
+      name: record.title || 'Emergency request',
+      type: `${record.requester_name || 'Requester'} · ${record.department_name || 'Department'}`,
+      amount: record.estimated_total == null ? 'Amount unavailable' : formatUGX(Number(record.estimated_total)),
+      status: 'Awaiting decision',
+      note: 'Emergency request',
+      emergency: true,
+      requiredDate: record.required_date,
+    })),
+    ...awaitingDecisions.filter((request) => !request.emergency),
+  ].slice(0, 3);
   const metrics = [
     { label: 'Monthly spend', value: 'UGX 486.5M', detail: 'Monthly trend · all units', icon: LuWallet, tone: 'green' as const, onClick: onOpenBudget },
     { label: 'Purchase orders', value: '4', detail: 'Awaiting your signature', icon: LuClipboardList, tone: 'amber' as const, onClick: onOpenPurchaseOrders },
@@ -72,6 +105,7 @@ export function ExecutiveDashboardPage({
       className="executive-dashboard"
       metrics={metrics}
     >
+      <EmergencyApprovalBanner requests={emergencyRequests} onReview={() => onOpenApprovals?.()} />
       <section className="overview-charts" aria-label="Spend and activity overview">
         <article className="executive-panel rounded-xl border border-line bg-panel p-4">
           <div className="mb-3 flex items-start justify-between gap-3">
@@ -167,7 +201,7 @@ export function ExecutiveDashboardPage({
             <span className="rounded bg-sky-50 px-2 py-1 text-[9px] font-bold text-sky-700">12 in queue</span>
           </div>
           <ul className="executive-awaiting-list">
-            {awaitingDecisions.map((request) => (
+            {awaitingList.map((request) => (
               <li key={request.id}>
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -180,6 +214,7 @@ export function ExecutiveDashboardPage({
                   <span className="executive-request-tag">{request.status}</span>
                   {request.emergency && <span className="executive-request-tag executive-request-tag--emergency">Emergency</span>}
                   <span className="text-[10px] text-muted">{request.note}</span>
+                  {request.emergency && <EmergencyDueChip requiredDate={'requiredDate' in request ? request.requiredDate : undefined} />}
                 </div>
                 <button type="button" className="executive-request-view" onClick={onOpenApprovals}>
                   <LuCheck size={12} aria-hidden="true" /> View request

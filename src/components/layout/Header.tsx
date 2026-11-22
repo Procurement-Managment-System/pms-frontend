@@ -23,7 +23,11 @@ import {
 import { request } from '../../api/client.ts';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
 import { playNotificationSound, prepareNotificationSound } from '../../services/notificationSound.ts';
-import { notificationRelatedConfigurationChangeId } from '../../api/activity/notificationsModel.ts';
+import {
+  notificationIsEmergencyApproval,
+  notificationRelatedConfigurationChangeId,
+} from '../../api/activity/notificationsModel.ts';
+import { EmergencyDueChip } from '../approvals/EmergencyDueChip.tsx';
 import {
   notificationIsApprovalRequest,
   notificationIsCatalogue,
@@ -113,7 +117,8 @@ export function Header({
     ? getProfileInitials(savedProfile)
     : data?.profile.initials || 'U';
   const notifications = useApiCollection<NotificationRecord>('/api/notifications/');
-  const unreadCount = notifications.records.filter((item) => !item.is_read).length;
+  const unreadNotifications = notifications.records.filter((item) => !item.is_read);
+  const unreadCount = unreadNotifications.length;
   const seenNotificationIds = useRef<Set<number> | null>(null);
   useEffect(() => {
     prepareNotificationSound();
@@ -434,7 +439,7 @@ export function Header({
                   <p className="px-5 py-8 text-center text-[13px] text-rose-600 dark:text-rose-300">
                     Notifications are unavailable.
                   </p>
-                ) : notifications.records.length === 0 ? (
+                ) : unreadNotifications.length === 0 ? (
                   <div className="flex flex-col items-center gap-3 px-5 py-10 text-center">
                     <span className="rounded-full bg-table p-4 text-accent">
                       <LuBell size={28} />
@@ -442,10 +447,10 @@ export function Header({
 
                     <p className="text-[14px] font-semibold text-content">You're all caught up!</p>
 
-                    <p className="text-[13px] text-muted">No notifications yet.</p>
+                    <p className="text-[13px] text-muted">No unread notifications.</p>
                   </div>
                 ) : (
-                  notifications.records.slice(0, 8).map((item) => (
+                  unreadNotifications.slice(0, 8).map((item) => (
                     <button
                       key={item.id}
                       type="button"
@@ -467,6 +472,7 @@ export function Header({
                       <span className="min-w-0 flex-1 break-words pt-1 text-[13px] leading-5 text-content">
                         <strong className="block text-[14px] font-semibold">{item.title}</strong>
                         <span className="mt-1 block">{item.message}</span>
+                        {notificationIsEmergencyApproval(item) && <span className="mt-2 block"><EmergencyDueChip requiredDate={item.related_due_date} /></span>}
                         <small className="mt-1 block text-[11px] text-muted">
                           {new Date(item.created_at).toLocaleString()}
                         </small>
