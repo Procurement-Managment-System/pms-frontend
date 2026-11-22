@@ -77,6 +77,7 @@ export const PAGE_PATHS: Record<string, string> = {
   'School approvals': '/school-approvals',
   'Sourcing & RFQs': '/sourcing-and-rfqs',
   'Supplier Evaluation': '/supplier-evaluation',
+  'Supplier Requisition Details': '/supplier-requisition-details',
   'Supplier Management': '/supplier-management',
   'Supplier Performance': '/supplier-performance',
   'Supplier Quotations': '/supplier-quotations',

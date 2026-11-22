@@ -376,6 +376,7 @@ export function AdminApp({
             !(access.id === 'supplier' && page === 'Supporting Documents') &&
             !(access.id === 'supplier' && (page === 'Contracts / Awards' || page === 'Contracts & Awards')) &&
             !(access.id === 'supplier' && page === 'Invoices & Payments') &&
+            !(access.id === 'supplier' && page === 'Supplier Requisition Details') &&
             page !== 'Purchase Orders' && (
               access.id !== 'procurement-officer' || page !== 'Reports'
             ) && (
@@ -522,6 +523,8 @@ export function AdminApp({
             />
           ) : access.id === 'supplier' && page === 'Messages' ? (
             <SupplierMessagesPage />
+          ) : access.id === 'supplier' && page === 'Supplier Requisition Details' ? (
+            <SupplierOpportunitiesPage navigate={navigate} initialScreen="details" />
           ) : access.id === 'supplier' && page === 'Opportunities / RFQs' ? (
             <SupplierOpportunitiesPage navigate={navigate} />
           ) : access.id === 'supplier' && page === 'Company Profile' ? (

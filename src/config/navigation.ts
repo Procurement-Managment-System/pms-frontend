@@ -135,7 +135,7 @@ export const contractOfficerWorkspaceSections: NavigationItem[] = [
 
 export const supplierNavigation: NavigationItem[] = [
   { label: 'Dashboard', icon: LuLayoutDashboard },
-  { label: 'Opportunities / RFQs', icon: LuSearch },
+  { label: 'Opportunities / RFQs', displayLabel: 'Requisitions / RFQs', icon: LuSearch },
   { label: 'My Quotations', icon: LuFileText },
   { label: 'Messages', icon: LuMessagesSquare },
   { label: 'Company Profile', icon: LuUserRound },
