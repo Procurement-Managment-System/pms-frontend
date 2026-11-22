@@ -1,7 +1,9 @@
+import { PaymentReadinessLookup } from '../components/finance/PaymentReadinessLookup.tsx';
 import { useEffect, useRef, useState, type FormEvent, type InputEvent } from 'react';
 import { LuCheck, LuFileText } from 'react-icons/lu';
 import {
   confirmCompletedPayment,
+  paymentInvoiceMessages,
   downloadPaymentEvidence,
   getConfirmedPayment,
   listConfirmedPayments,
@@ -32,6 +34,7 @@ export function PaymentConfirmationPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState('');
+  const [invoiceCheck, setInvoiceCheck] = useState<Awaited<ReturnType<typeof confirmCompletedPayment>>['invoice_check'] | null>(null);
   const [resetKey, setResetKey] = useState(0);
   const [completedFields, setCompletedFields] = useState(0);
   const [reference, setReference] = useState('');
@@ -124,6 +127,7 @@ export function PaymentConfirmationPage() {
 
   async function submitPayment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (saving) return;
     if (!evidence) {
       setError('Upload payment evidence before recording the payment.');
       return;
@@ -131,10 +135,12 @@ export function PaymentConfirmationPage() {
     setSaving(true);
     setError('');
     setSaved('');
+    setInvoiceCheck(null);
     const payload = new FormData(event.currentTarget);
     payload.set('currency', 'UGX');
     try {
       const response = await confirmCompletedPayment(payload);
+      setInvoiceCheck(response.invoice_check ?? null);
       setSaved(`Payment confirmation saved${response.id ? ` · ${response.id}` : ''}.`);
       setPaymentsRevision((revision) => revision + 1);
       clearAccountDraft(draftKey, owner);
@@ -190,7 +196,7 @@ export function PaymentConfirmationPage() {
     >
       <section className="payment-summary-grid" aria-label="Payment overview">
         <article className="payment-summary-card">
-          <h2>Payment status</h2>
+          <h2>Form progress</h2>
           <div className="payment-readiness">
             <div className="payment-readiness-donut" style={{ background: `conic-gradient(#4f7996 0 ${readiness}%, #e9edf1 ${readiness}% 100%)` }} role="img" aria-label={`${readiness}% of required payment information completed`}>
               <span>{readiness}%</span>
@@ -207,20 +213,25 @@ export function PaymentConfirmationPage() {
           <div className="payment-budget-bars" aria-hidden="true"><i /><i /><i /><i /><i /></div>
         </article>
         <article className="payment-summary-card payment-budget-checks">
-          <div><h2>Budget checks</h2><p>{readiness === 100 ? 'Payment details and evidence ready' : `${requiredPaymentFields.length - completedFields} required details · ${evidence ? 'evidence attached' : 'evidence required'}`}</p></div>
+          <div><h2>Form checklist</h2><p>{readiness === 100 ? 'Payment details and evidence ready' : `${requiredPaymentFields.length - completedFields} required details · ${evidence ? 'evidence attached' : 'evidence required'}`}</p></div>
           <div className="payment-check-gauge"><div className="payment-gauge-ticks" aria-hidden="true">{Array.from({ length: 15 }, (_, index) => <i className={index < Math.round(readiness / 100 * 15) ? 'is-active' : ''} key={index} />)}</div><strong>{readiness}%</strong><small>complete</small></div>
           <span className={`payment-active-pill ${readiness === 100 ? 'is-ready' : ''}`}>{readiness === 100 ? 'READY' : 'IN PROGRESS'}</span>
         </article>
       </section>
 
+      <PaymentReadinessLookup />
+      {invoiceCheck && <FinanceAlert tone={invoiceCheck.status === 'OK' ? 'success' : 'warning'}>
+        {paymentInvoiceMessages[invoiceCheck.status]} Verified invoices: {formatMoney(invoiceCheck.verified_invoice_total)}.
+        Total paid: {formatMoney(invoiceCheck.paid_total_after)}.
+      </FinanceAlert>}
       <div className="payment-main-grid">
         <section className="payment-form-card">
           {error && <FinanceAlert tone="error" className="mb-3">{error}</FinanceAlert>}
           {saved && <FinanceAlert tone="success" className="mb-3">{saved}</FinanceAlert>}
-          <div className="payment-section-heading"><h2>Make payment</h2><p>Record a completed payment against an approved requisition reference (REQ-####).</p></div>
+          <div className="payment-section-heading"><h2>Make payment</h2><p>Record a completed payment against an approved purchase request reference (REQ-####).</p></div>
           <form ref={formRef} className="payment-form" onSubmit={submitPayment} onInput={handleInput}>
             <div className="payment-fields-grid">
-              <label><span>Approved requisition reference<FinanceRequiredIndicator/></span><input name="procurement_reference" type="text" required placeholder="REQ-0001" /></label>
+              <label><span>Approved purchase request reference<FinanceRequiredIndicator/></span><input name="procurement_reference" type="text" required placeholder="REQ-0001" /></label>
               <label><span>Payee<FinanceRequiredIndicator/></span><input name="supplier_name" type="text" required placeholder="Supplier / payee name" /></label>
               <label><span>Payment amount<FinanceRequiredIndicator/></span><input name="amount" type="number" min="0.01" step="0.01" required placeholder="UGX 0" /></label>
               <label><span>Payment date<FinanceRequiredIndicator/></span><input name="payment_date" type="date" required /></label>
@@ -239,7 +250,7 @@ export function PaymentConfirmationPage() {
 
         <aside className="payment-workflow-card" aria-label="Workflow and related items">
           <h2>Workflow &amp; related items</h2>
-          <FinanceStatusBadge status={readiness === 100 ? 'Approved' : 'In Progress'}>{readiness === 100 ? 'READY TO RECORD' : 'IN PROGRESS'}</FinanceStatusBadge>
+          <FinanceStatusBadge status={readiness === 100 ? 'Approved' : 'In Progress'}>{readiness === 100 ? 'Form complete' : 'Form in progress'}</FinanceStatusBadge>
           <dl>
             <dt>Owner</dt><dd>Finance</dd>
             <dt>Current step</dt><dd>Payments</dd>
