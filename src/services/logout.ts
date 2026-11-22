@@ -1,6 +1,8 @@
 import { clearSessionCsrfToken, request } from '../api/client.ts';
 import { clearAccountDrafts } from './accountDraftStorage.ts';
 
+import { clearSupplierRfqSelection } from './supplierRfqSelection.ts';
+
 let pendingLogout: Promise<void> | undefined;
 
 /** End the real session before clearing local identity or leaving the workspace. */
@@ -16,6 +18,7 @@ export function logout(): Promise<void> {
     clearSessionCsrfToken();
     clearAccountDrafts(session.user?.id);
     try {
+      clearSupplierRfqSelection(session.user?.id);
       window.sessionStorage.removeItem('greenhill-dev-preview-user');
       window.sessionStorage.removeItem('greenhill-dev-role-preview');
       window.sessionStorage.removeItem('greenhill.department-head.pending-approvals');

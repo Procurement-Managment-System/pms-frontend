@@ -1,3 +1,5 @@
+import { useCurrentSessionUser } from '../access/CurrentSessionContext.ts';
+import { readSupplierRfqSelection } from '../services/supplierRfqSelection.ts';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { LuArrowLeft, LuChevronDown, LuEllipsisVertical, LuPlus, LuSend } from 'react-icons/lu';
 import { SearchInput } from '../design-system/ui/index.ts';
@@ -6,6 +8,7 @@ import { supplierPortalApi, type SupplierClarification, type SupplierRFQ } from 
 type Conversation = { id: number; name: string; detail: string; preview: string; time: string };
 
 export function SupplierMessagesPage() {
+  const owner = useCurrentSessionUser()?.id;
   const [rfqs, setRfqs] = useState<SupplierRFQ[]>([]);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -26,13 +29,13 @@ export function SupplierMessagesPage() {
       setRfqs(records);
       const mapped = records.map((rfq) => ({ id: rfq.invitation_id, name: rfq.title, detail: rfq.reference, preview: 'RFQ clarification questions', time: 'Open RFQ' }));
       setConversations(mapped);
-      const requestedId = Number(sessionStorage.getItem('supplier-active-rfq'));
+      const requestedId = readSupplierRfqSelection(owner);
       setSelectedId(mapped.find((item) => item.id === requestedId)?.id ?? mapped[0]?.id ?? null);
     }).catch((reason: unknown) => {
       if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'Unable to load RFQ discussions.');
     }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, []);
+  }, [owner]);
 
   useEffect(() => {
     if (selectedId == null) { setClarifications([]); return; }
