@@ -20,7 +20,7 @@ import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/req
 import { FinanceAlert } from '../components/finance/FinanceAlert.tsx';
 import { FinanceRequiredIndicator } from '../components/finance/FinanceRequiredIndicator.tsx';
 import { FinanceStatusBadge } from '../components/finance/FinanceStatusBadge.tsx';
-import { formatDate, formatMoney } from '../lib/format/index.ts';
+import { formatDate, formatMoney, todayInKampala } from '../lib/format/index.ts';
 import { DataTable } from '../components/data/index.ts';
 import { Dialog, Input, SearchInput, Select, Textarea, SearchableSelect } from '../design-system/ui/index.ts';
 import { DetailItem, DetailList } from '../components/detail/index.ts';
@@ -310,7 +310,7 @@ function CostCentresWorkspace() {
       .then((records) => {
         if (controller.signal.aborted) return;
         setYears(records);
-        const today = new Date().toLocaleDateString('en-CA');
+        const today = todayInKampala();
         const current = records.find((year) => !year.is_closed && year.start_date <= today && year.end_date >= today);
         setSelectedYearId((previous) => previous || String(current?.id ?? records[0]?.id ?? ''));
       })
