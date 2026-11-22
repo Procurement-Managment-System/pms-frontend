@@ -1,3 +1,4 @@
+import { useCurrentSessionUser } from '../../access/CurrentSessionContext.ts';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   LuClock3,
@@ -57,10 +58,11 @@ export function DepartmentHeadHelpSupportPage({
   dark: boolean;
   toggleTheme: () => void;
 }) {
+  const owner = useCurrentSessionUser()?.id;
   const ticketApi = useApiCollection<SupportMessage>('/api/frontend/support-tickets/', supportEndpointAvailable);
   const [search, setSearch] = useState('');
   const [requests, setRequests] = useState<HelpSupportRequest[]>([]);
-  const [draft, setDraft] = useState<HelpSupportDraft | null>(() => readHelpDraft());
+  const [draft, setDraft] = useState<HelpSupportDraft | null>(() => readHelpDraft(owner));
   const [subject, setSubject] = useState('');
   const [category, setCategory] = useState('General');
   const [description, setDescription] = useState('');
@@ -124,7 +126,7 @@ export function DepartmentHeadHelpSupportPage({
       return;
     }
     const saved: HelpSupportDraft = { subject: subject.trim(), category, description: description.trim(), savedAt: new Date().toISOString() };
-    if (!writeHelpDraft(saved)) {
+    if (!writeHelpDraft(owner, saved)) {
       showNotice('Could not save the draft. Please try again.', 'error');
       return;
     }
@@ -165,7 +167,7 @@ export function DepartmentHeadHelpSupportPage({
       setDescription('');
       setErrors({});
       setDraft(null);
-      writeHelpDraft(null);
+      writeHelpDraft(owner, null);
     } catch {
       showNotice('Request was not submitted. Please try again.', 'error');
     } finally {

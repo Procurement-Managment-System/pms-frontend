@@ -1,5 +1,6 @@
 export const accountDraftKeys = {
   payment: 'greenhill.finance.payment-draft',
+  departmentHeadHelp: 'greenhill.department-head.help-draft.v1',
   financeBudget: 'greenhill.finance.budget-review-drafts',
 } as const;
 
