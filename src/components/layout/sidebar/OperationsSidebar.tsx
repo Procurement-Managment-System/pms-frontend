@@ -94,10 +94,10 @@ export function OperationsSidebar({
       </nav>
       <div className="operational-sidebar-footer">
         {role === 'store-manager' && <button className="nav-item" onClick={onNeedHelp} title="Help & Support"><LuLifeBuoy size={20}/><span>Help &amp; Support</span></button>}
-        <button className="nav-item" onClick={() => navigate('Personal settings')} title="Settings">
+        {role !== 'store-manager' && <button className="nav-item" onClick={() => navigate('Personal settings')} title="Settings">
           <LuSettings size={20} />
           <span>Settings</span>
-        </button>
+        </button>}
         <AccountMenu
           dark={dark}
           toggleTheme={toggleTheme}
