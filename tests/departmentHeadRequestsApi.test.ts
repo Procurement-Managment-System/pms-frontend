@@ -58,7 +58,7 @@ test('department request errors distinguish authentication, permission, and netw
   await assert.rejects(request('/api/department/dashboard/'), (error: unknown) => {
     assert.ok(error instanceof ApiError);
     assert.equal(error.status, 403);
-    assert.match(error.message, /sign in/i);
+    assert.equal(error.message, 'Authentication credentials were not provided.');
     return true;
   });
 

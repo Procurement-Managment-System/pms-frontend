@@ -35,6 +35,6 @@ test('audit API forwards supported filters and retrieves every paginated result 
 test('audit API preserves authorization failures for the page to display', async (context) => {
   globalThis.fetch = (async () => new Response(JSON.stringify({ detail: 'Authentication credentials were not provided.' }), { status: 403, headers: { 'content-type': 'application/json' } })) as typeof fetch;
   context.after(() => { globalThis.fetch = originalFetch; });
-  await assert.rejects(activityApi.auditLogs({ page: 1 }), /sign in to view your workspace/i);
+  await assert.rejects(activityApi.auditLogs({ page: 1 }), { status: 403, message: 'Authentication credentials were not provided.' });
 });
 
