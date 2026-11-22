@@ -5,7 +5,7 @@ Branch: `feature/frontend-alignment`. Base: `stores/suppliers` at `c8a8e46`.
 | ID | Task | Status | Commits | Notes |
 | --- | --- | --- | --- | --- |
 | T0 | Setup and automatic endpoint check | DONE | `06ff488`, `d0a4135` | Baseline and screen inventory recorded. Static endpoint results need contract review. |
-| T1 | Client foundation | TODO | | |
+| T1 | Client foundation | DONE | `fb2ac8a`, `43a1aac`, `6935e78`, `7345d2e`, `6abb3cd` | One CSRF retry, field errors and session-expired sign-in. Type checks, lint and Node tests pass. |
 | T2 | Safety helpers | TODO | | |
 | T3 | Role access matrix and route guards | TODO | | |
 | T4 | Finance and CFO | TODO | | |
@@ -37,4 +37,11 @@ The URLs below are frontend paths. A role landing page can also open at `/`. Pub
 - Oxlint reports 175 warnings and zero errors. The Node unit suite passes 44 of 44 tests.
 - Vitest/Playwright tooling dependencies were absent in the preceding audit. No packages installed.
 - `/tmp/pms-schema.yml` contains the generated OpenAPI schema. Spectacular reports 88 warnings and 183 errors, including incomplete serializer inference.
-- Run `node /tmp/pms-check-connectivity.cjs` from the frontend root to refresh `/tmp/connectivity.tsv`. Baseline candidate rows: 200 EXISTS, 47 MISSING, 97 UNRESOLVED, zero WRONG METHOD. These are source call sites, not distinct operations. Dynamic routes/methods and incomplete schema entries require Django-source checks. The scan does not establish payload or role compatibility.
+- Run `node /tmp/pms-check-connectivity.cjs` from the frontend root to refresh `/tmp/connectivity.tsv`. Baseline candidate rows with Django auth fallback: 208 EXISTS, 39 MISSING, 97 UNRESOLVED, zero WRONG METHOD. These are source call sites, not distinct operations. Dynamic routes/methods and incomplete schema entries require Django-source checks. The scan does not establish payload or role compatibility.
+
+## T1 verification
+
+- App and test TypeScript configurations pass. Lint remains at 175 warnings and zero errors. All 44 Node test files pass, including the expanded auth cases.
+- Added a Playwright case for the Finance session-expired banner. Playwright is unavailable in this checkout, so this browser case remains unrun.
+- Static connectivity after T1: 209 EXISTS, 39 MISSING, 97 UNRESOLVED, zero WRONG METHOD. The extra resolved call refreshes CSRF. The scan uses Django URL and view definitions for the three auth routes absent from OpenAPI.
+- Role Preview retains its existing configuration. The main shell uses the authenticated profile. A seeded Department Head identity affects API requests only in development, sending the preview header and omitting cookies on applicable requests. Production builds strip any caller-supplied preview header and use cookies for authenticated calls. Explicit public requests still omit cookies.
