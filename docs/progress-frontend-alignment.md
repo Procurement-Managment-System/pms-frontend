@@ -9,7 +9,7 @@ Branch: `feature/frontend-alignment`. Base: `stores/suppliers` at `c8a8e46`.
 | T2 | Safety helpers | DONE | `48f837a`–`835b2ed`, `10b41e3`, `ab1db0c` | Final local pass verified. Broader storage and date changes are recorded for the screen tasks. |
 | T3 | Role access matrix and route guards | DONE | `c3cddf3`–`54901b2` | Role groups and direct links aligned. Finance audit destination awaits client wiring in T4a. |
 | T4a | Finance and CFO audit, reports and escalation | DONE | `ad9a9f3`–`d62e794` | Scoped audit live. Finance report activity remains hidden. Manual escalation removed. |
-| T4b | Finance and CFO decisions and notifications | TODO | | |
+| T4b | Finance and CFO decisions and notifications | DONE | `b1bc752`–`7e1e9bb` | Finance decisions require confirmation. Finance notifications use scoped routes and server due dates. |
 | T4c | Finance and CFO invoices, payments and document verification | TODO | | |
 | T5a | Stores purchase orders and receipts | TODO | | |
 | T5b | Stores discrepancies, photos and scores | TODO | | |
@@ -88,3 +88,7 @@ The URLs below are frontend paths. A role landing page can also open at `/`. Pub
 ## T4a verification
 
 - App and test TypeScript checks, changed-file lint with zero errors, and the two audit and API Node test files passed. Static connectivity is 211 EXISTS, 37 MISSING, and 97 UNRESOLVED. The Finance budget dashboard measures money, so the existing conditional that hides Finance and CFO activity cards stays in place. The overview and manual escalation proposals are in backend requests.
+
+## T4b verification
+
+- App and test TypeScript and changed-file lint passed. All 49 Node files passed during the task, with notification and audit tests rerun after the last correction. Added two dialog UI cases. Vitest is unavailable in this checkout, so those cases were not run. Static connectivity is 215 EXISTS, 37 MISSING and 97 UNRESOLVED. The shared request detail already confirms approval, return and rejection.
