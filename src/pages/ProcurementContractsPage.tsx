@@ -1,3 +1,4 @@
+import { csvCell } from '../api/reports/spreadsheetCells.ts';
 import { useMemo, useState } from 'react';
 import { LuArrowLeft, LuBuilding2, LuCheck, LuChevronDown, LuCircleCheck, LuCircleX, LuClock3, LuDownload, LuEllipsis, LuExternalLink, LuFileText, LuMapPin, LuPackage, LuPhone, LuPlus, LuSearch, LuShieldCheck, LuTriangleAlert, LuUpload, LuUserRound } from 'react-icons/lu';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
@@ -87,7 +88,7 @@ export function ProcurementContractsPage() {
 
   function exportContracts() {
     const rows = [['Contract ID', 'Supplier', 'PO Reference', 'Contract Value', 'Start Date', 'End Date', 'Status'], ...visible.map((contract) => [contract.id, contract.supplier, contract.po, String(contract.value), contract.start, contract.end, contract.status])];
-    const csv = rows.map((row) => row.map((value) => `"${value.replaceAll('"', '""')}"`).join(',')).join('\r\n');
+    const csv = rows.map((row) => row.map(csvCell).join(',')).join('\r\n');
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     link.download = 'procurement-contracts.csv'; link.click(); URL.revokeObjectURL(link.href);
