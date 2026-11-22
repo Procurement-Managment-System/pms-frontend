@@ -218,7 +218,7 @@ export function Header({
             setNotificationsOpen(false);
           }}
         >
-          {savedProfile.photoUrl && failedPhoto !== savedProfile.photoUrl ? (
+          {showPersonalSettings && savedProfile.photoUrl && failedPhoto !== savedProfile.photoUrl ? (
             <img
               src={savedProfile.photoUrl}
               alt={profileName}
@@ -254,7 +254,7 @@ export function Header({
           text-white transition-colors duration-300
           bg-brand-400 dark:bg-[#625A83]`}
               >
-                {savedProfile.photoUrl && failedPhoto !== savedProfile.photoUrl ? (
+                {showPersonalSettings && savedProfile.photoUrl && failedPhoto !== savedProfile.photoUrl ? (
                   <img
                     className="h-full w-full rounded-full object-cover"
                     src={savedProfile.photoUrl}
