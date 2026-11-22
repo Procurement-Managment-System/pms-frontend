@@ -29,6 +29,7 @@ export function logout(): Promise<void> {
       }
       window.sessionStorage.removeItem('greenhill-store-demo-grns');
       window.sessionStorage.removeItem('greenhill-store-demo-last-grn');
+      window.sessionStorage.removeItem('greenhill-store-demo-returns');
       window.localStorage.removeItem('gh-profile');
       window.localStorage.removeItem('gh-drafts');
       window.localStorage.removeItem('gh-requisition-drafts');

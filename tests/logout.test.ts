@@ -45,6 +45,7 @@ test('logout refreshes CSRF, ends the real session once and removes local identi
   assert.ok(state.removed.includes('gh-profile'));
   assert.ok(state.removed.includes('greenhill-store-demo-grns'));
   assert.ok(state.removed.includes('greenhill-store-demo-last-grn'));
+  assert.ok(state.removed.includes('greenhill-store-demo-returns'));
   assert.ok(state.removed.includes('gh-drafts'));
   assert.ok(state.removed.includes('gh-requisition-drafts'));
   assert.ok(state.removed.includes('greenhill.budget-holder.approvals-completed.42'));
