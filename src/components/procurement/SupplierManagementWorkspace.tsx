@@ -1,3 +1,4 @@
+import { csvCell } from '../../api/reports/spreadsheetCells.ts';
 import { useEffect, useMemo, useState } from 'react';
 import { LuActivity, LuBuilding2, LuChevronRight, LuCircleAlert, LuCircleCheck, LuCircleX, LuDownload, LuEye, LuFileText, LuPlus, LuShieldCheck, LuUserPlus, LuUsers } from 'react-icons/lu';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
@@ -34,7 +35,7 @@ const sections: SupplierSection[] = ['Overview', 'Supplier Directory', 'Registra
 
 function exportSuppliers(records: Supplier[]) {
   const rows = [['Supplier code', 'Supplier name', 'Category', 'Registration', 'Contact', 'Status'], ...records.map((supplier) => [supplier.code || '', supplier.name, supplier.category || '', supplier.registration || '', supplier.contact || '', supplier.portalAccess || ''])];
-  const csv = rows.map((row) => row.map((value) => `"${String(value).replaceAll('"', '""')}"`).join(',')).join('\r\n');
+  const csv = rows.map((row) => row.map(csvCell).join(',')).join('\r\n');
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   const anchor = document.createElement('a');
   anchor.href = url;
