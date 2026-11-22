@@ -23,6 +23,12 @@ type Profile = {
 };
 
 const emptyProfile: Profile = { id: 0, categories: [], status: '', taxId: '', companyName: '', registrationNumber: '', incorporationDate: '', businessType: '', industry: '', contactName: '', email: '', phone: '', businessAddress: '', postalAddress: '', postalCode: '', city: '', country: '' };
+function parseSupplierProfile(value: unknown): SupplierProfile {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Supplier profile data has an unexpected format.');
+  const record = value as Partial<SupplierProfile>;
+  if (typeof record.id !== 'number' || typeof record.name !== 'string') throw new Error('Supplier profile data has an unexpected format.');
+  return record as SupplierProfile;
+}
 const fromApi = (profile: SupplierProfile): Profile => ({ id: profile.id, categories: profile.categories ?? [], status: profile.status, taxId: profile.tax_id ?? '', companyName: profile.name, registrationNumber: profile.registration_number ?? '', incorporationDate: profile.incorporation_date ?? '', businessType: profile.business_type ?? '', industry: profile.categories?.length ? profile.categories.map((id) => `Category ${id}`).join(', ') : '', contactName: profile.contact_person ?? '', email: profile.email ?? '', phone: profile.phone ?? '', businessAddress: profile.address ?? '', postalAddress: [profile.postal_code, profile.city, profile.country].filter(Boolean).join(', '), postalCode: profile.postal_code ?? '', city: profile.city ?? '', country: profile.country ?? '' });
 
 function InfoCard({ title, icon, children, className = '' }: { title: string; icon: ReactNode; children: ReactNode; className?: string }) {
@@ -45,7 +51,7 @@ export function SupplierCompanyProfilePage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    supplierPortalApi.profile(controller.signal).then((record) => { const mapped = fromApi(record); setProfile(mapped); setForm(mapped); setError(''); })
+    supplierPortalApi.profile(controller.signal).then((record) => { const mapped = fromApi(parseSupplierProfile(record)); setProfile(mapped); setForm(mapped); setError(''); })
       .catch((reason: unknown) => { if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'Unable to load the supplier profile.'); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
@@ -56,7 +62,7 @@ export function SupplierCompanyProfilePage() {
     setBusy(true); setError('');
     try {
       const saved = await supplierPortalApi.updateProfile({ business_type: form.businessType, contact_person: form.contactName, email: form.email, phone: form.phone, address: form.businessAddress, postal_code: form.postalCode, city: form.city, country: form.country });
-      const mapped = fromApi(saved); setProfile(mapped); setForm(mapped); setEditing(false); setNotice('Company profile updated.');
+      const mapped = fromApi(parseSupplierProfile(saved)); setProfile(mapped); setForm(mapped); setEditing(false); setNotice('Company profile updated.');
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'The profile could not be updated.'); }
     finally { setBusy(false); }
   }

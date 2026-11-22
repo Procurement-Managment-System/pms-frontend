@@ -8,6 +8,22 @@ import {
   sourcingLabels,
 } from './procurement/CompetitiveSourcingWorkspace.tsx';
 
+function parseSupplierInvitation(value: unknown): SupplierInvitation {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new Error('We couldn’t load this invitation because its details were incomplete.');
+  }
+  const invitation = value as Partial<SupplierInvitation>;
+  if (
+    typeof invitation.title !== 'string' ||
+    typeof invitation.reference !== 'string' ||
+    !Array.isArray(invitation.lots) ||
+    !invitation.lots.every((lot) => lot && Array.isArray(lot.attachments))
+  ) {
+    throw new Error('We couldn’t load this invitation because its details were incomplete.');
+  }
+  return invitation as SupplierInvitation;
+}
+
 export function SupplierSolicitationPage({ token }: { token: string }) {
   const [item, setItem] = useState<SupplierInvitation>();
   const [loading, setLoading] = useState(true);
@@ -24,7 +40,7 @@ export function SupplierSolicitationPage({ token }: { token: string }) {
     void supplierInvitationApi
       .get(token, controller.signal)
       .then((result) => {
-        if (!controller.signal.aborted) setItem(result);
+        if (!controller.signal.aborted) setItem(parseSupplierInvitation(result));
       })
       .catch((reason) => {
         if (!controller.signal.aborted)
