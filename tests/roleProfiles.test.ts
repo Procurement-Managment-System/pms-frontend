@@ -121,7 +121,6 @@ test('Store Manager has a dedicated operational profile without Procurement Offi
     'Purchase Orders',
     'Reports & Analytics',
     'Notifications',
-    'Personal settings',
   ])
     assert.ok(profile.pages.includes(page), `${page} is available to Store Manager`);
   for (const page of [
@@ -158,4 +157,12 @@ test('restrictive backend groups take priority and unknown groups grant no acces
   assert.equal(accessProfileForRoles(['Unrecognised group']), null);
   assert.equal(accessProfileForRoles(['System Administrator', 'Finance'])?.id, 'system-admin');
   assert.equal(accessProfileForRoles(['General User', 'Finance'])?.id, 'general-user');
+});
+
+test('workspaces omit destinations whose backend denies every data call', () => {
+  assert.ok(!roleProfiles.cfo.pages.includes('Purchase orders'));
+  for (const profile of [roleProfiles.supplier, roleProfiles['store-manager']]) {
+    assert.ok(!profile.pages.includes('Personal settings'));
+    assert.ok(profile.pages.includes('Notifications'));
+  }
 });

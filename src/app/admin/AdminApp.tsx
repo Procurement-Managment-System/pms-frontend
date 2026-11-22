@@ -65,7 +65,6 @@ import { BudgetHolderDepartmentApprovalsPage } from '../../pages/BudgetHolderDep
 import { CfoVerificationReviewsPage } from '../../pages/CfoVerificationReviewsPage.tsx';
 import { CfoApprovalQueuePage } from '../../pages/CfoApprovalQueuePage.tsx';
 import { CfoConfigurationApprovalsPage } from '../../pages/CfoConfigurationApprovalsPage.tsx';
-import { CfoPurchaseOrdersPage } from '../../pages/CfoPurchaseOrdersPage.tsx';
 import { CfoBudgetOversightPage } from '../../pages/CfoBudgetOversightPage.tsx';
 import { FinanceDashboardPage } from '../../pages/FinanceDashboardPage.tsx';
 import { BudgetHolderDashboardPage } from '../../pages/BudgetHolderDashboardPage.tsx';
@@ -588,8 +587,6 @@ export function AdminApp({
             <CfoVerificationReviewsPage />
           ) : access.id === 'cfo' && page === 'Configuration approvals' ? (
             <CfoConfigurationApprovalsPage focusChangeId={configurationChangeId} onOpenSchools={() => navigate('School approvals')} onOpenConfigurations={() => navigate('Configuration approvals')} />
-          ) : access.id === 'cfo' && page === 'Purchase orders' ? (
-            <CfoPurchaseOrdersPage />
           ) : access.id === 'cfo' && page === 'Budget utilization' ? (
             <CfoBudgetOversightPage />
           ) : page === 'Executive Dashboard' ? (
@@ -597,7 +594,6 @@ export function AdminApp({
               onOpenApprovals={() => navigate('Approval queue')}
               onOpenAuditTrail={() => navigate('Audit trail')}
               onOpenBudget={() => navigate('Budget utilization')}
-              onOpenPurchaseOrders={() => navigate('Purchase orders')}
             />
           ) : access.id === 'finance' &&
             page === 'Finance Dashboard' ? (
@@ -616,8 +612,6 @@ export function AdminApp({
             <FinanceRequestReviewPage />
           ) : access.id === 'finance' && page === 'Approval queue' ? (
             <FinanceApprovalsPage />
-          ) : access.id === 'budget-holder' && page === 'Audit Trail' ? (
-            <FinanceAuditTrailPage audience="Budget Holder" />
           ) : access.id === 'cfo' && page === 'Approval queue' ? (
             <CfoApprovalQueuePage />
           ) : access.id === 'budget-holder' && page === 'Review Requests' ? (
