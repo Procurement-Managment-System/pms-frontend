@@ -804,7 +804,6 @@ export function CreateRequisitionForm({
                                   kind === 'services' ? 'Duration' : 'Quantity',
                                   `${kind === 'services' ? item.duration : item.quantity} ${item.unit}`,
                                 ],
-                                ['Estimated unit cost', item.unitPrice > 0 ? `UGX ${item.unitPrice.toLocaleString()}` : 'Use approved budget price'],
                                 ['Source', item.isCustom ? 'Not in catalogue' : 'Catalogue'],
                               ].map(([label, value]) => (
                                 <div key={label}>
