@@ -219,19 +219,19 @@
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 9px 12px;
-  background: var(--panel);
+  background: transparent;
   color: var(--content);
   font-family: inherit;
   font-size: 14px !important;
   line-height: 1.5;
   outline: none;
 }
-/* Editable controls inherit the neutral card surface; only unavailable fields are filled. */
+/* Enforce border-only editable fields against legacy role and browser fills. */
 :is(#root, .requisition-dialog-backdrop)
   .requisition-workflow
   :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
   --requisition-field-fill: var(--panel);
-  background: transparent;
+  background: transparent !important;
   box-shadow: none;
   caret-color: var(--content);
 }
@@ -255,7 +255,7 @@
     [aria-disabled='true']
   ) {
   --requisition-field-fill: var(--form-inactive-background);
-  background: var(--form-inactive-background);
+  background: var(--form-inactive-background) !important;
   opacity: 1;
   cursor: default;
 }

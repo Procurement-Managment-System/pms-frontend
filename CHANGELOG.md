@@ -4,6 +4,12 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-23
 
+### Enforced transparent editable inputs
+
+- Made editable requisition inputs, selects and textareas explicitly transparent, taking precedence over legacy role fills. Kept grey fill for read-only and disabled controls, as clarified, with focus/error borders and autofill treatment intact.
+- Updated the team guide to keep the editable versus inactive distinction consistent across roles and steps.
+- Validation: production build, formatting and whitespace checks passed. Form behaviour and the shared navigation are unchanged.
+
 ### Requisition width and neutral inputs
 
 - Narrowed the shared requisition page and non-catalogue dialog to a 960px maximum. Reused dashboard spacing tokens: 24px outer padding, 20px card padding and 16px mobile padding, consistently across roles and steps.
