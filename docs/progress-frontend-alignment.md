@@ -21,7 +21,7 @@ Part 2 continues on feature/frontend-alignment-part2 from dev at c476bba.
 | T8 | Procurement | DONE | `8770e30`–`0532028` | Live supplier review and direct purchases, contract access gap, and unused budget client removed. |
 | T9 | Supplier | DONE | `a950caf`–`4f10cbf` | Public registration, resumable quote attachments, order decisions and spreadsheet downloads. |
 | T10 | Edge and token page headers | DONE | `a312e86` | Report-only CSP, cache headers and token referrer policy. Caddy validation unavailable. |
-| T11 | Final pass and report | TODO | | |
+| T11 | Final pass and report | DONE | `2da3f2a`–`98c7df8` | Stale tests fixed, inactive Supplier notice restored, demo and jargon removed, docs consolidated, opt-in responsive sweep. |
 
 ## Screen inventory
 
@@ -153,3 +153,16 @@ The URLs below are frontend paths. A role landing page can also open at `/`. Pub
 - Supplier registration uses the public registration endpoint and explains pending approval. Quote submission retries only outstanding attachments. Purchase orders support acknowledgement with an optional note and dispute with a required reason. Supplier invoices have a documented backend gap.
 - The CSV failure was a real missing toolbar action. The original file download was restored and the test now also checks the filename.
 - App, test, tooling and e2e TypeScript passed after correcting the Procurement contracts layout import. Node passed 56 files. The full Vitest run passed 309 tests, and the final focused Supplier run passed five tests, including the subsequently added attachment retry test. Full Playwright is scheduled for T11.
+
+
+## T11 verification
+
+- Reviewed the interrupted run's uncommitted work. Kept: Supplier review filters use the backend Pending and Rejected states; Store Manager help explains that support requests are unavailable (no ticket route exists); the unused clarification client was removed (its route does not exist); two browser tests and the shared mock now match the intended behavior.
+- Fixed a T9 bug: the Supplier "account must be active" notice was inside the data effect and never showed. It now renders, with a Vitest case.
+- Removed the unreachable Department Head sample request mode and unused local delegation storage. Sign-out also clears the old delegation key. Supplier and Procurement messages no longer mention the API, backend or endpoints. Supplier profile uploads check the 5 MB limit. Procurement category settings say they are saved on this device only.
+- Security checklist: route guards and the session ended message are covered by earlier tasks and browser tests. No raw HTML in in-scope screens (the admin print table escapes values). No secrets in tracked files. Browser storage holds preferences, drafts scoped to the account and a profile copy cleared at sign-out. Exceptions are in the T11 report and backend requests.
+- Static connectivity with the current checker: 251 EXISTS, 9 MISSING, 53 UNRESOLVED. In-scope MISSING calls are Finance coding (two legacy budget calls) and support tickets, both recorded in backend requests. The others are System Administrator screens outside this job. UNRESOLVED rows build their paths at run time.
+- Final checks: app, test, tooling and e2e TypeScript passed. Lint 160 warnings and zero errors. Node 57 files, 240 tests passed. Vitest 78 files, 312 tests passed. Playwright 131 passed and 24 skipped (the opt-in responsive sweep).
+- The responsive sweep is opt-in because it takes over 15 minutes. It passed all 24 cases (eight roles at 360, 768 and 1280 px). Run it with:
+
+  `RESPONSIVE_SMOKE=1 PLAYWRIGHT_CHROME_PATH=/usr/bin/google-chrome npx playwright test e2e/responsive-smoke.spec.ts`
