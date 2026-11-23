@@ -20,7 +20,7 @@ Part 2 continues on feature/frontend-alignment-part2 from dev at c476bba.
 | T7 | Budget Holder | DONE | `49f4992`–`ba30516` | Live workflow stages, shared reason dialogs, and a clear purchase-order access gap. |
 | T8 | Procurement | DONE | `8770e30`–`0532028` | Live supplier review and direct purchases, contract access gap, and unused budget client removed. |
 | T9 | Supplier | DONE | `a950caf`–`4f10cbf` | Public registration, resumable quote attachments, order decisions and spreadsheet downloads. |
-| T10 | Edge and token page headers | TODO | | |
+| T10 | Edge and token page headers | DONE | `a312e86` | Report-only CSP, cache headers and token referrer policy. Caddy validation unavailable. |
 | T11 | Final pass and report | TODO | | |
 
 ## Screen inventory
