@@ -89,9 +89,11 @@ test.describe('every page has its own address', () => {
     expect(errors).toEqual([]);
   });
 
-  test('an unknown address shows the landing page and corrects the address', async ({ page }) => {
+  test('an unknown address shows the landing page and explains the fallback', async ({ page }) => {
     await open(page, '/no-such-page', ['Procurement Officer']);
-    await expect(page).toHaveURL(/127\.0\.0\.1:5173\/$/);
+    await expect(page).toHaveURL(/127\.0\.0\.1:5173\/\?pageUnavailable=1$/);
+    await expect(page.getByRole('status').filter({ hasText: 'This page is not available for your role.' })).toBeVisible();
+    await expect(selected(page)).toHaveText('Overview');
   });
 
   test('the address ignores letter case and a trailing slash', async ({ page }) => {
