@@ -54,3 +54,22 @@ The Stores page shows that goods return notes are unavailable.
 ### Department Head report export
 
 - Status: EXISTS. `GET /api/reports/{id}/export/` uses the same internal report ownership and role checks as report detail. The Department Head screen retains its browser export with formula-injection protection.
+
+### Budget Holder purchase orders
+
+- Blocked screen: Budget Holder Purchase orders. Show the unavailable message until a scoped view exists.
+- Search done: Searched all Django URL files and OpenAPI for purchase-order lists, detail, receiving and delivery tracking. The shared list and detail use Procurement or Store Manager permissions, Stores intake is receiving-scoped, and the supplier portal is supplier-scoped. Finance payment readiness by ID cannot list Budget Holder orders. Frontend history shows the former sample table.
+- Proposed route: `GET /api/budget-holder/purchase-orders/` with optional department and page filters. Return paginated order ID, reference, purchase request ID, supplier name, value, receiving status and expected delivery date.
+- Expected permission: An active Budget Holder may read orders for their assigned departments. Enforce the same department scope as the Budget Holder budget endpoint.
+
+### Finance coding cost-centre budget totals
+
+- Blocked screen: Finance Financial Coding, cost centre figures. This is a Finance-only caller found during the Budget Holder audit.
+- Search done: Searched Django URL registrations and OpenAPI for budget allocations, financial years, cost centres, finance dashboard, budget items and budget submissions. Checked the configuration, budget and report views and serializers. Budget items report item-level amounts, the Finance dashboard aggregates by department, and the financial period model has separate IDs from the budget financial year model. None is a like-for-like replacement for the former cost-centre allocation list. Frontend history shows the legacy calls in Finance Financial Coding.
+- Proposed route: `GET /api/finance/cost-centre-budgets/?financial_year={id}` with Finance budget financial-year options and per-centre allocated, committed, spent and available amounts as decimal strings.
+- Expected permission: `CanAccessFinance`.
+
+### Separate Finance and Stores job
+
+- Manual escalation is present in backend `dev` at `02455ea`. The Finance UI for it belongs to the separate job.
+- Finance report overview, Finance purchase order lookup, Goods Return Notes and Store Manager purchase request access remain in that separate job.
