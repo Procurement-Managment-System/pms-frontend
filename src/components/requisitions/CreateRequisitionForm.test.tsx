@@ -1,7 +1,8 @@
 import { beforeEach, afterEach, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CreateRequisitionForm } from './CreateRequisitionModal.tsx';
+import { requisitionToday } from '../../utils/requisitionUrgency.ts';
 import { ApiError } from '../../api/requisitions/ApiClient.ts';
 
 const mocks = vi.hoisted(() => ({
@@ -111,6 +112,9 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 async function basic(kind = 'goods') {
+  fireEvent.change(screen.getByLabelText('When do you need this?'), {
+    target: { value: '2030-01-10' },
+  });
   await userEvent.type(screen.getByLabelText('Requisition title'), 'Term medical supplies');
   await userEvent.selectOptions(screen.getByLabelText('Category'), 'Medical');
   await userEvent.click(
@@ -143,7 +147,6 @@ it.each(['goods', 'services'])(
       'Keep the clinic available throughout the new term.',
     );
     await userEvent.click(screen.getByRole('button', { name: 'Next' }));
-    await userEvent.type(screen.getByLabelText(/Required delivery/), '2030-01-10');
     await userEvent.type(screen.getByLabelText('Comments (optional)'), 'Deliver to the clinic.');
     const evidence = new File(['evidence'], 'evidence.pdf', { type: 'application/pdf' });
     await userEvent.upload(screen.getByLabelText('Supporting documents'), evidence);
@@ -174,7 +177,12 @@ it('validates each step and requires an emergency explanation before continuing'
   await userEvent.click(screen.getByRole('button', { name: 'Next' }));
   expect(screen.getByText('Enter a requisition title.')).toBeVisible();
   await basic();
-  await userEvent.click(screen.getByLabelText(/Emergency request/));
+  fireEvent.change(screen.getByLabelText('When do you need this?'), {
+    target: { value: requisitionToday() },
+  });
+  expect(screen.getByRole('status')).toHaveTextContent('Emergency request');
+  expect(screen.queryByLabelText('Priority')).not.toBeInTheDocument();
+  expect(screen.queryByRole('checkbox', { name: /Emergency request/ })).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Next' }));
   expect(screen.getByLabelText(/Emergency justification/)).toHaveAttribute('aria-invalid', 'true');
   await userEvent.type(

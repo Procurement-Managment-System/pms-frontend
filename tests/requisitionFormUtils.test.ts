@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { requisitionToday } from '../src/utils/requisitionUrgency.ts';
 import {
   calculateItemTotal,
   MAX_SUPPORTING_DOCUMENT_SIZE,
@@ -30,7 +31,7 @@ const requisition: RequisitionPayload = {
   priority: 'normal',
   emergencyJustification: '',
   justification: 'Replace depleted classroom stock.',
-  requiredDate: '',
+  requiredDate: '2099-12-31',
   supportingDocuments: [],
   items: [item],
   clarificationRecipient: '',
@@ -108,12 +109,14 @@ test('requires emergency justification of at least 20 non-whitespace characters'
   const missingJustification = validateRequisition({
     ...requisition,
     priority: 'emergency',
+    requiredDate: requisitionToday(),
   });
   assert.ok(missingJustification.some((issue) => issue.field === 'emergencyJustification'));
 
   const tooShort = {
     ...requisition,
     priority: 'emergency' as const,
+    requiredDate: requisitionToday(),
     emergencyJustification: '  Need it now.  ',
   };
   assert.ok(validateApiRules(tooShort).some((issue) => issue.field === 'emergencyJustification'));
@@ -196,12 +199,12 @@ test('wizard separates later required fields from basic-information validation',
   assert.ok(issues.some((issue) => requisitionStepForField(issue.field) === 3));
 });
 
-test('wizard keeps emergency justification in basics and delivery date in additional details', () => {
+test('wizard validates the date and derived emergency justification in basic information', () => {
   const issues = validateRequisition({
     ...requisition,
     priority: 'emergency',
     emergencyJustification: '',
-    requiredDate: '',
+    requiredDate: requisitionToday(),
   });
   assert.equal(
     requisitionStepForField(
@@ -209,10 +212,7 @@ test('wizard keeps emergency justification in basics and delivery date in additi
     ),
     1,
   );
-  assert.equal(
-    requisitionStepForField(issues.find((issue) => issue.field === 'requiredDate')!.field),
-    4,
-  );
+  assert.equal(requisitionStepForField('requiredDate'), 1);
   assert.equal(requisitionStepForField('items.line-1.unitPrice'), 2);
   assert.equal(requisitionStepForField('supportingDocuments'), 4);
 });
@@ -221,9 +221,11 @@ test('purchase requests can continue without a cost centre', () => {
   assert.deepEqual(validateRequisition({ ...requisition, costCentre: '' }), []);
 });
 
-
 test('requesters can submit goods and services without entering prices', () => {
   for (const requestKind of ['goods', 'services'] as const) {
-    assert.deepEqual(validateRequisition({ ...requisition, requestKind, items: [{ ...item, unitPrice: 0 }] }), []);
+    assert.deepEqual(
+      validateRequisition({ ...requisition, requestKind, items: [{ ...item, unitPrice: 0 }] }),
+      [],
+    );
   }
 });

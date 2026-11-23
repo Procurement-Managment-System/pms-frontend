@@ -52,6 +52,7 @@ export function CatalogueBrowser({
   onMore,
   onRetry,
   onReview,
+  showReviewAction = true,
 }: {
   allItems: CatalogueBrowserItem[];
   items: CatalogueBrowserItem[];
@@ -77,6 +78,7 @@ export function CatalogueBrowser({
   onMore: () => void;
   onRetry: () => void;
   onReview: () => void;
+  showReviewAction?: boolean;
 }) {
   const [categorySearch, setCategorySearch] = useState('');
   const groups = useMemo(() => {
@@ -97,7 +99,14 @@ export function CatalogueBrowser({
           <LuLayers size={18} aria-hidden="true" />
           Categories <small>{groups.length}</small>
         </h2>
-        <div className="min-w-0"><SearchInput value={categorySearch} onValueChange={setCategorySearch} placeholder="Find a category" aria-label="Find a catalogue category" /></div>
+        <div className="min-w-0">
+          <SearchInput
+            value={categorySearch}
+            onValueChange={setCategorySearch}
+            placeholder="Find a category"
+            aria-label="Find a catalogue category"
+          />
+        </div>
         <nav aria-label="Browse catalogue categories">
           <button
             type="button"
@@ -130,23 +139,29 @@ export function CatalogueBrowser({
           <div>
             <span className="catalogue-browser-eyebrow">APPROVED CATALOGUE</span>
             <h2>{category}</h2>
-            <p>{total.toLocaleString()} matching items · shared items keep one code</p>
+            <p>{total.toLocaleString()} items</p>
             {onDeleteCategory && category !== 'All categories' && (
-              <button type="button" disabled={busy} className="catalogue-delete-button mt-2"
-                onClick={() => onDeleteCategory(category)}>
+              <button
+                type="button"
+                disabled={busy}
+                className="catalogue-delete-button mt-2"
+                onClick={() => onDeleteCategory(category)}
+              >
                 <LuTrash2 size={16} aria-hidden="true" /> Delete category
               </button>
             )}
           </div>
-          <button
-            type="button"
-            className="catalogue-browser-review"
-            disabled={!selectedCount}
-            onClick={onReview}
-          >
-            <LuShoppingCart size={16} aria-hidden="true" />
-            Review requisition ({selectedCount})
-          </button>
+          {showReviewAction && (
+            <button
+              type="button"
+              className="catalogue-browser-review"
+              disabled={!selectedCount}
+              onClick={onReview}
+            >
+              <LuShoppingCart size={16} aria-hidden="true" />
+              Review requisition ({selectedCount})
+            </button>
+          )}
         </header>
         <div className="catalogue-browser-toolbar">
           <label className="catalogue-browser-search">
@@ -272,7 +287,11 @@ export function CatalogueBrowser({
                     )}
                     <div className="flex flex-wrap gap-3 text-sm text-muted">
                       <span>Unit: {item.unit || 'Not set'}</span>
-                      {item.usage && <span title={`${item.requestCount ?? 0} requests in 90 days`}>{item.usage} usage</span>}
+                      {item.usage && (
+                        <span title={`${item.requestCount ?? 0} requests in 90 days`}>
+                          {item.usage} usage
+                        </span>
+                      )}
                     </div>
                     <footer>
                       <span>
@@ -280,7 +299,17 @@ export function CatalogueBrowser({
                           ? `${quantity} in requisition`
                           : `${item.requestCount ?? demand.get(item.id) ?? 0} requests`}
                       </span>
-                      {quantity > 0 && onRemove && <button type="button" className="catalogue-browser-remove" aria-label={`Remove ${item.name} from cart`} onClick={() => onRemove(item)}><LuTrash2 size={14} aria-hidden="true" />Remove</button>}
+                      {quantity > 0 && onRemove && (
+                        <button
+                          type="button"
+                          className="catalogue-browser-remove"
+                          aria-label={`Remove ${item.name} from cart`}
+                          onClick={() => onRemove(item)}
+                        >
+                          <LuTrash2 size={14} aria-hidden="true" />
+                          Remove
+                        </button>
+                      )}
                       <button
                         type="button"
                         className="catalogue-browser-request"

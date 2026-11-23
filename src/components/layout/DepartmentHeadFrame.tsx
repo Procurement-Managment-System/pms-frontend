@@ -123,7 +123,7 @@ export function DepartmentHeadFrame({
             onOpenConfigurationChange={() => topBar.openPage('Notifications')}
             onCheckoutCart={topBar.checkoutCart}
           />
-          <main className={mainClassName}>{children}</main>
+          <main className={cx('workspace-main', mainClassName)}>{children}</main>
         </div>
       </div>
     </div>

@@ -7,6 +7,7 @@ import type {
 import { KIND_REQUIRED, amountKeyFor, createItem } from '../../types/requisition.ts';
 import { ApiError } from './ApiClient.ts';
 import type { RequisitionRecord } from './requisitions.ts';
+import { urgencyForDate } from '../../utils/requisitionUrgency.ts';
 
 export interface RequisitionRequest {
   title: string;
@@ -66,7 +67,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 /** Translates between the form's shape and the Django API's shape. */
 export class RequisitionMapper {
   static toRequest(form: RequisitionPayload): RequisitionRequest {
-    const isEmergency = form.priority === 'emergency';
+    const isEmergency = urgencyForDate(form.requiredDate) === 'emergency';
     const amountKey = amountKeyFor(form.requestKind || 'goods');
     return {
       title: form.title,

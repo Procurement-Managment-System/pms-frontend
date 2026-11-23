@@ -4,6 +4,15 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-23
 
+### Approved catalogue cleanup, shared page gutters and date-based urgency
+
+- Simplified Item Categorization to its catalogue browser. Removed the three analytics cards, campus/department/date filters and inline requisition/draft panels, together with their unused state, API queries and styles. Preserved search, category/type/sort controls, progressive loading, permission-gated administration actions, Other, cart quantities and checkout. The page count now reflects the current basket.
+- Added the shared `workspace-main` spacing contract across both app shells: 24px desktop gutters, 16px on small screens and a 1500px content limit. Removed duplicate outer padding from common dashboard frames. Widened requisition forms to match dashboard content instead of the earlier 960px limit; panel padding and navigation remain intact.
+- Replaced manual priority and emergency controls with the shared required-date field in both form variants. Frontend validation rejects past dates and derives emergency urgency for today through three Kampala calendar days ahead; later dates are normal. Retained emergency explanation, draft/API error handling, attachments, delegation and existing routes.
+- Frontend-only as requested: backend edits were removed and no application database migration was applied. The current backend does not persist the selected date or independently enforce the date rule; a reopened draft may need its date entered again. The existing emergency flag is submitted through the unchanged API.
+- Saved the approved preview and updated the team guide.
+- Validation: production type-check/build and final bundle passed, along with 13 component/interaction checks and 31 form/API/cart logic checks. Browser scenarios passed for all 11 role gutters plus requester/Department Head catalogue/form alignment and urgency boundaries (13 scenarios; two startup checks passed with a longer wait). Inspected desktop and mobile screenshots and rechecked the final compact catalogue styling. Backend repository is clean.
+
 ### Approved shared sidebar collapse and create shortcut
 
 - Applied the approved navigation preview across the shared sidebar: an edge-chevron toggle, a 248px labelled menu and 72px icon rail, fixed icon slots, unobscured labels/tooltips and a compact help control. Retained category accordions, account/appearance controls, permissions and every existing destination. Removed conflicting older collapse rules.

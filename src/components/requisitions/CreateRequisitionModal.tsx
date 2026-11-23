@@ -3,13 +3,14 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'r
 import { AttachmentPreviewList, useLocalFilePreviews } from '../Requests/AttachmentPreview.tsx';
 import { useCatalogueCart } from '../procurement/CatalogueCart.tsx';
 import { cartToRequisition, consumeCartSelection } from '../../utils/catalogueCart.ts';
-import { LuCircleCheck, LuMessageCircle, LuPlus, LuTriangleAlert } from 'react-icons/lu';
+import { LuCircleCheck, LuMessageCircle, LuPlus } from 'react-icons/lu';
 import type { RequisitionPayload } from '../../types';
 import { NonCatalogueRequestForm } from '../department-head/NonCatalogueRequestForm.tsx';
 import { ClarificationPanel } from './ClarificationPanel.tsx';
 import { FormField, SectionCard } from './formPrimitives.tsx';
 import { ItemRow } from './ItemRow.tsx';
 import { CatalogueItemPicker } from './CatalogueItemPicker.tsx';
+import { RequiredDateField } from './RequiredDateField.tsx';
 import { RequestKindSelector } from './RequestKindSelector.tsx';
 import {
   PRIORITIES,
@@ -396,44 +397,11 @@ export function CreateRequisitionForm({
                       )}
                     </FormField>
 
-                    <FormField id="priority" label="Priority">
-                      {(control) => (
-                        <SearchableSelect
-                          {...control}
-                          value={form.priority}
-                          onChange={(e) =>
-                            setField('priority', e.target.value as RequisitionPayload['priority'])
-                          }
-                        >
-                          {PRIORITIES.map((option) => (
-                            <option key={option.value} value={option.value}>
-                              {option.label}
-                            </option>
-                          ))}
-                        </SearchableSelect>
-                      )}
-                    </FormField>
-
-                    <div className="requisition-emergency requisition-field-wide">
-                      <label htmlFor="emergency-request">
-                        <input
-                          id="emergency-request"
-                          type="checkbox"
-                          checked={isEmergency}
-                          aria-describedby="emergency-request-help"
-                          onChange={(event) =>
-                            setField('priority', event.target.checked ? 'emergency' : 'normal')
-                          }
-                        />
-                        <LuTriangleAlert size={18} aria-hidden="true" />
-                        <span>
-                          <strong>Emergency request</strong>
-                          <small id="emergency-request-help">
-                            Requires a justification and uses the expedited approval route.
-                          </small>
-                        </span>
-                      </label>
-                    </div>
+                    <RequiredDateField
+                      value={form.requiredDate}
+                      onChange={(value) => setField('requiredDate', value)}
+                      error={getFieldError('requiredDate')}
+                    />
                     {(isEmergency || form.emergencyJustification.trim()) && (
                       <FormField
                         id="emergency-justification"
@@ -631,23 +599,6 @@ export function CreateRequisitionForm({
                   description="Add special instructions."
                 >
                   <div className="space-y-4">
-                    <FormField
-                      id="required-date"
-                      label="Required delivery / service date"
-                      error={getFieldError('requiredDate')}
-                    >
-                      {(control) => (
-                        <input
-                          {...control}
-                          className={control.className}
-                          type="date"
-                          required={isEmergency}
-                          value={form.requiredDate}
-                          onChange={(e) => setField('requiredDate', e.target.value)}
-                        />
-                      )}
-                    </FormField>
-
                     <FormField
                       id="documents"
                       label="Supporting documents"

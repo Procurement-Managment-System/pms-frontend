@@ -66,6 +66,7 @@ function setup(ownerScoped = false, delegated = false) {
       onClose={vi.fn()}
       initialValues={{
         title: 'Custom clinic trolley',
+        requiredBy: '2030-01-10',
         itemType: 'Goods',
         itemName: 'Clinic trolley',
         details: 'A trolley with lockable wheels',

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { LuSend, LuTriangleAlert, LuX } from 'react-icons/lu';
+import { LuSend, LuX } from 'react-icons/lu';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
 import { useRequesterOrganisation } from '../../hooks/requisitions/useRequesterOrganisation.ts';
 import { requisitionsApi, type DraftPayload } from '../../api/requisitions/requisitions.ts';
@@ -11,6 +11,8 @@ import { MAX_SUPPORTING_DOCUMENT_SIZE } from '../../utils/requisitionFormUtils.t
 import { Button, PageHeader, SearchableSelect } from '../../design-system/index.ts';
 import { RequisitionStepper, REQUISITION_STEPS } from '../requisitions/RequisitionStepper.tsx';
 import { SectionCard } from '../requisitions/formPrimitives.tsx';
+import { RequiredDateField } from '../requisitions/RequiredDateField.tsx';
+import { requiredDateError, urgencyForDate } from '../../utils/requisitionUrgency.ts';
 import { RequestKindSelector } from '../requisitions/RequestKindSelector.tsx';
 
 type ItemType = 'Goods' | 'Services';
@@ -94,7 +96,11 @@ export function NonCatalogueRequestForm({
   initialValues,
   requestItems = [],
 }: NonCatalogueRequestFormProps) {
-  const [values, setValues] = useState<FormValues>(() => ({ ...emptyForm, ...initialValues }));
+  const [formValues, setValues] = useState<FormValues>(() => ({ ...emptyForm, ...initialValues }));
+  const values: FormValues = {
+    ...formValues,
+    priority: urgencyForDate(formValues.requiredBy) === 'emergency' ? 'Emergency' : 'Normal',
+  };
   const [step, setStep] = useState(1);
   const [furthestStep, setFurthestStep] = useState(1);
   const stepPanel = useRef<HTMLDivElement>(null);
@@ -286,6 +292,12 @@ export function NonCatalogueRequestForm({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (inFlight.current || submissionState === 'submitted') return;
+    for (let candidate = 1; candidate <= 4; candidate++) {
+      if (!validateStep(candidate)) {
+        setStep(candidate);
+        return;
+      }
+    }
     const delegate = userOptions.find((user) => String(user.id) === values.delegate);
     if (values.delegateTechnicalSpecifications && !delegate) {
       setDelegateError('Select a delegate from the list before submitting.');
@@ -403,8 +415,7 @@ export function NonCatalogueRequestForm({
       !userOptions.some((user) => String(user.id) === values.delegate)
     )
       message = 'Select a delegate from the list before continuing.';
-    if (candidate === 4 && values.priority === 'Emergency' && !values.requiredBy)
-      message = 'Choose a required date for this emergency request.';
+    if (candidate === 1 && !message) message = requiredDateError(values.requiredBy) || '';
     if (message) {
       setNotice(message);
       setNoticeKind('error');
@@ -550,36 +561,10 @@ export function NonCatalogueRequestForm({
                       onChange={(e) => update('category', e.target.value)}
                     />
                   </label>
-                  <label className="purchase-field">
-                    <span>Priority</span>
-                    <SearchableSelect
-                      data-ds=""
-                      value={values.priority}
-                      onChange={(e) => update('priority', e.target.value as FormValues['priority'])}
-                    >
-                      <option>Normal</option>
-                      <option>Emergency</option>
-                    </SearchableSelect>
-                  </label>
-                  <div className="requisition-emergency requisition-field-wide">
-                    <label>
-                      <input
-                        data-ds=""
-                        type="checkbox"
-                        checked={values.priority === 'Emergency'}
-                        onChange={(e) =>
-                          update('priority', e.target.checked ? 'Emergency' : 'Normal')
-                        }
-                      />
-                      <LuTriangleAlert size={18} aria-hidden="true" />
-                      <span>
-                        <strong>Emergency request</strong>
-                        <small>
-                          Requires a justification and uses the expedited approval route.
-                        </small>
-                      </span>
-                    </label>
-                  </div>
+                  <RequiredDateField
+                    value={values.requiredBy}
+                    onChange={(value) => update('requiredBy', value)}
+                  />
                 </div>
                 <RequestKindSelector
                   value={
@@ -843,16 +828,6 @@ export function NonCatalogueRequestForm({
                       value={values.costCentre}
                       onChange={(e) => update('costCentre', e.target.value)}
                       placeholder="Enter cost centre code or name"
-                    />
-                  </label>
-                  <label className="purchase-field non-catalogue-field-wide">
-                    <span>Required delivery / service date</span>
-                    <input
-                      data-ds=""
-                      required={values.priority === 'Emergency'}
-                      type="date"
-                      value={values.requiredBy}
-                      onChange={(e) => update('requiredBy', e.target.value)}
                     />
                   </label>
                   <label className="purchase-field non-catalogue-field-wide">
