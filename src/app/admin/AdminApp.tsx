@@ -776,6 +776,7 @@ export function AdminApp({
         </main>
         {reportIssueOpen && (
           <ReportIssueModal
+            available={access.id !== 'store-manager'}
             campuses={campusApi.records.map((item) => item.name)}
             onClose={() => setReportIssueOpen(false)}
             onSubmitted={() => {
