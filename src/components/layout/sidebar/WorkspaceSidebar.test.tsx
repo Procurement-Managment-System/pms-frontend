@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { LuBuilding2, LuClipboardList, LuFileText } from 'react-icons/lu';
 import { WorkspaceSidebar } from './WorkspaceSidebar.tsx';
 import { logout } from '../../../services/logout.ts';
+import { Sidebar } from './Sidebar.tsx';
 
 vi.mock('../../../services/logout.ts', () => ({ logout: vi.fn(async () => undefined) }));
 beforeEach(() => {
@@ -94,4 +95,40 @@ it('preserves account and help actions and hides ungranted user-directory access
   expect(logout).toHaveBeenCalled();
   await userEvent.click(screen.getByRole('button', { name: /Need a hand/ }));
   expect(actions.onNeedHelp).toHaveBeenCalled();
+});
+
+it('preserves department-head routes, badges and role preview through the shared sidebar', async () => {
+  const navigate = vi.fn();
+  render(
+    <Sidebar
+      look="operations"
+      role="department-head"
+      page="approvals"
+      dark={false}
+      sidebar={false}
+      navigate={navigate}
+      setSidebar={vi.fn()}
+      toggleTheme={vi.fn()}
+      showDashboard={false}
+      showCreateRequisition={false}
+      onCreateRequisition={vi.fn()}
+      onNeedHelp={vi.fn()}
+      badges={{ approvals: 7 }}
+      preview={<button type="button">Role preview</button>}
+      items={[
+        { label: 'overview', displayLabel: 'Overview', icon: LuBuilding2 },
+        { label: 'approvals', displayLabel: 'Approvals', icon: LuClipboardList },
+      ]}
+      requestItems={[{ label: 'drafts', displayLabel: 'Drafts', icon: LuFileText }]}
+    />,
+  );
+  expect(screen.getByRole('button', { name: 'Approvals 7' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await userEvent.click(screen.getByRole('button', { name: 'My requests' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Drafts' }));
+  expect(navigate).toHaveBeenCalledWith('drafts');
+  await userEvent.click(screen.getByText('Account & appearance'));
+  expect(screen.getByRole('button', { name: 'Role preview' })).toBeVisible();
 });

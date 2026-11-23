@@ -16,6 +16,7 @@ import {
 } from '../src/config/navigation.ts';
 
 interface SidebarProps {
+  role: string;
   page: string;
   dark: boolean;
   sidebar: boolean;
@@ -23,6 +24,9 @@ interface SidebarProps {
   setSidebar: (open: boolean) => void;
   toggleTheme: () => void;
   items: NavigationItem[];
+  requestItems: NavigationItem[];
+  showDashboard: boolean;
+  onNeedHelp: () => void;
   showCreateRequisition: boolean;
   onCreateRequisition: () => void;
 }
@@ -44,7 +48,9 @@ async function getSidebar() {
   }
 
   if (!sidebarComponent) {
-    const loadedModule = await viteServer.ssrLoadModule('/src/components/layout/sidebar/Sidebar.tsx');
+    const loadedModule = await viteServer.ssrLoadModule(
+      '/src/components/layout/sidebar/Sidebar.tsx',
+    );
     assert.equal(typeof loadedModule.Sidebar, 'function');
     sidebarComponent = loadedModule.Sidebar as ComponentType<SidebarProps>;
   }
@@ -56,6 +62,7 @@ async function renderSidebar(page: string) {
   const Sidebar = await getSidebar();
   return renderToStaticMarkup(
     createElement(Sidebar, {
+      role: 'system-admin',
       page,
       dark: true,
       sidebar: false,
@@ -63,6 +70,9 @@ async function renderSidebar(page: string) {
       setSidebar: () => {},
       toggleTheme: () => {},
       items: navigation,
+      requestItems: requestNavigation,
+      showDashboard: true,
+      onNeedHelp: () => {},
       showCreateRequisition: true,
       onCreateRequisition: () => {},
     }),
@@ -84,22 +94,28 @@ test('sidebar groups open one at a time and can both be collapsed', () => {
   assert.equal(openGroup, null);
 });
 
-test('sidebar keeps both section headers visible and renders the active section expanded', async () => {
+test('sidebar keeps category headers visible and renders the active section expanded', async () => {
   const markup = await renderSidebar('Item Categorization');
 
   assert.match(markup, /aria-expanded="false"/);
   assert.match(markup, /aria-expanded="true"/);
-  for (const item of requestNavigation) assert.match(markup, new RegExp(item.label));
+  for (const { label, displayLabel } of requestNavigation)
+    assert.ok(
+      markup.includes(
+        displayLabel ||
+          (label === 'Requests' ? 'My requests' : label === 'Drafts' ? 'My drafts' : label),
+      ),
+    );
   assert.match(markup, /ADMINISTRATION/);
-  assert.match(markup, /REQUESTS/);
+  assert.match(markup, /My requests/);
 });
 
-test('create requisition is nested under the Requests section', async () => {
+test('new request is nested under the My requests category', async () => {
   const markup = await renderSidebar('Requests');
-  const requestsStart = markup.indexOf('id="requests-navigation"');
-  const createIndex = markup.indexOf('Create Requisition');
+  const requestsStart = markup.indexOf('<span>My requests</span>');
+  const createIndex = markup.indexOf('New request');
   const requestsClose = markup.indexOf('</div>', createIndex);
-  const adminIndex = markup.indexOf('id="administration-navigation"');
+  const adminIndex = markup.indexOf('Organisation &amp; users');
 
   assert.ok(requestsStart >= 0);
   assert.ok(createIndex > requestsStart);
@@ -113,10 +129,10 @@ test('sidebar reserves a non-scrolling footer below menu content', async () => {
   const footerIndex = markup.indexOf('class="sidebar-footer"');
   const settingsIndex = markup.indexOf('Personal settings');
   const logoutIndex = markup.indexOf('Log out');
-  const helpIndex = markup.indexOf('Need Help?');
-  const adminGroupIndex = markup.indexOf('id="administration-navigation"');
-  const dashboardIndex = markup.indexOf('Dashboard');
-  const requestsGroupIndex = markup.indexOf('REQUESTS');
+  const helpIndex = markup.indexOf('Need a hand?');
+  const adminGroupIndex = markup.indexOf('Organisation &amp; users');
+  const dashboardIndex = markup.indexOf('<span>Dashboard</span>');
+  const requestsGroupIndex = markup.indexOf('<span>My requests</span>');
 
   assert.notEqual(sidebarIndex, -1);
   assert.match(markup, /overflow-hidden/);
@@ -124,7 +140,7 @@ test('sidebar reserves a non-scrolling footer below menu content', async () => {
   assert.ok(footerIndex < settingsIndex);
   assert.ok(settingsIndex < logoutIndex);
   assert.ok(logoutIndex < helpIndex);
-  assert.ok(adminGroupIndex < dashboardIndex);
+  assert.ok(dashboardIndex >= 0 && dashboardIndex < adminGroupIndex);
   assert.ok(dashboardIndex < requestsGroupIndex);
 });
 

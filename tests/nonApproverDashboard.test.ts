@@ -238,20 +238,32 @@ test('the shared shell ignores role-specific presentation flags for non-approver
         ),
       ),
     );
-    const classes = html.match(/<aside class="([^"]+)"/)?.[1];
+    const classes = html.match(/<aside[^>]*class="([^"]+)"/)?.[1];
+    assert.ok(classes, role);
     reference ??= classes;
     assert.equal(classes, reference, role);
+    assert.ok(
+      html.includes(
+        role === 'system-admin'
+          ? 'Organisation &amp; users'
+          : role === 'supplier'
+            ? 'Opportunities &amp; activity'
+            : 'My requests',
+      ),
+      role,
+    );
     assert.match(html, /non-approver-shell/);
     assert.doesNotMatch(
       html,
       /app-sidebar--executive|app-sidebar--finance|app-sidebar--budget-holder|app-sidebar--procurement/,
     );
     assert.equal([...html.matchAll(/<span>Dashboard<\/span>/g)].length, 1, role);
-    for (const { label } of items) assert.ok(html.includes(label.replaceAll('&', '&amp;')), label);
+    for (const { label, displayLabel } of items)
+      assert.ok(html.includes((displayLabel || label).replaceAll('&', '&amp;')), label);
   }
 });
 
-test('procurement uses the operational frame with grouped links and a bottom account menu', async () => {
+test('procurement uses the shared grouped sidebar and preserves its request actions', async () => {
   const { AppShell: BaseAppShell } = await load('/src/components/layout/AppShell.tsx');
   const { CatalogueCartProvider } = await load('/src/components/procurement/CatalogueCart.tsx');
   const AppShell = (props: Record<string, unknown>) =>
@@ -305,19 +317,20 @@ test('procurement uses the operational frame with grouped links and a bottom acc
     );
   const dashboardHtml = renderSidebar('Dashboard');
   for (const label of [
-    'Overview',
-    'MAIN',
-    'VENDORS',
-    'FINANCE',
-    'REQUESTS',
-    'operational-account',
-    'Settings',
+    'Dashboard',
+    'Work',
+    'Suppliers',
+    'Orders &amp; delivery',
+    'Reports &amp; activity',
+    'My requests',
+    'requester-sidebar-account',
+    'Personal settings',
   ]) {
     assert.ok(dashboardHtml.includes(label), label);
   }
-  assert.ok(!dashboardHtml.includes('shell-help'));
+  assert.ok(dashboardHtml.includes('shell-help'));
   const requestHtml = renderSidebar('Requests');
-  for (const label of ['Create Requisition', 'My Requests', 'Drafts', 'Item Categorization']) {
+  for (const label of ['New request', 'My requests', 'My drafts', 'Item Categorization']) {
     assert.ok(requestHtml.includes(label), label);
   }
 });

@@ -6,6 +6,9 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ### Requester dashboard and shared navigation
 
+- Rolled the grouped reference sidebar out to every role and page. Consolidated workspace and operations rendering into one implementation and converted the older Department Head purchase-request sidebar into an adapter.
+- Preserved access-filtered destinations, dashboard/overview links, approval badges, Department Head routes, role previews, account identity, appearance, help and sign-out. Kept the top-bar/main-content rollout separate from sidebar adoption.
+- Kept the account panel usable beyond the collapsed icon rail and retained approval-count badges. Verified all-role destination coverage, sidebar routing/group behavior, account actions and requester search with 33 navigation/dashboard checks and eight interaction checks. Production build passed; live browser visual review remains pending.
 - Grouped the admin reference sidebar into Organisation & users, Procurement, System, Reports & support, and My requests. One category opens at a time, active pages open their category automatically, and Dashboard stays directly accessible.
 - Verified the grouped sidebar with three interaction checks and a successful production build.
 - Admin navigation pilot: reused the requester sidebar and top-bar presentation through a shared reference-navigation stylesheet. Admin Dashboard sections stay visible, with working page search and an account/appearance menu.

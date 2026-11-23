@@ -8,35 +8,35 @@ The **admin dashboard is the first migration pilot** using `DashboardFrame`. The
 
 ## Sources of truth
 
-| Concern | Source |
-| --- | --- |
-| Color, spacing, typography, radius, control height | `src/design-system/tokens.css` |
-| Public component imports | `src/design-system/index.ts` |
-| Page frame and one visible page title | `DashboardFrame` and `PageHeader` |
-| Common page copy | `src/design-system/content.ts` |
-| Dashboard typography and spacing | `src/design-system/dashboard.css` through `.gh-design` |
-| Forms, buttons, selects, dialogs, status badges | Existing primitives in `src/design-system/ui` |
-| Shared sidebar frame, navigation and collapse behavior | `src/components/layout/sidebar` |
-| Financial/date formatting | `src/lib/format` |
+| Concern                                                | Source                                                 |
+| ------------------------------------------------------ | ------------------------------------------------------ |
+| Color, spacing, typography, radius, control height     | `src/design-system/tokens.css`                         |
+| Public component imports                               | `src/design-system/index.ts`                           |
+| Page frame and one visible page title                  | `DashboardFrame` and `PageHeader`                      |
+| Common page copy                                       | `src/design-system/content.ts`                         |
+| Dashboard typography and spacing                       | `src/design-system/dashboard.css` through `.gh-design` |
+| Forms, buttons, selects, dialogs, status badges        | Existing primitives in `src/design-system/ui`          |
+| Shared sidebar frame, navigation and collapse behavior | `src/components/layout/sidebar`                        |
+| Financial/date formatting                              | `src/lib/format`                                       |
 
 Do not create a second button, card, modal, input, sidebar, or typography stylesheet for a feature. Extend the existing public component with a documented prop when the requirement is shared. Domain wrappers may compose these primitives; `DashboardButton` is a compatibility adapter around `Button`.
 
 ## Typography and spacing
 
-| Element | Standard |
-| --- | --- |
-| Page title | 28px, bold; one per page |
-| Panel heading | 17px, bold |
-| Body | 14px |
-| Label | 13px |
-| Caption and supporting text | 12px minimum |
-| Main padding | 24px desktop; 16px small screens |
-| Section and panel gap | 20px |
-| Panel padding | 20px |
-| Normal controls | 40px high |
-| Compact table controls | 32px high |
-| Card corners | `--radius-card` |
-| Control corners | `--radius-control` |
+| Element                     | Standard                         |
+| --------------------------- | -------------------------------- |
+| Page title                  | 28px, bold; one per page         |
+| Panel heading               | 17px, bold                       |
+| Body                        | 14px                             |
+| Label                       | 13px                             |
+| Caption and supporting text | 12px minimum                     |
+| Main padding                | 24px desktop; 16px small screens |
+| Section and panel gap       | 20px                             |
+| Panel padding               | 20px                             |
+| Normal controls             | 40px high                        |
+| Compact table controls      | 32px high                        |
+| Card corners                | `--radius-card`                  |
+| Control corners             | `--radius-control`               |
 
 These are tokens, not numbers to repeat in page markup. `DashboardFrame` opts a page into the shared styles. Do not add a second outer padding wrapper. Dashboard cards should grow with content, not hide text in fixed heights. Wide tables scroll within their panel. Summary cards reflow to two columns and panels stack on small screens. Respect reduced motion and keep keyboard focus visible.
 
@@ -64,15 +64,24 @@ Do not turn a static checklist into a count of pending decisions. Do not change 
 
 ```tsx
 import {
-  Button, DashboardFrame, DashboardMetricCard, DashboardPanel, PanelLink,
+  Button,
+  DashboardFrame,
+  DashboardMetricCard,
+  DashboardPanel,
+  PanelLink,
 } from '../design-system/index.ts';
 import { LuFilePlus } from 'react-icons/lu';
 
 export function ExampleDashboard({ total, onCreate, onViewAll, children }) {
   return (
-    <DashboardFrame title="Requests" actions={
-      <Button iconStart={<LuFilePlus />} onClick={onCreate}>New request</Button>
-    }>
+    <DashboardFrame
+      title="Requests"
+      actions={
+        <Button iconStart={<LuFilePlus />} onClick={onCreate}>
+          New request
+        </Button>
+      }
+    >
       <DashboardMetricCard label="Total requests" value={total} icon={LuFilePlus} tone="brand" />
       <DashboardPanel title="Recent requests" action={<PanelLink onClick={onViewAll} />}>
         {children}
@@ -97,7 +106,7 @@ For forms, use `FormField` with `Input`, `Select`, `SearchableSelect`, `NumberIn
 7. Run the appropriate focused tests, `npm run build`, and `git diff --check`. Update `CHANGELOG.md` with the migrated page and remaining work.
 8. Commit completed critical work under the user's Git name/email. **Never push.**
 
-Review the pilot before expanding the rollout. Remaining roles: Budget Holder, Finance, Procurement Officer, Department Head, Executive/CFO, Store Manager, Supplier and Board. Do not remove legacy CSS until every consumer has migrated.
+All role sidebars share the navigation design. Review the main-content pilot before expanding page-content changes to Budget Holder, Finance, Procurement Officer, Department Head, Executive/CFO, Store Manager, Supplier and Board. Do not remove legacy CSS until every consumer has migrated.
 
 ## Maintenance rules
 
@@ -105,9 +114,13 @@ Review the pilot before expanding the rollout. Remaining roles: Budget Holder, F
 
 Admin sidebar categories are defined by `adminGroups` in `src/components/layout/sidebar/navGroups.ts`: Organisation & users, Procurement, System, Reports & support, and My requests. Keep Dashboard outside the accordion. Only one category opens at a time; the current page's category opens on navigation. Empty categories are omitted, and the icon-only rail keeps destinations accessible. Reuse `NavGroupToggle` for keyboard operation and expanded-state announcements.
 
-`AppShell` opts the requester and the **admin Dashboard page only** into `.reference-navigation`. Its shared sidebar and top-bar rules live in `src/design-system/referenceNavigation.css`; do not copy requester CSS to another role. Sidebar destinations still come from the role's access-filtered navigation lists. The admin page finder searches those allowed destinations locally. It does not search database records or bypass access checks.
+Every page and role now uses the same grouped sidebar through `Sidebar` and `WorkspaceSidebar`. The `.reference-sidebar-shell` marker applies sidebar geometry and typography; the separate `.reference-navigation` marker still limits the top-bar pilot to the requester and admin Dashboard. Do not enable the top-bar pilot when changing only a sidebar. Shared rules live in `src/design-system/referenceNavigation.css`.
 
-The pilot aligns the main page with the shell using the same panel, background, border, type and padding tokens. The admin New request action is supplied to `DashboardFrame` through the existing page-action context instead of being duplicated in the top bar. Other admin pages keep their previous navigation presentation until this pilot is reviewed.
+`referenceSidebarMenu` groups the caller's permitted destinations by role and keeps its dashboard/overview directly accessible. It must preserve each supplied destination exactly once. Department Head adapters retain their original route callbacks and approval badges. Empty groups are omitted; one group opens at a time, and the current page opens its group. Account controls retain signed-in identity, appearance, role preview, settings and sign-out. The older operations and purchase-request sidebars are compatibility adapters, not separate UI implementations.
+
+The admin page finder searches allowed destinations locally. It does not search database records or bypass access checks.
+
+The admin main-content pilot uses the same panel, background, border, type and padding tokens. New request is supplied to `DashboardFrame` through the page-action context instead of being duplicated in the top bar. Other pages retain their existing main-content and top-bar layouts while sharing the new sidebar.
 
 This guide and ADR 0005 supersede old guidance that requires every role to have identical panels or hardcodes one dashboard geometry. Token, primitive and interaction accessibility tests remain applicable. Avoid tests that force unrelated dashboards to have identical pixels or content.
 

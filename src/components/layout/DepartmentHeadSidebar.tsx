@@ -12,13 +12,7 @@ import { Sidebar } from './sidebar/index.ts';
 import { DepartmentHeadRolePreview } from '../department-head/DepartmentHeadRolePreview.tsx';
 import { useEffect } from 'react';
 export type DepartmentHeadNavPage =
-  | 'overview'
-  | 'approvals'
-  | 'requests'
-  | 'budgets'
-  | 'reports'
-  | 'profile'
-  | 'help';
+  'overview' | 'approvals' | 'requests' | 'budgets' | 'reports' | 'profile' | 'help';
 interface DepartmentHeadSidebarProps {
   activePage: DepartmentHeadNavPage;
   dark: boolean;
@@ -61,11 +55,10 @@ export function DepartmentHeadSidebar(props: DepartmentHeadSidebarProps) {
   }
   return (
     <Sidebar
+      role="department-head"
       look="operations"
       page={
-        props.activePage === 'requests'
-          ? props.activeRequestItem || 'requests'
-          : props.activePage
+        props.activePage === 'requests' ? props.activeRequestItem || 'requests' : props.activePage
       }
       badges={{ approvals: props.approvalCount ?? savedCount }}
       dark={props.dark}

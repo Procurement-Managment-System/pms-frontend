@@ -37,11 +37,12 @@ export function AppShell({ dark, sidebar, header, children, overlays }: AppShell
   ];
   return (
     <div
-      className={`app app-shell ${referenceNavigation ? 'reference-navigation' : ''} ${sharedLayout ? 'non-approver-shell' : 'operations-shell'} grid grid-cols-1 sm:grid-cols-[max-content_minmax(0,1fr)] ${dark ? 'dark' : 'light'}`}
+      className={`app app-shell reference-sidebar-shell ${referenceNavigation ? 'reference-navigation' : ''} ${sharedLayout ? 'non-approver-shell' : 'operations-shell'} grid grid-cols-1 sm:grid-cols-[max-content_minmax(0,1fr)] ${dark ? 'dark' : 'light'}`}
       data-role={profile.id}
     >
       <Sidebar
         {...sidebar}
+        role={profile.id}
         referenceNavigation={referenceNavigation}
         showUserDirectory={profile.pages.includes('Users & Permissions')}
         look={sharedLayout ? 'workspace' : 'operations'}

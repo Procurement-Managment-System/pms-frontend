@@ -1,4 +1,67 @@
 /* Shared reference sidebar: compact brand, selected links and grouped navigation. */
+#root .department-head-screen .app-sidebar.reference-sidebar {
+  padding: 16px 14px !important;
+  background: var(--panel) !important;
+  border-right: 1px solid var(--line);
+}
+#root .app.app-shell.reference-sidebar-shell,
+#root .department-head-screen:has(.reference-sidebar) {
+  --workspace-sidebar-width: 248px;
+}
+#root .reference-sidebar {
+  font-family: Arial, sans-serif;
+  color: var(--content);
+}
+/* Let the account panel extend beyond the collapsed icon rail. */
+#root .reference-sidebar:has(.requester-sidebar-account[open]) {
+  overflow: visible;
+}
+#root .reference-sidebar .requester-sidebar-account {
+  z-index: 2;
+}
+#root .reference-sidebar[data-collapsed='true'] .operational-nav-count {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 1px 4px;
+  font-size: 10px;
+  color: var(--color-brand-700);
+  background: var(--color-brand-50);
+}
+.reference-account-identity {
+  display: grid;
+  gap: 4px;
+  padding: 8px 6px 12px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.reference-account-identity small {
+  color: var(--muted);
+}
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .reference-account-identity
+  strong {
+  font-size: 13px !important;
+}
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .reference-account-identity
+  small {
+  font-size: 12px !important;
+}
+.requester-account-actions {
+  max-height: min(60dvh, 360px);
+  overflow-y: auto;
+}
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .sidebar-action-error {
+  margin: 8px;
+  color: var(--color-danger-text);
+  font-size: 12px !important;
+}
 #root .app.app-shell.reference-navigation {
   --workspace-sidebar-width: 248px;
   --font-navigation: 15px;
@@ -87,19 +150,31 @@
   margin: 8px;
   color: var(--muted);
 }
-#root .app.reference-navigation .requester-navigation .reference-secondary-heading {
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .requester-navigation
+  .reference-secondary-heading {
   margin-top: 24px;
 }
-#root .app.reference-navigation :is(.requester-sidebar-account, .shell-help) {
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  :is(.requester-sidebar-account, .shell-help) {
   flex-shrink: 0;
 }
-#root .app.reference-navigation .sidebar-navigation {
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .sidebar-navigation {
   scrollbar-width: thin;
 }
-#root .app.reference-navigation .reference-nav-section {
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .reference-nav-section {
   margin-top: 6px;
 }
-#root .app.reference-navigation .reference-nav-section .nav-group-toggle {
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .reference-nav-section
+  .nav-group-toggle {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -115,18 +190,31 @@
   letter-spacing: 0;
   cursor: pointer;
 }
-#root .app.reference-navigation .reference-nav-section .nav-group-toggle span {
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .reference-nav-section
+  .nav-group-toggle
+  span {
   font-size: 13px !important;
   font-weight: 600;
 }
-#root .app.reference-navigation .reference-nav-section .nav-group-toggle:hover {
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .reference-nav-section
+  .nav-group-toggle:hover {
   background: var(--surface);
   color: var(--content);
 }
-#root .app.reference-navigation .reference-nav-section .nav-group-toggle[aria-expanded='true'] {
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .reference-nav-section
+  .nav-group-toggle[aria-expanded='true'] {
   color: var(--color-brand-700);
 }
-#root .app.dark.reference-navigation .reference-nav-section .nav-group-toggle[aria-expanded='true'] {
+#root
+  .app.dark.reference-sidebar-shell
+  .reference-nav-section
+  .nav-group-toggle[aria-expanded='true'] {
   color: var(--color-brand-200);
 }
 .reference-nav-section .nav-group-toggle svg {
@@ -142,14 +230,24 @@
 .reference-nav-items[hidden] {
   display: none;
 }
-#root .app.reference-navigation .reference-nav-items .nav-item {
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .reference-nav-items
+  .nav-item {
   min-height: 38px;
   padding: 8px 12px;
 }
-#root .app.reference-navigation .reference-nav-items .nav-item span {
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .reference-nav-items
+  .nav-item
+  span {
   font-size: 14px !important;
 }
-#root .app.reference-navigation .app-sidebar[data-collapsed='true'] .reference-nav-items {
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .app-sidebar[data-collapsed='true']
+  .reference-nav-items {
   padding: 0;
 }
 #root .app.reference-navigation .admin-dashboard-pilot {
@@ -175,30 +273,37 @@
 #root .app.reference-navigation .reference-page-results span {
   font-size: 13px !important;
 }
-#root .app.reference-navigation .requester-brand {
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .requester-brand {
   font-family: Arial, sans-serif;
 }
 #root
-  .app.reference-navigation
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
   :is(.reference-page-search, .requester-sidebar-account)
   :is(button, input, summary):focus-visible {
   outline: 2px solid var(--color-brand-500);
   outline-offset: 2px;
 }
-#root .app.app-shell.reference-navigation:has(.app-sidebar[data-collapsed='true']) {
+#root .app.app-shell.reference-sidebar-shell:has(.app-sidebar[data-collapsed='true']) {
   --workspace-sidebar-width: 72px;
 }
-#root .app.app-shell.reference-navigation .app-sidebar {
+#root .app.app-shell.reference-sidebar-shell .app-sidebar {
   padding: 16px 14px !important;
 }
-#root .app.app-shell.light[data-role='general-user'] .app-sidebar {
+#root .app.app-shell.light.reference-sidebar-shell .app-sidebar {
   --shell: white;
   background: white !important;
 }
-#root .app.reference-navigation .sidebar-heading {
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .sidebar-heading {
   height: 98px;
 }
-#root .app.reference-navigation .sidebar-heading .brand {
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .sidebar-heading
+  .brand {
   display: block;
   margin: 10px 12px 0;
 }
@@ -218,16 +323,24 @@
   display: grid;
   gap: 4px;
 }
-#root .app.reference-navigation .requester-brand strong {
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .requester-brand
+  strong {
   color: var(--content);
   font-size: 18px !important;
 }
-#root .app.reference-navigation .requester-brand small {
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .requester-brand
+  small {
   color: var(--muted);
   font-size: 11px !important;
   letter-spacing: 0.8px;
 }
-#root .app.reference-navigation .sidebar-collapse-control {
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .sidebar-collapse-control {
   top: 7px;
   left: auto;
   right: 7px;
@@ -237,27 +350,45 @@
   background: transparent;
   padding: 2px;
 }
-#root .app.reference-navigation .requester-workspace-heading {
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .requester-workspace-heading {
   margin: 0 14px 16px;
   font-size: 11px !important;
   font-weight: 700;
   letter-spacing: 1px;
 }
-#root .app.reference-navigation .requester-navigation .nav-item {
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .requester-navigation
+  .nav-item {
   min-height: 44px;
   margin: 3px 0;
   padding: 10px 20px;
   gap: 12px;
 }
-#root .app.reference-navigation .requester-navigation .nav-item.selected,
-#root .app.reference-navigation .requester-navigation .nav-item.selected :is(span, svg) {
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .requester-navigation
+  .nav-item.selected,
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .requester-navigation
+  .nav-item.selected
+  :is(span, svg) {
   color: var(--color-brand-700) !important;
   background: var(--color-brand-50) !important;
 }
-#root .app.reference-navigation .requester-navigation .nav-item.selected {
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .requester-navigation
+  .nav-item.selected {
   position: relative;
 }
-#root .app.reference-navigation .requester-navigation .nav-item.selected::before {
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .requester-navigation
+  .nav-item.selected::before {
   position: absolute;
   left: 0;
   top: 0;
@@ -267,23 +398,35 @@
   background: var(--color-brand-500);
   content: '';
 }
-#root .app.reference-navigation .requester-navigation .nav-item span {
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .requester-navigation
+  .nav-item
+  span {
   font-size: 15px !important;
   min-width: 0;
   white-space: normal !important;
   line-height: 1.35 !important;
 }
-#root .app.reference-navigation .shell-help {
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .shell-help {
   margin-top: 12px;
   padding: 18px;
   min-height: 120px;
   border-radius: 12px;
 }
-#root .app.reference-navigation .shell-help strong {
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .shell-help
+  strong {
   margin-bottom: 16px;
   font-size: 15px !important;
 }
-#root .app.reference-navigation .shell-help span {
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .shell-help
+  span {
   font-size: 13px !important;
   line-height: 1.7;
 }
@@ -300,7 +443,11 @@
   cursor: pointer;
   list-style: none;
 }
-#root .app.reference-navigation .requester-sidebar-account summary span {
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .requester-sidebar-account
+  summary
+  span {
   font-size: 12px !important;
 }
 .requester-sidebar-account summary::-webkit-details-marker {
@@ -361,32 +508,51 @@
     width: 100%;
   }
 }
-#root .app.reference-navigation .app-sidebar[data-collapsed='true'] {
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .app-sidebar[data-collapsed='true'] {
   --workspace-sidebar-width: 72px;
 }
-#root .app.app-shell.reference-navigation .app-sidebar[data-collapsed='true'] {
+#root .app.app-shell.reference-sidebar-shell .app-sidebar[data-collapsed='true'] {
   padding: 8px !important;
 }
-#root .app.reference-navigation .app-sidebar[data-collapsed='true'] .requester-brand > img {
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .app-sidebar[data-collapsed='true']
+  .requester-brand
+  > img {
   width: 36px;
   height: 36px;
 }
-#root .app.reference-navigation .app-sidebar[data-collapsed='true'] .requester-brand > span,
 #root
-  .app.reference-navigation
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .app-sidebar[data-collapsed='true']
+  .requester-brand
+  > span,
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
   .app-sidebar[data-collapsed='true']
   .requester-sidebar-account
   summary
   span {
   display: none;
 }
-#root .app.reference-navigation .app-sidebar[data-collapsed='true'] .requester-brand {
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .app-sidebar[data-collapsed='true']
+  .requester-brand {
   justify-content: center;
 }
-#root .app.reference-navigation .app-sidebar[data-collapsed='true'] .brand {
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .app-sidebar[data-collapsed='true']
+  .brand {
   margin: 0;
 }
-#root .app.reference-navigation .app-sidebar[data-collapsed='true'] .requester-account-actions {
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .app-sidebar[data-collapsed='true']
+  .requester-account-actions {
   width: 200px;
 }
 

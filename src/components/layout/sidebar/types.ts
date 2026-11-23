@@ -2,15 +2,11 @@ import type { ReactNode } from 'react';
 import type { NavigationItem } from '../../../config/navigation.ts';
 import type { Navigate } from '../../../types';
 
-/**
- * The two sidebar looks:
- * - `workspace`: System Admin, General User and Supplier (dashboard template A).
- * - `operations`: every other role, including the Department Head (template B).
- */
+/** Compatibility hints for callers; both now render the same grouped sidebar. */
 export type SidebarLook = 'workspace' | 'operations';
 
 export interface SidebarProps {
-  /** Opt into the approved shared navigation design during gradual rollout. */
+  /** Legacy compatibility flag; all sidebars now use the shared reference design. */
   referenceNavigation?: boolean;
   showUserDirectory?: boolean;
   look?: SidebarLook;
@@ -26,16 +22,16 @@ export interface SidebarProps {
   items?: NavigationItem[];
   requestItems?: NavigationItem[];
   showDashboard?: boolean;
-  /** Operations look: fallback name when there is no signed-in or saved name. */
+  /** Fallback name when there is no signed-in or saved name. */
   profileName?: string;
-  /** Operations look: the role shown under the account name. */
+  /** The role shown under the account name. */
   profileRole?: string;
   showCreateRequisition: boolean;
   onCreateRequisition: () => void;
   onNeedHelp: () => void;
-  /** Operations look: extra content at the top of the account menu (the role preview). */
+  /** Extra content at the top of the account menu (the role preview). */
   preview?: ReactNode;
-  /** Operations look: counts shown next to items, keyed by item label. */
+  /** Counts shown next to items, keyed by item label. */
   badges?: Record<string, number>;
 }
 
