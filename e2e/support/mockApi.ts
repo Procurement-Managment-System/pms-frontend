@@ -58,7 +58,16 @@ export async function mockApi(
       return route.fulfill({ status: 403, json: { detail: 'Browser tests cannot change data.' } });
     }
     if (path.startsWith('/api/frontend/dashboard')) return route.fulfill({ json: emptyDashboard });
-    if (path.startsWith('/api/users/me')) return route.fulfill({ json: user });
+    if (path.startsWith('/api/users/me')) return route.fulfill({ json: {
+      username: user.name, full_name: user.name, first_name: user.name, last_name: '', email: user.email, phone: '', photo_url: '',
+    } });
+    if (path === '/api/suppliers/me/') return route.fulfill({ json: {
+      id: 1, status: 'ACTIVE', name, email: user.email, contact_person: '', phone: '', address: '',
+      registration_number: '', tax_id: '', city: '', country: '', postal_code: '', website: '', business_type: '',
+    } });
+    if (path === '/api/requisition-lookups/requester/') return route.fulfill({
+      json: { campus: '', department: '', department_name: '', message: 'No requester assignment in this test.' },
+    });
     if (path.startsWith('/api/budget-items/')) return route.fulfill({ json: EMPTY_PAGE });
     if (path.startsWith('/api/requisitions/budget-exceptions/')) {
       return route.fulfill({ json: { requests: [], routes: [] } });
