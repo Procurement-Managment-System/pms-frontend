@@ -24,3 +24,21 @@ it('does not approve until the user confirms', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Approve request' }));
   expect(confirm).toHaveBeenCalledOnce();
 });
+
+it('enforces a configured minimum and keeps the conflict visible', async () => {
+  const confirm = vi.fn().mockRejectedValue(new ApiError('Refresh the request and try again.', 409));
+  render(<FinanceDecisionDialog
+    decision="return"
+    reasonOptions={{ label: 'Return reason', minLength: 10, maxLength: 1000, description: 'Explain what needs to change.' }}
+    onClose={vi.fn()}
+    onConfirm={confirm}
+  />);
+  const reason = screen.getByLabelText('Return reason');
+  const submit = screen.getByRole('button', { name: 'Send back for changes' });
+  await userEvent.type(reason, 'Fix');
+  expect(submit).toBeDisabled();
+  await userEvent.type(reason, ' the quantity');
+  await userEvent.click(submit);
+  expect(confirm).toHaveBeenCalledWith('Fix the quantity');
+  expect(await screen.findByRole('alert')).toHaveTextContent('Refresh the request and try again.');
+});

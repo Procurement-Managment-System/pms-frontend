@@ -1,3 +1,4 @@
+import { FinanceDecisionDialog } from '../components/finance/FinanceDecisionDialog.tsx';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   LuArrowUpDown,
@@ -61,9 +62,7 @@ export function DepartmentHeadApprovalsPage({
   const [historyError, setHistoryError] = useState('');
   const [approvalTarget, setApprovalTarget] = useState<RequisitionRecord | null>(null);
   const [returnTarget, setReturnTarget] = useState<RequisitionRecord | null>(null);
-  const [returnReason, setReturnReason] = useState('');
   const [rejectTarget, setRejectTarget] = useState<RequisitionRecord | null>(null);
-  const [rejectReason, setRejectReason] = useState('');
   const [decisionBusy, setDecisionBusy] = useState(false);
   const [decisionError, setDecisionError] = useState('');
   const decisionInFlight = useRef(false);
@@ -184,54 +183,18 @@ export function DepartmentHeadApprovalsPage({
     }
   }
 
-  async function submitReturn() {
-    if (!returnTarget || decisionInFlight.current) return;
-    const reason = returnReason.trim();
-    if (reason.length < 10) {
-      setDecisionError('Enter a return reason of at least 10 characters.');
-      return;
-    }
-    if (!acquireApprovalDecisionLock(decisionInFlight)) return;
+  async function submitReason(target: RequisitionRecord, action: 'return' | 'reject', reason: string) {
+    if (!acquireApprovalDecisionLock(decisionInFlight)) throw new Error('A decision is already saving.');
     setDecisionBusy(true);
-    setDecisionError('');
     try {
-      const updated = await source.returnForRevision(returnTarget.id, reason);
+      const updated = action === 'return'
+        ? await source.returnForRevision(target.id, reason)
+        : await source.reject(target.id, reason);
       setRecords((current) => current.map((record) => record.id === updated.id ? updated : record));
       setSessionDecidedIds((current) => current.includes(updated.id) ? current : [...current, updated.id]);
-      emitToast(`${requestCode(updated.id)} returned for revision. The requester can now see your reason.`);
-      setReturnTarget(null);
-      setReturnReason('');
-    } catch (reason: unknown) {
-      const message = reason instanceof Error && reason.message ? reason.message : 'The request could not be returned. Please try again.';
-      setDecisionError(message);
-      emitToast(message, 'error');
-    } finally {
-      decisionInFlight.current = false;
-      setDecisionBusy(false);
-    }
-  }
-
-  async function submitReject() {
-    if (!rejectTarget || decisionInFlight.current) return;
-    const reason = rejectReason.trim();
-    if (reason.length < 10) {
-      setDecisionError('Enter a rejection reason of at least 10 characters.');
-      return;
-    }
-    if (!acquireApprovalDecisionLock(decisionInFlight)) return;
-    setDecisionBusy(true);
-    setDecisionError('');
-    try {
-      const updated = await source.reject(rejectTarget.id, reason);
-      setRecords((current) => current.map((record) => record.id === updated.id ? updated : record));
-      setSessionDecidedIds((current) => current.includes(updated.id) ? current : [...current, updated.id]);
-      emitToast(`${requestCode(updated.id)} rejected. The requester can review the reason.`);
-      setRejectTarget(null);
-      setRejectReason('');
-    } catch (reason) {
-      const message = reason instanceof Error && reason.message ? reason.message : 'The request could not be rejected. Please try again.';
-      setDecisionError(message);
-      emitToast(message, 'error');
+      emitToast(action === 'return'
+        ? `${requestCode(updated.id)} sent back for changes.`
+        : `${requestCode(updated.id)} rejected.`);
     } finally {
       decisionInFlight.current = false;
       setDecisionBusy(false);
@@ -259,8 +222,8 @@ export function DepartmentHeadApprovalsPage({
       {record.status === 'SUBMITTED' && record.can_review === true && !sessionDecidedIds.includes(record.id) && <ApprovalRowActions className="approval-actions" reference={requestCode(record.id)}
         view={{ onClick: () => review(record) }}
         approve={{ disabled: decisionBusy, onClick: () => { setDecisionError(''); setApprovalTarget(record); } }}
-        reject={{ disabled: decisionBusy, onClick: () => { setDecisionError(''); setRejectReason(''); setRejectTarget(record); } }}
-        returnForRevision={record.can_return === true ? { disabled: decisionBusy, onClick: () => { setDecisionError(''); setReturnReason(''); setReturnTarget(record); } } : returnUnavailableHint ? { unavailable: true, hint: returnUnavailableHint } : undefined} />}
+        reject={{ disabled: decisionBusy, onClick: () => { setDecisionError(''); setRejectTarget(record); } }}
+        returnForRevision={record.can_return === true ? { disabled: decisionBusy, onClick: () => { setDecisionError(''); setReturnTarget(record); } } : returnUnavailableHint ? { unavailable: true, hint: returnUnavailableHint } : undefined} />}
       {(record.status !== 'SUBMITTED' || record.can_review === false || sessionDecidedIds.includes(record.id)) && <ApprovalRowActions className="approval-actions" reference={requestCode(record.id)} view={{ onClick: () => review(record) }} />}
     </div>
   );
@@ -335,8 +298,15 @@ export function DepartmentHeadApprovalsPage({
           onCancel={() => setApprovalTarget(null)}
           onConfirm={(comment) => void submitApproval(comment)}
         />}
-        {returnTarget && <div className="approval-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !decisionBusy) setReturnTarget(null); }}><section className="approval-decision-modal" role="dialog" aria-modal="true" aria-labelledby="approval-return-title"><header><div><p>Return request</p><h2 id="approval-return-title">Reason for return</h2></div><button type="button" onClick={() => setReturnTarget(null)} disabled={decisionBusy} aria-label="Close return dialog"><LuX size={18} /></button></header><p>Explain what needs correction for <strong>{requestCode(returnTarget.id)} · {returnTarget.title || itemTitle(returnTarget)}</strong>. The requester will see this reason with the returned status.</p><label className="approval-reason-field">Return reason<textarea autoFocus value={returnReason} maxLength={1000} rows={5} onChange={(event) => setReturnReason(event.target.value)} placeholder="Describe what needs correction…" /></label><div className="approval-reason-meta"><span>{returnReason.trim().length}/1000 characters (minimum 10)</span>{decisionError && <span role="alert">{decisionError}</span>}</div><footer><button className="approval-button-secondary" type="button" disabled={decisionBusy} onClick={() => setReturnTarget(null)}>Cancel</button><button className="approval-button-primary" type="button" disabled={decisionBusy || returnReason.trim().length < 10} onClick={() => void submitReturn()}>{decisionBusy ? 'Returning…' : 'Submit return'}</button></footer></section></div>}
-        {rejectTarget && <div className="approval-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !decisionBusy) setRejectTarget(null); }}><section className="approval-decision-modal" role="dialog" aria-modal="true" aria-labelledby="approval-reject-title"><header><div><p>Reject request</p><h2 id="approval-reject-title">Reason for rejection</h2></div><button type="button" onClick={() => setRejectTarget(null)} disabled={decisionBusy} aria-label="Close rejection dialog"><LuX size={18} /></button></header><p>Explain why <strong>{requestCode(rejectTarget.id)} · {rejectTarget.title || itemTitle(rejectTarget)}</strong> is rejected. The requester will see this reason and may edit and resubmit it.</p><label className="approval-reason-field">Rejection reason<textarea autoFocus value={rejectReason} maxLength={1000} rows={5} onChange={(event) => setRejectReason(event.target.value)} placeholder="Describe why this request cannot proceed…" /></label><div className="approval-reason-meta"><span>{rejectReason.trim().length}/1000 characters (minimum 10)</span>{decisionError && <span role="alert">{decisionError}</span>}</div><footer><button className="approval-button-secondary" type="button" disabled={decisionBusy} onClick={() => setRejectTarget(null)}>Cancel</button><button className="approval-button-primary" type="button" disabled={decisionBusy || rejectReason.trim().length < 10} onClick={() => void submitReject()}>{decisionBusy ? 'Rejecting…' : 'Confirm rejection'}</button></footer></section></div>}
+        {returnTarget && <FinanceDecisionDialog decision="return"
+          reasonOptions={{ label: 'Return reason', minLength: 10, maxLength: 1000, description: `Explain what the requester needs to correct for ${requestCode(returnTarget.id)}. Use at least 10 characters.` }}
+          onClose={() => setReturnTarget(null)}
+          onConfirm={(reason) => submitReason(returnTarget, 'return', reason)} />}
+        {rejectTarget && <FinanceDecisionDialog decision="reject"
+          title={renderFrame ? 'Reason for rejection' : undefined}
+          reasonOptions={{ label: 'Rejection reason', minLength: 10, maxLength: 1000, actionLabel: renderFrame ? 'Confirm rejection' : undefined, description: `Explain why ${requestCode(rejectTarget.id)} was rejected. Use at least 10 characters.` }}
+          onClose={() => setRejectTarget(null)}
+          onConfirm={(reason) => submitReason(rejectTarget, 'reject', reason)} />}
 
           {historyOpen && <div className="approval-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setHistoryOpen(false); }}>
             <section className="approval-history-modal" role="dialog" aria-modal="true" aria-labelledby="approval-history-title">

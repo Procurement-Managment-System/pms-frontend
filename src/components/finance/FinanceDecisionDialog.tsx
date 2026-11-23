@@ -10,10 +10,11 @@ const labels = {
   return: 'Send back for changes',
 };
 
-export function FinanceDecisionDialog({ decision, onClose, onConfirm, title, confirmationText }: {
+export function FinanceDecisionDialog({ decision, onClose, onConfirm, title, confirmationText, reasonOptions }: {
   decision: FinanceDecision;
   title?: string;
   confirmationText?: string;
+  reasonOptions?: { label: string; minLength: number; maxLength: number; description: string; actionLabel?: string };
   onClose: () => void;
   onConfirm: (reason: string) => Promise<void>;
 }) {
@@ -24,9 +25,11 @@ export function FinanceDecisionDialog({ decision, onClose, onConfirm, title, con
   const [error, setError] = useState('');
   const [fieldError, setFieldError] = useState('');
   const needsReason = decision !== 'approve';
+  const reasonValid = !needsReason || reason.trim().length >= (reasonOptions?.minLength ?? 1);
+  const actionLabel = reasonOptions?.actionLabel ?? title ?? labels[decision];
 
   async function confirm() {
-    if (submitting.current || (needsReason && !reason.trim())) return;
+    if (submitting.current || !reasonValid) return;
     submitting.current = true;
     setBusy(true);
     setError('');
@@ -46,18 +49,18 @@ export function FinanceDecisionDialog({ decision, onClose, onConfirm, title, con
 
   return (
     <Dialog open size="sm" title={title ?? labels[decision]}
-      description={needsReason ? 'Explain your decision before sending it.' : confirmationText ?? 'Confirm that you want to approve this purchase request.'}
+      description={needsReason ? reasonOptions?.description ?? 'Explain your decision before sending it.' : confirmationText ?? 'Confirm that you want to approve this purchase request.'}
       onClose={() => { if (!submitting.current) onClose(); }}
       footer={<>
         <button type="button" className="secondary-button" disabled={busy} onClick={onClose}>Cancel</button>
-        <button type="button" className="primary-button" disabled={busy || (needsReason && !reason.trim())} onClick={() => void confirm()}>
-          {busy ? 'Saving…' : title ?? labels[decision]}
+        <button type="button" className="primary-button" disabled={busy || !reasonValid} onClick={() => void confirm()}>
+          {busy ? 'Saving…' : actionLabel}
         </button>
       </>}
     >
       {needsReason && <div className="grid gap-2">
-        <label htmlFor={reasonId}>Reason</label>
-        <Textarea id={reasonId} rows={4} required disabled={busy} value={reason}
+        <label htmlFor={reasonId}>{reasonOptions?.label ?? 'Reason'}</label>
+        <Textarea id={reasonId} rows={4} required disabled={busy} maxLength={reasonOptions?.maxLength} value={reason}
           aria-invalid={Boolean(fieldError)} aria-describedby={fieldError ? reasonId + '-error' : undefined}
           onChange={(event) => { setReason(event.target.value); setFieldError(''); }} />
         {fieldError && <p id={reasonId + '-error'} role="alert" className="text-sm text-rose-700">{fieldError}</p>}
