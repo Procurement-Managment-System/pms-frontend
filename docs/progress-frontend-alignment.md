@@ -18,7 +18,7 @@ Part 2 continues on feature/frontend-alignment-part2 from dev at c476bba.
 | T5d | Stores Sage, consumption, dashboard and notifications | DONE | `6e13bb0`–`b3a5bbf` | Live reports, Sage actions and counts. Return notes have a documented backend gap. |
 | T6 | Department Head | DONE | `24a624e`–`862f1ad` | Owner-scoped drafts, real profile and budgets, shared reason dialogs and honest support state. |
 | T7 | Budget Holder | DONE | `49f4992`–`ba30516` | Live workflow stages, shared reason dialogs, and a clear purchase-order access gap. |
-| T8 | Procurement | TODO | | |
+| T8 | Procurement | DONE | `8770e30`–`8e71ab3` | Live supplier review and direct purchases, contract access gap, and unused budget client removed. |
 | T9 | Supplier | TODO | | |
 | T10 | Edge and token page headers | TODO | | |
 | T11 | Final pass and report | TODO | | |
@@ -139,3 +139,10 @@ The URLs below are frontend paths. A role landing page can also open at `/`. Pub
 - Static connectivity is 254 EXISTS, 37 MISSING and 94 UNRESOLVED. The pending Procurement and Supplier checks and the full responsive sweep start after this checkpoint.
 - The test-tool install reconciled the local node_modules tree. No tracked dependency file changed.
 - T8 is next.
+
+
+## T8 verification
+
+- Procurement directory uses live supplier records, pending filtering, approval, rejection, account links and scoped document review and download. Staff registration already used the live create endpoint. Purchase-order dispatch and retry already display the server failure reason. The ordered-value panel stays live.
+- Single-source recording uses the immutable backend purchase record for approved requests. It records justification with existing supporting document references. The API has no separate draft, approval submission or evidence upload for this record.
+- App and test TypeScript passed. Lint reported 163 warnings and zero errors. Focused checks passed 18 Vitest tests and three Node test files. Connectivity is 258 EXISTS, 32 MISSING, 94 UNRESOLVED.
