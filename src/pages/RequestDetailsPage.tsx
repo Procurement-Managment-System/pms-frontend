@@ -18,7 +18,6 @@ import {
 import ProgressTracker from '../components/Requests/ProgressTracker.tsx';
 import { buildRequestProgress, requestProgressNotice } from '../utils/requestProgressTracker.ts';
 import { RequestMessages } from '../components/Requests/RequestMessages.tsx';
-import { sampleDepartmentHeadRequests } from '../utils/departmentHeadRequisition.ts';
 import '../styles/requests/requests.css';
 import '../styles/finance-review-request.css';
 import { formatDate, formatDateTime, formatMoney } from '../lib/format/index.ts';
@@ -41,7 +40,6 @@ interface Props {
   sharedReasonDialog?: boolean;
   showTrackingApprovalHistory?: boolean;
   withoutAuth?: boolean;
-  demoMode?: boolean;
   beforeApprove?: (requisitionId: number) => Promise<void>;
   reviewMode?: boolean;
   onDecisionSaved?: (decision: 'APPROVED' | 'REJECTED' | 'RETURNED', requisitionId: number) => void;
@@ -117,7 +115,6 @@ export default function RequestDetailsPage({
   sharedReasonDialog = false,
   showTrackingApprovalHistory = false,
   withoutAuth = true,
-  demoMode = false,
   beforeApprove,
   reviewMode = false,
   onDecisionSaved,
@@ -143,13 +140,13 @@ export default function RequestDetailsPage({
     ? approvalHistoryResult
     : null;
   const approvalHistory = currentApprovalHistory?.history ?? null;
-  const displayApprovalHistory = showApprovalHistory && !demoMode;
+  const displayApprovalHistory = showApprovalHistory;
   const approvalHistoryLoading = displayApprovalHistory && !currentApprovalHistory;
   const tracking = trackingResult?.requestId === requestId ? trackingResult.value : null;
-  const trackingLoaded = demoMode || trackingResult?.key === loadKey;
+  const trackingLoaded = trackingResult?.key === loadKey;
   const history = useMemo<RequisitionReviewEvent[]>(() => (request ? reviewEvents(tracking, request) : []), [tracking, request]);
-  const canReviewRequest = canReview && !demoMode;
-  const canReturnRequest = canReturn && !demoMode;
+  const canReviewRequest = canReview;
+  const canReturnRequest = canReturn;
   const approvalHistoryError = currentApprovalHistory?.error ?? '';
 
   const [comment, setComment] = useState('');
@@ -172,19 +169,6 @@ export default function RequestDetailsPage({
     const key = loadKey;
     const id = Number(requestId);
     let loadError = '';
-
-    if (demoMode) {
-      const sample = sampleDepartmentHeadRequests.find((item) => item.id === id);
-      if (sample) {
-        setRequest(sample);
-        setTrackingResult({ requestId: String(id), key, value: null });
-      } else {
-        setRequest(null);
-        loadError = 'This demo request is no longer available.';
-      }
-      setLoadResult({ key, error: loadError });
-      return () => controller.abort();
-    }
 
     // Tracking is secondary: it fills in when it arrives, and if it fails the page works without it.
     requisitionsApi.tracking(id, controller.signal, withoutAuth)
@@ -217,11 +201,11 @@ export default function RequestDetailsPage({
       });
 
     return () => controller.abort();
-  }, [requestId, loadKey, isDepartmentHead, sharedRequestAccess, withoutAuth, demoMode, reviewMode]);
+  }, [requestId, loadKey, isDepartmentHead, sharedRequestAccess, withoutAuth, reviewMode]);
 
   /* Load the exact configured route assigned to this requisition. */
   useEffect(() => {
-    if (demoMode || !request?.workflow_route) {
+    if (!request?.workflow_route) {
       setWorkflowRoute(null);
       return;
     }
@@ -236,7 +220,7 @@ export default function RequestDetailsPage({
         }
       });
     return () => controller.abort();
-  }, [request?.id, request?.workflow_route, demoMode, withoutAuth]);
+  }, [request?.id, request?.workflow_route, withoutAuth]);
 
   /* ---------- refresh when another screen changes requisitions ---------- */
   useEffect(() => {
@@ -504,11 +488,11 @@ export default function RequestDetailsPage({
 
         <div className="finance-review-lower finance-review-bottom">
             <section className="finance-review-card finance-review-comments">
-              <header className="finance-review-section-header"><h2>Notes &amp; Activity</h2><button type="button" disabled={demoMode} onClick={() => document.getElementById('request-message-input')?.focus()}><LuMessageSquare size={13}/>Add Note</button></header>
+              <header className="finance-review-section-header"><h2>Notes &amp; Activity</h2><button type="button" onClick={() => document.getElementById('request-message-input')?.focus()}><LuMessageSquare size={13}/>Add Note</button></header>
               {request.comments && <article className="finance-review-comment"><strong>{submittedBy} (Requester)</strong><small>{formatDateTime(request.submitted_at)}</small><p>{request.comments}</p></article>}
               {history.filter((event) => event.comment).map((event) => <article className="finance-review-comment" key={event.id}><strong>{event.actor_name || 'Reviewer'}</strong><small>{formatDateTime(event.created_at)}</small><p>{event.comment}</p></article>)}
               {!request.comments && !history.some((event) => event.comment) && <p className="finance-review-empty">{trackingLoaded ? 'No comments have been added.' : 'Loading review comments…'}</p>}
-              <RequestMessages key={request.id} requestId={request.id} demoMode={demoMode} />
+              <RequestMessages key={request.id} requestId={request.id} />
             </section>
           <section className="finance-review-card">
             <h2>Budget Information</h2>
@@ -731,7 +715,7 @@ export default function RequestDetailsPage({
           {!request.comments && !history.some((event) => event.comment) && (
             <p className="request-detail-muted">{trackingLoaded ? 'No comments were added to this request.' : 'Loading review comments…'}</p>
           )}
-          <RequestMessages key={request.id} requestId={request.id} demoMode={demoMode} />
+          <RequestMessages key={request.id} requestId={request.id} />
         </section>
       </div>
 
