@@ -1,99 +1,191 @@
-import { useEffect, useState } from 'react';
-import { LuRefreshCw, LuWallet } from 'react-icons/lu';
-import { budgetsApi, type DepartmentBudgetSnapshot } from '../api/budgets/budgets.ts';
-import { ApiError } from '../api/client.ts';
-import { listRecords } from '../hooks/useApiCollection.ts';
-import type { DepartmentHeadAssignment } from '../access/department-head/budgetAccess.ts';
+import { csvCell } from '../api/reports/spreadsheetCells.ts';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { LuCheck, LuWallet, LuClock3, LuCoins } from 'react-icons/lu';
+import type { BudgetToolbarActions } from '../components/budget-holder/BudgetToolbarActions.ts';
+import { BudgetMetricCard } from '../components/budget-holder/BudgetMetricCard.tsx';
+import { newestFinancialYearsFirst } from '../components/budget-holder/financialYearOptions.ts';
+import { useBudgetHolderBudgets } from '../hooks/budget-holder/useBudgetHolderBudgets.ts';
+import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
+import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
+import '../styles/budget-holder/availability.css';
+import '../styles/budget-holder/available-budget.css';
+import { formatMoney } from '../lib/format/index.ts';
+import { DataTable, ProgressCell } from '../components/data/index.ts';
+import { SearchInput, SearchableSelect } from '../design-system/ui/index.ts';
+import { requisitionEstimate, requisitionLinesTotal } from '../lib/requisitions/index.ts';
 
-const currency = (amount: number | null) => amount == null
-  ? 'Not set'
-  : 'UGX ' + new Intl.NumberFormat('en-UG', { maximumFractionDigits: 0 }).format(amount);
+/** The priced lines when every line has a price, otherwise the recorded estimate. */
+function requestAmount(record: RequisitionRecord): number | null {
+  return requisitionLinesTotal(record) ?? requisitionEstimate(record);
+}
 
-export function BudgetHolderBudgetAvailabilityPage() {
-  const [departments, setDepartments] = useState<DepartmentHeadAssignment[]>([]);
-  const [selectedDepartmentId, setSelectedDepartmentId] = useState<number | null>(null);
-  const [directoryLoading, setDirectoryLoading] = useState(true);
-  const [directoryError, setDirectoryError] = useState('');
-  const [budget, setBudget] = useState<DepartmentBudgetSnapshot | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [reload, setReload] = useState(0);
+function isPendingCommitment(status: string) {
+  return /pending|submitted|awaiting|in review/i.test(status);
+}
+
+export function BudgetHolderBudgetAvailabilityPage({ onOpenExceptionalBudget, onToolbarActionsChange }: {
+  onOpenExceptionalBudget?: () => void;
+  onToolbarActionsChange?: (actions: BudgetToolbarActions | null) => void;
+}) {
+  const [yearId, setYearId] = useState<number>();
+  const [departmentId, setDepartmentId] = useState<number | null>(null);
+  const [costCentreId, setCostCentreId] = useState('');
+  const [search, setSearch] = useState('');
+  const [requests, setRequests] = useState<RequisitionRecord[]>([]);
+  const [requestsLoading, setRequestsLoading] = useState(true);
+  const [requestError, setRequestError] = useState('');
+  const [selectedRequestId, setSelectedRequestId] = useState<number | null>(null);
+  const { budgets, loading, error, retry } = useBudgetHolderBudgets(yearId);
+
+  const years = newestFinancialYearsFirst([...new Map(budgets.flatMap((budget) => budget.availableYears ?? []).map((year) => [year.id, year])).values()]);
+  const departments = useMemo(() => {
+    const byId = new Map<number, { id: number; name: string; code: string }>();
+    budgets.forEach((item) => byId.set(item.department.id, item.department));
+    requests.forEach((record) => {
+      if (record.department != null && !byId.has(record.department)) {
+        byId.set(record.department, { id: record.department, name: record.department_name || `Department ${record.department}`, code: '' });
+      }
+    });
+    return [...byId.values()].sort((left, right) => left.name.localeCompare(right.name));
+  }, [budgets, requests]);
+  const budget = budgets.find((item) => item.department.id === departmentId) ?? null;
+  const selectedRequests = requests.filter((record) => departmentId == null || record.department === departmentId)
+    .sort((left, right) => new Date(right.submitted_at || right.created_at).getTime() - new Date(left.submitted_at || left.created_at).getTime());
+  const selectedRequest = selectedRequests.find((record) => record.id === selectedRequestId) ?? selectedRequests[0] ?? null;
+  const requestedAmount = selectedRequest ? requestAmount(selectedRequest) : null;
+  const available = budget?.available ?? null;
+  const canCheck = requestedAmount != null && available != null;
+  const sufficient = canCheck ? available >= requestedAmount! : null;
+
+  useEffect(() => {
+    if (!departments.some((item) => item.id === departmentId)) {
+      setDepartmentId(departments[0]?.id ?? null);
+      setCostCentreId('');
+    }
+  }, [departments, departmentId]);
 
   useEffect(() => {
     const controller = new AbortController();
-    void listRecords<DepartmentHeadAssignment>('/api/departments/', controller.signal, true)
-      .then((items) => {
-        if (controller.signal.aborted) return;
-        const active = items.filter((item) => item.is_active !== false);
-        setDepartments(active);
-        const assigned = active.filter((item) => item.head !== null);
-        if (assigned.length === 1) setSelectedDepartmentId(assigned[0]!.id);
-        else if (active.length === 1) setSelectedDepartmentId(active[0]!.id);
-      })
-      .catch((reason: unknown) => {
-        if (!controller.signal.aborted) setDirectoryError(reason instanceof Error ? reason.message : 'Departments could not be loaded.');
-      })
-      .finally(() => { if (!controller.signal.aborted) setDirectoryLoading(false); });
+    setRequestsLoading(true);
+    setRequestError('');
+    void requisitionsApi.listForBudgetHolderReview(controller.signal)
+      .then((result) => { if (!controller.signal.aborted) setRequests(result); })
+      .catch((reason: unknown) => { if (!controller.signal.aborted) setRequestError(reason instanceof Error ? reason.message : 'Requests in your approval queue could not be loaded.'); })
+      .finally(() => { if (!controller.signal.aborted) setRequestsLoading(false); });
     return () => controller.abort();
   }, []);
 
   useEffect(() => {
-    if (selectedDepartmentId === null) {
-      setBudget(null);
-      setLoading(false);
-      setError('');
+    if (!selectedRequests.length) {
+      setSelectedRequestId(null);
       return;
     }
-    const controller = new AbortController();
-    setLoading(true);
-    setError('');
-    void budgetsApi.getDepartmentBudget(controller.signal, selectedDepartmentId)
-      .then((result) => { if (!controller.signal.aborted) setBudget(result); })
-      .catch((reason: unknown) => {
-        if (!controller.signal.aborted) {
-          const apiError = reason instanceof ApiError ? reason : null;
-          setBudget(null);
-          setError(reason instanceof Error ? reason.message : 'Budget availability could not be loaded.');
-          if (apiError?.status === 401) setError('Budget data requires an active account session.');
-        }
-      })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    return () => controller.abort();
-  }, [selectedDepartmentId, reload]);
+    if (!selectedRequests.some((record) => record.id === selectedRequestId)) setSelectedRequestId(selectedRequests[0].id);
+  }, [selectedRequestId, selectedRequests]);
 
-  const allocated = budget?.allocation ?? null;
-  const available = allocated === null ? null : allocated - (budget?.committed ?? 0);
-  const utilization = allocated && budget ? Math.min(100, Math.round(budget.committed / allocated * 100)) : null;
-  const format = (value: number | null) => currency(value);
+  const costCentres = [...(budget?.costCenters ?? [])]
+    .sort((left, right) => left.code.localeCompare(right.code) || left.name.localeCompare(right.name));
+  const visibleCostCentres = useMemo(() => costCentres.filter((center) =>
+    (!costCentreId || String(center.id) === costCentreId) &&
+    `${center.code} ${center.name} ${center.lines.map((line) => `${line.code} ${line.name} ${line.gl_code}`).join(' ')}`.toLowerCase().includes(search.trim().toLowerCase())), [costCentreId, costCentres, search]);
+  const commitmentsByCostCentre = budget?.commitments ?? [];
+  const singleCostCentre = costCentres.length === 1;
+
+  function changeDepartment(value: string) {
+    setDepartmentId(value ? Number(value) : null);
+    setCostCentreId('');
+    setSelectedRequestId(null);
+  }
+
+  const exportCsv = useCallback(() => {
+    const data = [
+      ['Cost Centre', 'Budget Line', 'Allocated (UGX)', 'Committed (UGX)', 'Spent (UGX)', 'Available (UGX)', 'Utilisation'],
+      ...visibleCostCentres.map((center) => {
+        const lineNames = center.lines.map((line) => `${line.code} · ${line.name}`).join('; ');
+        return [center.code, lineNames, center.allocated, singleCostCentre ? budget?.committed ?? '' : '', singleCostCentre ? budget?.spent ?? '' : '', singleCostCentre ? budget?.available ?? '' : '', singleCostCentre && budget?.utilizationPercent != null ? `${budget.utilizationPercent}%` : ''];
+      }),
+    ];
+    const content = data.map((line) => line.map(csvCell).join(',')).join('\r\n');
+    const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'budget-holder-available-budget.csv';
+    link.click();
+    URL.revokeObjectURL(url);
+  }, [budget?.committed, budget?.spent, budget?.available, visibleCostCentres, singleCostCentre]);
+
+  useEffect(() => {
+    onToolbarActionsChange?.({
+      refresh: retry,
+      exportCsv,
+      refreshing: loading,
+      exportDisabled: false,
+    });
+    return () => onToolbarActionsChange?.(null);
+  }, [exportCsv, loading, onToolbarActionsChange, retry, visibleCostCentres.length]);
+
+  const totalAllocated = budget?.allocation ?? null;
+  const totalCommitted = budget?.committed ?? null;
+  const totalSpent = budget?.spent ?? null;
+  const totalAvailable = budget?.available ?? null;
 
   return (
-    <section className="workspace-dashboard mx-auto w-full max-w-[1500px] space-y-4 p-4 text-content sm:p-6">
-      <header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-        <div><p className="mb-1 text-xs font-semibold text-muted">Budget Holder / Budget availability</p><h1 className="m-0 text-2xl font-bold tracking-tight sm:text-3xl">Budget availability</h1><p className="mb-0 mt-2 text-sm text-muted">Review allocations, commitments and available balances.</p></div>
-        <div className="flex items-center gap-2">
-          <label className="grid gap-1 text-xs text-muted"><span>Department</span><select className="min-w-48 rounded-md border border-line bg-panel px-2 py-2 text-content" disabled={directoryLoading || Boolean(directoryError)} value={selectedDepartmentId ?? ''} onChange={(event) => setSelectedDepartmentId(event.target.value ? Number(event.target.value) : null)}><option value="">Choose department</option>{departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}</select></label>
-          <button type="button" className="mt-4 inline-flex h-9 items-center gap-2 rounded-md border border-line bg-panel px-3 text-sm text-content disabled:opacity-50" disabled={loading || selectedDepartmentId === null} onClick={() => setReload((value) => value + 1)}><LuRefreshCw size={14} /> Refresh</button>
+    <DashboardPageLayout
+      eyebrow="Budget / Budget availability"
+      title="Department Budget Balances"
+      description="Review the latest allocation, commitment and spending for a department, then check a request against it."
+      className="budget-holder-availability-page budget-holder-available-screen"
+    >
+      <div className="bhav-controls">
+        <label>Department<SearchableSelect value={departmentId ?? ''} onChange={(event) => changeDepartment(event.target.value)}><option value="">{loading ? 'Loading departments…' : departments.length ? 'Choose department' : 'No departments available'}</option>{departments.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</SearchableSelect></label>
+        <label>Cost centre<SearchableSelect value={costCentreId} onChange={(event) => setCostCentreId(event.target.value)}><option value="">{costCentres.length ? 'All cost centres' : 'No cost centres available'}</option>{costCentres.map((center) => <option key={center.id} value={center.id}>{center.code} · {center.name}</option>)}</SearchableSelect></label>
+        <label>Financial year<SearchableSelect value={yearId ?? ''} onChange={(event) => setYearId(event.target.value ? Number(event.target.value) : undefined)}><option value="">Current financial year</option>{years.map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}</SearchableSelect></label>
+      </div>
+      {(error || requestError) && <div role="alert" className="bhav-alert">{error || requestError}<button type="button" onClick={retry}>Retry</button></div>}
+      {loading && <p role="status" className="rounded-lg border border-line bg-panel p-4 text-sm text-muted">Loading department budgets…</p>}
+      {!loading && !error && !budgets.length && <p role="status" className="rounded-lg border border-line bg-panel p-4 text-sm text-muted">No active department budget data is available for your account. Summary figures are shown as unavailable.</p>}
+      <>
+        <section className="bhav-summary" aria-label="Department budget balances">
+          <BudgetMetricCard label="Budget allocated" value={formatMoney(totalAllocated)} detail={budget?.department.name ?? departments.find((item) => item.id === departmentId)?.name ?? 'Choose department'} icon={LuWallet} tone="blue" />
+          <BudgetMetricCard label="Committed budget" value={formatMoney(totalCommitted)} detail="Confirmed purchase orders only" icon={LuClock3} tone="amber" />
+          <BudgetMetricCard label="Total spend" value={formatMoney(totalSpent)} detail="Paid so far" icon={LuCoins} tone="green" />
+          <BudgetMetricCard label="Available budget" value={formatMoney(totalAvailable)} detail="Allocated minus committed and spent" icon={LuCheck} tone="violet" />
+        </section>
+        <div className="bhav-content-grid">
+          <DataTable
+            label="Department availability by cost centre"
+            minWidthClass="min-w-200"
+            loading={loading}
+            toolbar={<div className="max-w-sm"><SearchInput value={search} onValueChange={setSearch} placeholder="Search cost centre or budget line…" aria-label="Search cost centre or budget line" /></div>}
+            rows={visibleCostCentres.map((center) => {
+              const committedItems = commitmentsByCostCentre.filter((item) => (item.costCentre.trim().toLowerCase() === center.name.trim().toLowerCase() || item.costCentre.trim().toLowerCase() === center.code.trim().toLowerCase()) && !isPendingCommitment(item.status));
+              const committed = committedItems.length && committedItems.every((item) => item.amount != null) ? committedItems.reduce((sum, item) => sum + (item.amount ?? 0), 0) : committedItems.length ? null : budget?.committed === 0 ? 0 : null;
+              return { center, committed, spent: singleCostCentre ? budget?.spent : null, available: singleCostCentre ? budget?.available : null, utilisation: singleCostCentre ? budget?.utilizationPercent : null };
+            })}
+            rowKey={(row) => row.center.id}
+            empty={{ title: error ? 'Cost-centre allocations are unavailable until the budget service responds.' : departments.length && budget ? 'No cost centre or budget-line allocations match these filters.' : 'Cost-centre allocation data is not available for this department.' }}
+            columns={[
+              { key: 'cost-centre', header: 'Cost centre', cell: (row) => <><strong className="block text-content">{row.center.code}</strong><small className="text-muted">{row.center.name}</small></> },
+              { key: 'budget-line', header: 'Budget line', cell: (row) => row.center.lines.map((line) => `${line.code} · ${line.name}`).join(', ') || '—' },
+              { key: 'allocated', header: 'Allocated', align: 'end', cell: (row) => formatMoney(row.center.allocated) },
+              { key: 'committed', header: 'Committed', align: 'end', cell: (row) => formatMoney(row.committed) },
+              { key: 'spent', header: 'Spent', align: 'end', cell: (row) => formatMoney(row.spent) },
+              { key: 'available', header: 'Available', align: 'end', className: 'font-semibold', cell: (row) => formatMoney(row.available) },
+              { key: 'utilisation', header: 'Utilisation', cell: (row) => row.utilisation == null ? '—' : <ProgressCell percent={row.utilisation} /> },
+            ]}
+          />
+          <aside className="bhav-check-panel" aria-label="Check a request against the budget">
+            <p className="bhav-eyebrow">Check a request</p>
+            <h2>Is the budget available?</h2>
+            <label>Request from your queue<SearchableSelect value={selectedRequest?.id ?? ''} onChange={(event) => setSelectedRequestId(event.target.value ? Number(event.target.value) : null)}><option value="">{requestsLoading ? 'Loading requests…' : selectedRequests.length ? 'Select a request' : 'No requests available'}</option>{selectedRequests.map((record) => <option key={record.id} value={record.id}>{record.title || 'Purchase request'} · REQ-{String(record.id).padStart(4, '0')}</option>)}</SearchableSelect></label>
+            {selectedRequest ? <>
+              <dl><div><dt>Requested amount</dt><dd>{formatMoney(requestedAmount)}</dd></div><div><dt>Available balance</dt><dd>{formatMoney(available)}</dd></div></dl>
+              {sufficient == null ? <p className="bhav-result bhav-result-muted">A priced request and live department balance are needed to complete this check.</p> : sufficient ? <p role="status" className="bhav-result bhav-result-ok">Budget available · {formatMoney(available! - requestedAmount!)} would remain</p> : <><p role="status" className="bhav-result bhav-result-short">Insufficient budget · shortfall {formatMoney(requestedAmount! - available!)}</p><button type="button" className="bhav-exception-button" onClick={onOpenExceptionalBudget} disabled={!onOpenExceptionalBudget}>Open in Exceptional Budget</button></>}
+            </> : <p className="bhav-result bhav-result-muted">{requestsLoading ? 'Loading your submitted requests…' : 'No requests in your Budget Holder queue for this department.'}</p>}
+          </aside>
         </div>
-      </header>
-
-      {directoryLoading ? <p role="status" className="rounded-lg border border-line bg-panel p-4 text-sm text-muted">Loading departments…</p>
-        : directoryError ? <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{directoryError}</div>
-          : !departments.length ? <div role="status" className="rounded-lg border border-line bg-panel p-4 text-sm text-muted">No active departments are available.</div>
-            : selectedDepartmentId === null ? <div role="status" className="rounded-lg border border-line bg-panel p-4 text-sm text-muted">Choose a department to view its budget.</div>
-              : error ? <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700"><span>{error}</span><button type="button" className="rounded border border-rose-300 px-3 py-1.5" onClick={() => setReload((value) => value + 1)}>Retry</button></div>
-                : loading && !budget ? <p role="status" className="rounded-lg border border-line bg-panel p-4 text-sm text-muted">Loading budget availability…</p>
-                  : budget ? <div className="grid gap-4">
-                    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                      {[
-                        ['Total allocation', format(allocated)],
-                        ['Committed', format(budget.committed)],
-                        ['Available', format(available)],
-                        ['Utilization', utilization === null ? '—' : utilization + '%'],
-                      ].map(([label, value]) => <article key={label} className="rounded-lg border border-line bg-panel p-4"><p className="m-0 text-xs text-muted">{label}</p><strong className="mt-2 block text-xl font-semibold text-content">{value}</strong>{label === 'Total allocation' && budget.allocationUnavailableReason && <small className="mt-2 block text-xs text-muted">{budget.allocationUnavailableReason}</small>}</article>)}
-                    </div>
-                    <section className="rounded-lg border border-line bg-panel p-4"><div className="mb-3 flex items-center gap-2"><LuWallet size={16} /><h2 className="m-0 text-base font-semibold">Cost-centre allocations</h2></div>{budget.allocations.length ? <div className="overflow-x-auto"><table className="w-full min-w-[520px] text-left text-sm"><thead><tr className="border-b border-line text-xs text-muted"><th className="px-2 py-2">Cost centre</th><th className="px-2 py-2">Code</th><th className="px-2 py-2 text-right">Allocation</th></tr></thead><tbody>{budget.allocations.map((item) => <tr key={item.id} className="border-b border-line last:border-0"><td className="px-2 py-2">{item.cost_center}</td><td className="px-2 py-2 text-muted">{item.cost_center_code}</td><td className="px-2 py-2 text-right">{format(item.amount)}</td></tr>)}</tbody></table></div> : <p className="m-0 text-sm text-muted">No cost-centre allocations are set for this department.</p>}</section>
-                    <section className="rounded-lg border border-line bg-panel p-4"><h2 className="mb-3 mt-0 text-base font-semibold">Commitments</h2>{budget.commitmentsUnavailable ? <p role="status" className="m-0 text-sm text-muted">Budget totals loaded, but request commitments could not be retrieved.</p> : budget.commitments.length ? <div className="overflow-x-auto"><table className="w-full min-w-[650px] text-left text-sm"><thead><tr className="border-b border-line text-xs text-muted"><th className="px-2 py-2">Request</th><th className="px-2 py-2">Requester</th><th className="px-2 py-2">Cost centre</th><th className="px-2 py-2">Status</th><th className="px-2 py-2 text-right">Amount</th></tr></thead><tbody>{budget.commitments.map((item) => <tr key={item.id} className="border-b border-line last:border-0"><td className="px-2 py-2"><strong>{item.reference}</strong><small className="block text-xs text-muted">{item.title}</small></td><td className="px-2 py-2">{item.requester}</td><td className="px-2 py-2">{item.costCentre}</td><td className="px-2 py-2">{item.status}</td><td className="px-2 py-2 text-right">{format(item.amount)}</td></tr>)}</tbody></table></div> : <p className="m-0 text-sm text-muted">No commitments.</p>}</section>
-                  </div> : null}
-    </section>
+        <p className="bhav-data-note">Committed, spent and available balances are supplied at department level. Cost-centre rows show these values only when the department has one cost centre.</p>
+      </>
+    </DashboardPageLayout>
   );
 }

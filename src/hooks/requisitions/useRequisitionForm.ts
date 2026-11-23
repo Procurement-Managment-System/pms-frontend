@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { insertSelectedItem } from '../../utils/requisitionItemSelection.ts';
 import {
   MAX_SUPPORTING_DOCUMENT_SIZE,
   calculateItemTotal,
@@ -11,7 +12,10 @@ import type {
   RequisitionValidationIssue,
 } from '../../types';
 import { ApiError } from '../../api/requisitions/ApiClient.ts';
-import { requisitionsApi } from '../../api/requisitions/requisitions.ts';
+import {
+  requisitionsApi,
+  type RequisitionAttachment,
+} from '../../api/requisitions/requisitions.ts';
 import { RequisitionMapper } from '../../api/requisitions/RequisitionMapper.ts';
 import {
   requisitionService,
@@ -20,6 +24,7 @@ import {
 } from '../../api/requisitions/RequisitionService.ts';
 import {
   KIND_REQUIRED,
+  requisitionStepForField,
   createEmptyForm,
   createItem,
   uniqueByField,
@@ -32,6 +37,7 @@ type ClarificationRequest = Pick<
 >;
 
 interface Options {
+  initialForm?: RequisitionPayload;
   service?: RequisitionService;
   draftId?: number;
   onSubmitted?: (requestId?: number) => void;
@@ -41,15 +47,17 @@ interface Options {
 
 /** Owns the form state and the save/submit workflow; the modal only renders. */
 export function useRequisitionForm({
+  initialForm,
   service = requisitionService,
   draftId: initialDraftId,
   onSubmitted,
   onDraftSaved,
   onRequestClarification,
 }: Options = {}) {
-  const [form, setForm] = useState<RequisitionPayload>(createEmptyForm);
+  const [form, setForm] = useState<RequisitionPayload>(() => initialDraftId === undefined && initialForm ? initialForm : createEmptyForm());
   const [issues, setIssues] = useState<RequisitionValidationIssue[]>([]);
   const [notice, setNotice] = useState('');
+  const [savedDocuments, setSavedDocuments] = useState<RequisitionAttachment[]>([]);
   const [actionError, setActionError] = useState('');
   const [draftLoadResult, setDraftLoadResult] = useState<{
     key: string;
@@ -78,6 +86,7 @@ export function useRequisitionForm({
         }
         setIsReturned(record.status === 'RETURNED_FOR_REVISION');
         setForm(RequisitionMapper.fromRecord(record));
+        setSavedDocuments(record.attachments ?? []);
       })
       .catch((reason: unknown) => {
         if (active)
@@ -100,6 +109,7 @@ export function useRequisitionForm({
   const chooseCategory = (category: string) => {
     setActionError('');
     setForm((current) => {
+      if (initialForm && category !== 'Other') return {...current, category};
       return {
         ...current,
         category,
@@ -118,6 +128,13 @@ export function useRequisitionForm({
 
   const getFieldError = (field: string) => issues.find((issue) => issue.field === field)?.message;
 
+  const validateFields = (fields: string[]) => {
+    const matching = (field: string) => fields.some((root) => field === root || field.startsWith(`${root}.`));
+    const found = uniqueByField([...validateRequisition(form), ...validateApiRules(form)]).filter((issue) => matching(issue.field));
+    setIssues((current) => uniqueByField([...current.filter((issue) => !matching(issue.field)), ...found]));
+    return found.length === 0;
+  };
+
   const getItemTotal = (item: RequisitionItem) => calculateItemTotal(item, form.requestKind);
   const grandTotal = form.items.reduce((sum, item) => sum + getItemTotal(item), 0);
 
@@ -135,7 +152,7 @@ export function useRequisitionForm({
     clearIssue('requestKind');
   };
 
-  const addItem = () => {
+  const addItem = (selection?: Pick<RequisitionItem, 'catalogueItemId' | 'name' | 'isCustom'> & { unit?: string }) => {
     if (!form.requestKind) {
       setIssues((current) =>
         uniqueByField([...current, { field: 'requestKind', message: KIND_REQUIRED }]),
@@ -144,7 +161,7 @@ export function useRequisitionForm({
     }
     setForm((current) => ({
       ...current,
-      items: [
+      items: selection ? insertSelectedItem(current.items, { ...createItem(), ...selection }) : [
         ...current.items,
         current.category === 'Other' ? { ...createItem(), isCustom: true } : createItem(),
       ],
@@ -183,8 +200,8 @@ export function useRequisitionForm({
       invalidType
         ? 'Select a supported document file.'
         : tooLarge.length > 0
-        ? `${tooLarge.map((file) => file.name).join(', ')} exceeded the 10 MB per-file limit and were not added.`
-        : '',
+          ? `${tooLarge.map((file) => file.name).join(', ')} exceeded the 5 MB per-file limit and were not added.`
+          : '',
     );
   };
 
@@ -242,7 +259,8 @@ export function useRequisitionForm({
 
   const uploadPendingAttachments = async (requisitionId: number) => {
     for (const file of form.supportingDocuments) {
-      await requisitionsApi.uploadAttachment(requisitionId, file);
+      const attachment = await requisitionsApi.uploadAttachment(requisitionId, file);
+      setSavedDocuments((current) => [...current, attachment]);
       setForm((current) => ({
         ...current,
         supportingDocuments: current.supportingDocuments.filter((pending) => pending !== file),
@@ -269,6 +287,14 @@ export function useRequisitionForm({
       );
     }, 'Your draft could not be saved. Please try again.');
   };
+  const validateStep = (step: number) => {
+    const found = uniqueByField([...validateRequisition(form), ...validateApiRules(form)]).filter(
+      (issue) => requisitionStepForField(issue.field) === step,
+    );
+    setIssues(found);
+    return found.length === 0;
+  };
+
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setNotice('');
@@ -299,6 +325,16 @@ export function useRequisitionForm({
     setNotice(onRequestClarification ? 'Clarification request sent.' : 'wait for response.');
   };
 
+  const resetForm = () => {
+    setForm(createEmptyForm());
+    setIssues([]);
+    setNotice('');
+    setActionError('');
+    setDocumentError('');
+    setDraftId(undefined);
+    setIsReturned(false);
+  };
+
   return {
     form,
     issues,
@@ -306,11 +342,13 @@ export function useRequisitionForm({
     actionError,
     draftLoadError,
     documentError,
+    savedDocuments,
     formLoading,
     isReturned,
     submitting,
     grandTotal,
     getFieldError,
+    validateFields,
     getItemTotal,
     setField,
     chooseCategory,
@@ -321,8 +359,10 @@ export function useRequisitionForm({
     addDocuments,
     removeDocument,
     saveDraft,
+    validateStep,
     submit,
     sendClarification,
+    resetForm,
     retryDraftLoad: () => setLoadRevision((value) => value + 1),
   };
 }

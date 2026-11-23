@@ -1,0 +1,186 @@
+.role-spacing-budget-holder .budget-metric-card {
+  display: grid;
+  min-width: 0;
+  min-height: 112px;
+  grid-template-columns: 48px minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
+  align-content: start;
+  gap: 3px 8px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--panel, #fff);
+  padding: 16px 18px;
+  box-shadow: 0 2px 10px rgb(15 23 42 / 6%);
+}
+.budget-metric-card__label {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+  color: #23365f;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .055em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+.budget-metric-card__value {
+  grid-column: 2;
+  grid-row: 2;
+  color: var(--content, #101828);
+  font-size: clamp(18px, 1.8vw, 25px);
+  font-weight: 750;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.budget-metric-card__detail {
+  grid-column: 2;
+  grid-row: 3;
+  align-self: end;
+  color: var(--subtle, var(--gh-light-subtle));
+  font-size: 10px;
+  line-height: 1.35;
+}
+.budget-metric-card__icon {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  grid-column: 1;
+  grid-row: 1 / -1;
+  align-self: center;
+  place-items: center;
+  border-radius: 10px;
+}
+.budget-metric-card--blue .budget-metric-card__icon { background: #e0f2fe; color: #0874a8; }
+.budget-metric-card--green .budget-metric-card__icon { background: #dcfce7; color: #14804a; }
+.budget-metric-card--amber .budget-metric-card__icon { background: #fef3c7; color: #a15c00; }
+.budget-metric-card--violet .budget-metric-card__icon { background: #ede9fe; color: #6d3ce8; }
+
+/* The Budget Holder overview uses the same compact metric-card treatment. */
+.role-spacing-budget-holder .budget-holder-overview .overview-metrics > article {
+  min-height: 112px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--panel, #fff);
+  padding: 16px 18px;
+  box-shadow: 0 2px 10px rgb(15 23 42 / 6%);
+}
+.role-spacing-budget-holder .budget-holder-overview .overview-metric-content {
+  display: flex;
+  align-items: center;
+  gap: 3px 12px;
+}
+.role-spacing-budget-holder .budget-holder-overview .overview-metric-content > div {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+.role-spacing-budget-holder .budget-holder-overview .role-dashboard-icon {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border-radius: 10px;
+}
+.role-spacing-budget-holder .budget-holder-overview .overview-metric-label {
+  align-self: auto;
+  color: #23365f;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .055em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+.role-spacing-budget-holder .budget-holder-overview .overview-metric-value {
+  margin: 0;
+  font-size: clamp(18px, 1.8vw, 25px);
+  line-height: 1.15;
+}
+.role-spacing-budget-holder .budget-holder-overview .overview-metric-detail {
+  align-self: auto;
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+/* Summary cards on approval and budget detail screens share the same surface. */
+.role-spacing-budget-holder .budget-approval-summary-card {
+  border-color: transparent;
+  border-radius: 16px;
+  background: var(--panel, #fff);
+  box-shadow: 0 2px 10px rgb(15 23 42 / 6%);
+}
+
+/* A shadow doesn't show on a dark page, so dark mode outlines the cards instead. */
+:where(.dark) .role-spacing-budget-holder .budget-approval-summary-card,
+:where(.dark) .role-spacing-budget-holder :is(.bha-summary, .bhav-summary, .bho-metrics) > .budget-metric-card {
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+
+/* Keep the reference card geometry on pages with older summary-card rules. */
+.role-spacing-budget-holder .bha-summary > .budget-metric-card,
+.role-spacing-budget-holder .bhav-summary > .budget-metric-card,
+.role-spacing-budget-holder .bho-metrics > .budget-metric-card {
+  display: grid;
+  min-height: 112px;
+  grid-template-columns: 48px minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
+  align-content: start;
+  gap: 3px 8px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--panel, #fff);
+  padding: 16px 18px;
+  box-shadow: 0 2px 10px rgb(15 23 42 / 6%);
+}
+.role-spacing-budget-holder .budget-metric-card > .budget-metric-card__label,
+.role-spacing-budget-holder .budget-metric-card > .budget-metric-card__value,
+.role-spacing-budget-holder .budget-metric-card > .budget-metric-card__detail,
+.role-spacing-budget-holder .budget-metric-card > .budget-metric-card__icon {
+  margin: 0;
+}
+.role-spacing-budget-holder .budget-metric-card > .budget-metric-card__label {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+}
+.role-spacing-budget-holder .budget-metric-card > .budget-metric-card__value {
+  grid-column: 2;
+  grid-row: 2;
+  margin-top: 3px;
+}
+.role-spacing-budget-holder .budget-metric-card > .budget-metric-card__detail {
+  grid-column: 2;
+  grid-row: 3;
+  align-self: end;
+}
+.role-spacing-budget-holder .budget-metric-card > .budget-metric-card__icon {
+  width: 48px;
+  height: 48px;
+  grid-column: 1;
+  grid-row: 1 / -1;
+  align-self: center;
+  font-size: 16px;
+}
+.role-spacing-budget-holder .bha-summary > .budget-metric-card > .budget-metric-card__label,
+.role-spacing-budget-holder .bhav-summary > .budget-metric-card > .budget-metric-card__label,
+.role-spacing-budget-holder .bho-metrics > .budget-metric-card > .budget-metric-card__label {
+  color: #23365f;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .055em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+.role-spacing-budget-holder .bho-metrics {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 1000px) {
+  .role-spacing-budget-holder .bho-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 620px) {
+  .role-spacing-budget-holder .bho-metrics { grid-template-columns: 1fr; }
+}

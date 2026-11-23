@@ -44,15 +44,16 @@ interface SectionCardProps {
   title: string;
   description: string;
   action?: ReactNode;
+  className?: string;
   children: ReactNode;
 }
 
-export function SectionCard({ step, title, description, action, children }: SectionCardProps) {
+export function SectionCard({ step, title, description, action, className = '', children }: SectionCardProps) {
   return (
-    <section className={sectionClass}>
+    <section className={`${sectionClass} ${className}`}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-600 text-sm font-bold text-white">
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-accent text-sm font-bold text-white">
             {step}
           </span>
           <div>

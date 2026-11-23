@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
+import { Calendar } from './Calendar.tsx';
 
 export interface DashboardPanels {
   filters: ReactNode;
   statistics: ReactNode;
-  calendar: ReactNode;
   activity: ReactNode;
   modules: ReactNode;
   overview: ReactNode;
@@ -13,42 +13,29 @@ export interface DashboardPanels {
   configuration: ReactNode;
 }
 
-const panelOrder: (keyof DashboardPanels)[] = [
-  'filters',
-  'statistics',
-  'calendar',
-  'activity',
-  'modules',
-  'overview',
-  'users',
-  'recent',
-  'accounts',
-  'configuration',
-];
-
-/** Standard dashboard geometry. Role-specific pages supply content to these slots. */
-export function DashboardLayout({
-  title,
-  panels,
-  children,
-  className,
-}: {
-  title: string;
-  panels?: DashboardPanels;
-  children?: ReactNode;
-  className?: string;
-}) {
+/** The single dashboard structure for every role without approval capability.
+ * Role screens supply panel content; geometry and styling belong to this frame.
+ */
+export function DashboardLayout({ title, panels, className = '' }: { title: string; panels: DashboardPanels; className?: string }) {
+  const renderPanel = (slot: keyof DashboardPanels) => (
+    <div className={`dashboard-slot dashboard-slot--${slot}`} key={slot}>
+      {panels[slot]}
+    </div>
+  );
   return (
-    <div className="dashboard-page" aria-label={title}>
+    <div className={`dashboard-page non-approver-dashboard ${className}`} aria-label={title}>
       <h1 className="sr-only">{title}</h1>
-      <div className={`dashboard-layout${className ? ` ${className}` : ''}`}>
-        {panels
-          ? panelOrder.map((slot) => (
-              <div className={`dashboard-slot dashboard-slot--${slot}`} key={slot}>
-                {panels[slot]}
-              </div>
-            ))
-          : children}
+      <div className="dashboard-layout">
+        <div className="dashboard-primary">
+          {(['filters', 'statistics', 'activity', 'modules'] as const).map(renderPanel)}
+        </div>
+        <div className="dashboard-rail">
+          <div className="dashboard-slot dashboard-slot--calendar">
+            <Calendar />
+          </div>
+          {renderPanel('overview')}
+        </div>
+        {(['users', 'recent', 'accounts', 'configuration'] as const).map(renderPanel)}
       </div>
     </div>
   );

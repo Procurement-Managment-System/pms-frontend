@@ -97,3 +97,11 @@ test('backend validation details map to their requisition fields', () => {
     { field: 'form', message: 'The requisition could not be saved.' },
   ]);
 });
+
+
+test('unpriced requisition items send no estimate rather than a zero price', () => {
+  const form = createEmptyForm();
+  form.requestKind = 'goods';
+  form.items = [{ ...createItem(), catalogueItemId: 9, quantity: 2, unit: 'each' }];
+  assert.equal(RequisitionMapper.toRequest(form).items[0]?.estimated_unit_cost, null);
+});

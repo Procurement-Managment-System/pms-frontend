@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { LuX } from 'react-icons/lu';
 import type { User, Role } from '../../types';
+import { SearchableSelect } from '../../design-system/ui/index.ts';
 
 interface AssignRoleDialogProps {
   users: User[];
@@ -61,23 +62,23 @@ export function AssignRoleDialog({ users, roles, onClose, onAssign }: AssignRole
       >
         <label>
           User
-          <select name="user" required disabled={saving}>
+          <SearchableSelect name="user" required disabled={saving}>
             {users.map((u) => (
               <option key={u.id} value={u.id}>
                 {u.name}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </label>
         <label>
           Role
-          <select name="role" required disabled={saving}>
+          <SearchableSelect name="role" required disabled={saving}>
             {roles.map((role) => (
               <option key={role.id} value={role.id}>
                 {role.name}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </label>
         {error && <p role="alert">{error}</p>}
         <div className="modal-actions">

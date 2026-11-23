@@ -1,7 +1,15 @@
+import {
+  adminConfigurationApi,
+  type AdminConfigurationChange,
+} from '../api/settings/systemSettings.ts';
 import { useMemo, useState } from 'react';
 import { useApiCollection } from '../hooks/useApiCollection.ts';
 import { request } from '../api/client.ts';
 import { ApiFeedback } from '../components/ui/ApiFeedback.tsx';
+import { FinanceAlert } from '../components/finance/FinanceAlert.tsx';
+import { FinanceStatusBadge } from '../components/finance/FinanceStatusBadge.tsx';
+import { EventAlertsPanel } from '../components/activity/EventAlertsPanel.tsx';
+import type { PreviewRoleId } from '../access/roleProfiles.ts';
 import {
   notificationIsDelivery,
   notificationRelatedRequisitionId,
@@ -24,13 +32,182 @@ import {
   LuWallet,
   LuX,
 } from 'react-icons/lu';
+import { formatDateTime } from '../lib/format/index.ts';
+import { Input } from '../design-system/ui/index.ts';
+
+export function OrganisationApprovalRequests({
+  catalogueOnly = false,
+  financeVariant = false,
+  departmentOnly = false,
+  excludeCatalogue = false,
+  excludeDepartments = false,
+}: {
+  catalogueOnly?: boolean;
+  financeVariant?: boolean;
+  departmentOnly?: boolean;
+  excludeCatalogue?: boolean;
+  /** Leave department proposals out (they have their own Department approvals tab). */
+  excludeDepartments?: boolean;
+} = {}) {
+  const api = useApiCollection<AdminConfigurationChange>(
+    catalogueOnly ? '/api/configuration/changes/?assigned=true&include_reviewed=true' : '/api/configuration/changes/?assigned=true&status=Pending%20review',
+  );
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkNotice, setBulkNotice] = useState('');
+  async function review(id: string, action: 'approve' | 'reject') {
+    const saved = await api.run(() =>
+      adminConfigurationApi.reviewChange(id, action, notes[id] || ''),
+    );
+    if (saved) {
+      api.reload();
+      notifyNotificationsChanged();
+      if (catalogueOnly) {
+        for (const path of ['/api/frontend/categories/', '/api/catalogue/items/']) {
+          window.dispatchEvent(new CustomEvent('greenhill:records-changed', { detail: { path } }));
+        }
+      }
+      if (['Schools & departments', 'Cost centres', 'Budget lines'].includes(api.records.find((change) => change.id === id)?.tab || '')) {
+        for (const path of [
+          '/api/requisition-lookups/departments/',
+          '/api/requisition-lookups/cost-centers/',
+        ]) {
+          window.dispatchEvent(new CustomEvent('greenhill:records-changed', { detail: { path } }));
+        }
+      }
+    }
+  }
+  const records = api.records.filter((change) => {
+    if (catalogueOnly) return change.tab === 'Catalogue & categories';
+    if (departmentOnly)
+      return change.tab === 'Schools & departments' && change.record.kind === 'Department';
+    if (excludeDepartments && change.tab === 'Schools & departments' && change.record.kind === 'Department') return false;
+    return !excludeCatalogue || change.tab !== 'Catalogue & categories';
+  });
+  const approvableCostCentres = records.filter((change) =>
+    change.tab === 'Cost centres' && change.status === 'Pending review' && change.can_review,
+  );
+  async function approveCostCentres() {
+    if (bulkBusy || api.busy || api.loading || !approvableCostCentres.length) return;
+    setBulkBusy(true);
+    setBulkNotice('');
+    const failures: string[] = [];
+    let approved = 0;
+    for (const change of approvableCostCentres) {
+      try {
+        await adminConfigurationApi.reviewChange(change.id, 'approve');
+        approved += 1;
+      } catch {
+        failures.push(change.record.name || change.record.code || String(change.id));
+      }
+    }
+    setBulkNotice(`${approved} cost centre approvals recorded.${failures.length ? ` Could not approve: ${failures.join(', ')}. Review and retry these individually.` : ''}`);
+    setBulkBusy(false);
+    api.reload();
+    notifyNotificationsChanged();
+    for (const path of ['/api/requisition-lookups/cost-centers/', '/api/configuration/workspace/']) {
+      window.dispatchEvent(new CustomEvent('greenhill:records-changed', { detail: { path } }));
+    }
+  }
+  if (!catalogueOnly && !departmentOnly && !api.loading && !api.error && !records.length && !bulkNotice) return null;
+  return (
+    <section
+      className={`mb-6 rounded-xl border border-line bg-panel p-4 ${financeVariant ? 'finance-organisation-approvals' : ''}`}
+      aria-label={departmentOnly ? 'Department approvals' : 'Configuration approvals'}
+    >
+      <h2>
+        {catalogueOnly
+          ? 'Category approvals and decisions'
+          : departmentOnly
+            ? 'Department approvals'
+            : 'Assigned approvals'}
+      </h2>
+      {approvableCostCentres.length > 0 && (
+        <button type="button" className="secondary-button mt-3" disabled={api.busy || api.loading || bulkBusy} onClick={() => void approveCostCentres()}>
+          {bulkBusy ? 'Recording approvals...' : `Approve all cost centres (${approvableCostCentres.length})`}
+        </button>
+      )}
+      {bulkNotice && <p role="status" className="mt-3 text-sm">{bulkNotice}</p>}
+      {financeVariant ? <>
+        {(api.loading || api.busy) && <FinanceAlert tone="info">{api.loading ? 'Loading approval records…' : 'Saving approval…'}</FinanceAlert>}
+        {api.error && <FinanceAlert tone="error">{api.error} <button type="button" className="ml-2 underline" onClick={api.reload}>Retry loading</button></FinanceAlert>}
+      </> : <ApiFeedback {...api} />}
+      {catalogueOnly && !api.loading && !records.length && <p className="text-sm text-muted">No category changes have been sent for Finance review.</p>}
+      {departmentOnly && !api.loading && !api.error && !records.length && (
+        <p className="text-sm text-muted">No department proposals are currently assigned to you.</p>
+      )}
+      {records.map((change) => (
+        <article key={change.id} className="mt-4 rounded-lg border border-line p-4">
+          <h3>{change.record.name}</h3>
+          <p>
+            {catalogueOnly ? 'Category' : change.record.kind || change.tab} · Added by {change.proposed_by_name} ·{' '}
+            {change.approval_route}
+          </p>
+          <dl className="grid gap-3 sm:grid-cols-2">
+            {Object.entries({
+              Code: change.record.code,
+              [catalogueOnly ? 'Category scope' : 'School']: change.record.scope,
+              'Effective date': change.effective,
+              ...(catalogueOnly ? {'Category type': change.record.details?.type} : {
+                [change.tab === 'Cost centres' || change.tab === 'Budget lines' ? 'Budget Holder' : change.record.kind === 'School' ? 'Head of school' : 'Department head']: change.record.owner,
+              }),
+              ...(change.record.budget != null ? { Amount: change.record.budget } : {}),
+              [change.record.kind === 'School' ? 'Delivery address' : 'Description']:
+                change.record.value,
+              'Phone number': change.record.details?.phone,
+              'Reason for change': change.reason,
+              ...(catalogueOnly ? {'Reviewed by': change.reviewed_by_name, 'Decision note': change.review_note} : {}),
+            })
+              .filter(([, value]) => value)
+              .map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-muted">{label}</dt>
+                  <dd className="m-0 break-words">{String(value)}</dd>
+                </div>
+              ))}
+          </dl>
+          {financeVariant && catalogueOnly && <p className="mb-0 mt-3"><FinanceStatusBadge status={change.status}/></p>}
+          {change.can_review && (
+            <div className="mt-4 grid gap-3">
+              <label className="grid gap-2">
+                Review note
+                <Input
+
+                  value={notes[change.id] || ''}
+                  onChange={(event) => setNotes({ ...notes, [change.id]: event.target.value })} />
+              </label>
+              <div className="flex flex-wrap gap-3">
+                <button
+                  className="primary-button"
+                  disabled={api.busy || bulkBusy}
+                  onClick={() => void review(change.id, 'approve')}
+                >
+                  Approve
+                </button>
+                <button
+                  className="secondary-button"
+                  disabled={api.busy || bulkBusy || !notes[change.id]?.trim()}
+                  onClick={() => void review(change.id, 'reject')}
+                >
+                  Reject
+                </button>
+              </div>
+            </div>
+          )}
+        </article>
+      ))}
+    </section>
+  );
+}
 
 export function ApiNotificationsList({
   onOpenRequest,
   onOpenDelivery,
+  eventRole,
 }: {
   onOpenRequest: (id: number) => void;
   onOpenDelivery: (id: number) => void;
+  eventRole?: Extract<PreviewRoleId, 'department-head' | 'finance' | 'procurement-officer' | 'budget-holder'>;
 }) {
   const api = useApiCollection<NotificationRecord>('/api/notifications/');
   async function mark(path: string) {
@@ -44,10 +221,11 @@ export function ApiNotificationsList({
   }
   return (
     <>
+      <OrganisationApprovalRequests />
       <div className="card-heading">
         <h2>Notifications</h2>
         <button
-          className="text-button"
+          className="text-button notification-mark-read"
           disabled={api.busy || api.loading}
           onClick={() => mark('/api/notifications/read-all/')}
         >
@@ -55,6 +233,14 @@ export function ApiNotificationsList({
         </button>
       </div>
       <ApiFeedback {...api} />
+      {eventRole && <EventAlertsPanel
+        role={eventRole}
+        notifications={api.records}
+        loading={api.loading}
+        onOpenRequest={onOpenRequest}
+        onOpenDelivery={onOpenDelivery}
+        onMarkRead={(item) => void mark(`/api/notifications/${item.id}/read/`)}
+      />}
       {!api.loading && !api.records.length && <p>No notifications.</p>}
       <div className="api-record-list">
         {api.records.map((item) => (
@@ -69,7 +255,7 @@ export function ApiNotificationsList({
                 )}
               </strong>
               <p>{item.message}</p>
-              <small>{new Date(item.created_at).toLocaleString()}</small>
+              <small>{formatDateTime(item.created_at)}</small>
             </div>
             {notificationRelatedRequisitionId(item) !== null && (
               <button
@@ -88,7 +274,7 @@ export function ApiNotificationsList({
             )}
             {!item.is_read && (
               <button
-                className="text-button"
+                className="text-button notification-mark-read"
                 disabled={api.busy}
                 onClick={() => mark(`/api/notifications/${item.id}/read/`)}
               >
@@ -415,7 +601,7 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
               type="button"
               onClick={markAllAsRead}
               disabled={unreadCount === 0}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#8980FF] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#786EF0] disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex items-center gap-2 rounded-lg bg-brand-400 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#786EF0] disabled:cursor-not-allowed disabled:opacity-40"
             >
               <LuCheckCheck size={16} />
               Mark all as read
@@ -452,7 +638,7 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
                   onChange={(event) => setSearchQuery(event.target.value)}
                   placeholder="Search notifications..."
                   aria-label="Search notifications"
-                  className={`w-full rounded-lg border py-3 pl-11 pr-4 text-sm outline-none transition focus:border-[#8980FF] focus:ring-2 focus:ring-[#8980FF]/20 ${inputClass}`}
+                  className={`w-full rounded-lg border py-3 pl-11 pr-4 text-sm outline-none transition focus:border-brand-400 focus:ring-2 focus:ring-brand-400/20 ${inputClass}`}
                 />
               </div>
             </div>
@@ -475,7 +661,7 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
                     type="button"
                     onClick={() => setActiveFilter(filter)}
                     className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition ${
-                      activeFilter === filter ? 'bg-[#8980FF] text-white' : inactiveFilterClass
+                      activeFilter === filter ? 'bg-brand-400 text-white' : inactiveFilterClass
                     }`}
                   >
                     {filter}
@@ -521,7 +707,7 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
                           className={`group flex gap-3 px-4 py-5 transition sm:gap-4 sm:px-5 ${
                             dark ? 'hover:bg-[#282E43]' : 'hover:bg-slate-50'
                           } ${
-                            !item.read ? (dark ? 'bg-[#8980FF]/[0.035]' : 'bg-violet-50/70') : ''
+                            !item.read ? (dark ? 'bg-brand-400/[0.035]' : 'bg-violet-50/70') : ''
                           }`}
                         >
                           <button
@@ -555,7 +741,7 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
                                 {item.title}
                               </h4>
 
-                              {!item.read && <span className="h-2 w-2 rounded-full bg-[#8980FF]" />}
+                              {!item.read && <span className="h-2 w-2 rounded-full bg-brand-400" />}
 
                               {item.important && (
                                 <span className="rounded-md bg-rose-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-rose-500">
@@ -666,7 +852,7 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
                 <button
                   type="button"
                   onClick={clearSearchAndFilters}
-                  className="mt-5 rounded-lg bg-[#8980FF] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#786EF0]"
+                  className="mt-5 rounded-lg bg-brand-400 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#786EF0]"
                 >
                   Clear filters
                 </button>
@@ -685,7 +871,7 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
             <button
               type="button"
               onClick={clearSearchAndFilters}
-              className={`self-start text-sm font-medium text-[#8980FF] transition sm:self-auto ${
+              className={`self-start text-sm font-medium text-brand-400 transition sm:self-auto ${
                 dark ? 'hover:text-white' : 'hover:text-violet-700'
               }`}
             >
@@ -807,7 +993,7 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
                   <button
                     type="button"
                     onClick={() => setSelectedNotification(null)}
-                    className="rounded-lg bg-[#8980FF] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#786EF0]"
+                    className="rounded-lg bg-brand-400 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#786EF0]"
                   >
                     Close
                   </button>

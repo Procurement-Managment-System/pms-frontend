@@ -1,5 +1,6 @@
+import type { ReactNode } from 'react';
 import type { DashboardData, ActivityRecord } from '../../types';
-import { Card } from '../ui/Card.tsx';
+import { DashboardPanel } from '../dashboard/index.ts';
 import { useState } from 'react';
 import { ChartTooltip } from './ChartTooltip.tsx';
 import { buildActivityTimeline } from '../../utils/activityTimeline.ts';
@@ -8,12 +9,27 @@ interface Props {
   records: ActivityRecord[];
   points: DashboardData['activity']['points'];
   total: number;
-  variant?: 'module' | 'overview' | 'both';
+  variant?: 'module' | 'overview' | 'both' | 'procurement-module' | 'procurement-overview';
+  dataUnavailable?: boolean;
+  title?: string;
+  metricLabel?: string;
+  groupsOverride?: { label: string; value: number }[];
+  barsOverride?: { label: string; value: number; tooltipLabel: string }[];
+  unavailableMessage?: string;
+  action?: ReactNode;
 }
-export function AdminActivityCharts({ records, points, total, variant = 'both' }: Props) {
+export function AdminActivityCharts({ records, points, total, variant = 'both', dataUnavailable = false, title, metricLabel, groupsOverride, barsOverride, unavailableMessage, action }: Props) {
   const [hoveredModule, setHoveredModule] = useState<number | null>(null);
   const [hoveredBar, setHoveredBar] = useState<number | null>(null);
-  const moduleDefinitions = [
+  const procurementView = variant.startsWith('procurement-');
+  const moduleDefinitions = procurementView ? [
+    { label: 'Purchase Orders', aliases: ['purchase orders', 'purchase order'] },
+    { label: 'RFQs', aliases: ['rfqs', 'rfq', 'sourcing'] },
+    { label: 'Supplier Management', aliases: ['supplier management', 'suppliers'] },
+    { label: 'Deliveries', aliases: ['deliveries', 'delivery'] },
+    { label: 'Contract Management', aliases: ['contract management', 'contracts'] },
+    { label: 'Requisitions', aliases: ['requisitions', 'requisition'] },
+  ] : [
     { label: 'Users & permissions', aliases: ['users', 'users & permissions', 'permissions'] },
     { label: 'Organisations', aliases: ['organisations', 'organisation', 'departments'] },
     { label: 'Procurement', aliases: ['procurement', 'procurement configuration', 'suppliers'] },
@@ -21,11 +37,11 @@ export function AdminActivityCharts({ records, points, total, variant = 'both' }
     { label: 'Configuration', aliases: ['configuration', 'system settings'] },
     { label: 'Support & activity', aliases: ['support & activity', 'support', 'audit'] },
   ];
-  const groups = moduleDefinitions.map(({ label, aliases }) => ({
+  const groups = groupsOverride ?? moduleDefinitions.map(({ label, aliases }) => ({
     label,
     value: records.filter((record) => aliases.includes(record.module.toLowerCase().trim())).length,
   }));
-  const count = 6;
+  const count = Math.max(6, groups.length);
   const position = (index: number, radius: number) => ({
     x: 120 + Math.sin((index / count) * Math.PI * 2) * radius,
     y: 94 - Math.cos((index / count) * Math.PI * 2) * radius,
@@ -40,7 +56,7 @@ export function AdminActivityCharts({ records, points, total, variant = 'both' }
     const point = position(index, ((groups[index]?.value ?? 0) / max) * 55);
     return `${point.x},${point.y}`;
   }).join(' ');
-  const bars = buildActivityTimeline(
+  const bars = dataUnavailable ? [] : barsOverride ?? buildActivityTimeline(
     points,
     points[0]?.date ?? '',
     points.at(-1)?.date ?? '',
@@ -48,9 +64,9 @@ export function AdminActivityCharts({ records, points, total, variant = 'both' }
   const maximum = Math.max(1, ...bars.map((point) => point.value));
   return (
     <>
-      {variant !== 'overview' && (
-        <Card title="Activity by module" className="dashboard-radar-card">
-          {groups.length >= 3 ? (
+      {variant !== 'overview' && variant !== 'procurement-overview' && (
+        <DashboardPanel title={title ?? (procurementView ? 'Procurement Activity by Module' : 'Activity by module')} className="dashboard-radar-card" action={action}>
+          {dataUnavailable ? <p className="dashboard-chart-empty">{unavailableMessage ?? 'Procurement activity is not available yet.'}</p> : groups.length > 0 ? (
             <div
               className="dashboard-chart-interactive"
               onPointerLeave={() => setHoveredModule(null)}
@@ -64,12 +80,13 @@ export function AdminActivityCharts({ records, points, total, variant = 'both' }
                   const x = ((event.clientX - bounds.left) / bounds.width) * 240 - 120;
                   const y = ((event.clientY - bounds.top) / bounds.height) * 190 - 94;
                   const angle = (Math.atan2(x, -y) + Math.PI * 2) % (Math.PI * 2);
-                  setHoveredModule(Math.round((angle / (Math.PI * 2)) * count) % count);
+                  const index = Math.round((angle / (Math.PI * 2)) * count) % count;
+                  setHoveredModule(index < groups.length ? index : null);
                 }}
                 aria-label={
                   groups.length
                     ? groups
-                        .map((group) => `${group.label}: ${group.value} recorded actions`)
+                    .map((group) => `${group.label}: ${group.value} ${metricLabel ?? (procurementView ? 'transactions' : 'recorded actions')}`)
                         .join(', ')
                     : 'No module activity recorded'
                 }
@@ -120,11 +137,11 @@ export function AdminActivityCharts({ records, points, total, variant = 'both' }
                       <circle
                         cx={position(index, (group.value / max) * 55).x}
                         cy={position(index, (group.value / max) * 55).y}
-                        r={hoveredModule === index ? 4 : 8}
-                        fill={hoveredModule === index ? '#c4b8ff' : 'transparent'}
+                        r={hoveredModule === index ? 4 : 3}
+                        fill={hoveredModule === index ? '#c4b8ff' : '#a494ff'}
                         tabIndex={0}
                         role="button"
-                        aria-label={`${group.label}: ${group.value} actions`}
+                        aria-label={`${group.label}: ${group.value} ${metricLabel ?? 'actions'}`}
                         onFocus={() => setHoveredModule(index)}
                         onBlur={() => setHoveredModule(null)}
                       />
@@ -136,9 +153,7 @@ export function AdminActivityCharts({ records, points, total, variant = 'both' }
                         fill="var(--muted)"
                         fontSize="8"
                       >
-                        <title>
-                          {group.label}: {group.value} actions
-                        </title>
+                        <title>{`${group.label}: ${group.value} actions`}</title>
                         {lines.map((line, lineIndex) => (
                           <tspan key={lineIndex} x={point.x} dy={lineIndex === 0 ? 0 : 10}>
                             {line}
@@ -149,10 +164,10 @@ export function AdminActivityCharts({ records, points, total, variant = 'both' }
                   );
                 })}
               </svg>
-              {hoveredModule !== null && (
+              {hoveredModule !== null && groups[hoveredModule] && (
                 <ChartTooltip
                   label={groups[hoveredModule].label}
-                  detail={`${groups[hoveredModule].value} recorded actions`}
+                  detail={`${groups[hoveredModule].value} ${metricLabel ?? 'recorded actions'}`}
                 />
               )}
             </div>
@@ -173,11 +188,11 @@ export function AdminActivityCharts({ records, points, total, variant = 'both' }
               )}
             </div>
           )}
-        </Card>
+        </DashboardPanel>
       )}
-      {variant !== 'module' && (
-        <Card title="Activity overview" className="dashboard-bars-card">
-          <p>Recorded actions: {total}</p>
+      {variant !== 'module' && variant !== 'procurement-module' && (
+        <DashboardPanel title={title ?? (procurementView ? 'Procurement Summary' : 'Activity overview')} className="dashboard-bars-card">
+          <p>{metricLabel ?? (procurementView ? 'Total Transactions' : 'Recorded actions')}: {dataUnavailable ? '—' : total}</p>
           <div className="dashboard-chart-interactive" onPointerLeave={() => setHoveredBar(null)}>
             <svg
               className="dashboard-bars"
@@ -196,8 +211,8 @@ export function AdminActivityCharts({ records, points, total, variant = 'both' }
               }}
               aria-label={
                 bars.length
-                  ? bars.map((point) => `${point.label}: ${point.value} actions`).join(', ')
-                  : 'No activity trend points available'
+                  ? bars.map((point) => `${point.label}: ${point.value} ${metricLabel ?? 'actions'}`).join(', ')
+                  : procurementView ? 'No transaction data available' : 'No activity trend points available'
               }
             >
               {[0, 1, 2, 3, 4].map((index) => (
@@ -239,12 +254,12 @@ export function AdminActivityCharts({ records, points, total, variant = 'both' }
                       }
                       tabIndex={0}
                       role="button"
-                      aria-label={`${point.label}: ${point.value} actions`}
+                      aria-label={`${point.label}: ${point.value} ${metricLabel ?? 'actions'}`}
                       onFocus={() => setHoveredBar(index)}
                       onBlur={() => setHoveredBar(null)}
                     >
                       <title>
-                        {point.label}: {point.value} actions
+                        {`${point.label}: ${point.value} ${metricLabel ?? 'actions'}`}
                       </title>
                     </rect>
                     <text
@@ -265,12 +280,12 @@ export function AdminActivityCharts({ records, points, total, variant = 'both' }
             {hoveredBar !== null && bars[hoveredBar] && (
               <ChartTooltip
                 label={bars[hoveredBar].tooltipLabel}
-                detail={`${bars[hoveredBar].value} recorded actions`}
+                detail={`${bars[hoveredBar].value} ${metricLabel ?? 'recorded actions'}`}
               />
             )}
           </div>
-          {!bars.length && <p className="dashboard-chart-empty">No activity trend data</p>}
-        </Card>
+          {!bars.length && <p className="dashboard-chart-empty">{unavailableMessage ?? (procurementView ? 'No transaction data available' : 'No activity trend data')}</p>}
+        </DashboardPanel>
       )}
     </>
   );

@@ -49,6 +49,8 @@
   justify-content: space-between;
   gap: 12px;
   padding: 14px;
-  background: var(--color-panel, #232a3c);
+  background: var(--panel, #fff);
+  color: var(--content, var(--gh-light-content));
+  border: 1px solid var(--line, var(--gh-light-border));
   border-radius: 8px;
 }

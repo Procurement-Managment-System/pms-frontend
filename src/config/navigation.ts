@@ -15,57 +15,143 @@ import {
   LuFileText,
   LuSearch,
   LuTriangleAlert,
+  LuArchive,
+  LuMessagesSquare,
+  LuFolderOpen,
+  LuShieldCheck,
+  LuPackage,
+  LuTruck,
+  LuUserRound,
+  LuActivity,
+  LuReceipt,
+  LuGavel,
+  LuShieldAlert,
+  LuScrollText,
 } from 'react-icons/lu';
 import type { IconType } from 'react-icons';
 
 export interface NavigationItem {
   label: string;
+  displayLabel?: string;
   icon: IconType;
 }
 
 export const navigation: NavigationItem[] = [
   { label: 'Organisations', icon: LuBuilding2 },
   { label: 'Procurement configuration', icon: LuSlidersHorizontal },
-  { label: 'Workflow configuration', icon: LuWorkflow },
   { label: 'System settings', icon: LuSettings },
+  { label: 'Archive & retention', icon: LuArchive },
   { label: 'Support & activity', icon: LuLifeBuoy },
   { label: 'Reports', icon: LuChartColumn },
 ];
 
 export const executiveNavigation: NavigationItem[] = [
-  { label: 'Executive Dashboard', icon: LuLayoutDashboard },
-  { label: 'Spend trends', icon: LuChartColumn },
+  { label: 'Executive Dashboard', displayLabel: 'Overview', icon: LuLayoutDashboard },
   { label: 'Approval queue', icon: LuCircleCheck },
-  { label: 'Budget utilization', icon: LuWallet },
-  { label: 'Supplier performance', icon: LuBuilding2 },
-  { label: 'Procurement pipeline', icon: LuClipboardList },
+  { label: 'School approvals', displayLabel: 'School approvals', icon: LuBuilding2 },
+  { label: 'Verification reviews', icon: LuCircleCheck },
+  { label: 'Budget utilization', displayLabel: 'Budget oversight', icon: LuWallet },
   { label: 'Reports', icon: LuChartColumn },
-  { label: 'Alerts', icon: LuTriangleAlert },
-  { label: 'Export report', icon: LuDownload },
   { label: 'Audit trail', icon: LuSettings2 },
+];
+
+export const boardNavigation: NavigationItem[] = [
+  { label: 'Board approvals', displayLabel: 'Approvals', icon: LuGavel },
+  { label: 'Board exceptions', displayLabel: 'Exceptional approvals', icon: LuShieldAlert },
+  { label: 'Reports', icon: LuChartColumn },
+  { label: 'Audit trail', icon: LuScrollText },
 ];
 
 export const financeNavigation: NavigationItem[] = [
   { label: 'Finance Dashboard', icon: LuLayoutDashboard },
   { label: 'Budget availability', icon: LuWallet },
-  { label: 'Approval queue', icon: LuCircleCheck },
+  { label: 'Approval queue', displayLabel: 'Approvals', icon: LuCircleCheck },
+  { label: 'Catalogue approvals', icon: LuClipboardList },
   { label: 'Request review', icon: LuClipboardList },
-  { label: 'Budget exceptions', icon: LuTriangleAlert },
   { label: 'Financial coding', icon: LuSettings2 },
-  { label: 'Budget periods', icon: LuChartColumn },
-  { label: 'Purchase orders', icon: LuClipboardList },
   { label: 'Payments', icon: LuWallet },
+  { label: 'Reports', icon: LuChartColumn },
   { label: 'Audit trail', icon: LuSettings2 },
 ];
 
 export const budgetHolderNavigation: NavigationItem[] = [
-  { label: 'Budget availability', icon: LuWallet },
+  { label: 'Review Requests', icon: LuClipboardList },
   { label: 'Approval queue', icon: LuCircleCheck },
+  { label: 'Department approvals', icon: LuBuilding2 },
+  { label: 'Incoming requests', icon: LuClipboardList },
   { label: 'Review request', icon: LuSearch },
   { label: 'Approve request', icon: LuClipboardList },
   { label: 'Return request', icon: LuFileText },
   { label: 'Reject request', icon: LuTriangleAlert },
-  { label: 'Delegation', icon: LuWorkflow },
+  { label: 'Purchase orders', icon: LuClipboardList },
+  { label: 'Budget availability', icon: LuWallet },
+  { label: 'Reports', icon: LuChartColumn },
+];
+
+// Review decisions remain accessible within the workspace, rather than becoming
+// separate sidebar destinations. Keep the full registry above for role access.
+export const budgetHolderSidebarNavigation: NavigationItem[] = [
+  { label: 'Review Requests', displayLabel: 'Request Review', icon: LuClipboardList },
+  { label: 'Approval queue', displayLabel: 'Approval', icon: LuCircleCheck },
+  { label: 'Budget availability', displayLabel: 'Budget', icon: LuWallet },
+  { label: 'Reports', icon: LuChartColumn },
+];
+
+export const financeRequestNavigation: NavigationItem[] = [
+  { label: 'Approval queue', displayLabel: 'Approvals', icon: LuCircleCheck },
+  { label: 'Request review', icon: LuClipboardList },
+  { label: 'Payments', icon: LuWallet },
+];
+
+export const procurementOfficerNavigation: NavigationItem[] = [
+  { label: 'Dashboard', icon: LuLayoutDashboard },
+  { label: 'Requisitions', icon: LuClipboardList },
+  { label: 'Supplier Management', icon: LuBuilding2 },
+  { label: 'Sourcing & RFQs', icon: LuSearch },
+  { label: 'Bid Evaluation', icon: LuCircleCheck },
+  { label: 'Reports', icon: LuChartColumn },
+  { label: 'Purchase Orders', icon: LuFileText },
+  { label: 'Deliveries', icon: LuDownload },
+  { label: 'Contracts', icon: LuFileText },
+];
+
+export const storeManagerNavigation: NavigationItem[] = [
+  { label: 'Dashboard', icon: LuLayoutDashboard },
+  { label: 'Inventory & Stock', icon: LuPackage },
+  { label: 'Delivery Tracking', icon: LuTruck },
+  { label: 'Receive Goods', icon: LuPackage },
+  { label: 'Goods Received Notes', icon: LuFileText },
+  { label: 'Goods Return Notes', icon: LuTriangleAlert },
+  { label: 'Purchase Orders', icon: LuClipboardList },
+  { label: 'Reports & Analytics', icon: LuActivity },
+  { label: 'Notifications', icon: LuMessagesSquare },
+];
+
+export const contractOfficerNavigation: NavigationItem[] = [
+  { label: 'Contract Overview', displayLabel: 'Overview', icon: LuLayoutDashboard },
+  { label: 'Contract Register', displayLabel: 'Contracts', icon: LuFolderOpen },
+];
+
+export const contractOfficerWorkspaceSections: NavigationItem[] = [
+  ...contractOfficerNavigation,
+  { label: 'Contract Reviews', displayLabel: 'Reviews & approvals', icon: LuCircleCheck },
+  { label: 'Contract Lifecycle', displayLabel: 'Lifecycle & obligations', icon: LuWorkflow },
+  { label: 'Contract Documents', displayLabel: 'Documents', icon: LuFileText },
+  { label: 'Contract Sign-off', displayLabel: 'Service delivery sign-off', icon: LuShieldCheck },
+  { label: 'Contract Alerts', displayLabel: 'Alerts & history', icon: LuTriangleAlert },
+];
+
+export const supplierNavigation: NavigationItem[] = [
+  { label: 'Dashboard', icon: LuLayoutDashboard },
+  { label: 'Opportunities / RFQs', displayLabel: 'Requisitions / RFQs', icon: LuSearch },
+  { label: 'My Quotations', icon: LuFileText },
+  { label: 'Messages', icon: LuMessagesSquare },
+  { label: 'Company Profile', icon: LuUserRound },
+  { label: 'Supporting Documents', icon: LuFolderOpen },
+  { label: 'Contracts / Awards', icon: LuShieldCheck },
+  { label: 'Purchase Orders', icon: LuPackage },
+  { label: 'Deliveries', icon: LuTruck },
+  { label: 'Invoices & Payments', icon: LuReceipt },
 ];
 
 export const requestNavigation: NavigationItem[] = [
@@ -74,11 +160,8 @@ export const requestNavigation: NavigationItem[] = [
   { label: 'Drafts', icon: LuFileText },
 ];
 
-export type NavigationGroup =
-  | 'administration'
-  | 'requests'
-  | 'finance-dashboard'
-  | 'finance-budget';
+/** The fold-out groups of the workspace sidebar. */
+export type NavigationGroup = 'administration' | 'requests';
 
 export function toggleNavigationGroup(
   openGroup: NavigationGroup | null,
@@ -90,14 +173,34 @@ export function toggleNavigationGroup(
 // Account access is supplied by the authenticated user, not by duplicating sidebars.
 export function navigationForAccess(allowedPages?: readonly string[]): NavigationItem[] {
   if (allowedPages === undefined) return navigation;
-  const source = allowedPages.includes('Executive Dashboard')
-    ? executiveNavigation
-    : allowedPages.includes('Finance Dashboard')
-      ? financeNavigation
-    : allowedPages.includes('Approval queue')
-      ? budgetHolderNavigation
-      : allowedPages.includes('Budget availability')
-        ? financeNavigation
-        : navigation;
-  return source.filter((item) => allowedPages.includes(item.label));
+  const source = allowedPages.includes('Board approvals')
+    ? boardNavigation
+    : allowedPages.includes('Contract Overview')
+    ? contractOfficerNavigation
+    : allowedPages.includes('Opportunities / RFQs')
+      ? supplierNavigation
+      : allowedPages.includes('Executive Dashboard')
+        ? executiveNavigation
+        : allowedPages.includes('Supplier Management')
+          ? procurementOfficerNavigation
+          : allowedPages.includes('Finance Dashboard')
+            ? financeNavigation
+            : allowedPages.includes('Approval queue')
+              ? budgetHolderSidebarNavigation
+              : allowedPages.includes('Budget availability')
+                ? financeNavigation
+                : allowedPages.includes('Inventory & Stock')
+                  ? storeManagerNavigation
+                : navigation;
+  return source.filter((item) =>
+    (allowedPages.includes(item.label) ||
+      (item.label === 'Drafts' && allowedPages.includes('My Drafts'))) &&
+    !(allowedPages.includes('Finance Dashboard') && item.label === 'Catalogue approvals'),
+  );
+}
+
+export function requestNavigationForAccess(allowedPages?: readonly string[]): NavigationItem[] {
+  return requestNavigation.filter((item) =>
+    allowedPages?.includes(item.label === 'Drafts' ? 'My Drafts' : item.label),
+  );
 }

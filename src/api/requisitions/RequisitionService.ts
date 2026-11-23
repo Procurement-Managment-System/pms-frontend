@@ -6,20 +6,25 @@ import { RequisitionMapper } from './RequisitionMapper.ts';
 export interface SavedRequisition {
   id: number;
   status: 'DRAFT' | 'RETURNED_FOR_REVISION' | 'SUBMITTED' | 'APPROVED' | 'REJECTED' | 'RECEIVED' | 'DELIVERED' | 'VERIFIED' | 'DISPUTED';
+  current_level_name?: string | null;
+  workflow_route_name?: string | null;
 }
-
-const BASE_PATH = '/api/requisitions/';
 
 export class RequisitionService {
   private readonly client: ApiClient;
+  private readonly basePath: string;
 
-  constructor(client: ApiClient = new ApiClient()) {
+  constructor(
+    client: ApiClient = new ApiClient(),
+    basePath = '/api/requisitions/',
+  ) {
     this.client = client;
+    this.basePath = basePath;
   }
 
   getDraft(draftId: number): Promise<RequisitionRecord> {
     return this.client
-      .get<RawRequisition>(`${BASE_PATH}${draftId}/`)
+      .get<RawRequisition>(`${this.basePath}${draftId}/`)
       .then(normalizeRequisition);
   }
 
@@ -27,26 +32,27 @@ export class RequisitionService {
   async saveDraft(form: RequisitionPayload, draftId?: number): Promise<SavedRequisition> {
     const body = RequisitionMapper.toRequest(form);
     const saved = await (draftId === undefined
-      ? this.client.post<SavedRequisition>(BASE_PATH, body)
-      : this.client.patch<SavedRequisition>(`${BASE_PATH}${draftId}/`, body));
+      ? this.client.post<SavedRequisition>(this.basePath, body)
+      : this.client.patch<SavedRequisition>(`${this.basePath}${draftId}/`, body));
     if (!Number.isSafeInteger(saved.id) || saved.id < 1) {
-      throw new Error('The server did not return a valid requisition ID.');
+      throw new Error('Invalid requisition ID.');
     }
     if (saved.status !== 'DRAFT' && saved.status !== 'RETURNED_FOR_REVISION') {
-      throw new Error('The server did not save this requisition as a draft or returned request.');
+      throw new Error('The server did not save the requisition as a draft.');
     }
     return saved;
   }
 
   async submit(draftId: number): Promise<SavedRequisition> {
     const submitted = await this.client.post<SavedRequisition>(
-      `${BASE_PATH}${draftId}/submit/`,
+      `${this.basePath}${draftId}/submit/`,
     );
     if (submitted.id !== draftId || submitted.status !== 'SUBMITTED') {
-      throw new Error('The server did not confirm that this requisition was submitted.');
+      throw new Error('The server did not confirm that the requisition was submitted.');
     }
     return submitted;
   }
 }
 
 export const requisitionService = new RequisitionService();
+export const myRequisitionService = new RequisitionService(undefined, '/api/requisitions/my/');

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { dashboardDataSource } from '../../api/admin-dashboard/dataSource.ts';
 import type { DashboardData } from '../../types';
+import type { DashboardActivityFilters } from '../../api/admin-dashboard/dashboard.ts';
 
 export function useDashboard(enabled = true) {
   const [data, setData] = useState<DashboardData | null>(null);
@@ -9,27 +10,34 @@ export function useDashboard(enabled = true) {
   const [workspaceId, setWorkspaceId] = useState('');
   const [revision, setRevision] = useState(0);
   const [range, setRange] = useState<{ from: string; to: string } | undefined>();
-  const requestKey = JSON.stringify([days, workspaceId, revision, range]);
+  const [activityFilters, setActivityFilters] = useState<DashboardActivityFilters>({});
+  const requestKey = JSON.stringify([days, workspaceId, revision, range, activityFilters]);
   const loading = enabled && requestState?.key !== requestKey;
   const error = !enabled || loading ? '' : (requestState?.error ?? '');
 
   useEffect(() => {
     if (!enabled) return;
-    const configurationChanged = (event: Event) => {
-      if (
-        (event as CustomEvent<{ path?: string }>).detail?.path === '/api/configuration/workspace/'
-      )
+    const recordsChanged = (event: Event) => {
+      const path = (event as CustomEvent<{ path?: string }>).detail?.path ?? '';
+      if (path === '/api/configuration/workspace/' ||
+          path.startsWith('/api/frontend/staff/') || path.startsWith('/api/users/') ||
+          path.startsWith('/api/user-organisation-assignments/'))
         setRevision((current) => current + 1);
     };
-    window.addEventListener('greenhill:records-changed', configurationChanged);
-    return () => window.removeEventListener('greenhill:records-changed', configurationChanged);
+    const refresh = () => setRevision((current) => current + 1);
+    window.addEventListener('greenhill:records-changed', recordsChanged);
+    window.addEventListener('focus', refresh);
+    return () => {
+      window.removeEventListener('greenhill:records-changed', recordsChanged);
+      window.removeEventListener('focus', refresh);
+    };
   }, [enabled]);
 
   useEffect(() => {
     if (!enabled) return;
     const controller = new AbortController();
     dashboardDataSource
-      .load(days, workspaceId, controller.signal, range)
+      .load(days, workspaceId, controller.signal, range, activityFilters)
       .then((result) => {
         if (!controller.signal.aborted) {
           setData(result);
@@ -45,7 +53,7 @@ export function useDashboard(enabled = true) {
       });
     // Cancel obsolete requests when the workspace, period, or mounted view changes.
     return () => controller.abort();
-  }, [days, workspaceId, requestKey, range, enabled]);
+  }, [days, workspaceId, requestKey, range, enabled, activityFilters]);
 
   async function assignRole(userId: string, roleId: string) {
     await dashboardDataSource.assignRole(
@@ -63,6 +71,7 @@ export function useDashboard(enabled = true) {
     days,
     setDays,
     setRange,
+    setActivityFilters,
     workspaceId,
     setWorkspaceId,
     assignRole,

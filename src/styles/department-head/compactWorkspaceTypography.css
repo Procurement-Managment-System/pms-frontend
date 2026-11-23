@@ -8,14 +8,14 @@
 .department-head-screen.dh-purchase-requests-page .purchase-main :is(p, label, button, input, select, textarea, span, strong, em, li, dt, dd, th, td),
 .department-head-screen.dh-budget-page .purchase-main :is(p, label, button, input, select, textarea, span, strong, em, li, dt, dd, th, td),
 .department-head-screen.dh-reports-screen .purchase-main :is(p, label, button, input, select, textarea, span, strong, em, li, dt, dd, th, td) {
-  font-size: 10px !important;
+  font-size: 13px !important;
 }
 
 .department-head-screen.dh-purchase-requests-page .purchase-main small,
 .department-head-screen.dh-budget-page .purchase-main small,
 .department-head-screen.dh-reports-screen .purchase-main small,
 .department-head-screen.dh-budget-detail-page .purchase-main small {
-  font-size: 8px !important;
+  font-size: 12px !important;
 }
 
 .department-head-screen.dh-purchase-requests-page .purchase-main h1,
@@ -39,13 +39,11 @@
 .department-head-screen.dh-purchase-requests-page .purchase-main .department-head-breadcrumb,
 .department-head-screen.dh-budget-page .purchase-main .department-head-breadcrumb,
 .department-head-screen.dh-reports-screen .purchase-main .department-head-breadcrumb {
-  font-size: 9px !important;
+  font-size: 12px !important;
 }
 
-.department-head-screen.dh-purchase-requests-page .purchase-main .department-head-record-header,
-.department-head-screen.dh-budget-page .purchase-main .department-head-record-header,
 .department-head-screen.dh-reports-screen .purchase-main .dh-reports-table th {
-  font-size: 8px !important;
+  font-size: 12px !important;
 }
 
 .department-head-screen.dh-purchase-requests-page .purchase-main .purchase-heading,
@@ -75,7 +73,7 @@
 
 .department-head-screen.dh-reports-screen .dh-reports-page-heading > div:first-child > p:last-child,
 .department-head-screen.dh-reports-screen .dh-reports-page-heading .department-head-breadcrumb {
-  font-size: 9px !important;
+  font-size: 12px !important;
 }
 
 .department-head-screen.dh-reports-screen .dh-reports-card-heading h2,
@@ -87,14 +85,13 @@
 .department-head-screen.dh-reports-screen .dh-reports-card-heading p,
 .department-head-screen.dh-reports-screen .dh-reports-table-heading p,
 .department-head-screen.dh-reports-screen .dh-report-generator-heading p,
-.department-head-screen.dh-reports-screen .dh-reports-card-copy,
 .department-head-screen.dh-reports-screen .dh-reports-message {
-  font-size: 10px !important;
+  font-size: 13px !important;
 }
 
 /* Budget metric details need the same usable type size as the overview. */
 .department-head-screen.dh-budget-detail-page .purchase-main :is(p, label, button, input, select, textarea, span, em, li, dt, dd, th, td) {
-  font-size: 10px !important;
+  font-size: 13px !important;
 }
 
 .department-head-screen.dh-budget-detail-page .purchase-main :is(p, small, span, dt, dd, th, td) {

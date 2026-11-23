@@ -1,0 +1,11 @@
+/*
+ * The Department Head pages used to draw their own frame, and several style sheets still lay out
+ * .department-head-screen, .purchase-screen and page classes such as .dh-budget-page as a
+ * sidebar-plus-content grid. Inside the shared app shell those classes sit on the content column,
+ * beside the shared sidebar, so that column is reset to one column here.
+ */
+#root .app-shell-content.dh-shell-content {
+  grid-template-columns: minmax(0, 1fr) !important;
+  margin-left: 0 !important;
+  width: auto !important;
+}

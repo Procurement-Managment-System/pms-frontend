@@ -1,14 +1,17 @@
 import { useApiCollection } from '../hooks/useApiCollection.ts';
+import { catalogueCategories } from '../utils/catalogueCategories.ts';
 import { ApiFeedback } from '../components/ui/ApiFeedback.tsx';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import { LuArrowRight, LuSearch, LuTrash2, LuX } from 'react-icons/lu';
+import { LuArrowRight, LuTrash2, LuX } from 'react-icons/lu';
 import { ProcurementCategoriesSection } from '../components/procurement/ProcurementCategoriesSection.tsx';
-import { ProcurementSuppliersSection } from '../components/procurement/ProcurementSuppliersSection.tsx';
+import { SupplierManagementWorkspace } from '../components/procurement/SupplierManagementWorkspace.tsx';
+import { SearchInput, SearchableSelect } from '../design-system/ui/index.ts';
 
 type ItemType = 'Goods' | 'Service';
 type ItemStatus = 'Approved' | 'Submitted to Finance' | 'Under review' | 'Rejected';
 
 interface CatalogueItem {
+  categories?: string[];
   id: string;
   name: string;
   description: string;
@@ -32,12 +35,16 @@ const emptyItem: CatalogueItem = {
 export function ProcurementConfigurationPage({
   createRequest,
   onSectionChange,
+  initialSection = 'Catalogue',
 }: {
   createRequest: number;
   onSectionChange: (section: string) => void;
+  initialSection?: string;
 }) {
   const lastCreateRequest = useRef(createRequest);
-  const [tab, setTab] = useState('Catalogue');
+  const [tab, setTab] = useState(initialSection);
+  const [supplierCreateRequest, setSupplierCreateRequest] = useState(createRequest);
+  useEffect(() => setSupplierCreateRequest(createRequest), [createRequest]);
   const api = useApiCollection<CatalogueItem>(
     '/api/frontend/catalogue/',
     tab !== 'Supplier management & registry',
@@ -67,7 +74,7 @@ export function ProcurementConfigurationPage({
     return items.filter(
       (item) =>
         (!term || `${item.name} ${item.code} ${item.description}`.toLowerCase().includes(term)) &&
-        (category === 'All categories' || item.category === category) &&
+        (category === 'All categories' || catalogueCategories(item).includes(category)) &&
         (type === 'Goods & services' || item.type === type) &&
         (status === 'All statuses' || item.status === status),
     );
@@ -134,7 +141,7 @@ export function ProcurementConfigurationPage({
           <ApiFeedback {...categoryApi} />
         </>
       )}
-      <div
+      {tab !== 'Supplier management & registry' && <div
         className="procurement-tabs"
         role="tablist"
         aria-label="Procurement configuration sections"
@@ -156,20 +163,13 @@ export function ProcurementConfigurationPage({
             {name}
           </button>
         ))}
-      </div>
+      </div>}
 
       {tab === 'Catalogue' ? (
         <>
           <div className="catalogue-filters">
-            <label className="search-box">
-              <LuSearch size={17} aria-hidden="true" />
-              <input
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search item or catalogue code"
-              />
-            </label>
-            <select
+            <div className="min-w-0"><SearchInput value={query} onValueChange={setQuery} placeholder="Search item or catalogue code" /></div>
+            <SearchableSelect
               aria-label="Filter by category"
               value={category}
               onChange={(event) => setCategory(event.target.value)}
@@ -178,8 +178,8 @@ export function ProcurementConfigurationPage({
               {categories.map((name) => (
                 <option key={name}>{name}</option>
               ))}
-            </select>
-            <select
+            </SearchableSelect>
+            <SearchableSelect
               aria-label="Filter by item type"
               value={type}
               onChange={(event) => setType(event.target.value)}
@@ -187,8 +187,8 @@ export function ProcurementConfigurationPage({
               <option>Goods & services</option>
               <option>Goods</option>
               <option>Service</option>
-            </select>
-            <select
+            </SearchableSelect>
+            <SearchableSelect
               aria-label="Filter by approval status"
               value={status}
               onChange={(event) => setStatus(event.target.value)}
@@ -197,7 +197,7 @@ export function ProcurementConfigurationPage({
               <option>Approved</option>
               <option>Under review</option>
               <option>Rejected</option>
-            </select>
+            </SearchableSelect>
           </div>
 
           <section className="card catalogue-card">
@@ -266,7 +266,8 @@ export function ProcurementConfigurationPage({
               <div>
                 <h2>{selected.name}</h2>
                 <p>
-                  {selected.status} catalogue specification · {selected.category}
+                  {selected.status} catalogue specification ·{' '}
+                  {catalogueCategories(selected).join(', ')}
                 </p>
                 <span>Edit the item name, category, specification and status.</span>
               </div>
@@ -304,7 +305,12 @@ export function ProcurementConfigurationPage({
           onAddItem={addItemForCategory}
         />
       ) : (
-        <ProcurementSuppliersSection createRequest={createRequest} />
+        <SupplierManagementWorkspace
+          createRequest={supplierCreateRequest}
+          onRegisterSupplier={() => {
+            setSupplierCreateRequest((current) => current + 1);
+          }}
+        />
       )}
 
       {editing && (
@@ -368,7 +374,7 @@ export function ProcurementConfigurationPage({
                 </label>
                 <label>
                   Category
-                  <select
+                  <SearchableSelect
                     disabled={editingReadOnly}
                     value={draft.category}
                     onChange={(event) => setDraft({ ...draft, category: event.target.value })}
@@ -382,11 +388,11 @@ export function ProcurementConfigurationPage({
                         {name}
                       </option>
                     ))}
-                  </select>
+                  </SearchableSelect>
                 </label>
                 <label>
                   Type
-                  <select
+                  <SearchableSelect
                     disabled={editingReadOnly}
                     value={draft.type}
                     onChange={(event) =>
@@ -399,7 +405,7 @@ export function ProcurementConfigurationPage({
                     </option>
                     <option>Goods</option>
                     <option>Service</option>
-                  </select>
+                  </SearchableSelect>
                 </label>
                 <label className="item-description">
                   Specification

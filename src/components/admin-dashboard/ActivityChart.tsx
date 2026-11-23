@@ -1,20 +1,40 @@
 import { createElement, useId, useState } from 'react';
+import { DashboardPanel } from '../dashboard/index.ts';
 import type { DashboardData } from '../../types';
 import { buildActivityTimeline } from '../../utils/activityTimeline.ts';
 
 interface ActivityChartProps {
   activity: DashboardData['activity'];
-  days: number;
-  onPeriodChange: (days: number) => void;
+  days?: number;
+  onPeriodChange?: (days: number) => void;
+  title?: string;
+  valueLabel?: string;
   from: string;
   to: string;
+  metricLabel?: string;
+  summaryUnavailable?: boolean;
 }
-export function ActivityChart({ activity, from, to }: ActivityChartProps) {
+export function ActivityChart({
+  activity,
+  from,
+  to,
+  title = 'System activity',
+  metricLabel,
+  valueLabel = 'Recorded actions',
+  summaryUnavailable = false,
+}: ActivityChartProps) {
+  const label = metricLabel ?? valueLabel;
   const gradientId = useId();
   const [hovered, setHovered] = useState<number | null>(null);
-  const points = buildActivityTimeline(activity.points, from, to);
-  const maximum = Math.max(1, ...points.map((point) => point.value));
+  const points = summaryUnavailable ? [] : buildActivityTimeline(activity.points, from, to);
+  const maximum = Math.max(2, Math.ceil(Math.max(0, ...points.map((point) => point.value)) / 2) * 2);
   const total = points.reduce((sum, point) => sum + point.value, 0);
+  // Fixed reference markers match the axis labels. Intermediate records remain
+  // in the line and reveal their marker only while hovered or keyboard focused.
+  const tickCount = Math.min(6, points.length);
+  const tickIndices = new Set(Array.from({ length: tickCount }, (_, index) =>
+    Math.round((index * (points.length - 1)) / Math.max(1, tickCount - 1)),
+  ));
   const coordinates = points.map((point, index) => ({
     x: points.length === 1 ? 310 : 30 + (index / (points.length - 1)) * 560,
     y: 190 - (point.value / maximum) * 160,
@@ -32,17 +52,19 @@ export function ActivityChart({ activity, from, to }: ActivityChartProps) {
   const active = hovered !== null ? points[hovered] : undefined;
   const activeCoordinate = hovered !== null ? coordinates[hovered] : undefined;
   return (
-    <section className="card activity-card">
-      <div className="card-heading">
-        <h2>System activity</h2>
+    <DashboardPanel
+      title={title}
+      className="activity-card"
+      action={
         <span className="dashboard-chart-period">
           {from} – {to}
         </span>
-      </div>
+      }
+    >
       <div className="activity-chart-body">
         <div className="activity-summary">
-          <strong>{total}</strong>
-          <span>Recorded actions</span>
+          <strong>{summaryUnavailable ? '—' : total}</strong>
+          <span>{label}</span>
           {activity.changePercent !== null && (
             <>
               <b className={activity.changePercent < 0 ? 'text-warning!' : ''}>
@@ -60,7 +82,7 @@ export function ActivityChart({ activity, from, to }: ActivityChartProps) {
                 viewBox="0 0 600 240"
                 preserveAspectRatio="none"
                 role="img"
-                aria-label={`System activity from ${from} to ${to}`}
+                aria-label={`${title} from ${from} to ${to}`}
                 onPointerMove={(event) => {
                   const bounds = event.currentTarget.getBoundingClientRect();
                   const x = ((event.clientX - bounds.left) / bounds.width) * 600;
@@ -114,17 +136,22 @@ export function ActivityChart({ activity, from, to }: ActivityChartProps) {
                     <circle
                       cx={point.x}
                       cy={point.y}
-                      r={hovered === index ? 5 : points.length === 1 ? 4 : 10}
-                      fill={hovered === index || points.length === 1 ? '#c4b8ff' : 'transparent'}
+                      r={hovered === index && points[index].value > 0 ? 5 : tickIndices.has(index) ? 3 : 8}
+                      fill={tickIndices.has(index) || (hovered === index && points[index].value > 0) ? '#c4b8ff' : 'transparent'}
                       tabIndex={0}
                       role="button"
-                      aria-label={`${points[index].tooltipLabel}: ${points[index].value} recorded actions`}
+                      aria-label={`${points[index].tooltipLabel}: ${points[index].value} ${label.toLowerCase()}`}
                       onFocus={() => setHovered(index)}
                       onBlur={() => setHovered(null)}
                     />
-                    <text className="dashboard-month-label" x={point.x} y="224" textAnchor="middle">
+                    {tickIndices.has(index) && <text
+                      className="dashboard-month-label"
+                      x={point.x}
+                      y="224"
+                      textAnchor={index === 0 ? 'start' : index === points.length - 1 ? 'end' : 'middle'}
+                    >
                       {points[index].label}
-                    </text>
+                    </text>}
                   </g>
                 ))}
               </svg>
@@ -138,7 +165,11 @@ export function ActivityChart({ activity, from, to }: ActivityChartProps) {
                   }}
                 >
                   <strong>{active.tooltipLabel}</strong>
-                  <span>{active.value} recorded actions</span>
+                  <span>
+                    {active.value === 0
+                      ? 'No records'
+                      : `${active.value} ${label.toLowerCase()}`}
+                  </span>
                 </div>
               )}
             </>
@@ -147,6 +178,6 @@ export function ActivityChart({ activity, from, to }: ActivityChartProps) {
           )}
         </div>
       </div>
-    </section>
+    </DashboardPanel>
   );
 }

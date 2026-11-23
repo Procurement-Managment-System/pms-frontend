@@ -1,82 +1,42 @@
+import { requestCode } from '../utils/recordCodes.ts';
 import { useEffect, useMemo, useState } from 'react';
 import {
-  LuArrowDownRight,
   LuArrowUpRight,
   LuClipboardList,
   LuRotateCcw,
   LuTruck,
-  LuSearch,
-} from 'react-icons/lu';
+  } from 'react-icons/lu';
 import { requisitionsApi, resolveRequesterVisibleStatuses, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import '../styles/requests/requests.css';
+import { RequestListTable } from '../components/Requests/RequestListTable.tsx';
+import { SearchInput, SearchableSelect } from '../design-system/ui/index.ts';
 
 interface RequestsPageProps {
   onViewRequest: (id: number) => void;
+  requestTitle?: string;
+  financeView?: boolean;
 }
 
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  }).format(new Date(value));
-}
 
-function requestCode(id: number) {
-  return `REQ-${String(id).padStart(4, '0')}`;
-}
 
-function RequestStatus({ request }: { request: RequisitionRecord }) {
-  const statusLabels: Record<string, string> = {
-    DRAFT: 'Draft',
-    SUBMITTED: 'Under review',
-    RECEIVED: 'Received by procurement',
-    APPROVED: 'Approved',
-    RETURNED: 'Returned',
-    RETURNED_FOR_REVISION: 'Returned for revision',
-    REJECTED: 'Rejected',
-    DELIVERED: 'Delivered',
-    VERIFIED: 'Delivered',
-    DISPUTED: 'Delivery issue reported',
-  };
-  const statusClass = ['SUBMITTED', 'RECEIVED'].includes(request.status)
-    ? 'under-review'
-    : ['RETURNED', 'RETURNED_FOR_REVISION'].includes(request.status)
-      ? 'returned'
-      : ['DELIVERED', 'VERIFIED', 'DISPUTED'].includes(request.status)
-        ? 'delivered'
-        : request.status.toLowerCase();
-  return (
-    <span className="request-status-group">
-      <span className={`request-status request-status--${statusClass}`}>
-        {statusLabels[request.status] ?? request.status_display}
-      </span>
-      {request.is_emergency && (
-        <span className="request-emergency-flag" aria-label="Emergency requisition">
-          Emergency
-        </span>
-      )}
-    </span>
-  );
-}
 
-export function RequestsPage({ onViewRequest }: RequestsPageProps) {
+export function RequestsPage({ onViewRequest, requestTitle = 'Requests', financeView = false }: RequestsPageProps) {
   const [requests, setRequests] = useState<RequisitionRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('All statuses');
   const [requestType, setRequestType] = useState('All categories');
+  const [department, setDepartment] = useState('All Departments');
   const [revision, setRevision] = useState(0);
   const [monthWindow] = useState(() => new Date());
 
   useEffect(() => {
     const controller = new AbortController();
-    requisitionsApi
-      .list(controller.signal)
+    (financeView ? requisitionsApi.listAll(controller.signal) : requisitionsApi.list(controller.signal))
       .then(async (records) => {
         if (!controller.signal.aborted) {
-          setRequests(await resolveRequesterVisibleStatuses(records, controller.signal));
+          setRequests(financeView ? records : await resolveRequesterVisibleStatuses(records, controller.signal));
           if (controller.signal.aborted) return;
           setError('');
         }
@@ -89,7 +49,7 @@ export function RequestsPage({ onViewRequest }: RequestsPageProps) {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [revision]);
+  }, [financeView, revision]);
 
   useEffect(() => {
     const refreshRequests = (event: Event) => {
@@ -120,16 +80,22 @@ export function RequestsPage({ onViewRequest }: RequestsPageProps) {
       const matchesStatus =
         status === 'All statuses' ||
         (status === 'Draft' && item.status === 'DRAFT') ||
-        (status === 'Under review' && item.status === 'SUBMITTED') ||
+        (status === 'Under review' && ['SUBMITTED', 'RECEIVED'].includes(item.status)) ||
         (status === 'Approved' && item.status === 'APPROVED') ||
         (status === 'Returned' && ['RETURNED', 'RETURNED_FOR_REVISION'].includes(item.status)) ||
         (status === 'Rejected' && item.status === 'REJECTED') ||
         (status === 'Delivered' && ['DELIVERED', 'VERIFIED', 'DISPUTED'].includes(item.status));
       const matchesType =
         requestType === 'All categories' || item.request_type_display === requestType;
-      return matchesSearch && matchesStatus && matchesType;
+      const matchesDepartment = department === 'All Departments' || item.department_name === department;
+      return matchesSearch && matchesStatus && matchesType && matchesDepartment;
     });
-  }, [requests, requestType, search, status]);
+  }, [requests, requestType, search, status, department]);
+
+  const departments = [...new Set(requests.map((item) => item.department_name).filter(Boolean))].sort();
+  const pendingCount = requests.filter((item) => ['SUBMITTED', 'RECEIVED'].includes(item.status)).length;
+  const approvedCount = requests.filter((item) => item.status === 'APPROVED').length;
+  const declinedCount = requests.filter((item) => item.status === 'REJECTED').length;
 
   const inProgress = requests.filter((item) => ![
     'DRAFT', 'RETURNED', 'RETURNED_FOR_REVISION', 'REJECTED', 'DELIVERED', 'VERIFIED', 'DISPUTED',
@@ -180,17 +146,23 @@ export function RequestsPage({ onViewRequest }: RequestsPageProps) {
 
   return (
     <section className="requests-page" aria-labelledby="requests-page-title">
-      <header className="requests-heading">
+      {!financeView && <header className="requests-heading">
         <div>
-          <h1 id="requests-page-title">Requests</h1>
+          <h1 id="requests-page-title">{requestTitle}</h1>
           <p>Explore submitted requests, review their status and track progress.</p>
         </div>
         <span className="requests-date-range">
           {requests.length ? `${requests.length} total requests` : 'Request overview'}
         </span>
-      </header>
+      </header>}
 
-      <section className="requests-filter-panel" aria-label="Filter requests">
+      {financeView ? <section className="requests-finance-filters" aria-label="Filter requests">
+        <div className="requests-finance-tabs" role="tablist" aria-label="Request status">
+          {[['All', 'All statuses', requests.length], ['Pending', 'Under review', pendingCount], ['Approved', 'Approved', approvedCount], ['Declined', 'Rejected', declinedCount]].map(([label, value, count]) => <button type="button" key={label} className={status === value ? 'is-active' : ''} onClick={() => setStatus(String(value))}>{label} ({count})</button>)}
+        </div>
+        <div className="min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder="Search requisitions…" aria-label="Search requisitions" /></div>
+        <label className="requests-finance-department"><span className="sr-only">Filter by department</span><SearchableSelect value={department} onChange={(event) => setDepartment(event.target.value)}><option>All Departments</option>{departments.map((name) => <option key={name}>{name}</option>)}</SearchableSelect></label>
+      </section> : <section className="requests-filter-panel" aria-label="Filter requests">
         <div className="requests-filter-heading">
           <h2>Filter requests</h2>
           <button
@@ -205,19 +177,10 @@ export function RequestsPage({ onViewRequest }: RequestsPageProps) {
             Reset filters
           </button>
         </div>
-        <label className="requests-search">
-          <LuSearch size={16} aria-hidden="true" />
-          <span className="sr-only">Search requests</span>
-          <input
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search request ID, item or department"
-          />
-        </label>
+        <div className="min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder="Search request ID, item or department" aria-label="Search requests" /></div>
         <label>
           <span className="sr-only">Filter by status</span>
-          <select value={status} onChange={(event) => setStatus(event.target.value)}>
+          <SearchableSelect value={status} onChange={(event) => setStatus(event.target.value)}>
             <option>All statuses</option>
             <option>Under review</option>
             <option>Approved</option>
@@ -225,17 +188,17 @@ export function RequestsPage({ onViewRequest }: RequestsPageProps) {
             <option>Rejected</option>
             <option>Draft</option>
             <option>Delivered</option>
-          </select>
+          </SearchableSelect>
         </label>
         <label>
           <span className="sr-only">Filter by category</span>
-          <select value={requestType} onChange={(event) => setRequestType(event.target.value)}>
+          <SearchableSelect value={requestType} onChange={(event) => setRequestType(event.target.value)}>
             <option>All categories</option>
             <option>Goods</option>
             <option>Services</option>
-          </select>
+          </SearchableSelect>
         </label>
-      </section>
+      </section>}
 
       {error && (
         <div className="requests-message requests-message--error" role="alert">
@@ -254,11 +217,11 @@ export function RequestsPage({ onViewRequest }: RequestsPageProps) {
         </div>
       )}
 
-      <section className="requests-stat-grid" aria-label="Request summary">
+      {!financeView && <section className="requests-stat-grid" aria-label="Request summary">
         <article className="requests-stat-card">
           <span>Total requests</span>
           <strong>{loading ? '—' : requests.length}</strong>
-          <small>Your requests across all statuses</small>
+          <small>{financeView ? 'Requests accessible to Finance' : 'Your requests across all statuses'}</small>
           <LuClipboardList aria-hidden="true" />
         </article>
         <article className="requests-stat-card requests-stat-card--progress">
@@ -279,9 +242,9 @@ export function RequestsPage({ onViewRequest }: RequestsPageProps) {
           <small>Returned for changes or rejected</small>
           <LuRotateCcw aria-hidden="true" />
         </article>
-      </section>
+      </section>}
 
-      <section className="requests-insight-grid" aria-label="Request analytics">
+      {!financeView && <section className="requests-insight-grid" aria-label="Request analytics">
         <article className="requests-panel requests-trend-panel">
           <div className="requests-panel-heading">
             <div>
@@ -323,7 +286,7 @@ export function RequestsPage({ onViewRequest }: RequestsPageProps) {
             >
               <div>
                 <strong>{requests.length}</strong>
-                <small>requests</small>
+                <small>{requests.length === 1 ? 'request' : 'requests'}</small>
               </div>
             </div>
             <ul>
@@ -387,71 +350,20 @@ export function RequestsPage({ onViewRequest }: RequestsPageProps) {
             );
           })()}
         </article>
-      </section>
+      </section>}
 
-      <section
-        className="requests-panel requests-table-panel"
-        aria-labelledby="requests-list-title"
-      >
-        <div className="requests-panel-heading">
-          <div>
-            <h2 id="requests-list-title">Request list</h2>
-            <p>{loading ? 'Loading requests…' : `${visibleRequests.length} results`}</p>
-          </div>
-        </div>
-        <div className="requests-table-scroll">
-          <table className="requests-table">
-            <thead>
-              <tr>
-                <th>Request ID</th>
-                <th>Request</th>
-                <th>Department</th>
-                <th>Category</th>
-                <th>Items</th>
-                <th>Updated</th>
-                <th>Status</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visibleRequests.map((item) => (
-                <tr key={item.id}>
-                  <td>{requestCode(item.id)}</td>
-                  <td>
-                    <strong>{item.title}</strong>
-                  </td>
-                  <td>{item.department_name}</td>
-                  <td>{item.request_type_display}</td>
-                  <td>{item.items.reduce((total, line) => total + line.quantity, 0)}</td>
-                  <td>{formatDate(item.updated_at)}</td>
-                  <td>
-                    <RequestStatus request={item} />
-                  </td>
-                  <td>
-                    <button
-                      type="button"
-                      className="requests-view-button"
-                      onClick={() => onViewRequest(item.id)}
-                    >
-                      View request <LuArrowDownRight size={14} aria-hidden="true" />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-              {!loading && visibleRequests.length === 0 && (
-                <tr>
-                  <td colSpan={8} className="requests-empty">
-                    {error ? 'Requests could not be loaded.' : 'No requests match these filters.'}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
-      <p className="requests-footnote">
+      <RequestListTable
+        title="Request list"
+        requests={visibleRequests}
+        loading={loading}
+        error={error ? 'Requests could not be loaded.' : undefined}
+        emptyMessage="No requests match these filters."
+        onViewRequest={onViewRequest}
+        look={financeView ? 'finance' : 'requester'}
+      />
+      {!financeView && <p className="requests-footnote">
         Request progress is based on the latest approval stage recorded by the workflow.
-      </p>
+      </p>}
     </section>
   );
 }

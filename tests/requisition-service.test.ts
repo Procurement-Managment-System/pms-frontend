@@ -82,3 +82,18 @@ test('save rejects a response that does not confirm draft persistence', async ()
     /did not save.*as a draft/i,
   );
 });
+test('owner-scoped drafts use the my routes for saving and submission', async () => {
+  const client = new RecordingApiClient();
+  const service = new RequisitionService(client, '/api/requisitions/my/');
+
+  await service.saveDraft(createEmptyForm());
+  await service.saveDraft(createEmptyForm(), 17);
+  client.response = { id: 17, status: 'SUBMITTED' };
+  await service.submit(17);
+
+  assert.deepEqual(client.calls.map(({ method, path }) => [method, path]), [
+    ['POST', '/api/requisitions/my/'],
+    ['PATCH', '/api/requisitions/my/17/'],
+    ['POST', '/api/requisitions/my/17/submit/'],
+  ]);
+});

@@ -1,7 +1,12 @@
+import { FinanceDecisionDialog } from '../components/finance/FinanceDecisionDialog.tsx';
 import type { ReactNode } from 'react';
-import { useEffect, useRef, useState } from 'react';
-import { LuArrowLeft } from 'react-icons/lu';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { LuArrowLeft, LuBanknote, LuCalendarDays, LuCheck, LuFileText, LuMessageSquare, LuPackage, LuUserRound, LuX } from 'react-icons/lu';
 import { ApprovalConfirmation } from '../components/Requests/ApprovalConfirmation.tsx';
+import { DeclineRequisitionDialog } from '../components/Requests/DeclineRequisitionDialog.tsx';
+import { AttachmentPreviewList } from '../components/Requests/AttachmentPreview.tsx';
+import { useRequisitionAttachmentPreviews } from '../components/Requests/useRequisitionAttachmentPreviews.ts';
+import { ExceptionAuthorizationNotice } from '../components/Requests/ExceptionAuthorizationNotice.tsx';
 import {
   requisitionsApi,
   type RequisitionRecord,
@@ -11,65 +16,46 @@ import {
   type WorkflowRoute,
 } from '../api/requisitions/requisitions.ts';
 import ProgressTracker from '../components/Requests/ProgressTracker.tsx';
-import { buildTrackerStages } from '../utils/requestProgressTracker.ts';
-import { sampleDepartmentHeadRequests } from '../utils/departmentHeadRequisition.ts';
+import { buildRequestProgress, requestProgressNotice } from '../utils/requestProgressTracker.ts';
+import { RequestMessages } from '../components/Requests/RequestMessages.tsx';
 import '../styles/requests/requests.css';
+import '../styles/finance-review-request.css';
+import { formatDate, formatDateTime, formatMoney } from '../lib/format/index.ts';
+import { requisitionStatus } from '../lib/status/index.ts';
+import { StatusBadge } from '../components/status/StatusBadge.tsx';
+import { Textarea } from '../design-system/ui/index.ts';
 
 interface Props {
   requestId: string;
   onBack: () => void;
   onEditReturned: (requisitionId: number) => void;
+  onNewRequest?: () => void;
   canReview?: boolean;
   canReturn?: boolean;
   headerAddon?: ReactNode;
   showApprovalHistory?: boolean;
   backLabel?: string;
   isDepartmentHead?: boolean;
+  sharedRequestAccess?: boolean;
+  sharedReasonDialog?: boolean;
+  showTrackingApprovalHistory?: boolean;
   withoutAuth?: boolean;
-  demoMode?: boolean;
+  beforeApprove?: (requisitionId: number) => Promise<void>;
+  reviewMode?: boolean;
+  onDecisionSaved?: (decision: 'APPROVED' | 'REJECTED' | 'RETURNED', requisitionId: number) => void;
+  approvalReviewDesign?: boolean;
+  /**
+   * Sends approve/reject decisions to another endpoint (e.g. the Board's) instead of the
+   * requisition approval endpoints. `reviewable` replaces the request's own can_review flag.
+   */
+  decisionOverride?: {
+    reviewable: boolean;
+    approve: (requisitionId: number, comment: string) => Promise<RequisitionRecord>;
+    reject: (requisitionId: number, reason: string) => Promise<RequisitionRecord>;
+  };
 }
 
-const statusLabels: Record<string, string> = {
-  DRAFT: 'Draft',
-  SUBMITTED: 'In Progress',
-  APPROVED: 'Approved',
-  RETURNED_FOR_REVISION: 'Returned for Revision',
-  REJECTED: 'Rejected',
-  RECEIVED: 'Received by procurement',
-  DELIVERED: 'Delivered',
-  VERIFIED: 'Delivered',
-  DISPUTED: 'Delivery issue reported',
-};
 
-const statusColors: Record<string, string> = {
-  DRAFT: 'bg-slate-500/15 text-slate-300',
-  SUBMITTED: 'bg-amber-500/15 text-amber-300',
-  APPROVED: 'bg-emerald-500/15 text-emerald-300',
-  RETURNED_FOR_REVISION: 'bg-orange-500/15 text-orange-300',
-  REJECTED: 'bg-rose-500/15 text-rose-300',
-  RECEIVED: 'bg-cyan-500/15 text-cyan-300',
-  DELIVERED: 'bg-sky-500/15 text-sky-300',
-  VERIFIED: 'bg-sky-500/15 text-sky-300',
-  DISPUTED: 'bg-rose-500/15 text-rose-300',
-};
-
-function formatDay(value: string | null | undefined) {
-  if (!value) return '';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? ''
-    : new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(
-        date,
-      );
-}
-
-function formatDateTime(value: string | null | undefined) {
-  if (!value) return '—';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? '—'
-    : date.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
-}
 
 function actionBadge(action: string): string {
   const normalized = (action || '').toUpperCase();
@@ -118,19 +104,28 @@ export default function RequestDetailsPage({
   requestId,
   onBack,
   onEditReturned,
+  onNewRequest,
   canReview = false,
   canReturn = false,
   headerAddon,
   showApprovalHistory = false,
   backLabel,
   isDepartmentHead = false,
-  withoutAuth = false,
-  demoMode = false,
+  sharedRequestAccess = false,
+  sharedReasonDialog = false,
+  showTrackingApprovalHistory = false,
+  withoutAuth = true,
+  beforeApprove,
+  reviewMode = false,
+  onDecisionSaved,
+  approvalReviewDesign = false,
+  decisionOverride,
 }: Props) {
   const [request, setRequest] = useState<RequisitionRecord | null>(null);
-  const [tracking, setTracking] = useState<RequisitionTracking | null>(null);
+  // Tracking loads beside the request, not before it: the page shows as soon as the request arrives.
+  const [trackingResult, setTrackingResult] = useState<{ requestId: string; key: string; value: RequisitionTracking | null } | null>(null);
   const [workflowRoute, setWorkflowRoute] = useState<WorkflowRoute | null>(null);
-  const [history, setHistory] = useState<RequisitionReviewEvent[]>([]);
+  const [approvalHistoryVersion, setApprovalHistoryVersion] = useState(0);
   const [approvalHistoryResult, setApprovalHistoryResult] = useState<{
     requestId: number;
     history?: RequisitionApprovalHistory;
@@ -145,10 +140,13 @@ export default function RequestDetailsPage({
     ? approvalHistoryResult
     : null;
   const approvalHistory = currentApprovalHistory?.history ?? null;
-  const displayApprovalHistory = showApprovalHistory && !demoMode;
-  const approvalHistoryLoading = displayApprovalHistory && Boolean(request) && !currentApprovalHistory;
-  const canReviewRequest = canReview && !demoMode;
-  const canReturnRequest = canReturn && !demoMode;
+  const displayApprovalHistory = showApprovalHistory;
+  const approvalHistoryLoading = displayApprovalHistory && !currentApprovalHistory;
+  const tracking = trackingResult?.requestId === requestId ? trackingResult.value : null;
+  const trackingLoaded = trackingResult?.key === loadKey;
+  const history = useMemo<RequisitionReviewEvent[]>(() => (request ? reviewEvents(tracking, request) : []), [tracking, request]);
+  const canReviewRequest = canReview;
+  const canReturnRequest = canReturn;
   const approvalHistoryError = currentApprovalHistory?.error ?? '';
 
   const [comment, setComment] = useState('');
@@ -156,6 +154,11 @@ export default function RequestDetailsPage({
   const [reviewing, setReviewing] = useState(false);
   const [confirmApproval, setConfirmApproval] = useState(false);
   const [returnDialogOpen, setReturnDialogOpen] = useState(false);
+  const [declineDialogOpen, setDeclineDialogOpen] = useState(false);
+  const { previews: attachmentPreviews, downloadAttachment } = useRequisitionAttachmentPreviews(
+    approvalReviewDesign ? request?.attachments : undefined,
+    withoutAuth,
+  );
   const decisionInFlight = useRef(false);
   const [actionError, setActionError] = useState('');
   const [success, setSuccess] = useState('');
@@ -167,36 +170,25 @@ export default function RequestDetailsPage({
     const id = Number(requestId);
     let loadError = '';
 
-    if (demoMode) {
-      const sample = sampleDepartmentHeadRequests.find((item) => item.id === id);
-      if (sample) {
-        setRequest(sample);
-        setTracking(null);
-        setHistory(reviewEvents(null, sample));
-      } else {
-        setRequest(null);
-        loadError = 'This demo request is no longer available.';
-      }
-      setLoadResult({ key, error: loadError });
-      return () => controller.abort();
-    }
+    // Tracking is secondary: it fills in when it arrives, and if it fails the page works without it.
+    requisitionsApi.tracking(id, controller.signal, withoutAuth)
+      .then((value) => {
+        if (!controller.signal.aborted) setTrackingResult({ requestId: String(id), key, value });
+      })
+      .catch(() => {
+        if (controller.signal.aborted) return;
+        setTrackingResult({ requestId: String(id), key, value: null });
+      });
 
-    // History is secondary: if it fails the page still loads without it.
-    const trackingRequest = requisitionsApi.tracking(id, controller.signal, withoutAuth).catch((reason) => {
-      if (controller.signal.aborted) throw reason;
-      console.warn(`Could not load tracking for requisition ${id}`, reason);
-      return null;
-    });
-
-    const requisitionRequest = isDepartmentHead
+    const requisitionRequest = reviewMode
       ? requisitionsApi.getReview(id, controller.signal, withoutAuth)
-      : requisitionsApi.get(id, controller.signal, withoutAuth);
-    Promise.all([requisitionRequest, trackingRequest])
-      .then(([record, trackingResult]) => {
+      : isDepartmentHead || sharedRequestAccess
+        ? requisitionsApi.getVisible(id, controller.signal, withoutAuth)
+        : requisitionsApi.get(id, controller.signal, withoutAuth);
+    requisitionRequest
+      .then((record) => {
         if (controller.signal.aborted) return;
         setRequest(record);
-        setTracking(trackingResult);
-        setHistory(reviewEvents(trackingResult, record));
       })
       .catch((reason: unknown) => {
         loadError =
@@ -209,11 +201,11 @@ export default function RequestDetailsPage({
       });
 
     return () => controller.abort();
-  }, [requestId, loadKey, isDepartmentHead, withoutAuth, demoMode]);
+  }, [requestId, loadKey, isDepartmentHead, sharedRequestAccess, withoutAuth, reviewMode]);
 
   /* Load the exact configured route assigned to this requisition. */
   useEffect(() => {
-    if (demoMode || !request?.workflow_route) {
+    if (!request?.workflow_route) {
       setWorkflowRoute(null);
       return;
     }
@@ -222,14 +214,13 @@ export default function RequestDetailsPage({
       .then((route) => {
         if (!controller.signal.aborted) setWorkflowRoute(route);
       })
-      .catch((reason: unknown) => {
+      .catch(() => {
         if (!controller.signal.aborted) {
-          console.warn(`Could not load workflow route for requisition ${request.id}`, reason);
           setWorkflowRoute(null);
         }
       });
     return () => controller.abort();
-  }, [request?.id, request?.workflow_route, demoMode, withoutAuth]);
+  }, [request?.id, request?.workflow_route, withoutAuth]);
 
   /* ---------- refresh when another screen changes requisitions ---------- */
   useEffect(() => {
@@ -242,7 +233,8 @@ export default function RequestDetailsPage({
   }, []);
   /* ---------- approval history (Department Head portals) ---------- */
   useEffect(() => {
-    if (!displayApprovalHistory || !request) return;
+    // Starts with the request instead of after it; it only needs the request's id.
+    if (!displayApprovalHistory) return;
     const controller = new AbortController();
     requisitionsApi
       .approvalHistory(Number(requestId), controller.signal, withoutAuth)
@@ -272,16 +264,16 @@ export default function RequestDetailsPage({
         }
       });
     return () => controller.abort();
-  }, [displayApprovalHistory, requestId, request, withoutAuth]);
+  }, [displayApprovalHistory, requestId, loadKey, approvalHistoryVersion, withoutAuth]);
 
 
   /* ---------- request progress tracker stages ---------- */
   const { stages: trackerStages, currentLabel: trackerCurrentLabel, tone: trackerTone } = request
-    ? buildTrackerStages({ request, tracking: tracking ?? null, route: workflowRoute })
+    ? buildRequestProgress({ request, tracking: tracking ?? null, route: workflowRoute?.id === request.workflow_route ? workflowRoute : null })
     : { stages: [], currentLabel: '', tone: 'neutral' as const };
 
   /* ---------- reviewer decision ---------- */
-  const decide = async (decision: 'APPROVED' | 'REJECTED' | 'RETURNED', reason = '') => {
+  const decide = async (decision: 'APPROVED' | 'REJECTED' | 'RETURNED', reason = '', reportErrorInDialog = false) => {
     if (decisionInFlight.current) return;
     decisionInFlight.current = true;
     setReviewing(true);
@@ -289,41 +281,38 @@ export default function RequestDetailsPage({
     setSuccess('');
     try {
       const id = Number(requestId);
+      if (decision === 'APPROVED') await beforeApprove?.(id);
       const result =
-        decision === 'APPROVED'
-          ? await requisitionsApi.approve(id, withoutAuth)
+        decisionOverride && decision !== 'RETURNED'
+          ? decision === 'APPROVED'
+            ? await decisionOverride.approve(id, reason.trim())
+            : await decisionOverride.reject(id, (reason || comment).trim())
+          : decision === 'APPROVED'
+          ? await requisitionsApi.approve(id, withoutAuth, reason.trim())
           : decision === 'REJECTED'
-            ? await requisitionsApi.reject(id, comment.trim(), withoutAuth)
+            ? await requisitionsApi.reject(id, (reason || comment).trim(), withoutAuth)
             : await requisitionsApi.returnForRevision(id, reason.trim(), withoutAuth);
       setRequest(result);
       setComment('');
       setReturnReason('');
       setConfirmApproval(false);
       setReturnDialogOpen(false);
-      if (decision === 'APPROVED') {
-        try {
-          const key = 'greenhill.department-head.approvals-completed';
-          const stored: unknown = JSON.parse(window.sessionStorage.getItem(key) ?? '[]');
-          const completed = Array.isArray(stored) ? stored as number[] : [];
-          if (!completed.includes(id)) window.sessionStorage.setItem(key, JSON.stringify([...completed, id]));
-        } catch {
-          // The approval succeeds even if browser-only session progress cannot be saved.
-        }
-      }
+      setDeclineDialogOpen(false);
       setSuccess(
         decision === 'APPROVED'
           ? 'Requisition approved.'
           : decision === 'REJECTED'
-            ? 'Requisition rejected and returned to the requester.'
+            ? 'Requisition declined. The requester has been notified.'
             : 'Requisition returned for revision. The requester has been notified.',
       );
+      onDecisionSaved?.(decision, id);
       window.dispatchEvent(
         new CustomEvent('greenhill:records-changed', { detail: { path: '/api/requisitions/' } }),
       );
       try {
-        const trackingResult = await requisitionsApi.tracking(id, undefined, withoutAuth);
-        setTracking(trackingResult);
-        setHistory(reviewEvents(trackingResult, result));
+        setApprovalHistoryVersion((value) => value + 1);
+        const refreshed = await requisitionsApi.tracking(id, undefined, withoutAuth);
+        setTrackingResult({ requestId, key: loadKey, value: refreshed });
       } catch (reason: unknown) {
         setActionError(
           `Decision saved, but status history could not be refreshed: ${
@@ -332,6 +321,7 @@ export default function RequestDetailsPage({
         );
       }
     } catch (reason: unknown) {
+      if (reportErrorInDialog) throw reason;
       setActionError(
         reason instanceof Error ? reason.message : 'The review decision could not be saved.',
       );
@@ -413,29 +403,30 @@ export default function RequestDetailsPage({
   const isRejected =
     request.status === 'REJECTED' ||
     (request.status === 'DRAFT' && latestReview?.decision === 'rejected');
-  const isReturned =
+  const isReturned = !isRejected && (
+    request.status === 'RETURNED' ||
     request.status === 'RETURNED_FOR_REVISION' ||
-    (request.status === 'DRAFT' && Boolean(tracking?.needs_changes));
-  const isInProgress = request.status === 'SUBMITTED' && !isRejected && !isReturned;
+    (request.status === 'DRAFT' && Boolean(tracking?.needs_changes)));
   const statusKey = isRejected ? 'REJECTED' : isReturned ? 'RETURNED_FOR_REVISION' : request.status;
-  const statusText = statusLabels[statusKey] ?? request.status_display;
+  const status = requisitionStatus(statusKey);
 
   const rejectionEvent =
-    [...history].reverse().find((e) => e.action === 'RETURNED' || e.action === 'REJECTED') ??
-    (request.return_reason
+    [...history].reverse().find((e) => e.action === (isRejected ? 'REJECTED' : 'RETURNED')) ??
+    ((isRejected ? request.rejection_reason : request.return_reason)
       ? {
-          actor_name: 'Department Head',
-          created_at: request.returned_at || request.updated_at,
-          comment: request.return_reason,
+          actor_name: 'Reviewer',
+          created_at: (isRejected ? request.rejected_at : request.returned_at) || request.updated_at,
+          comment: isRejected ? request.rejection_reason : request.return_reason,
         }
       : null);
-  const showRejection = (isRejected || isReturned || Boolean(request.return_reason)) && rejectionEvent;
+  const notice = requestProgressNotice(statusKey, trackerStages, rejectionEvent?.comment || '');
 
   const items = request.items ?? [];
-  const total = request.estimated_total == null ? items.reduce(
-    (sum, item) => sum + Number(item.quantity || 0) * Number(item.unit_price || 0),
-    0,
-  ) : Number(request.estimated_total);
+  const total = request.estimated_total == null
+    ? (items.length && items.every((item) => item.unit_price != null)
+      ? items.reduce((sum, item) => sum + Number(item.quantity) * Number(item.unit_price), 0) : null)
+    : Number(request.estimated_total);
+  const displayAmount = (value: number | string | null | undefined) => value == null ? 'Not available' : formatMoney(value);
   const byline = [
     `Submitted by ${request.requester_name || '—'}`,
     request.campus,
@@ -443,6 +434,91 @@ export default function RequestDetailsPage({
   ]
     .filter(Boolean)
     .join(' · ');
+
+  if (approvalReviewDesign) {
+    const budget = request.department_budget;
+    const submittedBy = request.requester_name || 'Requester';
+    const useReasonDialog = isDepartmentHead || sharedReasonDialog;
+    const canAct = canReviewRequest && (decisionOverride ? decisionOverride.reviewable : request.can_review === true) && request.status === 'SUBMITTED';
+    return (
+      <div className="finance-review-request text-content">
+        <header className="finance-review-header">
+          <div className="finance-review-heading"><button type="button" className="finance-review-back" onClick={onBack}><LuArrowLeft size={15}/>{backLabel ?? 'Requisitions'}</button><h1>Requisition – REQ-{String(request.id).padStart(4, '0')}</h1><p>{request.title || 'Purchase request'}</p></div>
+          {canAct && <div className="finance-review-actions finance-review-header-actions">
+            {canReturnRequest && (!useReasonDialog || request.can_return === true) && <button type="button" className="finance-review-return" disabled={reviewing} onClick={() => { setActionError(''); setReturnDialogOpen(true); }}><LuMessageSquare size={15}/>Request Changes</button>}
+            {(!isDepartmentHead || request.can_reject !== false) && <button type="button" className="finance-review-reject" disabled={reviewing} onClick={() => { setActionError(''); setDeclineDialogOpen(true); }}><LuX size={15}/>Decline</button>}
+            <button type="button" className="finance-review-approve" disabled={reviewing || (!decisionOverride && request.can_approve === false && request.can_validate_budget !== true)} onClick={() => setConfirmApproval(true)}><LuCheck size={15}/>Approve</button>
+          </div>}
+        </header>
+        {(success || error || actionError) && <p role={success ? 'status' : 'alert'} className={`finance-review-alert ${success ? 'is-success' : 'is-error'}`}>{success || error || actionError}</p>}
+
+        <ExceptionAuthorizationNotice {...request} />
+
+        <section className="finance-review-summary">
+          <div className="finance-review-summary-title"><span className="finance-review-icon-tile" aria-hidden="true"><LuFileText size={24}/></span><div><div><strong>{request.title || 'Purchase request'}</strong><StatusBadge status={status} /></div><p>REQ-{String(request.id).padStart(4, '0')} <span aria-hidden="true">·</span> {request.department_name || 'Department not listed'}{request.campus ? ` · ${request.campus}` : ''}</p></div></div>
+          <dl className="finance-review-meta">
+            <div><dt>Requested by</dt><dd><LuUserRound aria-hidden="true"/><span>{submittedBy}</span></dd></div>
+            <div><dt>Requisition date</dt><dd><LuCalendarDays aria-hidden="true"/><span>{formatDate(request.submitted_at || request.created_at)}</span></dd></div>
+            <div><dt>Required by</dt><dd><LuCalendarDays aria-hidden="true"/><span>{formatDate(request.required_date)}</span></dd></div>
+            <div><dt>Estimated cost</dt><dd><LuBanknote aria-hidden="true"/><span>{displayAmount(total)}</span></dd></div>
+            <div><dt>Priority</dt><dd><span className={`finance-review-priority-dot ${request.is_emergency ? 'is-emergency' : ''}`} aria-hidden="true"/><span>{request.is_emergency ? 'Emergency' : 'Normal'}</span></dd></div>
+          </dl>
+        </section>
+
+        <section className="finance-review-card finance-review-items-card">
+          <h2>Requisition Items <span className="finance-review-count">({items.length})</span></h2>
+          <div className="finance-review-table-wrap"><table className="finance-review-table"><colgroup><col className="item-number-col"/><col className="item-description-col"/><col className="item-specifications-col"/><col className="item-quantity-col"/><col className="item-price-col"/><col className="item-total-col"/></colgroup><thead><tr><th>#</th><th>Item / Description</th><th>Specifications</th><th>Quantity</th><th>Unit Price (UGX)</th><th>Total (UGX)</th></tr></thead><tbody>{items.map((item, index) => <tr key={item.id}><td>{index + 1}</td><td><div className="finance-review-item"><span className="finance-review-icon-tile is-small" aria-hidden="true"><LuPackage size={16}/></span><div><span className="finance-review-item-name">{item.custom_name || item.catalogue_item_name || 'Unspecified item'}</span>{item.custom_details && <small className="finance-review-item-subtitle">{item.custom_details}</small>}</div></div></td><td>{item.notes || request.technical_specifications || '—'}</td><td>{item.quantity}</td><td>{displayAmount(item.unit_price)}</td><td>{displayAmount(item.line_total ?? (item.unit_price == null ? null : Number(item.unit_price) * item.quantity))}</td></tr>)}</tbody><tfoot><tr><td colSpan={5}>Total (Estimated)</td><td>{displayAmount(total)}</td></tr></tfoot></table></div>
+        </section>
+
+        <section className="finance-review-card">
+          <h2>Item budget details</h2>
+          {items.map((item) => <article key={item.id} className="finance-review-comment">
+            <strong>{item.custom_name || item.catalogue_item_name || 'Unspecified item'}</strong>
+            {item.budget_details ? <dl className="finance-review-budget">
+              <div><dt>Cost centre</dt><dd>{item.budget_details.cost_centre}</dd></div>
+              <div><dt>Budget period</dt><dd>{formatDate(item.budget_details.start_date)} – {formatDate(item.budget_details.end_date)}</dd></div>
+              <div><dt>Item budget</dt><dd>{displayAmount(item.budget_details.allocated)}</dd></div>
+              <div><dt>Paid</dt><dd>{displayAmount(item.budget_details.spent)}</dd></div>
+              <div><dt>Reserved</dt><dd>{displayAmount(item.budget_details.reserved)}</dd></div>
+              <div><dt>Available now</dt><dd>{displayAmount(item.budget_details.available)}</dd></div>
+              <div><dt>Projected remaining after this request</dt><dd>{displayAmount(item.budget_details.projected_remaining)}</dd></div>
+            </dl> : <p>No matching approved item budget for this school, department, unit and period.</p>}
+          </article>)}
+        </section>
+
+        <div className="finance-review-lower finance-review-bottom">
+            <section className="finance-review-card finance-review-comments">
+              <header className="finance-review-section-header"><h2>Notes &amp; Activity</h2><button type="button" onClick={() => document.getElementById('request-message-input')?.focus()}><LuMessageSquare size={13}/>Add Note</button></header>
+              {request.comments && <article className="finance-review-comment"><strong>{submittedBy} (Requester)</strong><small>{formatDateTime(request.submitted_at)}</small><p>{request.comments}</p></article>}
+              {history.filter((event) => event.comment).map((event) => <article className="finance-review-comment" key={event.id}><strong>{event.actor_name || 'Reviewer'}</strong><small>{formatDateTime(event.created_at)}</small><p>{event.comment}</p></article>)}
+              {!request.comments && !history.some((event) => event.comment) && <p className="finance-review-empty">{trackingLoaded ? 'No comments have been added.' : 'Loading review comments…'}</p>}
+              <RequestMessages key={request.id} requestId={request.id} />
+            </section>
+          <section className="finance-review-card">
+            <h2>Budget Information</h2>
+            {budget ? <dl className="finance-review-budget"><div><dt>Cost Centre</dt><dd>{request.cost_centre || '—'}</dd></div><div><dt>Allocated Budget</dt><dd>{formatMoney(budget.allocated)}</dd></div><div><dt>Committed</dt><dd>{formatMoney(budget.committed)}</dd></div><div><dt>Available Balance</dt><dd>{formatMoney(budget.available)}</dd></div><div><dt>After This Request</dt><dd>{formatMoney(budget.available_after_request)}</dd></div></dl> : <p className="finance-review-empty">Budget figures are not available on this page.</p>}
+            {budget?.item_budget_issue && <p className="finance-review-empty">{budget.item_budget_issue}</p>}
+          </section>
+        </div>
+
+        <section className="finance-review-card finance-review-documents">
+          <h2>Supporting Documents <span className="finance-review-count">({request.attachments?.length ?? 0})</span></h2>
+          {request.attachments === undefined
+            ? <p className="finance-review-empty">Supporting documents are not available on this page.</p>
+            : request.attachments.length
+              ? <AttachmentPreviewList files={attachmentPreviews} onDownload={downloadAttachment} />
+              : <p className="finance-review-empty">No supporting documents attached.</p>}
+        </section>
+
+        {confirmApproval && <ApprovalConfirmation busy={reviewing} error={actionError} record={request} onCancel={() => setConfirmApproval(false)} onConfirm={(approvalComment) => void decide('APPROVED', approvalComment)}/>}
+        {declineDialogOpen && canAct && <DeclineRequisitionDialog busy={reviewing} error={actionError} record={request} onCancel={() => setDeclineDialogOpen(false)} onConfirm={(declineReason) => void decide('REJECTED', declineReason)}/>}
+        {useReasonDialog && returnDialogOpen && canAct && request.can_return === true && <FinanceDecisionDialog decision="return"
+          reasonOptions={{ label: 'Reason', minLength: 10, maxLength: 1000, description: 'Explain what the requester needs to correct. Use at least 10 characters.' }}
+          onClose={() => setReturnDialogOpen(false)} onConfirm={(reason) => decide('RETURNED', reason, true)} />}
+        {!useReasonDialog && returnDialogOpen && canReturnRequest && (request.can_return || approvalReviewDesign) && request.status === 'SUBMITTED' && <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" role="presentation"><section role="dialog" aria-modal="true" aria-labelledby="return-revision-title" className="w-full max-w-lg rounded-xl border border-line bg-panel p-5 text-content shadow-xl"><h2 id="return-revision-title" className="text-lg font-semibold">Return for Clarification</h2><p className="mt-2 text-sm text-muted">Explain what the requester needs to correct.</p><label htmlFor="return-revision-reason" className="mt-4 block text-sm font-medium">Reason (at least 10 characters)</label><Textarea id="return-revision-reason" value={returnReason} onChange={(event) => setReturnReason(event.target.value)} rows={4} maxLength={1000} disabled={reviewing} className="mt-1 w-full" />{actionError && <p role="alert" className="mt-3 text-sm text-rose-600 dark:text-rose-300">{actionError}</p>}<div className="mt-4 flex justify-end gap-2"><button type="button" className="rounded-lg border border-line px-4 py-2 text-sm" disabled={reviewing} onClick={() => setReturnDialogOpen(false)}>Cancel</button><button type="button" className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white" disabled={reviewing || returnReason.trim().length < 10} onClick={() => void decide('RETURNED', returnReason)}>Return request</button></div></section></div>}
+      </div>
+    );
+  }
 
   /* ---------- page ---------- */
   return (
@@ -474,17 +550,13 @@ export default function RequestDetailsPage({
             <p className="request-overview-byline">{byline}</p>
             <small className="request-overview-byline">
               {request.submitted_at
-                ? `Submitted ${formatDay(request.submitted_at)}`
-                : `Created ${formatDay(request.created_at)}`}
-              {request.required_date ? ` · Required by ${formatDay(request.required_date)}` : ''}
+                ? `Submitted ${formatDate(request.submitted_at)}`
+                : `Created ${formatDate(request.created_at)}`}
+              {request.required_date ? ` · Required by ${formatDate(request.required_date)}` : ''}
             </small>
           </div>
           <div className="request-overview-actions">
-            <span
-              className={`request-status-pill ${statusColors[statusKey] ?? 'bg-slate-500/15 text-slate-300'}`}
-            >
-              {statusText}
-            </span>
+            <StatusBadge status={status} />
             {request.is_emergency && (
               <span className="rounded-full bg-rose-500/15 px-3 py-1 text-xs font-semibold text-rose-600 dark:text-rose-300">
                 Emergency
@@ -495,7 +567,7 @@ export default function RequestDetailsPage({
                 Non-catalogue · Finance review
               </span>
             )}
-            {request.status === 'DRAFT' && request.can_edit && (
+            {request.status === 'DRAFT' && !isRejected && !isReturned && request.can_edit && (
               <button
                 type="button"
                 onClick={() => onEditReturned(request.id)}
@@ -505,18 +577,8 @@ export default function RequestDetailsPage({
               </button>
             )}
             <p className="request-overview-total">
-              {request.request_type_display || 'Goods & services'} · UGX{' '}
-              {total.toLocaleString('en-UG')}
+              {request.request_type_display || 'Goods & services'} · {displayAmount(total)}
             </p>
-            {isReturned && request.can_edit && (
-              <button
-                type="button"
-                onClick={() => onEditReturned(request.id)}
-                className="rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-white"
-              >
-                Edit and resubmit
-              </button>
-            )}
           </div>
         </div>
       </section>
@@ -528,42 +590,20 @@ export default function RequestDetailsPage({
         tone={trackerTone}
       />
 
-      {isInProgress && (
-        <section className="request-progress-notice" aria-live="polite">
-          <h2>Your request is being reviewed</h2>
-          <p>{trackerCurrentLabel.replace(/^Currently in\s*/i, '')} is underway. Progress will update as each stage is completed.</p>
-        </section>
-      )}
-
-      {/* 3. Reason for rejection / return */}
-      {showRejection && rejectionEvent && (
-        <section className="request-rejection-card">
-          <div>
-            <h2>{isRejected ? 'Reason for rejection' : 'Reason for return'}</h2>
-            <p>
-              {rejectionEvent.actor_name || 'A reviewer'} · {formatDateTime(rejectionEvent.created_at)}
-            </p>
-            {rejectionEvent.comment && <blockquote>{rejectionEvent.comment}</blockquote>}
-            {isRejected && (
-              <p className="request-detail-muted">This request is closed. Contact the approver if you need clarification.</p>
-            )}
-          </div>
-          {isRejected ? (
-            <button type="button" onClick={onBack} className="request-primary-action">
-              Back to Requests
-            </button>
-          ) : request.can_edit ? (
-            <button
-              type="button"
-              onClick={() => onEditReturned(request.id)}
-              className="request-primary-action"
-            >
-              Edit and resubmit
-            </button>
-          ) : null}
-        </section>
-      )}
-
+      <section className={`request-progress-notice notice-${notice.tone}`} aria-live="polite">
+        <h2>{notice.title}</h2>
+        <p>{notice.text}</p>
+        {(isReturned || isRejected) && rejectionEvent && <small>{rejectionEvent.actor_name || 'Reviewer'} · {formatDateTime(rejectionEvent.created_at)}</small>}
+        {!isReturned && !isRejected && <small>You can add a comment or message below.</small>}
+        <div className="request-notice-actions">
+          {isReturned && request.can_edit && <button type="button" onClick={() => onEditReturned(request.id)} className="request-primary-action">Make changes and resubmit</button>}
+          {isRejected && onNewRequest && <button type="button" onClick={onNewRequest} className="request-primary-action">Make another request</button>}
+          {isRejected && <button type="button" className="secondary-button" onClick={() => {
+            document.getElementById('request-messages')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            document.getElementById('request-message-input')?.focus({ preventScroll: true });
+          }}>Send a message</button>}
+        </div>
+      </section>
       {/* 4. Summary + documents/comments */}
       <div className="request-detail-columns">
         <section className="request-detail-card">
@@ -571,21 +611,62 @@ export default function RequestDetailsPage({
           <dl className="request-summary-fields">
             <div>
               <dt>Purpose</dt>
-              <dd>{request.justification || 'No purpose provided.'}</dd>
+              <dd>{request.justification || 'No saved purpose is available for this request.'}</dd>
             </div>
             <div>
-              <dt>Category</dt>
+              <dt>Categories (from catalogue)</dt>
               <dd>{request.category || '—'}</dd>
             </div>
             <div>
-              <dt>Cost centre</dt>
-              <dd>{request.cost_centre || '—'}</dd>
+              <dt>Cost centres (matched items)</dt>
+              <dd>{request.cost_centre || 'No cost centre matched the request items.'}</dd>
             </div>
           </dl>
           {request.is_emergency && request.emergency_justification && (
             <p className="request-emergency-note">
               <strong>Emergency justification:</strong> {request.emergency_justification}
             </p>
+          )}
+          {request.sourcing_status === 'PENDING_APPROVAL' && (
+            <section className="mt-4 rounded-lg border border-line bg-surface p-4" aria-labelledby="sourcing-approval-title">
+              <h3 id="sourcing-approval-title" className="mt-0">Procurement method approval</h3>
+              <dl className="request-summary-fields">
+                <div>
+                  <dt>Method</dt>
+                  <dd>{request.procurement_method_display || 'Single-source procurement'}</dd>
+                </div>
+                <div>
+                  <dt>Proposed supplier</dt>
+                  <dd>{request.proposed_supplier || '—'}</dd>
+                </div>
+                <div>
+                  <dt>Estimated amount</dt>
+                  <dd>
+                    {request.estimated_procurement_amount == null
+                      ? '—'
+                      : formatMoney(request.estimated_procurement_amount)}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Reason</dt>
+                  <dd>{request.single_source_reason_category || '—'}</dd>
+                </div>
+                <div>
+                  <dt>Justification</dt>
+                  <dd className="whitespace-pre-wrap">{request.single_source_justification || '—'}</dd>
+                </div>
+                {request.single_source_evidence_url && (
+                  <div>
+                    <dt>Supporting evidence</dt>
+                    <dd>
+                      <a href={request.single_source_evidence_url} target="_blank" rel="noreferrer">
+                        {request.single_source_evidence_name || 'Open supporting document'}
+                      </a>
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            </section>
           )}
           <h3>Items</h3>
           {items.length ? (
@@ -599,13 +680,16 @@ export default function RequestDetailsPage({
                     {item.notes && <small>{item.notes}</small>}
                   </span>
                   <span>
-                    {item.quantity} {item.unit} · UGX {Number(item.line_total ?? (Number(item.unit_price || 0) * item.quantity)).toLocaleString('en-UG')}
+                    {item.quantity} {item.unit} · {displayAmount(item.line_total ?? (item.unit_price == null ? null : Number(item.unit_price) * item.quantity))}
                   </span>
                 </li>
               ))}
             </ul>
           ) : (
             <p className="request-detail-muted">No items have been added.</p>
+          )}
+          {items.some((item) => item.unit_price == null && item.line_total == null) && (
+            <p className="request-detail-muted">Some item prices are unavailable. Check the approved budget for this request’s school, department, unit and date.</p>
           )}
           {isRejected && <p className="request-detail-muted">Requisition closed following rejection.</p>}
         </section>
@@ -629,20 +713,9 @@ export default function RequestDetailsPage({
               </article>
             ))}
           {!request.comments && !history.some((event) => event.comment) && (
-            <p className="request-detail-muted">No comments were added to this request.</p>
+            <p className="request-detail-muted">{trackingLoaded ? 'No comments were added to this request.' : 'Loading review comments…'}</p>
           )}
-          {/* TODO: enable once a "post comment" endpoint exists on the backend */}
-          <div className="mt-3 flex gap-2">
-            <input
-              disabled
-              placeholder="Commenting is not available yet"
-              className="w-full rounded-lg border border-line bg-surface p-2 text-content disabled:opacity-60"
-              aria-label="Add a comment"
-            />
-            <button type="button" disabled className="secondary-button disabled:opacity-60">
-              Send
-            </button>
-          </div>
+          <RequestMessages key={request.id} requestId={request.id} />
         </section>
       </div>
 
@@ -694,9 +767,31 @@ export default function RequestDetailsPage({
         </section>
       )}
 
+      {showTrackingApprovalHistory && tracking && (
+        <section className="request-detail-card">
+          <h2>Approval history</h2>
+          {tracking.pending_approvers?.length ? (
+            <p className="request-detail-muted">Pending: {tracking.pending_approvers.map((approver) => approver.name).join(', ')}</p>
+          ) : null}
+          {tracking.reviews?.length ? (
+            <ul className="request-summary-items">
+              {tracking.reviews.map((review) => (
+                <li key={review.id}>
+                  <span>
+                    <strong>{review.decision_display}</strong>
+                    <small>{review.reviewer_name || 'Reviewer'} · {review.level_name || 'Approval stage'} · {formatDateTime(review.created_at)}</small>
+                    {review.comment && <small>{review.comment}</small>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="request-detail-muted">No approval decisions recorded yet.</p>}
+        </section>
+      )}
+
 
       {/* 5. Reviewer decision (reviewers only, while under review) */}
-      {canReviewRequest && request.can_review === true && request.status === 'SUBMITTED' && (
+      {canReviewRequest && (decisionOverride ? decisionOverride.reviewable : request.can_review === true) && request.status === 'SUBMITTED' && (
         <section className="rounded-xl border border-line bg-panel p-5 text-content">
           <h2 className="text-lg font-semibold">Reviewer decision</h2>
           <label htmlFor="review-comment" className="mt-3 block text-sm text-muted">
@@ -707,13 +802,11 @@ export default function RequestDetailsPage({
               Saving review decision…
             </p>
           )}
-          <textarea
+          <Textarea
             id="review-comment"
             value={comment}
             onChange={(event) => setComment(event.target.value)}
-            rows={3}
-            className="mt-1 w-full rounded-lg border border-line bg-surface p-3 text-content"
-          />
+            rows={3} className="mt-1 w-full" />
           {actionError && (
             <p role="alert" className="mt-2 text-sm text-rose-600 dark:text-rose-300">
               {actionError}
@@ -722,9 +815,9 @@ export default function RequestDetailsPage({
           <div className="mt-3 flex flex-wrap gap-2">
             <button
               type="button"
-              disabled={reviewing || request.can_approve === false}
+              disabled={reviewing || (!decisionOverride && request.can_approve === false && request.can_validate_budget !== true)}
               onClick={() => setConfirmApproval(true)}
-              className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+              className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
             >
               Approve
             </button>
@@ -732,16 +825,16 @@ export default function RequestDetailsPage({
               type="button"
               disabled={reviewing || !comment.trim()}
               onClick={() => void decide('REJECTED')}
-              className="rounded-lg bg-rose-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+              className="rounded-lg border border-line bg-panel px-4 py-2 text-sm font-semibold text-content disabled:opacity-50"
             >
               Reject
             </button>
-            {canReturnRequest && request.can_return && (
+            {canReturnRequest && (request.can_return || approvalReviewDesign) && (
               <button
                 type="button"
                 disabled={reviewing}
                 onClick={() => { setActionError(''); setReturnDialogOpen(true); }}
-                className="rounded-lg bg-amber-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                className="rounded-lg border border-line bg-panel px-4 py-2 text-sm font-semibold text-content disabled:opacity-50"
               >
                 Return for Revision
               </button>
@@ -750,16 +843,17 @@ export default function RequestDetailsPage({
         </section>
       )}
 
-      {confirmApproval && canReviewRequest && request.can_review === true && request.status === 'SUBMITTED' && (
+      {confirmApproval && canReviewRequest && (decisionOverride ? decisionOverride.reviewable : request.can_review === true) && request.status === 'SUBMITTED' && (
         <ApprovalConfirmation
           busy={reviewing}
           error={actionError}
+          record={request}
           onCancel={() => setConfirmApproval(false)}
-          onConfirm={() => void decide('APPROVED')}
+          onConfirm={(approvalComment) => void decide('APPROVED', approvalComment)}
         />
       )}
 
-      {returnDialogOpen && canReturnRequest && request.can_return && request.status === 'SUBMITTED' && (
+      {returnDialogOpen && canReturnRequest && (request.can_return || approvalReviewDesign) && request.status === 'SUBMITTED' && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" role="presentation">
           <section
             role="dialog"
@@ -772,16 +866,15 @@ export default function RequestDetailsPage({
             <label htmlFor="return-revision-reason" className="mt-4 block text-sm font-medium">
               Reason (at least 10 characters)
             </label>
-            <textarea
+            <Textarea
               id="return-revision-reason"
               value={returnReason}
               onChange={(event) => setReturnReason(event.target.value)}
               rows={4}
               maxLength={1000}
               disabled={reviewing}
-              className="mt-1 w-full rounded-lg border border-line bg-surface p-3 text-content disabled:opacity-60"
-              aria-describedby="return-revision-help"
-            />
+
+              aria-describedby="return-revision-help" className="mt-1 w-full" />
             <p id="return-revision-help" className="mt-1 text-xs text-muted">
               {returnReason.trim().length < 10
                 ? `${10 - returnReason.trim().length} more characters required.`
@@ -800,7 +893,7 @@ export default function RequestDetailsPage({
                 type="button"
                 disabled={reviewing || returnReason.trim().length < 10}
                 onClick={() => void decide('RETURNED', returnReason)}
-                className="rounded-lg bg-amber-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
               >{reviewing ? 'Returning…' : 'Submit Return'}</button>
             </div>
           </section>

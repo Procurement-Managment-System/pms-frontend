@@ -1,5 +1,6 @@
 import type { RequestKind } from '../../types';
 import { request, requestWithoutAuth } from '../client.ts';
+import { getDepartmentDashboard } from '../department/departmentDashboardApi.ts';
 import { listRecords } from '../../hooks/useApiCollection.ts';
 export type RequisitionType = Exclude<RequestKind, ''>;
 
@@ -21,6 +22,8 @@ export interface RequisitionAttachment {
   original_name: string;
   uploaded_by: number | null;
   uploaded_at: string;
+  /** API path that returns the file to people who can see the request (once the backend adds it). */
+  download_url?: string;
 }
 
 export interface RequisitionReviewEvent {
@@ -48,6 +51,7 @@ export interface RequisitionTrackingReview {
 }
 
 export interface RequisitionTracking {
+  fulfilment?: { sourcing_started: boolean; order_issued_at: string | null; delivered_at: string | null; verified_at: string | null };
   id: number;
   title: string;
   status: string;
@@ -63,6 +67,15 @@ export interface RequisitionTracking {
   latest_review: RequisitionTrackingReview | null;
   reviews?: RequisitionTrackingReview[];
   pending_approvers?: { id: number; name: string }[];
+  approval_stages?: RequisitionApprovalStage[];
+}
+
+export interface RequisitionMessage {
+  id: number;
+  author: number | null;
+  author_name: string;
+  body: string;
+  created_at: string;
 }
 
 export interface RequisitionApprovalHistoryEntry {
@@ -89,6 +102,7 @@ export interface RequisitionApprovalStage {
   id: number;
   name: string;
   order: number;
+  is_parallel?: boolean;
   role: string;
   state: 'completed' | 'current' | 'rejected' | 'upcoming' | 'not_required' | 'not_reached';
   approver: string | null;
@@ -111,6 +125,20 @@ export interface SpecificationDelegationRecord {
   updated_at: string;
 }
 
+export interface FinanceBudgetValidationRecord {
+  id: number;
+  requisition: number;
+  financial_year: number | null;
+  financial_year_name: string | null;
+  requested_amount: string;
+  available_amount: string | null;
+  is_sufficient: boolean;
+  message: string;
+  validated_by: number | null;
+  validator_name: string | null;
+  validated_at: string;
+}
+
 export interface RequisitionDraftItem {
   id: number;
   catalogue_item: number | null;
@@ -122,6 +150,7 @@ export interface RequisitionDraftItem {
   unit?: string;
   unit_price?: number | string | null;
   line_total?: number | string | null;
+  budget_details?: { cost_centre: string; start_date: string; end_date: string; allocated: number | string; spent: number | string; reserved: number | string; available: number | string; projected_remaining: number | string } | null;
   estimated_unit_cost?: number | string | null;
   notes?: string;
 }
@@ -136,6 +165,7 @@ export interface RequisitionRecord {
   title: string;
   campus?: string;
   cost_centre?: string;
+  budget_line_name?: string;
   category?: string;
   justification?: string;
   required_date?: string | null;
@@ -154,8 +184,23 @@ export interface RequisitionRecord {
   can_return?: boolean;
   can_edit?: boolean;
   can_approve?: boolean;
+  can_validate_budget?: boolean;
+  reviews?: RequisitionTrackingReview[];
   approval_completes_workflow?: boolean;
   estimated_total?: number | string | null;
+  available_actions?: string[];
+  approval_stages?: RequisitionApprovalStage[];
+  can_reject?: boolean;
+  finance_budget_validation?: {
+    id: number;
+    financial_year_name: string | null;
+    requested_amount: string;
+    available_amount: string | null;
+    is_sufficient: boolean;
+    message: string;
+    validator_name: string | null;
+    validated_at: string;
+  } | null;
   department_budget?: {
     financial_year: {
       id: number;
@@ -170,9 +215,11 @@ export interface RequisitionRecord {
     committed: string;
     spent: string;
     available: string;
-    request_total: string;
-    available_after_request: string;
+    request_total: string | null;
+    available_after_request: string | null;
     exceeds_available: boolean;
+    requires_exception?: boolean;
+    item_budget_issue?: string;
   } | null;
   attachments?: RequisitionAttachment[];
   is_emergency: boolean;
@@ -182,6 +229,26 @@ export interface RequisitionRecord {
   current_level_name: string | null;
   workflow_route: number | null;
   workflow_route_name: string | null;
+  workflow_route_is_exception?: boolean;
+  exception_authorized_by?: number | null;
+  exception_authorized_at?: string | null;
+  exception_reason?: string;
+  budget_exception_requested_at?: string | null;
+  budget_exception_reason?: string;
+  exception_authorized_amount?: number | string | null;
+  exception_authorization_valid?: boolean;
+  procurement_rule?: number | null;
+  procurement_rule_name?: string | null;
+  procurement_method?: string;
+  procurement_method_display?: string;
+  sourcing_status?: 'NOT_ASSIGNED' | 'DRAFT' | 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED' | string;
+  proposed_supplier?: string;
+  estimated_procurement_amount?: number | string | null;
+  single_source_reason_category?: string;
+  single_source_justification?: string;
+  single_source_evidence_name?: string;
+  single_source_evidence_url?: string | null;
+  single_source_purchase?: { id: number; supplier: number; supplier_name: string; justification: string } | null;
   items: RequisitionItemRecord[];
   technical_specifications: string;
   submitted_at: string | null;
@@ -205,6 +272,7 @@ export interface DraftPayload {
   title?: string;
   campus?: string;
   cost_centre?: string;
+  budget_line_name?: string;
   category?: string;
   justification?: string;
   required_date?: string | null;
@@ -262,6 +330,7 @@ function normalizeItem(raw: RawItem): RequisitionDraftItem {
     unit: raw.unit ?? '',
     unit_price: raw.estimated_unit_cost ?? raw.unit_price ?? null,
     line_total: raw.line_total ?? null,
+    budget_details: raw.budget_details ?? null,
     notes: raw.notes ?? '',
   };
 }
@@ -276,6 +345,7 @@ export function normalizeRequisition(raw: RawRequisition): RequisitionRecord {
     title: raw.title ?? '',
     campus: raw.campus ?? '',
     cost_centre: raw.cost_centre ?? '',
+    budget_line_name: raw.budget_line_name ?? '',
     category: raw.category ?? '',
     justification: raw.justification ?? '',
     required_date: raw.required_date ?? null,
@@ -288,7 +358,7 @@ export function normalizeRequisition(raw: RawRequisition): RequisitionRecord {
     status_display: raw.status_display ?? status,
     return_reason: raw.return_reason ?? raw.rejection_reason,
     returned_at: raw.returned_at ?? raw.rejected_at,
-    can_review: raw.can_review ?? status === 'SUBMITTED',
+    can_review: raw.can_review ?? false,
     can_edit: status !== 'REJECTED' && (raw.can_edit ?? ['DRAFT', 'RETURNED_FOR_REVISION'].includes(status)),
     can_approve: raw.can_approve,
     can_return: raw.can_return,
@@ -310,13 +380,6 @@ export function normalizeRequisition(raw: RawRequisition): RequisitionRecord {
   };
 }
 
-function moneyString(value: number | string | null | undefined): string | null {
-  if (value == null || value === '') return null;
-  const amount = Number(value);
-  if (!Number.isFinite(amount)) throw new Error('Enter a valid estimated unit cost.');
-  return amount.toFixed(2);
-}
-
 function draftPayload(payload: DraftPayload | Partial<DraftPayload>) {
   const { status: _status, items, ...fields } = payload as DraftPayload & { status?: unknown };
   return {
@@ -331,7 +394,6 @@ function draftPayload(payload: DraftPayload | Partial<DraftPayload>) {
               custom_details: item.custom_details ?? '',
               unit: item.unit ?? '',
               quantity: item.quantity,
-              estimated_unit_cost: moneyString(item.unit_price),
               notes: item.notes ?? '',
             };
           }),
@@ -342,19 +404,6 @@ function draftPayload(payload: DraftPayload | Partial<DraftPayload>) {
 
 async function loadAttachments(id: number, signal?: AbortSignal, withoutAuth = false): Promise<RequisitionAttachment[]> {
   return listRecords<RequisitionAttachment>(`/api/requisitions/my/${id}/attachments/`, signal, withoutAuth);
-}
-
-function historyFromStages(stages: RequisitionApprovalStage[]): RequisitionApprovalHistoryEntry[] {
-  return stages.map((stage) => ({
-    id: stage.id,
-    action: stage.state.toUpperCase(),
-    stage: stage.name,
-    stage_id: stage.id,
-    approver: stage.approver,
-    approver_id: stage.approver_id,
-    details: stage.comment ?? '',
-    timestamp: stage.acted_at ?? '',
-  }));
 }
 
 export const requisitionsApi = {
@@ -373,6 +422,16 @@ export const requisitionsApi = {
   listAll: async (signal?: AbortSignal, withoutAuth = false) =>
     (await listRecords<RawRequisition>('/api/requisitions/?page_size=100', signal, withoutAuth)).map(normalizeRequisition),
 
+  listApproved: async (signal?: AbortSignal, withoutAuth = false) =>
+    (await listRecords<RawRequisition>('/api/requisitions/?status=APPROVED&page_size=100', signal, withoutAuth)).map(normalizeRequisition),
+
+  listDepartmentRequests: async (signal?: AbortSignal): Promise<RequisitionRecord[]> => {
+    const dashboard = await getDepartmentDashboard(10, signal);
+    const query = new URLSearchParams({ department: String(dashboard.department.id), page_size: '100' });
+    const records = await listRecords<RawRequisition>(`/api/requisitions/?${query}`, signal);
+    return records.map(normalizeRequisition);
+  },
+
   listMine: (signal?: AbortSignal, withoutAuth = false) =>
     requisitionsApi.list(signal, withoutAuth),
 
@@ -386,9 +445,37 @@ export const requisitionsApi = {
     return records.map(normalizeRequisition);
   },
 
-  listForReview: async (signal?: AbortSignal, withoutAuth = false) => {
-    const records = await requisitionsApi.listReview('', 100, signal, withoutAuth);
-    return records.map((record) => ({ ...record, can_review: true }));
+  listForReview: async (signal?: AbortSignal, withoutAuth = false, search = '') => {
+    const query = new URLSearchParams({ page_size: '100' });
+    if (search.trim()) query.set('search', search.trim());
+    const records = await listRecords<RawRequisition>(`/api/finance/review/?${query}`, signal, withoutAuth);
+    return records.map(normalizeRequisition);
+  },
+
+  getFinanceReview: async (id: number, signal?: AbortSignal, withoutAuth = false) => {
+    const apiRequest = withoutAuth ? requestWithoutAuth : request;
+    return normalizeRequisition(await apiRequest<RawRequisition>(`/api/finance/review/${id}/`, { signal }));
+  },
+
+  validateFinanceBudget: async (id: number, withoutAuth = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<FinanceBudgetValidationRecord>(
+      `/api/requisitions/${id}/finance-budget-validation/`, { method: 'POST' },
+    ),
+
+  financeReject: async (id: number, reason: string, withoutAuth = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<RawRequisition>(`/api/finance/review/${id}/reject/`, {
+      method: 'POST', body: JSON.stringify({ reason }),
+    }).then(normalizeRequisition),
+
+  financeReturn: async (id: number, reason: string, withoutAuth = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<RawRequisition>(`/api/finance/review/${id}/return/`, {
+      method: 'POST', body: JSON.stringify({ reason }),
+    }).then(normalizeRequisition),
+
+  listForBudgetHolderReview: async (signal?: AbortSignal, withoutAuth = false) => {
+    return (await requisitionsApi.listReview('', 100, signal, withoutAuth)).filter(
+      (record) => record.status === 'SUBMITTED' && record.can_review === true,
+    );
   },
 
   get: async (id: number, signal?: AbortSignal, withoutAuth = false) => {
@@ -397,6 +484,19 @@ export const requisitionsApi = {
     record.attachments = await loadAttachments(id, signal, withoutAuth);
     return record;
   },
+
+  // Shared requisition detail endpoint; unlike get(), this is not scoped to the owner-only /my/ route.
+  getVisible: async (id: number, signal?: AbortSignal, withoutAuth = false) => {
+    const apiRequest = withoutAuth ? requestWithoutAuth : request;
+    return normalizeRequisition(await apiRequest<RawRequisition>(`/api/requisitions/${id}/`, { signal }));
+  },
+
+  recordSingleSourcePurchase: (requisition: number, supplier: number, justification: string) =>
+    request<{ id: number; requisition: number; supplier: number; justification: string }>('/api/requisitions/single-source/', {
+      method: 'POST',
+      body: JSON.stringify({ requisition, supplier, justification }),
+    }),
+
 
   getReview: async (id: number, signal?: AbortSignal, withoutAuth = false) => {
     const apiRequest = withoutAuth ? requestWithoutAuth : request;
@@ -417,21 +517,15 @@ export const requisitionsApi = {
 
   approvalHistory: async (id: number, signal?: AbortSignal, withoutAuth = false) => {
     const apiRequest = withoutAuth ? requestWithoutAuth : request;
-    const response = await apiRequest<
-      Omit<RequisitionApprovalHistory, 'history'> & {
-        history: RequisitionApprovalHistoryEntry[];
-        stages: RequisitionApprovalStage[];
-      }
-    >(`/api/requisitions/${id}/approval-history/`, { signal });
-    return {
-      ...response,
-      history: response.history.length ? response.history : historyFromStages(response.stages ?? []),
-    };
+    return apiRequest<RequisitionApprovalHistory>(`/api/requisitions/${id}/approval-history/`, { signal });
   },
 
-  approve: async (id: number, withoutAuth = false) => {
+  approve: async (id: number, withoutAuth = false, comment = '') => {
     const apiRequest = withoutAuth ? requestWithoutAuth : request;
-    return normalizeRequisition(await apiRequest<RawRequisition>(`/api/requisitions/${id}/approve/`, { method: 'POST' }));
+    return normalizeRequisition(await apiRequest<RawRequisition>(`/api/requisitions/${id}/approve/`, {
+      method: 'POST',
+      body: JSON.stringify({ comment }),
+    }));
   },
 
   returnForRevision: async (id: number, reason: string, withoutAuth = false) => {
@@ -469,14 +563,14 @@ export const requisitionsApi = {
   getWorkflowRoute: async (id: number, signal?: AbortSignal, withoutAuth = false) =>
     (withoutAuth ? requestWithoutAuth : request)<WorkflowRoute>(`/api/workflow-routes/${id}/`, { signal }),
 
-  createDraft: (payload: DraftPayload, withoutAuth = false) =>
-    (withoutAuth ? requestWithoutAuth : request)<RequisitionDraft>('/api/requisitions/', {
+  createDraft: (payload: DraftPayload, withoutAuth = false, ownerScoped = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<RequisitionDraft>(ownerScoped ? '/api/requisitions/my/' : '/api/requisitions/', {
       method: 'POST',
       body: JSON.stringify(draftPayload(payload)),
     }).then(normalizeRequisition),
 
-  submitDraft: (draftId: number, withoutAuth = false) =>
-    (withoutAuth ? requestWithoutAuth : request)<RequisitionDraft>(`/api/requisitions/${draftId}/submit/`, { method: 'POST' }),
+  submitDraft: (draftId: number, withoutAuth = false, ownerScoped = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<RequisitionDraft>(`/api/requisitions/${ownerScoped ? 'my/' : ''}${draftId}/submit/`, { method: 'POST' }),
 
   delegateDraft: (draftId: number, delegatedTo: number, note: string, withoutAuth = false) =>
     (withoutAuth ? requestWithoutAuth : request)<unknown>(`/api/requisitions/${draftId}/delegate/`, {
@@ -484,8 +578,8 @@ export const requisitionsApi = {
       body: JSON.stringify({ delegated_to: delegatedTo, note }),
     }),
 
-  updateDraft: (draftId: number, payload: Partial<DraftPayload>, withoutAuth = false) =>
-    (withoutAuth ? requestWithoutAuth : request)<RawRequisition>(`/api/requisitions/${draftId}/`, {
+  updateDraft: (draftId: number, payload: Partial<DraftPayload>, withoutAuth = false, ownerScoped = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<RawRequisition>(`/api/requisitions/${ownerScoped ? 'my/' : ''}${draftId}/`, {
       method: 'PATCH',
       body: JSON.stringify(draftPayload(payload)),
     }).then(normalizeRequisition),
@@ -524,6 +618,9 @@ export const requisitionsApi = {
 
   deleteDraft: (draftId: number, withoutAuth = false) =>
     (withoutAuth ? requestWithoutAuth : request)<void>(`/api/requisitions/${draftId}/`, { method: 'DELETE' }),
+  requestBudgetException: (id: number, reason: string) => request<RequisitionRecord>(`/api/requisitions/${id}/budget-exception/`, {
+    method: 'POST', body: JSON.stringify({ reason }),
+  }).then(normalizeRequisition),
 };
 
 /** Resolve legacy rejected/returned records that the API still stores as drafts. */

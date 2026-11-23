@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { catalogueCategories } from '../../utils/catalogueCategories.ts';
 import type { RequestKind } from '../../types';
 import {
   lookupService,
@@ -22,6 +23,7 @@ export function useLookups(
   const [categories, setCategories] = useState<LookupCategory[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [catalogueLoading, setCatalogueLoading] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -55,13 +57,17 @@ export function useLookups(
   useEffect(() => {
     if (!kind || category === 'Other') {
       setCatalogue([]);
+      setCatalogueLoading(false);
       return;
     }
     let cancelled = false;
+    setCatalogue([]);
+    setCatalogueLoading(true);
     service
       .catalogue(kind, category)
       .then((options) => !cancelled && setCatalogue(options))
-      .catch(() => !cancelled && setError("Couldn't load the catalogue."));
+      .catch(() => !cancelled && setError("Couldn't load the catalogue."))
+      .finally(() => !cancelled && setCatalogueLoading(false));
     return () => {
       cancelled = true;
     };
@@ -88,9 +94,9 @@ export function useLookups(
     categories: categories.filter((item) => item.status === 'Active'),
     catalogue:
       kind && category !== 'Other'
-        ? catalogue.filter((item) => !category || item.category === category)
+        ? catalogue.filter((item) => !category || catalogueCategories(item).includes(category))
         : [],
     error,
-    loading,
+    loading: loading || catalogueLoading,
   };
 }

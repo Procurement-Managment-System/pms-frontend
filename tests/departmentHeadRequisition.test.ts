@@ -25,7 +25,7 @@ const returnedTracking = {
 
 test('distinguishes returned drafts from ordinary drafts using tracking data', () => {
   assert.equal(requestStatusValue(record, returnedTracking), 'RETURNED');
-  assert.equal(requestStatusLabel(record, returnedTracking), 'Returned');
+  assert.equal(requestStatusLabel(record, returnedTracking), 'Returned for revision');
   assert.equal(matchesRequestFilter(record, 'Returned', returnedTracking), true);
   assert.equal(matchesRequestFilter(record, 'Drafts', returnedTracking), false);
   assert.equal(matchesRequestFilter(record, 'Submitted', returnedTracking), false);
@@ -40,7 +40,7 @@ test('filters emergency submissions into the emergency and submitted tabs', () =
   } as RequisitionRecord;
 
   assert.equal(requestStatusValue(emergencySubmission), 'SUBMITTED');
-  assert.equal(requestStatusLabel(emergencySubmission), 'Submitted');
+  assert.equal(requestStatusLabel(emergencySubmission), 'Pending approval');
   assert.equal(matchesRequestFilter(emergencySubmission, 'Emergency'), true);
   assert.equal(matchesRequestFilter(emergencySubmission, 'Submitted'), true);
   assert.equal(matchesRequestFilter(emergencySubmission, 'Drafts'), false);

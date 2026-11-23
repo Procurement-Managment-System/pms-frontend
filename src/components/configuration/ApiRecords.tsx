@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
 import { ApiFeedback } from '../ui/ApiFeedback.tsx';
+import { SearchableSelect } from '../../design-system/ui/index.ts';
 
 export interface RecordField {
   key: string;
@@ -109,7 +110,7 @@ export function ApiRecords({
                 <label key={field.key}>
                   {field.label}
                   {field.options ? (
-                    <select
+                    <SearchableSelect
                       required={field.required}
                       value={String(draft[field.key] ?? '')}
                       onChange={(event) => setDraft({ ...draft, [field.key]: event.target.value })}
@@ -120,7 +121,7 @@ export function ApiRecords({
                           {item.label}
                         </option>
                       ))}
-                    </select>
+                    </SearchableSelect>
                   ) : field.type === 'textarea' ? (
                     <textarea
                       required={field.required}

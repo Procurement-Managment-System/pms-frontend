@@ -1,6 +1,10 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useAccess } from '../../access/useAccess.ts';
+import { CatalogueCartButton } from '../procurement/CatalogueCart.tsx';
+import { usesNonApproverLayout } from '../../access/roleProfiles.ts';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   LuBell,
+  LuMessageSquare,
   LuArrowRight,
   LuMenu,
   LuX,
@@ -9,43 +13,112 @@ import {
   LuTruck,
 } from 'react-icons/lu';
 import type { DashboardData, Navigate } from '../../types';
-import { getProfileDisplayName, getProfileInitials, readUserProfile, subscribeToUserProfile } from '../../services/profileStore.ts';
-import { useApiCollection } from '../../hooks/useApiCollection.ts';
 import {
+  getProfileDisplayName,
+  getProfileInitials,
+  readUserProfile,
+  saveUserProfile,
+  subscribeToUserProfile,
+} from '../../services/profileStore.ts';
+import { request } from '../../api/client.ts';
+import { useApiCollection } from '../../hooks/useApiCollection.ts';
+import { playNotificationSound, prepareNotificationSound } from '../../services/notificationSound.ts';
+import { notificationRelatedConfigurationChangeId } from '../../api/activity/notificationsModel.ts';
+import {
+  notificationIsApprovalRequest,
+  notificationIsCatalogue,
   notificationIsDelivery,
   notificationRelatedRequisitionId,
   notifyNotificationsChanged,
   notificationsApi,
   type NotificationRecord,
 } from '../../api/activity/notifications.ts';
+import { formatDateTime } from '../../lib/format/index.ts';
 
 interface HeaderProps {
+  onCheckoutCart?: () => void;
   data: DashboardData | null;
   navigate: Navigate;
   openSidebar: () => void;
   onOpenRequest: (id: number) => void;
+  onOpenApprovalRequest: (id: number) => void;
   onOpenDelivery: (id: number) => void;
+  onOpenConfigurationChange: (id: string) => void;
   action?: ReactNode;
+  previewAction?: ReactNode;
 }
 
 export function Header({
+  onCheckoutCart,
   data,
   navigate,
   openSidebar,
   onOpenRequest,
+  onOpenApprovalRequest,
   onOpenDelivery,
+  onOpenConfigurationChange,
   action,
+  previewAction,
 }: HeaderProps) {
+  const { profile: accessProfile } = useAccess();
+  const showPersonalSettings = accessProfile.pages.includes('Personal settings');
+  const operational = !usesNonApproverLayout(accessProfile);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [notificationActionError, setNotificationActionError] = useState('');
   const [savedProfile, setSavedProfile] = useState(readUserProfile);
+  const [failedPhoto, setFailedPhoto] = useState('');
   useEffect(() => subscribeToUserProfile(() => setSavedProfile(readUserProfile())), []);
-  const hasSavedProfile = Boolean(savedProfile.fullName || savedProfile.username);
-  const profileName = hasSavedProfile ? getProfileDisplayName(savedProfile) : data?.profile.name || 'User';
-  const profileInitials = hasSavedProfile ? getProfileInitials(savedProfile) : data?.profile.initials || 'U';
+  useEffect(() => {
+    if (!showPersonalSettings) return;
+    let active = true;
+    request<{ username: string; full_name: string; email: string; photo_url: string }>(
+      '/api/users/me/',
+    )
+      .then((user) => {
+        if (active)
+          saveUserProfile({
+            username: user.username,
+            fullName: user.full_name,
+            email: user.email,
+            photoUrl: user.photo_url || '',
+          });
+      })
+      .catch(() => {
+        /* The existing cached profile remains available while offline. */
+      });
+    return () => {
+      active = false;
+    };
+  }, [showPersonalSettings]);
+  const hasSavedProfile = showPersonalSettings && Boolean(savedProfile.fullName || savedProfile.username);
+  const profileName = hasSavedProfile
+    ? getProfileDisplayName(savedProfile)
+    : data?.profile.name || 'User';
+  const profileInitials = hasSavedProfile
+    ? getProfileInitials(savedProfile)
+    : data?.profile.initials || 'U';
   const notifications = useApiCollection<NotificationRecord>('/api/notifications/');
   const unreadCount = notifications.records.filter((item) => !item.is_read).length;
+  const seenNotificationIds = useRef<Set<number> | null>(null);
+  useEffect(() => {
+    prepareNotificationSound();
+    const timer = window.setInterval(() => notifications.reload(), 30_000);
+    return () => window.clearInterval(timer);
+  }, [notifications.reload]);
+  useEffect(() => {
+    if (notifications.loading || notifications.error) return;
+    const ids = new Set(notifications.records.map((item) => item.id));
+    if (seenNotificationIds.current === null) {
+      seenNotificationIds.current = ids;
+      return;
+    }
+    const receivedUnreadNotification = notifications.records.some(
+      (item) => !item.is_read && !seenNotificationIds.current?.has(item.id),
+    );
+    seenNotificationIds.current = new Set([...(seenNotificationIds.current ?? []), ...ids]);
+    if (receivedUnreadNotification) playNotificationSound();
+  }, [notifications.error, notifications.loading, notifications.records]);
 
   async function openNotification(item: NotificationRecord) {
     setNotificationsOpen(false);
@@ -63,25 +136,63 @@ export function Header({
         });
     }
     const requisitionId = notificationRelatedRequisitionId(item);
-    if (requisitionId !== null && notificationIsDelivery(item)) onOpenDelivery(requisitionId);
+    const configurationChangeId = notificationRelatedConfigurationChangeId(item);
+    if (configurationChangeId !== null) onOpenConfigurationChange(configurationChangeId);
+    else if (requisitionId !== null && notificationIsDelivery(item)) onOpenDelivery(requisitionId);
+    else if (requisitionId !== null && notificationIsApprovalRequest(item))
+      onOpenApprovalRequest(requisitionId);
     else if (requisitionId !== null) onOpenRequest(requisitionId);
+    else if (notificationIsCatalogue(item) && accessProfile.id === 'finance')
+      navigate('Catalogue approvals');
     else navigate('Notifications');
   }
 
   return (
     <header className="topbar sticky top-0 z-20">
-      <button className="icon-button sm:hidden" aria-label="Open navigation" onClick={openSidebar}>
+      <button
+        className="icon-button sidebar-menu-button"
+        aria-label="Open navigation"
+        onClick={openSidebar}
+      >
         <LuMenu size={22} />
       </button>
 
       <div className="top-actions">
-        {action}
+        {accessProfile.capabilities.includes('createRequisition') && <CatalogueCartButton onCheckout={onCheckoutCart ?? (() => navigate('Create Requisition'))} />}
+        {!operational && (
+          <>
+            {previewAction}
+            {action}
+          </>
+        )}
+        {operational && showPersonalSettings && (
+          <button
+            type="button"
+            className="icon-button operations-settings-button"
+            aria-label="Personal settings"
+            onClick={() => navigate('Personal settings')}
+          >
+            <LuSettings size={21} />
+          </button>
+        )}
+        {accessProfile.id === 'supplier' && (
+          <button
+            type="button"
+            className="icon-button supplier-header-messages"
+            aria-label="Messages"
+            title="Messages"
+            onClick={() => navigate('Messages')}
+          >
+            <LuMessageSquare size={21} />
+          </button>
+        )}
         <button
           type="button"
           className="icon-button notification-button"
           aria-label="Notifications"
           aria-expanded={notificationsOpen}
           onClick={() => {
+            if (!notificationsOpen) notifications.reload();
             setNotificationsOpen((open) => !open);
             setProfileOpen(false);
           }}
@@ -89,7 +200,7 @@ export function Header({
           <LuBell size={22} />
 
           {unreadCount > 0 && (
-            <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-white bg-[#F1BA1B] px-1 text-[10px] font-bold text-[#203468]">
+            <span className="header-notification-count">
               {unreadCount > 99 ? '99+' : unreadCount}
             </span>
           )}
@@ -99,6 +210,7 @@ export function Header({
         <button
           type="button"
           className="profile"
+          hidden={operational}
           aria-label="Open user profile"
           aria-expanded={profileOpen}
           onClick={() => {
@@ -106,7 +218,15 @@ export function Header({
             setNotificationsOpen(false);
           }}
         >
-          {profileInitials}
+          {showPersonalSettings && savedProfile.photoUrl && failedPhoto !== savedProfile.photoUrl ? (
+            <img
+              src={savedProfile.photoUrl}
+              alt={profileName}
+              onError={() => setFailedPhoto(savedProfile.photoUrl || '')}
+            />
+          ) : (
+            profileInitials
+          )}
         </button>
 
         {/* Profile dropdown */}
@@ -115,8 +235,7 @@ export function Header({
             className={`absolute right-4 top-full z-50 mt-3 w-[300px]
       max-w-[calc(100vw-24px)] rounded-xl border p-4
       shadow-2xl transition-colors duration-300
-      border-gray-200 bg-white text-gray-900
-      dark:border-[#353C55] dark:bg-[#20263A] dark:text-white`}
+      border-line bg-panel text-content`}
           >
             {/* Upward pointer */}
             <span
@@ -124,7 +243,7 @@ export function Header({
               className={`absolute -top-[9px] right-5 h-0 w-0
         border-x-[9px] border-x-transparent
         border-b-[9px] transition-colors duration-300
-        border-b-white dark:border-b-[#20263A]`}
+        border-b-panel`}
             />
 
             {/* User information */}
@@ -133,9 +252,18 @@ export function Header({
                 className={`flex h-12 w-12 shrink-0 items-center
           justify-center rounded-full text-sm font-bold
           text-white transition-colors duration-300
-          bg-[#8980FF] dark:bg-[#625A83]`}
+          bg-brand-400 dark:bg-[#625A83]`}
               >
-                {profileInitials}
+                {showPersonalSettings && savedProfile.photoUrl && failedPhoto !== savedProfile.photoUrl ? (
+                  <img
+                    className="h-full w-full rounded-full object-cover"
+                    src={savedProfile.photoUrl}
+                    alt={profileName}
+                    onError={() => setFailedPhoto(savedProfile.photoUrl || '')}
+                  />
+                ) : (
+                  profileInitials
+                )}
               </div>
 
               <div className="min-w-0 flex-1">
@@ -152,9 +280,7 @@ export function Header({
                 aria-label="Close profile"
                 onClick={() => setProfileOpen(false)}
                 className={`self-start rounded-md p-1 transition-colors duration-300
-          text-gray-500 hover:bg-gray-100 hover:text-gray-900
-          dark:text-[#A5A9BA] dark:hover:bg-[#353C55]
-          dark:hover:text-white`}
+          text-muted hover:bg-table hover:text-content`}
               >
                 <LuX size={16} />
               </button>
@@ -163,13 +289,14 @@ export function Header({
             {/* Divider */}
             <div
               className={`my-4 border-t transition-colors duration-300
-        border-gray-200 dark:border-[#353C55]`}
+        border-line`}
             />
 
             {/* Description */}
+            {showPersonalSettings && <>
             <p
               className={`mb-4 text-xs leading-5 transition-colors duration-300
-        text-gray-500 dark:text-[#A5A9BA]`}
+        text-muted`}
             >
               View your full profile in Settings.
             </p>
@@ -182,7 +309,7 @@ export function Header({
                 navigate('Personal settings');
               }}
               className="flex w-full items-center justify-center gap-2
-        rounded-lg bg-[#8980FF] px-4 py-2.5
+        rounded-lg bg-brand-400 px-4 py-2.5
         text-sm font-semibold text-white
         transition-colors duration-300 hover:bg-[#766BEF]
         focus:outline-none focus:ring-2 focus:ring-[#B3ADFF]"
@@ -190,6 +317,7 @@ export function Header({
               View profile
               <LuArrowRight size={16} />
             </button>
+            </>}
           </div>
         )}
 
@@ -204,32 +332,30 @@ export function Header({
 
             <section
               aria-label="Notifications"
-              className="absolute right-3 top-full z-50 mt-2 flex max-h-[min(560px,75vh)] w-[min(400px,calc(100vw-24px))] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-800 shadow-xl dark:border-slate-700 dark:bg-[#20263A] dark:text-slate-100 sm:right-4"
+              className="notification-popover absolute right-3 top-full z-50 mt-2 flex max-h-[min(680px,82vh)] w-[min(440px,calc(100vw-24px))] flex-col overflow-hidden rounded-2xl border border-line bg-panel text-content shadow-xl sm:right-4"
             >
               {/* Fixed panel header */}
-              <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-4 py-4 dark:border-slate-700">
-                <h2 className="text-base font-semibold text-[#203468] dark:text-white">
-                  Notifications
-                </h2>
+              <div className="flex shrink-0 items-center justify-between border-b border-line px-5 py-4">
+                <h2 className="text-lg font-semibold text-content">Notifications</h2>
 
                 <div className="flex items-center gap-1">
-                  <button
+                  {showPersonalSettings && <button
                     type="button"
                     aria-label="Notification settings"
                     title="Personal settings"
-                    className="rounded-full p-2 text-slate-500 transition hover:bg-slate-100 hover:text-[#203468] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2AA4DD] dark:text-slate-300 dark:hover:bg-[#282E43] dark:hover:text-white"
+                    className="rounded-full p-2 text-muted transition hover:bg-table hover:text-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                     onClick={() => {
                       setNotificationsOpen(false);
                       navigate('Personal settings');
                     }}
                   >
                     <LuSettings size={19} />
-                  </button>
+                  </button>}
 
                   <button
                     type="button"
                     aria-label="Close notifications"
-                    className="rounded-full p-2 text-slate-500 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-[#282E43]"
+                    className="rounded-full p-2 text-muted transition hover:bg-table hover:text-content"
                     onClick={() => setNotificationsOpen(false)}
                   >
                     <LuX size={19} />
@@ -248,36 +374,32 @@ export function Header({
                   </p>
                 )}
                 {notifications.loading && !notifications.records.length ? (
-                  <p className="px-5 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
+                  <p className="px-5 py-8 text-center text-[13px] text-muted">
                     Loading notifications…
                   </p>
                 ) : notifications.error && !notifications.records.length ? (
-                  <p className="px-5 py-8 text-center text-sm text-rose-600 dark:text-rose-300">
+                  <p className="px-5 py-8 text-center text-[13px] text-rose-600 dark:text-rose-300">
                     Notifications are unavailable.
                   </p>
                 ) : notifications.records.length === 0 ? (
                   <div className="flex flex-col items-center gap-3 px-5 py-10 text-center">
-                    <span className="rounded-full bg-blue-50 p-4 text-[#203468] dark:bg-[#282E43] dark:text-[#2AA4DD]">
+                    <span className="rounded-full bg-table p-4 text-accent">
                       <LuBell size={28} />
                     </span>
 
-                    <p className="text-sm font-semibold text-[#203468] dark:text-white">
-                      You're all caught up!
-                    </p>
+                    <p className="text-[14px] font-semibold text-content">You're all caught up!</p>
 
-                    <p className="text-sm text-slate-500 dark:text-slate-400">
-                      No notifications yet.
-                    </p>
+                    <p className="text-[13px] text-muted">No notifications yet.</p>
                   </div>
                 ) : (
                   notifications.records.slice(0, 8).map((item) => (
                     <button
                       key={item.id}
                       type="button"
-                      className={`flex w-full items-start gap-3 border-b border-slate-100 px-4 py-4 text-left transition hover:bg-blue-50 focus-visible:bg-blue-50 focus-visible:outline-none dark:border-slate-700 dark:hover:bg-[#282E43] dark:focus-visible:bg-[#282E43] ${item.is_read ? 'opacity-75' : ''}`}
+                      className={`notification-popover-item flex w-full items-start gap-3 border-b border-line bg-panel px-5 py-4 text-left text-content transition hover:bg-table focus-visible:bg-table focus-visible:outline-none ${item.is_read ? 'opacity-75' : ''}`}
                       onClick={() => void openNotification(item)}
                     >
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-[#203468] dark:bg-[#282E43] dark:text-[#2AA4DD]">
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-table text-accent">
                         {notificationRelatedRequisitionId(item) !== null ? (
                           notificationIsDelivery(item) ? (
                             <LuTruck size={20} />
@@ -289,11 +411,11 @@ export function Header({
                         )}
                       </span>
 
-                      <span className="min-w-0 flex-1 break-words pt-1 text-sm leading-5 text-slate-700 dark:text-slate-200">
-                        <strong className="block font-semibold">{item.title}</strong>
+                      <span className="min-w-0 flex-1 break-words pt-1 text-[13px] leading-5 text-content">
+                        <strong className="block text-[14px] font-semibold">{item.title}</strong>
                         <span className="mt-1 block">{item.message}</span>
-                        <small className="mt-1 block text-xs text-slate-500 dark:text-slate-400">
-                          {new Date(item.created_at).toLocaleString()}
+                        <small className="mt-1 block text-[11px] text-muted">
+                          {formatDateTime(item.created_at)}
                         </small>
                       </span>
                       {!item.is_read && (

@@ -1,9 +1,13 @@
 import {
+  boardNavigation,
   executiveNavigation,
+  contractOfficerWorkspaceSections,
   budgetHolderNavigation,
   financeNavigation,
   navigation,
+  procurementOfficerNavigation,
   requestNavigation,
+  storeManagerNavigation,
 } from '../config/navigation.ts';
 
 export type PreviewRoleId =
@@ -13,8 +17,11 @@ export type PreviewRoleId =
   | 'budget-holder'
   | 'finance'
   | 'procurement-officer'
+  | 'supplier'
+  | 'contract-officer'
   | 'cfo'
-  | 'store-manager';
+  | 'store-manager'
+  | 'board-member';
 
 export type AccessCapability =
   | 'manageUsers'
@@ -24,13 +31,15 @@ export type AccessCapability =
   | 'viewReports'
   | 'createRequisition'
   | 'reviewRequests'
-  | 'manageDeliveries';
+  | 'approveRequests'
+  | 'manageDeliveries'
+  | 'manageContracts';
 
 export interface AccessProfile {
   id: PreviewRoleId;
   label: string;
   screenStatus: 'ready' | 'coming-soon';
-  /** Pages this role can open in the frontend. Backend permissions remain authoritative. */
+  /** Pages this role can open in the frontend. */
   pages: readonly string[];
   landingPage: string;
   capabilities: readonly AccessCapability[];
@@ -74,82 +83,194 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
     screenStatus: 'ready',
     pages: [
       'Dashboard',
+      'Item Categorization',
       'Purchase Requests',
       'Requests',
       'Create Purchase Request',
       'Technical specifications',
       'Reports',
       ...personalPages,
+      'My Drafts',
     ],
     landingPage: 'Department Head Workspace',
-    capabilities: ['createRequisition', 'reviewRequests'],
+    capabilities: ['createRequisition', 'reviewRequests', 'approveRequests'],
   },
   'budget-holder': {
     id: 'budget-holder',
     label: 'Budget Holder',
     screenStatus: 'ready',
-    pages: ['Dashboard', ...budgetHolderNavigation.map((item) => item.label), ...personalPages],
-    landingPage: 'Approval queue',
-    capabilities: ['reviewRequests'],
+    pages: [
+      'Dashboard',
+      'Create Requisition',
+      ...budgetHolderNavigation.map((item) => item.label),
+      ...requestPages,
+      'My Drafts',
+      ...personalPages,
+    ],
+    landingPage: 'Dashboard',
+    capabilities: ['createRequisition', 'reviewRequests', 'approveRequests'],
   },
   finance: {
     id: 'finance',
     label: 'Finance',
     screenStatus: 'ready',
-    pages: [...financeNavigation.map((item) => item.label), ...personalPages],
+    pages: [
+      ...financeNavigation.map((item) => item.label),
+      'Create Requisition',
+      ...requestPages,
+      ...personalPages,
+    ],
     landingPage: 'Finance Dashboard',
-    capabilities: [],
+    capabilities: ['createRequisition', 'approveRequests'],
   },
   'procurement-officer': {
     id: 'procurement-officer',
     label: 'Procurement Officer',
-    screenStatus: 'coming-soon',
-    pages: personalPages,
-    landingPage: 'Coming soon',
+    screenStatus: 'ready',
+    pages: [
+      ...procurementOfficerNavigation.map((item) => item.label),
+      'Create Purchase Order',
+      'Purchase Order Tracking',
+      'Item Categorization',
+      'Supplier Quotations',
+      'Supplier Evaluation',
+      'Requests',
+      'My Drafts',
+      ...personalPages,
+    ],
+    landingPage: 'Dashboard',
+    capabilities: ['createRequisition'],
+  },
+  supplier: {
+    id: 'supplier',
+    label: 'Supplier',
+    screenStatus: 'ready',
+    pages: [
+      'Dashboard',
+      'Opportunities / RFQs',
+      'My Quotations',
+      'Messages',
+      'Company Profile',
+      'Supporting Documents',
+      'Contracts / Awards',
+      'Purchase Orders',
+      'Deliveries',
+      'Invoices & Payments',
+      'Supplier Requisition Details',
+      'Notifications',
+    ],
+    landingPage: 'Dashboard',
     capabilities: [],
   },
   cfo: {
     id: 'cfo',
     label: 'Chief Financial Officer',
     screenStatus: 'ready',
-    pages: [...executiveNavigation.map((item) => item.label), 'Reports', ...personalPages],
+    pages: [
+      ...executiveNavigation.map((item) => item.label),
+      'Configuration approvals',
+      'Reports',
+      'Create Requisition',
+      ...personalPages,
+      'My Drafts',
+      'Item Categorization',
+    ],
     landingPage: 'Executive Dashboard',
-    capabilities: [],
+    capabilities: ['createRequisition', 'approveRequests'],
+  },
+  'contract-officer': {
+    id: 'contract-officer',
+    label: 'Contract Officer',
+    screenStatus: 'ready',
+    pages: [
+      ...contractOfficerWorkspaceSections.map((item) => item.label),
+      ...requestPages,
+      ...personalPages,
+      'Create Requisition',
+    ],
+    landingPage: 'Contract Overview',
+    capabilities: ['manageContracts', 'createRequisition'],
   },
   'store-manager': {
     id: 'store-manager',
     label: 'Store Manager',
-    screenStatus: 'coming-soon',
-    pages: personalPages,
-    landingPage: 'Coming soon',
+    screenStatus: 'ready',
+    pages: [...storeManagerNavigation.map((item) => item.label)],
+    landingPage: 'Dashboard',
     capabilities: [],
+  },
+  'board-member': {
+    id: 'board-member',
+    label: 'Board Member',
+    screenStatus: 'ready',
+    // Board-relevant information only: no requisition creation or routine transaction editing.
+    pages: [...boardNavigation.map((item) => item.label), ...personalPages],
+    landingPage: 'Board approvals',
+    capabilities: ['viewReports'],
   },
 };
 
-export const roleProfileOptions = Object.values(roleProfiles);
+export const roleProfileOptions: AccessProfile[] = [
+  roleProfiles['system-admin'],
+  roleProfiles['general-user'],
+  roleProfiles['department-head'],
+  roleProfiles['budget-holder'],
+  roleProfiles.finance,
+  roleProfiles['procurement-officer'],
+  roleProfiles.supplier,
+  roleProfiles.cfo,
+  roleProfiles['store-manager'],
+  roleProfiles['contract-officer'],
+  roleProfiles['board-member'],
+];
 
 /** Resolve backend role names through the same registry used by the preview switcher. */
-export function accessProfileForRoles(roles: readonly string[]): AccessProfile {
+export function accessProfileForRoles(roles: readonly string[]): AccessProfile | null {
   const names = new Set(roles.map((role) => role.trim().toLowerCase()));
+  // Django denies internal access when either of these exact groups is present.
+  if (names.has('supplier')) return roleProfiles.supplier;
+  if (names.has('store manager')) return roleProfiles['store-manager'];
   if (
     ['system administrator', 'system admin', 'administrator', 'admin'].some((name) =>
       names.has(name),
     )
   )
     return roleProfiles['system-admin'];
-  if (['general user', 'requester', 'staff'].some((name) => names.has(name)))
+  if (['general user', 'general-user', 'requester', 'staff'].some((name) => names.has(name)))
     return roleProfiles['general-user'];
-  if (['department head', 'department_head', 'hod', 'head of department'].some((name) => names.has(name)))
+  if (
+    ['department head', 'department_head', 'department-head', 'hod', 'head of department'].some((name) =>
+      names.has(name),
+    )
+  )
     return roleProfiles['department-head'];
-  if (['procurement officer', 'procurement'].some((name) => names.has(name)))
+  if (['budget holder', 'budget_holder', 'budget-holder'].some((name) => names.has(name)))
+    return roleProfiles['budget-holder'];
+  if (['procurement officer', 'procurement manager', 'procurement'].some((name) => names.has(name)))
     return roleProfiles['procurement-officer'];
-  if (['cfo', 'chief financial officer', 'finance officer'].some((name) => names.has(name)))
+  if (['supplier', 'supplier user', 'vendor'].some((name) => names.has(name)))
+    return roleProfiles.supplier;
+  if (['contract officer', 'contracts officer', 'contract manager'].some((name) => names.has(name)))
+    return roleProfiles['contract-officer'];
+  if (['cfo', 'chief financial officer'].some((name) => names.has(name)))
     return roleProfiles.cfo;
+  if (['finance', 'finance officer'].some((name) =>
+    names.has(name),
+  ))
+    return roleProfiles.finance;
   if (['store manager', 'storekeeper', 'stores officer'].some((name) => names.has(name)))
     return roleProfiles['store-manager'];
-  return roleProfiles['general-user'];
+  // Checked last, so an account that also holds another role keeps that role's workspace.
+  if (['board member', 'board members', 'board-member', 'board_member', 'board'].some((name) => names.has(name)))
+    return roleProfiles['board-member'];
+  return null;
 }
 
 export function can(profile: AccessProfile, capability: AccessCapability): boolean {
   return profile.capabilities.includes(capability);
+}
+
+/** Legacy function name retained for callers; these three personas share the original frame. */
+export function usesNonApproverLayout(profile: Pick<AccessProfile, 'id'>): boolean {
+  return ['system-admin', 'general-user', 'supplier'].includes(profile.id);
 }

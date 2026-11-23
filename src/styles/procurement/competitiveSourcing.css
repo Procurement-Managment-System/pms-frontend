@@ -1,0 +1,281 @@
+.sourcing-workspace {
+  min-width: 0;
+  color: var(--content);
+}
+.sourcing-workspace :is(section, .sourcing-document),
+.sourcing-document-register {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  min-width: 0;
+}
+.sourcing-document-register {
+  margin-bottom: 16px;
+}
+.sourcing-workspace header,
+.sourcing-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.sourcing-workspace h2 {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0 0 6px;
+}
+.sourcing-workspace h3 {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0 0 6px;
+}
+.sourcing-workspace p {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.sourcing-workspace button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--content);
+  font: inherit;
+  font-size: 12px;
+  padding: 9px 13px;
+  min-height: 38px;
+  cursor: pointer;
+}
+.sourcing-workspace button.primary-button {
+  background: var(--accent, #7047eb);
+  color: white;
+  border-color: transparent;
+}
+.sourcing-workspace button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.sourcing-workspace :is(input:not([type='checkbox']), select, textarea) {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  min-height: 42px;
+  height: auto;
+  padding: 9px 11px;
+  line-height: 1.5;
+  font: inherit;
+  font-size: 13px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--content);
+  background: var(--surface, var(--panel));
+}
+.sourcing-workspace :is(button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--accent, #7047eb);
+  outline-offset: 2px;
+}
+.sourcing-workspace label {
+  display: grid;
+  gap: 7px;
+  font-size: 12px;
+}
+.sourcing-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-block: 20px;
+}
+.sourcing-actions {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.sourcing-table-scroll {
+  overflow-x: auto;
+  width: 100%;
+  min-width: 0;
+}
+.sourcing-workspace table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 12px;
+}
+.sourcing-workspace :is(th, td) {
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.sourcing-workspace th {
+  font-weight: 500;
+  color: var(--muted);
+  background: var(--surface);
+}
+.sourcing-workspace td small {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+  min-width: 100px;
+}
+.sourcing-workspace input[type='checkbox'] {
+  accent-color: var(--accent, #7047eb);
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+.sourcing-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.sourcing-steps button {
+  flex: 1;
+  min-width: 150px;
+  justify-content: flex-start;
+  background: var(--panel);
+}
+.sourcing-steps button[aria-current] {
+  border-color: var(--accent, #7047eb);
+  color: var(--accent, #7047eb);
+}
+.sourcing-steps span {
+  display: grid;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+}
+.sourcing-footer {
+  border-top: 1px solid var(--line);
+  margin-top: 20px;
+  padding-top: 16px;
+}
+.sourcing-footer > p {
+  flex: 1 1 260px;
+}
+.sourcing-lots {
+  display: grid;
+  gap: 18px;
+  margin-block: 20px;
+}
+.sourcing-lots > article {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 16px;
+}
+.sourcing-document {
+  margin-top: 20px;
+}
+.sourcing-preserve {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.sourcing-supplier-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-block: 16px;
+}
+.sourcing-workspace label.sourcing-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.sourcing-checkbox small {
+  display: block;
+  color: var(--muted);
+  margin-top: 5px;
+}
+.sourcing-error {
+  color: var(--danger, #c52c49) !important;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  padding: 12px;
+}
+.sourcing-notice,
+.sourcing-note {
+  color: var(--content) !important;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 8px;
+  padding: 12px;
+}
+.sourcing-empty {
+  padding: 24px;
+  text-align: center;
+}
+.supplier-invitation-page {
+  --panel: #fff;
+  --surface: #f5f6fa;
+  --line: #dfe4ee;
+  --content: #172b46;
+  --muted: #65738b;
+  --accent: #7047eb;
+  min-height: 100dvh;
+  background: var(--surface);
+  padding: 24px;
+  font-family: Montserrat, sans-serif;
+}
+.supplier-invitation-page[data-theme='dark'] {
+  --panel: #252a40;
+  --surface: var(--gh-dark-topbar);
+  --line: #3b4158;
+  --content: #f4f5fc;
+  --muted: #b6c2df;
+}
+.supplier-invitation-page > main {
+  max-width: 1000px;
+  margin: auto;
+  color: var(--content);
+}
+.supplier-invitation-page main > header {
+  margin-bottom: 24px;
+}
+.supplier-invitation-page form {
+  display: grid;
+  gap: 16px;
+  margin-top: 24px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.supplier-invitation-page form button {
+  justify-self: start;
+}
+@media (max-width: 680px) {
+  .sourcing-fields,
+  .sourcing-supplier-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sourcing-workspace :is(section, .sourcing-document),
+  .sourcing-document-register {
+    padding: 14px;
+  }
+  .sourcing-workspace table {
+    min-width: 520px;
+  }
+  .sourcing-footer {
+    align-items: stretch;
+  }
+  .sourcing-footer > button {
+    flex: 1;
+  }
+  .supplier-invitation-page {
+    padding: 14px;
+  }
+}
+
+

@@ -1,6 +1,7 @@
 import { LuSend } from 'react-icons/lu';
 import { CLARIFICATION_RECIPIENTS, primaryButtonClass } from '../../config/requisitions/formConfig.ts';
 import { FormField } from './formPrimitives.tsx';
+import { SearchableSelect } from '../../design-system/ui/index.ts';
 
 interface ClarificationPanelProps {
   recipient: string;
@@ -32,14 +33,14 @@ export function ClarificationPanel({
 
       <FormField id="clarification-recipient" label="Send to *">
         {(control) => (
-          <select {...control} value={recipient} onChange={(e) => onRecipientChange(e.target.value)}>
+          <SearchableSelect {...control} value={recipient} onChange={(e) => onRecipientChange(e.target.value)}>
             <option value="">Select a team or person</option>
             {CLARIFICATION_RECIPIENTS.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         )}
       </FormField>
 

@@ -1,6 +1,49 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { roleProfiles } from '../src/access/roleProfiles.ts';
+import { navigationForAccess } from '../src/config/navigation.ts';
+
+import {
+  accessProfileForRoles,
+  roleProfiles,
+  usesNonApproverLayout,
+} from '../src/access/roleProfiles.ts';
+
+test('Budget Holder sidebar uses existing overview, approval and finance destinations', () => {
+  const profile = accessProfileForRoles(['Budget Holder']);
+  assert.ok(profile);
+  assert.deepEqual(
+    navigationForAccess(profile.pages).map(({ label, displayLabel }) => [
+      label,
+      displayLabel || label,
+    ]),
+    [
+      ['Review Requests', 'Request Review'],
+      ['Approval queue', 'Approval'],
+      ['Budget availability', 'Budget'],
+      ['Reports', 'Reports'],
+    ],
+  );
+  // Department approvals is a tab of the Approval page, not a sidebar item.
+  for (const page of ['Review request', 'Approve request', 'Return request', 'Reject request', 'Department approvals']) {
+    assert.ok(profile.pages.includes(page), `${page} remains available inside the workspace`);
+  }
+});
+
+test('Finance and CFO have the audit destination, and Budget Holder has no audit access', () => {
+  for (const profile of [roleProfiles.finance, roleProfiles.cfo]) {
+    assert.ok(profile.pages.includes('Audit trail'));
+    assert.ok(navigationForAccess(profile.pages).some(({ label }) => label === 'Audit trail'));
+  }
+  assert.ok(!roleProfiles['budget-holder'].pages.some((page) => /audit trail/i.test(page)));
+});
+
+test('internal requester roles can open the shared create-request flow', () => {
+  // Board members only review Board items. The backend excludes suppliers and Store Managers from requisitions.
+  const excluded = ['supplier', 'store-manager', 'board-member'];
+  for (const profile of Object.values(roleProfiles)) {
+    assert.equal(profile.capabilities.includes('createRequisition'), !excluded.includes(profile.id), profile.label);
+  }
+});
 
 test('department head is available as a ready preview role', () => {
   const profile = roleProfiles['department-head'];
@@ -9,4 +52,118 @@ test('department head is available as a ready preview role', () => {
   assert.equal(profile.screenStatus, 'ready');
   assert.equal(profile.landingPage, 'Department Head Workspace');
   assert.ok(profile.capabilities.includes('createRequisition'));
+});
+
+test('Finance role opens the finance workspace while CFO roles keep their existing workspace', () => {
+  assert.equal(accessProfileForRoles(['Finance'])?.id, 'finance');
+  assert.equal(accessProfileForRoles(['Finance Officer'])?.id, 'finance');
+  assert.equal(accessProfileForRoles(['finance-officer']), null);
+  assert.equal(accessProfileForRoles(['finance_officer']), null);
+  assert.equal(accessProfileForRoles(['  FINANCE  '])?.landingPage, 'Finance Dashboard');
+  assert.equal(accessProfileForRoles(['CFO'])?.id, 'cfo');
+  assert.equal(accessProfileForRoles(['Chief Financial Officer'])?.id, 'cfo');
+  assert.equal(accessProfileForRoles(['chief financial officer'])?.id, 'cfo');
+  assert.equal(accessProfileForRoles(['Finance', 'CFO'])?.id, 'cfo');
+});
+
+test('the original frame is reserved for System Admin, General User and Supplier', () => {
+  assert.deepEqual(
+    Object.values(roleProfiles)
+      .filter(usesNonApproverLayout)
+      .map(({ id }) => id),
+    ['system-admin', 'general-user', 'supplier'],
+  );
+  for (const id of [
+    'department-head',
+    'finance',
+    'cfo',
+    'budget-holder',
+    'procurement-officer',
+    'store-manager',
+    'contract-officer',
+  ] as const)
+    assert.equal(usesNonApproverLayout(roleProfiles[id]), false, id);
+});
+
+test('contract officers resolve to one shared operational workspace with all contract destinations', () => {
+  const profile = accessProfileForRoles(['Contract Officer']);
+  assert.ok(profile);
+  assert.equal(profile.id, 'contract-officer');
+  assert.equal(profile.landingPage, 'Contract Overview');
+  assert.deepEqual(
+    navigationForAccess(profile.pages).map((item) => item.label),
+    ['Contract Overview', 'Contract Register'],
+  );
+  for (const page of [
+    'Contract Register',
+    'Contract Reviews',
+    'Contract Lifecycle',
+    'Contract Documents',
+    'Contract Sign-off',
+    'Contract Alerts',
+  ])
+    assert.ok(profile.pages.includes(page), page);
+});
+
+test('Store Manager has a dedicated operational profile without Procurement Officer access', () => {
+  const profile = accessProfileForRoles(['Store Manager']);
+  assert.ok(profile);
+  assert.equal(profile.id, 'store-manager');
+  assert.equal(profile.screenStatus, 'ready');
+  assert.equal(profile.landingPage, 'Dashboard');
+  assert.equal(profile.capabilities.length, 0);
+  for (const page of [
+    'Dashboard',
+    'Inventory & Stock',
+    'Delivery Tracking',
+    'Receive Goods',
+    'Goods Received Notes',
+    'Goods Return Notes',
+    'Purchase Orders',
+    'Reports & Analytics',
+    'Notifications',
+  ])
+    assert.ok(profile.pages.includes(page), `${page} is available to Store Manager`);
+  for (const page of [
+    'Supplier Management',
+    'Sourcing & RFQs',
+    'Bid Evaluation',
+    'Create Purchase Order',
+    'Deliveries',
+    'Contracts',
+    'Reports',
+  ])
+    assert.ok(!profile.pages.includes(page), `${page} stays outside Store Manager access`);
+  assert.ok(!profile.capabilities.includes('manageProcurement'));
+  assert.ok(!profile.capabilities.includes('manageDeliveries'));
+  assert.equal(usesNonApproverLayout(profile), false);
+});
+
+test('Budget Holder role names resolve to the Budget Holder workspace', () => {
+  for (const role of ['Budget Holder', 'budget_holder', 'budget-holder']) {
+    assert.equal(accessProfileForRoles([role])?.id, 'budget-holder');
+  }
+});
+
+test('missing or unknown roles do not receive an access profile', () => {
+  assert.equal(accessProfileForRoles([]), null);
+  assert.equal(accessProfileForRoles(['Unrecognized Role']), null);
+});
+
+test('restrictive backend groups take priority and unknown groups grant no access', () => {
+  assert.equal(accessProfileForRoles(['Procurement Manager'])?.id, 'procurement-officer');
+  assert.equal(accessProfileForRoles(['System Administrator', 'Supplier'])?.id, 'supplier');
+  assert.equal(accessProfileForRoles(['Finance', 'Store Manager'])?.id, 'store-manager');
+  assert.equal(accessProfileForRoles(['Store Manager', 'Supplier'])?.id, 'supplier');
+  assert.equal(accessProfileForRoles(['Unrecognised group']), null);
+  assert.equal(accessProfileForRoles(['System Administrator', 'Finance'])?.id, 'system-admin');
+  assert.equal(accessProfileForRoles(['General User', 'Finance'])?.id, 'general-user');
+});
+
+test('workspaces omit destinations whose backend denies every data call', () => {
+  assert.ok(!roleProfiles.cfo.pages.includes('Purchase orders'));
+  for (const profile of [roleProfiles.supplier, roleProfiles['store-manager']]) {
+    assert.ok(!profile.pages.includes('Personal settings'));
+    assert.ok(profile.pages.includes('Notifications'));
+  }
 });

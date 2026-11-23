@@ -19,7 +19,7 @@ export interface RequisitionPayload {
   costCentre: string;
   category: string;
   requestKind: RequestKind;
-  priority: 'emergency' | 'flexible' | 'normal';
+  priority: 'emergency' | 'normal';
   emergencyJustification: string;
   justification: string;
   requiredDate: string;
@@ -59,13 +59,10 @@ export function validateRequisition(data: RequisitionPayload): RequisitionValida
     addIssue('title', 'Enter a requisition title.');
   }
   if (!data.campus) {
-    addIssue('campus', 'Select a campus.');
+    addIssue('campus', 'Ask your administrator to assign your school.');
   }
   if (!data.department) {
-    addIssue('department', 'Select a department.');
-  }
-  if (!data.costCentre.trim()) {
-    addIssue('costCentre', 'Enter a cost centre.');
+    addIssue('department', 'Ask your administrator to assign your department.');
   }
   if (!data.category) {
     addIssue('category', 'Select a category.');
@@ -123,9 +120,6 @@ export function validateRequisition(data: RequisitionPayload): RequisitionValida
       );
     }
 
-    if (data.requestKind && (!Number.isFinite(item.unitPrice) || item.unitPrice <= 0)) {
-      addIssue(`${prefix}.unitPrice`, 'Enter an estimated cost greater than zero.');
-    }
   });
 
   data.supportingDocuments.forEach((file) => {

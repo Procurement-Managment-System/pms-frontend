@@ -1,15 +1,16 @@
+import { requestCode } from '../utils/recordCodes.ts';
 import { useEffect, useMemo, useState } from 'react';
 import {
-  LuArrowDownRight,
   LuArrowUpRight,
   LuClipboardList,
   LuFileClock,
-  LuSearch,
   LuTriangleAlert,
   LuTruck,
 } from 'react-icons/lu';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import '../styles/requests/requests.css';
+import { RequestListTable } from '../components/Requests/RequestListTable.tsx';
+import { SearchInput, SearchableSelect } from '../design-system/ui/index.ts';
 
 interface EmergenciesPageProps {
   onViewRequest: (id: number) => void;
@@ -18,26 +19,6 @@ interface EmergenciesPageProps {
 type RequestStatusFilter =
   'All statuses' | 'Drafts' | 'In progress' | 'Delivered' | 'Problem reported';
 
-function formatDate(value: string) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? 'Not recorded'
-    : new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(
-        date,
-      );
-}
-
-function requestCode(id: number) {
-  return `REQ-${String(id).padStart(4, '0')}`;
-}
-
-function RequestStatus({ request }: { request: RequisitionRecord }) {
-  return (
-    <span className={`request-status request-status--${request.status.toLowerCase()}`}>
-      {request.status === 'DRAFT' ? 'Draft' : request.status_display}
-    </span>
-  );
-}
 
 export function EmergenciesPage({ onViewRequest }: EmergenciesPageProps) {
   const [requests, setRequests] = useState<RequisitionRecord[]>([]);
@@ -176,19 +157,10 @@ export function EmergenciesPage({ onViewRequest }: EmergenciesPageProps) {
             Reset filters
           </button>
         </div>
-        <label className="requests-search">
-          <LuSearch size={16} aria-hidden="true" />
-          <span className="sr-only">Search emergency requisitions</span>
-          <input
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search ID, item, department or reason"
-          />
-        </label>
+        <div className="min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder="Search ID, item, department or reason" aria-label="Search emergency requisitions" /></div>
         <label>
           <span className="sr-only">Filter by status</span>
-          <select
+          <SearchableSelect
             value={status}
             onChange={(event) => setStatus(event.target.value as RequestStatusFilter)}
           >
@@ -197,15 +169,15 @@ export function EmergenciesPage({ onViewRequest }: EmergenciesPageProps) {
             <option>In progress</option>
             <option>Delivered</option>
             <option>Problem reported</option>
-          </select>
+          </SearchableSelect>
         </label>
         <label>
           <span className="sr-only">Filter by category</span>
-          <select value={requestType} onChange={(event) => setRequestType(event.target.value)}>
+          <SearchableSelect value={requestType} onChange={(event) => setRequestType(event.target.value)}>
             <option>All categories</option>
             <option>Goods</option>
             <option>Services</option>
-          </select>
+          </SearchableSelect>
         </label>
       </section>
 
@@ -356,73 +328,14 @@ export function EmergenciesPage({ onViewRequest }: EmergenciesPageProps) {
         </article>
       </section>
 
-      <section
-        className="requests-panel requests-table-panel"
-        aria-labelledby="emergency-list-title"
-      >
-        <div className="requests-panel-heading">
-          <div>
-            <h2 id="emergency-list-title">Emergency requisition list</h2>
-            <p>
-              {loading ? 'Loading emergency requisitions…' : `${visibleRequests.length} results`}
-            </p>
-          </div>
-        </div>
-        <div className="requests-table-scroll">
-          <table className="requests-table">
-            <thead>
-              <tr>
-                <th>Request ID</th>
-                <th>Requisition</th>
-                <th>Department</th>
-                <th>Category</th>
-                <th>Items</th>
-                <th>Updated</th>
-                <th>Status</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visibleRequests.map((item) => (
-                <tr key={item.id}>
-                  <td>{requestCode(item.id)}</td>
-                  <td>
-                    <strong>{item.title}</strong>
-                    <span className="requests-emergency-tag">Emergency</span>
-                  </td>
-                  <td>{item.department_name}</td>
-                  <td>{item.request_type_display}</td>
-                  <td>{item.items.reduce((total, line) => total + line.quantity, 0)}</td>
-                  <td>{formatDate(item.updated_at)}</td>
-                  <td>
-                    <RequestStatus request={item} />
-                  </td>
-                  <td>
-                    <button
-                      type="button"
-                      className="requests-view-button"
-                      onClick={() => onViewRequest(item.id)}
-                    >
-                      View request <LuArrowDownRight size={14} aria-hidden="true" />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-              {!loading && visibleRequests.length === 0 && (
-                <tr>
-                  <td colSpan={8} className="requests-empty">
-                    {error
-                      ? 'Emergency requisitions could not be loaded.'
-                      : requests.length
-                        ? 'No emergency requisitions match these filters.'
-                        : 'No emergency requisitions have been created yet.'}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      <RequestListTable
+        title="Emergency requisition list"
+        requests={visibleRequests}
+        loading={loading}
+        error={error ? 'Emergency requisitions could not be loaded.' : undefined}
+        emptyMessage={requests.length ? 'No emergency requisitions match these filters.' : 'No emergency requisitions have been created yet.'}
+        onViewRequest={onViewRequest}
+      />
       <p className="requests-footnote">
         Emergency requisitions are saved and routed for expedited review. They still follow required
         approval controls.

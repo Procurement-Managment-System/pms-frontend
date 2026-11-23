@@ -77,3 +77,11 @@ export const uniqueByField = (issues: RequisitionValidationIssue[]) =>
   issues.filter(
     (issue, index) => issues.findIndex((other) => other.field === issue.field) === index,
   );
+
+/** Match validation errors to the shared purchase-request wizard step. */
+export function requisitionStepForField(field: string): number {
+  if (field === 'items' || field.startsWith('items.')) return 2;
+  if (field === 'justification' || field.startsWith('clarification')) return 3;
+  if (['requiredDate', 'supportingDocuments', 'comments'].includes(field)) return 4;
+  return 1;
+}

@@ -1,0 +1,168 @@
+.request-progress-tracker {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--content);
+  overflow-x: auto;
+}
+.request-progress-tracker > header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+.request-progress-tracker h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.request-progress-summary {
+  font-size: 13px;
+  color: var(--muted);
+}
+.request-progress-tracker [data-status='completed'] {
+  --progress-color: #15803d;
+  --progress-fill: #16a34a;
+}
+.request-progress-tracker [data-status='in_progress'] {
+  --progress-color: #a16207;
+  --progress-fill: #d99a09;
+}
+.request-progress-tracker [data-status='pending'],
+.request-progress-tracker [data-status='not_required'] {
+  --progress-color: var(--muted);
+  --progress-fill: #94a3b8;
+}
+.request-progress-tracker [data-status='returned'] {
+  --progress-color: #c2410c;
+  --progress-fill: #ea580c;
+}
+.request-progress-tracker [data-status='rejected'] {
+  --progress-color: #be123c;
+  --progress-fill: #e11d48;
+}
+:is(.dark, .theme-dark) .request-progress-tracker [data-status='completed'] {
+  --progress-color: #6ee7a0;
+}
+:is(.dark, .theme-dark) .request-progress-tracker [data-status='in_progress'] {
+  --progress-color: #fcd34d;
+}
+:is(.dark, .theme-dark) .request-progress-tracker [data-status='returned'] {
+  --progress-color: #fdba74;
+}
+:is(.dark, .theme-dark) .request-progress-tracker [data-status='rejected'] {
+  --progress-color: #fda4af;
+}
+.request-progress-stages {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.request-progress-stages > li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 10px 8px;
+  text-align: center;
+  position: relative;
+}
+.request-progress-stages > li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 25px;
+  left: calc(50% + 22px);
+  width: calc(100% - 44px);
+  height: 1px;
+  background: var(--line);
+}
+.request-progress-marker {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  margin-bottom: 9px;
+  border-radius: 50%;
+  background: var(--progress-fill);
+  color: white;
+  font-size: 13px;
+  font-weight: 700;
+}
+.request-progress-stages > li[data-status='in_progress'] .request-progress-marker {
+  background: #c69b30;
+}
+.request-progress-stages
+  > li:is([data-status='pending'], [data-status='not_required'])
+  .request-progress-marker {
+  background: var(--table);
+  color: var(--content);
+}
+.request-progress-stages strong {
+  font-size: 11px;
+  line-height: 1.4;
+  min-height: 32px;
+  overflow-wrap: anywhere;
+}
+.request-progress-role {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.request-progress-status {
+  margin-top: 3px;
+  color: var(--progress-color);
+  font-size: 11px;
+  font-weight: 400;
+}
+.request-progress-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 11px;
+}
+.request-progress-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.request-progress-legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--progress-fill);
+}
+.request-progress-summary.tone-good {
+  color: #15803d;
+}
+.request-progress-summary.tone-warn {
+  color: #a16207;
+}
+.request-progress-summary.tone-bad {
+  color: #be123c;
+}
+:is(.dark, .theme-dark) .request-progress-summary.tone-good {
+  color: #6ee7a0;
+}
+:is(.dark, .theme-dark) .request-progress-summary.tone-warn {
+  color: #fcd34d;
+}
+:is(.dark, .theme-dark) .request-progress-summary.tone-bad {
+  color: #fda4af;
+}
+@media (max-width: 420px) {
+  .request-progress-tracker {
+    padding: 14px;
+  }
+}

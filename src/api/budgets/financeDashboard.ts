@@ -5,6 +5,7 @@ export interface FinanceFilterOption {
   name: string;
   is_current?: boolean;
   campus_id?: number | string | null;
+  campus_ids?: (number | string)[];
 }
 
 export type FinanceMoney = number | string | null;
@@ -26,6 +27,7 @@ export interface FinanceMonthlySpend {
 }
 
 export interface FinanceBudgetDashboard {
+  calculation_basis: string;
   financial_years: FinanceFilterOption[];
   campuses: FinanceFilterOption[];
   departments: FinanceFilterOption[];

@@ -1,9 +1,14 @@
+import { adminConfigurationApi } from '../../../api/settings/systemSettings.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { LuCirclePlus, LuSearch } from 'react-icons/lu';
+import { LuCirclePlus } from 'react-icons/lu';
 import type { CostCenter, Department, User } from '../../../types';
-import { buildCostCenter, filterCostCenters, type CostCenterForm } from '../../../utils/costCenterUtils.ts';
-import { nextRecordCode } from '../../../utils/recordCodes.ts';
+import {
+  buildCostCenter,
+  filterCostCenters,
+  type CostCenterForm,
+} from '../../../utils/costCenterUtils.ts';
+import { SearchInput, SearchableSelect } from '../../../design-system/ui/index.ts';
 
 interface Props {
   costCenters: CostCenter[];
@@ -19,6 +24,7 @@ const emptyForm: CostCenterForm = {
   code: '',
   departmentId: '',
   campus: '',
+  description: '',
   ownerId: '',
   status: 'Active',
 };
@@ -75,7 +81,14 @@ export function CostCenterManagement({
     else dialogRef.current?.close();
   }, [dialogOpen]);
 
-  function openForm(item?: CostCenter) {
+  async function openForm(item?: CostCenter) {
+    let generatedCode = '';
+    try {
+      if (!item) generatedCode = (await adminConfigurationApi.reserveCode('costcenter')).code;
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Could not generate a code.');
+      return;
+    }
     setEditing(item ?? null);
     setForm(
       item
@@ -84,16 +97,13 @@ export function CostCenterManagement({
             code: item.code,
             departmentId: item.departmentId,
             campus: item.campus,
+            description: item.description ?? '',
             ownerId: item.ownerId,
             status: item.status,
           }
         : {
             ...emptyForm,
-            code: nextRecordCode(
-              'CC',
-              costCenters.map((costCenter) => costCenter.code),
-              costCenters.length,
-            ),
+            code: generatedCode,
             campus: initialCampusFilter,
             departmentId:
               departments.find(
@@ -168,19 +178,11 @@ export function CostCenterManagement({
           </div>
 
           <div className="cost-centre-filters">
-            <label className="department-search">
-              <LuSearch size={18} aria-hidden="true" />
-              <input
-                aria-label="Search cost centre, code or owner"
-                placeholder="Search name, code or owner"
-                value={query}
-                onChange={(event) => {
-                  setQuery(event.target.value);
+            <div className="min-w-0"><SearchInput value={query} onValueChange={(value) => {
+                  setQuery(value);
                   setPage(0);
-                }}
-              />
-            </label>
-            <select
+                }} placeholder="Search name, code or owner" aria-label="Search cost centre, code or owner" /></div>
+            <SearchableSelect
               aria-label="Filter cost centres by campus"
               value={campusFilter}
               onChange={(event) => {
@@ -195,8 +197,8 @@ export function CostCenterManagement({
                   {campus}
                 </option>
               ))}
-            </select>
-            <select
+            </SearchableSelect>
+            <SearchableSelect
               aria-label="Filter cost centres by status"
               value={statusFilter}
               onChange={(event) => {
@@ -208,7 +210,7 @@ export function CostCenterManagement({
               <option value="">All statuses</option>
               <option value="active">Active</option>
               <option value="inactive">Inactive</option>
-            </select>
+            </SearchableSelect>
           </div>
 
           <div className="campus-table-wrap">
@@ -285,7 +287,7 @@ export function CostCenterManagement({
             </span>
             <label>
               Rows:{' '}
-              <select
+              <SearchableSelect
                 value={pageSize}
                 onChange={(event) => {
                   setPageSize(Number(event.target.value));
@@ -297,7 +299,7 @@ export function CostCenterManagement({
                     {size}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </label>
             <div>
               <button disabled={page === 0} onClick={() => setPage(page - 1)}>
@@ -452,7 +454,7 @@ export function CostCenterManagement({
             </label>
             <label>
               Department
-              <select
+              <SearchableSelect
                 required
                 value={form.departmentId}
                 onChange={(event) => setForm({ ...form, departmentId: event.target.value })}
@@ -463,11 +465,11 @@ export function CostCenterManagement({
                     {department.name}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </label>
             <label>
               Campus
-              <select
+              <SearchableSelect
                 required
                 value={form.campus}
                 onChange={(event) => setForm({ ...form, campus: event.target.value })}
@@ -478,11 +480,20 @@ export function CostCenterManagement({
                     {campus}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
+            </label>
+            <label className="department-description">
+              Description (optional)
+              <textarea
+                rows={3}
+                maxLength={2000}
+                value={form.description ?? ''}
+                onChange={(event) => setForm({ ...form, description: event.target.value })}
+              />
             </label>
             <label>
               Owner (optional)
-              <select
+              <SearchableSelect
                 value={form.ownerId}
                 onChange={(event) => setForm({ ...form, ownerId: event.target.value })}
               >
@@ -492,12 +503,12 @@ export function CostCenterManagement({
                     {user.name}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </label>
             {editing && (
               <label>
                 Status
-                <select
+                <SearchableSelect
                   value={form.status}
                   onChange={(event) =>
                     setForm({ ...form, status: event.target.value as CostCenter['status'] })
@@ -505,7 +516,7 @@ export function CostCenterManagement({
                 >
                   <option>Active</option>
                   <option>Inactive</option>
-                </select>
+                </SearchableSelect>
               </label>
             )}
           </div>

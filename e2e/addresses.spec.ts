@@ -1,0 +1,184 @@
+import { expect, test, type Page } from '@playwright/test';
+import { freezeTime, mockApi, setTheme } from './support/mockApi.ts';
+
+/**
+ * Phase 3b: every page has its own web address, and every address that existed before keeps
+ * working. Uses the backend stand-in, so no live API is needed.
+ */
+
+async function open(page: Page, path: string, roles: string[]) {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await freezeTime(page);
+  await setTheme(page, 'light');
+  await mockApi(page, { roles });
+  await page.goto(path);
+  await expect(page.getByText('Checking your PMS session...')).toHaveCount(0);
+  return errors;
+}
+
+const sidebar = (page: Page) => page.locator('aside').first();
+const selected = (page: Page) => sidebar(page).locator('.nav-item.selected');
+const pathOf = (page: Page) => new URL(page.url()).pathname;
+
+/** Clicks a sidebar link, first opening the fold-out group it sits in if needed. */
+async function clickSidebar(page: Page, name: string) {
+  const link = sidebar(page).getByRole('button', { name, exact: true });
+  const toggles = sidebar(page).locator('button[aria-expanded="false"]');
+  for (let i = 0; !(await link.isVisible()) && i < 5 && (await toggles.count()) > 0; i += 1) {
+    await toggles.first().click();
+    // Give the group a moment to open before checking again.
+    await link.waitFor({ state: 'visible', timeout: 2_000 }).catch(() => {});
+  }
+  await link.click();
+}
+
+test.describe('every page has its own address', () => {
+  // The first page load also compiles the app in the dev server, which is slow under load.
+  test.describe.configure({ timeout: 60_000 });
+
+  test('the sidebar changes the address, and refresh keeps the page', async ({ page }) => {
+    const errors = await open(page, '/', ['General User']);
+    await clickSidebar(page, 'Item Categorization');
+    await expect(page).toHaveURL(/\/item-categorization$/);
+    await expect(selected(page)).toHaveText(/Item Categorization/);
+
+    await page.reload();
+    await expect(page).toHaveURL(/\/item-categorization$/);
+    await expect(selected(page)).toHaveText(/Item Categorization/);
+    expect(errors).toEqual([]);
+  });
+
+  test('a page address opens that page directly (shareable link)', async ({ page }) => {
+    const errors = await open(page, '/requests', ['General User']);
+    await expect(selected(page)).toHaveText(/Requests/);
+    expect(pathOf(page)).toBe('/requests');
+    expect(errors).toEqual([]);
+  });
+
+  test('Back and Forward move between pages and update the address', async ({ page }) => {
+    await open(page, '/', ['General User']);
+    await clickSidebar(page, 'Item Categorization');
+    await expect(page).toHaveURL(/\/item-categorization$/);
+    await clickSidebar(page, 'Requests');
+    await expect(page).toHaveURL(/\/requests$/);
+
+    await page.goBack();
+    await expect(page).toHaveURL(/\/item-categorization$/);
+    await expect(selected(page)).toHaveText(/Item Categorization/);
+    await page.goForward();
+    await expect(page).toHaveURL(/\/requests$/);
+    await expect(selected(page)).toHaveText(/Requests/);
+  });
+
+  test('clicking the page you are on does not add a history entry', async ({ page }) => {
+    await open(page, '/', ['General User']);
+    await clickSidebar(page, 'Item Categorization');
+    const length = await page.evaluate(() => history.length);
+    await clickSidebar(page, 'Item Categorization');
+    expect(await page.evaluate(() => history.length)).toBe(length);
+  });
+
+  test("another role's page address shows the landing page and corrects the address", async ({
+    page,
+  }) => {
+    const errors = await open(page, '/payments', ['General User']);
+    await expect(page).toHaveURL(/127\.0\.0\.1:5173\/$/);
+    await expect(selected(page)).toHaveText(/Dashboard/);
+    expect(errors).toEqual([]);
+  });
+
+  test('an unknown address shows the landing page and explains the fallback', async ({ page }) => {
+    await open(page, '/no-such-page', ['Procurement Officer']);
+    await expect(page).toHaveURL(/127\.0\.0\.1:5173\/\?pageUnavailable=1$/);
+    await expect(page.getByRole('status').filter({ hasText: 'This page is not available for your role.' })).toBeVisible();
+    await expect(selected(page)).toHaveText('Overview');
+  });
+
+  test('the address ignores letter case and a trailing slash', async ({ page }) => {
+    await open(page, '/Item-Categorization/', ['General User']);
+    await expect(selected(page)).toHaveText(/Item Categorization/);
+  });
+});
+
+test.describe('addresses from before Phase 3 keep working', () => {
+  test('/drafts opens My Drafts', async ({ page }) => {
+    const errors = await open(page, '/drafts', ['General User']);
+    await expect(selected(page)).toHaveText(/Drafts/);
+    expect(pathOf(page)).toBe('/drafts');
+    expect(errors).toEqual([]);
+  });
+
+  test('/requisitions/new opens the new requisition page', async ({ page }) => {
+    const errors = await open(page, '/requisitions/new', ['General User']);
+    await expect(page.getByRole('heading').first()).toBeVisible();
+    expect(pathOf(page)).toBe('/requisitions/new');
+    expect(errors).toEqual([]);
+  });
+
+  test('/requisitions/:id/edit opens the requisition editor', async ({ page }) => {
+    const errors = await open(page, '/requisitions/42/edit', ['General User']);
+    await expect(page.getByRole('heading').first()).toBeVisible();
+    expect(pathOf(page)).toBe('/requisitions/42/edit');
+    expect(errors).toEqual([]);
+  });
+
+  test('?requestId= opens Requests on any address', async ({ page }) => {
+    const errors = await open(page, '/?requestId=42', ['General User']);
+    await expect(selected(page)).toHaveText(/Requests/);
+    expect(new URL(page.url()).searchParams.get('requestId')).toBe('42');
+    expect(errors).toEqual([]);
+  });
+
+  test('?deliveryRequisitionId= opens Requests', async ({ page }) => {
+    await open(page, '/?deliveryRequisitionId=7', ['General User']);
+    await expect(selected(page)).toHaveText(/Requests/);
+    expect(new URL(page.url()).searchParams.get('deliveryRequisitionId')).toBe('7');
+  });
+
+  for (const path of [
+    '/external-approval/abc123',
+    '/committee-evaluation/abc123',
+    '/?supplierInvitation=abc123',
+    '/?supplierOnboarding',
+  ]) {
+    test(`public link ${path} opens without signing in`, async ({ page }) => {
+      const errors = await open(page, path, []);
+      await expect(page.getByLabel('Email address or username')).toHaveCount(0);
+      expect(`${pathOf(page)}${new URL(page.url()).search}`).toBe(path);
+      expect(errors).toEqual([]);
+    });
+  }
+
+  for (const path of [
+    '/department-head/approvals',
+    '/department-head/purchase-requests',
+    '/department-head/drafts',
+    '/budgets',
+  ]) {
+    test(`Department Head address ${path} keeps working`, async ({ page }) => {
+      const errors = await open(page, path, ['Department Head']);
+      await expect(page.getByRole('heading').first()).toBeVisible();
+      expect(pathOf(page)).toBe(path);
+      expect(errors).toEqual([]);
+    });
+  }
+});
+
+for (const [role, denied] of [
+  ['Department Head', '/payments'],
+  ['Budget Holder', '/audit-trail'],
+  ['Finance', '/receive-goods'],
+  ['CFO', '/supplier-management'],
+  ['Procurement Manager', '/financial-coding'],
+  ['Supplier', '/requisitions/42/edit'],
+  ['Store Manager', '/requisitions/new'],
+]) {
+  test(role + ' falls back to home on a restricted deep link', async ({ page }) => {
+    await open(page, denied, [role]);
+    await expect(page).toHaveURL(/\/\?pageUnavailable=1$/);
+    await expect(page.getByText('This page is not available for your role.', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading').first()).toBeVisible();
+  });
+}

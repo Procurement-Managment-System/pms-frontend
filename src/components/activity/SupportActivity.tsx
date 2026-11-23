@@ -2,7 +2,7 @@ import { useApiCollection } from '../../hooks/useApiCollection.ts';
 import { ApiFeedback } from '../ui/ApiFeedback.tsx';
 import { request } from '../../api/client.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { LuArrowRight, LuDownload, LuRefreshCw, LuSearch, LuX } from 'react-icons/lu';
+import { LuArrowRight, LuDownload, LuRefreshCw, LuX } from 'react-icons/lu';
 import { activityApi, type AuditActivityRecord, type SystemActivitySummary } from '../../api/activity.ts';
 import {
   filterSupportMessages,
@@ -10,6 +10,7 @@ import {
   type SupportMessageFilter,
   type SupportStatus,
 } from '../../utils/supportUtils.ts';
+import { SearchInput, SearchableSelect } from '../../design-system/ui/index.ts';
 
 type Tab = 'Support inbox' | 'System activity';
 
@@ -232,16 +233,8 @@ export function SupportActivity({
       {tab === 'Support inbox' ? (
         <>
           <div className="support-filters">
-            <label className="support-search">
-              <LuSearch size={18} aria-hidden="true" />
-              <input
-                aria-label="Search messages"
-                placeholder="Search message, staff member or ticket"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-              />
-            </label>
-            <select
+            <div className="min-w-0"><SearchInput value={query} onValueChange={setQuery} placeholder="Search message, staff member or ticket" aria-label="Search messages" /></div>
+            <SearchableSelect
               aria-label="Filter by campus"
               value={campus}
               onChange={(event) => setCampus(event.target.value)}
@@ -249,17 +242,17 @@ export function SupportActivity({
               {campusOptions.map((item) => (
                 <option key={item}>{item}</option>
               ))}
-            </select>
-            <select
+            </SearchableSelect>
+            <SearchableSelect
               aria-label="Filter by status"
               value={statusFilter}
               onChange={(event) => setStatusFilter(event.target.value as SupportMessageFilter)}
             >
+              <option>All messages</option>
               <option>Open messages</option>
               <option>In progress messages</option>
               <option>Resolved messages</option>
-              <option>All messages</option>
-            </select>
+            </SearchableSelect>
           </div>
           <section className="support-panel">
             <h2>Reported challenges</h2>
@@ -362,18 +355,10 @@ export function SupportActivity({
           {summaryError && <p className="mb-3 text-sm text-amber-300">{summaryError}</p>}
 
           <div className="support-filters support-activity-filters">
-            <label className="support-search">
-              <LuSearch size={18} aria-hidden="true" />
-              <input
-                aria-label="Search audit activity"
-                placeholder="Search activity details"
-                value={activityQuery}
-                onChange={(event) => {
-                  setActivityQuery(event.target.value);
+            <div className="min-w-0"><SearchInput value={activityQuery} onValueChange={(value) => {
+                  setActivityQuery(value);
                   setActivityPage(1);
-                }}
-              />
-            </label>
+                }} placeholder="Search activity details" aria-label="Search audit activity" /></div>
             <input
               aria-label="Filter activity module"
               placeholder="Module"
@@ -383,7 +368,7 @@ export function SupportActivity({
                 setActivityPage(1);
               }}
             />
-            <select
+            <SearchableSelect
               aria-label="Filter activity action"
               value={activityAction}
               onChange={(event) => {
@@ -409,7 +394,7 @@ export function SupportActivity({
                   {action}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
             <div className="support-activity-date-range">
               <label className="support-date-filter">
                 <span>From date</span>
@@ -549,7 +534,7 @@ export function SupportActivity({
             </div>
             <label>
               <small>Status</small>
-              <select
+              <SearchableSelect
                 aria-label="Update ticket status"
                 value={selected.status}
                 onChange={(event) =>
@@ -559,7 +544,7 @@ export function SupportActivity({
                 <option>Open</option>
                 <option>In progress</option>
                 <option>Resolved</option>
-              </select>
+              </SearchableSelect>
             </label>
           </div>
           <div className="support-ticket-body">

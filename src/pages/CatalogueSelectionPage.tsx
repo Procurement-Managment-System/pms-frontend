@@ -1,21 +1,23 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  LuCheck,
-  LuChevronLeft,
-  LuChevronRight,
-  LuSearch,
-  LuShoppingCart,
-  LuTrash2,
-} from 'react-icons/lu';
+  CatalogueBrowser,
+  type CatalogueBrowserItem,
+} from '../components/procurement/CatalogueBrowser.tsx';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { LuShoppingCart, LuTrash2 } from 'react-icons/lu';
 import {
   requisitionsApi,
   type RequisitionDraft,
   type RequisitionRecord,
 } from '../api/requisitions/requisitions.ts';
 import { useApiCollection } from '../hooks/useApiCollection.ts';
+import { request } from '../api/client.ts';
+import { catalogueCategories } from '../utils/catalogueCategories.ts';
+import { useCatalogueCart } from '../components/procurement/CatalogueCart.tsx';
 import '../styles/procurement/catalogueSelection.css';
+import { SearchableSelect } from '../design-system/ui/index.ts';
 
 interface CatalogueApiItem {
+  categories?: string[];
   id: number;
   name: string;
   description: string;
@@ -24,6 +26,9 @@ interface CatalogueApiItem {
   is_active: boolean;
   code?: string;
   unit?: string;
+  usage?: 'Low' | 'High';
+  request_count?: number;
+  requested_quantity?: number;
 }
 
 interface Campus {
@@ -55,15 +60,7 @@ interface DemandResponse {
   item_demand: { catalogue_item_id: number; request_count: number }[];
 }
 
-interface CatalogueItem {
-  id: number;
-  name: string;
-  description: string;
-  category: string;
-  type: 'Goods' | 'Service';
-  code: string;
-  unit: string;
-}
+type CatalogueItem = CatalogueBrowserItem;
 
 interface SelectedItem extends Omit<CatalogueItem, 'id'> {
   id: string;
@@ -75,19 +72,15 @@ interface SelectedItem extends Omit<CatalogueItem, 'id'> {
   departmentName: string;
 }
 
-interface BasketItem {
-  item: CatalogueItem;
-  quantity: number;
-}
-
 type SortOption = 'Most requested first' | 'Name A-Z' | 'Name Z-A';
 
 interface CatalogueSelectionPageProps {
+  canDelete?: boolean;
   onOtherRequest: () => void;
   onEditDraft: (draftId: number) => void;
 }
 
-const PAGE_SIZE = 5;
+const PAGE_SIZE = 24;
 const PIE_COLORS = ['#817dff', '#d5a526'];
 
 function initialDateRange() {
@@ -106,15 +99,17 @@ function monthLabel(month: string) {
 }
 
 export function CatalogueSelectionPage({
+  canDelete = false,
   onOtherRequest,
   onEditDraft,
 }: CatalogueSelectionPageProps) {
-  const catalogue = useApiCollection<CatalogueApiItem>('/api/catalogue/items/');
-  const campuses = useApiCollection<Campus>('/api/campuses/');
-  const departments = useApiCollection<Department>('/api/departments/');
-  const costCentres = useApiCollection<CostCentre>('/api/cost-centers/');
+  const catalogue = useApiCollection<CatalogueApiItem>('/api/catalogue/items/?for_request=true', true, false, { pageSize: 500, progressive: true });
+  const campuses = useApiCollection<Campus>('/api/requisition-lookups/schools/');
+  const departments = useApiCollection<Department>('/api/requisition-lookups/departments/');
+  const costCentres = useApiCollection<CostCentre>('/api/requisition-lookups/cost-centers/');
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All categories');
+  const categoryApi = useApiCollection<{ id: string; name: string; status: string }>('/api/frontend/categories/?for_request=true', canDelete, false, { pageSize: 500, progressive: true });
   const [type, setType] = useState('Goods & services');
   const [campus, setCampus] = useState('');
   const [department, setDepartment] = useState('');
@@ -127,7 +122,7 @@ export function CatalogueSelectionPage({
   const [draftsError, setDraftsError] = useState('');
   const [draftRevision, setDraftRevision] = useState(0);
   const [savingItemKey, setSavingItemKey] = useState('');
-  const [basket, setBasket] = useState<BasketItem[]>([]);
+  const {basket, setBasket, setOpen: openCart} = useCatalogueCart();
   const [showSaveDialog, setShowSaveDialog] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [pendingDepartment, setPendingDepartment] = useState('');
@@ -156,14 +151,18 @@ export function CatalogueSelectionPage({
           name: item.name,
           description: item.description,
           category: item.category,
+          categories: catalogueCategories(item),
           type: item.type === 'services' ? 'Service' : 'Goods',
           code: item.code ?? '',
           unit: item.unit ?? '',
+          usage: item.usage,
+          requestCount: item.request_count,
+          requestedQuantity: item.requested_quantity,
         })),
     [catalogue.records],
   );
   const categories = useMemo(
-    () => [...new Set(approvedItems.map((item) => item.category).filter(Boolean))].sort(),
+    () => [...new Set(approvedItems.flatMap(catalogueCategories))].sort(),
     [approvedItems],
   );
   const activeCampuses = campuses.records.filter((entry) => entry.is_active);
@@ -260,10 +259,11 @@ export function CatalogueSelectionPage({
       .filter((item) => {
         const matchesSearch =
           !term ||
-          `${item.name} ${item.code} ${item.description} ${item.category}`
+          `${item.name} ${item.code} ${item.description} ${catalogueCategories(item).join(' ')}`
             .toLocaleLowerCase()
             .includes(term);
-        const matchesCategory = category === 'All categories' || item.category === category;
+        const matchesCategory =
+          category === 'All categories' || catalogueCategories(item).includes(category);
         const matchesType = type === 'Goods & services' || item.type === type;
         return matchesSearch && matchesCategory && matchesType;
       })
@@ -276,8 +276,7 @@ export function CatalogueSelectionPage({
         );
       });
   }, [approvedItems, category, demandCounts, query, sort, type]);
-  const pageCount = Math.max(1, Math.ceil(filteredItems.length / PAGE_SIZE));
-  const pageItems = filteredItems.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const pageItems = filteredItems.slice(0, page * PAGE_SIZE);
   const mostRequested = useMemo(
     () =>
       approvedItems
@@ -356,9 +355,6 @@ export function CatalogueSelectionPage({
         : [...current, { item, quantity: 1 }];
     });
     setNotice(`${item.name} added to the requisition. Save it as a draft when you're ready.`);
-    requestAnimationFrame(() =>
-      requestPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
-    );
   }
 
   async function saveRequisitionDraft() {
@@ -373,7 +369,9 @@ export function CatalogueSelectionPage({
       !pendingCategory ||
       !pendingJustification.trim()
     ) {
-      setSaveError('Complete the title, campus, department, cost centre, category, and business need before saving.');
+      setSaveError(
+        'Complete the title, campus, department, cost centre, category, and business need before saving.',
+      );
       return;
     }
     const requestType = basket[0].item.type === 'Service' ? 'services' : 'goods';
@@ -390,7 +388,11 @@ export function CatalogueSelectionPage({
         justification: pendingJustification.trim(),
         request_type: requestType,
         is_non_catalogue: false,
-        items: basket.map(({ item, quantity }) => ({ catalogue_item: item.id, quantity, notes: '' })),
+        items: basket.map(({ item, quantity }) => ({
+          catalogue_item: item.id,
+          quantity,
+          notes: '',
+        })),
       });
       setDrafts((current) => [saved, ...current.filter((draft) => draft.id !== saved.id)]);
       setBasket([]);
@@ -481,9 +483,7 @@ export function CatalogueSelectionPage({
     }
   }
 
-  function reviewRequest() {
-    requestPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
+  function reviewRequest() { openCart(true); }
 
   return (
     <section className="catalogue-selection-page" aria-labelledby="catalogue-heading">
@@ -509,54 +509,9 @@ export function CatalogueSelectionPage({
       </header>
 
       <div className="catalogue-dashboard-filters">
-        <label className="catalogue-search-field">
-          <span>Search catalogue</span>
-          <span className="catalogue-search-control">
-            <LuSearch size={17} aria-hidden="true" />
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => {
-                setQuery(event.target.value);
-                setPage(1);
-              }}
-              placeholder="Search item name or code"
-              aria-label="Search catalogue items"
-            />
-          </span>
-        </label>
-        <label>
-          <span>Type</span>
-          <select
-            value={type}
-            onChange={(event) => {
-              setType(event.target.value);
-              setPage(1);
-            }}
-          >
-            <option>Goods &amp; services</option>
-            <option>Goods</option>
-            <option>Service</option>
-          </select>
-        </label>
-        <label>
-          <span>Category</span>
-          <select
-            value={category}
-            onChange={(event) => {
-              setCategory(event.target.value);
-              setPage(1);
-            }}
-          >
-            <option>All categories</option>
-            {categories.map((value) => (
-              <option key={value}>{value}</option>
-            ))}
-          </select>
-        </label>
         <label>
           <span>School / campus</span>
-          <select
+          <SearchableSelect
             value={campus}
             onChange={(event) => {
               setCampus(event.target.value);
@@ -569,18 +524,18 @@ export function CatalogueSelectionPage({
                 {entry.name}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </label>
         <label>
           <span>Department</span>
-          <select value={department} onChange={(event) => setDepartment(event.target.value)}>
+          <SearchableSelect value={department} onChange={(event) => setDepartment(event.target.value)}>
             <option value="">All departments</option>
             {activeDepartments.map((entry) => (
               <option key={entry.id} value={String(entry.id)}>
                 {entry.name}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </label>
         <label>
           <span>Date from</span>
@@ -604,20 +559,6 @@ export function CatalogueSelectionPage({
               setDateRange((current) => ({ ...current, to: event.target.value }))
             }
           />
-        </label>
-        <label>
-          <span>Sort by</span>
-          <select
-            value={sort}
-            onChange={(event) => {
-              setSort(event.target.value as SortOption);
-              setPage(1);
-            }}
-          >
-            <option>Most requested first</option>
-            <option>Name A-Z</option>
-            <option>Name Z-A</option>
-          </select>
         </label>
       </div>
 
@@ -682,7 +623,7 @@ export function CatalogueSelectionPage({
           <div className="catalogue-analytics-heading">
             <div>
               <h2>Goods &amp; services demand</h2>
-              <p>Share of {demand?.total_requests ?? 0} requests</p>
+              <p>Share of {demand?.total_requests ?? 0} {demand?.total_requests === 1 ? 'request' : 'requests'}</p>
             </div>
           </div>
           {demandLoading ? (
@@ -735,7 +676,7 @@ export function CatalogueSelectionPage({
                 </svg>
                 <div className="catalogue-donut-total">
                   <strong>{demand?.total_requests ?? 0}</strong>
-                  <span>requests</span>
+                  <span>{demand?.total_requests === 1 ? 'request' : 'requests'}</span>
                 </div>
               </div>
               <ul className="catalogue-type-legend">
@@ -782,9 +723,7 @@ export function CatalogueSelectionPage({
               />
               {trendPoints.map((point) => (
                 <g key={point.month}>
-                  <title>
-                    {monthLabel(point.month)}: {point.requests} requests
-                  </title>
+                  <title>{`${monthLabel(point.month)}: ${point.requests} requests`}</title>
                   <circle cx={point.x} cy={point.y} r="3" className="catalogue-trend-dot" />
                   <text x={point.x} y="120" textAnchor="middle" className="catalogue-trend-label">
                     {monthLabel(point.month)}
@@ -798,133 +737,76 @@ export function CatalogueSelectionPage({
         </article>
       </section>
 
-      <section className="catalogue-results-card catalogue-table-card" aria-label="Catalogue">
-        <div className="catalogue-results-heading">
-          <div>
-            <h2>Catalogue</h2>
-            <p>{filteredItems.length} entries</p>
-          </div>
-          <span>Sorted by {sort.toLocaleLowerCase()}</span>
-        </div>
-        {catalogue.error && (
-          <div className="catalogue-feedback catalogue-feedback-error" role="alert">
-            Catalogue items could not be loaded. {catalogue.error}
-            <button type="button" className="text-button" onClick={catalogue.reload}>
-              Try again
-            </button>
-          </div>
-        )}
-        {catalogue.loading && !catalogue.error ? (
-          <div className="catalogue-feedback" role="status">
-            Loading approved catalogue items…
-          </div>
-        ) : (
-          !catalogue.error && (
-            <>
-              {filteredItems.length ? (
-                <div className="catalogue-results-table-wrap">
-                  <table className="catalogue-results-table">
-                    <thead>
-                      <tr>
-                        <th scope="col">Code</th>
-                        <th scope="col">Goods / Service</th>
-                        <th scope="col">Category</th>
-                        <th scope="col">Type</th>
-                        <th scope="col">Requests</th>
-                        <th scope="col">
-                          <span className="sr-only">Action</span>
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {pageItems.map((item) => {
-                        const basketItem = basket.find((entry) => entry.item.id === item.id);
-                        const isSelected = Boolean(basketItem);
-                        const itemRequests = demandCounts.get(item.id) ?? 0;
-                        return (
-                          <tr key={item.id}>
-                            <td className="catalogue-item-code">{item.code || '—'}</td>
-                            <td>
-                              <strong>{item.name}</strong>
-                              <span className="catalogue-standard-description">
-                                {item.description}
-                              </span>
-                            </td>
-                            <td>{item.category || 'Uncategorised'}</td>
-                            <td>{item.type}</td>
-                            <td>
-                              <span className="catalogue-request-count">
-                                <i
-                                  style={{
-                                    width: `${Math.min(100, (itemRequests / maximumDemand) * 100)}%`,
-                                  }}
-                                />
-                              </span>
-                              <strong className="catalogue-request-count-value">
-                                {itemRequests}
-                              </strong>
-                            </td>
-                            <td>
-                              <button
-                                type="button"
-                                className={`catalogue-select-button${isSelected ? ' is-selected' : ''}`}
-                                aria-label={`${isSelected ? 'Add another' : 'Request'} ${item.name}`}
-                                disabled={Boolean(savingItemKey) || departments.loading}
-                                onClick={() => selectItem(item)}
-                              >
-                                {isSelected && <LuCheck size={14} aria-hidden="true" />}
-                                {savingItemKey && isSelected
-                                  ? 'Saving…'
-                                  : isSelected
-                                    ? `Add another (${basketItem?.quantity ?? 0})`
-                                    : 'Request'}
-                              </button>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <p className="catalogue-feedback" role="status">
-                  {approvedItems.length === 0
-                    ? 'There are no approved catalogue items available yet.'
-                    : 'No items match your search and filters.'}
-                </p>
-              )}
-              <div className="catalogue-pagination">
-                <span>
-                  Showing {filteredItems.length ? (page - 1) * PAGE_SIZE + 1 : 0}–
-                  {Math.min(page * PAGE_SIZE, filteredItems.length)} of {filteredItems.length}
-                  {' · '}Rows per page: {PAGE_SIZE}
-                </span>
-                <div>
-                  <button
-                    type="button"
-                    aria-label="Previous page"
-                    disabled={page <= 1}
-                    onClick={() => setPage((current) => Math.max(1, current - 1))}
-                  >
-                    <LuChevronLeft size={16} />
-                  </button>
-                  <span>
-                    Page {page} of {pageCount}
-                  </span>
-                  <button
-                    type="button"
-                    aria-label="Next page"
-                    disabled={page >= pageCount}
-                    onClick={() => setPage((current) => Math.min(pageCount, current + 1))}
-                  >
-                    <LuChevronRight size={16} />
-                  </button>
-                </div>
-              </div>
-            </>
-          )
-        )}
-      </section>
+      <CatalogueBrowser
+        allItems={approvedItems}
+        items={pageItems}
+        total={filteredItems.length}
+        category={category}
+        query={query}
+        type={type}
+        sort={sort}
+        quantities={new Map(basket.map((entry) => [entry.item.id, entry.quantity]))}
+        demand={demandCounts}
+        loading={catalogue.loading}
+        error={catalogue.error || categoryApi.error}
+        busy={Boolean(savingItemKey) || departments.loading || catalogue.busy || categoryApi.busy}
+        selectedCount={totalSelectedQuantity}
+        onCategory={(value) => {
+          setCategory(value);
+          setPage(1);
+        }}
+        onQuery={(value) => {
+          setQuery(value);
+          setPage(1);
+        }}
+        onType={(value) => {
+          setType(value);
+          setPage(1);
+        }}
+        onSort={(value) => {
+          setSort(value as SortOption);
+          setPage(1);
+        }}
+        onRequest={selectItem}
+        onReview={() => openCart(true)}
+        onRemove={(item) => setBasket((current) => current.filter((entry) => entry.item.id !== item.id))}
+        onMore={() => setPage((current) => current + 1)}
+        onRetry={catalogue.reload}
+        onDeleteCategory={canDelete ? async (name) => {
+          const entry = categoryApi.records.find((entry) => entry.name === name && entry.status === 'Active');
+          if (!entry || categoryApi.busy) return;
+          if (!window.confirm(`Delete "${name}"? Items only in this category will be removed. Shared items stay in their other categories. Past requests will be kept.`)) return;
+          const deleted = await categoryApi.run(async () => {
+            await request(`/api/frontend/categories/${encodeURIComponent(entry.id)}/`, { method: 'DELETE' });
+            return true;
+          });
+          if (!deleted) return;
+          const removedIds = new Set(approvedItems.filter((item) => catalogueCategories(item).includes(name) && catalogueCategories(item).length === 1).map((item) => item.id));
+          setBasket((current) => current.filter((entry) => !removedIds.has(entry.item.id)));
+          setCategory('All categories');
+          setPage(1);
+          setNotice(`Category "${name}" deleted. Shared items remain in their other categories.`);
+          for (const path of ['/api/catalogue/items/', '/api/frontend/catalogue/', '/api/frontend/categories/']) {
+            window.dispatchEvent(new CustomEvent('greenhill:records-changed', { detail: { path } }));
+          }
+        } : undefined}
+        onDelete={
+          canDelete
+            ? async (item) => {
+                if (
+                  !window.confirm(
+                    `Delete "${item.name}" from the catalogue? Existing requests will be kept.`,
+                  )
+                )
+                  return;
+                if (await catalogue.remove(item.id)) {
+                  setBasket((current) => current.filter((entry) => entry.item.id !== item.id));
+                  setNotice(`${item.name} was deleted from the catalogue.`);
+                }
+              }
+            : undefined
+        }
+      />
 
       <section
         className="catalogue-request-card"
@@ -934,7 +816,7 @@ export function CatalogueSelectionPage({
         <div className="catalogue-results-heading">
           <div>
             <h2 id="catalogue-request-heading">Current requisition</h2>
-            <p>Add items here, then save the complete requisition as a backend draft.</p>
+            <p>Add items, then save your request as a draft.</p>
           </div>
           <div className="flex items-center gap-3">
             <strong>{totalSelectedQuantity}</strong>
@@ -1138,7 +1020,8 @@ export function CatalogueSelectionPage({
             <h2 id="catalogue-department-dialog-title">Save requisition as draft</h2>
             <p>
               Enter the required request details for the {basket.length} selected item
-              {basket.length === 1 ? '' : 's'}. You can finish the remaining details in the requisition form.
+              {basket.length === 1 ? '' : 's'}. You can finish the remaining details in the
+              requisition form.
             </p>
             {!departments.loading && !requestDepartments.length && !departments.error && (
               <div className="catalogue-feedback catalogue-feedback-error" role="alert">
@@ -1169,68 +1052,103 @@ export function CatalogueSelectionPage({
                     placeholder="e.g. ICT equipment for the new term"
                   />
                 </label>
-              <label>
-                Campus
-                <select
-                  required
-                  value={pendingCampus}
-                  onChange={(event) => {
-                    setPendingCampus(event.target.value);
-                    setPendingDepartment('');
-                    setPendingCostCentre('');
-                  }}
-                  disabled={campuses.loading}
-                >
-                  <option value="">Select a campus</option>
-                  {activeCampuses.map((entry) => (
-                    <option key={entry.id} value={entry.name}>{entry.name}</option>
-                  ))}
-                </select>
-                {campuses.error && <small role="alert">Couldn't load campuses: {campuses.error} <button type="button" className="text-button" onClick={campuses.reload}>Retry</button></small>}
-                {!campuses.loading && !campuses.error && !activeCampuses.length && <small role="alert">No active campuses are available.</small>}
-              </label>
-              <label>
-                Department
-                <select
-                  required
-                  value={pendingDepartment}
-                  onChange={(event) => {
-                    setPendingDepartment(event.target.value);
-                    setPendingCostCentre('');
-                  }}
-                  disabled={!pendingCampus || departments.loading}
-                >
-                  <option value="">{pendingCampus ? 'Select a department' : 'Select a campus first'}</option>
-                  {draftDepartments.map((entry) => (
-                    <option key={entry.id} value={String(entry.id)}>{entry.name}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Cost centre
-                <select
-                  required
-                  value={pendingCostCentre}
-                  onChange={(event) => setPendingCostCentre(event.target.value)}
-                  disabled={!pendingDepartment || costCentres.loading}
-                >
-                  <option value="">Select a cost centre</option>
-                  {draftCostCentres.map((entry) => (
-                    <option key={entry.id} value={entry.code}>{entry.name} ({entry.code})</option>
-                  ))}
-                </select>
-                {!costCentres.loading && pendingDepartment && !draftCostCentres.length && !costCentres.error && (
-                  <small>No active cost centres are configured for this department.</small>
-                )}
-                {costCentres.error && <small role="alert">Couldn't load cost centres: {costCentres.error} <button type="button" className="text-button" onClick={costCentres.reload}>Retry</button></small>}
-              </label>
-              <label>
-                Category
-                <select required value={pendingCategory} onChange={(event) => setPendingCategory(event.target.value)}>
-                  <option value="">Select a category</option>
-                  {categories.map((entry) => <option key={entry} value={entry}>{entry}</option>)}
-                </select>
-              </label>
+                <label>
+                  Campus
+                  <SearchableSelect
+                    required
+                    value={pendingCampus}
+                    onChange={(event) => {
+                      setPendingCampus(event.target.value);
+                      setPendingDepartment('');
+                      setPendingCostCentre('');
+                    }}
+                    disabled={campuses.loading}
+                  >
+                    <option value="">Select a campus</option>
+                    {activeCampuses.map((entry) => (
+                      <option key={entry.id} value={entry.name}>
+                        {entry.name}
+                      </option>
+                    ))}
+                  </SearchableSelect>
+                  {campuses.error && (
+                    <small role="alert">
+                      Couldn't load campuses: {campuses.error}{' '}
+                      <button type="button" className="text-button" onClick={campuses.reload}>
+                        Retry
+                      </button>
+                    </small>
+                  )}
+                  {!campuses.loading && !campuses.error && !activeCampuses.length && (
+                    <small role="alert">No active campuses are available.</small>
+                  )}
+                </label>
+                <label>
+                  Department
+                  <SearchableSelect
+                    required
+                    value={pendingDepartment}
+                    onChange={(event) => {
+                      setPendingDepartment(event.target.value);
+                      setPendingCostCentre('');
+                    }}
+                    disabled={!pendingCampus || departments.loading}
+                  >
+                    <option value="">
+                      {pendingCampus ? 'Select a department' : 'Select a campus first'}
+                    </option>
+                    {draftDepartments.map((entry) => (
+                      <option key={entry.id} value={String(entry.id)}>
+                        {entry.name}
+                      </option>
+                    ))}
+                  </SearchableSelect>
+                </label>
+                <label>
+                  Cost centre
+                  <SearchableSelect
+                    required
+                    value={pendingCostCentre}
+                    onChange={(event) => setPendingCostCentre(event.target.value)}
+                    disabled={!pendingDepartment || costCentres.loading}
+                  >
+                    <option value="">Select a cost centre</option>
+                    {draftCostCentres.map((entry) => (
+                      <option key={entry.id} value={entry.code}>
+                        {entry.name} ({entry.code})
+                      </option>
+                    ))}
+                  </SearchableSelect>
+                  {!costCentres.loading &&
+                    pendingDepartment &&
+                    !draftCostCentres.length &&
+                    !costCentres.error && (
+                      <small>No active cost centres are configured for this department.</small>
+                    )}
+                  {costCentres.error && (
+                    <small role="alert">
+                      Couldn't load cost centres: {costCentres.error}{' '}
+                      <button type="button" className="text-button" onClick={costCentres.reload}>
+                        Retry
+                      </button>
+                    </small>
+                  )}
+                </label>
+                <label>
+                  Category
+                  <SearchableSelect
+                    required
+                    value={pendingCategory}
+                    onChange={(event) => setPendingCategory(event.target.value)}
+                  >
+                    <option value="">Select a category</option>
+                    {categories.map((entry) => (
+                      <option key={entry} value={entry}>
+                        {entry}
+                      </option>
+                    ))}
+                  </SearchableSelect>
+                </label>
                 <label>
                   Business need
                   <textarea
@@ -1254,7 +1172,18 @@ export function CatalogueSelectionPage({
               <button
                 type="button"
                 className="catalogue-dialog-primary"
-                disabled={!pendingTitle.trim() || !pendingCampus || !pendingDepartment || !pendingCostCentre || !pendingCategory || !pendingJustification.trim() || departments.loading || campuses.loading || costCentres.loading || Boolean(savingItemKey)}
+                disabled={
+                  !pendingTitle.trim() ||
+                  !pendingCampus ||
+                  !pendingDepartment ||
+                  !pendingCostCentre ||
+                  !pendingCategory ||
+                  !pendingJustification.trim() ||
+                  departments.loading ||
+                  campuses.loading ||
+                  costCentres.loading ||
+                  Boolean(savingItemKey)
+                }
                 onClick={() => void saveRequisitionDraft()}
               >
                 {savingItemKey ? 'Saving…' : 'Save requisition draft'}

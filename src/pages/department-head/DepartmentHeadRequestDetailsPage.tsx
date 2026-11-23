@@ -1,6 +1,5 @@
-import { useState } from 'react';
-import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from '../../components/layout/DepartmentHeadSidebar.tsx';
-import { PurchaseRequestsHeader } from '../../components/department-head/PurchaseRequestsHeader.tsx';
+import { DepartmentHeadFrame } from '../../components/layout/DepartmentHeadFrame.tsx';
+import type { DepartmentHeadNavPage } from '../../components/layout/DepartmentHeadSidebar.tsx';
 import RequestDetailsPage from '../RequestDetailsPage.tsx';
 import '../../styles/department-head/createPurchaseRequest.css';
 import '../../styles/requests/requests.css';
@@ -11,67 +10,49 @@ export function DepartmentHeadRequestDetailsPage({
   toggleTheme = () => window.dispatchEvent(new CustomEvent('greenhill:toggle-theme')),
   onBack,
   onEditReturned = () => {},
-  onNavigate = () => {},
+  onNewRequest,
   canReview = false,
   canReturn = false,
   activeNavPage = 'requests',
+  activeRequestItem,
   backLabel,
-  demoMode = false,
 }: {
   id: number;
   dark: boolean;
   toggleTheme?: () => void;
   onBack: () => void;
   onEditReturned?: (id: number) => void;
-  onNavigate?: (page: DepartmentHeadNavPage) => void;
+  onNewRequest?: () => void;
   canReview?: boolean;
   canReturn?: boolean;
   activeNavPage?: DepartmentHeadNavPage;
+  activeRequestItem?: 'my-requests';
   backLabel?: string;
-  demoMode?: boolean;
 }) {
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [notice, setNotice] = useState('');
-
-  function navigate(page: DepartmentHeadNavPage) {
-    setMobileNavOpen(false);
-    if (page === activeNavPage) onBack();
-    else onNavigate(page);
-  }
-
   return (
-    <div className={`purchase-screen department-head-screen dh-request-details-shell ${dark ? 'theme-dark' : 'theme-light'}`}>
-      <DepartmentHeadSidebar
-        activePage={activeNavPage}
-        dark={dark}
-        toggleTheme={toggleTheme}
-        mobileOpen={mobileNavOpen}
-        onCloseMobile={() => setMobileNavOpen(false)}
-        onNavigate={navigate}
-      />
-      <div className="purchase-content">
-        <PurchaseRequestsHeader
-          alignControlsRight
-          onOpenMenu={() => setMobileNavOpen((open) => !open)}
-          onNotice={setNotice}
-          onOpenProfile={() => onNavigate('profile')}
-        />
-        <main className="purchase-main dh-request-details-main">
-          {notice && <p className="department-head-notice" role="status">{notice}</p>}
+    <DepartmentHeadFrame
+      dark={dark}
+      toggleTheme={toggleTheme}
+      activePage={activeNavPage}
+      activeRequestItem={activeRequestItem}
+      onReselect={onBack}
+      className="dh-request-details-shell"
+      mainClassName="purchase-main dh-request-details-main"
+    >
           <RequestDetailsPage
             requestId={String(id)}
             onBack={onBack}
             onEditReturned={onEditReturned}
+            onNewRequest={onNewRequest}
             canReview={canReview}
             canReturn={canReturn}
+            reviewMode={canReview}
+            approvalReviewDesign={canReview}
             showApprovalHistory
+            withoutAuth={false}
             backLabel={backLabel ?? (activeNavPage === 'approvals' ? 'Approvals' : 'Purchase requests')}
             isDepartmentHead
-            withoutAuth
-            demoMode={demoMode}
           />
-        </main>
-      </div>
-    </div>
+    </DepartmentHeadFrame>
   );
 }

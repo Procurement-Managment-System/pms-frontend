@@ -1,3 +1,4 @@
+import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
 import { createServer as createHttpServer } from 'node:http';
 import { join } from 'node:path';
@@ -22,8 +23,8 @@ async function getConfirmation() {
     rendererHttpServer = createHttpServer();
     viteServer = await createServer({
       configFile: 'vite.config.ts',
-      cacheDir: join(process.env.TEMP ?? process.env.TMP ?? '.', `greenhill-pms-approval-vite-cache-${process.pid}`),
-      optimizeDeps: { disabled: true },
+      cacheDir: join(tmpdir(), `greenhill-pms-approval-vite-cache-${process.pid}`),
+      optimizeDeps: { noDiscovery: true, include: [] },
       server: { middlewareMode: true, hmr: false, ws: { server: rendererHttpServer } },
       appType: 'custom',
     });
@@ -49,10 +50,10 @@ test('approval action asks for confirmation before completing the workflow decis
   }));
 
   assert.match(markup, /role="alertdialog"/);
-  assert.match(markup, /Confirm approval/);
-  assert.match(markup, /advances it to the next configured workflow step/);
+  assert.match(markup, />Approve Requisition</);
+  assert.match(markup, /Confirm the approval of this requisition/);
   assert.match(markup, />Cancel<\/button>/);
-  assert.match(markup, />Confirm Approval<\/button>/);
+  assert.match(markup, /<\/svg>Approve<\/button>/);
 });
 
 test('approval confirmation disables both decisions while the API request is saving', async () => {
@@ -63,7 +64,9 @@ test('approval confirmation disables both decisions while the API request is sav
     onCancel: () => {},
   }));
 
-  assert.equal((markup.match(/disabled=""/g) ?? []).length, 2);
+  assert.match(markup, /aria-label="Close approval confirmation" disabled=""/);
+  assert.match(markup, /<button[^>]*disabled=""[^>]*>Cancel<\/button>/);
+  assert.match(markup, /<button[^>]*disabled=""[^>]*><svg[^]*?<\/svg>Approving…<\/button>/);
   assert.match(markup, />Approving…<\/button>/);
 });
 

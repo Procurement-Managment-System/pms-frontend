@@ -1,0 +1,179 @@
+import { FinanceDecisionDialog, type FinanceDecision } from '../components/finance/FinanceDecisionDialog.tsx';
+import { useEffect, useMemo, useState } from 'react';
+import { LuArrowDownToLine, LuCalendarDays, LuCheck, LuCircleCheck, LuCircleX, LuClock3, LuFileText, LuFilter, LuLandmark, LuUserRound, LuWallet, LuX } from 'react-icons/lu';
+import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
+import '../styles/finance-request-review.css';
+import { FinanceStatusBadge } from '../components/finance/FinanceStatusBadge.tsx';
+import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
+import { downloadCsv } from '../api/reports/tabularExport.ts';
+import { formatDate, formatMoney, kampalaDate, todayInKampala } from '../lib/format/index.ts';
+import { DataTable } from '../components/data/index.ts';
+import { SearchInput, SearchableSelect } from '../design-system/ui/index.ts';
+import { requestAmount } from '../utils/approvalQueue.ts';
+
+type ReviewState = 'In Review' | 'Verified' | 'Returned';
+type RequestRow = { record: RequisitionRecord; id: string; description: string; department: string; value: number | null; budget: string; state: ReviewState; date: string; requester: string };
+const tabs = ['All Requests', 'In Review', 'Verified', 'Returned'] as const;
+const requestRef = (id: number, submittedAt?: string | null) => `REQ-${(kampalaDate(submittedAt) || todayInKampala()).slice(0, 4)}-${String(id).padStart(4, '0')}`;
+const reviewRow = (record: RequisitionRecord): RequestRow => ({
+  record,
+  id: requestRef(record.id, record.submitted_at),
+  description: record.title || record.items.map((item) => item.item_name || item.custom_name || item.catalogue_item_name).filter(Boolean).join(', ') || 'Purchase request',
+  department: record.department_name || '—',
+  value: requestAmount(record),
+  budget: record.department_budget ? (record.department_budget.exceeds_available ? 'Over Budget' : 'Within Budget') : 'Pending check',
+  state: record.status === 'RETURNED_FOR_REVISION' || record.status === 'RETURNED' ? 'Returned' : record.status === 'APPROVED' || record.status === 'VERIFIED' ? 'Verified' : 'In Review',
+  date: formatDate(record.submitted_at),
+  requester: record.requester_name || '—',
+});
+
+export function FinanceRequestReviewPage() {
+  const [records, setRecords] = useState<RequisitionRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [activeTab, setActiveTab] = useState<(typeof tabs)[number]>('All Requests');
+  const [search, setSearch] = useState('');
+  const [department, setDepartment] = useState('All departments');
+  const [budgetStatus, setBudgetStatus] = useState('All statuses');
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+  const [selected, setSelected] = useState<RequestRow | null>(null);
+  const [detail, setDetail] = useState<RequisitionRecord | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [reasonDialog, setReasonDialog] = useState<FinanceDecision | null>(null);
+  const [previewDocument, setPreviewDocument] = useState<NonNullable<RequisitionRecord['attachments']>[number] | null>(null);
+  const rows = useMemo(() => records.map(reviewRow), [records]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+      const timer = window.setTimeout(() => {
+      setLoading(true); setError('');
+      void requisitionsApi.listForReview(controller.signal).then((result) => {
+        if (!controller.signal.aborted) setRecords(result);
+      }).catch((reason: unknown) => {
+        if (!controller.signal.aborted) { setRecords([]); setError(reason instanceof Error ? reason.message : 'Finance review requests could not be loaded.'); }
+      }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    }, 0);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [reloadKey]);
+  useEffect(() => {
+    const timer = window.setInterval(() => setReloadKey((value) => value + 1), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const filtered = useMemo(() => rows.filter((request) => {
+    const matchesTab = activeTab === 'All Requests' || request.state === activeTab;
+    const matchesSearch = `${request.id} ${request.description} ${request.department} ${request.requester}`.toLowerCase().includes(search.toLowerCase());
+    const matchesDepartment = department === 'All departments' || request.department === department;
+    const matchesBudget = budgetStatus === 'All statuses' || request.budget === budgetStatus;
+    const submittedDate = request.record.submitted_at?.slice(0, 10) ?? '';
+    const matchesFromDate = !fromDate || (submittedDate !== '' && submittedDate >= fromDate);
+    const matchesToDate = !toDate || (submittedDate !== '' && submittedDate <= toDate);
+    return matchesTab && matchesSearch && matchesDepartment && matchesBudget && matchesFromDate && matchesToDate;
+  }), [activeTab, budgetStatus, department, fromDate, rows, search, toDate]);
+  const counts: Record<(typeof tabs)[number], number> = {
+    'All Requests': rows.length,
+    'In Review': rows.filter((row) => row.state === 'In Review').length,
+    Verified: rows.filter((row) => row.state === 'Verified').length,
+    Returned: rows.filter((row) => row.state === 'Returned').length,
+  };
+
+  async function openRequest(row: RequestRow) {
+    setSelected(row); setDetailLoading(true); setDetail(null); setError('');
+    try { setDetail(await requisitionsApi.getFinanceReview(row.record.id)); }
+    catch (reason) { setError(reason instanceof Error ? reason.message : 'Request details could not be loaded.'); }
+    finally { setDetailLoading(false); }
+  }
+
+  async function decide(action: FinanceDecision, reason: string) {
+    if (!detail) throw new Error('Select a purchase request first.');
+    setBusy(true); setError(''); setNotice('');
+    try {
+      if (action === 'approve') {
+        const validation = await requisitionsApi.validateFinanceBudget(detail.id);
+        if (!validation.is_sufficient) {
+          setDetail(await requisitionsApi.getFinanceReview(detail.id));
+          throw new Error(validation.message || 'Available budget is insufficient for this request.');
+        }
+        await requisitionsApi.approve(detail.id);
+        setNotice('Request verified and approved.');
+      } else if (action === 'reject') {
+        await requisitionsApi.financeReject(detail.id, reason);
+        setNotice('Request rejected.');
+      } else {
+        await requisitionsApi.financeReturn(detail.id, reason);
+        setNotice('Request sent back for changes.');
+      }
+      setSelected(null); setDetail(null); setPreviewDocument(null); setReloadKey((value) => value + 1);
+    } finally { setBusy(false); }
+  }
+
+  const financeCount = records.length;
+  const budget = detail?.department_budget;
+  const documents = detail?.attachments ?? [];
+  return <DashboardPageLayout eyebrow="Finance" title="Request Review" description="Review approved requisitions, verify financial details, budget impact and supporting documents before payment." className="finance-request-review-page" controls={<button type="button" className="frr-export" onClick={() => downloadCsv('finance-request-review', ['Request No.', 'Description', 'Department', 'Requester', 'Value (UGX)', 'Budget Status', 'Finance Status', 'Received'], filtered.map((row) => [row.id, row.description, row.department, row.requester, row.value, row.budget, row.state, row.date]))}><LuArrowDownToLine size={14}/> Export</button>}>
+    {error && <div className="frr-message frr-message-error" role="alert">{error}</div>}
+    {notice && <div className="frr-message" role="status">{notice}</div>}
+    <div className="frr-summary" aria-label="Request summary">
+      <article className="frr-summary-card frr-summary-purple"><span className="frr-summary-icon"><LuFileText/></span><div><strong>{loading ? '—' : financeCount}</strong><b>Requests for Finance</b><small>Dept. approved &amp; awaiting finance</small></div></article>
+      <article className="frr-summary-card frr-summary-amber"><span className="frr-summary-icon"><LuClock3/></span><div><strong>{loading ? '—' : counts['In Review']}</strong><b>In Review</b><small>Currently under verification</small></div></article>
+      <article className="frr-summary-card frr-summary-green"><span className="frr-summary-icon"><LuCircleCheck/></span><div><strong>{counts.Verified}</strong><b>Verified</b><small>Financially verified</small></div></article>
+      <article className="frr-summary-card frr-summary-red"><span className="frr-summary-icon"><LuCircleX/></span><div><strong>{counts.Returned}</strong><b>Returned</b><small>Returned for clarification</small></div></article>
+    </div>
+    <div className="frr-tabs" role="tablist" aria-label="Request status">
+      {tabs.map((tab) => <button key={tab} type="button" role="tab" aria-selected={activeTab === tab} className={activeTab === tab ? 'is-active' : ''} onClick={() => setActiveTab(tab)}>{tab} ({counts[tab]})</button>)}
+    </div>
+    <div className="frr-review-layout">
+      <div className="frr-list-panel">
+        <div className="frr-filters">
+          <div className="min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder="Search requests…" aria-label="Search requests" /></div>
+          <SearchableSelect value={department} onChange={(event) => setDepartment(event.target.value)} aria-label="Filter department"><option>All departments</option>{[...new Set(rows.map((item) => item.department).filter((item) => item !== '—'))].map((item) => <option key={item}>{item}</option>)}</SearchableSelect>
+          <SearchableSelect value={budgetStatus} onChange={(event) => setBudgetStatus(event.target.value)} aria-label="Filter budget status"><option>All statuses</option><option>Within Budget</option><option>Over Budget</option><option>Pending check</option></SearchableSelect>
+          <button className="frr-filter-button" type="button" aria-label="More filters" aria-expanded={showAdvancedFilters} aria-controls="frr-advanced-filters" onClick={() => setShowAdvancedFilters((visible) => !visible)}><LuFilter size={14}/></button>
+        </div>
+        {showAdvancedFilters && <div className="frr-advanced-filters" id="frr-advanced-filters">
+          <label>Submitted from<input type="date" value={fromDate} max={toDate || undefined} onChange={(event) => setFromDate(event.target.value)} /></label>
+          <label>Submitted to<input type="date" value={toDate} min={fromDate || undefined} onChange={(event) => setToDate(event.target.value)} /></label>
+          {(fromDate || toDate) && <button type="button" onClick={() => { setFromDate(''); setToDate(''); }}>Clear dates</button>}
+        </div>}
+        <DataTable
+          label="Finance requests"
+          minWidthClass="min-w-200"
+          loading={loading && !filtered.length}
+          rows={filtered}
+          rowKey={(row) => row.id}
+          activeRow={{ activeKey: selected?.id, onActivate: (row) => void openRequest(row) }}
+          empty={{ title: 'No Finance requests match this view.' }}
+          summary={`Showing ${filtered.length ? 1 : 0}–${filtered.length} of ${filtered.length} requests`}
+          columns={[
+            { key: 'request-no', header: 'Request No.', className: 'font-semibold text-accent', cell: (row) => row.id },
+            { key: 'description', header: 'Description', className: 'max-w-56', cell: (row) => row.description },
+            { key: 'department', header: 'Department', cell: (row) => row.department },
+            { key: 'value', header: 'Value (UGX)', align: 'end', cell: (row) => formatMoney(row.value) },
+            { key: 'budget', header: 'Budget Status', cell: (row) => <FinanceStatusBadge status={row.budget}/> },
+            { key: 'status', header: 'Status', cell: (row) => <FinanceStatusBadge status={row.state}/> },
+            { key: 'received', header: 'Received', className: 'whitespace-nowrap text-muted', cell: (row) => row.date },
+          ]}
+        />
+      </div>
+    </div>
+    {selected && <div className="frr-modal-backdrop" onMouseDown={() => { setSelected(null); setDetail(null); setPreviewDocument(null); }}><aside className="frr-detail frr-detail-modal" role="dialog" aria-modal="true" aria-labelledby="frr-detail-title" onMouseDown={(event) => event.stopPropagation()}>
+        <header><div><h2 id="frr-detail-title">Request Details</h2><FinanceStatusBadge status="In Review">{detailLoading ? 'Loading…' : 'For Review'}</FinanceStatusBadge></div><button type="button" aria-label="Close request details" onClick={() => { setSelected(null); setDetail(null); }}><LuX size={15}/></button></header>
+        <strong className="frr-selected-id">{selected.id}</strong><p className="frr-selected-description">{detail?.title ?? selected.description}</p>
+        {detailLoading ? <p className="frr-detail-loading">Loading request information…</p> : detail && <>
+          <dl className="frr-request-facts"><div><dt><LuLandmark/>Department</dt><dd>{detail.department_name || '—'}</dd></div><div><dt><LuUserRound/>Requested by</dt><dd>{detail.requester_name || '—'}</dd></div><div><dt><LuCalendarDays/>Date Submitted</dt><dd>{formatDate(detail.submitted_at)}</dd></div><div><dt><LuCheck/>Finance budget check</dt><dd>{detail.finance_budget_validation ? (detail.finance_budget_validation.is_sufficient ? 'Passed' : 'Insufficient funds') : 'Not checked'}</dd></div><div><dt><LuWallet/>Request Value</dt><dd>{formatMoney(detail.estimated_total ?? selected.value)}</dd></div></dl>
+          <section className="frr-detail-section"><header><h3>Budget Impact</h3></header><div className="frr-budget-stats"><div><small>Allocated</small><strong>{formatMoney(budget?.allocated)}</strong></div><div><small>Committed</small><strong>{formatMoney(budget?.committed)}</strong></div><div><small>Available after request</small><strong className="available">{formatMoney(budget?.available_after_request, { missing: 'Unavailable' })}</strong></div></div>{budget?.item_budget_issue && <p>{budget.item_budget_issue}</p>}{detail.finance_budget_validation && <p>{detail.finance_budget_validation.message}</p>}</section>
+          <section className="frr-detail-section"><header><h3>Supporting Documents ({documents.length})</h3></header><ul className="frr-documents">{documents.map((document) => <li key={document.id}><button className="frr-document-open" type="button" onClick={() => setPreviewDocument(document)}><LuFileText size={15}/><span><strong>{document.original_name}</strong><small>{formatDate(document.uploaded_at)} · {document.original_name.split('.').pop()?.toUpperCase() || 'FILE'}</small></span></button><a className="frr-document-download" href={document.file} download={document.original_name} aria-label={`Download ${document.original_name}`}><LuArrowDownToLine size={13}/></a></li>)}{!documents.length && <li>No supporting documents attached.</li>}</ul>
+            {previewDocument && <div className="frr-document-preview"><header><strong>{previewDocument.original_name}</strong><button type="button" aria-label="Close document preview" onClick={() => setPreviewDocument(null)}><LuX size={14}/></button></header>{/\.(pdf)$/i.test(previewDocument.original_name) ? <iframe title={`Preview ${previewDocument.original_name}`} src={previewDocument.file}/> : /\.(png|jpe?g|gif|webp)$/i.test(previewDocument.original_name) ? <img src={previewDocument.file} alt={previewDocument.original_name}/> : <div className="frr-document-preview-fallback">This file can be downloaded to view its contents. <a href={previewDocument.file} download={previewDocument.original_name}>Download file</a></div>}</div>}
+          </section>
+          <div className="frr-actions"><button type="button" className="return" disabled={busy || !detail.can_return} onClick={() => setReasonDialog('return')}>Send back for changes</button><button type="button" className="verify" disabled={busy || !detail.can_validate_budget && !detail.can_approve} onClick={() => setReasonDialog('approve')}><LuCheck size={13}/> {busy ? 'Saving…' : 'Verify & Approve'}</button><button type="button" className="clarify" disabled={busy || !detail.can_reject} onClick={() => setReasonDialog('reject')}>Reject</button></div>
+        </>}
+      </aside></div>}
+    {reasonDialog && <FinanceDecisionDialog decision={reasonDialog}
+      onClose={() => setReasonDialog(null)} onConfirm={(reason) => decide(reasonDialog, reason)} />}
+  </DashboardPageLayout>;
+}

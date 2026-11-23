@@ -1,22 +1,23 @@
 ﻿import type { DashboardData } from '../../types';
-import { Card } from '../ui/Card.tsx';
+import { DashboardPanel } from '../dashboard/index.ts';
 import { useState } from 'react';
 import { ChartTooltip } from './ChartTooltip.tsx';
+import { CHART_COLOURS } from '../../lib/chart/colours.ts';
 
-export function AccountOverview({ stats }: { stats: DashboardData['stats'] }) {
+export function AccountOverview({ stats, procurementView = false, procurementApprovedCount = null, title, segmentsOverride, centerValue, centerLabel, unitLabel = 'users' }: { stats: DashboardData['stats']; procurementView?: boolean; procurementApprovedCount?: number | null; title?: string; segmentsOverride?: { label: string; value: number; color: string }[]; centerValue?: string | number; centerLabel?: string; unitLabel?: string }) {
   const [hovered, setHovered] = useState<number | null>(null);
-  const segments = [
-    { label: 'Active', value: stats.activeUsers, color: '#4cc777' },
-    { label: 'Pending', value: stats.pendingActivation, color: '#deb251' },
-    { label: 'Inactive', value: stats.inactiveUsers, color: '#eb6a82' },
+  const segments = segmentsOverride ?? [
+    { label: 'Active', value: stats.activeUsers, color: CHART_COLOURS.green },
+    { label: 'Pending', value: stats.pendingActivation, color: CHART_COLOURS.amber },
+    { label: 'Inactive', value: stats.inactiveUsers, color: CHART_COLOURS.coral },
   ];
   const total = segments.reduce((sum, segment) => sum + segment.value, 0);
   const radius = 62;
   const circumference = 2 * Math.PI * radius;
   let offset = 0;
   return (
-    <Card title="Account overview" className="dashboard-account-card">
-      <p className="dashboard-panel-note">Account status distribution</p>
+    <DashboardPanel title={title ?? (procurementView ? 'Procurement KPIs' : 'Account overview')} className="dashboard-account-card">
+      {!procurementView && !segmentsOverride && <p className="dashboard-panel-note">Account status distribution</p>}
       <div
         className="dashboard-account-chart dashboard-chart-interactive"
         onPointerLeave={() => setHovered(null)}
@@ -42,12 +43,12 @@ export function AccountOverview({ stats }: { stats: DashboardData['stats'] }) {
               }),
             );
           }}
-          aria-label={segments
-            .map((segment) => `${segment.value} ${segment.label.toLowerCase()} accounts`)
+          aria-label={procurementView ? `Approved requisitions ${procurementApprovedCount ?? 'unavailable'}` : segments
+            .map((segment) => `${segment.value} ${segment.label.toLowerCase()} ${unitLabel}`)
             .join(', ')}
         >
           <circle cx="90" cy="90" r={radius} fill="none" stroke="var(--table)" strokeWidth="24" />
-          {segments.map((segment, index) => {
+          {!procurementView && segments.map((segment, index) => {
             const length = total ? (segment.value / total) * circumference : 0;
             const currentOffset = offset;
             offset += length;
@@ -62,7 +63,7 @@ export function AccountOverview({ stats }: { stats: DashboardData['stats'] }) {
                 strokeWidth={hovered === index ? 28 : 24}
                 tabIndex={segment.value ? 0 : undefined}
                 role="button"
-                aria-label={`${segment.label}: ${segment.value} users`}
+                aria-label={`${segment.label}: ${segment.value} ${unitLabel}`}
                 onFocus={() => setHovered(index)}
                 onBlur={() => setHovered(null)}
                 strokeDasharray={`${length} ${circumference}`}
@@ -72,21 +73,21 @@ export function AccountOverview({ stats }: { stats: DashboardData['stats'] }) {
             );
           })}
           <text x="90" y="88" textAnchor="middle" className="dashboard-donut-total">
-            {stats.totalUsers}
+            {centerValue ?? (procurementView ? procurementApprovedCount ?? '—' : stats.totalUsers)}
           </text>
           <text x="90" y="107" textAnchor="middle" className="dashboard-donut-label">
-            total users
+            {centerLabel ?? (procurementView ? 'Approved reqs.' : 'total users')}
           </text>
         </svg>
-        {hovered !== null && segments[hovered] && (
+        {!procurementView && hovered !== null && segments[hovered] && (
           <ChartTooltip
             label={segments[hovered].label}
-            detail={`${segments[hovered].value} users · ${total ? ((segments[hovered].value / total) * 100).toFixed(1) : 0}%`}
+            detail={`${segments[hovered].value} ${unitLabel} · ${total ? ((segments[hovered].value / total) * 100).toFixed(1) : 0}%`}
           />
         )}
       </div>
       <div className="dashboard-account-legend">
-        {segments.map((segment) => (
+        {!procurementView && segments.map((segment) => (
           <div key={segment.label}>
             <span>
               <i style={{ background: segment.color }} />
@@ -96,6 +97,6 @@ export function AccountOverview({ stats }: { stats: DashboardData['stats'] }) {
           </div>
         ))}
       </div>
-    </Card>
+    </DashboardPanel>
   );
 }

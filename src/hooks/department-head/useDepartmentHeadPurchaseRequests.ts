@@ -1,10 +1,10 @@
+import { requestCode } from '../../utils/recordCodes.ts';
 import { useEffect, useMemo, useState } from 'react';
 import { requisitionsApi, type RequisitionRecord, type RequisitionTracking } from '../../api/requisitions/requisitions.ts';
 import { matchesRequestFilter, requestListFilters, requestStatusLabel, type RequestListFilter } from '../../utils/departmentHeadRequisition.ts';
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 5;
 
-function requestCode(id: number) { return `REQ-${String(id).padStart(4, '0')}`; }
 function itemSummary(record: RequisitionRecord) {
   return record.items.length ? record.items.map((item) => item.catalogue_item_name || 'Catalogue item').join(', ') : 'No items added';
 }
@@ -21,15 +21,17 @@ export function useDepartmentHeadPurchaseRequests(reloadToken: number) {
   const [loadError, setLoadError] = useState('');
   const [trackingWarning, setTrackingWarning] = useState('');
   const [notice, setNotice] = useState('');
+  const [retryToken, setRetryToken] = useState(0);
 
   useEffect(() => {
+
     const controller = new AbortController();
     setLoading(true); setLoadError(''); setTrackingWarning('');
-    void requisitionsApi.listReview(search, 100, controller.signal, true)
+    void requisitionsApi.listDepartmentRequests(controller.signal)
       .then(async (items) => {
         if (controller.signal.aborted) return;
         setRecords(items);
-        const results = await Promise.allSettled(items.map((item) => requisitionsApi.tracking(item.id, controller.signal, true)));
+        const results = await Promise.allSettled(items.map((item) => requisitionsApi.tracking(item.id, controller.signal)));
         if (controller.signal.aborted) return;
         const tracking: Record<number, RequisitionTracking> = {};
         let failures = 0;
@@ -45,7 +47,7 @@ export function useDepartmentHeadPurchaseRequests(reloadToken: number) {
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [reloadToken, search]);
+  }, [reloadToken, retryToken]);
 
   const sourceRecords = records;
   const approvalCount = sourceRecords.filter((record) => record.status === 'SUBMITTED' && record.current_level !== null).length;
@@ -58,7 +60,7 @@ export function useDepartmentHeadPurchaseRequests(reloadToken: number) {
       const label = requestStatusLabel(record, tracking);
       const matchesDepartment = department === 'All departments' || String(record.department) === department;
       const matchesStatus = status === 'All statuses' || label === status;
-      const matchesSearch = !query || [requestCode(record.id), record.title, record.department_name || '', String(record.requester), itemSummary(record), label].some((value) => value.toLowerCase().includes(query));
+      const matchesSearch = !query || [requestCode(record.id), record.title, record.requester_name || '', record.department_name || '', String(record.requester), itemSummary(record), label].some((value) => value.toLowerCase().includes(query));
       return matchesRequestFilter(record, filter, tracking) && matchesDepartment && matchesStatus && matchesSearch;
     });
   }, [department, filter, search, sourceRecords, status, trackingById]);
@@ -80,6 +82,7 @@ export function useDepartmentHeadPurchaseRequests(reloadToken: number) {
   return {
     filter, currentPage, setCurrentPage, search, department, status, trackingById,
     loading, loadError, trackingWarning, notice, dismissNotice, setNotice,
+    retry: () => setRetryToken((value) => value + 1),
     sourceRecords, approvalCount, departments, statuses,
     visibleRequests, pageCount, activePage, firstVisibleIndex, pageRequests,
     clearFilters, selectFilter, updateSearch, updateDepartment, updateStatus,

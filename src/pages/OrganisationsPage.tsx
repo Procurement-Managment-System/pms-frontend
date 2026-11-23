@@ -3,8 +3,10 @@ import type { CostCenter, Department, DashboardData } from '../types';
 import { DepartmentManagement } from '../components/organisations/departments/DepartmentManagement.tsx';
 import { CostCenterManagement } from '../components/organisations/cost-centers/CostCenterManagement.tsx';
 import { addUniqueCampus } from '../utils/organisationUtils.ts';
-import { sequentialRecordCode } from '../utils/recordCodes.ts';
+import { adminConfigurationApi } from '../api/settings/systemSettings.ts';
 import type { CampusDetails } from '../api/organisations/campuses.ts';
+import { OrganisationImport } from '../components/organisations/OrganisationImport.tsx';
+import { SearchableSelect } from '../design-system/ui/index.ts';
 
 export type { CampusDetails } from '../api/organisations/campuses.ts';
 
@@ -25,25 +27,6 @@ interface Props {
 
 type Campus = { name: string; code: string; region: string; owner: string; active: boolean };
 const regions = ['Central', 'Eastern', 'Northern', 'Western'];
-const regionCodes: Record<string, string> = {
-  Central: 'CEN',
-  Eastern: 'EAS',
-  Northern: 'NOR',
-  Western: 'WES',
-};
-
-function nextCampusCode(region: string, rows: Campus[], ignoreName = '') {
-  const prefix = `GH-${regionCodes[region] ?? 'CEN'}`;
-  const pattern = new RegExp(`^${prefix}-(\\d+)$`, 'i');
-  const highest = rows
-    .filter((item) => item.name !== ignoreName)
-    .reduce((max, item) => {
-      const match = item.code.match(pattern);
-      return match ? Math.max(max, Number(match[1])) : max;
-    }, 0);
-  return sequentialRecordCode(prefix, highest + 1);
-}
-
 export function OrganisationsPage({
   departments,
   departmentUsers,
@@ -114,10 +97,10 @@ export function OrganisationsPage({
       return;
     }
     const added = result.campuses[result.campuses.length - 1];
-    const saved = await persistCampus(added, {
-      ...newCampusDetails,
-      code: nextCampusCode(newCampusDetails.region, campusRows),
-    });
+    let code: string;
+    try { code = (await adminConfigurationApi.reserveCode('school')).code; }
+    catch (error) { setCampusError(error instanceof Error ? error.message : 'Could not generate a code.'); return; }
+    const saved = await persistCampus(added, { ...newCampusDetails, code });
     if (!saved) return;
     addCampus(added);
     setSelectedName(added);
@@ -139,6 +122,7 @@ export function OrganisationsPage({
   }
   return (
     <div className="organisations-page">
+      <OrganisationImport />
       {campusError && (
         <p role="alert" className="api-error">
           {campusError}
@@ -224,7 +208,7 @@ export function OrganisationsPage({
                   </label>
                   <label>
                     Region
-                    <select
+                    <SearchableSelect
                       required
                       value={newCampusDetails.region}
                       onChange={(event) =>
@@ -234,11 +218,11 @@ export function OrganisationsPage({
                       {regions.map((region) => (
                         <option key={region}>{region}</option>
                       ))}
-                    </select>
+                    </SearchableSelect>
                   </label>
                   <label>
                     Campus owner <span className="text-muted">(optional)</span>
-                    <select
+                    <SearchableSelect
                       value={newCampusDetails.ownerId}
                       onChange={(event) =>
                         setNewCampusDetails({ ...newCampusDetails, ownerId: event.target.value })
@@ -250,7 +234,7 @@ export function OrganisationsPage({
                           {owner.name}
                         </option>
                       ))}
-                    </select>
+                    </SearchableSelect>
                   </label>
                   <label>
                     Address
@@ -274,7 +258,7 @@ export function OrganisationsPage({
                   </label>
                   <label>
                     Campus status
-                    <select
+                    <SearchableSelect
                       value={newCampusDetails.active ? 'active' : 'inactive'}
                       onChange={(event) =>
                         setNewCampusDetails({
@@ -285,7 +269,7 @@ export function OrganisationsPage({
                     >
                       <option value="active">Active</option>
                       <option value="inactive">Inactive</option>
-                    </select>
+                    </SearchableSelect>
                   </label>
                   {campusError && <p role="alert">{campusError}</p>}
                   <div className="campus-create-actions">
@@ -312,7 +296,7 @@ export function OrganisationsPage({
                     setPage(0);
                   }}
                 />
-                <select
+                <SearchableSelect
                   aria-label="Filter by region"
                   value={campusFilter}
                   onChange={(event) => {
@@ -324,8 +308,8 @@ export function OrganisationsPage({
                   {regions.map((region) => (
                     <option key={region}>{region}</option>
                   ))}
-                </select>
-                <select
+                </SearchableSelect>
+                <SearchableSelect
                   aria-label="Filter by campus status"
                   value={statusFilter}
                   onChange={(event) => {
@@ -336,7 +320,7 @@ export function OrganisationsPage({
                   <option value="">All statuses</option>
                   <option value="active">Active</option>
                   <option value="inactive">Inactive</option>
-                </select>
+                </SearchableSelect>
               </div>
               <div className="campus-table-wrap">
                 <table className="campus-table">
@@ -404,7 +388,7 @@ export function OrganisationsPage({
                 </span>
                 <label>
                   Rows:{' '}
-                  <select
+                  <SearchableSelect
                     value={pageSize}
                     onChange={(event) => {
                       setPageSize(Number(event.target.value));
@@ -414,7 +398,7 @@ export function OrganisationsPage({
                     <option value={5}>5</option>
                     <option value={10}>10</option>
                     <option value={20}>20</option>
-                  </select>
+                  </SearchableSelect>
                 </label>
                 <div>
                   <button disabled={page === 0} onClick={() => setPage(page - 1)}>
@@ -607,10 +591,7 @@ export function OrganisationsPage({
                     className="campus-edit-form"
                     onSubmit={async (event) => {
                       event.preventDefault();
-                      const code =
-                        editForm.region === current.region
-                          ? current.code
-                          : nextCampusCode(editForm.region, campusRows, detailName);
+                      const code = current.code;
                       if (!(await persistCampus(detailName, { ...editForm, code }))) return;
                       setEditingCampus(false);
                     }}
@@ -621,7 +602,7 @@ export function OrganisationsPage({
                     </label>
                     <label>
                       Region
-                      <select
+                      <SearchableSelect
                         value={editForm.region}
                         onChange={(event) =>
                           setEditForm({ ...editForm, region: event.target.value })
@@ -630,11 +611,11 @@ export function OrganisationsPage({
                         {regions.map((region) => (
                           <option key={region}>{region}</option>
                         ))}
-                      </select>
+                      </SearchableSelect>
                     </label>
                     <label>
                       Campus owner
-                      <select
+                      <SearchableSelect
                         value={editForm.ownerId}
                         onChange={(event) =>
                           setEditForm({ ...editForm, ownerId: event.target.value })
@@ -646,7 +627,7 @@ export function OrganisationsPage({
                             {owner.name}
                           </option>
                         ))}
-                      </select>
+                      </SearchableSelect>
                     </label>
                     <label>
                       Address
@@ -670,7 +651,7 @@ export function OrganisationsPage({
                     </label>
                     <label>
                       Campus status
-                      <select
+                      <SearchableSelect
                         value={editForm.active ? 'active' : 'inactive'}
                         onChange={(event) =>
                           setEditForm({ ...editForm, active: event.target.value === 'active' })
@@ -678,7 +659,7 @@ export function OrganisationsPage({
                       >
                         <option value="active">Active</option>
                         <option value="inactive">Inactive</option>
-                      </select>
+                      </SearchableSelect>
                     </label>
                     <div className="campus-modal-actions">
                       <button

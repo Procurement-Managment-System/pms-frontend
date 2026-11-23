@@ -5,11 +5,8 @@ import {
   MAX_SUPPORTING_DOCUMENT_SIZE,
   validateRequisition,
 } from '../src/utils/requisitionFormUtils.ts';
-import { validateApiRules } from '../src/types/requisition.ts';
-import type {
-  RequisitionItem,
-  RequisitionPayload,
-} from '../src/utils/requisitionFormUtils.ts';
+import { requisitionStepForField, validateApiRules } from '../src/types/requisition.ts';
+import type { RequisitionItem, RequisitionPayload } from '../src/utils/requisitionFormUtils.ts';
 
 const item: RequisitionItem = {
   id: 'line-1',
@@ -75,13 +72,11 @@ test('reports all required request and goods item details without mutating input
       'title',
       'campus',
       'department',
-      'costCentre',
       'category',
       'justification',
       'items.line-1.name',
       'items.line-1.quantity',
       'items.line-1.unit',
-      'items.line-1.unitPrice',
     ],
   );
   assert.equal(incomplete.items[0].name, '');
@@ -114,22 +109,14 @@ test('requires emergency justification of at least 20 non-whitespace characters'
     ...requisition,
     priority: 'emergency',
   });
-  assert.ok(
-    missingJustification.some(
-      (issue) => issue.field === 'emergencyJustification',
-    ),
-  );
+  assert.ok(missingJustification.some((issue) => issue.field === 'emergencyJustification'));
 
   const tooShort = {
     ...requisition,
     priority: 'emergency' as const,
     emergencyJustification: '  Need it now.  ',
   };
-  assert.ok(
-    validateApiRules(tooShort).some(
-      (issue) => issue.field === 'emergencyJustification',
-    ),
-  );
+  assert.ok(validateApiRules(tooShort).some((issue) => issue.field === 'emergencyJustification'));
 
   assert.deepEqual(
     validateRequisition({
@@ -200,4 +187,43 @@ test('accepts documents up to 10 MB and rejects larger files', () => {
       supportingDocuments: [overLimit],
     }).some((issue) => issue.field === 'supportingDocuments'),
   );
+});
+test('wizard separates later required fields from basic-information validation', () => {
+  const incomplete = { ...requisition, justification: '', items: [] };
+  const issues = [...validateRequisition(incomplete), ...validateApiRules(incomplete)];
+  assert.equal(issues.filter((issue) => requisitionStepForField(issue.field) === 1).length, 0);
+  assert.ok(issues.some((issue) => requisitionStepForField(issue.field) === 2));
+  assert.ok(issues.some((issue) => requisitionStepForField(issue.field) === 3));
+});
+
+test('wizard keeps emergency justification in basics and delivery date in additional details', () => {
+  const issues = validateRequisition({
+    ...requisition,
+    priority: 'emergency',
+    emergencyJustification: '',
+    requiredDate: '',
+  });
+  assert.equal(
+    requisitionStepForField(
+      issues.find((issue) => issue.field === 'emergencyJustification')!.field,
+    ),
+    1,
+  );
+  assert.equal(
+    requisitionStepForField(issues.find((issue) => issue.field === 'requiredDate')!.field),
+    4,
+  );
+  assert.equal(requisitionStepForField('items.line-1.unitPrice'), 2);
+  assert.equal(requisitionStepForField('supportingDocuments'), 4);
+});
+
+test('purchase requests can continue without a cost centre', () => {
+  assert.deepEqual(validateRequisition({ ...requisition, costCentre: '' }), []);
+});
+
+
+test('requesters can submit goods and services without entering prices', () => {
+  for (const requestKind of ['goods', 'services'] as const) {
+    assert.deepEqual(validateRequisition({ ...requisition, requestKind, items: [{ ...item, unitPrice: 0 }] }), []);
+  }
 });

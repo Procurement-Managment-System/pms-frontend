@@ -1,17 +1,27 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { request, requestWithoutAuth } from '../api/client.ts';
 
-export async function listRecords<T>(path: string, signal?: AbortSignal, withoutAuth = false): Promise<T[]> {
+type CollectionLoadOptions<T> = {
+  pageSize?: number;
+  onPage?: (records: T[]) => void;
+};
+
+export async function listRecords<T>(path: string, signal?: AbortSignal, withoutAuth = false, options: CollectionLoadOptions<T> = {}): Promise<T[]> {
   const records: T[] = [];
   const apiRequest = withoutAuth ? requestWithoutAuth : request;
   let next: string | null = `${path}${path.includes('?') ? '&' : '?'}page=1`;
+  if (options.pageSize) next += `&page_size=${options.pageSize}`;
   while (next) {
     const data: T[] | { count: number; next: string | null; previous: string | null; results: T[] } =
       await apiRequest<
       T[] | { count: number; next: string | null; previous: string | null; results: T[] }
       >(next, { signal });
-    if (Array.isArray(data)) return data;
+    if (Array.isArray(data)) {
+      options.onPage?.(data);
+      return data;
+    }
     records.push(...data.results);
+    options.onPage?.([...records]);
     if (!data.next) break;
     const nextUrl: URL = new URL(data.next, window.location.origin);
     next = `${nextUrl.pathname}${nextUrl.search}`;
@@ -19,7 +29,8 @@ export async function listRecords<T>(path: string, signal?: AbortSignal, without
   return records;
 }
 
-export function useApiCollection<T extends { id: string | number }>(path: string, enabled = true, withoutAuth = false) {
+export function useApiCollection<T extends { id: string | number }>(path: string, enabled = true, withoutAuth = false, options: { pageSize?: number; progressive?: boolean } = {}) {
+  const { pageSize, progressive = false } = options;
   const [records, setRecords] = useState<T[]>([]);
   const [loadedKey, setLoadedKey] = useState('');
   const pending = useRef(false);
@@ -27,12 +38,20 @@ export function useApiCollection<T extends { id: string | number }>(path: string
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
-  const key = `${path}:${revision}`;
+  const key = `${path}:${revision}:${pageSize ?? ''}:${progressive}`;
   const loading = enabled && loadedKey !== key;
   useEffect(() => {
     if (!enabled) return;
     const controller = new AbortController();
-    listRecords<T>(path, controller.signal, withoutAuth)
+    listRecords<T>(path, controller.signal, withoutAuth, {
+      pageSize,
+      onPage: progressive ? (data) => {
+        if (!controller.signal.aborted) {
+          setRecords(data);
+          setError('');
+        }
+      } : undefined,
+    })
       .then((data) => {
         if (!controller.signal.aborted) {
           setRecords(data);
@@ -47,12 +66,12 @@ export function useApiCollection<T extends { id: string | number }>(path: string
         if (!controller.signal.aborted) setLoadedKey(key);
       });
     return () => controller.abort();
-  }, [path, revision, key, enabled, withoutAuth]);
+  }, [path, revision, key, enabled, withoutAuth, pageSize, progressive]);
   const reload = useCallback(() => setRevision((value) => value + 1), []);
   useEffect(() => {
     const changed = (event: Event) => {
       const detail = (event as CustomEvent<{ path: string; source: symbol }>).detail;
-      if (detail?.path === path && detail.source !== instance.current) reload();
+      if (detail?.path?.split('?')[0] === path.split('?')[0] && detail.source !== instance.current) reload();
     };
     window.addEventListener('greenhill:records-changed', changed);
     return () => window.removeEventListener('greenhill:records-changed', changed);

@@ -1,81 +1,57 @@
 import { useState } from 'react';
-import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from '../../components/layout/DepartmentHeadSidebar.tsx';
-import { PurchaseRequestsHeader } from '../../components/department-head/PurchaseRequestsHeader.tsx';
-import { BudgetCommitmentsTable, BudgetEmptyState, BudgetErrorState, BudgetLoadingState, BudgetPageHeader, BudgetSummaryCards, BudgetUtilizationCard } from '../../components/department-head/budgets/BudgetComponents.tsx';
-import type { BudgetMetric } from '../../api/budgets/budgetTypes.ts';
 import { useDepartmentBudget } from '../../hooks/department-head/budgets/useDepartmentBudget.ts';
+import { DepartmentHeadFrame } from '../../components/layout/DepartmentHeadFrame.tsx';
+import { BudgetEmptyState, BudgetPageHeader, BudgetSummaryCards } from '../../components/department-head/budgets/BudgetComponents.tsx';
+import type { BudgetMetric, DepartmentBudgetSnapshot } from '../../api/budgets/budgetTypes.ts';
 import '../../styles/department-head/budgets/budgets.css';
 import '../../styles/department-head/compactWorkspaceTypography.css';
+import { formatDate, formatMoney } from '../../lib/format/index.ts';
+import { SearchInput } from '../../design-system/ui/index.ts';
+
+function BudgetCommitmentsTable({ items }: { items: DepartmentBudgetSnapshot['commitments'] }) {
+  return <section className="min-w-0 overflow-hidden rounded-xl border border-line bg-panel text-content shadow-sm">
+    <div className="border-b border-line px-4 py-3"><h2 className="m-0 text-[13px] font-bold">Commitments</h2><p className="mb-0 mt-1 text-[10px] text-muted">Approved and pending requests reserving department funds</p></div>
+    <div className="w-full overflow-x-auto"><table className="w-full min-w-[650px] border-collapse text-left text-[10px]">
+      <thead><tr className="bg-table text-[9px] font-semibold uppercase tracking-wide text-muted">{['Request', 'Cost centre', 'Requester', 'Status', 'Reserved', 'Updated'].map((heading) => <th className="whitespace-nowrap px-3 py-2.5" key={heading}>{heading}</th>)}</tr></thead>
+      <tbody>{items.map((item) => <tr className="border-t border-line align-middle text-muted" key={item.id}>
+        <td className="whitespace-normal px-3 py-2.5"><strong className="block text-content">{item.reference}</strong><small className="mt-0.5 block text-subtle">{item.title}</small></td>
+        <td className="px-3 py-2.5">{item.costCentre}</td><td className="px-3 py-2.5">{item.requester}</td>
+        <td className="px-3 py-2.5"><span className={`inline-flex whitespace-nowrap rounded-full px-2 py-1 text-[9px] font-semibold ${item.status === 'Approved' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' : 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300'}`}>{item.status}</span></td>
+        <td className="px-3 py-2.5">{formatMoney(item.amount)}</td><td className="whitespace-nowrap px-3 py-2.5">{formatDate(item.date)}</td>
+      </tr>)}</tbody>
+    </table></div>
+  </section>;
+}
 
 export function DepartmentHeadBudgetsPage({
-   dark, 
-   toggleTheme, 
-   onBack, 
-   onOpenRequests,
-   onOpenDashboard,
-   onOpenApprovals,
-   onOpenReports,
-   onOpenPurchaseOrders,
-   onOpenHelp,
-   onOpenProfile,
-   onOpenRequest,
-   onOpenDetails }: {
+  dark,
+  toggleTheme,
+  onBack,
+  onOpenDetails,
+}: {
   dark: boolean;
   toggleTheme: () => void;
   onBack: () => void;
-  onOpenRequest: (id: number) => void;
   onOpenDetails: (metric: BudgetMetric) => void;
-  onOpenDashboard: () => void;
-  onOpenRequests?: () => void;
-  onOpenBudgets?: () => void;
-  onOpenApprovals?: () => void;
-  onOpenReports: () => void;
-  onOpenPurchaseOrders?: () => void;
-  onOpenHelp?: () => void;
-  onOpenProfile?: () => void;
 }) {
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [navigationNotice, setNavigationNotice] = useState('');
   const [search, setSearch] = useState('');
   const { data: budget, loading, error, reload } = useDepartmentBudget();
-  const commitmentTotal = (budget?.committed ?? 0) + (budget?.pending ?? 0);
-  const available = budget?.available ?? (budget?.allocation == null ? null : budget.allocation - commitmentTotal - (budget?.pending ?? 0));
-  const utilization = budget?.utilizationPercent ?? (budget?.allocation ? (commitmentTotal + (budget?.pending ?? 0)) / budget.allocation * 100 : null);
+  const commitmentTotal = budget ? budget.committed + (budget.pending ?? 0) : null;
+  const available = budget?.available ?? null;
+  const utilization = budget?.utilizationPercent ?? null;
   const filteredCommitments = (budget?.commitments ?? []).filter((item) => `${item.reference} ${item.title} ${item.requester} ${item.costCentre}`.toLowerCase().includes(search.trim().toLowerCase()));
 
-  function navigate(page: DepartmentHeadNavPage) {
-    setMobileNavOpen(false);
-    setNavigationNotice('');
-    if (page === 'requests') (onOpenRequests ?? onBack)();
-    else if (page === 'overview') onOpenDashboard();
-    else if (page === 'approvals') onOpenApprovals ? onOpenApprovals() : setNavigationNotice('Approvals are not available here.');
-    else if (page === 'reports') onOpenReports();
-    else if (page === 'purchase-orders') onOpenPurchaseOrders ? onOpenPurchaseOrders() : setNavigationNotice('Purchase Orders are not available here.');
-    else if (page === 'help') onOpenHelp ? onOpenHelp() : setNavigationNotice('Help & Support is not available here.');
-    else if (page === 'profile') onOpenProfile ? onOpenProfile() : setNavigationNotice('Profile is not available here.');
-  }
-
-  return <div className={`purchase-screen department-head-screen dh-budget-page ${dark ? 'theme-dark dark' : 'theme-light'}`}>
-    <DepartmentHeadSidebar activePage="budgets" dark={dark} approvalCount={0} mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} toggleTheme={toggleTheme} onNavigate={navigate} />
-    <div className="purchase-content">
-      <PurchaseRequestsHeader onOpenMenu={() => 
-        setMobileNavOpen((open) => !open)} 
-        onNotice={() => undefined} 
-        onOpenProfile={onOpenProfile} 
-        searchValue={search} 
-        onSearch={setSearch} />
-      <main className="purchase-main department-head-requests flex min-w-0 animate-[budgetFadeIn_.28s_ease-out_both] flex-col gap-3.5">
-        <BudgetPageHeader title="Budgets" onBack={onBack} />
-        {navigationNotice && <p className="m-0 rounded-lg border border-line bg-panel px-3 py-2 text-[10px] text-muted" role="status">{navigationNotice}</p>}
-        {loading && !budget ? <BudgetLoadingState /> : error ? <BudgetErrorState status={error.status} message={error.message} onRetry={reload} /> : budget && <>
-          <p className="m-0 text-[11px] text-muted">{budget.department.name} department · {budget.costCentreCount} active cost centres{budget.financialYear ? ` · ${budget.financialYear.name}` : ''}</p>
-          <BudgetSummaryCards allocation={budget.allocation} available={available} commitments={commitmentTotal} utilization={utilization} onOpen={onOpenDetails} />
-          <BudgetUtilizationCard value={utilization} onClick={() => onOpenDetails('utilization')} />
-          {budget.allocationUnavailableReason && <p className="m-0 text-[10px] text-muted" role="status">{budget.allocationUnavailableReason}</p>}
-          <label className="block"><span className="sr-only">Search commitments</span><input className="h-9 w-full rounded-md border border-line bg-panel px-3 text-[10px] text-content" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search request, requester or cost centre..." /></label>
-          {filteredCommitments.length ? <BudgetCommitmentsTable items={filteredCommitments} onViewRequest={onOpenRequest} /> : <BudgetEmptyState title={budget.commitmentsUnavailable ? 'Commitment details are unavailable' : 'No commitments'} detail={budget.commitmentsUnavailable ? 'The budget totals loaded successfully, but request details could not be retrieved. Retry to refresh the data.' : 'Submitted and approved requisitions for your department will appear here.'} />}
-        </>}
-      </main>
-    </div>
-  </div>;
+  return <DepartmentHeadFrame
+    dark={dark}
+    toggleTheme={toggleTheme}
+    activePage="budgets"
+    className="dh-budget-page"
+    mainClassName="purchase-main department-head-requests dh-budget-preview flex min-w-0 animate-[budgetFadeIn_.28s_ease-out_both] flex-col gap-4"
+  >
+        <BudgetPageHeader title="Department budgets" departmentName={budget ? `${budget.department.name} · ${budget.financialYear?.name ?? 'Current financial year'}` : undefined} onBack={onBack} backLabel="Overview" />
+        <section className="dh-budget-preview-note" role={error ? "alert" : "status"}><span>{loading ? "Loading department budget..." : error ? error.message : budget?.allocationUnavailableReason || "Live approved department budget"}</span><button type="button" onClick={reload} disabled={loading}>Refresh</button></section>
+        <BudgetSummaryCards allocation={budget?.allocation ?? null} available={available} commitments={commitmentTotal} utilization={utilization} onOpen={onOpenDetails} interactive={Boolean(budget)} />
+        <div className="dh-budget-commitments-toolbar"><div><h2>Commitment activity</h2><p>{budget ? `${budget.commitments.length} budget reservations and requests` : 'Budget activity unavailable'}</p></div><SearchInput value={search} onValueChange={setSearch} placeholder="Search request, requester or cost centre" aria-label="Search commitments" /></div>
+        {filteredCommitments.length ? <BudgetCommitmentsTable items={filteredCommitments} /> : <BudgetEmptyState title="No matching commitments" detail="Try a different request, requester or cost centre search." />}
+  </DepartmentHeadFrame>;
 }

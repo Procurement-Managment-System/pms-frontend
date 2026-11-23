@@ -37,14 +37,14 @@ async function getSidebar() {
     viteServer = await createServer({
       configFile: 'vite.config.ts',
       cacheDir: join(tmpdir(), `greenhill-pms-sidebar-vite-cache-${process.pid}`),
-      optimizeDeps: { disabled: true },
+      optimizeDeps: { noDiscovery: true, include: [] },
       server: { middlewareMode: true, hmr: false, ws: { server: rendererHttpServer } },
       appType: 'custom',
     });
   }
 
   if (!sidebarComponent) {
-    const loadedModule = await viteServer.ssrLoadModule('/src/components/layout/Sidebar.tsx');
+    const loadedModule = await viteServer.ssrLoadModule('/src/components/layout/sidebar/Sidebar.tsx');
     assert.equal(typeof loadedModule.Sidebar, 'function');
     sidebarComponent = loadedModule.Sidebar as ComponentType<SidebarProps>;
   }

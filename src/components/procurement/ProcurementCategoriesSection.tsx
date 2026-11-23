@@ -1,15 +1,18 @@
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
+import { catalogueCategories } from '../../utils/catalogueCategories.ts';
 import { ApiFeedback } from '../ui/ApiFeedback.tsx';
+import { useCurrentSessionUser } from '../../access/CurrentSessionContext.ts';
+import { accessProfileForRoles } from '../../access/roleProfiles.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   LuArrowRight,
   LuChevronLeft,
   LuChevronRight,
   LuPlus,
-  LuSearch,
   LuTrash2,
   LuX,
 } from 'react-icons/lu';
+import { SearchInput, SearchableSelect } from '../../design-system/ui/index.ts';
 
 type CategoryType = 'Goods' | 'Services';
 type CategoryStatus = 'Active' | 'Inactive';
@@ -35,6 +38,7 @@ const emptyCategory: ProcurementCategory = {
 };
 
 interface CategoryCatalogueItem {
+  categories?: string[];
   id: string;
   name: string;
   code: string;
@@ -59,6 +63,8 @@ export function ProcurementCategoriesSection({
   catalogueApiError,
   catalogueApiBusy,
 }: ProcurementCategoriesSectionProps) {
+  const session = useCurrentSessionUser();
+  const canDeleteCategory = accessProfileForRoles(session?.roles ?? [])?.id === 'system-admin';
   const lastCreateRequest = useRef(createRequest);
   const detailRef = useRef<HTMLElement>(null);
   const api = useApiCollection<ProcurementCategory>('/api/frontend/categories/');
@@ -87,7 +93,7 @@ export function ProcurementCategoriesSection({
   const pageItems = filtered.slice((page - 1) * pageSize, page * pageSize);
   const selected = categories.find((entry) => entry.id === selectedId) ?? null;
   const selectedItems = selected
-    ? catalogueItems.filter((item) => item.category === selected.name)
+    ? catalogueItems.filter((item) => catalogueCategories(item).includes(selected.name))
     : [];
 
   function openEditor(category?: ProcurementCategory) {
@@ -125,6 +131,9 @@ export function ProcurementCategoriesSection({
     if (!deleting) return;
     const remaining = categories.filter((entry) => entry.id !== deleting.id);
     if (!(await api.remove(deleting.id))) return;
+    for (const path of ['/api/catalogue/items/', '/api/frontend/catalogue/']) {
+      window.dispatchEvent(new CustomEvent('greenhill:records-changed', { detail: { path } }));
+    }
     if (selectedId === deleting.id) setSelectedId(remaining[0]?.id ?? '');
     setPage((current) => Math.min(current, Math.max(1, Math.ceil(remaining.length / pageSize))));
     setDeleting(null);
@@ -134,18 +143,11 @@ export function ProcurementCategoriesSection({
     <section className="category-section">
       <ApiFeedback {...api} />
       <div className="category-filters">
-        <label className="search-box">
-          <LuSearch size={17} />
-          <input
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value);
+        <div className="min-w-0"><SearchInput value={query} onValueChange={(value) => {
+              setQuery(value);
               setPage(1);
-            }}
-            placeholder="Search category name or code"
-          />
-        </label>
-        <select
+            }} placeholder="Search category name or code" /></div>
+        <SearchableSelect
           value={type}
           onChange={(event) => {
             setType(event.target.value);
@@ -156,8 +158,8 @@ export function ProcurementCategoriesSection({
           <option>Goods & services</option>
           <option>Goods</option>
           <option>Services</option>
-        </select>
-        <select
+        </SearchableSelect>
+        <SearchableSelect
           value={status}
           onChange={(event) => {
             setStatus(event.target.value);
@@ -168,7 +170,7 @@ export function ProcurementCategoriesSection({
           <option>All statuses</option>
           <option>Active</option>
           <option>Inactive</option>
-        </select>
+        </SearchableSelect>
       </div>
 
       <section className="card category-card">
@@ -263,10 +265,10 @@ export function ProcurementCategoriesSection({
             <button className="catalogue-edit-button" onClick={() => setViewingItems(true)}>
               View catalogue items <LuArrowRight size={14} />
             </button>
-            <button className="danger-button" onClick={() => setDeleting(selected)}>
+            {canDeleteCategory && <button className="catalogue-delete-button" onClick={() => setDeleting(selected)}>
               <span>Delete category</span>
               <LuTrash2 size={14} />
-            </button>
+            </button>}
           </div>
         </section>
       )}
@@ -314,7 +316,7 @@ export function ProcurementCategoriesSection({
                 </label>
                 <label>
                   Type
-                  <select
+                  <SearchableSelect
                     required
                     value={draft.type}
                     onChange={(event) =>
@@ -326,11 +328,11 @@ export function ProcurementCategoriesSection({
                     </option>
                     <option>Goods</option>
                     <option>Services</option>
-                  </select>
+                  </SearchableSelect>
                 </label>
                 <label>
                   Status
-                  <select
+                  <SearchableSelect
                     value={draft.status}
                     onChange={(event) =>
                       setDraft({ ...draft, status: event.target.value as CategoryStatus })
@@ -338,7 +340,7 @@ export function ProcurementCategoriesSection({
                   >
                     <option>Active</option>
                     <option>Inactive</option>
-                  </select>
+                  </SearchableSelect>
                 </label>
                 <label className="item-description">
                   Description
@@ -376,8 +378,8 @@ export function ProcurementCategoriesSection({
             <h2 id="delete-category-title">Delete {deleting.name}?</h2>
             <ApiFeedback {...api} />
             <p>
-              This removes the category from the catalogue configuration. This action cannot be
-              undone.
+              Items only in this category will be removed. Shared items stay in their other
+              categories. Past requests will be kept.
             </p>
             {deleting.itemCount > 0 && (
               <p className="delete-warning">

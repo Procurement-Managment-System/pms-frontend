@@ -1,9 +1,11 @@
-﻿import { useEffect, useMemo, useRef, useState } from 'react';
+import { adminConfigurationApi } from '../../../api/settings/systemSettings.ts';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { LuCirclePlus, LuSearch } from 'react-icons/lu';
+import { LuCirclePlus } from 'react-icons/lu';
 import type { Department, User } from '../../../types';
 import { buildDepartment, filterDepartments } from '../../../utils/departmentUtils.ts';
-import { nextRecordCode, sequentialRecordCode } from '../../../utils/recordCodes.ts';
+import { sequentialRecordCode } from '../../../utils/recordCodes.ts';
+import { SearchInput, SearchableSelect } from '../../../design-system/ui/index.ts';
 
 interface DepartmentManagementProps {
   departments: Department[];
@@ -95,7 +97,14 @@ export function DepartmentManagement({
       : undefined,
   };
 
-  function openForm(department?: Department) {
+  async function openForm(department?: Department) {
+    let generatedCode = '';
+    try {
+      if (!department) generatedCode = (await adminConfigurationApi.reserveCode('department')).code;
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : 'Could not generate a code.');
+      return;
+    }
     setEditing(department ?? null);
     const departmentIndex = department
       ? departments.findIndex((item) => item.id === department.id)
@@ -112,11 +121,7 @@ export function DepartmentManagement({
           }
         : {
             ...emptyDepartment,
-            code: nextRecordCode(
-              'DEP',
-              departments.map((item) => item.code),
-              departments.length,
-            ),
+            code: generatedCode,
             campus: campuses[0] ?? '',
           },
     );
@@ -161,7 +166,7 @@ export function DepartmentManagement({
     <div className="department-management">
       {apiLoading && (
         <p role="status" className="mb-3">
-          Loading departments from the API...
+          Loading departments...
         </p>
       )}
       {apiError && (
@@ -270,19 +275,11 @@ export function DepartmentManagement({
               </div>
 
               <div className="department-filters">
-                <label className="department-search">
-                  <LuSearch size={18} aria-hidden="true" />
-                  <input
-                    aria-label="Search department or head"
-                    placeholder="Search department or head"
-                    value={query}
-                    onChange={(event) => {
-                      setQuery(event.target.value);
+                <div className="min-w-0"><SearchInput value={query} onValueChange={(value) => {
+                      setQuery(value);
                       setPage(0);
-                    }}
-                  />
-                </label>
-                <select
+                    }} placeholder="Search department or head" aria-label="Search department or head" /></div>
+                <SearchableSelect
                   aria-label="Filter departments by campus"
                   value={campusFilter}
                   onChange={(event) => {
@@ -297,8 +294,8 @@ export function DepartmentManagement({
                       {campus}
                     </option>
                   ))}
-                </select>
-                <select
+                </SearchableSelect>
+                <SearchableSelect
                   aria-label="Filter departments by status"
                   value={statusFilter}
                   onChange={(event) => {
@@ -310,7 +307,7 @@ export function DepartmentManagement({
                   <option value="">All statuses</option>
                   <option value="active">Active</option>
                   <option value="inactive">Inactive</option>
-                </select>
+                </SearchableSelect>
               </div>
 
               <div className="campus-table-wrap">
@@ -384,7 +381,7 @@ export function DepartmentManagement({
                 </span>
                 <label>
                   Rows:{' '}
-                  <select
+                  <SearchableSelect
                     value={pageSize}
                     onChange={(event) => {
                       setPageSize(Number(event.target.value));
@@ -396,7 +393,7 @@ export function DepartmentManagement({
                         {size}
                       </option>
                     ))}
-                  </select>
+                  </SearchableSelect>
                 </label>
                 <div>
                   <button disabled={page === 0} onClick={() => setPage(page - 1)}>
@@ -558,7 +555,7 @@ export function DepartmentManagement({
             </label>
             <label>
               Department head
-              <select
+              <SearchableSelect
                 value={form.headId}
                 onChange={(event) => setForm({ ...form, headId: event.target.value })}
               >
@@ -568,11 +565,11 @@ export function DepartmentManagement({
                     {user.name} · {user.email}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </label>
             <label>
               Campus
-              <select
+              <SearchableSelect
                 required
                 value={form.campus}
                 onChange={(event) => setForm({ ...form, campus: event.target.value })}
@@ -583,7 +580,7 @@ export function DepartmentManagement({
                     {campus}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </label>
             <label className="department-description">
               Description
@@ -597,7 +594,7 @@ export function DepartmentManagement({
             {editing && (
               <label>
                 Status
-                <select
+                <SearchableSelect
                   value={form.status}
                   onChange={(event) =>
                     setForm({ ...form, status: event.target.value as Department['status'] })
@@ -605,7 +602,7 @@ export function DepartmentManagement({
                 >
                   <option>Active</option>
                   <option>Inactive</option>
-                </select>
+                </SearchableSelect>
               </label>
             )}
           </div>

@@ -2,9 +2,9 @@
 .department-head-screen {
   --dh-font-page-title: 16px;
   --dh-font-card-title: 13px;
-  --dh-font-body: 10px;
-  --dh-font-label: 9px;
-  --dh-font-caption: 8px;
+  --dh-font-body: 13px;
+  --dh-font-label: 12px;
+  --dh-font-caption: 12px;
   font-family: Montserrat, Arial, sans-serif;
   font-size: var(--dh-font-body);
 }
@@ -13,6 +13,11 @@
 .department-head-screen [role="alert"],
 .department-head-screen [role="alert"] :is(strong, span, p, small) {
   color: #b42332 !important;
+}
+
+.department-head-screen.theme-dark [role="alert"],
+.department-head-screen.theme-dark [role="alert"] :is(strong, span, p, small) {
+  color: #ffaaaa !important;
 }
 
 .department-head-screen .is-success,
@@ -62,11 +67,11 @@
 
 /* Keep request details on the same General User type scale. */
 .department-head-screen.dh-request-details-shell .request-details-page :is(p, span, a, label, button, input, select, textarea, td, th, li, dt, dd, strong, em) {
-  font-size: 10px !important;
+  font-size: 13px !important;
 }
 
 .department-head-screen.dh-request-details-shell .request-details-page small {
-  font-size: 8px !important;
+  font-size: 12px !important;
 }
 
 .department-head-screen.dh-request-details-shell .request-details-page h1 {
@@ -78,7 +83,7 @@
 }
 
 .department-head-screen.dh-request-details-shell .request-details-page :is(.text-xs, .text-sm, .text-base) {
-  font-size: 10px !important;
+  font-size: 13px !important;
 }
 
 .department-head-screen.dh-request-details-shell .request-details-page :is(.text-lg, .text-xl) {
@@ -88,3 +93,5 @@
 .department-head-screen.dh-request-details-shell .request-details-page :is(.text-2xl, .text-3xl, .text-4xl) {
   font-size: 20px !important;
 }
+
+

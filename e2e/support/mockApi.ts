@@ -1,0 +1,116 @@
+import type { Page, Route } from '@playwright/test';
+import { emptyDashboard } from '../../src/data/admin-dashboard/emptyDashboard.ts';
+import { THEME_STORAGE_KEY } from '../../src/app/preferences/useThemePreference.ts';
+
+/**
+ * Stands in for the backend inside Playwright, so browser tests run without a live API.
+ *
+ * - The session endpoint signs the browser in with the given role names (as the backend sends them).
+ * - Known endpoints get a valid empty answer (for example the admin dashboard).
+ * - Every other GET gets an empty list, or an empty page of results when it asks for a page (?page=).
+ * - Writes (POST/PUT/PATCH/DELETE) are refused, so a test can never change anything.
+ *
+ * Unknown endpoints are recorded in `unhandled` so new ones can be given realistic fixtures.
+ */
+export interface MockApiOptions {
+  /** Role names exactly as the backend sends them, e.g. ['Procurement Officer']. Empty = signed out. */
+  roles: string[];
+  name?: string;
+  /** Answers to use instead of the defaults, by path prefix, e.g. to send a broken answer on purpose. */
+  overrides?: Record<string, unknown>;
+}
+
+export interface MockApi {
+  unhandled: Set<string>;
+}
+
+const EMPTY_PAGE = { count: 0, next: null, previous: null, results: [] };
+
+/** Endpoints that return one object rather than a list. */
+const UNAVAILABLE = [
+  '/api/configuration/workspace',
+  '/api/configuration/organisation-import',
+  '/api/department/dashboard',
+  '/api/requisitions/supplier-invitations',
+  '/api/finance/budget-dashboard',
+];
+
+export async function mockApi(
+  page: Page,
+  { roles, name = 'Demo User', overrides = {} }: MockApiOptions,
+): Promise<MockApi> {
+  const unhandled = new Set<string>();
+  const user = { id: '1', email: 'demo.user@greenhill.ac.ug', name, roles };
+
+  const handler = async (route: Route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const path = url.pathname.replace(/^\/backend/, '');
+
+    if (path.startsWith('/api/auth/session')) {
+      return route.fulfill({
+        json: roles.length ? { authenticated: true, user } : { authenticated: false, user: null },
+      });
+    }
+    const override = Object.keys(overrides).find((prefix) => path.startsWith(prefix));
+    if (override && request.method() === 'GET') return route.fulfill({ json: overrides[override] });
+    if (request.method() !== 'GET') {
+      return route.fulfill({ status: 403, json: { detail: 'Browser tests cannot change data.' } });
+    }
+    if (path.startsWith('/api/frontend/dashboard')) return route.fulfill({ json: emptyDashboard });
+    if (path.startsWith('/api/users/me')) return route.fulfill({ json: {
+      username: user.name, full_name: user.name, first_name: user.name, last_name: '', email: user.email, phone: '', photo_url: '',
+    } });
+    if (path === '/api/suppliers/me/') return route.fulfill({ json: {
+      id: 1, status: 'ACTIVE', name, email: user.email, contact_person: '', phone: '', address: '',
+      registration_number: '', tax_id: '', city: '', country: '', postal_code: '', website: '', business_type: '',
+    } });
+    if (path === '/api/requisition-lookups/requester/') return route.fulfill({
+      json: { campus: '', department: '', department_name: '', message: 'No requester assignment in this test.' },
+    });
+    if (path.startsWith('/api/budget-items/')) return route.fulfill({ json: EMPTY_PAGE });
+    if (path.startsWith('/api/requisitions/budget-exceptions/')) {
+      return route.fulfill({ json: { requests: [], routes: [] } });
+    }
+    if (path.startsWith('/api/budget-submissions/options/')) {
+      return route.fulfill({ json: { schools: [], cost_centers: [], financial_years: [] } });
+    }
+    // Object (not list) endpoints whose empty shape isn't known here: answer as an unavailable
+    // server, so the page uses its own built-in fallback instead of a guessed shape.
+    if (UNAVAILABLE.some((prefix) => path.startsWith(prefix))) {
+      return route.fulfill({ status: 503, json: { detail: 'Not available in browser tests.' } });
+    }
+
+    unhandled.add(path);
+    // Paginated requests (?page=) get an empty page; everything else an empty list.
+    return route.fulfill({ json: url.searchParams.has('page') ? EMPTY_PAGE : [] });
+  };
+
+  // Only real backend addresses: /backend/... (the default API base) or /api/... at the root.
+  // A glob like **/api/** would also catch the app's own source files under src/api/.
+  await page.route(
+    (url) => url.pathname.startsWith('/backend/') || url.pathname.startsWith('/api/'),
+    handler,
+  );
+  return { unhandled };
+}
+
+/**
+ * Starts the browser's clock at a fixed date so dates on screen, and so the screenshots, are the
+ * same on every run. The clock then keeps running: a fully frozen clock stops the app from starting.
+ */
+export async function freezeTime(page: Page, iso = '2026-11-18T09:00:00+03:00') {
+  await page.clock.install({ time: new Date(iso) });
+  await page.clock.resume();
+}
+
+/** Starts the app in light or dark theme (the app reads this key on load). */
+export async function setTheme(page: Page, theme: 'light' | 'dark') {
+  await page.addInitScript(
+    ({ key, value }) => {
+      // Init scripts also run in embedded frames (such as a PDF preview), which have no storage.
+      window.localStorage?.setItem(key, value);
+    },
+    { key: THEME_STORAGE_KEY, value: theme },
+  );
+}

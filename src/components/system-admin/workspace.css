@@ -131,6 +131,106 @@
 .sa-org-grid {
   @apply grid items-start gap-5 lg:grid-cols-[260px_minmax(0,1fr)];
 }
+.sa-org-grid > * {
+  min-width: 0;
+}
+.sa-workspace .sa-tabs,
+.sa-workspace .sa-actions {
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
+}
+.sa-org-grid .sa-rail {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.sa-department-details {
+  min-width: 0;
+  white-space: normal;
+  display: grid;
+  gap: 16px;
+}
+.sa-expandable-records {
+  container-type: inline-size;
+}
+.sa-expandable-records .sa-expandable-table {
+  table-layout: fixed;
+}
+.sa-expanded-row > td {
+  background: var(--surface);
+  padding: 16px;
+}
+.sa-expanded-row > td .sa-profile span {
+  white-space: normal;
+}
+.sa-org-grid summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+.sa-form-grid fieldset {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.sa-form-grid fieldset legend {
+  padding: 0 6px;
+  font-weight: 600;
+}
+.sa-form-grid fieldset .sa-checkbox {
+  margin-top: 10px;
+}
+@container (max-width: 900px) {
+  .sa-org-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container (max-width: 640px) {
+  .sa-expandable-table,
+  .sa-expandable-table > tbody {
+    display: block;
+    width: 100%;
+  }
+  .sa-expandable-table > thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .sa-expandable-table > tbody > tr:not(.sa-expanded-row) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-bottom: 1px solid var(--line);
+  }
+  .sa-expandable-table > tbody > tr > td {
+    display: block;
+    min-width: 0;
+    max-width: none;
+    overflow-wrap: anywhere;
+  }
+  .sa-expandable-table > tbody > tr > td:first-child {
+    grid-column: 1 / -1;
+  }
+  .sa-expandable-table
+    > tbody
+    > tr:not(.sa-expanded-row)
+    > td[data-label]:not(:first-child)::before {
+    content: attr(data-label);
+    display: block;
+    font-size: var(--font-caption);
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .sa-expandable-table > tbody > .sa-expanded-row {
+    display: block;
+    width: 100%;
+  }
+  .sa-expandable-table > tbody > .sa-expanded-row > td {
+    padding: 8px;
+  }
+}
 .sa-tree-root {
   @apply mb-3 flex items-center gap-3 rounded-lg bg-surface p-3 font-semibold;
 }
@@ -148,6 +248,98 @@
 }
 .sa-tree button span {
   @apply h-3 w-3 border-b border-l border-line;
+}
+/* Purchase navigation uses one presentation for every step and theme. */
+.sa-step-list {
+  display: grid;
+  gap: 8px;
+}
+.sa-procurement-steps .sa-step-list > button {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 14px;
+  gap: 10px;
+  width: 100%;
+  margin: 0;
+  padding: 12px 10px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  color: var(--content);
+  font-size: inherit;
+  transition:
+    background-color 150ms,
+    border-color 150ms;
+}
+.sa-procurement-steps .sa-step-list > button:hover {
+  @apply border-line bg-surface;
+}
+.sa-procurement-steps .sa-step-list > button[aria-current='step'] {
+  @apply border-accent/25 bg-accent/10 text-accent;
+}
+.sa-step-icon {
+  @apply flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[10px] bg-surface text-muted;
+  font-size: 18px;
+}
+.sa-step-list > button[aria-current='step'] .sa-step-icon {
+  @apply bg-accent text-white;
+  box-shadow: 0 3px 8px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.sa-step-title {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.sa-step-title small {
+  @apply text-muted;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.sa-step-title strong {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.sa-step-list > button > svg {
+  width: 14px;
+  height: 14px;
+}
+.sa-step-children {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 8px 27px;
+  padding-left: 15px;
+  border-left: 1px solid var(--line);
+}
+.sa-procurement-steps .sa-step-children > button {
+  display: flex;
+  width: 100%;
+  margin: 0;
+  padding: 9px 10px;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.sa-step-children strong {
+  min-width: 0;
+  font-weight: 500;
+}
+.sa-step-children small {
+  @apply flex h-5 min-w-5 shrink-0 items-center justify-center rounded-md bg-surface px-1 text-muted;
+  margin-left: auto;
+  font-size: 10px;
+}
+.sa-step-children button[aria-pressed='true'] small {
+  @apply bg-accent/15 text-accent;
+}
+.sa-step-list button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sa-procurement-steps .sa-step-list > button {
+    transition: none;
+  }
 }
 .sa-metrics {
   @apply mb-5 grid gap-3 sm:grid-cols-3;
@@ -167,38 +359,24 @@
 .sa-profile b {
   @apply font-medium text-content;
 }
-.sa-linked {
-  @apply flex flex-wrap items-center gap-4;
-}
-.sa-linked > svg {
-  @apply text-accent;
-}
-.sa-linked button {
-  @apply ml-auto;
-}
 .sa-toolbar {
   @apply mb-4 flex flex-wrap items-center gap-3;
 }
 .sa-toolbar > small {
   @apply ml-auto;
 }
-.sa-search {
-  @apply flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-line bg-surface px-3;
-}
-.sa-search input {
-  @apply w-full min-w-0 border-0 bg-transparent py-2.5 text-xs outline-none;
-}
 .sa-toolbar select {
   @apply rounded-lg border border-line px-3 py-2;
 }
 .sa-table-wrap {
+  position: relative;
   @apply max-w-full overflow-x-auto;
 }
 .sa-table-wrap table {
   @apply w-full border-collapse text-left text-[11px];
 }
 .sa-table-wrap th {
-  @apply whitespace-nowrap border-y border-line bg-surface/60 px-3 py-3 text-[10px] font-medium text-muted;
+  @apply border-y border-line bg-surface/60 px-3 py-3 text-[10px] font-medium text-muted;
 }
 .sa-table-wrap td {
   @apply border-b border-line px-3 py-4 align-top;
@@ -264,6 +442,14 @@
 .sa-field input {
   @apply w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-xs text-content;
 }
+.sa-form-grid .sa-readonly-value {
+  display: block;
+  min-height: 2.5rem;
+  border-bottom: 1px solid var(--line);
+  padding: 0.65rem 0;
+  color: var(--muted);
+  user-select: text;
+}
 .sa-form-grid textarea {
   @apply min-h-20 resize-y;
 }
@@ -278,27 +464,6 @@
 }
 .sa-change > div {
   @apply flex-1;
-}
-.sa-workbench-heading {
-  @apply mb-5 flex flex-wrap items-center gap-3;
-}
-.sa-workbench-heading > .sa-badge {
-  @apply ml-auto;
-}
-.sa-policy-flow {
-  @apply mb-5 grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6;
-}
-.sa-policy-flow button {
-  @apply flex items-center gap-2 rounded-lg border border-line bg-panel p-3 text-left text-[10px];
-}
-.sa-policy-flow button[aria-pressed='true'] {
-  @apply border-accent bg-accent/10 text-accent;
-}
-.sa-policy-flow button > span {
-  @apply text-[9px] text-accent;
-}
-.sa-policy-flow svg {
-  @apply ml-auto shrink-0;
 }
 .sa-policy-banner {
   @apply mb-5 flex items-center gap-4 rounded-lg border border-accent/20 bg-accent/10 p-5;
@@ -366,29 +531,8 @@
 .sa-checkbox input {
   @apply h-4! w-4! accent-accent;
 }
-.sa-four-metrics {
-  @apply sm:grid-cols-2 xl:grid-cols-4;
-}
 .sa-selected-row {
   @apply bg-accent/5;
-}
-.sa-lifecycle {
-  @apply mb-6 grid grid-cols-2 gap-2 rounded-lg border border-line bg-surface p-4 md:grid-cols-5;
-}
-.sa-lifecycle > div {
-  @apply flex flex-col items-center gap-2 text-center text-[10px] text-muted;
-}
-.sa-lifecycle span {
-  @apply flex h-6 w-6 items-center justify-center rounded-full bg-accent/15 text-accent;
-}
-.sa-weight {
-  @apply my-5 grid grid-cols-[1fr_64px_auto] items-center gap-3 text-[11px];
-}
-.sa-weight input {
-  @apply w-full rounded-lg border border-line bg-surface p-2;
-}
-.sa-weight progress {
-  @apply col-span-3 h-2 w-full accent-accent;
 }
 .sa-event-list {
   @apply grid max-h-[650px] gap-2 overflow-y-auto;
@@ -402,15 +546,29 @@
 .sa-event-list button > span {
   @apply text-[9px] capitalize text-muted;
 }
-.sa-variables {
-  @apply mt-3 flex flex-wrap gap-2;
-}
-.sa-variables button {
-  @apply rounded border border-line bg-surface px-2 py-1 font-mono text-[9px] text-accent;
-}
 .sa-message-preview {
   @apply rounded-lg border border-line bg-surface p-4;
 }
 .sa-message-preview h3 {
   @apply mt-4 border-b border-line pb-3;
+}
+
+.sa-automatic-fields {
+  @apply rounded-lg border border-line bg-surface p-4;
+}
+.sa-automatic-fields legend {
+  @apply px-2 text-xs font-semibold text-content;
+}
+.sa-automatic-fields input[readonly] {
+  @apply bg-panel text-muted;
+}
+
+.sa-dialog .sa-section-heading {
+  @apply flex-nowrap items-start;
+}
+.sa-dialog .sa-section-heading > div {
+  @apply min-w-0;
+}
+.sa-dialog .sa-section-heading > button {
+  @apply shrink-0;
 }

@@ -1,4 +1,4 @@
-﻿# Shared application layouts
+# Shared application layouts
 
 `AppShell` owns the standard application frame: one Sidebar, one Header, page content,
 and overlays. Its styling lives in `src/styles/shell.css`. It stays mounted during
@@ -16,6 +16,11 @@ permission checks. The list of configured roles is not the signed-in user's role
 `DashboardPage` supplies administrator content. Other non-approver dashboards should
 supply their own content through these same slots instead of copying this markup or
 its CSS. Chart components, tooltips, colors, and Calendar remain reusable.
+The dashboard keeps its desktop panel arrangement on wide screens, reflows to two
+columns at 900px or narrower, and uses one column below 600px. On displays up to
+800px tall, shared typography, cards, controls, and dashboard charts use compact
+sizes. Large-screen panel heights apply only when the viewport is at least 850px
+tall.
 
 The approver dashboard will use its own shared template after its structure is
 provided. No approver dashboard or role-specific content adapters are implemented
@@ -25,3 +30,8 @@ should share the eventual approver template, with account-specific data supplied
 Shared page typography and card sizing live in `src/styles/uniformity.css`. Use its
 font, padding, radius, and metric-height tokens for new screens. Dashboard and users
 summary cards reuse `MetricCard`; tables and forms keep content-driven heights.
+
+Shared design tokens (colour, type, radius, shadow, spacing and control heights) live in
+`src/design-system/tokens.css`; `uniformity.css` keeps its existing sizes until each screen is
+refined. Templates and shared components read token values only and never define their own
+colours or pixel sizes. Dashboard templates are described in `docs/decisions/0002-two-dashboard-templates.md`.

@@ -5,7 +5,9 @@ export interface LookupOption {
   id: number;
   name: string;
   category?: string;
+  categories?: string[];
   description?: string;
+  unit?: string;
   code?: string;
   campus?: string;
   department_id?: number;
@@ -22,6 +24,13 @@ export interface LookupCategory {
 
 type Listing<T> = T[] | { results: T[]; next: string | null };
 
+export interface RequesterOrganisation {
+  campus: string;
+  department: string;
+  department_name: string;
+  message: string;
+}
+
 /** Reads organisation records and approved catalogue items for the requisition form. */
 export class LookupService {
   private readonly client: ApiClient;
@@ -34,7 +43,7 @@ export class LookupService {
     const records: T[] = [];
     for (let page = 1; ; page += 1) {
       const query = new URLSearchParams({ page: String(page), page_size: '100' });
-      const response = await this.client.get<Listing<T>>(`${path}?${query}`);
+      const response = await this.client.get<Listing<T>>(`${path}${path.includes('?') ? '&' : '?'}${query}`);
       if (Array.isArray(response)) return [...records, ...response];
       records.push(...response.results);
       if (!response.next) return records;
@@ -42,28 +51,33 @@ export class LookupService {
   }
 
   async campuses(): Promise<LookupOption[]> {
-    const records = await this.all<LookupOption>('/api/campuses/');
+    const records = await this.all<LookupOption>('/api/requisition-lookups/schools/');
     return records.filter((campus) => campus.is_active !== false);
   }
 
+  requester(): Promise<RequesterOrganisation> {
+    return this.client.get<RequesterOrganisation>('/api/requisition-lookups/requester/');
+  }
+
   async departments(): Promise<LookupOption[]> {
-    const records = await this.all<LookupOption>('/api/departments/');
+    const records = await this.all<LookupOption>('/api/requisition-lookups/departments/');
     return records.filter((department) => department.is_active !== false);
   }
 
   async costCenters(): Promise<LookupOption[]> {
-    const records = await this.all<LookupOption>('/api/cost-centers/');
+    const records = await this.all<LookupOption>('/api/requisition-lookups/cost-centers/');
     return records.filter((costCenter) => costCenter.is_active !== false);
   }
 
   async categories(): Promise<LookupCategory[]> {
-    return this.all<LookupCategory>('/api/frontend/categories/');
+    return this.all<LookupCategory>('/api/frontend/categories/?for_request=true');
   }
 
   async catalogue(kind: RequestKind, category = ''): Promise<LookupOption[]> {
     const query = new URLSearchParams({
       type: kind,
       is_active: 'true',
+      for_request: 'true',
       page_size: '100',
     });
     if (category && category !== 'Other') query.set('category', category);

@@ -1,32 +1,5 @@
-/* Budget layouts use Tailwind utilities; this keyframe supports a brief page entry fade. */
-.dh-budget-page {
-  display: grid !important;
-  grid-template-columns: 162px minmax(0, 1fr) !important;
-  height: 100dvh !important;
-  min-height: 0 !important;
-  overflow: hidden !important;
-}
-
-.dh-budget-page .department-head-sidebar {
-  position: sticky !important;
-  top: 0 !important;
-  width: 162px !important;
-  height: 100dvh !important;
-  min-height: 0 !important;
-  transform: none !important;
-}
-
-.dh-budget-page .purchase-content {
-  display: grid !important;
-  width: auto !important;
-  height: 100dvh !important;
-  min-width: 0 !important;
-  min-height: 0 !important;
-  margin: 0 !important;
-  grid-template-rows: 56px minmax(0, 1fr) !important;
-  overflow: hidden !important;
-}
-
+/* Budget layouts use Tailwind utilities; this keyframe supports a brief page entry fade.
+   The page frame (sidebar, top bar) is drawn by DepartmentHeadFrame. */
 .dh-budget-page .purchase-main {
   min-width: 0 !important;
   min-height: 0 !important;
@@ -34,30 +7,94 @@
   padding-inline: 16px !important;
 }
 
-@media (max-width: 760px) {
-  .dh-budget-page {
-    grid-template-columns: minmax(0, 1fr) !important;
-  }
+.dh-budget-preview .dh-budget-preview-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid #d9e5f2;
+  border-radius: 10px;
+  background: #f7faff;
+  padding: 10px 12px;
+  color: #5e6d82;
+  font-size: 11px;
+}
+.dh-budget-preview .dh-budget-preview-note strong { color: #345b91; }
+.dh-budget-preview .dh-budget-commitments-toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+}
+.dh-budget-preview .dh-budget-commitments-toolbar h2 { margin: 0; color: var(--content); font-size: 14px; font-weight: 700; }
+.dh-budget-preview .dh-budget-commitments-toolbar p { margin: 3px 0 0; color: var(--muted); font-size: 10px; }
+.dh-budget-preview .dh-budget-commitments-toolbar label {
+  display: flex;
+  width: min(100%, 320px);
+  min-height: 36px;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  padding: 0 10px;
+  color: var(--muted);
+}
+.dh-budget-preview .dh-budget-commitments-toolbar label svg { width: 14px; flex: none; }
+.dh-budget-preview .dh-budget-commitments-toolbar input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--content); font-size: 10px; }
+.dh-budget-preview .dh-budget-commitments-toolbar input::placeholder { color: var(--muted); }
+.theme-dark .dh-budget-preview .dh-budget-preview-note { border-color: var(--line); background: var(--panel); color: var(--muted); }
+.theme-dark .dh-budget-preview .dh-budget-preview-note strong { color: #a8c5ed; }
 
-  .dh-budget-page .department-head-sidebar {
-    position: fixed !important;
-    z-index: 30 !important;
-    width: 230px !important;
-    max-width: 85vw !important;
-    transform: translateX(-105%) !important;
-  }
+.budget-service-error {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 14px;
+  border: 1px solid #f1bcbc;
+  border-radius: 12px;
+  background: #fff7f7;
+  padding: 16px 18px;
+  color: #762d35;
+}
 
-  .dh-budget-page .department-head-sidebar.mobile-open {
-    transform: translateX(0) !important;
-  }
+.budget-service-error__icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  place-items: center;
+  border-radius: 10px;
+  background: #fde4e6;
+  color: #bd3446;
+}
 
-  .dh-budget-page .purchase-content {
-    width: 100% !important;
-  }
+.budget-service-error__copy { min-width: 0; flex: 1; }
+.budget-service-error__copy h2 { margin: 0; color: #a72e3c; font-size: 13px; font-weight: 700; }
+.budget-service-error__copy p { margin: 4px 0 0; color: #763d43; font-size: 13px; line-height: 1.5; }
+.budget-service-error__copy small { display: block; margin-top: 5px; color: #96696d; font-size: 12px; }
+.budget-service-error__retry { flex: none; border: 1px solid #385b94; border-radius: 6px; background: #435e89; padding: 8px 14px; color: white; font-size: 13px; font-weight: 600; }
+.budget-service-error__retry:hover { background: #34517f; }
 
+.department-head-screen.theme-dark .budget-service-error {
+  border-color: #683d4b;
+  background: #302632;
+  color: #f4dce0;
+}
+.department-head-screen.theme-dark .budget-service-error__icon { background: #51313e; color: #ff9cab; }
+.department-head-screen.theme-dark .budget-service-error__copy h2 { color: #ffc0c8; }
+.department-head-screen.theme-dark .budget-service-error__copy p { color: #e3c4ca; }
+.department-head-screen.theme-dark .budget-service-error__copy small { color: #c6a3aa; }
+
+@media (max-width: 1023px) {
   .dh-budget-page .purchase-main {
     padding-inline: 12px !important;
   }
+
+  .budget-service-error { align-items: flex-start; flex-wrap: wrap; }
+  .budget-service-error__copy { flex-basis: calc(100% - 52px); }
+  .budget-service-error__retry { margin-left: 52px; }
+  .dh-budget-preview .dh-budget-commitments-toolbar { align-items: stretch; flex-direction: column; }
+  .dh-budget-preview .dh-budget-commitments-toolbar label { width: 100%; }
 }
 
 @keyframes budgetFadeIn {

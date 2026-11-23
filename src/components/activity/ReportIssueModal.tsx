@@ -1,13 +1,16 @@
 import { useState, type FormEvent } from 'react';
 import { request } from '../../api/client.ts';
 import type { SupportMessage } from '../../utils/supportUtils.ts';
+import { SearchableSelect } from '../../design-system/ui/index.ts';
 
 export function ReportIssueModal({
   campuses,
+  available = true,
   onClose,
   onSubmitted,
 }: {
   campuses: string[];
+  available?: boolean;
   onClose: () => void;
   onSubmitted: () => void;
 }) {
@@ -16,6 +19,7 @@ export function ReportIssueModal({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!available) return;
     const data = Object.fromEntries(new FormData(event.currentTarget));
     setBusy(true);
     setError('');
@@ -47,25 +51,28 @@ export function ReportIssueModal({
       >
         <h2 id="ticket-create-title">Report an issue</h2>
         {error && <p role="alert" className="api-error">{error}</p>}
-        <form className="api-record-form" onSubmit={submit}>
+        {!available ? <>
+          <p>Online support requests are unavailable. Contact your administrator for help.</p>
+          <button className="secondary-button min-h-10" type="button" onClick={onClose}>Close</button>
+        </> : <form className="api-record-form" onSubmit={submit}>
           <label>
             Title
             <input name="title" required maxLength={150} />
           </label>
           <label>
             Category
-            <select name="category">
+            <SearchableSelect name="category">
               {['General', 'Access', 'Procurement', 'Approvals', 'Suppliers', 'Notifications'].map((value) => (
                 <option key={value}>{value}</option>
               ))}
-            </select>
+            </SearchableSelect>
           </label>
           <label>
             Campus
-            <select name="campus">
+            <SearchableSelect name="campus">
               <option value="">Unassigned</option>
               {campuses.map((value) => <option key={value}>{value}</option>)}
-            </select>
+            </SearchableSelect>
           </label>
           <label>
             Issue
@@ -79,7 +86,7 @@ export function ReportIssueModal({
               {busy ? 'Submitting…' : 'Submit issue'}
             </button>
           </div>
-        </form>
+        </form>}
       </section>
     </div>
   );

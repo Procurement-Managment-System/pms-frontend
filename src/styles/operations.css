@@ -1,0 +1,1523 @@
+/* A single presentation layer for operational workspaces. Existing role
+   pages retain their controls, metrics, content and data connections. */
+#root :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog)) {
+  --operations-primary: var(--color-brand-500);
+  --operations-button: var(--color-brand-500);
+  --operations-positive: #238463;
+  --operations-warning: #94650d;
+  --operations-danger: #bd4962;
+  --operations-positive-tint: #e9f7ee;
+  --operations-warning-tint: #fff4dc;
+  --operations-danger-tint: #fff0f3;
+  --operations-accent-tint: #eee9fc;
+}
+#root
+  :is(.app.operations-shell.light, .department-head-screen:not(.non-catalogue-dialog).theme-light) {
+  --surface: #f6f7f9;
+  --shell: #fcfcfb;
+  --panel: #ffffff;
+  --table: #f3f4f7;
+  --content: #20283b;
+  --muted: #626b7c;
+  --subtle: #697386;
+  --line: #e3e6ec;
+}
+#root
+  :is(.app.operations-shell.dark, .department-head-screen:not(.non-catalogue-dialog).theme-dark) {
+  --operations-primary: #b3a0ff;
+  --surface: var(--gh-dark-topbar);
+  --shell: #23283c;
+  --panel: var(--gh-dark-card);
+  --table: #30364d;
+  --content: var(--gh-dark-primary);
+  --muted: var(--gh-dark-secondary);
+  --subtle: #9ba6be;
+  --line: var(--gh-dark-border);
+  --operations-positive: #75dda8;
+  --operations-warning: #f2ca72;
+  --operations-danger: #ff9aaf;
+  --operations-positive-tint: #253e39;
+  --operations-warning-tint: #443c2e;
+  --operations-danger-tint: #462e3c;
+  --operations-accent-tint: #393058;
+}
+#root :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog)) {
+  --workspace-sidebar-width: 260px;
+  background: var(--surface);
+}
+#root .app.operations-shell:has(.app-sidebar[data-collapsed='true']) {
+  --workspace-sidebar-width: 72px;
+}
+#root :is(.operations-shell, .department-head-screen:not(.non-catalogue-dialog)) .app-sidebar {
+  background: var(--shell);
+  border-right: 1px solid var(--line);
+}
+#root :is(.operations-shell, .department-head-screen:not(.non-catalogue-dialog)) .nav-item {
+  min-height: 40px;
+  border-radius: 10px;
+  color: var(--content);
+}
+#root
+  :is(.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  .nav-item.selected {
+  background: var(--operations-accent-tint) !important;
+  color: var(--operations-primary) !important;
+  box-shadow: none;
+}
+#root
+  :is(.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  .nav-item.selected
+  :is(span, svg) {
+  color: var(--operations-primary) !important;
+  background: transparent !important;
+}
+#root
+  :is(.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  .nav-item:not(.selected):hover {
+  background: var(--table);
+}
+#root
+  :is(.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  :is(.topbar, .department-head-header) {
+  background: var(--panel);
+  border-bottom: 0;
+  min-height: 72px;
+}
+#root .operations-shell .topbar {
+  display: flex;
+  gap: 16px;
+}
+#root .operations-shell .top-actions {
+  margin-left: auto;
+}
+#root :is(.operations-shell, .department-head-screen:not(.non-catalogue-dialog)) main {
+  background: var(--surface);
+}
+#root .operations-shell .workspace-dashboard {
+  max-width: 1600px;
+  padding: 12px;
+}
+#root .operations-shell .workspace-dashboard-header h1 {
+  font-size: clamp(25px, 2.3vw, 32px);
+}
+#root .operations-shell .workspace-dashboard-header {
+  align-items: center;
+}
+#root .operations-shell .role-dashboard-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+}
+#root .operations-shell .role-dashboard-icon--violet {
+  color: var(--operations-primary);
+  background: var(--operations-accent-tint);
+}
+#root .operations-shell .role-dashboard-icon--green {
+  color: var(--operations-positive);
+  background: var(--operations-positive-tint);
+}
+#root .operations-shell .role-dashboard-icon--amber {
+  color: var(--operations-warning);
+  background: var(--operations-warning-tint);
+}
+#root .operations-shell .role-dashboard-icon--blue {
+  color: #3384b1;
+  background: #e9f4fc;
+}
+#root .operations-shell.dark .role-dashboard-icon--blue {
+  color: #8dccf1;
+  background: #2a3b50;
+}
+#root
+  :is(.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  :is(input, select, textarea) {
+  color: var(--content);
+}
+.operations-panel {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 18px;
+  background: var(--panel);
+  color: var(--content);
+}
+.operations-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.operations-panel-heading h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.operations-chart-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr 1fr;
+  gap: 18px;
+}
+.operations-bottom-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: 18px;
+}
+.operations-chart {
+  height: 230px;
+  min-width: 0;
+}
+.operations-button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--content);
+  font-weight: 600;
+  font-size: 13px;
+}
+.operations-button:hover {
+  background: var(--table);
+}
+.operations-button--primary {
+  background: var(--operations-button);
+  border-color: var(--operations-button);
+  color: #fff;
+}
+.operations-button--primary:hover {
+  background: #5937c9;
+}
+.operations-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.operations-text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--operations-primary);
+  background: transparent;
+  border: 0;
+  font-size: 13px;
+}
+.operations-empty {
+  min-height: 120px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 20px;
+  color: var(--subtle);
+  text-align: center;
+}
+.operations-empty p {
+  margin: 0;
+  color: var(--muted);
+}
+.operations-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: max-content;
+  max-width: 100%;
+  padding: 5px 9px;
+  border-radius: 99px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.operations-status i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.operations-status--success {
+  color: var(--operations-positive);
+  background: var(--operations-positive-tint);
+}
+.operations-status--warning {
+  color: var(--operations-warning);
+  background: var(--operations-warning-tint);
+}
+.operations-status--danger {
+  color: var(--operations-danger);
+  background: var(--operations-danger-tint);
+}
+.operations-status--neutral {
+  color: var(--muted);
+  background: var(--table);
+}
+.operations-table-scroll {
+  position: relative;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.operations-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+}
+.operations-table :is(td, th) {
+  padding: 14px 10px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+.operations-table th {
+  font-weight: 500;
+  color: var(--muted);
+}
+.operations-table small {
+  display: block;
+  margin-top: 5px;
+  color: var(--subtle);
+}
+.operations-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.operations-record-link {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  color: var(--content);
+  font-weight: 600;
+}
+.operations-record-link:hover {
+  color: var(--operations-primary);
+}
+.operations-icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 5px;
+  border-radius: 8px;
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+}
+.operations-icon-button:hover {
+  background: var(--table);
+}
+.operations-task {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--content);
+  text-align: left;
+}
+.operations-task > svg {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+.operations-task > span {
+  flex: 1;
+  min-width: 0;
+}
+.operations-task strong {
+  display: block;
+  font-size: 14px;
+}
+.operations-task small {
+  display: block;
+  margin-top: 5px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.operations-task p {
+  margin: 8px 0 0;
+  overflow-wrap: anywhere;
+}
+.operations-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.operations-toolbar > select {
+  min-height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 12px;
+  background: var(--panel);
+  color: var(--muted);
+}
+.operations-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.operations-contract-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  padding: 20px;
+  border-radius: 12px;
+}
+.operations-contract-summary > span:not(.operations-status) {
+  display: grid;
+  gap: 6px;
+}
+.operations-contract-summary small {
+  color: var(--muted);
+}
+.operations-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.operations-tabs button {
+  padding: 12px 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+}
+.operations-tabs button[aria-current='page'] {
+  border-bottom-color: var(--operations-primary);
+  color: var(--operations-primary);
+  font-weight: 600;
+}
+.operations-description {
+  display: grid;
+  gap: 8px;
+}
+.operations-description dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+.operations-description dd {
+  margin: 0 0 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.operations-review-record {
+  border-bottom: 1px solid var(--line);
+  padding: 16px 0;
+}
+.operations-review-record header {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.operations-review-record small {
+  color: var(--muted);
+}
+.operations-review-record p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.operations-message {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--operations-accent-tint);
+  color: var(--content);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.operations-message--error {
+  background: var(--operations-danger-tint);
+  color: var(--operations-danger);
+}
+.operations-message--warning {
+  background: var(--operations-warning-tint);
+  color: var(--operations-warning);
+}
+.operations-json {
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 12px;
+  background: var(--table);
+  font-size: 12px;
+}
+.operations-dialog {
+  width: min(720px, calc(100vw - 24px));
+  max-height: calc(100dvh - 32px);
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  color: var(--content);
+}
+.operations-dialog::backdrop {
+  background: #10152588;
+  backdrop-filter: blur(3px);
+}
+.operations-dialog form > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.operations-dialog header small {
+  color: var(--operations-primary);
+}
+.operations-dialog header h2 {
+  margin: 7px 0 0;
+}
+.operations-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.operations-field {
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  min-width: 0;
+}
+.operations-field > span {
+  color: var(--muted);
+  font-size: 13px;
+}
+.operations-field :is(input, select, textarea) {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  line-height: 1.4;
+  background: var(--surface);
+  color: var(--content);
+}
+.operations-field--wide {
+  grid-column: 1 / -1;
+}
+.operations-dialog form > footer {
+  display: flex !important;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+@media (min-width: 1280px) {
+  #root :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog)) {
+    margin: 0;
+    width: 100%;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: 0;
+  }
+  #root :is(.operations-shell, .department-head-screen:not(.non-catalogue-dialog)) .app-sidebar {
+    height: 100%;
+  }
+  #root .department-head-screen:not(.non-catalogue-dialog) .purchase-content {
+    height: 100%;
+  }
+}
+@container (max-width: 1050px) {
+  .operations-chart-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .operations-chart-grid > :last-child {
+    grid-column: 1 / -1;
+  }
+  .operations-bottom-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container (max-width: 680px) {
+  .operations-chart-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .operations-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .operations-panel {
+    padding: 14px;
+  }
+}
+@media (max-width: 1023px) {
+  #root .operations-shell .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    padding: 12px;
+  }
+  #root .operations-shell .top-actions {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  #root .operations-shell .topbar .header-role-preview {
+    flex-basis: auto;
+  }
+}
+@media (max-width: 600px) {
+  #root .operations-shell .workspace-dashboard {
+    padding: 4px;
+  }
+  .operations-dialog {
+    padding: 16px;
+  }
+  .operations-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .operations-contract-summary {
+    padding: 14px;
+  }
+  .operations-task {
+    flex-wrap: wrap;
+  }
+}
+
+body:has(.app.operations-shell.light) {
+  background: #eef0f3;
+}
+#root .operations-shell .role-dashboard section[aria-label='Dashboard summary'] > article {
+  min-height: 124px;
+  box-shadow: none;
+  border-radius: 13px;
+}
+#root .operations-shell .role-dashboard .card {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 13px;
+}
+
+#root .operations-shell .role-dashboard section[aria-label='Dashboard summary'] article .text-2xl {
+  font-size: 27px !important;
+  font-weight: 700;
+}
+
+.operations-table--compact {
+  table-layout: fixed;
+}
+.operations-table--compact th:first-child {
+  width: 35%;
+}
+.operations-table--compact th:nth-child(2) {
+  width: 23%;
+}
+.operations-table--compact th:nth-child(3) {
+  width: 23%;
+}
+.operations-table--compact th:nth-child(4) {
+  width: 19%;
+}
+.operations-table--compact td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.operations-table--compact .operations-status {
+  white-space: normal;
+}
+.operations-record-link {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.operations-task strong {
+  overflow-wrap: anywhere;
+}
+#root
+  .operations-shell
+  .role-dashboard
+  section[aria-label='Dashboard summary']
+  article:last-child
+  .text-2xl {
+  font-size: clamp(19px, 1.5vw, 25px) !important;
+}
+#root .operations-shell .app-sidebar[data-collapsed='false'] .brand-identity {
+  flex-direction: row;
+  align-items: center;
+  text-align: left;
+  gap: 10px;
+}
+#root .operations-shell .app-sidebar[data-collapsed='false'] .brand-identity-logo {
+  width: 40px !important;
+  height: 40px !important;
+}
+#root .operations-shell .app-sidebar[data-collapsed='false'] .brand-identity-statement {
+  margin: 0;
+  font-size: 14px;
+}
+
+body:has(.department-head-screen:not(.non-catalogue-dialog).theme-light) {
+  background: #eef0f3;
+}
+#root .department-head-screen:not(.non-catalogue-dialog) {
+  --purchase-ink: var(--content);
+  --purchase-muted: var(--muted);
+  --purchase-subtle: var(--subtle);
+  --purchase-line: var(--line);
+  --purchase-canvas: var(--surface);
+  --purchase-green: var(--operations-primary);
+}
+#root .department-head-screen:not(.non-catalogue-dialog) .department-overview {
+  --overview-ink: var(--content);
+  --overview-muted: var(--muted);
+  --overview-border: var(--line);
+  --overview-panel: var(--panel);
+  --overview-canvas: var(--surface);
+}
+#root
+  .department-head-screen:not(.non-catalogue-dialog)
+  :is(.purchase-sidebar, .department-head-sidebar) {
+  background: var(--shell);
+  min-height: 0;
+  border-color: var(--line);
+}
+#root .department-head-screen:not(.non-catalogue-dialog) .purchase-nav-item.is-current {
+  background: var(--operations-accent-tint) !important;
+  color: var(--operations-primary) !important;
+}
+#root
+  .department-head-screen:not(.non-catalogue-dialog)
+  .purchase-nav-item.is-current
+  :is(span, svg) {
+  background: transparent !important;
+  color: var(--operations-primary) !important;
+}
+
+#root
+  .operations-shell
+  .role-dashboard
+  section[aria-label='Dashboard summary']
+  article
+  p.text-muted {
+  font-size: 13px !important;
+}
+#root
+  .operations-shell
+  .role-dashboard
+  section[aria-label='Dashboard summary']
+  article
+  p.text-muted:last-child {
+  font-size: 12px !important;
+  line-height: 1.5;
+}
+#root .contract-workspace .operations-table :is(th, td, button, small) {
+  font-size: 13px !important;
+}
+#root .contract-workspace .operations-task small {
+  font-size: 12px !important;
+}
+/* Dedicated operational frame; original three personas retain their existing chrome. */
+#root
+  :is(.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  .operational-sidebar {
+  position: sticky;
+  top: 0;
+  width: var(--workspace-sidebar-width, 260px);
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 42px 12px 20px;
+  overflow: visible;
+  z-index: 30;
+}
+#root .operational-sidebar .brand-identity {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 6px 34px;
+  height: 48px;
+  padding: 0;
+}
+#root .operational-sidebar .brand-identity-logo {
+  width: 38px;
+  height: 38px;
+}
+#root .operational-sidebar .brand-identity-statement {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: left;
+}
+#root .operational-navigation {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+#root .operational-navigation section {
+  margin-bottom: 22px;
+}
+#root .operational-group-label {
+  margin: 0 8px 12px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+#root .operational-sidebar .nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  margin-bottom: 4px;
+  text-align: left;
+  font-size: 14px;
+  background: transparent;
+  border: 0;
+}
+#root .operational-sidebar .nav-item svg {
+  flex-shrink: 0;
+}
+#root .operational-sidebar .nav-item span {
+  white-space: nowrap;
+}
+#root .operational-sidebar-footer {
+  flex-shrink: 0;
+  padding-top: 12px;
+}
+#root .operational-account {
+  position: relative;
+  margin-top: 20px;
+}
+#root .operational-account summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  list-style: none;
+  padding: 6px;
+}
+#root .operational-account summary::-webkit-details-marker {
+  display: none;
+}
+#root .operational-avatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--operations-accent-tint);
+  color: var(--operations-primary);
+  font-weight: 600;
+}
+#root .operational-account-name {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 3px;
+}
+#root .operational-account-name strong {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+#root .operational-account-name small {
+  font-size: 11px;
+  color: var(--muted);
+}
+#root .operational-account-menu {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  width: 250px;
+  max-width: calc(100vw - 24px);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  background: var(--panel);
+  box-shadow: 0 12px 40px #0002;
+  z-index: 60;
+}
+#root .operational-account-menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px;
+  text-align: left;
+}
+#root .operational-account-menu .header-role-preview {
+  display: grid;
+  width: 100%;
+}
+#root
+  .operational-sidebar[data-collapsed='true']
+  :is(.operational-group-label, .operational-account-name, summary > svg) {
+  display: none;
+}
+#root .operational-sidebar[data-collapsed='true'] .brand-identity {
+  margin-top: 36px;
+  margin-bottom: 20px;
+}
+#root .operations-shell .topbar .profile[hidden] {
+  display: none;
+}
+#root .operations-shell .topbar {
+  border: 0;
+  padding: 20px 24px;
+  background: var(--panel);
+}
+#root .operations-shell .top-actions {
+  flex-direction: row-reverse;
+}
+#root .operations-shell .top-actions > .icon-button {
+  border-radius: 50%;
+  background: var(--surface);
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  padding: 0;
+  overflow: visible;
+}
+#root .operations-shell .top-actions > .icon-button > svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+#root .operations-shell :is(.app-shell-content, main) {
+  background: var(--panel);
+}
+#root .operations-shell .workspace-dashboard {
+  padding: 8px 24px 24px;
+}
+#root .operations-shell .workspace-dashboard-header {
+  margin-bottom: 30px;
+  align-items: center;
+}
+#root .operations-shell .workspace-dashboard-header > div:first-child > p:first-child {
+  display: none;
+}
+#root .operations-shell .workspace-dashboard-header h1 {
+  font-size: 32px;
+  font-weight: 650;
+}
+#root .operations-shell .workspace-dashboard-header h1 + p {
+  font-size: 14px;
+  margin-top: 6px;
+}
+@media (min-width: 1280px) {
+  #root .app.operations-shell {
+    --workspace-sidebar-width: 260px;
+    margin: 0;
+    width: 100%;
+    height: 100dvh;
+    border-radius: 0;
+  }
+}
+@media (max-width: 760px) {
+  #root
+    :is(.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+    .operational-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    height: 100dvh;
+    width: 260px !important;
+    transform: translateX(-100%);
+  }
+  #root
+    :is(.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+    .operational-sidebar[data-mobile-open='true'] {
+    transform: translateX(0);
+  }
+  #root .operations-shell .workspace-dashboard {
+    padding: 12px;
+  }
+  #root .operations-shell .topbar {
+    padding: 12px;
+  }
+  #root .operations-shell .workspace-dashboard-header {
+    align-items: flex-start;
+  }
+}
+@media (max-width: 1023px) {
+  #root .operations-shell .topbar {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 10px;
+  }
+  #root .operations-shell .top-actions {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
+    flex-wrap: nowrap;
+  }
+  #root .department-head-screen:not(.non-catalogue-dialog) .department-head-header {
+    display: flex;
+    flex-wrap: nowrap;
+  }
+  #root .department-head-screen:not(.non-catalogue-dialog) .department-head-header > label {
+    flex: 1;
+    min-width: 0;
+  }
+  #root .department-head-screen:not(.non-catalogue-dialog) .department-head-header-actions {
+    flex: 0 0 auto;
+    width: auto;
+  }
+}
+#root .operations-shell .workspace-dashboard {
+  background: var(--panel);
+}
+#root .operations-shell .workspace-dashboard-header h1 {
+  font-size: 32px !important;
+  line-height: 1.2 !important;
+}
+#root .operational-nav-count {
+  margin-left: auto;
+  background: var(--panel);
+  border-radius: 20px;
+  padding: 2px 7px;
+  font-size: 11px;
+}
+#root .operational-sidebar[data-collapsed='true'] .operational-nav-count {
+  display: none;
+}
+#root .operations-shell .operations-chart {
+  height: 190px;
+}
+#root .operations-shell .operations-chart-grid > .operations-panel {
+  min-height: 260px;
+}
+@media (max-width: 600px) {
+  #root .operations-shell .workspace-dashboard-header h1 {
+    font-size: 26px !important;
+  }
+}
+#root .app.operations-shell main {
+  background: var(--panel);
+}
+#root .app.operations-shell main .workspace-dashboard .workspace-dashboard-header h1 {
+  font-size: 34px !important;
+  line-height: 1.2 !important;
+}
+@media (max-width: 600px) {
+  #root .app.operations-shell main .workspace-dashboard .workspace-dashboard-header h1 {
+    font-size: 26px !important;
+  }
+}
+/* The reference backdrop is not part of the application. */
+#root
+  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  :is(.topbar, .department-head-header) {
+  border-bottom: 0;
+  box-shadow: none;
+}
+.operations-preview-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 6px 24px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.operations-preview-bar .operations-button {
+  min-height: 30px;
+  padding: 4px 10px;
+  font-size: 12px;
+}
+@media (max-width: 600px) {
+  .operations-preview-bar {
+    padding: 6px 12px;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+}
+/* One Contract Officer workspace: portfolio, action queues and an in-place detail drawer. */
+.contract-workspace-hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  padding: 28px 30px;
+  border-radius: 16px;
+  color: #fff;
+  background: linear-gradient(115deg, #332765, #6441cb 72%, #805bed);
+  overflow: hidden;
+}
+#root .operations-shell .contract-workspace-hero :is(h2, p, span, strong, svg) {
+  color: inherit;
+}
+#root .app.operations-shell .workspace-dashboard .contract-workspace-hero h2 {
+  margin: 8px 0;
+  font-size: 24px !important;
+  font-weight: 650;
+}
+.contract-workspace-hero p {
+  margin: 0;
+  max-width: 540px;
+  opacity: 0.82;
+  font-size: 13px;
+}
+#root .app.operations-shell .workspace-dashboard .contract-hero-eyebrow {
+  font-size: 11px !important;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  opacity: 0.75;
+}
+.contract-hero-total {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  min-width: 150px;
+  padding: 8px 24px;
+  border-left: 1px solid #ffffff30;
+}
+#root .operations-shell .contract-hero-total strong {
+  font-size: 36px !important;
+  line-height: 1.2;
+}
+.contract-hero-total span {
+  font-size: 12px;
+  opacity: 0.85;
+}
+.contract-focus-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.contract-focus-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 18px;
+  background: var(--panel);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    transform 0.15s;
+}
+.contract-focus-card:hover {
+  border-color: var(--operations-primary);
+  transform: translateY(-2px);
+}
+.contract-focus-card > span:nth-child(2) {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+}
+#root .app.operations-shell .workspace-dashboard .contract-focus-card small {
+  color: var(--muted);
+  font-size: 13px !important;
+}
+#root .app.operations-shell .workspace-dashboard .contract-focus-card small:last-child {
+  font-size: 11px !important;
+}
+#root .app.operations-shell .workspace-dashboard .contract-focus-card strong {
+  font-size: 26px !important;
+  line-height: 1.2;
+}
+.contract-focus-card .role-dashboard-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.contract-workspace-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 20px;
+  align-items: start;
+}
+.contract-workspace-body > * {
+  min-width: 0;
+}
+.contract-workspace-rail {
+  display: grid;
+  gap: 18px;
+}
+.contract-workspace-tabs {
+  margin: 0 0 18px;
+  overflow-x: auto;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+.contract-workspace-tabs button {
+  font-size: 12px !important;
+  padding: 10px 9px;
+}
+.contract-view-description {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 0 0 18px;
+}
+.contract-view-switch {
+  display: flex;
+  gap: 3px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 3px;
+}
+.contract-view-switch button {
+  padding: 5px 9px;
+  border-radius: 5px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.contract-view-switch button[aria-pressed='true'] {
+  background: var(--operations-accent-tint);
+  color: var(--operations-primary);
+}
+.contract-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.contract-portfolio-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--panel);
+  transition:
+    box-shadow 0.15s,
+    border-color 0.15s;
+}
+.contract-portfolio-card:hover {
+  border-color: var(--operations-primary);
+  box-shadow: 0 6px 22px #191b3c0a;
+}
+.contract-portfolio-card header {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 2px;
+  flex-wrap: wrap;
+}
+.contract-card-symbol {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--operations-accent-tint);
+  color: var(--operations-primary);
+}
+.contract-portfolio-card > small {
+  color: var(--muted);
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+.contract-portfolio-card h3 {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  font-weight: 600;
+}
+.contract-portfolio-card h3 button {
+  text-align: left;
+  color: var(--content);
+}
+.contract-portfolio-card > p {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0;
+}
+#root .operations-shell .contract-card-value {
+  font-size: 19px !important;
+  margin: 4px 0;
+}
+.contract-card-period {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 10px;
+}
+.contract-card-period progress {
+  width: 100%;
+  height: 5px;
+  appearance: none;
+  border: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--table);
+  color: var(--operations-primary);
+}
+.contract-card-period progress::-webkit-progress-bar {
+  background: var(--table);
+}
+.contract-card-period progress::-webkit-progress-value {
+  background: var(--operations-primary);
+  border-radius: 10px;
+}
+.contract-card-period progress::-moz-progress-bar {
+  background: var(--operations-primary);
+  border-radius: 10px;
+}
+.contract-card-deadline {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 11px;
+  margin: 3px 0;
+}
+#root .operations-shell .contract-card-attention {
+  padding: 7px 9px;
+  border-radius: 7px;
+  background: var(--operations-warning-tint);
+  color: var(--operations-warning);
+  font-size: 11px;
+}
+.contract-portfolio-card footer {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.contract-portfolio-card footer .operations-link {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+}
+.contract-history-button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--muted);
+}
+.contract-deadline-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 0;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+.contract-deadline-item:last-child {
+  border-bottom: 0;
+}
+.contract-deadline-date {
+  display: grid;
+  justify-items: center;
+  flex-shrink: 0;
+  width: 42px;
+  padding: 7px 4px;
+  border-radius: 8px;
+  background: var(--operations-warning-tint);
+  color: var(--operations-warning);
+}
+.contract-deadline-date strong {
+  font-size: 18px;
+}
+.contract-deadline-date small {
+  font-size: 10px;
+}
+.contract-deadline-item > span:last-child {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.contract-deadline-item > span:last-child strong {
+  font-size: 12px;
+  line-height: 1.5;
+}
+.contract-deadline-item > span:last-child small {
+  font-size: 10px;
+  color: var(--muted);
+}
+.contract-quick-actions {
+  display: grid;
+  gap: 6px;
+}
+.contract-quick-actions button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+  text-align: left;
+  font-size: 12px;
+  color: var(--content);
+}
+.contract-quick-actions button > svg:last-child {
+  margin-left: auto;
+}
+#root .operations-shell .contract-detail-drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  width: min(960px, 94vw);
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  border: 0;
+  border-left: 1px solid var(--line);
+  padding: 24px 12px;
+  background: var(--surface);
+  color: var(--content);
+  overflow-y: auto;
+  box-shadow: -12px 0 60px #0002;
+}
+.contract-detail-drawer::backdrop {
+  background: #11182b60;
+  backdrop-filter: blur(2px);
+}
+.contract-detail-drawer .workspace-dashboard {
+  padding: 12px !important;
+}
+@container (max-width:1120px) {
+  .contract-workspace-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .contract-workspace-rail {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (max-width:700px) {
+  .contract-focus-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .contract-card-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .contract-workspace-hero {
+    padding: 22px;
+    align-items: flex-start;
+  }
+  .contract-hero-total {
+    min-width: 100px;
+    padding: 8px 0 8px 16px;
+  }
+  .contract-workspace-rail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .contract-workspace-hero {
+    flex-direction: column;
+    gap: 18px;
+  }
+  .contract-hero-total {
+    display: flex;
+    gap: 10px;
+    border-left: 0;
+    border-top: 1px solid #ffffff30;
+    padding: 14px 0 0;
+    width: 100%;
+    justify-content: flex-start;
+    align-items: center;
+  }
+  .contract-workspace-hero h2 {
+    font-size: 21px;
+  }
+  #root .operations-shell .contract-detail-drawer {
+    width: 100vw;
+    padding: 12px 0;
+  }
+  .contract-focus-grid {
+    gap: 10px;
+  }
+}
+.contract-upload-steps {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0 20px;
+  color: var(--muted);
+  font-size: 12px;
+  flex-wrap: wrap;
+}
+.contract-upload-steps span[aria-current='step'] {
+  color: var(--operations-primary);
+  font-weight: 600;
+}
+.contract-document-upload {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 28px 22px;
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+  text-align: center;
+  background: var(--surface);
+}
+.contract-document-upload h3,
+.contract-document-upload p {
+  margin: 0;
+}
+.contract-document-upload .operations-field {
+  width: 100%;
+  text-align: left;
+}
+.contract-document-upload p,
+.contract-document-upload small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.contract-extraction-review {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  margin-bottom: 20px;
+}
+.contract-extraction-review > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.contract-extraction-review > div > span {
+  display: grid;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.contract-extraction-review small,
+.contract-extraction-review li {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.contract-extraction-review ul {
+  padding-left: 18px;
+  margin: 12px 0;
+}
+.contract-extraction-review summary {
+  font-size: 12px;
+  color: var(--operations-primary);
+  cursor: pointer;
+}
+.contract-extraction-review pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 1.6;
+  max-height: 230px;
+  overflow-y: auto;
+  margin-top: 12px;
+}
