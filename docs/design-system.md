@@ -40,7 +40,7 @@ Do not create a second button, card, modal, input, sidebar, or typography styles
 
 These are tokens, not numbers to repeat in page markup. `DashboardFrame` opts a page into the shared styles. Do not add a second outer padding wrapper. Dashboard cards should grow with content, not hide text in fixed heights. Wide tables scroll within their panel. Summary cards reflow to two columns and panels stack on small screens. Respect reduced motion and keep keyboard focus visible.
 
-The requester SVG uses Arial. The new dashboard contract uses Arial; legacy pages still use their current font until migrated. Do not override fonts inside individual widgets.
+The shared font token uses Montserrat, with Arial and sans-serif fallbacks. Do not override fonts inside individual widgets.
 
 ## Colors, actions and status
 
@@ -101,6 +101,19 @@ For forms, use `FormField` with `Input`, `Select`, `SearchableSelect`, `NumberIn
 All role sidebars share the navigation design. Review the main-content pilot before expanding page-content changes to Budget Holder, Finance, Procurement Officer, Department Head, Executive/CFO, Store Manager, Supplier and Board. Do not remove legacy CSS until every consumer has migrated.
 
 ## Maintenance rules
+
+### List-page tables
+
+The approved My Requests / My Drafts reference is `docs/references/request-tables-reference.png`. These pages pilot the common table structure; migrate other lists individually while preserving role-specific data and actions.
+
+- Import `ListTable`, `TableToolbar`, `SearchInput`, `Select` and buttons from `src/design-system/index.ts`. `ListTable` composes the existing `DataTable` and `Pagination`; do not build another table or pagination component for a new page.
+- Use `DashboardFrame` for one page title. Keep KPI cards only where they provide useful overview information. My Requests retains its four metrics; My Drafts has no metrics, calendar or separate filter card.
+- Give `ListTable` a short `title`, `countLabel`, domain-specific `columns`, all filtered `rows` and a stable `rowKey`. Place a `TableToolbar` inside its `toolbar` prop, with `search` on the left and `filters` on the right. Keep controls transparent with a border, labels accessible and actions clearly named.
+- Filter the full fetched collection before passing rows. Pass `pageResetKey={JSON.stringify([search, ...filterValues])}` so every filter change, including clearing a filter, returns to page one. The default page size is five, matching the reference; use `pageSize` when a reviewed page needs a different density. Background refresh preserves the current page; deleting its final row clamps to the last available page.
+- Keep loading, empty and load-error states inside the table and pass `onRetry`. Action errors should leave rows available for correction and retry. Never hide draft editing because a submission failed.
+- Keep workflow status separate from urgency. My Requests filters by department and status. Every saved draft has status `DRAFT`, so My Drafts filters by Normal / Emergency using the existing `is_emergency` field. Preserve Edit, Submit and confirmed Delete actions.
+- Draft-list Submit calls `onEditDraft(id, 'review')`, navigating to the saved form with `?step=review`. Forward `startAtReview` through `CreateRequisitionPage`; the form opens at Review & Submit only for a saved draft. Edit opens at Basic information as before. Opening review must not write or submit anything. The user can edit each section and the final button validates all steps, saves changes, submits through the existing service and shows confirmation only after the API succeeds. Department Head retains the owner-scoped service. Back to drafts returns to the draft list, where submitted records no longer appear.
+- Retain the shared page gutter and tokenized panel padding. Toolbars wrap on narrow screens; wide tables scroll inside their panel rather than stretching the page. Use semantic status badges, real icons and the existing outline buttons.
 
 ### Requisition form content
 

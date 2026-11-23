@@ -111,6 +111,96 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+function completeDraft() {
+  return {
+    id: 42,
+    status: 'DRAFT',
+    title: 'Saved clinic supplies',
+    campus: 'GreenHill Academy',
+    department: 7,
+    category: 'Medical',
+    request_type: 'goods',
+    required_date: '2030-01-10',
+    justification: 'Keep the school clinic stocked for the new term.',
+    comments: 'Deliver to clinic.',
+    items: [
+      {
+        id: 1,
+        catalogue_item: 7,
+        item_name: 'Medical tape',
+        notes: 'Clinic supplies',
+        quantity: 3,
+        unit: 'Each',
+      },
+    ],
+    attachments: [{ id: 5, original_name: 'evidence.pdf', file: '/evidence.pdf' }],
+  };
+}
+
+it.each([false, true])(
+  'reviews a saved draft before submitting with owner scope %s',
+  async (ownerScoped) => {
+    mocks.get.mockResolvedValue(completeDraft());
+    const submitted = vi.fn();
+    render(
+      <CreateRequisitionForm
+        ownerScoped={ownerScoped}
+        draftId={42}
+        startAtReview
+        onCancel={vi.fn()}
+        onSubmitted={submitted}
+      />,
+    );
+    await screen.findByText('Saved clinic supplies');
+    expect(screen.getByRole('heading', { name: 'Review & Submit' })).toBeVisible();
+    expect(mocks.save).not.toHaveBeenCalled();
+    expect(mocks.submit).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Edit basic information' }));
+    await userEvent.clear(screen.getByLabelText('Requisition title'));
+    await userEvent.type(screen.getByLabelText('Requisition title'), 'Updated clinic supplies');
+    await userEvent.click(screen.getByRole('button', { name: 'Review & Submit' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Submit requisition' }));
+    await screen.findByRole('heading', { name: 'Requisition submitted' });
+    expect(ownerScoped ? mocks.ownerSave : mocks.save).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Updated clinic supplies' }),
+      42,
+    );
+    expect(mocks.submit).toHaveBeenCalledWith(42);
+    expect(submitted).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'View requisition' }));
+    expect(submitted).toHaveBeenCalledWith(42);
+  },
+);
+
+it('takes an incomplete reviewed draft to its missing date before any API write', async () => {
+  mocks.get.mockResolvedValue({ ...completeDraft(), required_date: null });
+  render(<CreateRequisitionForm draftId={42} startAtReview onCancel={vi.fn()} />);
+  await screen.findByText('Saved clinic supplies');
+  await userEvent.click(screen.getByRole('button', { name: 'Submit requisition' }));
+  expect(screen.getByLabelText('When do you need this?')).toHaveAttribute('aria-invalid', 'true');
+  expect(mocks.save).not.toHaveBeenCalled();
+  expect(mocks.submit).not.toHaveBeenCalled();
+});
+
+it('keeps reviewed details and retry available after the server rejects submission', async () => {
+  mocks.get.mockResolvedValue(completeDraft());
+  mocks.submit.mockRejectedValueOnce(new Error('Approval route unavailable'));
+  render(<CreateRequisitionForm draftId={42} startAtReview onCancel={vi.fn()} />);
+  await screen.findByText('Saved clinic supplies');
+  await userEvent.click(screen.getByRole('button', { name: 'Submit requisition' }));
+  await waitFor(() =>
+    expect(
+      screen
+        .getAllByRole('alert')
+        .some((alert) => alert.textContent?.includes('Approval route unavailable')),
+    ).toBe(true),
+  );
+  expect(screen.queryByRole('heading', { name: 'Requisition submitted' })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Edit basic information' })).toBeEnabled();
+  await userEvent.click(screen.getByRole('button', { name: 'Submit requisition' }));
+  await screen.findByRole('heading', { name: 'Requisition submitted' });
+});
+
 async function basic(kind = 'goods') {
   fireEvent.change(screen.getByLabelText('When do you need this?'), {
     target: { value: '2030-01-10' },

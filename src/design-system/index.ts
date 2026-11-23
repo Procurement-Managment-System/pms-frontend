@@ -9,3 +9,4 @@ export {
   DashboardTable,
 } from '../components/dashboard/index.ts';
 export { dashboardContent } from './content.ts';
+export { ListTable, TableToolbar, type ListTableProps } from '../components/data/ListTable.tsx';

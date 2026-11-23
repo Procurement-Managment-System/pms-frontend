@@ -2191,22 +2191,18 @@
   box-shadow: 0 1px 3px rgb(0 0 0 / 18%);
 }
 
-/* Keep the established accent colors on admin, requester, and drafts KPIs in dark mode. */
-.app.app-shell:not(.light) .dashboard-page .stat.metric-card,
-.app.app-shell:not(.light) .drafts-page .metric-card {
+/* Keep the established accent colors on dashboard KPIs in dark mode. */
+.app.app-shell:not(.light) .dashboard-page .stat.metric-card {
   background: var(--color-brand-500) !important;
   color: #fff !important;
 }
-.app.app-shell:not(.light) .dashboard-page .stat.metric-card.green,
-.app.app-shell:not(.light) .drafts-page .metric-card.green {
+.app.app-shell:not(.light) .dashboard-page .stat.metric-card.green {
   background: #4bc576 !important;
 }
-.app.app-shell:not(.light) .dashboard-page .stat.metric-card.yellow,
-.app.app-shell:not(.light) .drafts-page .metric-card.yellow {
+.app.app-shell:not(.light) .dashboard-page .stat.metric-card.yellow {
   background: #b68b34 !important;
 }
-.app.app-shell:not(.light) .dashboard-page .stat.metric-card.lavender,
-.app.app-shell:not(.light) .drafts-page .metric-card.lavender {
+.app.app-shell:not(.light) .dashboard-page .stat.metric-card.lavender {
   background: #e9607c !important;
 }
 .app.app-shell:not(.light) :is(article, section, div)[class*="bg-surface"]:is(.rounded-lg, .rounded-xl, .rounded-2xl),

@@ -1,6 +1,7 @@
-import { LuArrowDownRight } from 'react-icons/lu';
+import type { ReactNode } from 'react';
+import { LuArrowDownRight, LuArrowUpRight } from 'react-icons/lu';
 import type { RequisitionRecord } from '../../api/requisitions/requisitions.ts';
-import { Badge, Button } from '../../design-system/ui/index.ts';
+import { Badge, Button, ListTable } from '../../design-system/index.ts';
 import { formatDate, formatMoney } from '../../lib/format/index.ts';
 import { requisitionAmount } from '../../lib/requisitions/index.ts';
 import { requisitionStatus } from '../../lib/status/index.ts';
@@ -19,22 +20,29 @@ export interface RequestListTableProps {
   onViewRequest: (id: number) => void;
   /** finance: cost, status and stage for reviewers; requester: department, category and items. */
   look?: 'requester' | 'finance';
+  /** Opt in to the approved list-page panel without changing other list consumers. */
+  layout?: 'standard' | 'list';
+  toolbar?: ReactNode;
+  pageResetKey?: string;
+  onRetry?: () => void;
 }
 
 type Column = DataTableColumn<RequisitionRecord>;
 
-const view = (onViewRequest: (id: number) => void): Column => ({
+const view = (onViewRequest: (id: number) => void, compact = false): Column => ({
   key: 'action',
   header: 'Action',
   cell: (item) => (
     <Button
       size="sm"
       variant="outline"
-      iconEnd={<LuArrowDownRight aria-hidden="true" />}
+      iconEnd={
+        compact ? <LuArrowUpRight aria-hidden="true" /> : <LuArrowDownRight aria-hidden="true" />
+      }
       aria-label={`View request ${requestCode(item.id)}`}
       onClick={() => onViewRequest(item.id)}
     >
-      View request
+      {compact ? 'View' : 'View request'}
     </Button>
   ),
 });
@@ -56,7 +64,11 @@ const status: Column = {
   cell: (item) => <StatusBadge status={requisitionStatus(item.status)} />,
 };
 
-function columnsFor(look: 'requester' | 'finance', onViewRequest: (id: number) => void): Column[] {
+function columnsFor(
+  look: 'requester' | 'finance',
+  onViewRequest: (id: number) => void,
+  compact = false,
+): Column[] {
   if (look === 'finance') {
     return [
       {
@@ -116,7 +128,7 @@ function columnsFor(look: 'requester' | 'finance', onViewRequest: (id: number) =
       cell: (item) => formatDate(item.updated_at),
     },
     status,
-    view(onViewRequest),
+    view(onViewRequest, compact),
   ];
 }
 
@@ -129,7 +141,30 @@ export function RequestListTable({
   emptyMessage,
   onViewRequest,
   look = 'requester',
+  layout = 'standard',
+  toolbar,
+  pageResetKey,
+  onRetry,
 }: RequestListTableProps) {
+  if (layout === 'list') {
+    return (
+      <ListTable
+        title={heading}
+        label={heading}
+        countLabel={`${requests.length} ${requests.length === 1 ? 'request' : 'requests'}`}
+        toolbar={toolbar}
+        pageResetKey={pageResetKey}
+        rows={requests}
+        rowKey={(item) => item.id}
+        columns={columnsFor(look, onViewRequest, true)}
+        minWidthClass="min-w-240"
+        loading={loading && !requests.length}
+        error={error}
+        onRetry={onRetry}
+        empty={{ title: emptyMessage }}
+      />
+    );
+  }
   return (
     <DashboardPanel
       title={heading}

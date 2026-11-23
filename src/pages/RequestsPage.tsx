@@ -1,15 +1,22 @@
-import { requestCode } from '../utils/recordCodes.ts';
 import { useEffect, useMemo, useState } from 'react';
+import { LuClipboardList, LuClock, LuPackageCheck, LuTriangleAlert } from 'react-icons/lu';
 import {
-  LuArrowUpRight,
-  LuClipboardList,
-  LuRotateCcw,
-  LuTruck,
-  } from 'react-icons/lu';
-import { requisitionsApi, resolveRequesterVisibleStatuses, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
-import '../styles/requests/requests.css';
+  requisitionsApi,
+  resolveRequesterVisibleStatuses,
+  type RequisitionRecord,
+} from '../api/requisitions/requisitions.ts';
 import { RequestListTable } from '../components/Requests/RequestListTable.tsx';
-import { SearchInput, SearchableSelect } from '../design-system/ui/index.ts';
+import {
+  DashboardFrame,
+  DashboardMetricCard,
+  SearchInput,
+  SearchableSelect,
+  Select,
+  TableToolbar,
+} from '../design-system/index.ts';
+import { requestCode } from '../utils/recordCodes.ts';
+import '../styles/requests/requests.css';
+import '../styles/requests/requestLists.css';
 
 interface RequestsPageProps {
   onViewRequest: (id: number) => void;
@@ -17,27 +24,31 @@ interface RequestsPageProps {
   financeView?: boolean;
 }
 
-
-
-
-export function RequestsPage({ onViewRequest, requestTitle = 'Requests', financeView = false }: RequestsPageProps) {
+export function RequestsPage({
+  onViewRequest,
+  requestTitle = 'My requests',
+  financeView = false,
+}: RequestsPageProps) {
   const [requests, setRequests] = useState<RequisitionRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('All statuses');
-  const [requestType, setRequestType] = useState('All categories');
   const [department, setDepartment] = useState('All Departments');
   const [revision, setRevision] = useState(0);
-  const [monthWindow] = useState(() => new Date());
 
   useEffect(() => {
     const controller = new AbortController();
-    (financeView ? requisitionsApi.listAll(controller.signal) : requisitionsApi.list(controller.signal))
+    (financeView
+      ? requisitionsApi.listAll(controller.signal)
+      : requisitionsApi.list(controller.signal)
+    )
       .then(async (records) => {
+        const visible = financeView
+          ? records
+          : await resolveRequesterVisibleStatuses(records, controller.signal);
         if (!controller.signal.aborted) {
-          setRequests(financeView ? records : await resolveRequesterVisibleStatuses(records, controller.signal));
-          if (controller.signal.aborted) return;
+          setRequests(visible);
           setError('');
         }
       })
@@ -52,13 +63,14 @@ export function RequestsPage({ onViewRequest, requestTitle = 'Requests', finance
   }, [financeView, revision]);
 
   useEffect(() => {
-    const refreshRequests = (event: Event) => {
-      if ((event as CustomEvent<{ path: string }>).detail?.path === '/api/requisitions/')
-        setRevision((current) => current + 1);
-    };
     const refresh = () => setRevision((current) => current + 1);
-    const refreshWhenVisible = () => { if (!document.hidden) refresh(); };
-    const timer = window.setInterval(() => { if (!document.hidden) refresh(); }, 30_000);
+    const refreshRequests = (event: Event) => {
+      if ((event as CustomEvent<{ path: string }>).detail?.path === '/api/requisitions/') refresh();
+    };
+    const refreshWhenVisible = () => {
+      if (!document.hidden) refresh();
+    };
+    const timer = window.setInterval(refreshWhenVisible, 30_000);
     window.addEventListener('greenhill:records-changed', refreshRequests);
     document.addEventListener('visibilitychange', refreshWhenVisible);
     return () => {
@@ -85,285 +97,190 @@ export function RequestsPage({ onViewRequest, requestTitle = 'Requests', finance
         (status === 'Returned' && ['RETURNED', 'RETURNED_FOR_REVISION'].includes(item.status)) ||
         (status === 'Rejected' && item.status === 'REJECTED') ||
         (status === 'Delivered' && ['DELIVERED', 'VERIFIED', 'DISPUTED'].includes(item.status));
-      const matchesType =
-        requestType === 'All categories' || item.request_type_display === requestType;
-      const matchesDepartment = department === 'All Departments' || item.department_name === department;
-      return matchesSearch && matchesStatus && matchesType && matchesDepartment;
+      return (
+        matchesSearch &&
+        matchesStatus &&
+        (department === 'All Departments' || item.department_name === department)
+      );
     });
-  }, [requests, requestType, search, status, department]);
+  }, [requests, search, status, department]);
 
-  const departments = [...new Set(requests.map((item) => item.department_name).filter(Boolean))].sort();
-  const pendingCount = requests.filter((item) => ['SUBMITTED', 'RECEIVED'].includes(item.status)).length;
+  const departments = [
+    ...new Set(requests.map((item) => item.department_name).filter(Boolean)),
+  ].sort();
+  const pendingCount = requests.filter((item) =>
+    ['SUBMITTED', 'RECEIVED'].includes(item.status),
+  ).length;
   const approvedCount = requests.filter((item) => item.status === 'APPROVED').length;
   const declinedCount = requests.filter((item) => item.status === 'REJECTED').length;
-
-  const inProgress = requests.filter((item) => ![
-    'DRAFT', 'RETURNED', 'RETURNED_FOR_REVISION', 'REJECTED', 'DELIVERED', 'VERIFIED', 'DISPUTED',
-  ].includes(item.status)).length;
-  const drafts = requests.filter((item) => item.status === 'DRAFT').length;
-  const returned = requests.filter((item) => ['RETURNED', 'RETURNED_FOR_REVISION'].includes(item.status)).length;
-  const rejected = requests.filter((item) => item.status === 'REJECTED').length;
-  const returnedOrRejected = returned + rejected;
+  const inProgress = requests.filter(
+    (item) =>
+      ![
+        'DRAFT',
+        'RETURNED',
+        'RETURNED_FOR_REVISION',
+        'REJECTED',
+        'DELIVERED',
+        'VERIFIED',
+        'DISPUTED',
+      ].includes(item.status),
+  ).length;
+  const returnedOrRejected = requests.filter((item) =>
+    ['RETURNED', 'RETURNED_FOR_REVISION', 'REJECTED'].includes(item.status),
+  ).length;
   const delivered = requests.filter((item) =>
     ['DELIVERED', 'VERIFIED', 'DISPUTED'].includes(item.status),
   ).length;
-  const statusSlices = [
-    { count: inProgress, color: '#f0ba39' },
-    { count: returned, color: '#ec9c3d' },
-    { count: rejected, color: '#ef6981' },
-    { count: delivered, color: '#2aa4dd' },
-    { count: drafts, color: '#9ba6b9' },
-  ];
-  let statusOffset = 0;
-  const statusGradient = requests.length
-    ? `conic-gradient(${statusSlices.map(({ count, color }) => {
-      const start = statusOffset;
-      statusOffset += (count / requests.length) * 100;
-      return `${color} ${start}% ${statusOffset}%`;
-    }).join(', ')})`
-    : 'var(--line)';
-  const monthCounts = useMemo(() => {
-    const now = monthWindow;
-    const months = Array.from({ length: 6 }, (_, index) => {
-      const date = new Date(now.getFullYear(), now.getMonth() - 5 + index, 1);
-      return {
-        label: new Intl.DateTimeFormat('en', { month: 'short' }).format(date),
-        year: date.getFullYear(),
-        month: date.getMonth(),
-        count: 0,
-      };
-    });
-    for (const item of requests) {
-      const date = new Date(item.created_at);
-      const month = months.find(
-        (entry) => entry.year === date.getFullYear() && entry.month === date.getMonth(),
-      );
-      if (month) month.count += 1;
-    }
-    return months;
-  }, [monthWindow, requests]);
-  const maximumMonthCount = Math.max(1, ...monthCounts.map((month) => month.count));
+  const retry = () => {
+    setLoading(true);
+    setError('');
+    setRevision((current) => current + 1);
+  };
 
-  return (
-    <section className="requests-page" aria-labelledby="requests-page-title">
-      {!financeView && <header className="requests-heading">
-        <div>
-          <h1 id="requests-page-title">{requestTitle}</h1>
-          <p>Explore submitted requests, review their status and track progress.</p>
-        </div>
-        <span className="requests-date-range">
-          {requests.length ? `${requests.length} total requests` : 'Request overview'}
-        </span>
-      </header>}
-
-      {financeView ? <section className="requests-finance-filters" aria-label="Filter requests">
-        <div className="requests-finance-tabs" role="tablist" aria-label="Request status">
-          {[['All', 'All statuses', requests.length], ['Pending', 'Under review', pendingCount], ['Approved', 'Approved', approvedCount], ['Declined', 'Rejected', declinedCount]].map(([label, value, count]) => <button type="button" key={label} className={status === value ? 'is-active' : ''} onClick={() => setStatus(String(value))}>{label} ({count})</button>)}
-        </div>
-        <div className="min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder="Search requisitions…" aria-label="Search requisitions" /></div>
-        <label className="requests-finance-department"><span className="sr-only">Filter by department</span><SearchableSelect value={department} onChange={(event) => setDepartment(event.target.value)}><option>All Departments</option>{departments.map((name) => <option key={name}>{name}</option>)}</SearchableSelect></label>
-      </section> : <section className="requests-filter-panel" aria-label="Filter requests">
-        <div className="requests-filter-heading">
-          <h2>Filter requests</h2>
-          <button
-            type="button"
-            className="requests-reset"
-            onClick={() => {
-              setStatus('All statuses');
-              setRequestType('All categories');
-              setSearch('');
-            }}
-          >
-            Reset filters
-          </button>
-        </div>
-        <div className="min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder="Search request ID, item or department" aria-label="Search requests" /></div>
-        <label>
-          <span className="sr-only">Filter by status</span>
-          <SearchableSelect value={status} onChange={(event) => setStatus(event.target.value)}>
-            <option>All statuses</option>
-            <option>Under review</option>
-            <option>Approved</option>
-            <option>Returned</option>
-            <option>Rejected</option>
-            <option>Draft</option>
-            <option>Delivered</option>
-          </SearchableSelect>
-        </label>
-        <label>
-          <span className="sr-only">Filter by category</span>
-          <SearchableSelect value={requestType} onChange={(event) => setRequestType(event.target.value)}>
-            <option>All categories</option>
-            <option>Goods</option>
-            <option>Services</option>
-          </SearchableSelect>
-        </label>
-      </section>}
-
-      {error && (
-        <div className="requests-message requests-message--error" role="alert">
-          <span>{error}</span>
-          <button
-            type="button"
-            className="secondary-button"
-            onClick={() => {
-              setLoading(true);
-              setError('');
-              setRevision((current) => current + 1);
-            }}
-          >
-            Try again
-          </button>
-        </div>
-      )}
-
-      {!financeView && <section className="requests-stat-grid" aria-label="Request summary">
-        <article className="requests-stat-card">
-          <span>Total requests</span>
-          <strong>{loading ? '—' : requests.length}</strong>
-          <small>{financeView ? 'Requests accessible to Finance' : 'Your requests across all statuses'}</small>
-          <LuClipboardList aria-hidden="true" />
-        </article>
-        <article className="requests-stat-card requests-stat-card--progress">
-          <span>In progress</span>
-          <strong>{loading ? '-' : inProgress}</strong>
-          <small>Moving through approval and fulfilment</small>
-          <LuArrowUpRight aria-hidden="true" />
-        </article>
-        <article className="requests-stat-card requests-stat-card--delivered">
-          <span>Delivered</span>
-          <strong>{loading ? '—' : delivered}</strong>
-          <small>Delivered or awaiting verification</small>
-          <LuTruck aria-hidden="true" />
-        </article>
-        <article className="requests-stat-card requests-stat-card--returned">
-          <span>Returned / rejected</span>
-          <strong>{loading ? '-' : returnedOrRejected}</strong>
-          <small>Returned for changes or rejected</small>
-          <LuRotateCcw aria-hidden="true" />
-        </article>
-      </section>}
-
-      {!financeView && <section className="requests-insight-grid" aria-label="Request analytics">
-        <article className="requests-panel requests-trend-panel">
-          <div className="requests-panel-heading">
-            <div>
-              <h2>Request trend</h2>
-              <p>Requests created in the last six months</p>
-            </div>
-            <span className="requests-chart-key">
-              <i /> Requests
-            </span>
-          </div>
-          <div className="requests-trend-chart" role="img" aria-label="Monthly request counts">
-            {monthCounts.map((month) => (
-              <div className="requests-trend-column" key={`${month.year}-${month.month}`}>
-                <strong>{month.count}</strong>
-                <div>
-                  <span
-                    style={{ height: `${Math.max(6, (month.count / maximumMonthCount) * 100)}%` }}
-                  />
-                </div>
-                <small>{month.label}</small>
-              </div>
+  // Finance retains its review controls and columns during this requester pilot.
+  if (financeView) {
+    return (
+      <section className="requests-page" aria-label={requestTitle}>
+        <section className="requests-finance-filters" aria-label="Filter requests">
+          <div className="requests-finance-tabs" role="tablist" aria-label="Request status">
+            {[
+              ['All', 'All statuses', requests.length],
+              ['Pending', 'Under review', pendingCount],
+              ['Approved', 'Approved', approvedCount],
+              ['Declined', 'Rejected', declinedCount],
+            ].map(([label, value, count]) => (
+              <button
+                type="button"
+                key={label}
+                className={status === value ? 'is-active' : ''}
+                onClick={() => setStatus(String(value))}
+              >
+                {label} ({count})
+              </button>
             ))}
           </div>
-        </article>
-        <article className="requests-panel requests-breakdown-panel">
-          <div className="requests-panel-heading">
-            <div>
-              <h2>Request status</h2>
-              <p>Current status of all requests</p>
-            </div>
-          </div>
-          <div className="requests-breakdown">
-            <div
-              className="requests-donut"
-              aria-hidden="true"
-              style={{
-                background: statusGradient,
-              }}
+          <SearchInput
+            value={search}
+            onValueChange={setSearch}
+            placeholder="Search requisitions…"
+            aria-label="Search requisitions"
+          />
+          <label className="requests-finance-department">
+            <span className="sr-only">Filter by department</span>
+            <SearchableSelect
+              value={department}
+              onChange={(event) => setDepartment(event.target.value)}
             >
-              <div>
-                <strong>{requests.length}</strong>
-                <small>{requests.length === 1 ? 'request' : 'requests'}</small>
-              </div>
-            </div>
-            <ul>
-              <li>
-                <i className="is-progress" />
-                <span>In progress</span>
-                <strong>{inProgress}</strong>
-              </li>
-              <li>
-                <i className="is-delivered" />
-                <span>Delivered</span>
-                <strong>{delivered}</strong>
-              </li>
-              <li><i className="is-returned" /><span>Returned</span><strong>{returned}</strong></li>
-              <li><i className="is-rejected" /><span>Rejected</span><strong>{rejected}</strong></li>
-              <li>
-                <i className="is-draft" />
-                <span>Drafts</span>
-                <strong>{drafts}</strong>
-              </li>
-            </ul>
+              <option>All Departments</option>
+              {departments.map((name) => (
+                <option key={name}>{name}</option>
+              ))}
+            </SearchableSelect>
+          </label>
+        </section>
+        {error && (
+          <div className="requests-message requests-message--error" role="alert">
+            <span>{error}</span>
+            <button type="button" className="secondary-button" onClick={retry}>
+              Try again
+            </button>
           </div>
-        </article>
-        <article className="requests-panel requests-category-panel">
-          <div className="requests-panel-heading">
-            <div>
-              <h2>Most requested items</h2>
-              <p>Items included in submitted requests</p>
-            </div>
-          </div>
-          {(() => {
-            const counts = new Map<string, number>();
-            requests
-              .filter((item) => ['SUBMITTED', 'APPROVED', 'RECEIVED'].includes(item.status))
-              .forEach((item) =>
-                item.items.forEach((line) => {
-                  counts.set(
-                    line.catalogue_item_name,
-                    (counts.get(line.catalogue_item_name) ?? 0) + line.quantity,
-                  );
-                }),
-              );
-            const popular = [...counts.entries()]
-              .sort((left, right) => right[1] - left[1])
-              .slice(0, 4);
-            const max = Math.max(1, ...popular.map(([, count]) => count));
-            return popular.length ? (
-              <ul className="requests-popular-items">
-                {popular.map(([name, count]) => (
-                  <li key={name}>
-                    <span title={name}>{name}</span>
-                    <i>
-                      <b style={{ width: `${(count / max) * 100}%` }} />
-                    </i>
-                    <strong>{count}</strong>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="requests-chart-empty">No requested items yet.</p>
-            );
-          })()}
-        </article>
-      </section>}
+        )}
+        <RequestListTable
+          title="Request list"
+          requests={visibleRequests}
+          loading={loading}
+          error={error ? 'Requests could not be loaded.' : undefined}
+          emptyMessage="No requests match these filters."
+          onViewRequest={onViewRequest}
+          look="finance"
+        />
+      </section>
+    );
+  }
 
+  return (
+    <DashboardFrame title={requestTitle} className="request-list-page">
+      <section className="request-list-metrics" aria-label="Request summary">
+        <DashboardMetricCard
+          label="Total requests"
+          value={loading ? '—' : requests.length}
+          icon={LuClipboardList}
+          tone="brand"
+        />
+        <DashboardMetricCard
+          label="In progress"
+          value={loading ? '—' : inProgress}
+          icon={LuClock}
+          tone="success"
+        />
+        <DashboardMetricCard
+          label="Delivered"
+          value={loading ? '—' : delivered}
+          icon={LuPackageCheck}
+          tone="warning"
+        />
+        <DashboardMetricCard
+          label="Returned / rejected"
+          value={loading ? '—' : returnedOrRejected}
+          icon={LuTriangleAlert}
+          tone="danger"
+        />
+      </section>
       <RequestListTable
-        title="Request list"
+        title="Requests"
+        layout="list"
         requests={visibleRequests}
         loading={loading}
-        error={error ? 'Requests could not be loaded.' : undefined}
-        emptyMessage="No requests match these filters."
+        error={error || undefined}
+        onRetry={retry}
+        pageResetKey={JSON.stringify([search, department, status])}
+        toolbar={
+          <TableToolbar
+            search={
+              <SearchInput
+                value={search}
+                onValueChange={setSearch}
+                placeholder="Search requests…"
+                aria-label="Search requests"
+              />
+            }
+            filters={
+              <>
+                <Select
+                  value={department}
+                  onChange={(event) => setDepartment(event.target.value)}
+                  aria-label="Filter by department"
+                >
+                  <option value="All Departments">All departments</option>
+                  {departments.map((name) => (
+                    <option key={name}>{name}</option>
+                  ))}
+                </Select>
+                <Select
+                  value={status}
+                  onChange={(event) => setStatus(event.target.value)}
+                  aria-label="Filter by status"
+                >
+                  {[
+                    'All statuses',
+                    'Under review',
+                    'Approved',
+                    'Returned',
+                    'Rejected',
+                    'Draft',
+                    'Delivered',
+                  ].map((name) => (
+                    <option key={name}>{name}</option>
+                  ))}
+                </Select>
+              </>
+            }
+          />
+        }
+        emptyMessage={requests.length ? 'No requests match these filters.' : 'No requests yet.'}
         onViewRequest={onViewRequest}
-        look={financeView ? 'finance' : 'requester'}
       />
-      {!financeView && <p className="requests-footnote">
-        Request progress is based on the latest approval stage recorded by the workflow.
-      </p>}
-    </section>
+    </DashboardFrame>
   );
 }

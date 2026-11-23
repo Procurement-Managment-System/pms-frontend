@@ -283,12 +283,12 @@ export function useAdminNavigation({
     closeSidebar();
   }
 
-  function openDraft(draftId: number) {
+  function openDraft(draftId: number, entry?: 'review') {
     window.history.replaceState({ appPage: page }, '', window.location.href);
     window.history.pushState(
       { requisitionPage: true, appPage: page },
       '',
-      `/requisitions/${draftId}/edit`,
+      `/requisitions/${draftId}/edit${entry === 'review' ? '?step=review' : ''}`,
     );
     setPage('Create Requisition');
   }

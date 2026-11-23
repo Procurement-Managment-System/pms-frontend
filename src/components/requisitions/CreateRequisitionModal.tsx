@@ -35,6 +35,8 @@ interface CreateRequisitionFormProps {
   dark?: boolean;
   onCancel: () => void;
   draftId?: number;
+  /** Draft-list Submit opens the saved record for review; validation still runs on submission. */
+  startAtReview?: boolean;
   onDraftSaved?: (draftId: number, status: SavedRequisition['status']) => Promise<void> | void;
   /** Called after the requisition was saved and submitted. */
   onSubmitted?: (requestId?: number) => void;
@@ -48,6 +50,7 @@ export function CreateRequisitionForm({
   dark = false,
   onCancel,
   draftId,
+  startAtReview = false,
   onDraftSaved,
   onSubmitted,
   onRequestClarification,
@@ -109,6 +112,9 @@ export function CreateRequisitionForm({
     draftId,
     onSubmitted: (requestId) => {
       finishCartSelection();
+      window.dispatchEvent(
+        new CustomEvent('greenhill:records-changed', { detail: { path: '/api/requisitions/' } }),
+      );
       setSubmittedRequestId(requestId ?? 0);
     },
     onDraftSaved: handleDraftSaved,
@@ -151,8 +157,8 @@ export function CreateRequisitionForm({
   };
   const [showOtherRequestForm, setShowOtherRequestForm] = useState(false);
   const [submittedRequestId, setSubmittedRequestId] = useState<number | null>(null);
-  const [step, setStep] = useState(1);
-  const [furthestStep, setFurthestStep] = useState(1);
+  const [step, setStep] = useState(() => (draftId && startAtReview ? REQUISITION_STEPS.length : 1));
+  const [furthestStep, setFurthestStep] = useState(step);
   const stepPanel = useRef<HTMLDivElement>(null);
   const steps = REQUISITION_STEPS;
   const goToStep = (next: number) => {
@@ -251,7 +257,7 @@ export function CreateRequisitionForm({
               Create another
             </Button>
             <Button variant="outline" onClick={onCancel}>
-              Back to requests
+              {draftId && startAtReview ? 'Back to drafts' : 'Back to requests'}
             </Button>
           </div>
         </section>

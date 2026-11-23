@@ -7,6 +7,7 @@ import type { SavedRequisition } from '../../api/requisitions/RequisitionService
 interface CreateRequisitionPageProps {
   dark?: boolean;
   draftId?: number;
+  startAtReview?: boolean;
   onCancel: () => void;
   onSubmitted?: (requestId?: number) => void;
   onDraftSaved?: (draftId: number, status: SavedRequisition['status']) => Promise<void> | void;
@@ -21,6 +22,7 @@ interface CreateRequisitionPageProps {
 export function CreateRequisitionPage({
   dark = false,
   draftId,
+  startAtReview,
   onCancel,
   onSubmitted,
   onDraftSaved,
@@ -35,6 +37,7 @@ export function CreateRequisitionPage({
         ownerScoped={departmentHeadLayout}
         dark={dark}
         draftId={draftId}
+        startAtReview={startAtReview}
         onCancel={onCancel}
         onSubmitted={onSubmitted}
         onDraftSaved={onDraftSaved}

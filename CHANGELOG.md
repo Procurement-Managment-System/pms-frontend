@@ -4,6 +4,20 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-23
 
+### Approved My Requests and My Drafts table design
+
+- Removed the whole analytics row from My Requests. Retained live Total requests, In progress, Delivered and Returned / rejected metrics using the shared purple, apple-green, gold and red cards. Moved search, department and status filters into the requests table panel and removed the old category/filter card and repeated explanatory copy.
+- Simplified My Drafts to a single saved-drafts panel with table-level search and Normal / Emergency urgency filtering. Removed the KPI cards, calendar, date/status filter panel, duplicate parent headings and unused draft-only components/styles. Preserved refresh, edit, confirmed delete and existing APIs; failed deletion leaves drafts editable.
+- Added reusable `ListTable` and `TableToolbar` through the public design-system entry point, composing existing table, pagination and controls. Both pages use five-row pagination, reset on filter changes, clamp after deletions and scroll tables within the panel on narrow screens. Finance review and emergency-list presentations retain their existing structure.
+- Saved the approved image and documented the table pattern for the team. Shared navbar/sidebar, backend and database remain unchanged.
+- Validation: production type-check/build passed; 22 focused component/interaction checks passed. Six browser scenarios passed across requester and Department Head desktop/mobile/dark layouts and draft review/edit/validation/submission/confirmation journeys (the Department Head return-to-drafts check passed after its fix). Inspected desktop, mobile, dark, review and confirmation screenshots. Browser submissions used simulated responses with no database writes. Focused lint reported no errors and one existing checkout-effect warning; `git diff --check` passed. Backend repository remains clean.
+
+### Draft submission through Review & Submit
+
+- Changed My Drafts Submit to open the saved requisition at its existing Review & Submit step, with no immediate API write. Users can review all saved details and attachments, edit any section, complete missing fields and then submit using the existing form workflow.
+- Retained full validation, save-before-submit, uploads, API errors, retry protection and the Department Head owner-scoped service. Display confirmation only after a successful submission, notify record listeners and return Back to drafts to the correct list. Standard Edit and new-request flows still start at Basic information.
+- Frontend-only: no backend files, API endpoints or database records were changed. Drafts without a persisted required date still need that date entered before final submission.
+
 ### Approved catalogue cleanup, shared page gutters and date-based urgency
 
 - Simplified Item Categorization to its catalogue browser. Removed the three analytics cards, campus/department/date filters and inline requisition/draft panels, together with their unused state, API queries and styles. Preserved search, category/type/sort controls, progressive loading, permission-gated administration actions, Other, cart quantities and checkout. The page count now reflects the current basket.

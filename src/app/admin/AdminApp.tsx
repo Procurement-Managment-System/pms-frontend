@@ -363,7 +363,7 @@ export function AdminApp({
             page !== 'Item Categorization' &&
             page !== 'Notifications' &&
             !(access.id === 'system-admin' && page === 'Archive & retention') &&
-            !(access.id === 'procurement-officer' && page === 'My Drafts') &&
+            page !== 'My Drafts' &&
             page !== 'Create Requisition' &&
             page !== 'Create Purchase Order' &&
             page !== 'Purchase Order Tracking' &&
@@ -385,8 +385,8 @@ export function AdminApp({
               page !== 'Supplier Management' && access.id !== 'store-manager' &&
               <div className={`${page === 'Reports' && (access.id === 'finance' || access.id === 'cfo') ? 'mb-2' : 'mb-5'} flex flex-wrap items-center justify-between gap-4`}>
                 <div>
-                  <h1 className={page === 'My Drafts' ? 'text-[12px]' : undefined}>{page === 'Supplier Management' || page === 'Procurement configuration' && procurementSection === 'Supplier management & registry' ? 'Supplier Management' : page}</h1>
-                  <p className={page === 'My Drafts' ? 'text-[9px]' : undefined}>
+                  <h1>{page === 'Supplier Management' || page === 'Procurement configuration' && procurementSection === 'Supplier management & registry' ? 'Supplier Management' : page}</h1>
+                  <p>
                     {page === 'Supplier Management' || page === 'Procurement configuration' && procurementSection === 'Supplier management & registry'
                       ? 'Registered suppliers and compliance status.'
                       : page === 'Procurement configuration'
@@ -466,9 +466,10 @@ export function AdminApp({
             )}
           {page === 'Create Requisition' ? (
             <CreateRequisitionPage
-              key={window.location.pathname}
+              key={window.location.pathname + window.location.search}
               dark={dark}
               draftId={Number(window.location.pathname.match(/^\/requisitions\/(\d+)\/edit$/)?.[1]) || undefined}
+              startAtReview={new URLSearchParams(window.location.search).get('step') === 'review'}
               onCancel={closeRequisitionPage}
               onSubmitted={() => {
                 window.dispatchEvent(
@@ -519,7 +520,7 @@ export function AdminApp({
           ) : access.id === 'board-member' && page === 'Audit trail' ? (
             <BoardAuditTrailPage onOpenRequest={openRequest} />
           ) : page === 'Requests' ? (
-            <RequestsPage onViewRequest={openRequest} requestTitle={access.id === 'budget-holder' ? 'My Requests' : 'Requests'} financeView={access.id === 'finance'} />
+            <RequestsPage onViewRequest={openRequest} requestTitle={access.id === 'budget-holder' || access.id === 'general-user' ? 'My requests' : 'Requests'} financeView={access.id === 'finance'} />
           ) : access.id === 'contract-officer' && page.startsWith('Contract') ? (
             <ContractOfficerWorkspace key={page} page={page} navigate={navigate} />
           ) : access.id === 'system-admin' && isConfigurationPage(page) ? (
@@ -740,7 +741,6 @@ export function AdminApp({
             ) : (
               <DraftsPage
                 onEditDraft={openDraft}
-                alignFiltersForRole={access.id === 'system-admin' || access.id === 'general-user'}
               />
             )
           ) : page === 'Personal settings' ? (
