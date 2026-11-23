@@ -24,6 +24,12 @@ Frontend application for the GreenHill Procurement Management System, built with
 - `npm test` runs the test suite.
 - `npm run lint` runs Oxlint.
 
+## Editor support for Tailwind CSS
+
+The versioned `.vscode/settings.json` loads CSS custom data for Tailwind's directives, including `@apply`, `@custom-variant`, `@theme` and `@reference`. CSS validation remains enabled, so unknown directives and genuine CSS problems still produce diagnostics. The recommended Tailwind CSS IntelliSense extension adds utility completion and hover previews.
+
+Open `pms-frontend` as the editor workspace to use these settings. If you open the parent `GreenHill_PMS` folder instead, set `css.customData` in that folder's `.vscode/settings.json` to `["pms-frontend/.vscode/tailwindcss-custom-data.json"]`. Reload the editor window if existing warnings remain after the configuration loads.
+
 ## Design tokens
 
 Start with the [team design-system guide](docs/design-system.md) for new UI and dashboard migrations. Import shared components from `src/design-system/index.ts`. The admin dashboard is the first pilot using the shared `DashboardFrame`.

@@ -4,6 +4,12 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-23
 
+### Tailwind editor diagnostics
+
+- Registered Tailwind CSS directives through project CSS custom data, addressing the 611 `@apply` warnings and one `@custom-variant` warning in the supplied diagnostics while keeping CSS validation enabled.
+- Added the official Tailwind CSS IntelliSense recommendation, versioned the shared editor configuration, and documented opening either the frontend repo or the parent workspace. Configured the current parent workspace locally as well.
+- Validation: both workspace paths resolve, all 612 supplied warnings and all Tailwind directives used in source CSS are covered, and the production build passed. An editor reload may be required; the live diagnostics panel was not inspected.
+
 ### Enforced transparent editable inputs
 
 - Made editable requisition inputs, selects and textareas explicitly transparent, taking precedence over legacy role fills. Kept grey fill for read-only and disabled controls, as clarified, with focus/error borders and autofill treatment intact.
