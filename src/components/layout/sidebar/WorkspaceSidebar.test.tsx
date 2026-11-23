@@ -151,8 +151,59 @@ it('preserves account and help actions and hides ungranted user-directory access
   expect(actions.navigate).toHaveBeenCalledWith('Personal settings');
   await userEvent.click(screen.getByRole('button', { name: 'Log out' }));
   expect(logout).toHaveBeenCalled();
-  await userEvent.click(screen.getByRole('button', { name: /Need a hand/ }));
+  await userEvent.click(screen.getByRole('button', { name: 'Help & support' }));
   expect(actions.onNeedHelp).toHaveBeenCalled();
+});
+
+it('keeps every destination usable in the icon rail and restores the expanded group', async () => {
+  const actions = setup();
+  const sidebar = screen.getByRole('complementary');
+  await userEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
+  expect(sidebar).toHaveAttribute('data-collapsed', 'true');
+  expect(localStorage.getItem('greenhill.pms.sidebar-collapsed')).toBe('true');
+  const drafts = screen.getByRole('button', { name: 'My drafts' });
+  expect(drafts).toHaveAttribute('title', 'My drafts');
+  await userEvent.click(drafts);
+  expect(actions.navigate).toHaveBeenCalledWith('My Drafts');
+  await userEvent.click(screen.getByRole('button', { name: 'Expand sidebar' }));
+  expect(sidebar).toHaveAttribute('data-collapsed', 'false');
+  expect(screen.getByRole('button', { name: 'Organisation & users' })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
+  expect(screen.queryByRole('button', { name: 'My drafts' })).not.toBeInTheDocument();
+});
+
+it('opens a full mobile drawer without overwriting the desktop collapse preference', async () => {
+  localStorage.setItem('greenhill.pms.sidebar-collapsed', 'true');
+  vi.stubGlobal('matchMedia', () => ({
+    matches: true,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+  const close = vi.fn();
+  render(
+    <WorkspaceSidebar
+      role="general-user"
+      page="Dashboard"
+      dark={false}
+      sidebar
+      navigate={vi.fn()}
+      setSidebar={close}
+      toggleTheme={vi.fn()}
+      showDashboard
+      showCreateRequisition
+      onCreateRequisition={vi.fn()}
+      onNeedHelp={vi.fn()}
+    />,
+  );
+  expect(screen.getByRole('complementary')).toHaveAttribute('data-collapsed', 'false');
+  expect(screen.getByRole('button', { name: 'New request' })).toBeVisible();
+  await userEvent.click(screen.getByRole('button', { name: 'Close sidebar' }));
+  expect(close).toHaveBeenCalledWith(false);
+  expect(localStorage.getItem('greenhill.pms.sidebar-collapsed')).toBe('true');
+  await userEvent.keyboard('{Escape}');
+  expect(close).toHaveBeenCalledTimes(2);
 });
 
 it('preserves department-head routes, badges and role preview through the shared sidebar', async () => {

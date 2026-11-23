@@ -15,7 +15,6 @@ import { formatDate, formatMoney } from '../../lib/format/index.ts';
 import { requisitionStatus } from '../../lib/status/index.ts';
 import { StatusBadge } from '../status/StatusBadge.tsx';
 import { CHART_COLOURS } from '../../lib/chart/colours.ts';
-import { Button } from '../../design-system/ui/index.ts';
 import { DataTable } from '../data/index.ts';
 
 function amountValue(value: string | number | null | undefined): number {
@@ -60,7 +59,7 @@ function DepartmentBudgetGauge({ departmentId }: { departmentId: number }) {
   </div>;
 }
 
-export function ProcurementDashboardDesign({ audience, onNewRequest, onApprovals, onPurchaseOrders, onRequests, onOpenRequest, onPendingApprovalsCount }: { audience: 'department' | 'finance'; onNewRequest?: () => void; onApprovals?: () => void; onPurchaseOrders?: () => void; onRequests?: () => void; onOpenRequest?: (id: string) => void; onPendingApprovalsCount?: (count: number) => void }) {
+export function ProcurementDashboardDesign({ audience, onApprovals, onPurchaseOrders, onRequests, onOpenRequest, onPendingApprovalsCount }: { audience: 'department' | 'finance'; onNewRequest?: () => void; onApprovals?: () => void; onPurchaseOrders?: () => void; onRequests?: () => void; onOpenRequest?: (id: string) => void; onPendingApprovalsCount?: (count: number) => void }) {
   const [departmentData, setDepartmentData] = useState<DepartmentDashboardResponse | null>(null);
   const [departmentLoading, setDepartmentLoading] = useState(audience === 'department');
   const [departmentError, setDepartmentError] = useState('');
@@ -160,7 +159,6 @@ export function ProcurementDashboardDesign({ audience, onNewRequest, onApprovals
     title="Overview"
     description="A quick look at your procurements, approvals and spend."
     className="procurement-role-dashboard"
-    actions={!finance && <Button onClick={onNewRequest}>New Request</Button>}
       metrics={[
       { label: finance ? 'Requests for Finance' : 'Purchase Requests', value: finance ? financeLoading ? '…' : financeErrors.includes('Finance review queue') ? '—' : financeReviews.length : departmentLoading ? '…' : departmentData?.total_requests ?? '—', detail: finance ? 'Awaiting Finance review' : departmentData?.department.name ?? (departmentError ? 'Unavailable' : 'Department requests'), icon: LuShoppingCart, tone: 'green' },
       { label: finance ? 'Confirmed Payments' : 'Approvals', value: finance ? financeLoading ? '…' : financeErrors.includes('Confirmed payments') ? '—' : financePayments.length : departmentLoading ? '…' : departmentData?.pending_approvals_count ?? '—', detail: finance ? 'Live payment records' : 'Awaiting your review', icon: LuCircleCheck, tone: 'violet' },

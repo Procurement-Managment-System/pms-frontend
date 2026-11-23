@@ -17,7 +17,6 @@ import type { CampusApiRecord } from '../../api/organisations/campuses.ts';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
 import { useEffect, useRef, useState } from 'react';
 import { LuCircleCheck, LuDownload, LuPlus, LuRefreshCw, LuTriangleAlert, LuUserRoundPlus } from 'react-icons/lu';
-import { CreateRequestButton } from '../../components/layout/CreateRequestButton.tsx';
 import { AppShell } from '../../components/layout/AppShell.tsx';
 import { navigationForAccess, requestNavigationForAccess } from '../../config/navigation.ts';
 import { AssignRoleDialog } from '../../components/users/AssignRoleDialog.tsx';
@@ -247,6 +246,7 @@ export function AdminApp({
         }}
         header={{
           onCheckoutCart: openNewRequisition,
+          onCreateRequest: openNewRequisition,
           data,
           navigate,
           onOpenRequest: openRequest,
@@ -255,17 +255,11 @@ export function AdminApp({
           onOpenConfigurationChange: openConfigurationChange,
           openSidebar: () => setSidebar(true),
           previewAction: null,
-          action: (
-            <>
-              {access.id !== 'procurement-officer' && access.id !== 'board-member' && !(access.id === 'general-user' && page === 'Dashboard') &&
-                !(access.id === 'budget-holder' && page === 'Budget availability' && ['Available Budget', 'Exceptional Budget'].includes(budgetTab)) && (
-                  <CreateRequestButton
-                    label={access.id === 'supplier' ? '+New Quotation' : 'New Request'}
-                    onClick={access.id === 'supplier' ? () => navigate('Opportunities / RFQs') : openNewRequisition}
-                  />
-                )}
-            </>
-          ),
+          action: access.id === 'supplier' ? (
+            <button type="button" className="primary-button" onClick={() => navigate('Opportunities / RFQs')}>
+              +New Quotation
+            </button>
+          ) : null,
         }}
         overlays={
           <>

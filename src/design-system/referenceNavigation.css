@@ -11,22 +11,15 @@
 #root .reference-sidebar {
   font-family: Montserrat, sans-serif;
   color: var(--content);
-}
-/* Let the account panel extend beyond the collapsed icon rail. */
-#root .reference-sidebar:has(.requester-sidebar-account[open]) {
+  /* Only the menu scrolls; the edge toggle and account popover stay unclipped. */
   overflow: visible;
+  transition:
+    width 180ms ease,
+    padding 180ms ease,
+    transform 160ms ease;
 }
 #root .reference-sidebar .requester-sidebar-account {
   z-index: 2;
-}
-#root .reference-sidebar[data-collapsed='true'] .operational-nav-count {
-  position: absolute;
-  top: 0;
-  right: 0;
-  padding: 1px 4px;
-  font-size: 10px;
-  color: var(--color-brand-700);
-  background: var(--color-brand-50);
 }
 .reference-account-identity {
   display: grid;
@@ -97,7 +90,7 @@
   flex-direction: row;
   flex-wrap: nowrap;
   margin-left: auto;
-  gap: 20px;
+  gap: 12px;
 }
 #root .app.app-shell.light.reference-topbar-shell .topbar,
 #root .app.app-shell.light.reference-sidebar-shell .app-sidebar {
@@ -111,8 +104,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   flex-shrink: 0;
 }
 #root .app.app-shell.reference-topbar-shell .topbar .icon-button {
@@ -123,6 +116,28 @@
 }
 #root .app.app-shell.reference-topbar-shell .topbar .icon-button:hover {
   background: var(--surface);
+}
+#root .app.app-shell.reference-topbar-shell .topbar .header-create-request {
+  padding: 0;
+  min-height: 40px;
+  border: 1px solid var(--color-brand-100);
+  background: var(--color-brand-50);
+  color: var(--color-brand-700);
+}
+#root .app.app-shell.reference-topbar-shell .topbar .header-create-request:hover {
+  background: var(--color-brand-100);
+}
+#root .app.app-shell.reference-topbar-shell .topbar .header-create-request svg {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+}
+.header-create-request-tooltip {
+  white-space: nowrap;
+}
+#root .app.reference-topbar-shell .topbar .icon-button:focus-visible {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 3px;
 }
 #root .app.app-shell.reference-topbar-shell .topbar .sidebar-menu-button {
   display: none;
@@ -200,6 +215,9 @@
 #root
   :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
   .sidebar-navigation {
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
   scrollbar-width: thin;
 }
 #root
@@ -293,12 +311,6 @@
   min-height: 72px;
   align-items: center;
 }
-#root .app.reference-navigation .admin-dashboard-pilot .header-create-request {
-  min-height: 46px;
-  padding: 10px 18px;
-  border-radius: 9px;
-  font-size: 15px !important;
-}
 #root .app.reference-navigation .admin-dashboard-pilot .dashboard-slot > .card {
   border-color: var(--line);
   box-shadow: var(--shadow-card);
@@ -334,7 +346,9 @@
 #root
   :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
   .sidebar-heading {
-  height: 98px;
+  height: 88px;
+  min-height: 88px;
+  padding: 0;
 }
 #root
   :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
@@ -377,14 +391,33 @@
 #root
   :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
   .sidebar-collapse-control {
-  top: 7px;
+  position: absolute;
+  z-index: 3;
+  top: 72px;
   left: auto;
-  right: 7px;
-  width: 20px;
-  height: 20px;
-  border: 0;
-  background: transparent;
-  padding: 2px;
+  right: -14px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  color: var(--muted);
+  background: var(--panel);
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+#root .reference-sidebar .sidebar-collapse-control:hover {
+  color: var(--color-brand-700);
+  background: var(--color-brand-50);
+}
+#root .reference-sidebar :is(button, summary, a):focus-visible {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 2px;
+}
+#root .reference-sidebar .collapsed-help-icon {
+  display: block;
 }
 #root
   :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
@@ -402,6 +435,21 @@
   margin: 3px 0;
   padding: 10px 20px;
   gap: 12px;
+}
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .reference-sidebar
+  .requester-navigation
+  .nav-item
+  > svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+}
+#root .reference-sidebar .requester-navigation .operational-nav-count {
+  margin-left: auto;
+  flex-shrink: 0;
 }
 #root
   :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
@@ -447,24 +495,35 @@
 #root
   :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
   .shell-help {
-  margin-top: 12px;
-  padding: 18px;
-  min-height: 120px;
-  border-radius: 12px;
-}
-#root
-  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
-  .shell-help
-  strong {
-  margin-bottom: 16px;
-  font-size: 15px !important;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  width: calc(100% - 16px);
+  margin: 0 8px;
+  padding: 8px 0;
+  min-height: 40px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--muted);
 }
 #root
   :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
   .shell-help
   span {
   font-size: 13px !important;
-  line-height: 1.7;
+  color: inherit;
+  line-height: 1.4;
+}
+#root .reference-sidebar .shell-help:hover {
+  background: var(--surface);
+  color: var(--content);
+}
+#root .reference-sidebar .sidebar-footer {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  gap: 4px;
 }
 .requester-sidebar-account {
   position: relative;
@@ -475,6 +534,7 @@
   align-items: center;
   gap: 10px;
   padding: 8px 0;
+  min-height: 40px;
   color: var(--muted);
   cursor: pointer;
   list-style: none;
@@ -488,6 +548,11 @@
 }
 .requester-sidebar-account summary::-webkit-details-marker {
   display: none;
+}
+#root .reference-sidebar :is(.shell-help, .requester-sidebar-account summary) > svg {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
 }
 .requester-account-actions {
   position: absolute;
@@ -555,17 +620,14 @@
     > div:last-child {
     width: 100%;
   }
-  #root .app.reference-navigation .admin-dashboard-pilot .header-create-request {
-    width: 100%;
-  }
 }
 #root
   :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
   .app-sidebar[data-collapsed='true'] {
   --workspace-sidebar-width: 72px;
-}
-#root .app.app-shell.reference-sidebar-shell .app-sidebar[data-collapsed='true'] {
-  padding: 8px !important;
+  width: 72px !important;
+  min-width: 72px;
+  padding: 16px 8px !important;
 }
 #root
   :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
@@ -598,6 +660,11 @@
   :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
   .app-sidebar[data-collapsed='true']
   .brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  width: 100%;
   margin: 0;
 }
 #root
@@ -605,6 +672,60 @@
   .app-sidebar[data-collapsed='true']
   .requester-account-actions {
   width: 200px;
+}
+
+/* Fixed icon slots prevent labels, badges and legacy row padding from stacking in the rail. */
+#root .reference-sidebar[data-collapsed='true'] .requester-workspace-heading {
+  display: none;
+}
+#root .reference-sidebar[data-collapsed='true'] .reference-nav-section {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+#root .reference-sidebar[data-collapsed='true'] .reference-nav-items {
+  padding: 0;
+}
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .app-sidebar[data-collapsed='true']
+  :is(.requester-navigation .nav-item, .requester-sidebar-account summary, .shell-help) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-height: 44px;
+  height: 44px;
+  margin: 6px auto;
+  padding: 0 !important;
+  gap: 0;
+  border-radius: var(--radius-control);
+}
+#root .reference-sidebar[data-collapsed='true'] .nav-item > span,
+#root .reference-sidebar[data-collapsed='true'] .shell-help > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+#root .reference-sidebar[data-collapsed='true'] .operational-nav-count,
+#root .reference-sidebar[data-collapsed='true'] .nav-item.selected::before {
+  display: none;
+}
+#root .reference-sidebar[data-collapsed='true'] .requester-sidebar-account {
+  margin: 0;
+}
+#root .reference-sidebar[data-collapsed='true'] .sidebar-footer {
+  gap: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  #root .reference-sidebar {
+    transition: none;
+  }
 }
 
 /* Shared top-bar search control. */

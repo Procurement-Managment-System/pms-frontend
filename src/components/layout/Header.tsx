@@ -2,7 +2,8 @@ import { useAccess } from '../../access/useAccess.ts';
 import { useCurrentSessionUser } from '../../access/CurrentSessionContext.ts';
 import { CatalogueCartButton } from '../procurement/CatalogueCart.tsx';
 import { usesNonApproverLayout } from '../../access/roleProfiles.ts';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { CreateRequestButton, CreateRequestContext } from './CreateRequestButton.tsx';
 import {
   LuBell,
   LuMessageSquare,
@@ -49,6 +50,7 @@ interface HeaderProps {
   requesterDashboardSearch?: boolean;
   navigationDestinations?: NavigationDestination[];
   onCheckoutCart?: () => void;
+  onCreateRequest?: () => void;
   data: DashboardData | null;
   navigate: Navigate;
   openSidebar: () => void;
@@ -62,6 +64,7 @@ interface HeaderProps {
 
 export function Header({
   onCheckoutCart,
+  onCreateRequest,
   data,
   navigate,
   openSidebar,
@@ -75,6 +78,7 @@ export function Header({
   navigationDestinations = [],
 }: HeaderProps) {
   const { profile: accessProfile } = useAccess();
+  const createRequest = useContext(CreateRequestContext);
   const sessionUser = useCurrentSessionUser();
   const showPersonalSettings = accessProfile.pages.includes('Personal settings');
   const operational = !usesNonApproverLayout(accessProfile);
@@ -179,9 +183,14 @@ export function Header({
       )}
       <div className="top-actions">
         {accessProfile.capabilities.includes('createRequisition') && (
-          <CatalogueCartButton
-            onCheckout={onCheckoutCart ?? (() => navigate('Create Requisition'))}
-          />
+          <>
+            <CatalogueCartButton
+              onCheckout={onCheckoutCart ?? (() => navigate('Create Requisition'))}
+            />
+            <CreateRequestButton
+              onClick={onCreateRequest ?? createRequest ?? (() => navigate('Create Requisition'))}
+            />
+          </>
         )}
         {!operational && (
           <>

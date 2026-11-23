@@ -129,7 +129,7 @@ test('sidebar reserves a non-scrolling footer below menu content', async () => {
   const footerIndex = markup.indexOf('class="sidebar-footer"');
   const settingsIndex = markup.indexOf('Personal settings');
   const logoutIndex = markup.indexOf('Log out');
-  const helpIndex = markup.indexOf('Need a hand?');
+  const helpIndex = markup.indexOf('Help &amp; support');
   const adminGroupIndex = markup.indexOf('Organisation &amp; users');
   const dashboardIndex = markup.indexOf('<span>Dashboard</span>');
   const requestsGroupIndex = markup.indexOf('<span>My requests</span>');

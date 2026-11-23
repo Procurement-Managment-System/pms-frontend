@@ -1,0 +1,123 @@
+import { expect, test, type Page } from '@playwright/test';
+import { roleProfiles } from '../src/access/roleProfiles.ts';
+import { mockApi, setTheme } from './support/mockApi.ts';
+
+test.describe.configure({ timeout: 60_000 });
+
+async function checkRail(page: Page) {
+  const geometry = await page.locator('#workspace-sidebar').evaluate((sidebar) => {
+    const box = sidebar.getBoundingClientRect();
+    const icons = [...sidebar.querySelectorAll('.sidebar-navigation .nav-item > svg')].map(
+      (icon) => {
+        const rect = icon.getBoundingClientRect();
+        return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+      },
+    );
+    return { x: box.x, width: box.width, icons };
+  });
+  expect(geometry.width).toBe(72);
+  expect(geometry.icons.length).toBeGreaterThan(0);
+  for (const [index, icon] of geometry.icons.entries()) {
+    expect(icon.width).toBe(20);
+    expect(icon.height).toBe(20);
+    expect(Math.abs(icon.x + icon.width / 2 - (geometry.x + geometry.width / 2))).toBeLessThan(1);
+    if (index > 0) expect(icon.y - geometry.icons[index - 1].y).toBeGreaterThanOrEqual(44);
+  }
+}
+
+for (const profile of Object.values(roleProfiles)) {
+  test(`${profile.label}: shared sidebar and permission-aware navbar shortcut`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await setTheme(page, 'light');
+    await mockApi(page, { roles: [profile.id === 'finance' ? 'Finance Officer' : profile.label] });
+    await page.goto('/');
+    const sidebar = page.locator('#workspace-sidebar');
+    await expect(sidebar).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    const headings = await page.locator('main h1').allTextContents();
+    const address = page.url();
+    const shortcut = page.getByRole('button', { name: 'Create new request', exact: true });
+    await expect(shortcut).toHaveCount(profile.capabilities.includes('createRequisition') ? 1 : 0);
+    await expect(page.locator('main').getByRole('button', { name: /^New request$/i })).toHaveCount(
+      0,
+    );
+    await page.getByRole('button', { name: 'Collapse sidebar' }).click();
+    await expect(sidebar).toHaveAttribute('data-collapsed', 'true');
+    await expect(sidebar).toHaveCSS('width', '72px');
+    if (['general-user', 'system-admin', 'department-head'].includes(profile.id)) {
+      await page.screenshot({
+        path: test.info().outputPath('collapsed.png'),
+        animations: 'disabled',
+      });
+    }
+    await checkRail(page);
+    expect(page.url()).toBe(address);
+    expect(await page.locator('main h1').allTextContents()).toEqual(headings);
+    await page.reload();
+    await expect(sidebar).toHaveAttribute('data-collapsed', 'true');
+    await page.getByRole('button', { name: 'Expand sidebar' }).click();
+    await expect(sidebar).toHaveCSS('width', '248px');
+    if (['general-user', 'system-admin', 'department-head'].includes(profile.id)) {
+      await page.screenshot({
+        path: test.info().outputPath('expanded.png'),
+        animations: 'disabled',
+      });
+    }
+    await expect(page.locator('main h1')).toHaveText(headings);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    expect(overflow).toBeLessThanOrEqual(1);
+  });
+}
+
+for (const role of ['General User', 'Department Head']) {
+  test(`${role}: create shortcut keeps its form route and tooltip`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await mockApi(page, { roles: [role] });
+    await page.goto('/');
+    const shortcut = page.getByRole('button', { name: 'Create new request' });
+    await shortcut.hover();
+    await expect(page.getByRole('tooltip')).toHaveText('Create new request');
+    await shortcut.click();
+    await expect(
+      page.getByRole('heading', { name: 'Create requisition', exact: true }),
+    ).toBeVisible();
+    await expect(page).toHaveURL(
+      role === 'Department Head' ? /\/department-head\/create-request$/ : /\/requisitions\/new$/,
+    );
+    await expect(shortcut).toHaveCount(1);
+  });
+}
+
+test('mobile drawer, desktop preference and dark icon rail stay usable', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await setTheme(page, 'dark');
+  await mockApi(page, { roles: ['General User'] });
+  await page.goto('/');
+  const sidebar = page.locator('#workspace-sidebar');
+  await page.getByRole('button', { name: 'Collapse sidebar' }).click();
+  await expect(sidebar).toHaveCSS('width', '72px');
+  await checkRail(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'Open navigation' }).click();
+  await expect(sidebar).toHaveAttribute('data-mobile-open', 'true');
+  await expect(sidebar).toHaveAttribute('data-collapsed', 'false');
+  await expect(sidebar).toHaveCSS('width', '248px');
+  await page.screenshot({
+    path: test.info().outputPath('mobile-drawer.png'),
+    animations: 'disabled',
+  });
+  await expect(sidebar.getByRole('button', { name: 'Dashboard', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Close sidebar' }).click();
+  await expect(sidebar).toHaveAttribute('data-mobile-open', 'false');
+  await page.getByRole('button', { name: 'Open navigation' }).click();
+  await page.keyboard.press('Escape');
+  await expect(sidebar).toHaveAttribute('data-mobile-open', 'false');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(sidebar).toHaveAttribute('data-collapsed', 'true');
+  await expect(sidebar).toHaveCSS('width', '72px');
+  await page.locator('.requester-sidebar-account summary').click();
+  await expect(sidebar.getByRole('button', { name: 'Light mode' })).toBeVisible();
+  await expect(sidebar.getByRole('button', { name: 'Log out' })).toBeVisible();
+});

@@ -45,7 +45,7 @@ export function WorkspaceSidebar({
   preview,
   badges = {},
 }: SidebarProps) {
-  const { collapsed, toggleCollapsed, sidebarRef } = useSidebarCollapse(sidebar, () =>
+  const { collapsed, compact, toggleCollapsed, sidebarRef } = useSidebarCollapse(sidebar, () =>
     setSidebar(false),
   );
   const access = useContext(AccessContext);
@@ -85,7 +85,11 @@ export function WorkspaceSidebar({
       className={`${PANEL} ${sidebar ? 'translate-x-0' : '-translate-x-full'}`}
     >
       <div className="sidebar-heading">
-        <SidebarCollapseControl collapsed={collapsed} onToggle={toggleCollapsed} />
+        <SidebarCollapseControl
+          collapsed={collapsed}
+          compact={compact}
+          onToggle={toggleCollapsed}
+        />
         <a
           className="brand"
           href="#"
@@ -163,18 +167,15 @@ export function WorkspaceSidebar({
         <button
           type="button"
           className="shell-help"
+          title="Help & support"
+          aria-label="Help & support"
           onClick={() => {
             onNeedHelp();
             setSidebar(false);
           }}
         >
           <LuCircleHelp className="collapsed-help-icon" size={20} aria-hidden="true" />
-          <strong>Need a hand?</strong>
-          <span>
-            Contact our team
-            <br />
-            for support
-          </span>
+          <span>Help & support</span>
         </button>
       </div>
     </SidebarFrame>
@@ -216,7 +217,7 @@ function SidebarAccount({
   return (
     <>
       <details className="requester-sidebar-account">
-        <summary title="Account and appearance">
+        <summary title="Account and appearance" aria-label="Account & appearance">
           <LuSettings size={17} aria-hidden="true" />
           <span>Account & appearance</span>
         </summary>

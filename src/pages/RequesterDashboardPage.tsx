@@ -399,14 +399,6 @@ export function RequesterDashboardPage({
             Create a requisition or check the progress of a request.
           </p>
         </div>
-        <DashboardButton
-          variant="primary"
-          className="requester-create-button"
-          onClick={() => navigate('Create Requisition')}
-        >
-          <LuFilePlus2 aria-hidden="true" />
-          New request
-        </DashboardButton>
       </header>
 
       {error && <DashboardFeedback message={error} onRetry={retry} />}

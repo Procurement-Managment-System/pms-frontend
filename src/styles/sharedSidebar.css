@@ -26,6 +26,4 @@
 #root .app.app-shell .operational-account summary:hover { background:var(--table); }
 #root .app.app-shell .operational-account-name strong { color:var(--content); font-size:12px; }
 #root .app.app-shell .operational-account-name small { color:var(--muted); font-size:11px; }
-#root :is(.app.app-shell,.department-head-screen) .sidebar-collapse-control { border-radius:8px; }
-#root :is(.app.app-shell,.department-head-screen) .app-sidebar[data-collapsed='true'] { width:72px!important; min-width:72px; padding:42px 8px 8px!important; }
 @media (max-width:760px) { :root { --workspace-sidebar-width:min(260px,calc(100vw - 24px)); } #root :is(.app.app-shell,.department-head-screen) .app-sidebar { width:var(--workspace-sidebar-width)!important; } }

@@ -109,17 +109,6 @@
   outline: 2px solid var(--color-brand-500);
   outline-offset: 3px;
 }
-#root .app[data-role='general-user'] .requester-create-button {
-  width: 225px;
-  min-height: 50px;
-  flex-shrink: 0;
-  font-size: 15px !important;
-  border-radius: 9px;
-}
-.requester-create-button svg {
-  width: 21px;
-  height: 21px;
-}
 .requester-metrics {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -555,9 +544,6 @@
   .requester-dashboard-header {
     flex-direction: column;
     align-items: stretch !important;
-  }
-  #root .app[data-role='general-user'] .requester-create-button {
-    width: 100%;
   }
   .requester-side-panels,
   .requester-insights-grid {

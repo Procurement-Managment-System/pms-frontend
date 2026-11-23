@@ -94,7 +94,7 @@ test('admin pilot uses the shared design system while supplier keeps its existin
 test('requesters see a focused, searchable requisition dashboard', async () => {
   const html = await renderDashboard('general-user');
   assert.match(html, /class="requester-dashboard"/);
-  assert.match(html, /New request/);
+  assert.doesNotMatch(html, /requester-create-button/);
   assert.match(html, /Your requests/);
   assert.match(html, /Search your requests/);
   assert.doesNotMatch(html, /Filter by status|Filter from date|Filter to date/);

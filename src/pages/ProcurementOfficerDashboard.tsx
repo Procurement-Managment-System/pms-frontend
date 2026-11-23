@@ -34,7 +34,7 @@ import { formatDate, formatMoney, kampalaDate } from '../lib/format/index.ts';
 import { requisitionStatus } from '../lib/status/index.ts';
 import { StatusBadge } from '../components/status/StatusBadge.tsx';
 import { CHART_COLOURS, seriesColour } from '../lib/chart/colours.ts';
-import { Button, Select } from '../design-system/ui/index.ts';
+import { Select } from '../design-system/ui/index.ts';
 import { DataTable } from '../components/data/index.ts';
 import { nextProcurementStep, type ProcurementNextStep } from '../lib/procurement/nextStep.ts';
 import { orderedValueSummary, type OrderedValueSummary } from '../lib/procurement/orderedValue.ts';
@@ -180,7 +180,6 @@ export function ProcurementOfficerDashboard({ navigate, onOpenStage }: { navigat
       title="Overview"
       description="A quick look at requisitions, purchase orders, sourcing activity and supplier readiness."
       className="procurement-role-dashboard procurement-officer-dashboard"
-      actions={<Button onClick={() => navigate('Create Requisition')}>New Request</Button>}
       metrics={[
         { label: 'Approved Requisitions', value: loading ? '…' : records.length, detail: 'Completed approval workflow', icon: LuClipboardList, tone: 'green' },
         { label: 'Purchase Orders', value: workflowDataLoading ? '…' : orders.length, detail: workflowDataLoading ? 'Loading order status' : `${pendingDispatch} awaiting supplier dispatch`, icon: LuShoppingCart, tone: 'violet' },

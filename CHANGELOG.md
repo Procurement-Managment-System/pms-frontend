@@ -4,6 +4,14 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-23
 
+### Approved shared sidebar collapse and create shortcut
+
+- Applied the approved navigation preview across the shared sidebar: an edge-chevron toggle, a 248px labelled menu and 72px icon rail, fixed icon slots, unobscured labels/tooltips and a compact help control. Retained category accordions, account/appearance controls, permissions and every existing destination. Removed conflicting older collapse rules.
+- Kept the desktop preference across pages and reloads. Small-screen navigation opens as a labelled drawer and closes via the edge toggle, backdrop or Escape without changing that preference. The menu scrolls independently from the footer; reduced motion is supported.
+- Moved standalone New request actions into one permission-aware navbar shortcut using the existing `LuFilePlus2` icon and shared hover/focus tooltip. Reused existing create callbacks, including the Department Head route. Preserved supplier quotation actions and contextual request workflows.
+- Saved the approved preview and documented that it authorizes navigation changes only. Page content, metrics, filters, form composition and page padding were preserved; page edits only remove duplicate standalone New request controls.
+- Validation: production build and final CSS bundle passed; 32 component/interaction checks and 26 navigation/dashboard checks passed. Browser checks passed across all 11 roles, plus requester/Department Head create routes and the dark mobile drawer (14 scenarios; two desktop reload checks passed on rerun with a longer timeout). Inspected requester, Department Head and mobile screenshots. Browser data was mocked without backend writes.
+
 ### Tailwind editor diagnostics
 
 - Registered Tailwind CSS directives through project CSS custom data, addressing the 611 `@apply` warnings and one `@custom-variant` warning in the supplied diagnostics while keeping CSS validation enabled.

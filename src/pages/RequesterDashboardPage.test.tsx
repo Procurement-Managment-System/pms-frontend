@@ -59,15 +59,14 @@ describe('Requester dashboard actions', () => {
     expect(screen.getByRole('button', { name: /^Medical supplies/ })).toBeInTheDocument();
   });
 
-  it('opens the selected request and keeps create and view-all destinations working', async () => {
+  it('opens the selected request and keeps view-all and attention actions working', async () => {
     const navigate = vi.fn();
     const open = vi.fn();
     render(<RequesterDashboardPage navigate={navigate} onViewRequest={open} />);
     await screen.findByRole('button', { name: /^Medical supplies/ });
     await userEvent.click(screen.getByRole('button', { name: /^Medical supplies/ }));
     expect(open).toHaveBeenCalledWith(42);
-    await userEvent.click(screen.getByRole('button', { name: 'New request' }));
-    expect(navigate).toHaveBeenCalledWith('Create Requisition');
+    expect(screen.queryByRole('button', { name: 'New request' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'View all' }));
     expect(navigate).toHaveBeenCalledWith('Requests');
     await userEvent.click(
