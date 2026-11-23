@@ -402,6 +402,7 @@ export function CompetitiveSourcingWorkspace({
   const [revision, setRevision] = useState(0);
   const [baseMinimum, setBaseMinimum] = useState(3);
   const [supplierSearch, setSupplierSearch] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('');
   const [changingSuppliers, setChangingSuppliers] = useState(false);
   const published = documents.length > 0 && documents.every((d) => d.status === 'PUBLISHED');
   const tender = kind.includes('TENDER');
@@ -468,10 +469,12 @@ export function CompetitiveSourcingWorkspace({
       r.status === 'APPROVED' &&
       r.procurement_method !== 'single_source' &&
       !occupied.has(r.id) &&
+      (!categoryFilter || (r.category || '').trim() === categoryFilter) &&
       `${requestCode(r.id)} ${r.title} ${r.department_name}`
         .toLowerCase()
         .includes(search.toLowerCase()),
   );
+  const categories = Array.from(new Set(records.map((r) => (r.category || '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b));
   const files = chosen.flatMap((r) => r.attachments || []);
 
   async function save() {
@@ -668,6 +671,13 @@ export function CompetitiveSourcingWorkspace({
             </header>
             <div className="sourcing-fields">
               <label>
+                Request category
+                <SearchableSelect value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}>
+                  <option value="">All categories</option>
+                  {categories.map((category) => <option key={category} value={category}>{category}</option>)}
+                </SearchableSelect>
+              </label>
+              <label>
                 Sourcing route
                 <SearchableSelect
                   value={kind}
@@ -699,6 +709,7 @@ export function CompetitiveSourcingWorkspace({
                     <th>Select</th>
                     <th>Approved request</th>
                     <th>Department</th>
+                    <th>Category</th>
                     <th>Items</th>
                   </tr>
                 </thead>
@@ -722,6 +733,7 @@ export function CompetitiveSourcingWorkspace({
                         <small>{requestCode(r.id)}</small>
                       </td>
                       <td>{r.department_name}</td>
+                      <td>{r.category || 'Not specified'}</td>
                       <td>{r.items.length}</td>
                     </tr>
                   ))}
