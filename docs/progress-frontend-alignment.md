@@ -17,7 +17,7 @@ Part 2 continues on feature/frontend-alignment-part2 from dev at c476bba.
 | T5c | Stores stock, issues and adjustments | DONE | `09a995f`–`7927ca0` | Live inventory, reorder levels, movements, issues and opening balances. |
 | T5d | Stores Sage, consumption, dashboard and notifications | DONE | `6e13bb0`–`b3a5bbf` | Live reports, Sage actions and counts. Return notes have a documented backend gap. |
 | T6 | Department Head | DONE | `24a624e`–`862f1ad` | Owner-scoped drafts, real profile and budgets, shared reason dialogs and honest support state. |
-| T7 | Budget Holder | TODO | | |
+| T7 | Budget Holder | DONE | `49f4992`–`ba30516` | Live workflow stages, shared reason dialogs, and a clear purchase-order access gap. |
 | T8 | Procurement | TODO | | |
 | T9 | Supplier | TODO | | |
 | T10 | Edge and token page headers | TODO | | |
@@ -125,8 +125,17 @@ The URLs below are frontend paths. A role landing page can also open at `/`. Pub
 
 ## Part 2 baseline and T6 verification
 
-- Started on clean `dev` at `c476bba`. Backend inspected read-only on `dev` at `c719159`. Regenerated the OpenAPI schema and static connectivity files in /tmp.
+- Started on clean `dev` at `c476bba`. Backend inspected read-only on `dev` at `02455ea`. Regenerated the OpenAPI schema and static connectivity files in /tmp.
 - Baseline app and test TypeScript passed, with 166 lint warnings, zero errors and 56 passing Node test files. The two missing test tools and Chromium were installed without tracked dependency changes. The sandboxed registry attempt failed with DNS resolution and the network-enabled run succeeded.
 - T6 app, test and tooling TypeScript passed. Lint had 163 warnings and zero errors, all 56 Node files passed, and the three focused Vitest files passed all 9 tests. The Department Head Playwright suite passed 42 cases during T6, covering light, dark and phone navigation. The final 360, 768 and 1280 px sweep remains T11.
 - Connectivity baseline was 258 EXISTS, 37 MISSING, 95 UNRESOLVED. After T6 it was 254 EXISTS, 38 MISSING, 94 UNRESOLVED. The scan cannot resolve dynamic draft path selection or the literal people lookup against the schema's `{kind}` route. Checked both draft scopes and the people lookup directly in Django.
 - Support tickets have no backend route. Authorised attachment downloads are still waiting for the separate backend work. The Department Head report browser export retains its formula-injection protection.
+
+
+## T7 verification
+
+- Budget Holder uses assigned cost centres, department budget, budget items, budget submissions and financial period reads. The removed allocation helpers had no callers. The two remaining legacy budget calls are Finance-only and documented in backend requests. Configuration period IDs and budget financial-year IDs come from different models.
+- App, test and tooling TypeScript passed. Lint had 163 warnings and zero errors. All 56 Node files passed, and the focused Vitest run passed 13 tests across seven files. Full Vitest passed 305 tests with one pre-existing Supplier CSV preview failure reproduced on the starting revision.
+- Static connectivity is 254 EXISTS, 37 MISSING and 94 UNRESOLVED. The pending Procurement and Supplier checks and the full responsive sweep start after this checkpoint.
+- The test-tool install reconciled the local node_modules tree. No tracked dependency file changed.
+- T8 is next.
