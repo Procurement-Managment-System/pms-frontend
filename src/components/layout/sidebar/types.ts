@@ -10,6 +10,9 @@ import type { Navigate } from '../../../types';
 export type SidebarLook = 'workspace' | 'operations';
 
 export interface SidebarProps {
+  /** Opt into the approved shared navigation design during gradual rollout. */
+  referenceNavigation?: boolean;
+  showUserDirectory?: boolean;
   look?: SidebarLook;
   /** The signed-in role's access profile id (for example `store-manager`). Decides the grouping. */
   role?: string;

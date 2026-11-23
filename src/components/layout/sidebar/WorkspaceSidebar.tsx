@@ -8,6 +8,7 @@ import {
   LuLogOut,
   LuMoon,
   LuSettings,
+  LuUsers,
 } from 'react-icons/lu';
 import { BrandIdentity } from '../../brand/BrandIdentity.tsx';
 import { BrandLogo } from '../../brand/BrandLogo.tsx';
@@ -50,7 +51,10 @@ export function WorkspaceSidebar({
   showCreateRequisition,
   onCreateRequisition,
   onNeedHelp,
+  referenceNavigation = false,
+  showUserDirectory = false,
 }: SidebarProps) {
+  const referenceStyle = referenceNavigation || role === 'general-user';
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState('');
   const { collapsed, toggleCollapsed, sidebarRef } = useSidebarCollapse(sidebar, () =>
@@ -109,7 +113,7 @@ export function WorkspaceSidebar({
             navigate(showDashboard ? 'Dashboard' : (items[0]?.label ?? page));
           }}
         >
-          {role === 'general-user' ? (
+          {referenceStyle ? (
             <span className="requester-brand">
               <BrandLogo decorative />
               <span>
@@ -153,6 +157,68 @@ export function WorkspaceSidebar({
                 setSidebar(false);
               }}
             />
+          </div>
+        ) : referenceStyle ? (
+          <div className="requester-navigation">
+            <p className="requester-workspace-heading">ADMINISTRATION</p>
+            {showDashboard && (
+              <NavItem
+                label="Dashboard"
+                icon={LuLayoutDashboard}
+                current={page === 'Dashboard'}
+                onClick={() => go('Dashboard')}
+              />
+            )}
+            {items.map(({ label, displayLabel, icon }) => (
+              <NavItem
+                key={label}
+                label={displayLabel || label}
+                icon={icon}
+                current={isCurrentItem(page, label)}
+                onClick={() => go(label)}
+              />
+            ))}
+            {showUserDirectory && !items.some(({ label }) => label === 'Users & Permissions') && (
+              <NavItem
+                label="Users & permissions"
+                icon={LuUsers}
+                current={page === 'Users & Permissions'}
+                onClick={() => go('Users & Permissions')}
+              />
+            )}
+            {(requestItems.length > 0 || showCreateRequisition) && (
+              <>
+                <p className="requester-workspace-heading reference-secondary-heading">
+                  MY REQUESTS
+                </p>
+                {showCreateRequisition && (
+                  <NavItem
+                    label="New request"
+                    icon={LuFilePlus}
+                    current={page === CREATE_REQUISITION}
+                    onClick={() => {
+                      onCreateRequisition();
+                      setSidebar(false);
+                    }}
+                  />
+                )}
+                {requestItems.map(({ label, displayLabel, icon }) => (
+                  <NavItem
+                    key={label}
+                    label={
+                      label === 'Requests'
+                        ? 'My requests'
+                        : label === 'Drafts'
+                          ? 'My drafts'
+                          : displayLabel || label
+                    }
+                    icon={icon}
+                    current={isCurrentItem(page, label)}
+                    onClick={() => go(label)}
+                  />
+                ))}
+              </>
+            )}
           </div>
         ) : role === 'supplier' ? (
           <div className="supplier-sidebar-navigation">
@@ -258,7 +324,7 @@ export function WorkspaceSidebar({
         )}
       </nav>
       <div className="sidebar-footer">
-        {role === 'general-user' ? (
+        {referenceStyle ? (
           <details className="requester-sidebar-account">
             <summary>
               <LuSettings size={17} aria-hidden="true" />
@@ -318,11 +384,11 @@ export function WorkspaceSidebar({
           }}
         >
           <LuCircleHelp className="collapsed-help-icon" size={20} aria-hidden="true" />
-          <strong>{role === 'general-user' ? 'Need a hand?' : 'Need Help?'}</strong>
+          <strong>{referenceStyle ? 'Need a hand?' : 'Need Help?'}</strong>
           <span>
-            {role === 'general-user' ? 'Get help with a request' : 'Contact our team to'}
+            {referenceStyle ? 'Get help with a request' : 'Contact our team to'}
             <br />
-            {role === 'general-user' ? 'or contact procurement' : 'get support'}
+            {referenceStyle ? 'or contact procurement' : 'get support'}
           </span>
         </button>
         {logoutError && (

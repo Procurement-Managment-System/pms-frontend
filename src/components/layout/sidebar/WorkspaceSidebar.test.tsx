@@ -1,0 +1,80 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { LuBuilding2, LuClipboardList, LuFileText } from 'react-icons/lu';
+import { WorkspaceSidebar } from './WorkspaceSidebar.tsx';
+import { logout } from '../../../services/logout.ts';
+
+vi.mock('../../../services/logout.ts', () => ({ logout: vi.fn(async () => undefined) }));
+beforeEach(() => {
+  localStorage.clear();
+  vi.stubGlobal('matchMedia', () => ({
+    matches: false,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  vi.clearAllMocks();
+});
+
+function setup(showUserDirectory = true) {
+  const navigate = vi.fn(),
+    toggleTheme = vi.fn(),
+    onNeedHelp = vi.fn(),
+    onCreateRequisition = vi.fn(),
+    setSidebar = vi.fn();
+  render(
+    <WorkspaceSidebar
+      role="system-admin"
+      referenceNavigation
+      showUserDirectory={showUserDirectory}
+      page="Dashboard"
+      dark={false}
+      sidebar={false}
+      navigate={navigate}
+      setSidebar={setSidebar}
+      toggleTheme={toggleTheme}
+      items={[{ label: 'Organisations', icon: LuBuilding2 }]}
+      requestItems={[
+        { label: 'Requests', icon: LuClipboardList },
+        { label: 'Drafts', icon: LuFileText },
+      ]}
+      showDashboard
+      showCreateRequisition
+      onCreateRequisition={onCreateRequisition}
+      onNeedHelp={onNeedHelp}
+    />,
+  );
+  return { navigate, toggleTheme, onNeedHelp, onCreateRequisition, setSidebar };
+}
+
+it('keeps admin and request destinations visible and navigates correctly', async () => {
+  const actions = setup();
+  expect(screen.getByRole('button', { name: 'Organisations' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'My requests' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page');
+  await userEvent.click(screen.getByRole('button', { name: 'My drafts' }));
+  expect(actions.navigate).toHaveBeenCalledWith('My Drafts');
+  expect(actions.setSidebar).toHaveBeenCalledWith(false);
+  await userEvent.click(screen.getByRole('button', { name: 'Users & permissions' }));
+  expect(actions.navigate).toHaveBeenCalledWith('Users & Permissions');
+  await userEvent.click(screen.getByRole('button', { name: 'New request' }));
+  expect(actions.onCreateRequisition).toHaveBeenCalled();
+});
+
+it('preserves account and help actions and hides ungranted user-directory access', async () => {
+  const actions = setup(false);
+  expect(screen.queryByRole('button', { name: 'Users & permissions' })).not.toBeInTheDocument();
+  await userEvent.click(screen.getByText('Account & appearance'));
+  await userEvent.click(screen.getByRole('button', { name: 'Dark mode' }));
+  expect(actions.toggleTheme).toHaveBeenCalled();
+  await userEvent.click(screen.getByRole('button', { name: 'Personal settings' }));
+  expect(actions.navigate).toHaveBeenCalledWith('Personal settings');
+  await userEvent.click(screen.getByRole('button', { name: 'Log out' }));
+  expect(logout).toHaveBeenCalled();
+  await userEvent.click(screen.getByRole('button', { name: /Need a hand/ }));
+  expect(actions.onNeedHelp).toHaveBeenCalled();
+});

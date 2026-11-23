@@ -18,19 +18,48 @@ interface AppShellProps {
 export function AppShell({ dark, sidebar, header, children, overlays }: AppShellProps) {
   const { profile } = useAccess();
   const sharedLayout = usesNonApproverLayout(profile);
+  const referenceNavigation =
+    profile.id === 'general-user' ||
+    (profile.id === 'system-admin' && sidebar.page === 'Dashboard');
+  const destinations = [
+    ...(sidebar.showDashboard ? [{ label: 'Dashboard', destination: 'Dashboard' }] : []),
+    ...(sidebar.items ?? []).map(({ label, displayLabel }) => ({
+      label: displayLabel || label,
+      destination: label,
+    })),
+    ...(sidebar.requestItems ?? []).map(({ label, displayLabel }) => ({
+      label: displayLabel || label,
+      destination: label === 'Drafts' ? 'My Drafts' : label,
+    })),
+    ...(profile.pages.includes('Users & Permissions')
+      ? [{ label: 'Users & permissions', destination: 'Users & Permissions' }]
+      : []),
+  ];
   return (
     <div
-      className={`app app-shell ${sharedLayout ? 'non-approver-shell' : 'operations-shell'} grid grid-cols-1 sm:grid-cols-[max-content_minmax(0,1fr)] ${dark ? 'dark' : 'light'}`}
+      className={`app app-shell ${referenceNavigation ? 'reference-navigation' : ''} ${sharedLayout ? 'non-approver-shell' : 'operations-shell'} grid grid-cols-1 sm:grid-cols-[max-content_minmax(0,1fr)] ${dark ? 'dark' : 'light'}`}
       data-role={profile.id}
     >
       <Sidebar
         {...sidebar}
+        referenceNavigation={referenceNavigation}
+        showUserDirectory={profile.pages.includes('Users & Permissions')}
         look={sharedLayout ? 'workspace' : 'operations'}
         preview={header.previewAction}
       />
       <div className="app-shell-content min-w-0">
-        <Header {...header} />
-        <OperationalPageAction.Provider value={sharedLayout ? null : header.action}>
+        <Header
+          {...header}
+          referenceNavigation={referenceNavigation}
+          navigationDestinations={destinations}
+        />
+        <OperationalPageAction.Provider
+          value={
+            !sharedLayout || (referenceNavigation && profile.id === 'system-admin')
+              ? header.action
+              : null
+          }
+        >
           {children}
         </OperationalPageAction.Provider>
       </div>

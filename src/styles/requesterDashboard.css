@@ -23,30 +23,11 @@
   background: var(--surface);
   scrollbar-gutter: auto;
 }
-#root .app.app-shell[data-role='general-user'] .topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 72px;
-  padding: 16px 24px;
-  border-bottom: 1px solid var(--line);
-  background: var(--panel);
-}
-#requester-header-search {
-  flex: 1;
-  min-width: 0;
-}
-#root .app[data-role='general-user'] .top-actions {
-  margin-left: auto;
-  gap: 20px;
-}
+
 #root .app[data-role='general-user']:has(.requester-dashboard) .catalogue-cart-trigger {
   display: none;
 }
-#root .app[data-role='general-user'] .topbar .profile {
-  background: var(--color-brand-50);
-  color: var(--color-brand-700);
-}
+
 #root .app[data-role='general-user'] .requester-dashboard {
   display: grid;
   width: 100%;
@@ -138,41 +119,6 @@
 .requester-create-button svg {
   width: 21px;
   height: 21px;
-}
-.requester-search {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: min(360px, 100%);
-  height: 38px;
-  padding: 0 13px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface);
-  color: var(--muted);
-}
-.requester-search > svg {
-  flex-shrink: 0;
-}
-#root .app[data-role='general-user'] .requester-search input {
-  width: 100%;
-  min-width: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--content);
-  font-size: 13px !important;
-}
-#root .app[data-role='general-user'] .requester-search input::placeholder {
-  font-size: 13px !important;
-  color: var(--muted);
-}
-.requester-search button {
-  display: grid;
-  place-items: center;
-  border: 0;
-  background: transparent;
-  padding: 2px;
 }
 .requester-metrics {
   display: grid;
@@ -380,7 +326,9 @@
   color: var(--content);
   text-align: left;
   cursor: pointer;
-  transition: background-color 140ms ease, box-shadow 140ms ease;
+  transition:
+    background-color 140ms ease,
+    box-shadow 140ms ease;
 }
 .requester-dashboard .requester-attention-list button:hover {
   background: color-mix(in srgb, var(--color-danger-bg) 82%, var(--panel));
@@ -564,176 +512,6 @@
   font-size: 12px !important;
   padding: 18px 0;
 }
-/* Expanded requester sidebar mirrors the reference's fixed, always-visible destinations. */
-#root .app.app-shell[data-role='general-user']:has(.app-sidebar[data-collapsed='true']) {
-  --workspace-sidebar-width: 72px;
-}
-#root .app.app-shell[data-role='general-user'] .app-sidebar {
-  padding: 16px 14px !important;
-}
-#root .app.app-shell.light[data-role='general-user'] .app-sidebar {
-  --shell: white;
-  background: white !important;
-}
-#root .app[data-role='general-user'] .sidebar-heading {
-  height: 98px;
-}
-#root .app[data-role='general-user'] .sidebar-heading .brand {
-  display: block;
-  margin: 10px 12px 0;
-}
-.requester-brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 44px;
-}
-.requester-brand > img {
-  width: 44px;
-  height: 44px;
-  object-fit: contain;
-  flex-shrink: 0;
-}
-.requester-brand > span {
-  display: grid;
-  gap: 4px;
-}
-#root .app[data-role='general-user'] .requester-brand strong {
-  color: var(--content);
-  font-size: 18px !important;
-}
-#root .app[data-role='general-user'] .requester-brand small {
-  color: var(--muted);
-  font-size: 11px !important;
-  letter-spacing: 0.8px;
-}
-#root .app[data-role='general-user'] .sidebar-collapse-control {
-  top: 7px;
-  left: auto;
-  right: 7px;
-  width: 20px;
-  height: 20px;
-  border: 0;
-  background: transparent;
-  padding: 2px;
-}
-#root .app[data-role='general-user'] .requester-workspace-heading {
-  margin: 0 14px 16px;
-  font-size: 11px !important;
-  font-weight: 700;
-  letter-spacing: 1px;
-}
-#root .app[data-role='general-user'] .requester-navigation .nav-item {
-  min-height: 44px;
-  margin: 3px 0;
-  padding: 10px 20px;
-  gap: 12px;
-}
-#root .app[data-role='general-user'] .requester-navigation .nav-item.selected,
-#root .app[data-role='general-user'] .requester-navigation .nav-item.selected :is(span, svg) {
-  color: var(--color-brand-700) !important;
-  background: var(--color-brand-50) !important;
-}
-#root .app[data-role='general-user'] .requester-navigation .nav-item.selected {
-  position: relative;
-}
-#root .app[data-role='general-user'] .requester-navigation .nav-item.selected::before {
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 4px;
-  border-radius: 3px;
-  background: var(--color-brand-500);
-  content: '';
-}
-#root .app[data-role='general-user'] .requester-navigation .nav-item span {
-  font-size: 15px !important;
-}
-#root .app[data-role='general-user'] .shell-help {
-  margin-top: 12px;
-  padding: 18px;
-  min-height: 120px;
-  border-radius: 12px;
-}
-#root .app[data-role='general-user'] .shell-help strong {
-  margin-bottom: 16px;
-  font-size: 15px !important;
-}
-#root .app[data-role='general-user'] .shell-help span {
-  font-size: 13px !important;
-  line-height: 1.7;
-}
-.requester-sidebar-account {
-  position: relative;
-  margin: 0 8px;
-}
-.requester-sidebar-account summary {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 0;
-  color: var(--muted);
-  cursor: pointer;
-  list-style: none;
-}
-#root .app[data-role='general-user'] .requester-sidebar-account summary span {
-  font-size: 12px !important;
-}
-.requester-sidebar-account summary::-webkit-details-marker {
-  display: none;
-}
-.requester-account-actions {
-  position: absolute;
-  bottom: 100%;
-  left: 0;
-  right: 0;
-  padding: 8px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
-  box-shadow: var(--shadow-popover);
-}
-.requester-account-actions button {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 36px;
-  border: 0;
-  border-radius: 6px;
-  padding: 6px;
-  background: transparent;
-  color: var(--content);
-  cursor: pointer;
-}
-.requester-account-actions button:hover {
-  background: var(--surface);
-}
-#root .app[data-role='general-user'] .app-sidebar[data-collapsed='true'] {
-  --workspace-sidebar-width: 72px;
-}
-#root .app[data-role='general-user'] .app-sidebar[data-collapsed='true'] .requester-brand > span,
-#root
-  .app[data-role='general-user']
-  .app-sidebar[data-collapsed='true']
-  .requester-sidebar-account
-  summary
-  span {
-  display: none;
-}
-#root .app[data-role='general-user'] .app-sidebar[data-collapsed='true'] .requester-brand {
-  justify-content: center;
-}
-#root .app[data-role='general-user'] .app-sidebar[data-collapsed='true'] .brand {
-  margin: 0;
-}
-#root
-  .app[data-role='general-user']
-  .app-sidebar[data-collapsed='true']
-  .requester-account-actions {
-  width: 200px;
-}
 @container dashboard (max-width:1000px) {
   .requester-primary-grid {
     grid-template-columns: minmax(0, 1fr) 280px;
@@ -768,16 +546,7 @@
   #root .app.app-shell[data-role='general-user'] main:has(.requester-dashboard) {
     padding: 24px 16px;
   }
-  #root .app.app-shell[data-role='general-user'] .topbar {
-    padding: 12px 16px;
-    gap: 12px;
-  }
-  #root .app[data-role='general-user'] .top-actions {
-    gap: 10px;
-  }
-  #requester-header-search {
-    width: auto;
-  }
+
   .requester-top-search {
     width: 100%;
   }

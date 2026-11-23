@@ -6,6 +6,9 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ### Requester dashboard and shared navigation
 
+- Admin navigation pilot: reused the requester sidebar and top-bar presentation through a shared reference-navigation stylesheet. Admin Dashboard sections stay visible, with working page search and an account/appearance menu.
+- Aligned admin main content surfaces, headings, primary action and content edges with the shell; moved New request into the page header. Other admin pages retain their existing navigation presentation pending review.
+- Navigation pilot verification: production build, nine dashboard checks and six requester/navigation interaction checks passed. The interaction checks were rerun serially after parallel execution exceeded the default timeout. Live visual review remains pending.
 - Established the shared design-system entry point, tokenized dashboard contract, DashboardFrame and team usage guide. Admin is the first migration pilot; other role pages remain pending review.
 - Admin pilot: one shared page heading, reference-colored metrics, responsive content-sized panels, shorter configuration wording and shared View all links. Removed the decorative calendar and redundant identity explanation.
 - Corrected the duplicate pending metric: draft configurations now use the existing draft count, while pending review uses its own count.

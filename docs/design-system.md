@@ -101,6 +101,12 @@ Review the pilot before expanding the rollout. Remaining roles: Budget Holder, F
 
 ## Maintenance rules
 
+### Navigation pilot
+
+`AppShell` opts the requester and the **admin Dashboard page only** into `.reference-navigation`. Its shared sidebar and top-bar rules live in `src/design-system/referenceNavigation.css`; do not copy requester CSS to another role. Sidebar destinations still come from the role's access-filtered navigation lists. The admin page finder searches those allowed destinations locally. It does not search database records or bypass access checks.
+
+The pilot aligns the main page with the shell using the same panel, background, border, type and padding tokens. The admin New request action is supplied to `DashboardFrame` through the existing page-action context instead of being duplicated in the top bar. Other admin pages keep their previous navigation presentation until this pilot is reviewed.
+
 This guide and ADR 0005 supersede old guidance that requires every role to have identical panels or hardcodes one dashboard geometry. Token, primitive and interaction accessibility tests remain applicable. Avoid tests that force unrelated dashboards to have identical pixels or content.
 
 Use Storybook (`npm run storybook`) to inspect existing primitives and token stories before introducing new ones. UI metrics checks report repository-wide legacy debt; do not regenerate baselines to hide new issues.

@@ -22,7 +22,10 @@ import {
 } from '../../services/profileStore.ts';
 import { request } from '../../api/client.ts';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
-import { playNotificationSound, prepareNotificationSound } from '../../services/notificationSound.ts';
+import {
+  playNotificationSound,
+  prepareNotificationSound,
+} from '../../services/notificationSound.ts';
 import { notificationRelatedConfigurationChangeId } from '../../api/activity/notificationsModel.ts';
 import {
   notificationIsApprovalRequest,
@@ -34,8 +37,11 @@ import {
   type NotificationRecord,
 } from '../../api/activity/notifications.ts';
 import { formatDateTime } from '../../lib/format/index.ts';
+import { NavigationSearch, type NavigationDestination } from './NavigationSearch.tsx';
 
 interface HeaderProps {
+  referenceNavigation?: boolean;
+  navigationDestinations?: NavigationDestination[];
   onCheckoutCart?: () => void;
   data: DashboardData | null;
   navigate: Navigate;
@@ -59,6 +65,8 @@ export function Header({
   onOpenConfigurationChange,
   action,
   previewAction,
+  referenceNavigation = false,
+  navigationDestinations = [],
 }: HeaderProps) {
   const { profile: accessProfile } = useAccess();
   const operational = !usesNonApproverLayout(accessProfile);
@@ -156,12 +164,19 @@ export function Header({
       </button>
 
       {accessProfile.id === 'general-user' && <div id="requester-header-search" />}
+      {referenceNavigation && accessProfile.id === 'system-admin' && (
+        <NavigationSearch items={navigationDestinations} onNavigate={navigate} />
+      )}
       <div className="top-actions">
-        {accessProfile.capabilities.includes('createRequisition') && <CatalogueCartButton onCheckout={onCheckoutCart ?? (() => navigate('Create Requisition'))} />}
+        {accessProfile.capabilities.includes('createRequisition') && (
+          <CatalogueCartButton
+            onCheckout={onCheckoutCart ?? (() => navigate('Create Requisition'))}
+          />
+        )}
         {!operational && (
           <>
             {previewAction}
-            {action}
+            {!(referenceNavigation && accessProfile.id === 'system-admin') && action}
           </>
         )}
         {operational && (
