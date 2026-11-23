@@ -1,32 +1,33 @@
-import { AdminActivityCharts } from '../components/admin-dashboard/AdminActivityCharts.tsx';
-import { DashboardDetailRow } from '../components/admin-dashboard/DashboardDetailRow.tsx';
 import { DashboardFeedback } from '../components/admin-dashboard/DashboardFeedback.tsx';
 import { DashboardEmptyState } from '../components/admin-dashboard/DashboardEmptyState.tsx';
 import type { Navigate } from '../types';
-import { summarizeCategoryChart } from '../utils/categoryChart.ts';
-import { DashboardPanel } from '../components/dashboard/index.ts';
-import { DashboardFilters } from '../components/admin-dashboard/DashboardFilters.tsx';
-import { DashboardStats } from '../components/admin-dashboard/DashboardStats.tsx';
-import { ActivityChart } from '../components/admin-dashboard/ActivityChart.tsx';
-import { useEffect, useMemo, useState } from 'react';
 import {
-  LuChartNoAxesCombined,
+  DashboardButton,
+  DashboardMetricCard,
+  DashboardPanel,
+  DashboardTable,
+} from '../components/dashboard/index.ts';
+import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useCurrentSessionUser } from '../access/CurrentSessionContext.ts';
+import {
   LuArrowRight,
+  LuArrowUpRight,
   LuClock3,
   LuCircleCheck,
+  LuFilePlus2,
+  LuSearch,
   LuTriangleAlert,
+  LuX,
 } from 'react-icons/lu';
 import {
   requisitionsApi,
   resolveRequesterVisibleStatuses,
   type RequisitionRecord,
 } from '../api/requisitions/requisitions.ts';
-import { deliveriesApi } from '../api/requests/deliveries.ts';
-import { DashboardLayout } from '../components/admin-dashboard/DashboardLayout.tsx';
 import { listRecords } from '../hooks/useApiCollection.ts';
 import { requisitionStatus } from '../lib/status/index.ts';
 import { StatusBadge } from '../components/status/StatusBadge.tsx';
-
 
 const dashboardDateFormatter = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Africa/Kampala',
@@ -82,6 +83,7 @@ function aggregateRequesterPeriod(
     const date = dashboardDateKey(request.submitted_at || request.created_at);
     const month = date.slice(0, 7);
     monthlyRequestCounts.set(month, (monthlyRequestCounts.get(month) ?? 0) + 1);
+    const requestCategories = new Set<string>();
 
     for (const item of request.items) {
       const catalogueItem = item.catalogue_item
@@ -108,8 +110,11 @@ function aggregateRequesterPeriod(
         itemGroup.requests += 1;
       }
       itemGroups.set(itemKey, itemGroup);
-      categoryCounts.set(category, (categoryCounts.get(category) ?? 0) + item.quantity);
+      requestCategories.add(category);
     }
+    requestCategories.forEach((category) =>
+      categoryCounts.set(category, (categoryCounts.get(category) ?? 0) + 1),
+    );
   }
 
   const sortedItems = [...itemGroups.values()]
@@ -130,6 +135,7 @@ function aggregateRequesterPeriod(
     items: sortedItems.slice(0, 6),
     categories: [...categoryCounts.entries()]
       .map(([name, quantity]) => ({ name, quantity }))
+      .filter(({ quantity }) => quantity > 0)
       .sort((a, b) => b.quantity - a.quantity || a.name.localeCompare(b.name)),
     recentRequests: [...inPeriod]
       .sort(
@@ -193,8 +199,9 @@ function useRequesterDashboardData() {
   const [categories, setCategories] = useState<DashboardCategory[]>([]);
   const [revision, setRevision] = useState(0);
   const [loadedRevision, setLoadedRevision] = useState<number | null>(null);
-  const loading = loadedRevision === null;
+  const loading = loadedRevision !== revision;
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -223,9 +230,10 @@ function useRequesterDashboardData() {
           if (controller.signal.aborted) return;
           setCatalogueItems(catalogue);
           setCategories(categoryRecords);
-          setError(
+          setError('');
+          setNotice(
             catalogueError
-              ? `Requests loaded, but some category analytics may be incomplete: ${catalogueError}`
+              ? `Requests loaded, but category summaries may be incomplete: ${catalogueError}`
               : '',
           );
         }
@@ -260,21 +268,29 @@ function useRequesterDashboardData() {
     categories,
     loading,
     error,
+    notice,
     retry: () => setRevision((value) => value + 1),
   };
 }
 
-export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
-  const [filterValues, setFilterValues] = useState(defaultDashboardFilters);
-  const [appliedFilters, setAppliedFilters] = useState(filterValues);
-  const [filterError, setFilterError] = useState('');
-  const { requests, catalogueItems, categories, loading, error, retry } =
+export function RequesterDashboardPage({
+  navigate,
+  onViewRequest,
+  profileName,
+}: {
+  navigate: Navigate;
+  onViewRequest?: (id: number) => void;
+  profileName?: string;
+}) {
+  const [appliedFilters] = useState(defaultDashboardFilters);
+  const [query, setQuery] = useState('');
+  const [searchHost, setSearchHost] = useState<HTMLElement | null>(null);
+  const sessionUser = useCurrentSessionUser();
+  useEffect(() => {
+    setSearchHost(document.getElementById('requester-header-search'));
+  }, []);
+  const { requests, catalogueItems, categories, loading, error, notice, retry } =
     useRequesterDashboardData();
-  const [processTimeResult, setProcessTimeResult] = useState<{
-    key: string;
-    times: Record<string, { days: number | null; count: number }>;
-  }>({ key: '', times: {} });
-  const dashboardMonthRange = currentDashboardMonths();
   const periodSummary = useMemo(
     () =>
       aggregateRequesterPeriod(
@@ -286,389 +302,348 @@ export function RequesterDashboardPage({ navigate }: { navigate: Navigate }) {
       ),
     [requests, catalogueItems, categories, appliedFilters.startDate, appliedFilters.endDate],
   );
-  const processRequestsKey = periodSummary.processRequests
-    .map((request) => `${request.id}:${request.status}:${request.updated_at}`)
-    .join('|');
-  const processTimes = processTimeResult.key === processRequestsKey ? processTimeResult.times : {};
-  const metrics = [
-    {
-      label: 'Total requests',
-      value: periodSummary.total,
-      icon: LuChartNoAxesCombined,
-      tone: 'violet',
-    },
-    {
-      label: 'Approved requests',
-      value: periodSummary.approved,
-      icon: LuCircleCheck,
-      tone: 'green',
-    },
-    {
-      label: 'Pending requests',
-      value: periodSummary.pending,
-      icon: LuClock3,
-      tone: 'amber',
-    },
-    {
-      label: 'Returned requests',
-      value: periodSummary.returned,
-      icon: LuArrowRight,
-      tone: 'rose',
-    },
-    {
-      label: 'Rejected requests',
-      value: periodSummary.rejected,
-      icon: LuTriangleAlert,
-      tone: 'red',
-    },
-    {
-      label: 'Emergency requests',
-      value: periodSummary.emergencies,
-      icon: LuTriangleAlert,
-      tone: 'rose',
-    },
-  ];
-  useEffect(() => {
-    const controller = new AbortController();
-    const processRequests = periodSummary.processRequests;
-    void Promise.all(
-      processRequests.map(async (record) => {
-        const historyResult = await requisitionsApi
-          .approvalHistory(record.id, controller.signal)
-          .catch(() => null);
-        const history =
-          historyResult?.history
-            ?.slice()
-            .sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp)) ?? [];
-        const stageDurations: Record<string, number[]> = {
-          Approval: [],
-          Procurement: [],
-          Accounting: [],
-          Delivery: [],
-        };
-        const submitted = Date.parse(record.submitted_at || record.created_at);
-        const approvedEvents = history.filter((event) => /approved/i.test(event.action));
-        if (record.status === 'APPROVED' && Number.isFinite(submitted) && approvedEvents.length) {
-          const approvedAt = Date.parse(approvedEvents[approvedEvents.length - 1]!.timestamp);
-          if (approvedAt >= submitted)
-            stageDurations.Approval.push((approvedAt - submitted) / 86_400_000);
-        }
-        history.forEach((event, index) => {
-          const stage = (event.stage || '').toLowerCase();
-          const key = /procurement/i.test(stage)
-            ? 'Procurement'
-            : /budget|finance|account/i.test(stage)
-              ? 'Accounting'
-              : null;
-          if (!key) return;
-          const startedAt = index > 0 ? Date.parse(history[index - 1]!.timestamp) : submitted;
-          const endedAt = Date.parse(event.timestamp);
-          if (Number.isFinite(startedAt) && Number.isFinite(endedAt) && endedAt >= startedAt)
-            stageDurations[key].push((endedAt - startedAt) / 86_400_000);
-        });
-        if (['DELIVERED', 'RECEIVED', 'VERIFIED'].includes(record.status)) {
-          const delivery = await deliveriesApi
-            .getForRequisition(record.id, controller.signal)
-            .catch(() => null);
-          const deliveredAt = delivery?.delivered_at
-            ? Date.parse(delivery.delivered_at)
-            : Number.NaN;
-          if (
-            Number.isFinite(submitted) &&
-            Number.isFinite(deliveredAt) &&
-            deliveredAt >= submitted
-          )
-            stageDurations.Delivery.push((deliveredAt - submitted) / 86_400_000);
-        }
-        return stageDurations;
-      }),
-    ).then((results) => {
-      if (controller.signal.aborted) return;
-      const totals: Record<string, number[]> = {
-        Approval: [],
-        Procurement: [],
-        Accounting: [],
-        Delivery: [],
-      };
-      results.forEach((durations) =>
-        Object.entries(durations).forEach(([stage, values]) => totals[stage]!.push(...values)),
-      );
-      const times = Object.fromEntries(
-        Object.entries(totals).map(([stage, values]) => [
-          stage,
-          {
-            days: values.length
-              ? values.reduce((sum, value) => sum + value, 0) / values.length
-              : null,
-            count: values.length,
-          },
-        ]),
-      );
-      setProcessTimeResult({ key: processRequestsKey, times });
-    });
-    return () => controller.abort();
-  }, [processRequestsKey, periodSummary.processRequests]);
-  const maxItem = Math.max(1, ...periodSummary.items.map((item) => item.quantity));
-  const categoryChart = summarizeCategoryChart(periodSummary.categories);
   const attentionRequests = requests
     .filter((request) => returnedStatuses.has(request.status) || request.status === 'DRAFT')
-    .sort((a, b) =>
-      Number(returnedStatuses.has(b.status)) - Number(returnedStatuses.has(a.status)) ||
-      Date.parse(b.updated_at || b.created_at) - Date.parse(a.updated_at || a.created_at),
+    .sort(
+      (a, b) =>
+        Number(returnedStatuses.has(b.status)) - Number(returnedStatuses.has(a.status)) ||
+        Date.parse(b.updated_at || b.created_at) - Date.parse(a.updated_at || a.created_at),
     );
+  const submittedRequests = requests
+    .filter((request) => request.status !== 'DRAFT')
+    .sort(
+      (a, b) =>
+        Date.parse(b.submitted_at || b.created_at) - Date.parse(a.submitted_at || a.created_at),
+    );
+  const visibleRequests = submittedRequests
+    .filter((request) => {
+      const text =
+        `${request.title || ''} ${request.id} ${request.category || ''}`.toLocaleLowerCase();
+      return text.includes(query.trim().toLocaleLowerCase());
+    })
+    .sort(
+      (a, b) =>
+        Date.parse(b.submitted_at || b.created_at) - Date.parse(a.submitted_at || a.created_at),
+    );
+  const maxItem = Math.max(1, ...periodSummary.items.map((item) => item.quantity));
+  const firstName = (sessionUser?.name || profileName)?.trim().split(/\s+/)[0];
+  const hour = Number(
+    new Intl.DateTimeFormat('en', {
+      timeZone: 'Africa/Kampala',
+      hour: 'numeric',
+      hourCycle: 'h23',
+    }).format(new Date()),
+  );
+  const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  const searchControl = (
+    <label className="requester-search requester-top-search">
+      <LuSearch size={18} aria-hidden="true" />
+      <span className="sr-only">Search requests</span>
+      <input
+        type="search"
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        placeholder="Search your requests…"
+      />
+      {query && (
+        <button type="button" aria-label="Clear search" onClick={() => setQuery('')}>
+          <LuX size={16} />
+        </button>
+      )}
+    </label>
+  );
+  const viewRequest = (id: number) => (onViewRequest ? onViewRequest(id) : navigate('Requests'));
 
-  function updateFilters(next: RequesterDashboardFilters) {
-    setFilterValues(next);
-    const start = Date.parse(`${next.startDate}T00:00:00Z`);
-    const end = Date.parse(`${next.endDate}T00:00:00Z`);
-    if (!Number.isFinite(start) || !Number.isFinite(end) || start > end) {
-      setFilterError('Choose a valid date range.');
-      return;
-    }
-    if (end - start > 365 * 86400000) {
-      setFilterError('Choose a date range of at most 366 days.');
-      return;
-    }
-    setFilterError('');
-    setAppliedFilters(next);
-  }
-
-  function resetFilters() {
-    const defaults = defaultDashboardFilters();
-    setFilterValues(defaults);
-    setAppliedFilters(defaults);
-    setFilterError('');
-  }
+  const metrics: {
+    label: string;
+    value: number;
+    icon: typeof LuFilePlus2;
+    tone: 'brand' | 'success' | 'warning' | 'danger';
+  }[] = [
+    { label: 'Total requests', value: submittedRequests.length, icon: LuFilePlus2, tone: 'brand' },
+    {
+      label: 'In review',
+      value: submittedRequests.filter((request) => request.status === 'SUBMITTED').length,
+      icon: LuClock3,
+      tone: 'success',
+    },
+    {
+      label: 'Approved',
+      value: submittedRequests.filter((request) => request.status === 'APPROVED').length,
+      icon: LuCircleCheck,
+      tone: 'warning',
+    },
+    {
+      label: 'Needs your attention',
+      value: attentionRequests.length,
+      icon: LuTriangleAlert,
+      tone: 'danger',
+    },
+  ];
 
   return (
-    <section
-      className="dashboard-content"
-      aria-label="Requester dashboard"
-    >
+    <section className="requester-dashboard" aria-label="Requester dashboard">
+      {searchHost ? (
+        createPortal(searchControl, searchHost)
+      ) : (
+        <div className="requester-utility-row">{searchControl}</div>
+      )}
+      <header className="requester-dashboard-header">
+        <div>
+          <p className="requester-eyebrow">MY WORKSPACE</p>
+          <h1>
+            {greeting}
+            {firstName ? `, ${firstName}` : ''}
+          </h1>
+          <p className="requester-dashboard-subtitle">
+            Create a requisition or check the progress of a request.
+          </p>
+        </div>
+        <DashboardButton
+          variant="primary"
+          className="requester-create-button"
+          onClick={() => navigate('Create Requisition')}
+        >
+          <LuFilePlus2 aria-hidden="true" />
+          New request
+        </DashboardButton>
+      </header>
 
-      <DashboardLayout
-        title="Requester dashboard"
-        panels={{
-          filters: (
-            <DashboardFilters fitWithinCard error={filterError} onReset={resetFilters}
-              notice={error ? <DashboardFeedback message={error} onRetry={retry} /> : undefined}>
-              <label>
-                <span>From date</span>
-                <input
-                  aria-label="Filter from date"
-                  type="date"
-                  required
-                  max={filterValues.endDate}
-                  value={filterValues.startDate}
-                  onChange={(event) =>
-                    updateFilters({ ...filterValues, startDate: event.target.value })
-                  }
-                />
-              </label>
-              <label>
-                <span>To date</span>
-                <input
-                  aria-label="Filter to date"
-                  type="date"
-                  required
-                  min={filterValues.startDate}
-                  max={dashboardMonthRange.formatDate(dashboardMonthRange.today)}
-                  value={filterValues.endDate}
-                  onChange={(event) =>
-                    updateFilters({ ...filterValues, endDate: event.target.value })
-                  }
-                />
-              </label>
-            </DashboardFilters>
-          ),
-          statistics: (
-            <DashboardStats
-              cards={metrics.slice(0, 4).map(({ tone, value, ...metric }) => ({
-                ...metric,
-                color: (
-                  {
-                    violet: 'purple',
-                    green: 'green',
-                    amber: 'yellow',
-                    rose: 'lavender',
-                    red: 'red',
-                  } as Record<string, string>
-                )[tone]!,
-                value: loading || error ? '\u2014' : value.toLocaleString(),
-              }))}
-            />
-          ),
-          activity: (
-            <ActivityChart
-              title="Request activity"
-              valueLabel="Requests"
-              from={appliedFilters.startDate}
-              to={appliedFilters.endDate}
-              activity={{
-                total: periodSummary.total,
-                changePercent: null,
-                records: [],
-                points: periodSummary.processRequests.map((request) => ({
-                  date: dashboardDateKey(request.submitted_at || request.created_at),
-                  label: '',
-                  value: 1,
-                })),
-              }}
-            />
-          ),
-          modules: (
-            <AdminActivityCharts
-              records={[]}
-              points={[]}
-              total={categoryChart.reduce((total, category) => total + category.quantity, 0)}
-              variant="module"
-              title="Requests by category"
-              metricLabel="items"
-              groupsOverride={categoryChart.map(({ name, quantity }) => ({ label: name, value: quantity }))}
-              dataUnavailable={loading || !categoryChart.length}
-              unavailableMessage={loading ? 'Loading analytics...' : 'No requested items in this period.'}
-              action={<button className="text-button" type="button" onClick={() => navigate('Requests')}>See all</button>}
-            />
-          ),
-          overview: (
-            <DashboardPanel title="Activity overview" className="dashboard-bars-card">
-              {loading ? (
-                <LoadingRows />
-              ) : periodSummary.activity.length ? (
-                <RequesterActivityOverview data={periodSummary.activity} />
-              ) : (
-                <EmptyInsight text="No request activity in this period." />
-              )}
-            </DashboardPanel>
-          ),
-          users: (
-            <DashboardPanel title="Your most requested items" action={<button className="text-button" type="button" onClick={() => navigate('Requests')}>See All</button>}>
-              {loading ? (
-                <LoadingRows />
-              ) : periodSummary.items.length ? (
-                <ul className="requester-preview-list">
-                  {periodSummary.items.slice(0, 4).map((item) => (
-                    <li key={`${item.name}-${item.category}`}>
-                      <div className="mb-1 flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <p className="truncate font-medium text-content">{item.name}</p>
-                          <p className="text-xs text-muted">
-                            {item.category} · {item.requests} requests
-                          </p>
-                        </div>
-                        <strong className="shrink-0 text-sm text-content">{item.quantity}</strong>
-                      </div>
-                      <div className="requester-bar-track">
-                        <span style={{ width: `${(item.quantity / maxItem) * 100}%` }} />
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <EmptyInsight text="No requested items to show yet." />
-              )}
-            </DashboardPanel>
-          ),
-          recent: (
-            <DashboardPanel title="Recent requests" action={<button className="text-button" type="button" onClick={() => navigate('Requests')}>See All</button>}>
-              <p className="dashboard-panel-note">
-                Rejected requests: {loading || error ? '\u2014' : periodSummary.rejected}
-                {' · '}Emergency requests: {loading || error ? '\u2014' : periodSummary.emergencies}
-              </p>
-              {loading ? (
-                <LoadingRows />
-              ) : periodSummary.recentRequests.length ? (
-                <ul className="requester-preview-list">
-                  {periodSummary.recentRequests.slice(0, 3).map((request) => (
-                    <li key={request.id} className="requester-recent-request">
-                      <div className="min-w-0">
-                        <p className="truncate font-medium text-content">
-                          {request.title || 'Untitled request'}
-                        </p>
-                        <p className="text-xs text-muted">
-                          {new Intl.DateTimeFormat('en-GB', {
-                            timeZone: 'Africa/Kampala',
-                            day: 'numeric',
-                            month: 'short',
-                            year: 'numeric',
-                          }).format(new Date(request.submitted_at || request.created_at))}
-                        </p>
-                      </div>
+      {error && <DashboardFeedback message={error} onRetry={retry} />}
+      {!error && notice && <DashboardFeedback message={notice} />}
+
+      <section className="requester-metrics" aria-label="Request summary">
+        {metrics.map(({ label, value, icon, tone }, index) => (
+          <DashboardMetricCard
+            key={label}
+            label={label}
+            value={loading || error ? '—' : value.toLocaleString()}
+            icon={icon}
+            tone={tone}
+            detail={
+              ['submitted', 'awaiting a decision', 'moving forward', 'drafts & corrections'][index]
+            }
+          />
+        ))}
+      </section>
+
+      <div className="requester-primary-grid">
+        <DashboardPanel
+          title="Your requests"
+          description="Track updates and next steps in one place."
+          action={
+            <DashboardButton variant="quiet" onClick={() => navigate('Requests')}>
+              View all <LuArrowUpRight size={15} aria-hidden="true" />
+            </DashboardButton>
+          }
+          className="requester-list-panel"
+        >
+          {loading ? (
+            <LoadingRows />
+          ) : visibleRequests.length ? (
+            <div>
+              <DashboardTable
+                className="requester-table"
+                headers={['Request', 'Submitted', 'Status', 'Action']}
+              >
+                {visibleRequests.slice(0, 4).map((request) => (
+                  <tr key={request.id}>
+                    <td>
+                      <button
+                        className="requester-row-link"
+                        type="button"
+                        onClick={() => viewRequest(request.id)}
+                      >
+                        <strong>{request.title || 'Untitled request'}</strong>
+                        <span>
+                          RQ-{request.id}
+                          {request.items.length
+                            ? ` · ${request.items.length} ${request.items.length === 1 ? 'item' : 'items'}`
+                            : ''}
+                        </span>
+                      </button>
+                    </td>
+                    <td>{formatRequesterDate(request.submitted_at || request.created_at)}</td>
+                    <td>
                       <StatusBadge status={requisitionStatus(request.status)} />
+                    </td>
+                    <td>
+                      <button
+                        className="requester-open-link"
+                        type="button"
+                        aria-label={`Open ${request.title || 'request'}`}
+                        onClick={() => viewRequest(request.id)}
+                      >
+                        <LuArrowUpRight size={17} aria-hidden="true" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </DashboardTable>
+            </div>
+          ) : (
+            <EmptyInsight
+              text={
+                query ? 'No requests match this search.' : 'You have no submitted requests yet.'
+              }
+            />
+          )}
+        </DashboardPanel>
+
+        <div className="requester-side-panels">
+          <DashboardPanel
+            title="Action needed"
+            action={
+              <span className="requester-attention-count">
+                {loading || error ? '—' : attentionRequests.length}
+              </span>
+            }
+            className="requester-attention-panel"
+          >
+            {loading ? (
+              <LoadingRows />
+            ) : attentionRequests.length ? (
+              <ul className="requester-attention-list">
+                {attentionRequests.slice(0, 1).map((request) => {
+                  const isDraft = request.status === 'DRAFT';
+                  return (
+                    <li key={request.id}>
+                      <button
+                        type="button"
+                        onClick={() => (isDraft ? navigate('My Drafts') : viewRequest(request.id))}
+                      >
+                        <span
+                          className={`requester-attention-icon ${isDraft ? 'is-draft' : 'is-returned'}`}
+                          aria-hidden="true"
+                        >
+                          {isDraft ? <LuClock3 size={17} /> : <LuTriangleAlert size={17} />}
+                        </span>
+                        <span className="requester-attention-text">
+                          <strong>{request.title || 'Untitled request'}</strong>
+                          <span>
+                            {isDraft
+                              ? 'Draft · finish your request'
+                              : 'Returned · correction needed'}
+                          </span>
+                        </span>
+                        <LuArrowRight size={16} aria-hidden="true" />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <EmptyInsight text="You're all caught up. No drafts or returned requests need action." />
+            )}
+          </DashboardPanel>
+          <DashboardPanel title="Quick guide" className="requester-guide-panel">
+            <ol className="requester-guide-list">
+              <li>
+                <span>1</span>
+                <p>Choose items and quantities</p>
+              </li>
+              <li>
+                <span>2</span>
+                <p>Add purpose and submit</p>
+              </li>
+              <li>
+                <span>3</span>
+                <p>Follow progress under My requests</p>
+              </li>
+            </ol>
+          </DashboardPanel>
+        </div>
+      </div>
+
+      <section className="requester-insights" aria-labelledby="requester-insights-title">
+        <div className="requester-insights-heading">
+          <div>
+            <h2 id="requester-insights-title">A few helpful insights</h2>
+            <p>Optional summaries, kept below the actions you use most.</p>
+          </div>
+        </div>
+        <div className="requester-insights-grid">
+          <DashboardPanel
+            title="Requests over time"
+            description="The last six months"
+            className="requester-insight-panel"
+          >
+            {loading ? (
+              <LoadingRows />
+            ) : periodSummary.activity.length ? (
+              <RequesterActivityOverview data={periodSummary.activity} />
+            ) : (
+              <EmptyInsight text="No request activity in this period." />
+            )}
+          </DashboardPanel>
+          <DashboardPanel title="Most requested items" className="requester-insight-panel">
+            {loading ? (
+              <LoadingRows />
+            ) : periodSummary.items.length ? (
+              <ul className="requester-preview-list">
+                {periodSummary.items.slice(0, 2).map((item) => (
+                  <li key={`${item.name}-${item.category}`}>
+                    <div className="requester-item-line">
+                      <div>
+                        <strong>{item.name}</strong>
+                        <span>
+                          {item.category} · {item.requests}{' '}
+                          {item.requests === 1 ? 'request' : 'requests'}
+                        </span>
+                      </div>
+                      <b>{item.quantity}</b>
+                    </div>
+                    <div className="requester-bar-track">
+                      <span style={{ width: `${(item.quantity / maxItem) * 100}%` }} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <EmptyInsight text="Requested items will appear here." />
+            )}
+          </DashboardPanel>
+          <DashboardPanel
+            title="Requests by category"
+            className="requester-insight-panel requester-categories-panel"
+          >
+            {loading ? (
+              <LoadingRows />
+            ) : periodSummary.categories.length ? (
+              <ul>
+                {periodSummary.categories
+                  .filter((category) => category.quantity > 0)
+                  .slice(0, 2)
+                  .map((category) => (
+                    <li key={category.name}>
+                      <span>{category.name}</span>
+                      <strong>{category.quantity}</strong>
                     </li>
                   ))}
-                </ul>
-              ) : (
-                <EmptyInsight text="No recent requests in this period." />
-              )}
-            </DashboardPanel>
-          ),
-          accounts: (
-            <DashboardPanel title="Needs your attention" className="requester-attention-card" action={<button className="text-button" type="button" onClick={() => navigate('Requests')}>See all</button>}>
-              {loading ? (
-                <LoadingRows />
-              ) : attentionRequests.length ? (
-                <>
-                  <p className="dashboard-panel-note">Outstanding across all dates</p>
-                  <ul className="requester-attention-list">
-                    {attentionRequests.slice(0, 3).map((request) => {
-                      const isDraft = request.status === 'DRAFT';
-                      return (
-                        <li key={request.id}>
-                          <button type="button" onClick={() => navigate(isDraft ? 'My Drafts' : 'Requests')}>
-                            <span className={`requester-attention-icon ${isDraft ? 'is-draft' : 'is-returned'}`} aria-hidden="true">
-                              {isDraft ? <LuClock3 size={18} /> : <LuTriangleAlert size={18} />}
-                            </span>
-                            <span className="requester-attention-text">
-                              <strong title={request.title}>{request.title || 'Untitled request'}</strong>
-                              <span>{isDraft ? 'Draft - finish your request' : 'Returned - correction needed'}</span>
-                            </span>
-                            <LuArrowRight size={16} aria-hidden="true" />
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </>
-              ) : (
-                <EmptyInsight text="You're all caught up. No returned requests or unfinished drafts." />
-              )}
-            </DashboardPanel>
-          ),
-          configuration: (
-            <DashboardPanel title="Average Time">
-              {loading ? (
-                <LoadingRows />
-              ) : (
-                <div className="dashboard-detail-list">
-                  {(['Approval', 'Procurement', 'Accounting', 'Delivery'] as const).map((stage) => {
-                    const metric = processTimes[stage];
-                    const days = metric?.days ?? null;
-                    const segments = days === null ? 0 : Math.max(1, Math.min(7, Math.ceil(days)));
-                    return (
-                      <DashboardDetailRow
-                        key={stage}
-                        label={stage}
-                        value={days === null ? 'Not available' : days.toFixed(1) + ' days' + (metric.count > 1 ? ' · ' + metric.count + ' requests' : '')}
-                        tone={stage === 'Approval' ? 'success' : stage === 'Procurement' ? 'warning' : stage === 'Accounting' ? 'gold' : 'danger'}
-                        segments={7}
-                        filledSegments={segments}
-                        description={days === null ? stage + ' duration unavailable' : 'Average ' + stage.toLowerCase() + ' time ' + days.toFixed(1) + ' days'}
-                      />
-                    );
-                  })}
-                </div>
-              )}
-            </DashboardPanel>
-          ),
-        }}
-      />
+              </ul>
+            ) : (
+              <EmptyInsight text="Category summaries will appear after you submit a request." />
+            )}
+          </DashboardPanel>
+        </div>
+      </section>
     </section>
   );
 }
 
+function formatRequesterDate(value: string) {
+  const date = new Date(value);
+  return Number.isFinite(date.getTime())
+    ? new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Africa/Kampala',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      }).format(date)
+    : '—';
+}
 function LoadingRows() {
-  return <DashboardEmptyState text="Loading analytics..." loading />;
+  return <DashboardEmptyState text="Loading requests…" loading />;
 }
 
 function EmptyInsight({ text }: { text: string }) {
@@ -677,52 +652,36 @@ function EmptyInsight({ text }: { text: string }) {
 
 function RequesterActivityOverview({ data }: { data: { month: string; requests: number }[] }) {
   const maximum = Math.max(1, ...data.map((point) => point.requests));
+  const points = data.map((point, index) => ({
+    ...point,
+    x: 14 + (index / Math.max(1, data.length - 1)) * 272,
+    y: 56 - (point.requests / maximum) * 42,
+  }));
   return (
     <div
       className="requester-overview-chart"
       role="img"
-      aria-label={`Monthly request activity: ${data
-        .map(({ month, requests }) => `${month}, ${requests} requests`)
-        .join('; ')}`}
+      aria-label={`Monthly request activity: ${data.map(({ month, requests }) => `${month}, ${requests} requests`).join('; ')}`}
     >
-      <svg viewBox="0 0 600 200" preserveAspectRatio="none">
-        {[0, 1, 2, 3].map((step) => {
-          const y = 160 - step * 45;
-          return (
-            <g key={step}>
-              <line x1="30" x2="590" y1={y} y2={y} className="requester-chart-gridline" />
-              <text x="22" y={y + 3} textAnchor="end" className="requester-chart-axis">
-                {Math.round((maximum * step) / 3)}
-              </text>
-            </g>
-          );
-        })}
-        {data.map((point, index) => {
-          const width = 540 / Math.max(data.length, 1);
-          const height = (point.requests / maximum) * 135;
-          const x = 35 + index * width;
-          return (
-            <g key={point.month}>
-              <rect
-                x={x + 4}
-                y={160 - height}
-                width={Math.max(5, width - 9)}
-                height={height}
-                rx="5"
-                className="requester-overview-bar"
-              >
-                <title>{`${point.month}: ${point.requests} requests`}</title>
-              </rect>
-              <text x={x + width / 2} y="185" textAnchor="middle" className="requester-chart-axis">
-                {point.month.slice(0, 3)}
-              </text>
-            </g>
-          );
-        })}
+      <svg viewBox="0 0 300 80" preserveAspectRatio="none">
+        {[14, 35, 56].map((y) => (
+          <line key={y} x1="0" x2="300" y1={y} y2={y} className="requester-chart-gridline" />
+        ))}
+        <polyline
+          points={points.map(({ x, y }) => `${x},${y}`).join(' ')}
+          className="requester-trend-line"
+        />
+        {points.map((point) => (
+          <g key={point.month}>
+            <circle cx={point.x} cy={point.y} r="3" className="requester-trend-dot">
+              <title>{`${point.month}: ${point.requests} requests`}</title>
+            </circle>
+            <text x={point.x} y="77" textAnchor="middle" className="requester-chart-axis">
+              {point.month.slice(0, 3)}
+            </text>
+          </g>
+        ))}
       </svg>
-      <p className="requester-overview-total">
-        {data.reduce((total, point) => total + point.requests, 0)} requests in this period
-      </p>
     </div>
   );
 }

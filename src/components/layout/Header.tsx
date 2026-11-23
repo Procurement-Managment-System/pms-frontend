@@ -155,6 +155,7 @@ export function Header({
         <LuMenu size={22} />
       </button>
 
+      {accessProfile.id === 'general-user' && <div id="requester-header-search" />}
       <div className="top-actions">
         {accessProfile.capabilities.includes('createRequisition') && <CatalogueCartButton onCheckout={onCheckoutCart ?? (() => navigate('Create Requisition'))} />}
         {!operational && (

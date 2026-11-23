@@ -54,21 +54,28 @@ async function renderDashboard(role: PreviewRoleId) {
   );
 }
 
-test('shared non-approver dashboards have identical panels and four identically colored statistics', async () => {
-  let reference: string[] | undefined;
-  for (const role of ['system-admin', 'general-user', 'supplier'] as const) {
+test('admin pilot uses the shared design system while supplier keeps its existing dashboard', async () => {
+  for (const role of ['system-admin', 'supplier'] as const) {
     const html = await renderDashboard(role);
     const panels = [...html.matchAll(/class="dashboard-slot dashboard-slot--([^"]+)"/g)].map(
       (match) => match[1],
     );
-    reference ??= panels;
-    assert.deepEqual(panels, reference, role);
-    assert.equal(panels.length, 10, role);
+    assert.equal(panels.length, role === 'system-admin' ? 9 : 10, role);
     const colors = [...html.matchAll(/class="stat metric-card ([^"]+)"/g)].map((match) => match[1]);
-    assert.deepEqual(colors, ['purple', 'green', 'yellow', 'lavender'], role);
+    if (role === 'supplier')
+      assert.deepEqual(colors, ['purple', 'green', 'yellow', 'lavender'], role);
+    else {
+      assert.equal(
+        [...html.matchAll(/class="dashboard-metric-card dashboard-metric-card--/g)].length,
+        4,
+      );
+      assert.equal([...html.matchAll(/<h1\b/g)].length, 1);
+      assert.match(html, /Administration/);
+      assert.doesNotMatch(html, /dashboard-slot--calendar|One owner for identity|See All/);
+    }
     assert.match(html, /non-approver-dashboard/);
     assert.doesNotMatch(html, /Apply requester filters|requester-filter-actions/);
-    if (role === 'system-admin' || role === 'general-user') {
+    if (role === 'system-admin') {
       assert.equal([...html.matchAll(/aria-label="Reset dashboard filters"/g)].length, 1, role);
     }
     if (role === 'system-admin') {
@@ -81,20 +88,25 @@ test('shared non-approver dashboards have identical panels and four identically 
     } else {
       assert.doesNotMatch(html, /Configuration workspace|Decisions to resolve/);
     }
-    if (role === 'general-user') {
-      for (const label of [
-        'Total requests',
-        'Approved requests',
-        'Pending requests',
-        'Returned requests',
-        'Rejected requests',
-        'Emergency requests',
-        'Requests by category',
-        'Average Time',
-      ])
-        assert.ok(html.includes(label), label);
-    }
   }
+});
+
+test('requesters see a focused, searchable requisition dashboard', async () => {
+  const html = await renderDashboard('general-user');
+  assert.match(html, /class="requester-dashboard"/);
+  assert.match(html, /New request/);
+  assert.match(html, /Your requests/);
+  assert.match(html, /Search your requests/);
+  assert.doesNotMatch(html, /Filter by status|Filter from date|Filter to date/);
+  assert.match(html, /Needs your attention/);
+  assert.match(html, /Action needed/);
+  assert.match(html, /Requests over time/);
+  assert.match(html, /Most requested items/);
+  assert.equal(
+    [...html.matchAll(/class="dashboard-metric-card dashboard-metric-card--/g)].length,
+    4,
+  );
+  assert.doesNotMatch(html, /Average Time|Rejected requests|Emergency requests/);
 });
 
 test('procurement officers render the dedicated role dashboard', async () => {
@@ -105,7 +117,7 @@ test('procurement officers render the dedicated role dashboard', async () => {
     'Purchase Orders',
     'Ready to Source',
     'Active Suppliers',
-    'Budget Utilization',
+    'Approved Value Ordered',
     'Approved Requisitions · Next Steps',
     'My Tasks',
   ]) {
@@ -169,7 +181,12 @@ test('activity charts keep six reference dots and labels without showing every i
 test('the shared shell ignores role-specific presentation flags for non-approvers and preserves their links', async () => {
   const { AppShell: BaseAppShell } = await load('/src/components/layout/AppShell.tsx');
   const { CatalogueCartProvider } = await load('/src/components/procurement/CatalogueCart.tsx');
-  const AppShell = (props: Record<string, unknown>) => createElement(CatalogueCartProvider, {owner: 'shell-fixture'}, createElement(BaseAppShell, props));
+  const AppShell = (props: Record<string, unknown>) =>
+    createElement(
+      CatalogueCartProvider,
+      { owner: 'shell-fixture' },
+      createElement(BaseAppShell, props),
+    );
   const { AccessProvider } = await load('/src/access/AccessContext.tsx');
   const { navigationForAccess, requestNavigationForAccess } = await load(
     '/src/config/navigation.ts',
@@ -237,7 +254,12 @@ test('the shared shell ignores role-specific presentation flags for non-approver
 test('procurement uses the operational frame with grouped links and a bottom account menu', async () => {
   const { AppShell: BaseAppShell } = await load('/src/components/layout/AppShell.tsx');
   const { CatalogueCartProvider } = await load('/src/components/procurement/CatalogueCart.tsx');
-  const AppShell = (props: Record<string, unknown>) => createElement(CatalogueCartProvider, {owner: 'shell-fixture'}, createElement(BaseAppShell, props));
+  const AppShell = (props: Record<string, unknown>) =>
+    createElement(
+      CatalogueCartProvider,
+      { owner: 'shell-fixture' },
+      createElement(BaseAppShell, props),
+    );
   const { AccessProvider } = await load('/src/access/AccessContext.tsx');
   const { navigationForAccess, requestNavigationForAccess } = await load(
     '/src/config/navigation.ts',
@@ -282,7 +304,15 @@ test('procurement uses the operational frame with grouped links and a bottom acc
       ),
     );
   const dashboardHtml = renderSidebar('Dashboard');
-  for (const label of ['Overview', 'MAIN', 'VENDORS', 'FINANCE', 'REQUESTS', 'operational-account', 'Settings']) {
+  for (const label of [
+    'Overview',
+    'MAIN',
+    'VENDORS',
+    'FINANCE',
+    'REQUESTS',
+    'operational-account',
+    'Settings',
+  ]) {
     assert.ok(dashboardHtml.includes(label), label);
   }
   assert.ok(!dashboardHtml.includes('shell-help'));

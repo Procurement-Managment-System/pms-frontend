@@ -256,7 +256,7 @@ export function AdminApp({
           previewAction: null,
           action: (
             <>
-              {access.id !== 'procurement-officer' && access.id !== 'board-member' &&
+              {access.id !== 'procurement-officer' && access.id !== 'board-member' && !(access.id === 'general-user' && page === 'Dashboard') &&
                 !(access.id === 'budget-holder' && page === 'Budget availability' && ['Available Budget', 'Exceptional Budget'].includes(budgetTab)) && (
                   <CreateRequestButton
                     label={access.id === 'supplier' ? '+New Quotation' : 'New Request'}
@@ -686,6 +686,7 @@ export function AdminApp({
               <StoreManagerDashboard navigate={navigate} />
             ) : usesNonApproverLayout(access) ? (
               <NonApproverDashboardPage
+                onViewRequest={openRequest}
                 notice={access.id === 'system-admin' && (loading || error) ? <DashboardFeedback retryLabel="Retry connection" loading={loading} message={loading ? 'Loading live workspace data...' : 'Live data unavailable: ' + error + ' The workspace is showing its empty state until the connection is restored.'} onRetry={error ? reload : undefined} /> : undefined}
                 data={data}
                 days={days}

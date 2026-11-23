@@ -26,6 +26,8 @@ Frontend application for the GreenHill Procurement Management System, built with
 
 ## Design tokens
 
+Start with the [team design-system guide](docs/design-system.md) for new UI and dashboard migrations. Import shared components from `src/design-system/index.ts`. The admin dashboard is the first pilot using the shared `DashboardFrame`.
+
 All colours, type sizes, radius, shadows, spacing steps and control heights come from
 `src/design-system/tokens.css`. Browse them in Storybook under **Foundations / Tokens**
 (`npm run storybook`).

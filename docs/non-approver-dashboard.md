@@ -1,3 +1,7 @@
+# Migration notice
+
+The layout-equality requirements below describe the legacy implementation. For new work follow [the team design system](design-system.md) and [ADR 0005](decisions/0005-shared-dashboard-design-system.md). The requester and admin pilot intentionally have different panel arrangements. Do not use the legacy pixel-equality script as a gate for these migrated pages.
+
 # Shared dashboards for non-approvers
 
 `usesNonApproverLayout` checks the `approveRequests` capability. Reviewing requests or managing workflow configuration does not imply approval. System Admin, General User, Procurement Officer, and Store Manager use the common presentation; Department Head, Budget Holder, Finance, and CFO retain their existing workspaces.

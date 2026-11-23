@@ -2,12 +2,16 @@ import { useState, type ReactNode } from 'react';
 import {
   LuCircleHelp,
   LuFilePlus,
+  LuClipboardList,
+  LuFilePenLine,
   LuLayoutDashboard,
   LuLogOut,
   LuMoon,
   LuSettings,
 } from 'react-icons/lu';
 import { BrandIdentity } from '../../brand/BrandIdentity.tsx';
+import { BrandLogo } from '../../brand/BrandLogo.tsx';
+import { logout } from '../../../services/logout.ts';
 import {
   navigation,
   requestNavigation,
@@ -47,6 +51,8 @@ export function WorkspaceSidebar({
   onCreateRequisition,
   onNeedHelp,
 }: SidebarProps) {
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState('');
   const { collapsed, toggleCollapsed, sidebarRef } = useSidebarCollapse(sidebar, () =>
     setSidebar(false),
   );
@@ -66,7 +72,24 @@ export function WorkspaceSidebar({
   const toggleGroup = (group: NavigationGroup) =>
     setOpenGroupState({ page, group: toggleNavigationGroup(openGroup, group) });
   const showGroup = (group: NavigationGroup) => openGroup === group || collapsed;
-  const go = (label: string) => navigate(destinationFor(label));
+  const go = (label: string) => {
+    navigate(destinationFor(label));
+    setSidebar(false);
+  };
+  async function signOut() {
+    if (loggingOut) return;
+    setLogoutError('');
+    setLoggingOut(true);
+    try {
+      await logout();
+    } catch (reason) {
+      setLogoutError(
+        reason instanceof Error ? reason.message : 'Unable to sign out. Please try again.',
+      );
+    } finally {
+      setLoggingOut(false);
+    }
+  }
 
   return (
     <SidebarFrame
@@ -86,11 +109,52 @@ export function WorkspaceSidebar({
             navigate(showDashboard ? 'Dashboard' : (items[0]?.label ?? page));
           }}
         >
-          <BrandIdentity />
+          {role === 'general-user' ? (
+            <span className="requester-brand">
+              <BrandLogo decorative />
+              <span>
+                <strong>GreenHill</strong>
+                <small>PROCUREMENT</small>
+              </span>
+            </span>
+          ) : (
+            <BrandIdentity />
+          )}
         </a>
       </div>
       <nav className="sidebar-navigation">
-        {role === 'supplier' ? (
+        {role === 'general-user' ? (
+          <div className="requester-navigation">
+            <p className="requester-workspace-heading">MY WORKSPACE</p>
+            <NavItem
+              label="Dashboard"
+              icon={LuLayoutDashboard}
+              current={page === 'Dashboard'}
+              onClick={() => go('Dashboard')}
+            />
+            <NavItem
+              label="My requests"
+              icon={LuClipboardList}
+              current={page === 'Requests'}
+              onClick={() => go('Requests')}
+            />
+            <NavItem
+              label="My drafts"
+              icon={LuFilePenLine}
+              current={page === 'My Drafts'}
+              onClick={() => go('My Drafts')}
+            />
+            <NavItem
+              label="Help & guidance"
+              icon={LuCircleHelp}
+              current={false}
+              onClick={() => {
+                onNeedHelp();
+                setSidebar(false);
+              }}
+            />
+          </div>
+        ) : role === 'supplier' ? (
           <div className="supplier-sidebar-navigation">
             {supplierGroups(items, showDashboard).map((group, index) => (
               <SupplierGroup key={group.title} first={index === 0} title={group.title}>
@@ -151,7 +215,7 @@ export function WorkspaceSidebar({
                 />
                 {showGroup('requests') && (
                   <div id="requests-navigation">
-                    {showCreateRequisition && (
+                    {showCreateRequisition && role !== 'general-user' && (
                       <NavItem
                         label={CREATE_REQUISITION}
                         icon={LuFilePlus}
@@ -174,6 +238,18 @@ export function WorkspaceSidebar({
                         onClick={() => go(label)}
                       />
                     ))}
+                    {role === 'general-user' && (
+                      <NavItem
+                        label="Help & guidance"
+                        icon={LuCircleHelp}
+                        labelClassName={LABEL}
+                        current={false}
+                        onClick={() => {
+                          onNeedHelp();
+                          setSidebar(false);
+                        }}
+                      />
+                    )}
                   </div>
                 )}
               </>
@@ -182,33 +258,58 @@ export function WorkspaceSidebar({
         )}
       </nav>
       <div className="sidebar-footer">
-        <div className="sidebar-bottom">
-          <button
-            className="sidebar-theme-toggle"
-            onClick={() => toggleTheme()}
-            aria-pressed={dark}
-          >
-            <span className="flex items-center gap-3">
-              <LuMoon size={20} aria-hidden="true" />
-              Dark Mode
-            </span>
-            <span className={`toggle ${dark ? 'on' : ''}`}>
-              <i />
-            </span>
-          </button>
-          <button onClick={() => navigate('Personal settings')}>
-            <span className="flex items-center gap-3">
-              <LuSettings size={20} aria-hidden="true" />
-              Personal settings
-            </span>
-          </button>
-          <button onClick={() => navigate('Log out')}>
-            <span className="flex items-center gap-3">
-              <LuLogOut size={20} aria-hidden="true" />
-              Log out
-            </span>
-          </button>
-        </div>
+        {role === 'general-user' ? (
+          <details className="requester-sidebar-account">
+            <summary>
+              <LuSettings size={17} aria-hidden="true" />
+              <span>Account & appearance</span>
+            </summary>
+            <div className="requester-account-actions">
+              <button type="button" onClick={toggleTheme} aria-pressed={dark}>
+                <LuMoon size={17} aria-hidden="true" />
+                {dark ? 'Light mode' : 'Dark mode'}
+              </button>
+              <button type="button" onClick={() => go('Personal settings')}>
+                <LuSettings size={17} aria-hidden="true" />
+                Personal settings
+              </button>
+              <button type="button" disabled={loggingOut} onClick={() => void signOut()}>
+                <LuLogOut size={17} aria-hidden="true" />
+                {loggingOut ? 'Logging out…' : 'Log out'}
+              </button>
+            </div>
+          </details>
+        ) : (
+          <div className="sidebar-bottom">
+            <button
+              className="sidebar-theme-toggle"
+              onClick={() => toggleTheme()}
+              aria-pressed={dark}
+            >
+              <span className="flex items-center gap-3">
+                <LuMoon size={20} aria-hidden="true" />
+                Dark Mode
+              </span>
+              <span className={`toggle ${dark ? 'on' : ''}`}>
+                <i />
+              </span>
+            </button>
+            {role !== 'general-user' && (
+              <button onClick={() => navigate('Personal settings')}>
+                <span className="flex items-center gap-3">
+                  <LuSettings size={20} aria-hidden="true" />
+                  Personal settings
+                </span>
+              </button>
+            )}
+            <button type="button" disabled={loggingOut} onClick={() => void signOut()}>
+              <span className="flex items-center gap-3">
+                <LuLogOut size={20} aria-hidden="true" />
+                {loggingOut ? 'Logging out…' : 'Log out'}
+              </span>
+            </button>
+          </div>
+        )}
         <button
           className="shell-help"
           onClick={() => {
@@ -217,13 +318,18 @@ export function WorkspaceSidebar({
           }}
         >
           <LuCircleHelp className="collapsed-help-icon" size={20} aria-hidden="true" />
-          <strong>Need Help?</strong>
+          <strong>{role === 'general-user' ? 'Need a hand?' : 'Need Help?'}</strong>
           <span>
-            Contact our team to
+            {role === 'general-user' ? 'Get help with a request' : 'Contact our team to'}
             <br />
-            get support
+            {role === 'general-user' ? 'or contact procurement' : 'get support'}
           </span>
         </button>
+        {logoutError && (
+          <p className="sidebar-action-error" role="alert">
+            {logoutError}
+          </p>
+        )}
       </div>
     </SidebarFrame>
   );

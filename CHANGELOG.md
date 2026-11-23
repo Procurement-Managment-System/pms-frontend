@@ -1,0 +1,31 @@
+# Changelog
+
+Project changes are recorded here so dashboard and design-system work stays reviewable.
+
+## 2026-11-23
+
+### Requester dashboard and shared navigation
+
+- Established the shared design-system entry point, tokenized dashboard contract, DashboardFrame and team usage guide. Admin is the first migration pilot; other role pages remain pending review.
+- Admin pilot: one shared page heading, reference-colored metrics, responsive content-sized panels, shorter configuration wording and shared View all links. Removed the decorative calendar and redundant identity explanation.
+- Corrected the duplicate pending metric: draft configurations now use the existing draft count, while pending review uses its own count.
+- Added project instructions to commit critical work under the user's configured identity and never push.
+- Validation for the design-system pilot: production build passed, nine dashboard checks passed, and fifteen requester/button interaction and accessibility checks passed. Live browser visual comparison remains pending.
+- Softened the Action needed request hover to a pale, theme-aware tint with a neutral border, overriding the legacy gray hover background.
+- Added database-backed DEMO requisitions through the backend seed command for the three existing department-assigned accounts, covering pending, approved, returned, rejected, and draft statuses. No hardcoded frontend data was introduced.
+- Reduced desktop main padding to 24px and aligned the top-bar search with the content edge. Corrected small-screen rule priority so its 16px horizontal padding takes effect.
+- Matched the requester reference proportions, Arial typography, pale page background, original bright status-card colors, and the purple line trend chart.
+- Moved live dashboard search into the top bar; kept one main New request button and a compact four-row request preview.
+- Replaced requester sidebar accordions with always-visible Dashboard, My requests, My drafts, and Help & guidance destinations; added a compact account menu for settings, appearance, and sign-out.
+- Applied requester styles after legacy styles so old role typography and sidebar treatments no longer override the reference.
+- Corrected category summaries to count distinct requests in each category, rather than item quantities. Verified top-bar search, request details, returned-request actions, and create navigation with interaction tests.
+- Validation: production build and nine dashboard checks passed; two requester interaction tests passed. Live browser visual comparison remains unavailable in this session.
+
+- Reworked the general requester dashboard around creating a requisition, tracking submitted requests, and following up on drafts or returned requests.
+- Added live request search, status filtering, and date-range filtering while keeping the existing requisition API as the data source.
+- Kept request activity, most requested items, and category summaries below the primary request workflow.
+- Added reusable dashboard action buttons and semantic metric cards, and standardized requester panel styling.
+- Applied a shared spacing, icon, active-state, and footer rhythm to the workspace and operations sidebars.
+- Added the generated requester dashboard concept to `docs/references/requester-dashboard-concept.svg` as the design reference.
+- Refined the requester page against the reference: removed the duplicate create control, date and status filters, and summary clutter; kept live search, request details, and the last-six-month insight period.
+- Simplified the general-user sidebar links and tightened its utility area to match the reference layout.

@@ -236,8 +236,8 @@ export function accessProfileForRoles(roles: readonly string[]): AccessProfile |
   if (['general user', 'general-user', 'requester', 'staff'].some((name) => names.has(name)))
     return roleProfiles['general-user'];
   if (
-    ['department head', 'department_head', 'department-head', 'hod', 'head of department'].some((name) =>
-      names.has(name),
+    ['department head', 'department_head', 'department-head', 'hod', 'head of department'].some(
+      (name) => names.has(name),
     )
   )
     return roleProfiles['department-head'];
@@ -249,16 +249,21 @@ export function accessProfileForRoles(roles: readonly string[]): AccessProfile |
     return roleProfiles.supplier;
   if (['contract officer', 'contracts officer', 'contract manager'].some((name) => names.has(name)))
     return roleProfiles['contract-officer'];
-  if (['cfo', 'chief financial officer'].some((name) => names.has(name)))
-    return roleProfiles.cfo;
-  if (['finance', 'finance officer', 'finance-officer', 'finance_officer'].some((name) =>
-    names.has(name),
-  ))
+  if (['cfo', 'chief financial officer'].some((name) => names.has(name))) return roleProfiles.cfo;
+  if (
+    ['finance', 'finance officer', 'finance-officer', 'finance_officer'].some((name) =>
+      names.has(name),
+    )
+  )
     return roleProfiles.finance;
   if (['store manager', 'storekeeper', 'stores officer'].some((name) => names.has(name)))
     return roleProfiles['store-manager'];
   // Checked last, so an account that also holds another role keeps that role's workspace.
-  if (['board member', 'board members', 'board-member', 'board_member', 'board'].some((name) => names.has(name)))
+  if (
+    ['board member', 'board members', 'board-member', 'board_member', 'board'].some((name) =>
+      names.has(name),
+    )
+  )
     return roleProfiles['board-member'];
   return null;
 }

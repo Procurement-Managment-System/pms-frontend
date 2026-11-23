@@ -1,6 +1,6 @@
 # 0002 — Two dashboard templates, kept on purpose
 
-**Date:** 18 Nov 2026 · **Status:** Accepted
+**Date:** 18 Nov 2026 · **Status:** Superseded for dashboard styling and geometry by [ADR 0005](0005-shared-dashboard-design-system.md). Legacy templates remain during gradual migration.
 
 ## Decision
 
