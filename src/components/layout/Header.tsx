@@ -1,4 +1,5 @@
 import { useAccess } from '../../access/useAccess.ts';
+import { useCurrentSessionUser } from '../../access/CurrentSessionContext.ts';
 import { CatalogueCartButton } from '../procurement/CatalogueCart.tsx';
 import { usesNonApproverLayout } from '../../access/roleProfiles.ts';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -44,7 +45,8 @@ import { formatDateTime } from '../../lib/format/index.ts';
 import { NavigationSearch, type NavigationDestination } from './NavigationSearch.tsx';
 
 interface HeaderProps {
-  referenceNavigation?: boolean;
+  /** The requester dashboard supplies its live request search through this host. */
+  requesterDashboardSearch?: boolean;
   navigationDestinations?: NavigationDestination[];
   onCheckoutCart?: () => void;
   data: DashboardData | null;
@@ -69,10 +71,11 @@ export function Header({
   onOpenConfigurationChange,
   action,
   previewAction,
-  referenceNavigation = false,
+  requesterDashboardSearch = false,
   navigationDestinations = [],
 }: HeaderProps) {
   const { profile: accessProfile } = useAccess();
+  const sessionUser = useCurrentSessionUser();
   const showPersonalSettings = accessProfile.pages.includes('Personal settings');
   const operational = !usesNonApproverLayout(accessProfile);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -105,12 +108,10 @@ export function Header({
   }, [showPersonalSettings]);
   const hasSavedProfile =
     showPersonalSettings && Boolean(savedProfile.fullName || savedProfile.username);
-  const profileName = hasSavedProfile
-    ? getProfileDisplayName(savedProfile)
-    : data?.profile.name || 'User';
-  const profileInitials = hasSavedProfile
-    ? getProfileInitials(savedProfile)
-    : data?.profile.initials || 'U';
+  const profileName =
+    sessionUser?.name ||
+    (hasSavedProfile ? getProfileDisplayName(savedProfile) : data?.profile.name || 'User');
+  const profileInitials = getProfileInitials({ ...savedProfile, fullName: profileName });
   const notifications = useApiCollection<NotificationRecord>('/api/notifications/');
   const unreadNotifications = notifications.records.filter((item) => !item.is_read);
   const unreadCount = unreadNotifications.length;
@@ -162,7 +163,7 @@ export function Header({
   }
 
   return (
-    <header className="topbar sticky top-0 z-20">
+    <header className="topbar reference-topbar sticky top-0 z-20">
       <button
         className="icon-button sidebar-menu-button"
         aria-label="Open navigation"
@@ -171,8 +172,9 @@ export function Header({
         <LuMenu size={22} />
       </button>
 
-      {accessProfile.id === 'general-user' && <div id="requester-header-search" />}
-      {referenceNavigation && accessProfile.id === 'system-admin' && (
+      {requesterDashboardSearch ? (
+        <div id="requester-header-search" />
+      ) : (
         <NavigationSearch items={navigationDestinations} onNavigate={navigate} />
       )}
       <div className="top-actions">
@@ -184,20 +186,10 @@ export function Header({
         {!operational && (
           <>
             {previewAction}
-            {!(referenceNavigation && accessProfile.id === 'system-admin') && action}
+            {action}
           </>
         )}
-        {operational && showPersonalSettings && (
-          <button
-            type="button"
-            className="icon-button operations-settings-button"
-            aria-label="Personal settings"
-            onClick={() => navigate('Personal settings')}
-          >
-            <LuSettings size={21} />
-          </button>
-        )}
-        {accessProfile.id === 'supplier' && (
+        {accessProfile.pages.includes('Messages') && (
           <button
             type="button"
             className="icon-button supplier-header-messages"
@@ -232,7 +224,6 @@ export function Header({
         <button
           type="button"
           className="profile"
-          hidden={operational}
           aria-label="Open user profile"
           aria-expanded={profileOpen}
           onClick={() => {

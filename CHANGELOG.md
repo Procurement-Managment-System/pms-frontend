@@ -4,6 +4,13 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-23
 
+### Shared top navigation across dashboards
+
+- Rolled the requester top-bar presentation out to all roles and pages through `AppShell` and `DepartmentHeadFrame`: shared search sizing, spacing, utility controls, notification/profile placement, colours and mobile wrapping.
+- Removed the operational-role reversed control order and hidden profile. The profile uses the current session identity and preserves settings permissions; cart, messages, notifications, emergency alerts and page actions keep their existing handlers.
+- Kept live request search on the requester Dashboard and enabled the allowed-page finder elsewhere, including Department Head routes. Preserved the separate main-content migration scope and updated the team guide and project instructions.
+- Validation: production build, 31 interaction checks and 22 integration/navigation checks passed, including shared-shell coverage for every permitted page of all eleven roles. Formatting and whitespace checks passed. Live visual comparison remains pending.
+
 ### Merge resolution
 
 - Reconciled six frontend conflicts when merging the updated `origin/dev`. Preserved the shared reference sidebar, requester page search and single-source purchase workflow while adopting incoming role restrictions, emergency notifications, owner-scoped requisition APIs and nullable budget summaries.

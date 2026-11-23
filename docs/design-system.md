@@ -110,17 +110,19 @@ All role sidebars share the navigation design. Review the main-content pilot bef
 
 ## Maintenance rules
 
-### Navigation pilot
+### Shared sidebar and top navigation
 
 Admin sidebar categories are defined by `adminGroups` in `src/components/layout/sidebar/navGroups.ts`: Organisation & users, Procurement, System, Reports & support, and My requests. Keep Dashboard outside the accordion. Only one category opens at a time; the current page's category opens on navigation. Empty categories are omitted, and the icon-only rail keeps destinations accessible. Reuse `NavGroupToggle` for keyboard operation and expanded-state announcements.
 
-Every page and role now uses the same grouped sidebar through `Sidebar` and `WorkspaceSidebar`. The `.reference-sidebar-shell` marker applies sidebar geometry and typography; the separate `.reference-navigation` marker still limits the top-bar pilot to the requester and admin Dashboard. Do not enable the top-bar pilot when changing only a sidebar. Shared rules live in `src/design-system/referenceNavigation.css`.
+Every page and role uses the same grouped sidebar through `Sidebar` and `WorkspaceSidebar` and the same top bar through `Header`. `AppShell` and `DepartmentHeadFrame` enable `.reference-sidebar-shell` and `.reference-topbar-shell`; the older `.reference-navigation` marker only scopes migrated main-content presentation. Shared navigation rules live in `src/design-system/referenceNavigation.css`.
 
 `referenceSidebarMenu` groups the caller's permitted destinations by role and keeps its dashboard/overview directly accessible. It must preserve each supplied destination exactly once. Department Head adapters retain their original route callbacks and approval badges. Empty groups are omitted; one group opens at a time, and the current page opens its group. Account controls retain signed-in identity, appearance, role preview, settings and sign-out. The older operations and purchase-request sidebars are compatibility adapters, not separate UI implementations.
 
-The admin page finder searches allowed destinations locally. It does not search database records or bypass access checks.
+The page finder searches each account's allowed navigation destinations locally. The requester Dashboard keeps its live request search in the same header position; its other pages use the page finder. Department Head page names use the existing workspace callbacks. Searches do not bypass access checks.
 
-The admin main-content pilot uses the same panel, background, border, type and padding tokens. New request is supplied to `DashboardFrame` through the page-action context instead of being duplicated in the top bar. Other pages retain their existing main-content and top-bar layouts while sharing the new sidebar.
+Use the same 72px desktop top bar, tokenized padding, utility-button sizes, notification and profile controls across roles. On narrow screens, search occupies its own row and the navigation opener and actions remain reachable. Keep the current session identity visible, restrict profile/settings actions to actual page grants, and preserve cart, messages, notifications and role-specific page actions. Do not hide the profile or reverse utility controls for operational roles. The older standalone Department Head header is not used by the active workspace; new pages must use the shared frame and `Header`.
+
+The admin main-content pilot uses the same panel, background, border, type and padding tokens. New request is supplied to `DashboardFrame` through the page-action context instead of being duplicated in the top bar. Other pages keep their existing main-content composition and page actions while sharing the sidebar and top navigation.
 
 This guide and ADR 0005 supersede old guidance that requires every role to have identical panels or hardcodes one dashboard geometry. Token, primitive and interaction accessibility tests remain applicable. Avoid tests that force unrelated dashboards to have identical pixels or content.
 

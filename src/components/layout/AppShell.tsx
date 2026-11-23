@@ -37,7 +37,7 @@ export function AppShell({ dark, sidebar, header, children, overlays }: AppShell
   ];
   return (
     <div
-      className={`app app-shell reference-sidebar-shell ${referenceNavigation ? 'reference-navigation' : ''} ${sharedLayout ? 'non-approver-shell' : 'operations-shell'} grid grid-cols-1 sm:grid-cols-[max-content_minmax(0,1fr)] ${dark ? 'dark' : 'light'}`}
+      className={`app app-shell reference-sidebar-shell reference-topbar-shell ${referenceNavigation ? 'reference-navigation' : ''} ${sharedLayout ? 'non-approver-shell' : 'operations-shell'} grid grid-cols-1 sm:grid-cols-[max-content_minmax(0,1fr)] ${dark ? 'dark' : 'light'}`}
       data-role={profile.id}
     >
       <Sidebar
@@ -51,8 +51,13 @@ export function AppShell({ dark, sidebar, header, children, overlays }: AppShell
       <div className="app-shell-content min-w-0">
         <Header
           {...header}
-          referenceNavigation={referenceNavigation}
+          requesterDashboardSearch={profile.id === 'general-user' && sidebar.page === 'Dashboard'}
           navigationDestinations={destinations}
+          action={
+            profile.id === 'system-admin' && sidebar.page === 'Dashboard'
+              ? undefined
+              : header.action
+          }
         />
         <OperationalPageAction.Provider
           value={

@@ -8,6 +8,7 @@
 - The requester reference is `docs/references/requester-dashboard-concept.svg`. Preserve purple actions and the approved summary-card palette.
 - Migrate one role at a time. Preserve live data, filters, permissions, navigation, loading/error states, and form validation unless the user explicitly changes those requirements.
 - Keep a record of completed changes and verification in `CHANGELOG.md`.
+- All dashboards and pages use the shared sidebar and `Header` through `AppShell` or `DepartmentHeadFrame`. Keep top navigation consistent through `.reference-topbar-shell`; do not add role-specific header layouts. The older `.reference-navigation` marker scopes migrated main-content presentation, not access to the shared top bar.
 
 ## Commits and pushing
 

@@ -9,7 +9,7 @@
   --workspace-sidebar-width: 248px;
 }
 #root .reference-sidebar {
-  font-family:Montserrat, sans-serif;
+  font-family: Montserrat, sans-serif;
   color: var(--content);
 }
 /* Let the account panel extend beyond the collapsed icon rail. */
@@ -65,7 +65,7 @@
 #root .app.app-shell.reference-navigation {
   --workspace-sidebar-width: 248px;
   --font-navigation: 15px;
-  font-family:Montserrat, sans-serif;
+  font-family: Montserrat, sans-serif;
 }
 #root .app.app-shell.light.reference-navigation {
   --surface: var(--requester-background);
@@ -78,20 +78,56 @@
 #root .app.app-shell.reference-navigation main {
   background: var(--surface);
 }
-#root .app.app-shell.reference-navigation .topbar {
+#root .app.app-shell.reference-topbar-shell .topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 16px;
+  height: auto;
+  flex-wrap: nowrap;
+  font-family: var(--font-sans);
   min-height: 72px;
   padding: 16px var(--dashboard-page-padding);
   border-bottom: 1px solid var(--line);
   background: var(--panel);
 }
-#root .app.reference-navigation .top-actions {
+#root .app.app-shell.reference-topbar-shell .top-actions {
+  display: flex;
+  align-items: center;
+  flex-direction: row;
+  flex-wrap: nowrap;
   margin-left: auto;
   gap: 20px;
 }
-#root .app.reference-navigation .topbar .profile {
+#root .app.app-shell.light.reference-topbar-shell .topbar,
+#root .app.app-shell.light.reference-sidebar-shell .app-sidebar {
+  --panel: white;
+  --surface: var(--requester-background);
+  --content: var(--requester-ink);
+  --muted: var(--requester-muted);
+  --line: var(--requester-line);
+}
+#root .app.app-shell.reference-topbar-shell .topbar :is(.icon-button, .profile) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+}
+#root .app.app-shell.reference-topbar-shell .topbar .icon-button {
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--content);
+}
+#root .app.app-shell.reference-topbar-shell .topbar .icon-button:hover {
+  background: var(--surface);
+}
+#root .app.app-shell.reference-topbar-shell .topbar .sidebar-menu-button {
+  display: none;
+}
+#root .app.reference-topbar-shell .topbar .profile {
   background: var(--color-brand-50);
   color: var(--color-brand-700);
 }
@@ -108,12 +144,12 @@
 .reference-page-search .requester-search {
   width: 100%;
 }
-#root .app.reference-navigation .requester-search:focus-within {
+#root .app.reference-topbar-shell .requester-search:focus-within {
   border-color: var(--color-brand-500);
   box-shadow: 0 0 0 2px var(--color-brand-50);
 }
-#root .app.reference-navigation .reference-page-search input,
-#root .app.reference-navigation .reference-page-search input::placeholder {
+#root .app.reference-topbar-shell .reference-page-search input,
+#root .app.reference-topbar-shell .reference-page-search input::placeholder {
   font-size: 13px !important;
 }
 .reference-page-results {
@@ -270,13 +306,13 @@
 #root .app.reference-navigation .admin-dashboard-pilot .dashboard-filters {
   background: var(--panel);
 }
-#root .app.reference-navigation .reference-page-results span {
+#root .app.reference-topbar-shell .reference-page-results span {
   font-size: 13px !important;
 }
 #root
   :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
   .requester-brand {
-  font-family:Montserrat, sans-serif;
+  font-family: Montserrat, sans-serif;
 }
 #root
   :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
@@ -480,17 +516,32 @@
 .requester-account-actions button:hover {
   background: var(--surface);
 }
-@media (max-width: 760px) {
-  #root .app.app-shell.reference-navigation .topbar {
+@media (max-width: 1023px) {
+  #root .app.app-shell.reference-topbar-shell .topbar {
     padding: 12px 16px;
     gap: 12px;
+    flex-wrap: wrap;
   }
-  #root .app.reference-navigation .top-actions {
+  #root .app.app-shell.reference-topbar-shell .top-actions {
     gap: 10px;
+    flex-wrap: wrap;
+    max-width: calc(100% - 50px);
   }
-  .reference-page-search {
+  #root .app.app-shell.reference-topbar-shell .topbar .sidebar-menu-button {
+    display: inline-flex;
+    margin-right: auto;
+  }
+  #root
+    .app.app-shell.reference-topbar-shell
+    :is(.reference-page-search, #requester-header-search) {
+    order: 3;
+    flex: 1 0 100%;
+    width: 100%;
     margin-right: 0;
-    flex: 1;
+    max-width: none;
+  }
+  #root .app.app-shell.reference-topbar-shell .requester-search {
+    width: 100%;
   }
 }
 @media (max-width: 560px) {
@@ -572,16 +623,19 @@
 .requester-search > svg {
   flex-shrink: 0;
 }
-#root .app.reference-navigation .requester-search input {
+#root .app.reference-topbar-shell .requester-search input {
   width: 100%;
   min-width: 0;
+  min-height: 0;
+  height: 100%;
+  padding: 0;
   border: 0;
   outline: 0;
   background: transparent;
   color: var(--content);
   font-size: 13px !important;
 }
-#root .app.reference-navigation .requester-search input::placeholder {
+#root .app.reference-topbar-shell .requester-search input::placeholder {
   font-size: 13px !important;
   color: var(--muted);
 }
