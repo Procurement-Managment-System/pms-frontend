@@ -18,8 +18,8 @@ Part 2 continues on feature/frontend-alignment-part2 from dev at c476bba.
 | T5d | Stores Sage, consumption, dashboard and notifications | DONE | `6e13bb0`–`b3a5bbf` | Live reports, Sage actions and counts. Return notes have a documented backend gap. |
 | T6 | Department Head | DONE | `24a624e`–`862f1ad` | Owner-scoped drafts, real profile and budgets, shared reason dialogs and honest support state. |
 | T7 | Budget Holder | DONE | `49f4992`–`ba30516` | Live workflow stages, shared reason dialogs, and a clear purchase-order access gap. |
-| T8 | Procurement | DONE | `8770e30`–`8e71ab3` | Live supplier review and direct purchases, contract access gap, and unused budget client removed. |
-| T9 | Supplier | TODO | | |
+| T8 | Procurement | DONE | `8770e30`–`0532028` | Live supplier review and direct purchases, contract access gap, and unused budget client removed. |
+| T9 | Supplier | DONE | `a950caf`–`4f10cbf` | Public registration, resumable quote attachments, order decisions and spreadsheet downloads. |
 | T10 | Edge and token page headers | TODO | | |
 | T11 | Final pass and report | TODO | | |
 
@@ -146,3 +146,10 @@ The URLs below are frontend paths. A role landing page can also open at `/`. Pub
 - Procurement directory uses live supplier records, pending filtering, approval, rejection, account links and scoped document review and download. Staff registration already used the live create endpoint. Purchase-order dispatch and retry already display the server failure reason. The ordered-value panel stays live.
 - Single-source recording uses the immutable backend purchase record for approved requests. It records justification with existing supporting document references. The API has no separate draft, approval submission or evidence upload for this record.
 - App and test TypeScript passed. Lint reported 163 warnings and zero errors. Focused checks passed 18 Vitest tests and three Node test files. Connectivity is 258 EXISTS, 32 MISSING, 94 UNRESOLVED.
+
+
+## T9 verification
+
+- Supplier registration uses the public registration endpoint and explains pending approval. Quote submission retries only outstanding attachments. Purchase orders support acknowledgement with an optional note and dispute with a required reason. Supplier invoices have a documented backend gap.
+- The CSV failure was a real missing toolbar action. The original file download was restored and the test now also checks the filename.
+- App, test, tooling and e2e TypeScript passed after correcting the Procurement contracts layout import. Node passed 56 files. The full Vitest run passed 309 tests, and the final focused Supplier run passed five tests, including the subsequently added attachment retry test. Full Playwright is scheduled for T11.
