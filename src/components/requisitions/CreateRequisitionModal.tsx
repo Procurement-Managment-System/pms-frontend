@@ -478,7 +478,6 @@ export function CreateRequisitionForm({
                           className="size-4 accent-amber-600"
                           onChange={(event) => {
                             setField('priority', event.target.checked ? 'emergency' : 'normal');
-                            if (!event.target.checked) setField('requiredDate', '');
                           }}
                         />
                         <LuTriangleAlert size={16} aria-hidden="true" />
@@ -492,10 +491,9 @@ export function CreateRequisitionForm({
                       </p>
                     </div>
 
-                    {isEmergency && (
                       <FormField
                         id="emergency-justification"
-                        label="Emergency justification *"
+                        label={isEmergency ? 'Emergency justification *' : 'Urgency justification (if needed)'}
                         error={getFieldError('emergencyJustification')}
                         className="md:col-span-4"
                       >
@@ -506,8 +504,8 @@ export function CreateRequisitionForm({
                               className={`${control.className} resize-y`}
                               rows={2}
                               maxLength={1000}
-                              minLength={20}
-                              required
+                              minLength={isEmergency ? 20 : undefined}
+                              required={isEmergency}
                               value={form.emergencyJustification}
                               onChange={(e) => setField('emergencyJustification', e.target.value)}
                               placeholder="Explain why this cannot wait for the normal approval path"
@@ -519,7 +517,6 @@ export function CreateRequisitionForm({
                           </>
                         )}
                       </FormField>
-                    )}
                   </div>
 
                   <RequestKindSelector
@@ -658,10 +655,9 @@ export function CreateRequisitionForm({
                   description="Add special instructions."
                 >
                   <div className="space-y-4">
-                    {isEmergency && (
                       <FormField
                         id="required-date"
-                        label="Required delivery / service date *"
+                        label="Required delivery / service date"
                         error={getFieldError('requiredDate')}
                       >
                         {(control) => (
@@ -674,14 +670,13 @@ export function CreateRequisitionForm({
                               {...control}
                               className={`${control.className} pl-10`}
                               type="date"
-                              required
+                              required={isEmergency}
                               value={form.requiredDate}
                               onChange={(e) => setField('requiredDate', e.target.value)}
                             />
                           </span>
                         )}
                       </FormField>
-                    )}
 
                     <FormField
                       id="documents"

@@ -172,7 +172,7 @@ export function NonCatalogueRequestForm({ open, ownerScoped = false, dark, onClo
       required_date: values.requiredBy || null,
       request_type: requestType,
       is_emergency: values.priority === 'Emergency',
-      emergency_justification: values.priority === 'Emergency' ? values.businessNeed : '',
+      emergency_justification: values.businessNeed,
       is_non_catalogue: true,
       items,
     };
@@ -369,7 +369,7 @@ export function NonCatalogueRequestForm({ open, ownerScoped = false, dark, onClo
             <section className="non-catalogue-step-card">
               <div className="non-catalogue-step-heading"><span>4</span><div><h2>Additional details</h2><p>Add timing and any special instructions.</p></div></div>
               <div className="non-catalogue-fields">
-                {values.priority === 'Emergency' && <label className="purchase-field non-catalogue-field-wide"><span>Required delivery / service date <b>*</b></span><input required type="date" value={values.requiredBy} onChange={(e) => update('requiredBy', e.target.value)} /><LuCalendarDays className="non-catalogue-date-icon" size={15} /></label>}
+                <label className="purchase-field non-catalogue-field-wide"><span>Required delivery / service date</span><input required={values.priority === 'Emergency'} type="date" value={values.requiredBy} onChange={(e) => update('requiredBy', e.target.value)} /><LuCalendarDays className="non-catalogue-date-icon" size={15} /></label>
                 <label className="purchase-field non-catalogue-field-wide"><span>Supporting documents <small>{ownerScoped ? 'PDF, JPG or PNG. Up to 5 MB per file.' : 'Optional: PDF, image, Word or Excel, max 5 MB per file'}</small></span><input type="file" multiple accept={ownerScoped ? '.pdf,.png,.jpg,.jpeg' : '.pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx'} onChange={(e) => { addFiles(e.currentTarget.files); e.currentTarget.value = ''; }} /></label>
                 {files.length > 0 && <div className="non-catalogue-field-wide"><AttachmentPreviewList files={filePreviews} onRemove={(index) => setFiles((current) => current.filter((_, i) => i !== index))} /></div>}
                 <label className="purchase-field non-catalogue-field-wide"><span>Comments <small>Optional</small></span><textarea rows={3} maxLength={1000} value={values.comments} onChange={(e) => update('comments', e.target.value)} placeholder="Additional notes, preferred delivery location, or special instructions" /><small className="non-catalogue-character-count">{values.comments.length}/1000</small></label>

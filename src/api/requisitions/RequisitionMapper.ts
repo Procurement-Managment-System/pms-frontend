@@ -80,7 +80,7 @@ export class RequisitionMapper {
       request_type: form.requestKind,
       is_emergency: isEmergency,
       is_non_catalogue: form.category === 'Other' || form.items.some((item) => item.isCustom),
-      emergency_justification: isEmergency ? form.emergencyJustification : '',
+      emergency_justification: form.emergencyJustification,
       items: form.items
         .filter(
           (item) =>

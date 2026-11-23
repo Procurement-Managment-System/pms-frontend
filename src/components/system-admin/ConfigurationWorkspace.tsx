@@ -35,6 +35,7 @@ import {
 } from '../../data/system-admin/reference.ts';
 import {
   adminConfigurationApi,
+  systemSettingsApi,
   type AdminWorkspace,
   type AdminWorkspaceRecord as RecordItem,
   type AdminConfigurationChange as Change,
@@ -1077,11 +1078,14 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
           }}
         />
       ) : tab === 'Approval matrix' ? (
+        <>
+        <EmergencyDeadlineControl />
         <WorkflowDesigner
           rows={filtered}
           onEdit={edit}
           onSimulate={() => chooseTab('Approval levels')}
         />
+        </>
       ) : tab === 'Notifications' ? (
         <NotificationTemplates onSave={(record) => edit(record, false)} />
       ) : tab === 'SAGE integration' ? (
@@ -2101,6 +2105,19 @@ function WorkspaceFields({
       )}
       {tab === 'Approval matrix' && (
         <>
+          <label>Route priority (lower number comes first)
+            <input type="number" min="0" step="1" value={String(details.selection_priority ?? 1000)} onChange={(event) => setDetail('selection_priority', Number(event.target.value))} />
+          </label>
+          <label>Requester role (optional)
+            <input list="routing-requester-roles" value={String(details.requester_role ?? '')} onChange={(event) => setDetail('requester_role', event.target.value)} placeholder="Exact system role, e.g. Finance" />
+            <datalist id="routing-requester-roles">{(data.records['Role references'] || []).map((role) => <option key={role.id} value={role.name} />)}</datalist>
+          </label>
+          <label>Request department (optional)
+            <SearchableSelect value={String(details.requester_department ?? '')} onChange={(event) => setDetail('requester_department', event.target.value ? Number(event.target.value) : null)}>
+              <option value="">All departments</option>
+              {data.records['Schools & departments'].filter((row) => row.id.startsWith('department:')).map((row) => <option key={row.id} value={row.id.split(':')[1]}>{row.name} · {row.scope}</option>)}
+            </SearchableSelect>
+          </label>
           <label>
             Requisition type
             <SearchableSelect
@@ -3328,6 +3345,7 @@ function ProcurementSteps({
             readOnly={false}
             nameHeading="Rule"
             scopeHeading="Scope"
+            valueHeading={group.tab === 'Approval levels' ? 'Description' : undefined}
             editLabel="Edit rule"
             emptyMessage="No rules are configured here. Add a rule to send it for approval."
           />
@@ -3347,6 +3365,47 @@ function ProcurementSteps({
     </div>
   );
 }
+function EmergencyDeadlineControl() {
+  const [id, setId] = useState('');
+  const [days, setDays] = useState('');
+  const [loaded, setLoaded] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  useEffect(() => {
+    const controller = new AbortController();
+    void systemSettingsApi.loadParameters(controller.signal).then((items) => {
+      const setting = items.find((item) => item.key === 'emergency_deadline_days');
+      if (setting) { setId(setting.id); setDays(setting.value); }
+      setLoaded(true);
+    }).catch((error: unknown) => { if (!controller.signal.aborted) { setMessage(error instanceof Error ? error.message : 'Could not load the emergency policy.'); setLoaded(true); } });
+    return () => controller.abort();
+  }, []);
+  async function save() {
+    if (!/^\d+$/.test(days) || Number(days) > 3650) { setMessage('Enter a whole number from 0 to 3650.'); return; }
+    setBusy(true); setMessage('');
+    try {
+      const saved = await systemSettingsApi.saveParameter({ id, key: 'emergency_deadline_days', label: 'Emergency deadline in calendar days', value: days, valueType: 'integer', group: 'approvals', description: 'Requests needed within this number of calendar days are classified as emergencies.' }, Boolean(id));
+      setId(saved.id); setMessage('Emergency deadline saved. It applies to new submissions.');
+    } catch (error) { setMessage(error instanceof Error ? error.message : 'Could not save the emergency deadline.'); }
+    finally { setBusy(false); }
+  }
+  async function disable() {
+    setBusy(true); setMessage('');
+    try {
+      await systemSettingsApi.deleteParameter(id);
+      setId(''); setDays(''); setMessage('Automatic emergency classification is disabled.');
+    } catch (error) { setMessage(error instanceof Error ? error.message : 'Could not disable the emergency deadline.'); }
+    finally { setBusy(false); }
+  }
+  return <Surface title="Emergency deadline" note="Requests needed within this number of calendar days are automatically classified as emergencies and follow a matching emergency route.">
+    <label>Calendar days <input type="number" min="0" max="3650" step="1" value={days} onChange={(event) => setDays(event.target.value)} disabled={!loaded || busy} /></label>{' '}
+    <button type="button" disabled={!loaded || busy} onClick={() => void save()}>Save deadline</button>
+    {id && <button type="button" disabled={!loaded || busy} onClick={() => void disable()}>Disable automatic classification</button>}
+    {loaded && !id && <p>Not configured.</p>}
+    {message && <p role="status">{message}</p>}
+  </Surface>;
+}
+
 function WorkflowDesigner({
   rows,
   onEdit,
@@ -3423,6 +3482,7 @@ function WorkflowDesigner({
           </button>
         }
       >
+        {route && <p className="text-xs">Priority: {String(route.details?.selection_priority ?? 1000)} · Requester role: {String(route.details?.requester_role || 'Any role')} · Department: {data.records['Schools & departments'].find((row) => row.id === `department:${route.details?.requester_department}`)?.name || 'Any department'}</p>}
         <div className="sa-route-canvas">
           {stages.map((stage, index) => (
             <div key={stage.order}>
@@ -3488,6 +3548,9 @@ function RouteSimulator({ scope = 'All schools' }: { scope?: string } = {}) {
   const [type, setType] = useState('goods');
   const [eligible, setEligible] = useState(true);
   const [emergency, setEmergency] = useState(false);
+  const [requesterId, setRequesterId] = useState('');
+  const [departmentId, setDepartmentId] = useState('');
+  const [requiredDate, setRequiredDate] = useState('');
   const [result, setResult] = useState<RouteSimulationResult | null>(null);
   const [error, setError] = useState('');
   const [running, setRunning] = useState(false);
@@ -3512,6 +3575,9 @@ function RouteSimulator({ scope = 'All schools' }: { scope?: string } = {}) {
                   emergency,
                   requisition_type: type,
                   scope,
+                  ...(requesterId ? { requester_id: Number(requesterId) } : {}),
+                  ...(departmentId ? { department_id: Number(departmentId) } : {}),
+                  ...(requiredDate ? { required_date: requiredDate } : {}),
                   ...(centreId
                     ? {
                         cost_center_id: Number(centreId),
@@ -3528,6 +3594,13 @@ function RouteSimulator({ scope = 'All schools' }: { scope?: string } = {}) {
           }}
         >
           <div className="sa-form-grid">
+            <label>Requester
+              <SearchableSelect value={requesterId} onChange={(event) => setRequesterId(event.target.value)}><option value="">Current administrator</option>{data.users.map((user) => <option key={user.id} value={user.id}>{user.name}</option>)}</SearchableSelect>
+            </label>
+            <label>Request department
+              <SearchableSelect value={departmentId} onChange={(event) => setDepartmentId(event.target.value)}><option value="">None selected</option>{data.records['Schools & departments'].filter((row) => row.id.startsWith('department:')).map((row) => <option key={row.id} value={row.id.split(':')[1]}>{row.name} · {row.scope}</option>)}</SearchableSelect>
+            </label>
+            <label>Required date <input type="date" value={requiredDate} onChange={(event) => setRequiredDate(event.target.value)} /></label>
             <label>
               Purchase amount (UGX)
               <input
