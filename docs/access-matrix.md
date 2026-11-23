@@ -1,6 +1,6 @@
 # Workspace access matrix
 
-Checked against backend `dev` at `561d242`. Paths in the API column are relative to `/api/`. Rows group destinations only where they share the same clients or access decision. UI access permits opening a workspace, while Django also checks ownership, assignment, status and action. Public token routes and out-of-scope profiles retain their existing rules.
+The initial T3 review used backend `dev` at `561d242`. The dev merge rechecked the affected permissions at `c719159`. Paths in the API column are relative to `/api/`. Rows group destinations only where they share the same clients or access decision. UI access permits opening a workspace, while Django also checks ownership, assignment, status and action. Public token routes and out-of-scope profiles retain their existing rules.
 
 **Internal** below means the view combines `IsAuthenticated` or `IsActiveUser`, `IsInternalUser` and `IsNotStoreManager`. **Scoped** means class-level access agrees for the role, with record or action checks still applying.
 
