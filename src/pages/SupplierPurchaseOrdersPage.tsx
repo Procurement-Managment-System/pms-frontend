@@ -22,7 +22,7 @@ function mapOrder(order: SupplierPurchaseOrder): SupplierOrder {
     quantity: Number(line.quantity ?? 0), unitPrice: Number(line.unit_price ?? line.unitPrice ?? 0),
     delivery: order.receiving_status === 'RECEIVED' ? 'Delivered' as const : 'Pending' as const,
   }));
-  return { id: order.id, number: order.reference, rfq: 'Not provided by purchase order API', value: Number(order.total), issued: 'Not provided by supplier purchase order API', expected: dateLabel(order.expected_delivery_date), status: order.status === 'RECEIVED' ? 'Delivered' : order.status, supplier: 'Authenticated supplier', award: 'Not provided by purchase order API', location: order.delivery_address || 'Not provided', requested: dateLabel(order.expected_delivery_date), accepted: Boolean(order.acknowledged_at), disputed: Boolean(order.disputed_at), items, raw: order };
+  return { id: order.id, number: order.reference, rfq: 'Not recorded', value: Number(order.total), issued: 'Not recorded', expected: dateLabel(order.expected_delivery_date), status: order.status === 'RECEIVED' ? 'Delivered' : order.status, supplier: 'Authenticated supplier', award: 'Not recorded', location: order.delivery_address || 'Not provided', requested: dateLabel(order.expected_delivery_date), accepted: Boolean(order.acknowledged_at), disputed: Boolean(order.disputed_at), items, raw: order };
 }
 
 export function SupplierPurchaseOrdersPage() {
