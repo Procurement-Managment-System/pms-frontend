@@ -9,7 +9,7 @@ import { formatDate, formatMoney } from '../../lib/format/index.ts';
 import { SearchInput } from '../../design-system/ui/index.ts';
 
 function BudgetCommitmentsTable({ items }: { items: DepartmentBudgetSnapshot['commitments'] }) {
-  return <section className="overflow-hidden rounded-xl border border-line bg-panel text-content shadow-sm">
+  return <section className="min-w-0 overflow-hidden rounded-xl border border-line bg-panel text-content shadow-sm">
     <div className="border-b border-line px-4 py-3"><h2 className="m-0 text-[13px] font-bold">Commitments</h2><p className="mb-0 mt-1 text-[10px] text-muted">Approved and pending requests reserving department funds</p></div>
     <div className="w-full overflow-x-auto"><table className="w-full min-w-[650px] border-collapse text-left text-[10px]">
       <thead><tr className="bg-table text-[9px] font-semibold uppercase tracking-wide text-muted">{['Request', 'Cost centre', 'Requester', 'Status', 'Reserved', 'Updated'].map((heading) => <th className="whitespace-nowrap px-3 py-2.5" key={heading}>{heading}</th>)}</tr></thead>
@@ -36,9 +36,9 @@ export function DepartmentHeadBudgetsPage({
 }) {
   const [search, setSearch] = useState('');
   const { data: budget, loading, error, reload } = useDepartmentBudget();
-  const commitmentTotal = (budget?.committed ?? 0) + (budget?.pending ?? 0);
-  const available = budget?.available ?? (budget?.allocation == null || budget.spent == null ? null : budget.allocation - (budget.committed ?? 0) - budget.spent);
-  const utilization = budget?.utilizationPercent ?? (budget?.allocation && budget.spent != null ? ((budget.committed ?? 0) + budget.spent) / budget.allocation * 100 : null);
+  const commitmentTotal = budget ? budget.committed + (budget.pending ?? 0) : null;
+  const available = budget?.available ?? null;
+  const utilization = budget?.utilizationPercent ?? null;
   const filteredCommitments = (budget?.commitments ?? []).filter((item) => `${item.reference} ${item.title} ${item.requester} ${item.costCentre}`.toLowerCase().includes(search.trim().toLowerCase()));
 
   return <DepartmentHeadFrame
@@ -51,7 +51,7 @@ export function DepartmentHeadBudgetsPage({
         <BudgetPageHeader title="Department budgets" departmentName={budget ? `${budget.department.name} · ${budget.financialYear?.name ?? 'Current financial year'}` : undefined} onBack={onBack} backLabel="Overview" />
         <section className="dh-budget-preview-note" role={error ? "alert" : "status"}><span>{loading ? "Loading department budget..." : error ? error.message : budget?.allocationUnavailableReason || "Live approved department budget"}</span><button type="button" onClick={reload} disabled={loading}>Refresh</button></section>
         <BudgetSummaryCards allocation={budget?.allocation ?? null} available={available} commitments={commitmentTotal} utilization={utilization} onOpen={onOpenDetails} interactive={Boolean(budget)} />
-        <div className="dh-budget-commitments-toolbar"><div><h2>Commitment activity</h2><p>{budget?.commitments.length ?? 0} budget reservations and requests</p></div><SearchInput value={search} onValueChange={setSearch} placeholder="Search request, requester or cost centre" aria-label="Search commitments" /></div>
+        <div className="dh-budget-commitments-toolbar"><div><h2>Commitment activity</h2><p>{budget ? `${budget.commitments.length} budget reservations and requests` : 'Budget activity unavailable'}</p></div><SearchInput value={search} onValueChange={setSearch} placeholder="Search request, requester or cost centre" aria-label="Search commitments" /></div>
         {filteredCommitments.length ? <BudgetCommitmentsTable items={filteredCommitments} /> : <BudgetEmptyState title="No matching commitments" detail="Try a different request, requester or cost centre search." />}
   </DepartmentHeadFrame>;
 }
