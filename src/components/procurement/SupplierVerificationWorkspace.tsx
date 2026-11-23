@@ -28,8 +28,8 @@ export function SupplierVerificationWorkspace({ suppliers }: { suppliers: Verifi
   const visible = useMemo(() => suppliers.filter((supplier) => {
     if (filter === 'All Applications') return true;
     if (filter === 'Approved') return supplier.portalAccess === 'Active' && supplier.qualification !== 'Under review';
-    if (filter === 'Rejected') return supplier.portalAccess === 'Suspended' || supplier.portalAccess === 'Inactive';
-    return supplier.qualification === 'Under review' || supplier.portalAccess === 'Inactive';
+    if (filter === 'Rejected') return supplier.portalAccess === 'Rejected';
+    return supplier.portalAccess === 'Pending';
   }), [suppliers, filter]);
 
   if (selected) {
@@ -74,7 +74,7 @@ export function SupplierVerificationWorkspace({ suppliers }: { suppliers: Verifi
               >
                 {tab}
                 {tab === 'Pending Review' &&
-                  ` (${suppliers.filter((supplier) => supplier.qualification === 'Under review' || supplier.portalAccess === 'Inactive').length})`}
+                  ` (${suppliers.filter((supplier) => supplier.portalAccess === 'Pending').length})`}
               </button>
             ))}
           </nav>
@@ -130,7 +130,7 @@ export function SupplierVerificationWorkspace({ suppliers }: { suppliers: Verifi
           header: 'Status',
           cell: (supplier) => (
             <span className="rounded-full bg-amber-500/15 px-2 py-1 text-[9px] font-semibold text-amber-600 dark:text-amber-300">
-              {supplier.qualification === 'Under review' || supplier.portalAccess === 'Inactive'
+              {supplier.portalAccess === 'Pending'
                 ? 'Pending'
                 : supplier.portalAccess || 'Pending'}
             </span>
