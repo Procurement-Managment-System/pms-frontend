@@ -39,3 +39,16 @@ it('retries only unsaved attachments after the quotation is recorded', async () 
   expect(submit).toHaveBeenCalledWith(41, expect.objectContaining({ amount: '241.00' }));
   expect(upload.mock.calls).toEqual([[41, first], [41, second], [41, second]]);
 });
+
+it('explains that a pending account must be active before it can see requests', async () => {
+  vi.restoreAllMocks();
+  vi.spyOn(supplierPortalApi, 'profile').mockResolvedValue({ status: 'PENDING' } as SupplierProfile);
+  const rfqs = vi.spyOn(supplierPortalApi, 'rfqs').mockResolvedValue([rfq]);
+  const navigate = vi.fn();
+  render(<SupplierOpportunitiesPage navigate={navigate} />);
+
+  expect(await screen.findByText(/your account must be active/i)).toBeVisible();
+  expect(rfqs).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Edit company profile' }));
+  expect(navigate).toHaveBeenCalledWith('Company Profile');
+});

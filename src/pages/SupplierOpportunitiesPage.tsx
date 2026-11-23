@@ -65,16 +65,7 @@ export function SupplierOpportunitiesPage({ navigate, initialScreen = 'list' }: 
       if (controller.signal.aborted) return;
       const mapped = records.map(mapRFQ); setOpportunities(mapped); setError('');
       const requestedId = readSupplierRfqSelection(owner);
-      if (inactive) return <section className="supplier-opportunities">
-    <h1>Opportunities and RFQs</h1>
-    <p role="status">Your account must be active to view or quote on requests. You can still edit your profile and upload supporting documents.</p>
-    <div className="flex flex-wrap gap-2">
-      <button type="button" className="secondary-button min-h-10" onClick={() => navigate('Company Profile')}>Edit company profile</button>
-      <button type="button" className="secondary-button min-h-10" onClick={() => navigate('Supporting Documents')}>Open supporting documents</button>
-    </div>
-  </section>;
-
-  if (initialScreen === 'details' && requestedId) {
+      if (initialScreen === 'details' && requestedId) {
         setDetailLoading(true);
         void supplierPortalApi.rfq(requestedId, controller.signal).then((record) => setSelected(mapRFQ(record))).catch((reason: unknown) => {
           if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'Unable to load this RFQ.');
@@ -156,6 +147,15 @@ export function SupplierOpportunitiesPage({ navigate, initialScreen = 'list' }: 
     } catch (reason) { setQuoteNotice(reason instanceof Error ? reason.message : 'The quotation could not be submitted.'); }
     finally { requestLocked.current = false; setQuoteBusy(false); }
   }
+
+  if (inactive) return <section className="supplier-opportunities">
+    <h1>Opportunities and RFQs</h1>
+    <p role="status">Your account must be active to view or quote on requests. You can still edit your profile and upload supporting documents.</p>
+    <div className="flex flex-wrap gap-2">
+      <button type="button" className="secondary-button min-h-10" onClick={() => navigate('Company Profile')}>Edit company profile</button>
+      <button type="button" className="secondary-button min-h-10" onClick={() => navigate('Supporting Documents')}>Open supporting documents</button>
+    </div>
+  </section>;
 
   if (initialScreen === 'details' && (detailLoading || !selected)) return <section className="supplier-opportunities"><p role={detailLoading ? 'status' : 'alert'}>{detailLoading ? 'Loading RFQ details…' : error || 'Select an RFQ from Opportunities to view its details.'}</p><button type="button" className="supplier-requisition-back" onClick={() => navigate('Opportunities / RFQs')}><LuArrowLeft/> Back to RFQs</button></section>;
 
