@@ -4,6 +4,15 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-23
 
+### Create requisition form reference
+
+- Applied the supplied inner-content reference across the shared create/edit form and the non-catalogue dialog. All five steps now use the same compact progress navigation, content-sized card, typography, two-column fields, request-type radios and action footer. The sidebar and top bar are unchanged.
+- Basic information now groups School/Department and Category/Priority in pairs, with a restrained emergency control and conditional explanation. Removed full-height stretching, duplicate section numbers and redundant confirmation text; shortened labels and kept the current Montserrat font and purple actions.
+- Added reusable step navigation and shared section/field styling, adopted the existing button primitives, and preserved draft saving, returned-request editing, owner-scoped APIs, catalogue/cart selection, emergency validation, technical delegation and Finance routing. Review includes optional dates and supports edits without discarding data.
+- Fixed non-catalogue attachments being skipped outside the Department Head flow, retained uploaded filenames in review, and exposed mapped backend field errors in the standard form's action area.
+- Saved the reference image and documented the form contract for the team.
+- Validation: production build, 13 form interaction checks and 31 requisition/API/cart validation checks passed. Removed obsolete form-stretching rules. Live browser comparison against the supplied image remains pending.
+
 ### Shared top navigation across dashboards
 
 - Rolled the requester top-bar presentation out to all roles and pages through `AppShell` and `DepartmentHeadFrame`: shared search sizing, spacing, utility controls, notification/profile placement, colours and mobile wrapping.

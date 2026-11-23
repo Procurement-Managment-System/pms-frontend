@@ -15,6 +15,7 @@ import './styles/sharedSidebar.css';
 import './styles/requesterDashboard.css';
 import './design-system/dashboard.css';
 import './design-system/referenceNavigation.css';
+import './styles/requisitionForm.css';
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <ErrorBoundary fallback={() => <AppErrorFallback />}>

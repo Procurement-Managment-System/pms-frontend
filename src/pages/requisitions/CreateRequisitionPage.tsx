@@ -30,7 +30,7 @@ export function CreateRequisitionPage({
   toggleTheme,
 }: CreateRequisitionPageProps) {
   const content = (
-    <div className="create-requisition-page mx-auto flex h-full min-h-0 w-full max-w-[1500px] min-w-0 flex-col">
+    <div className="create-requisition-page">
       <CreateRequisitionForm
         ownerScoped={departmentHeadLayout}
         dark={dark}
@@ -53,14 +53,12 @@ export function CreateRequisitionPage({
         approvalCount={0}
         // Requests leaves the form for the list, so it is not treated as the current page.
         onNavigate={(page) => onDepartmentNavigate?.(page)}
-        mainClassName="purchase-main department-head-requests"
+        mainClassName="purchase-main department-head-requests create-requisition-workspace"
       >
         {content}
       </DepartmentHeadFrame>
     );
   }
 
-  return (
-    content
-  );
+  return content;
 }

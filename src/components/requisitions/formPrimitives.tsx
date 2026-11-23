@@ -12,15 +12,16 @@ interface FormFieldProps {
   id: string;
   label: string;
   error?: string;
+  hint?: string;
   className?: string;
   children: (control: FieldControlProps) => ReactNode;
 }
 
 /** Label, control and error message wired together for accessibility. */
-export function FormField({ id, label, error, className, children }: FormFieldProps) {
+export function FormField({ id, label, error, hint, className, children }: FormFieldProps) {
   const errorId = `${id}-error`;
   return (
-    <div className={className}>
+    <div className={`requisition-field ${className || ''}`}>
       <label htmlFor={id} className={labelClass}>
         {label}
       </label>
@@ -28,10 +29,16 @@ export function FormField({ id, label, error, className, children }: FormFieldPr
         id,
         className: fieldClass(Boolean(error)),
         'aria-invalid': Boolean(error),
-        'aria-describedby': error ? errorId : undefined,
+        'aria-describedby':
+          [hint && `${id}-hint`, error && errorId].filter(Boolean).join(' ') || undefined,
       })}
+      {hint && (
+        <p id={`${id}-hint`} className="requisition-hint">
+          {hint}
+        </p>
+      )}
       {error && (
-        <p id={errorId} role="alert" className="mt-1 text-xs text-rose-600 dark:text-rose-400">
+        <p id={errorId} role="alert" className="requisition-field-error">
           {error}
         </p>
       )}
@@ -45,21 +52,24 @@ interface SectionCardProps {
   description: string;
   action?: ReactNode;
   className?: string;
+  hidden?: boolean;
   children: ReactNode;
 }
 
-export function SectionCard({ step, title, description, action, className = '', children }: SectionCardProps) {
+export function SectionCard({
+  title,
+  description,
+  action,
+  className = '',
+  hidden,
+  children,
+}: SectionCardProps) {
   return (
-    <section className={`${sectionClass} ${className}`}>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-accent text-sm font-bold text-white">
-            {step}
-          </span>
-          <div>
-            <h3 className="font-semibold text-slate-900 dark:text-white">{title}</h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">{description}</p>
-          </div>
+    <section className={`${sectionClass} ${className}`} hidden={hidden} aria-label={title}>
+      <div className="requisition-section-heading">
+        <div>
+          <h2>{title}</h2>
+          <p>{description}</p>
         </div>
         {action}
       </div>

@@ -9,6 +9,7 @@
 - Migrate one role at a time. Preserve live data, filters, permissions, navigation, loading/error states, and form validation unless the user explicitly changes those requirements.
 - Keep a record of completed changes and verification in `CHANGELOG.md`.
 - All dashboards and pages use the shared sidebar and `Header` through `AppShell` or `DepartmentHeadFrame`. Keep top navigation consistent through `.reference-topbar-shell`; do not add role-specific header layouts. The older `.reference-navigation` marker scopes migrated main-content presentation, not access to the shared top bar.
+- Requisition form content follows `docs/references/requisition-form-reference.png`. Reuse the shared five-step requisition components and `src/styles/requisitionForm.css` across standard, draft, returned and non-catalogue flows. Form-content changes must leave the shared sidebar and top navigation intact.
 
 ## Commits and pushing
 

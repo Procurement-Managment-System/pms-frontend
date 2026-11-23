@@ -110,6 +110,18 @@ All role sidebars share the navigation design. Review the main-content pilot bef
 
 ## Maintenance rules
 
+### Requisition form content
+
+The inner-content reference is `docs/references/requisition-form-reference.png`. Its sidebar and top bar are outside the form migration scope. Keep the shared navigation intact.
+
+All standard create, draft-edit and returned-request screens use `CreateRequisitionPage` and `CreateRequisitionForm`. The non-catalogue dialog uses the same five-step presentation while retaining its Finance and technical-delegation workflow. Reuse `RequisitionStepper` and `REQUISITION_STEPS`, `SectionCard`, `FormField` and `RequestKindSelector`; actions use the public `Button` or `buttonClasses` helpers. Do not create another role-specific form layout.
+
+`src/styles/requisitionForm.css` scopes the presentation to `.requisition-workflow` and its dialog. Use `data-theme="light"` or `"dark"` with the corresponding theme class. Keep the form content-sized: a compact horizontal stepper above one bordered card, 20px panel padding, two-column field groups and a single-column layout on narrow screens. Avoid stretching the request-type choices or card to fill the viewport. The form owns one `PageHeader`.
+
+Basic information follows the reference: full-width title; School and Department; Category and Priority; a restrained emergency checkbox; Goods/Services radio cards. School and Department remain account-assigned. Show the emergency explanation when needed and preserve its validation. Optional non-catalogue cost-centre details belong in Additional details.
+
+Keep Cancel at the left and Save draft, Back and Next/review/submit at the right. Preserve incomplete-draft saving, step validation, editing from review, error/retry states, owner-scoped requests, selected catalogue/cart data, file limits and uploaded filenames. Technical delegation saves a draft until specifications return; it must not submit to Finance early. Review displays all entered details, including optional dates and attachments.
+
 ### Shared sidebar and top navigation
 
 Admin sidebar categories are defined by `adminGroups` in `src/components/layout/sidebar/navGroups.ts`: Organisation & users, Procurement, System, Reports & support, and My requests. Keep Dashboard outside the accordion. Only one category opens at a time; the current page's category opens on navigation. Empty categories are omitted, and the icon-only rail keeps destinations accessible. Reuse `NavGroupToggle` for keyboard operation and expanded-state announcements.
