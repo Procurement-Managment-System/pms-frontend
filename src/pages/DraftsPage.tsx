@@ -9,11 +9,12 @@ import { requisitionService } from '../api/requisitions/RequisitionService.ts';
 import { formatDate } from '../lib/format/index.ts';
 
 interface DraftsPageProps {
+  submitService?: Pick<typeof requisitionService, 'submit'>;
   onEditDraft: (draftId: number) => void;
   alignFiltersForRole?: boolean;
 }
 
-export default function DraftsPage({ onEditDraft, alignFiltersForRole = false }: DraftsPageProps) {
+export default function DraftsPage({ onEditDraft, alignFiltersForRole = false, submitService = requisitionService }: DraftsPageProps) {
   const [drafts, setDrafts] = useState<RequisitionRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -91,7 +92,7 @@ export default function DraftsPage({ onEditDraft, alignFiltersForRole = false }:
     setError('');
     setRefreshSuccess('');
     try {
-      await requisitionService.submit(draft.id);
+      await submitService.submit(draft.id);
       setDrafts((current) => current.filter((item) => item.id !== draft.id));
       setRefreshSuccess('Requisition submitted successfully. It is now available in Requests.');
       window.dispatchEvent(

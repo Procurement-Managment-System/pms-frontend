@@ -593,14 +593,14 @@ export const requisitionsApi = {
   getWorkflowRoute: async (id: number, signal?: AbortSignal, withoutAuth = false) =>
     (withoutAuth ? requestWithoutAuth : request)<WorkflowRoute>(`/api/workflow-routes/${id}/`, { signal }),
 
-  createDraft: (payload: DraftPayload, withoutAuth = false) =>
-    (withoutAuth ? requestWithoutAuth : request)<RequisitionDraft>('/api/requisitions/', {
+  createDraft: (payload: DraftPayload, withoutAuth = false, ownerScoped = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<RequisitionDraft>(ownerScoped ? '/api/requisitions/my/' : '/api/requisitions/', {
       method: 'POST',
       body: JSON.stringify(draftPayload(payload)),
     }).then(normalizeRequisition),
 
-  submitDraft: (draftId: number, withoutAuth = false) =>
-    (withoutAuth ? requestWithoutAuth : request)<RequisitionDraft>(`/api/requisitions/${draftId}/submit/`, { method: 'POST' }),
+  submitDraft: (draftId: number, withoutAuth = false, ownerScoped = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<RequisitionDraft>(`/api/requisitions/${ownerScoped ? 'my/' : ''}${draftId}/submit/`, { method: 'POST' }),
 
   delegateDraft: (draftId: number, delegatedTo: number, note: string, withoutAuth = false) =>
     (withoutAuth ? requestWithoutAuth : request)<unknown>(`/api/requisitions/${draftId}/delegate/`, {
@@ -608,8 +608,8 @@ export const requisitionsApi = {
       body: JSON.stringify({ delegated_to: delegatedTo, note }),
     }),
 
-  updateDraft: (draftId: number, payload: Partial<DraftPayload>, withoutAuth = false) =>
-    (withoutAuth ? requestWithoutAuth : request)<RawRequisition>(`/api/requisitions/${draftId}/`, {
+  updateDraft: (draftId: number, payload: Partial<DraftPayload>, withoutAuth = false, ownerScoped = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<RawRequisition>(`/api/requisitions/${ownerScoped ? 'my/' : ''}${draftId}/`, {
       method: 'PATCH',
       body: JSON.stringify(draftPayload(payload)),
     }).then(normalizeRequisition),
