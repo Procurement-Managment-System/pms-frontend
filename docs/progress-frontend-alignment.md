@@ -16,7 +16,7 @@ Part 2 continues on feature/frontend-alignment-part2 from dev at c476bba.
 | T5b | Stores discrepancies, photos and scores | DONE | `b8a1b64`–`39d30cb` | Receipt problems, private photos, resolution and verified-only scoring are live. |
 | T5c | Stores stock, issues and adjustments | DONE | `09a995f`–`7927ca0` | Live inventory, reorder levels, movements, issues and opening balances. |
 | T5d | Stores Sage, consumption, dashboard and notifications | DONE | `6e13bb0`–`b3a5bbf` | Live reports, Sage actions and counts. Return notes have a documented backend gap. |
-| T6 | Department Head | TODO | | |
+| T6 | Department Head | DONE | `24a624e`–`862f1ad` | Owner-scoped drafts, real profile and budgets, shared reason dialogs and honest support state. |
 | T7 | Budget Holder | TODO | | |
 | T8 | Procurement | TODO | | |
 | T9 | Supplier | TODO | | |
@@ -121,3 +121,12 @@ The URLs below are frontend paths. A role landing page can also open at `/`. Pub
 
 - merged dev at `719b501b1769e42d9ce9cee9c3afdae313e42dc8` into `feature/frontend-alignment`.
 - Preserved the Finance decisions and T3 access rules. The access matrix records the Board workspace and its backend permissions.
+
+
+## Part 2 baseline and T6 verification
+
+- Started on clean `dev` at `c476bba`. Backend inspected read-only on `dev` at `c719159`. Regenerated the OpenAPI schema and static connectivity files in /tmp.
+- Baseline app and test TypeScript passed, with 166 lint warnings, zero errors and 56 passing Node test files. The two missing test tools and Chromium were installed without tracked dependency changes. The sandboxed registry attempt failed with DNS resolution and the network-enabled run succeeded.
+- T6 app, test and tooling TypeScript passed. Lint had 163 warnings and zero errors, all 56 Node files passed, and the three focused Vitest files passed all 9 tests. The Department Head Playwright suite passed 42 cases during T6, covering light, dark and phone navigation. The final 360, 768 and 1280 px sweep remains T11.
+- Connectivity baseline was 258 EXISTS, 37 MISSING, 95 UNRESOLVED. After T6 it was 254 EXISTS, 38 MISSING, 94 UNRESOLVED. The scan cannot resolve dynamic draft path selection or the literal people lookup against the schema's `{kind}` route. Checked both draft scopes and the people lookup directly in Django.
+- Support tickets have no backend route. Authorised attachment downloads are still waiting for the separate backend work. The Department Head report browser export retains its formula-injection protection.
