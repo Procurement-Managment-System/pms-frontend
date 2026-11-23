@@ -1,4 +1,4 @@
-import { LuFilePlus, LuLayoutDashboard } from 'react-icons/lu';
+import { LuFilePlus, LuLayoutDashboard, LuUsers } from 'react-icons/lu';
 import type { NavigationItem } from '../../../config/navigation.ts';
 import type { SidebarGroup } from './types.ts';
 
@@ -32,6 +32,53 @@ const myRequests = (item: NavigationItem): NavigationItem =>
 const pick = (items: NavigationItem[], labels: string[]) =>
   items.filter(({ label }) => labels.includes(label));
 const createRequisitionItem: NavigationItem = { label: CREATE_REQUISITION, icon: LuFilePlus };
+
+/** Admin reference sidebar: category membership is separate from presentation. */
+export function adminGroups({
+  items,
+  requestItems,
+  showCreateRequisition,
+  showUserDirectory,
+}: {
+  items: NavigationItem[];
+  requestItems: NavigationItem[];
+  showCreateRequisition: boolean;
+  showUserDirectory: boolean;
+}): SidebarGroup[] {
+  const directory: NavigationItem[] =
+    showUserDirectory && !items.some(({ label }) => label === 'Users & Permissions')
+      ? [{ label: 'Users & Permissions', displayLabel: 'Users & permissions', icon: LuUsers }]
+      : [];
+  const organisation = pick(items, ['Organisations', 'Users & Permissions']);
+  const procurement = pick(items, ['Procurement configuration']);
+  const reports = pick(items, ['Reports', 'Support & activity']);
+  const categorized = new Set(
+    [...organisation, ...procurement, ...reports].map(({ label }) => label),
+  );
+  return [
+    { title: 'Organisation & users', items: [...organisation, ...directory] },
+    { title: 'Procurement', items: procurement },
+    { title: 'System', items: items.filter(({ label }) => !categorized.has(label)) },
+    { title: 'Reports & support', items: reports },
+    {
+      title: 'My requests',
+      items: [
+        ...(showCreateRequisition
+          ? [{ ...createRequisitionItem, displayLabel: 'New request' }]
+          : []),
+        ...requestItems.map((item) => ({
+          ...item,
+          displayLabel:
+            item.label === 'Requests'
+              ? 'My requests'
+              : item.label === 'Drafts'
+                ? 'My drafts'
+                : item.displayLabel || item.label,
+        })),
+      ],
+    },
+  ].filter((group) => group.items.length > 0);
+}
 
 /** Workspace look, Supplier: two fixed headings. */
 export function supplierGroups(items: NavigationItem[], showDashboard: boolean): SidebarGroup[] {
@@ -94,7 +141,12 @@ export function operationsGroups({
       },
       {
         title: 'GOODS RECEIVING',
-        items: pick(items, ['Delivery Tracking', 'Receive Goods', 'Goods Received Notes', 'Goods Return Notes']),
+        items: pick(items, [
+          'Delivery Tracking',
+          'Receive Goods',
+          'Goods Received Notes',
+          'Goods Return Notes',
+        ]),
       },
       {
         title: 'MANAGE',

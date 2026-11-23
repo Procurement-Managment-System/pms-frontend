@@ -20,7 +20,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-function setup(showUserDirectory = true) {
+function setup(showUserDirectory = true, page = 'Dashboard') {
   const navigate = vi.fn(),
     toggleTheme = vi.fn(),
     onNeedHelp = vi.fn(),
@@ -31,7 +31,7 @@ function setup(showUserDirectory = true) {
       role="system-admin"
       referenceNavigation
       showUserDirectory={showUserDirectory}
-      page="Dashboard"
+      page={page}
       dark={false}
       sidebar={false}
       navigate={navigate}
@@ -51,18 +51,35 @@ function setup(showUserDirectory = true) {
   return { navigate, toggleTheme, onNeedHelp, onCreateRequisition, setSidebar };
 }
 
-it('keeps admin and request destinations visible and navigates correctly', async () => {
+it('groups destinations in an accordion and keeps navigation working', async () => {
   const actions = setup();
   expect(screen.getByRole('button', { name: 'Organisations' })).toBeVisible();
-  expect(screen.getByRole('button', { name: 'My requests' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'My requests' })).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  );
   expect(screen.getByRole('button', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page');
+  await userEvent.click(screen.getByRole('button', { name: 'My requests' }));
+  expect(screen.queryByRole('button', { name: 'Organisations' })).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'My drafts' }));
   expect(actions.navigate).toHaveBeenCalledWith('My Drafts');
   expect(actions.setSidebar).toHaveBeenCalledWith(false);
+  await userEvent.click(screen.getByRole('button', { name: 'Organisation & users' }));
   await userEvent.click(screen.getByRole('button', { name: 'Users & permissions' }));
   expect(actions.navigate).toHaveBeenCalledWith('Users & Permissions');
+  await userEvent.click(screen.getByRole('button', { name: 'My requests' }));
   await userEvent.click(screen.getByRole('button', { name: 'New request' }));
   expect(actions.onCreateRequisition).toHaveBeenCalled();
+});
+
+it('opens the category containing the current page automatically', () => {
+  setup(true, 'My Drafts');
+  expect(screen.getByRole('button', { name: 'Organisation & users' })).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  );
+  expect(screen.getByRole('button', { name: 'My drafts' })).toHaveAttribute('aria-current', 'page');
+  expect(screen.getByRole('button', { name: 'New request' })).toBeVisible();
 });
 
 it('preserves account and help actions and hides ungranted user-directory access', async () => {

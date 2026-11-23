@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import {
   LuCircleHelp,
   LuFilePlus,
@@ -8,7 +8,6 @@ import {
   LuLogOut,
   LuMoon,
   LuSettings,
-  LuUsers,
 } from 'react-icons/lu';
 import { BrandIdentity } from '../../brand/BrandIdentity.tsx';
 import { BrandLogo } from '../../brand/BrandLogo.tsx';
@@ -29,6 +28,7 @@ import {
   isRequestPage,
   supplierGroups,
   workspaceGroupTitle,
+  adminGroups,
 } from './navGroups.ts';
 import type { SidebarProps } from './types.ts';
 
@@ -62,6 +62,24 @@ export function WorkspaceSidebar({
   );
   // The Dashboard link is added by this sidebar, so it is not repeated from the role's items.
   const items = allItems.filter((item) => item.label !== 'Dashboard');
+  const adminSections = adminGroups({
+    items,
+    requestItems,
+    showCreateRequisition,
+    showUserDirectory,
+  });
+  const activeAdminSection =
+    adminSections.find((group) => group.items.some(({ label }) => isCurrentItem(page, label)))
+      ?.title ||
+    adminSections[0]?.title ||
+    null;
+  const [adminSectionState, setAdminSectionState] = useState<{
+    page: string;
+    title: string | null;
+  }>({ page, title: activeAdminSection });
+  const openAdminSection =
+    adminSectionState.page === page ? adminSectionState.title : activeAdminSection;
+  const adminSectionId = useId();
   const defaultGroup: NavigationGroup = isRequestPage(page, [...requestItems, ...requestNavigation])
     ? 'requests'
     : 'administration';
@@ -169,56 +187,40 @@ export function WorkspaceSidebar({
                 onClick={() => go('Dashboard')}
               />
             )}
-            {items.map(({ label, displayLabel, icon }) => (
-              <NavItem
-                key={label}
-                label={displayLabel || label}
-                icon={icon}
-                current={isCurrentItem(page, label)}
-                onClick={() => go(label)}
-              />
-            ))}
-            {showUserDirectory && !items.some(({ label }) => label === 'Users & Permissions') && (
-              <NavItem
-                label="Users & permissions"
-                icon={LuUsers}
-                current={page === 'Users & Permissions'}
-                onClick={() => go('Users & Permissions')}
-              />
-            )}
-            {(requestItems.length > 0 || showCreateRequisition) && (
-              <>
-                <p className="requester-workspace-heading reference-secondary-heading">
-                  MY REQUESTS
-                </p>
-                {showCreateRequisition && (
-                  <NavItem
-                    label="New request"
-                    icon={LuFilePlus}
-                    current={page === CREATE_REQUISITION}
-                    onClick={() => {
-                      onCreateRequisition();
-                      setSidebar(false);
-                    }}
-                  />
-                )}
-                {requestItems.map(({ label, displayLabel, icon }) => (
-                  <NavItem
-                    key={label}
-                    label={
-                      label === 'Requests'
-                        ? 'My requests'
-                        : label === 'Drafts'
-                          ? 'My drafts'
-                          : displayLabel || label
-                    }
-                    icon={icon}
-                    current={isCurrentItem(page, label)}
-                    onClick={() => go(label)}
-                  />
-                ))}
-              </>
-            )}
+            {adminSections.map((group, index) => {
+              const open = collapsed || openAdminSection === group.title;
+              const controls = `${adminSectionId}-category-${index}`;
+              return (
+                <section key={group.title} className="reference-nav-section">
+                  {!collapsed && (
+                    <NavGroupToggle
+                      title={group.title}
+                      controls={controls}
+                      open={open}
+                      onToggle={() =>
+                        setAdminSectionState({ page, title: open ? null : group.title })
+                      }
+                    />
+                  )}
+                  <div id={controls} className="reference-nav-items" hidden={!open}>
+                    {group.items.map(({ label, displayLabel, icon }) => (
+                      <NavItem
+                        key={label}
+                        label={displayLabel || label}
+                        icon={icon}
+                        current={isCurrentItem(page, label)}
+                        onClick={() => {
+                          if (label === CREATE_REQUISITION) {
+                            onCreateRequisition();
+                            setSidebar(false);
+                          } else go(label);
+                        }}
+                      />
+                    ))}
+                  </div>
+                </section>
+              );
+            })}
           </div>
         ) : role === 'supplier' ? (
           <div className="supplier-sidebar-navigation">

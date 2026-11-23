@@ -1,4 +1,4 @@
-/* Shared reference sidebar mirrors the reference's fixed, always-visible destinations. */
+/* Shared reference sidebar: compact brand, selected links and grouped navigation. */
 #root .app.app-shell.reference-navigation {
   --workspace-sidebar-width: 248px;
   --font-navigation: 15px;
@@ -46,8 +46,8 @@
   width: 100%;
 }
 #root .app.reference-navigation .requester-search:focus-within {
-  border-color:var(--color-brand-500);
-  box-shadow:0 0 0 2px var(--color-brand-50);
+  border-color: var(--color-brand-500);
+  box-shadow: 0 0 0 2px var(--color-brand-50);
 }
 #root .app.reference-navigation .reference-page-search input,
 #root .app.reference-navigation .reference-page-search input::placeholder {
@@ -95,6 +95,62 @@
 }
 #root .app.reference-navigation .sidebar-navigation {
   scrollbar-width: thin;
+}
+#root .app.reference-navigation .reference-nav-section {
+  margin-top: 6px;
+}
+#root .app.reference-navigation .reference-nav-section .nav-group-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 40px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  text-align: left;
+  text-transform: none;
+  letter-spacing: 0;
+  cursor: pointer;
+}
+#root .app.reference-navigation .reference-nav-section .nav-group-toggle span {
+  font-size: 13px !important;
+  font-weight: 600;
+}
+#root .app.reference-navigation .reference-nav-section .nav-group-toggle:hover {
+  background: var(--surface);
+  color: var(--content);
+}
+#root .app.reference-navigation .reference-nav-section .nav-group-toggle[aria-expanded='true'] {
+  color: var(--color-brand-700);
+}
+#root .app.dark.reference-navigation .reference-nav-section .nav-group-toggle[aria-expanded='true'] {
+  color: var(--color-brand-200);
+}
+.reference-nav-section .nav-group-toggle svg {
+  flex-shrink: 0;
+  transition: transform 140ms ease;
+}
+.reference-nav-section .nav-group-toggle svg.is-expanded {
+  transform: rotate(180deg);
+}
+.reference-nav-items {
+  padding: 0 0 4px 8px;
+}
+.reference-nav-items[hidden] {
+  display: none;
+}
+#root .app.reference-navigation .reference-nav-items .nav-item {
+  min-height: 38px;
+  padding: 8px 12px;
+}
+#root .app.reference-navigation .reference-nav-items .nav-item span {
+  font-size: 14px !important;
+}
+#root .app.reference-navigation .app-sidebar[data-collapsed='true'] .reference-nav-items {
+  padding: 0;
 }
 #root .app.reference-navigation .admin-dashboard-pilot {
   --font-page-title: var(--dashboard-heading-size);

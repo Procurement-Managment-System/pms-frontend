@@ -6,6 +6,8 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ### Requester dashboard and shared navigation
 
+- Grouped the admin reference sidebar into Organisation & users, Procurement, System, Reports & support, and My requests. One category opens at a time, active pages open their category automatically, and Dashboard stays directly accessible.
+- Verified the grouped sidebar with three interaction checks and a successful production build.
 - Admin navigation pilot: reused the requester sidebar and top-bar presentation through a shared reference-navigation stylesheet. Admin Dashboard sections stay visible, with working page search and an account/appearance menu.
 - Aligned admin main content surfaces, headings, primary action and content edges with the shell; moved New request into the page header. Other admin pages retain their existing navigation presentation pending review.
 - Navigation pilot verification: production build, nine dashboard checks and six requester/navigation interaction checks passed. The interaction checks were rerun serially after parallel execution exceeded the default timeout. Live visual review remains pending.
