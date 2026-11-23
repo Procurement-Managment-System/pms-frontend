@@ -1,3 +1,4 @@
+import type { StaffSupplier } from '../../api/suppliers.ts';
 import { csvCell } from '../../api/reports/spreadsheetCells.ts';
 import { useEffect, useMemo, useState } from 'react';
 import { LuActivity, LuBuilding2, LuChevronRight, LuCircleAlert, LuCircleCheck, LuCircleX, LuDownload, LuEye, LuFileText, LuPlus, LuShieldCheck, LuUserPlus, LuUsers } from 'react-icons/lu';
@@ -51,8 +52,18 @@ function EmptyWorkspace({ title, message, action }: { title: string; message: st
 export function SupplierManagementWorkspace({ createRequest, onRegisterSupplier }: { createRequest: number; onRegisterSupplier: () => void }) {
   const [section, setSection] = useState<SupplierSection>('Overview');
   const [registerPending, setRegisterPending] = useState(false);
-  const api = useApiCollection<Supplier>('/api/frontend/suppliers/');
-  const suppliers = api.records;
+  const api = useApiCollection<StaffSupplier>('/api/suppliers/');
+  const suppliers = useMemo<Supplier[]>(() => api.records.map((supplier) => ({
+    id: String(supplier.id),
+    name: supplier.name,
+    registration: supplier.registration_number,
+    contact: supplier.email,
+    contactPerson: supplier.contact_person,
+    taxId: supplier.tax_id,
+    location: [supplier.city, supplier.country].filter(Boolean).join(', '),
+    portalAccess: supplier.status[0] + supplier.status.slice(1).toLowerCase(),
+    qualification: supplier.status === 'PENDING' ? 'Under review' : undefined,
+  })), [api.records]);
   const counts = useMemo(() => ({
     total: suppliers.length,
     active: suppliers.filter((supplier) => supplier.portalAccess === 'Active').length,
@@ -177,7 +188,7 @@ export function SupplierManagementWorkspace({ createRequest, onRegisterSupplier 
       </>}
 
       {section === 'Supplier Directory' && <ProcurementSuppliersSection createRequest={createRequest}/>}
-      {section === 'Registration' && <SupplierRegistrationWorkspace onSaved={() => window.dispatchEvent(new CustomEvent('greenhill:records-changed', { detail: { path: '/api/frontend/suppliers/' } }))}/>}
+      {section === 'Registration' && <SupplierRegistrationWorkspace onSaved={() => window.dispatchEvent(new CustomEvent('greenhill:records-changed', { detail: { path: '/api/suppliers/' } }))}/>}
       {section === 'Verification & Approval' && <SupplierVerificationWorkspace suppliers={suppliers}/>}
       {section === 'Contracts' && <EmptyWorkspace title="Contracts" message="Contract records, renewal dates, and expiry alerts are not available ." action={() => setSection('Supplier Directory')}/>}
       {section === 'Performance' && <SupplierPerformanceWorkspace suppliers={suppliers}/>}
