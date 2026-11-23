@@ -83,7 +83,7 @@ export function DepartmentHeadProfilePage({
   dark: boolean;
   toggleTheme: () => void;
 }) {
-  const initial = useMemo(loadSettings, []);
+  const initial = useMemo(() => loadSettings(), []);
   const [profile, setProfile] = useState(initial.profile);
   const [savedProfile, setSavedProfile] = useState(initial.profile);
   const [notifications, setNotifications] = useState(initial.notifications);
