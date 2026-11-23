@@ -43,3 +43,14 @@ The Stores page shows that goods return notes are unavailable.
 - Search done: Searched all Django URL files and the OpenAPI paths, operations, and tags for returns, return notes, supplier returns, receipt reversals, and stock returns. Checked stores receipts, discrepancy resolution, stock adjustment models and serializers, and the consumption report. Discrepancies and adjustments do not record goods returned to a supplier. Frontend history has a browser-only demo and no earlier live contract.
 - Proposed route: `GET /api/stores/return-notes/` for paginated return notes and `POST /api/stores/return-notes/` with receipt ID, receipt line IDs, quantities, and a required reason. Return the saved note number, status, and recorded quantities. Agree how stock and supplier records are updated before implementing.
 - Expected permission: `IsReceivingStoreManager` with access to the source receipt.
+
+### Department Head support requests
+
+- Blocked screen: Department Head Help and support. The prior ticket client was disabled, and the page now explains the gap.
+- Search done: Searched all Django URL registrations and the OpenAPI paths and operations for support and tickets, then checked Django views and serializers for the legacy ticket resource. Frontend history only showed the disabled `frontend/support-tickets/` client.
+- Proposed route: `GET /api/support-requests/` for a paginated list of the caller's tickets and `POST /api/support-requests/` with subject, category and description. Return the ticket ID, status and timestamps.
+- Expected permission: Active internal users may create and see their own tickets. Support staff may see assigned tickets.
+
+### Department Head report export
+
+- Status: EXISTS. `GET /api/reports/{id}/export/` uses the same internal report ownership and role checks as report detail. The Department Head screen retains its browser export with formula-injection protection.

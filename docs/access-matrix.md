@@ -8,12 +8,12 @@ The initial T3 review used backend `dev` at `561d242`. The dev merge rechecked t
 | --- | --- | --- | --- |
 | Department Head overview and purchase requests | Department Head | `department/dashboard/` and `requisitions/my/`, Internal | Scoped to department or requester |
 | Department Head approvals and approval detail | Department Head | `requisitions/review/`, detail, approval, return and rejection actions, Internal plus workflow checks | Scoped |
-| Budgets and budget detail | Department Head | `requisitions/budget/`, Internal and department scope | Scoped. Data review in T6 |
+| Budgets and budget detail | Department Head | `requisitions/budget/`, Internal and department scope | Scoped. Missing amounts display as unavailable |
 | My Requests, Requests and detail, Drafts, Create Purchase Request, shared request creation and edit | Department Head, Budget Holder, Finance, Procurement. CFO may create and open drafts | `requisitions/my/`, `requisitions/`, detail, submit, tracking, approval history and attachments, Internal with requester and reviewer scoping | Class coverage agrees. Verify legacy paths by screen |
 | Item Categorization | Department Head, Budget Holder, Finance, CFO, Procurement | Catalogue category and item reads, `IsStoreManagerReadOnly`; request writes, Internal | Scoped |
-| Technical specifications | Department Head | Requisition delegation and specification routes, Internal and assignment checks | Scoped. Local storage follow-up in T6 |
-| Profile | Department Head | `auth/session/` and `users/me/`, signed-in session and Internal | Agrees |
-| Help & Support | Department Head | Legacy frontend support-ticket calls | Contract review in T6 |
+| Technical specifications | Department Head | Requisition delegation and specification routes, Internal and assignment checks | Scoped. Assigned requests and submissions use live data |
+| Profile | Department Head | `users/me/` GET and PATCH, active signed-in internal user | Scoped to the current profile |
+| Help & Support | Department Head | No support ticket route found | Unavailable message. See backend requests |
 | Budget Holder dashboard, Request Review, Approvals, Department approvals, Incoming requests, Review, Approve, Return and Reject | Budget Holder | `requisitions/review/`, `requisitions/`, decision actions, cost-center and budget lookups, Internal with department/approval checks | Scoped |
 | Budget availability, including allocated, available, committed and exception views | Budget Holder, Finance | Budget view uses `requisitions/budget/`, budget items/submissions and lookup resources, Internal; Finance uses `finance/budget-dashboard/`, `CanViewFinanceBudget`; some legacy helper paths remain | Partial. T4c and T7 |
 | Budget Holder Purchase Orders | Budget Holder | Current sample screen has no live call. `purchase-orders/` GET requires `CanAccessProcurement` or `IsStoreManager` | No permitted live supply from this API. T7 |
